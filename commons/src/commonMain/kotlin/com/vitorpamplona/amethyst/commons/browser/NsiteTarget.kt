@@ -58,7 +58,12 @@ class NsiteTarget private constructor(
             }
 
             is NAddress -> {
-                event is NamedSiteEvent && event.pubKey == ref.author && event.identifier() == ref.dTag
+                event.pubKey == ref.author &&
+                    when (ref.kind) {
+                        RootSiteEvent.KIND -> ref.dTag.isEmpty() && event is RootSiteEvent
+                        NamedSiteEvent.KIND -> ref.dTag.isNotEmpty() && event is NamedSiteEvent && event.identifier() == ref.dTag
+                        else -> false
+                    }
             }
 
             is NEvent -> {
@@ -94,10 +99,25 @@ class NsiteTarget private constructor(
 
             val supported =
                 when (val entity = route.entity) {
-                    is NPub, is NProfile, is NNote -> true
-                    is NEvent -> entity.kind == null || entity.kind == RootSiteEvent.KIND || entity.kind == NamedSiteEvent.KIND
-                    is NAddress -> entity.kind == NamedSiteEvent.KIND && entity.dTag.isNotEmpty()
-                    else -> false
+                    is NPub, is NProfile, is NNote -> {
+                        true
+                    }
+
+                    is NEvent -> {
+                        entity.kind == null || entity.kind == RootSiteEvent.KIND || entity.kind == NamedSiteEvent.KIND
+                    }
+
+                    is NAddress -> {
+                        when (entity.kind) {
+                            RootSiteEvent.KIND -> entity.dTag.isEmpty()
+                            NamedSiteEvent.KIND -> entity.dTag.isNotEmpty()
+                            else -> false
+                        }
+                    }
+
+                    else -> {
+                        false
+                    }
                 }
             return if (supported) NsiteTargetParseResult.Parsed(NsiteTarget(original, route.entity)) else NsiteTargetParseResult.Invalid
         }
