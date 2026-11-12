@@ -128,4 +128,25 @@ class PoWPolicyTest {
         assertEquals(PoWCategory.entries.toSet(), PoWCategory.fromIds(ids))
         assertEquals(emptySet(), PoWCategory.fromIds(listOf("bogus")))
     }
+
+    @Test
+    fun anonymousPostsDoNotInheritAnAccountDifficulty() {
+        assertNull(PoWPolicy.anonymousDifficulty(1, null))
+        assertNull(PoWPolicy.anonymousDifficulty(1111, null))
+    }
+
+    @Test
+    fun anonymousPostsHonorAnExplicitPerPostDifficulty() {
+        assertEquals(16, PoWPolicy.anonymousDifficulty(1, 16))
+        assertEquals(28, PoWPolicy.anonymousDifficulty(1111, 28))
+        assertNull(PoWPolicy.anonymousDifficulty(1, 0))
+        assertNull(PoWPolicy.anonymousDifficulty(1111, -1))
+    }
+
+    @Test
+    fun anonymousPostsCannotMineHardExcludedKinds() {
+        assertNull(PoWPolicy.anonymousDifficulty(0, 20))
+        assertNull(PoWPolicy.anonymousDifficulty(10002, 20))
+        assertNull(PoWPolicy.anonymousDifficulty(22242, 20))
+    }
 }

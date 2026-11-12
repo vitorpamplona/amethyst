@@ -70,6 +70,7 @@ import com.vitorpamplona.amethyst.commons.service.ai.WritingAssistant
 import com.vitorpamplona.amethyst.commons.service.ai.WritingAssistantStatus
 import com.vitorpamplona.amethyst.commons.service.ai.WritingResult
 import com.vitorpamplona.amethyst.commons.service.ai.WritingTone
+import com.vitorpamplona.amethyst.commons.service.pow.PoWPolicy
 import com.vitorpamplona.amethyst.commons.service.pow.PoWReplay
 import com.vitorpamplona.amethyst.commons.service.upload.MediaUploadTracker
 import com.vitorpamplona.amethyst.commons.service.upload.SuspendableConfirmation
@@ -447,9 +448,14 @@ open class ShortNotePostViewModel :
     // Null = post immediately on Send (existing behavior).
     var scheduledForSec by mutableStateOf<Long?>(null)
 
-    // NIP-13 per-post override from the composer chip: null = follow account
-    // settings, 0 = don't mine this post, >0 = mine at that difficulty.
+    // NIP-13 per-post override from the composer chip: null = follow the
+    // appropriate default (account settings when identified, off when anonymous),
+    // 0 = don't mine this post, >0 = mine at that difficulty.
     var powOverride by mutableStateOf<Int?>(null)
+
+    // Private notes and group threads take precedence over anonymous publishing,
+    // so their PoW policy stays on the identified account path as well.
+    private fun usesAnonymousPowPolicy(): Boolean = wantsAnonymousPost && !wantsPrivateNote && groupThreadTarget == null
 
     // Best guess of the kind createTemplate() will produce, for the PoW chip.
     // A private note is gift-wrapped, so what gets mined (and what the
@@ -465,11 +471,13 @@ open class ShortNotePostViewModel :
 
     fun effectivePowDifficulty(): Int? {
         if (!::accountViewModel.isInitialized) return null
+        if (usesAnonymousPowPolicy()) return PoWPolicy.anonymousDifficulty(anticipatedPowKind(), powOverride)
         return accountViewModel.account.powDifficultyFor(anticipatedPowKind(), powOverride)
     }
 
     fun defaultPowDifficulty(): Int? {
         if (!::accountViewModel.isInitialized) return null
+        if (usesAnonymousPowPolicy()) return null
         return accountViewModel.account.powDifficultyFor(anticipatedPowKind())
     }
 
@@ -1238,8 +1246,13 @@ open class ShortNotePostViewModel :
 
         val template = createTemplate() ?: return false
 
-        // captured before cancel() resets the chip
+        // captured before cancel() resets the composer
         val chosenPow = powOverride
+        val anonymous = wantsAnonymousPost
+        val scheduledFor = scheduledForSec
+        val privately = wantsPrivateNote
+        val threadTarget = groupThreadTarget
+        val usesAnonymousPow = anonymous && !privately && threadTarget == null
 
         // A mined post leaves the phone minutes after this returns — much later if the
         // app is backgrounded and frozen — and the draft is its only user-visible copy
@@ -1247,18 +1260,20 @@ open class ShortNotePostViewModel :
         // below drops the pending save, so the last second of typing would never reach it:
         // flush it now.
         // A private note mines its gift wraps, not the kind-1 itself.
-        val minedKind = if (wantsPrivateNote && template.kind == TextNoteEvent.KIND) GiftWrapEvent.KIND else template.kind
-        if (accountViewModel.settings.automaticallyCreateDrafts() && accountViewModel.account.powDifficultyFor(minedKind, chosenPow) != null) {
+        val minedKind = if (privately && template.kind == TextNoteEvent.KIND) GiftWrapEvent.KIND else template.kind
+        val powDifficulty =
+            if (usesAnonymousPow) {
+                PoWPolicy.anonymousDifficulty(template.kind, chosenPow)
+            } else {
+                accountViewModel.account.powDifficultyFor(minedKind, chosenPow)
+            }
+        if (accountViewModel.settings.automaticallyCreateDrafts() && powDifficulty != null) {
             draftNote = account.getOrCreateDraftNote(draftTag.current)
             // the same template sendDraftSync() would rebuild; reuse it.
             accountViewModel.account.createAndSendDraftIgnoreErrors(draftTag.current, template)
         }
 
         val draftToDelete = draftNote
-        val anonymous = wantsAnonymousPost
-        val scheduledFor = scheduledForSec
-        val privately = wantsPrivateNote
-        val threadTarget = groupThreadTarget
 
         // When the post is not mined, the signer signs inside sendTemplate, and one that times out
         // or refuses throws out of it before sendPostSync clears the composer.
@@ -1340,7 +1355,7 @@ open class ShortNotePostViewModel :
             // mined as-is against the throwaway pubkey — and never checkpointed
             // to disk, so the key and content can't outlive the process.
             val anonSigner = anonymousSigner()
-            val powDifficulty = accountViewModel.account.powDifficultyFor(template.kind, chosenPow)
+            val powDifficulty = PoWPolicy.anonymousDifficulty(template.kind, chosenPow)
             val enqueued =
                 powDifficulty != null &&
                     accountViewModel.account.mineInBackground(template.kind, powDifficulty) { isActive ->
