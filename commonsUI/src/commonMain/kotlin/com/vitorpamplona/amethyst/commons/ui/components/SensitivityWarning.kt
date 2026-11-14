@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,6 +66,7 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.content_warning
 import com.vitorpamplona.amethyst.commons.resources.content_warning_explanation
 import com.vitorpamplona.amethyst.commons.resources.content_warning_with_reason
+import com.vitorpamplona.amethyst.commons.resources.hide_sensitive_content
 import com.vitorpamplona.amethyst.commons.resources.show_anyway
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
@@ -166,7 +168,11 @@ fun ContentWarningGate(
                 ContentWarningNote(reasons.firstOrNull()) { showContentWarningNote = false }
             }
         } else {
-            content()
+            SensitiveContentWithHideButton(
+                onHide = { showContentWarningNote = true },
+                modifier = modifier,
+                content = content,
+            )
         }
     }
 }
@@ -185,7 +191,31 @@ fun ObserveSensitivityWarning(
         if (it) {
             ContentWarningNote(reason) { showContentWarningNote = false }
         } else {
-            content()
+            SensitiveContentWithHideButton(onHide = { showContentWarningNote = true }, content = content)
+        }
+    }
+}
+
+@Composable
+private fun SensitiveContentWithHideButton(
+    onHide: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(modifier = modifier) {
+        content()
+        FilledTonalIconButton(
+            onClick = onHide,
+            modifier =
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp),
+        ) {
+            Icon(
+                symbol = MaterialSymbols.VisibilityOff,
+                contentDescription = stringRes(Res.string.hide_sensitive_content),
+                modifier = Modifier.size(24.dp),
+            )
         }
     }
 }
