@@ -33,14 +33,18 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.copy_url_to_clipboard
+import com.vitorpamplona.amethyst.commons.ui.components.util.LongPressCopyText
 
 /**
  * A primary-colored, single-line clickable URL that opens via the platform
  * [LocalUriHandler] — the browser on Android, `Desktop.browse` on JVM — so the
- * "open a link" behavior is identical on every front end without a seam.
+ * "open a link" behavior is identical on every front end without a seam. Long-pressing copies
+ * the full URL instead, so it can be inspected and pasted without opening it.
  *
  * [underline] + the hover cursor are mouse-first affordances: Desktop passes
- * `true`; touch front ends leave it `false`. A scheme-less [url] is opened as
+ * `true`; touch front ends leave it `false`. A scheme-less [url] is copied and opened as
  * `https://`; a `tel:` or `mailto:` one goes to the platform as it is, which
  * hands it to the dialer or the mail app.
  */
@@ -53,19 +57,16 @@ fun ClickableUrl(
     style: TextStyle = LocalTextStyle.current,
 ) {
     val uriHandler = LocalUriHandler.current
-    Text(
-        text = displayText,
-        style = style,
-        color = MaterialTheme.colorScheme.primary,
-        textDecoration = if (underline) TextDecoration.Underline else null,
+    val targetUrl = if (url.contains("://") || isCallOrMail(url)) url else "https://$url"
+    LongPressCopyText(
+        displayText = displayText,
+        copyValue = targetUrl,
+        onClick = { runCatching { uriHandler.openUri(targetUrl) } },
+        modifier = modifier.pointerHoverIcon(PointerIcon.Hand),
+        style = if (underline) style.copy(textDecoration = TextDecoration.Underline) else style,
         maxLines = 1,
         overflow = TextOverflow.MiddleEllipsis,
-        modifier =
-            modifier.pointerHoverIcon(PointerIcon.Hand).clickable {
-                runCatching {
-                    uriHandler.openUri(if (url.contains("://") || isCallOrMail(url)) url else "https://$url")
-                }
-            },
+        onLongClickLabelResId = Res.string.copy_url_to_clipboard,
     )
 }
 
