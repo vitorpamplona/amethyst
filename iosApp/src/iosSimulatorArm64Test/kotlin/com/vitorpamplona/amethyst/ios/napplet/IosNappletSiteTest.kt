@@ -158,12 +158,12 @@ class IosNappletSiteTest {
         val first = Reports()
         val site = open(HostProfile.WEBSITE, storagePage(), first, useTor = false)
         site.core.start()
-        assertTrue(pumpUntil(20.0) { first["before"] != null }, "the page never reported: ${first.all()}")
+        assertTrue(pumpUntil(PAGE_LOAD_SECONDS) { first["before"] != null }, "the first page never reported: ${first.all()}")
         assertEquals("null", first["before"])
         site.core.close()
         val again = Reports()
         open(HostProfile.WEBSITE, storagePage(), again, useTor = false).core.start()
-        assertTrue(pumpUntil(20.0) { again["before"] != null }, "the page never reported: ${again.all()}")
+        assertTrue(pumpUntil(PAGE_LOAD_SECONDS) { again["before"] != null }, "the reopened page never reported: ${again.all()}")
         assertEquals("kept", again["before"], "the store did not keep the site's storage")
         opened.forEach { it.core.close() }
         opened.clear()
@@ -175,7 +175,7 @@ class IosNappletSiteTest {
         assertEquals(true, removed, "the store was neither removed nor wiped")
         val after = Reports()
         open(HostProfile.WEBSITE, storagePage(), after, useTor = false).core.start()
-        assertTrue(pumpUntil(20.0) { after["before"] != null }, "the page never reported: ${after.all()}")
+        assertTrue(pumpUntil(PAGE_LOAD_SECONDS) { after["before"] != null }, "the page after the removal never reported: ${after.all()}")
         assertEquals("null", after["before"], "the removed account's storage came back")
     }
 
@@ -184,7 +184,7 @@ class IosNappletSiteTest {
         val reports = Reports()
         val site = open(HostProfile.WEBSITE, sitePage(), reports, useTor = true)
         site.core.start()
-        assertTrue(pumpUntil(20.0) { reports["https"] != null && reports["lan"] != null }, "the page never reported: ${reports.all()}")
+        assertTrue(pumpUntil(PAGE_LOAD_SECONDS) { reports["https"] != null && reports["lan"] != null }, "the page never reported: ${reports.all()}")
         pumpUntil(3.0) { false }
         socks.poll()
         plain.poll()
@@ -203,7 +203,7 @@ class IosNappletSiteTest {
         val reports = Reports()
         val site = open(HostProfile.WEBSITE, sitePage(), reports, useTor = false)
         site.core.start()
-        assertTrue(pumpUntil(20.0) { reports["https"] != null && reports["lan"] != null }, "the page never reported: ${reports.all()}")
+        assertTrue(pumpUntil(PAGE_LOAD_SECONDS) { reports["https"] != null && reports["lan"] != null }, "the page never reported: ${reports.all()}")
         pumpUntil(3.0) { false }
         socks.poll()
         plain.poll()
@@ -246,15 +246,20 @@ class IosNappletSiteTest {
         val reports = Reports()
         val site = open(HostProfile.WEBSITE, sitePage(), reports, useTor = true)
         site.core.start()
-        assertTrue(pumpUntil(20.0) { reports["https"] != null }, "the page never reported: ${reports.all()}")
+        // Every load of the page settles first. WebKit asks again when a SOCKS connection is refused (each
+        // onion probe asks three times), so a load still retrying when the port moves would reach the new
+        // port too, and be taken for the page's next one.
+        assertTrue(pumpUntil(PAGE_LOAD_SECONDS) { FIRST_LOAD.all { reports[it] != null } }, "the page never settled: ${reports.all()}")
+        assertTrue(socks2.targets().isEmpty(), "${socks2.targets()}")
 
         // Tor comes back on another port: the live store follows it.
         torPort = socks2.port
         stores.reapplyAll()
         assertEquals(NappletRoute.Tor(socks2.port), stores.routeOf(account))
         evaluate(site.engine, "document.getElementById('app').contentWindow.postMessage('again','*')")
-        assertTrue(pumpUntil(10.0) { socks2.poll() > 0 }, "the re-pointed store never reached the new port")
-        assertTrue(socks2.targets().any { it.startsWith("again.torproject.org") }, "${socks2.targets()}")
+        assertTrue(pumpUntil(10.0) { reports["again1"] != null }, "the next load never settled: ${reports.all()}")
+        assertTrue(socks2.targets().any { it.startsWith("again.torproject.org") }, "the re-pointed store never reached the new port: ${socks2.targets()}")
+        assertTrue(socks.targets().none { it.startsWith("again.torproject.org") }, "the re-pointed store still reached the old port: ${socks.targets()}")
 
         // Tor goes away: the store's router refuses everything, and the page's next load fails, never direct.
         torPort = null
@@ -262,7 +267,9 @@ class IosNappletSiteTest {
         assertEquals(NappletRoute.Blocked, stores.routeOf(account))
         val before = socks.poll() + socks2.poll()
         evaluate(site.engine, "document.getElementById('app').contentWindow.postMessage('again','*')")
-        pumpUntil(4.0) { false }
+        assertTrue(pumpUntil(10.0) { reports["again2"] != null }, "the blocked load never settled: ${reports.all()}")
+        assertEquals("err", reports["again2"])
+        pumpUntil(2.0) { false }
         assertEquals(before, socks.poll() + socks2.poll(), "a blocked store reached a proxy")
         assertTrue(plain.targets().isEmpty(), "a blocked store went direct")
     }
@@ -272,7 +279,7 @@ class IosNappletSiteTest {
         val files = OneFile(webxdcPage())
         val app = open(HostProfile.WEBXDC, "", Reports(), useTor = false, files = files)
         app.core.start()
-        assertTrue(pumpUntil(20.0) { "/ran" in files.asked() }, "the app never ran: ${files.asked()}")
+        assertTrue(pumpUntil(PAGE_LOAD_SECONDS) { "/ran" in files.asked() }, "the app never ran: ${files.asked()}")
         pumpUntil(4.0) { false }
         socks.poll()
         plain.poll()
@@ -301,7 +308,7 @@ class IosNappletSiteTest {
         val files = OneFile(otherOriginPage(other))
         val site = open(HostProfile.WEBSITE, "", reports, useTor = false, files = files)
         site.core.start()
-        assertTrue(pumpUntil(20.0) { reports["own"] != null && reports["other"] != null }, "the page never reported: ${reports.all()}")
+        assertTrue(pumpUntil(PAGE_LOAD_SECONDS) { reports["own"] != null && reports["other"] != null }, "the page never reported: ${reports.all()}")
         // Its own picture loads; the same file at another app's origin is not served (only this
         // launch's host is), and a frame there gets nothing either.
         assertEquals("ok", reports["own"])
@@ -352,7 +359,8 @@ class IosNappletSiteTest {
           // Service workers (O4).
           report('sw',typeof navigator.serviceWorker);
           if(navigator.serviceWorker){navigator.serviceWorker.register('/sw.js').then(function(){report('swReg','ok');},function(e){report('swReg','err:'+e.name+': '+e.message);});}
-          window.addEventListener('message',function(e){if(e.data==='again')fetch('https://again.torproject.org/'+Date.now(),{mode:'no-cors'}).catch(function(){});});
+          var again=0;
+          window.addEventListener('message',function(e){if(e.data==='again')settle('again'+(++again),fetch('https://again.torproject.org/'+Date.now(),{mode:'no-cors'}));});
         })();
         </script></body></html>
         """.trimIndent()
@@ -544,6 +552,9 @@ class IosNappletSiteTest {
     }
 
     private companion object {
+        /** What [sitePage] reports of its first load once each of its requests has settled. */
+        val FIRST_LOAD = listOf("rtc", "sw", "https", "http", "onionFetch", "onionImg", "httpScript", "lan", "rebind")
+
         /** A 1x1 transparent GIF. */
         val TINY_GIF =
             byteArrayOf(
