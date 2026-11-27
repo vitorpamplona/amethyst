@@ -115,7 +115,7 @@ class IosNamecoinServicesTest {
         runTest {
             val client =
                 RecordingClient { name, servers ->
-                    if (servers.single().host == "custom.example") {
+                    if (servers.singleOrNull()?.host == "custom.example") {
                         throw NamecoinLookupException.ServersUnreachable()
                     } else {
                         record(name)
