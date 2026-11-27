@@ -41,6 +41,7 @@ import com.vitorpamplona.amethyst.commons.relayManagement.KtorNip86Retriever
 import com.vitorpamplona.amethyst.commons.relayManagement.Nip86Executor
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStore
 import com.vitorpamplona.amethyst.commons.service.AppServices
+import com.vitorpamplona.amethyst.commons.service.namecoin.NamecoinClients
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomBlobClient
 import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomMirrorQueue
@@ -91,6 +92,8 @@ class IosAppServices(
     override val namecoinResolver: NamecoinNameResolver get() = modules.namecoinServices.resolver
 
     override val namecoinSettings: NamecoinSettingsStore get() = modules.namecoinPrefs
+
+    override val namecoinClients: NamecoinClients get() = modules.namecoinServices
 
     override val otsSettings: OtsSettingsStore get() = modules.otsPrefs
 
