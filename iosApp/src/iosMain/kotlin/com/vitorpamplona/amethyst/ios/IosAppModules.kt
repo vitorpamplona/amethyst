@@ -126,6 +126,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip03Timestamp.BitcoinExplorerUrls
 import com.vitorpamplona.quartz.nip03Timestamp.ots.OtsBlockHeightCache
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05Client
+import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.ElectrumXClient
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerClientMetadata
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.CachingOnchainBackend
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.EsploraClient
@@ -327,6 +328,38 @@ class IosAppModules(
     /** Each role's client (images, video, previews, money, NIP-05, uploads), by the shared Tor table. */
     val roleBasedHttpClientBuilder = RoleBasedKtorClients(httpClients, torPrefs.value)
 
+    val namecoinRoutePolicy by lazy {
+        IosNamecoinRoutePolicy(
+            useTor = { server -> roleBasedHttpClientBuilder.torRouting.shouldUseTorForNIP05("https://${server.host}") },
+            socksPort = { torManager.activePortOrNull.value },
+            sessionBypass = { torManager.sessionBypass.value },
+        )
+    }
+
+    @Suppress("DEPRECATION") // Quartz 2.x's dynamic pin store backs the existing shared settings UI.
+    val namecoinElectrumXClient by lazy {
+        ElectrumXClient(routeProvider = namecoinRoutePolicy).also { client ->
+            applicationIOScope.launch {
+                try {
+                    client.setDynamicCerts(namecoinPrefs.loadPinnedCerts())
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Log.w("IosAppModules", "Could not load the pinned Namecoin certificates", e)
+                }
+            }
+        }
+    }
+
+    val namecoinServices by lazy {
+        IosNamecoinServices(
+            settings = { namecoinPrefs.current },
+            electrumXClient = namecoinElectrumXClient,
+            useTor = { roleBasedHttpClientBuilder.torRouting.shouldUseTorForNIP05(ELECTRUMX_PROBE_URL) },
+            testServer = { server -> namecoinElectrumXClient.testServer(server) },
+            pinCertificate = { pem -> namecoinElectrumXClient.addPinnedCert(pem) },
+        )
+    }
+
     // Apple's socket offers permessage-deflate and drops the connection with EPROTO when a relay
     // breaks the extension's rules (nostr.mom sets RSV1 on continuation frames). Such a relay is
     // dialed again without compression.
@@ -419,7 +452,12 @@ class IosAppModules(
         IosPlaybackPlatform(download = ::downloadVideoBytes, keyCache = keyCache)
     }
 
-    val nip05Client by lazy { Nip05Client(fetcher = KtorNip05Fetcher(roleBasedHttpClientBuilder::ktorClientForNip05)) }
+    val nip05Client by lazy {
+        Nip05Client(
+            fetcher = KtorNip05Fetcher(roleBasedHttpClientBuilder::ktorClientForNip05),
+            namecoinResolverBuilder = { namecoinServices.resolver },
+        )
+    }
 
     val lnurlTransport = KtorLnurlTransport(roleBasedHttpClientBuilder::ktorClientForMoney)
 
@@ -883,6 +921,9 @@ private fun jvmNamedFailure(
 
 /** The HTTP status of a refused upgrade whose real status NSURLSession does not report. */
 private const val UNKNOWN_REFUSAL_STATUS = 0
+
+/** Any ordinary HTTPS URL: this asks for the NIP-05 role's clearnet Tor choice, not a server to fetch. */
+private const val ELECTRUMX_PROBE_URL = "https://electrumx.example.com"
 
 /** The error Apple's networking reports for a frame it cannot parse: POSIX EPROTO. */
 private fun isDarwinProtocolError(e: Throwable): Boolean {

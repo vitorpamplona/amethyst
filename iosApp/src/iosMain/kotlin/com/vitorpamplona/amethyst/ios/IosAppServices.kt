@@ -47,9 +47,6 @@ import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomMirrorQu
 import com.vitorpamplona.amethyst.commons.tor.TorServiceStatus
 import com.vitorpamplona.amethyst.commons.tor.TorSettingsFlow
 import com.vitorpamplona.cordn.client.CordnBlobStore
-import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.ElectrumxServer
-import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.IElectrumXClient
-import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NameShowResult
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NamecoinNameResolver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -91,18 +88,7 @@ class IosAppServices(
 
     override val appStores: AppPreferenceStores get() = modules.appStores
 
-    // Namecoin lookups need an ElectrumX client over TLS sockets (A2); until then no name resolves.
-    override val namecoinResolver: NamecoinNameResolver =
-        NamecoinNameResolver(
-            electrumxClient =
-                object : IElectrumXClient {
-                    override suspend fun nameShowWithFallback(
-                        identifier: String,
-                        servers: List<ElectrumxServer>,
-                    ): NameShowResult? = null
-                },
-            serverListProvider = { emptyList() },
-        )
+    override val namecoinResolver: NamecoinNameResolver get() = modules.namecoinServices.resolver
 
     override val namecoinSettings: NamecoinSettingsStore get() = modules.namecoinPrefs
 
