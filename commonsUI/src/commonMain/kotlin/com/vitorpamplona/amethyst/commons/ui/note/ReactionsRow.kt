@@ -1571,8 +1571,11 @@ fun ObserveZapIconState(
         }
 
         LaunchedEffect(key1 = zapsState, key2 = hasPendingPaymentRequest) {
+            // A cashu melt is registered with no request or receipt on the note: alone it must
+            // still ask whether this account zapped.
             val hasZapData =
                 zapsState?.note?.zapPayments?.isNotEmpty() == true ||
+                    zapsState?.note?.cashuMeltZaps?.isNotEmpty() == true ||
                     zapsState?.note?.zaps?.isNotEmpty() == true ||
                     zapsState?.note?.nutzaps?.isNotEmpty() == true ||
                     zapsState?.note?.onchainZaps?.isNotEmpty() == true ||
@@ -1617,6 +1620,7 @@ fun ObserveZapIcon(
 
         LaunchedEffect(key1 = zapsState) {
             if (zapsState?.note?.zapPayments?.isNotEmpty() == true ||
+                zapsState?.note?.cashuMeltZaps?.isNotEmpty() == true ||
                 zapsState?.note?.zaps?.isNotEmpty() == true ||
                 zapsState?.note?.nutzaps?.isNotEmpty() == true ||
                 zapsState?.note?.onchainZaps?.isNotEmpty() == true ||

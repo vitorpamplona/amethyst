@@ -30,9 +30,12 @@ import com.vitorpamplona.amethyst.commons.actions.DmActions
 import com.vitorpamplona.amethyst.commons.actions.FollowActions
 import com.vitorpamplona.amethyst.commons.actions.SearchActions
 import com.vitorpamplona.amethyst.commons.actions.ZapActions
+import com.vitorpamplona.amethyst.commons.cashu.ops.describe
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.home.dal.HomeNewThreadFeedFilter
+import com.vitorpamplona.amethyst.commons.model.CashuMeltZapEntry
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
+import com.vitorpamplona.amethyst.commons.notices.CashuMeltOutcome
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
 import com.vitorpamplona.amethyst.commons.service.ClinkDebitPayer
@@ -1722,7 +1725,8 @@ class AmethystAppFunctions {
 
     /**
      * Try to pay [bolt11] through the account's selected default payment source — an NWC
-     * wallet or a CLINK debit. Returns null when no in-app source is configured (caller
+     * wallet, a CLINK debit, or the cashu wallet when the account picked it as the default.
+     * Returns null when no in-app source is configured (caller
      * should fall back to surfacing the invoice for manual payment), otherwise an outcome
      * with [PayOutcome.success] = true on a wallet-confirmed payment, or false (with
      * [PayOutcome.errorMessage]) on rejection or timeout.
@@ -1735,8 +1739,37 @@ class AmethystAppFunctions {
         when (val source = account.settings.defaultPaymentSource()) {
             is PaymentSource.Nwc -> payViaNwc(account, bolt11, zappedNote)
             is PaymentSource.ClinkDebit -> payViaClinkDebit(account, source.wallet.pointer, bolt11)
+            is PaymentSource.Cashu -> payViaCashuMelt(account, bolt11, zappedNote)
             null -> null
         }
+
+    /**
+     * Pays [bolt11] by melting NIP-60 ecash from the account's cashu wallet, and registers a
+     * settled melt on [zappedNote] as every zap rail does, so the note shows the zap before
+     * any receipt arrives. A melt that paid but could not be recorded is a success — a retry
+     * would pay the recipient twice — with the reason in [PayOutcome.errorMessage] instead of
+     * a preimage. A melt the mint did not confirm is not a success either: its message says
+     * not to pay the invoice again.
+     */
+    private suspend fun payViaCashuMelt(
+        account: com.vitorpamplona.amethyst.commons.model.Account,
+        bolt11: String,
+        zappedNote: com.vitorpamplona.amethyst.commons.model.Note?,
+    ): PayOutcome {
+        val payer = account.userProfile().pubkeyHex
+        return when (val outcome = account.cashuWalletState.payInvoice(bolt11)) {
+            is CashuMeltOutcome.Paid -> {
+                zappedNote?.addCashuMeltZap(CashuMeltZapEntry(bolt11, outcome.preimage, outcome.paidSats, TimeUtils.now(), payer))
+                PayOutcome(true, outcome.preimage, null)
+            }
+            is CashuMeltOutcome.PaidUnrecorded -> {
+                zappedNote?.addCashuMeltZap(CashuMeltZapEntry(bolt11, null, outcome.failure.paidSats, TimeUtils.now(), payer))
+                PayOutcome(true, null, outcome.failure.describe())
+            }
+            is CashuMeltOutcome.NotPaid -> PayOutcome(false, null, outcome.failure.describe())
+            is CashuMeltOutcome.Unconfirmed -> PayOutcome(false, null, outcome.failure.describe())
+        }
+    }
 
     /** Pays [bolt11] via a CLINK debit pointer, mapping the kind-21002 reply to a [PayOutcome]. */
     private suspend fun payViaClinkDebit(

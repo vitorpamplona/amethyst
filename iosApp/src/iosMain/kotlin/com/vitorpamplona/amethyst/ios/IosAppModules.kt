@@ -44,6 +44,7 @@ import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.BitcoinExplorerEndpoint
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.TorAwareKtorOtsResolverBuilder
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
+import com.vitorpamplona.amethyst.commons.model.payments.InAppWallets
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
 import com.vitorpamplona.amethyst.commons.model.preferences.DrawerSectionCollapsePreferences
 import com.vitorpamplona.amethyst.commons.model.preferences.NamecoinSettingsStore
@@ -555,6 +556,12 @@ class IosAppModules(
     val deviceLocation by lazy { iosDeviceLocation(applicationIOScope, appLifecycle.isForeground) }
 
     val remoteSignerAuthPrompts = RemoteSignerAuthPrompts()
+
+    // The payment rails resolve their default source outside a composition, where
+    // IosAppPlatform.offersInAppWallets is not reachable: the same build fact, headless.
+    init {
+        InAppWallets.offered = IosBuildInfo.IN_APP_WALLETS
+    }
 
     val accountsCache =
         AccountCacheState(
