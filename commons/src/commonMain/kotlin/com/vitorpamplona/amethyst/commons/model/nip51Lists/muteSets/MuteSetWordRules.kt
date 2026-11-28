@@ -21,10 +21,14 @@
 package com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets
 
 /**
- * The rules this client applies to a word it adds to one of the account's own mute sets.
+ * The rules for the words of a mute set: the edit side, applied to a word this client adds to one
+ * of the account's own sets, and the read side, applied to the words of a set the account
+ * subscribes to.
  *
- * They apply to what this client writes, never to tags already in a set: a set another client
- * wrote with capitals, short words or more than [MAX_WORDS_PER_SET] words is shown as it is.
+ * The edit side applies to what this client writes, never to tags already in a set: a set another
+ * client wrote with capitals, short words or more than [MAX_WORDS_PER_SET] words is shown as it
+ * is. The read side protects a subscriber from such a set ([wordsThatApply]). Both use
+ * [MIN_WORD_LENGTH], so a word long enough to add is long enough to apply.
  */
 object MuteSetWordRules {
     /** A word shorter than this would hide too much: "a", "is" and "to" match nearly every note. */
@@ -32,6 +36,12 @@ object MuteSetWordRules {
 
     /** The most words this client lets a set grow to. Subscribers apply at most this many. */
     const val MAX_WORDS_PER_SET = 1000
+
+    /**
+     * The most subscribed words that apply at once, over every subscribed set, in subscription
+     * list order. It bounds the matcher. The account's own hidden words do not count.
+     */
+    const val MAX_SUBSCRIBED_WORDS_TOTAL = 5000
 
     /**
      * Trimmed, then lowercased. Matching is case-insensitive, so the case carries nothing. Inner
@@ -66,6 +76,13 @@ object MuteSetWordRules {
         }
         return accepted.toList()
     }
+
+    /**
+     * The words of a subscribed set that apply, from the [rawWords] its `word` tags hold:
+     * normalised, without the too-short ones and repeats (in any case), in their first order, and
+     * at most [MAX_WORDS_PER_SET] of them. The same cleaning [sanitize] gives a new set's words.
+     */
+    fun wordsThatApply(rawWords: Iterable<String>): List<String> = sanitize(rawWords)
 }
 
 /** What [MuteSetWordRules.check] decided about a word. */

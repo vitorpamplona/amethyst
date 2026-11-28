@@ -405,6 +405,7 @@ import com.vitorpamplona.quartz.nip51Lists.relaySets.RelaySetEvent
 import com.vitorpamplona.quartz.nip51Lists.releaseArtifactSet.ReleaseArtifactSetEvent
 import com.vitorpamplona.quartz.nip51Lists.simpleGroupList.SimpleGroupListEvent
 import com.vitorpamplona.quartz.nip51Lists.starterPack.StarterPackEvent
+import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
 import com.vitorpamplona.quartz.nip51Lists.videoCurationSet.VideoCurationSetEvent
 import com.vitorpamplona.quartz.nip52Calendar.appt.day.CalendarDateSlotEvent
 import com.vitorpamplona.quartz.nip52Calendar.appt.time.CalendarTimeSlotEvent
@@ -4430,6 +4431,7 @@ open class EventCache :
                 is InterestListEvent,
                 is FavoriteAlgoFeedsListEvent,
                 is FavoriteFollowSetsListEvent,
+                is SubscribedMuteSetsListEvent,
                 is IndexerRelayListEvent,
                 is InteractiveStoryPrologueEvent,
                 is InteractiveStorySceneEvent,

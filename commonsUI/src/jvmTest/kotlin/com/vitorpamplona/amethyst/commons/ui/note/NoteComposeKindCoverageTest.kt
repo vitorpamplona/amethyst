@@ -25,6 +25,7 @@ import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip34Git.reply.GitReplyEvent
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
+import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -57,6 +58,9 @@ class NoteComposeKindCoverageTest {
                 // so a feed draws RenderUnknownKind's fallback card for it. Listed here only until
                 // it has a card.
                 MuteSetEvent::class.java,
+                // Not a text kind either: the subscription list (the mute sets an account applies)
+                // is account data that never appears in a feed, so it has no card and needs none.
+                SubscribedMuteSetsListEvent::class.java,
             )
 
         /** EventFactory.kt within quartz's sources: a `commonMain/kotlin` dir, or a sources jar (`commonMain/…`). */

@@ -142,12 +142,17 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.interestLists.Interes
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.interestSets.InterestSetsState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteList.MuteListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteList.MuteListState
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetCreation
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetEditResult
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSetsState
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSetsState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.proxyRelays.ProxyRelayListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.proxyRelays.ProxyRelayListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.searchRelays.SearchRelayListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.searchRelays.SearchRelayListState
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.MuteSetSubscriptionResult
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListDecryptionCache
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.trustedRelays.TrustedRelayListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.trustedRelays.TrustedRelayListState
 import com.vitorpamplona.amethyst.commons.model.nip53NestsServers.NestsServerListState
@@ -1060,6 +1065,9 @@ class Account(
     val drss = DrssState(signer, cache, scope)
     val interestSets = InterestSetsState(signer, cache, scope)
     val ownedMuteSets = OwnedMuteSetsState(signer, cache, scope)
+    val subscribedMuteSetsListDecryptionCache = SubscribedMuteSetsListDecryptionCache(signer)
+    val subscribedMuteSetsList = SubscribedMuteSetsListState(signer, cache, subscribedMuteSetsListDecryptionCache, scope)
+    val subscribedMuteSets = SubscribedMuteSetsState(cache, subscribedMuteSetsList.flow, scope)
     val appRecommendations = AppRecommendationsState(signer, cache, scope)
     val oldBookmarkState = OldBookmarkListState(signer, cache, scope)
     val bookmarkState = BookmarkListState(signer, cache, scope)
@@ -3808,7 +3816,8 @@ class Account(
     // Each edit builds on the version in the cache, and a remote signer can take seconds. Without
     // the lock, two edits started in that window (a double tap, words pasted in a loop) would both
     // build on the same version and one of them would be lost. Sending consumes the new version
-    // into the cache before the lock is released, so the next edit builds on it.
+    // into the cache before the lock is released, so the next edit builds on it. Subscription list
+    // edits share the lock, so creating a set and subscribing to it run as one operation.
     private val muteSetEditLock = Mutex()
 
     private suspend fun <T : Event> editMuteSet(
@@ -3816,6 +3825,54 @@ class Account(
         edit: suspend () -> MuteSetEditResult<T>,
     ) = muteSetEditLock.withLock {
         edit().also { if (it is MuteSetEditResult.Signed) send(it.event) }
+    }
+
+    /**
+     * Adds [address] to the subscription list, privately, and sends the list. The set's event does
+     * not have to be in the cache. A signer that refuses or times out gives
+     * [MuteSetSubscriptionResult.Failed], and nothing is sent.
+     */
+    suspend fun subscribeToMuteSet(
+        address: Address,
+        relayHint: NormalizedRelayUrl?,
+    ) = muteSetEditLock.withLock { subscribeToMuteSetLocked(address, relayHint) }
+
+    /** Removes [address] from the subscription list and sends the list; the kind 10000 mute list is not touched. */
+    suspend fun unsubscribeFromMuteSet(address: Address) =
+        muteSetEditLock.withLock {
+            subscribedMuteSetsList.unsubscribe(address).also(::sendIfSigned)
+        }
+
+    /**
+     * Publishes a new mute set, then subscribes to it: the editor's "Hide these for me too". The set
+     * stays published when the subscription fails; [MuteSetCreation.Created.subscription] says so,
+     * and retrying is an ordinary [subscribeToMuteSet]. One lock holds across both writes.
+     */
+    suspend fun createMuteSetAndSubscribe(
+        title: String,
+        description: String?,
+        initialWords: List<String> = emptyList(),
+    ): MuteSetCreation =
+        muteSetEditLock.withLock {
+            when (val created = ownedMuteSets.create(title, description, initialWords)) {
+                is MuteSetEditResult.Signed -> {
+                    sendMyPublicAndPrivateOutbox(created.event)
+                    MuteSetCreation.Created(created.event, subscribeToMuteSetLocked(created.event.address(), userProfile().bestRelayHint()))
+                }
+
+                else -> {
+                    MuteSetCreation.NotCreated(created)
+                }
+            }
+        }
+
+    private suspend fun subscribeToMuteSetLocked(
+        address: Address,
+        relayHint: NormalizedRelayUrl?,
+    ) = subscribedMuteSetsList.subscribe(address, relayHint).also(::sendIfSigned)
+
+    private fun sendIfSigned(result: MuteSetSubscriptionResult) {
+        if (result is MuteSetSubscriptionResult.Signed) sendMyPublicAndPrivateOutbox(result.event)
     }
 
     suspend fun addToGallery(
@@ -4979,6 +5036,7 @@ class Account(
                     bookmarkSets.newNotes(newNotes)
                     interestSets.newNotes(newNotes)
                     ownedMuteSets.newNotes(newNotes)
+                    subscribedMuteSets.newNotes(newNotes)
                     ownedEmojiPacks.newNotes(newNotes)
                     drss.newNotes(newNotes)
                 }
@@ -4994,6 +5052,7 @@ class Account(
                     bookmarkSets.deletedNotes(deletedNotes)
                     interestSets.deletedNotes(deletedNotes)
                     ownedMuteSets.deletedNotes(deletedNotes)
+                    subscribedMuteSets.deletedNotes(deletedNotes)
                     ownedEmojiPacks.deletedNotes(deletedNotes)
                     drss.deletedNotes(deletedNotes)
                 }

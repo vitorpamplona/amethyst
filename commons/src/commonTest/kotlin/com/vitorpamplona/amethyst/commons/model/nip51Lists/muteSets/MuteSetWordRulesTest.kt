@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class MuteSetWordRulesTest {
     @Test
@@ -66,5 +67,18 @@ class MuteSetWordRulesTest {
         assertEquals(MuteSetWordRules.MAX_WORDS_PER_SET, clean.size)
         assertEquals(listOf("airdrop", "giveaway", "spam0"), clean.take(3))
         assertEquals("spam997", clean.last())
+    }
+
+    @Test
+    fun theWordsThatApplyAreNormalisedLongEnoughUniqueAndTheFirstThousand() {
+        // A curator's set as another client may have written it: capitals, padding, short words, repeats.
+        val raw = listOf("  Airdrop ", "ab", "  a  ", "AIRDROP", "Giveaway", "giveaway ", "crypto scam") + List(1_200) { "Spam$it" }
+
+        val words = MuteSetWordRules.wordsThatApply(raw)
+
+        assertEquals(MuteSetWordRules.MAX_WORDS_PER_SET, words.size)
+        assertEquals(listOf("airdrop", "giveaway", "crypto scam", "spam0"), words.take(4))
+        assertEquals("spam996", words.last())
+        assertTrue(words.all { it.length >= MuteSetWordRules.MIN_WORD_LENGTH })
     }
 }

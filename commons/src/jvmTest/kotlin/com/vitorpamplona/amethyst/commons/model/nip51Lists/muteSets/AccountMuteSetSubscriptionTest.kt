@@ -1,0 +1,192 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets
+
+import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.AccountSettings
+import com.vitorpamplona.amethyst.commons.model.InMemoryGeohashIdentityStore
+import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.location.LocationResult
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
+import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.MuteSetSubscriptionResult
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.RefusingSigner
+import com.vitorpamplona.amethyst.commons.relayClient.assemblers.CashuMintDirectoryFilterAssembler
+import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaymentFilterAssembler
+import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
+import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.toHexKey
+import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.relay.client.EmptyNostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
+import com.vitorpamplona.quartz.nip03Timestamp.EmptyOtsResolverBuilder
+import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
+import com.vitorpamplona.quartz.nip51Lists.muteList.MuteListEvent
+import com.vitorpamplona.quartz.nip51Lists.muteList.tags.WordTag
+import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
+import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
+import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runTest
+import okhttp3.OkHttpClient
+import java.util.Collections
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+/**
+ * The account's subscription edits send only the subscription list, and creating a set with
+ * "Hide these for me too" is two writes: the set, then the subscription.
+ */
+class AccountMuteSetSubscriptionTest {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    // LocalCache is global and holds notes weakly: a fresh key per test keeps tests apart, and these
+    // keep the notes the test reads alive.
+    private val keyPair = KeyPair()
+    private val pins = mutableListOf<Note>()
+
+    private val client = RecordingClient()
+    private val hint = RelayUrlNormalizer.normalize("wss://relay.example.com")
+    private val someoneElsesSet = MuteSetEvent.createAddress(KeyPair().pubKey.toHexKey(), "spam")
+
+    @AfterTest
+    fun tearDown() = scope.cancel()
+
+    private fun account(signer: NostrSigner = NostrSignerInternal(keyPair)) =
+        Account(
+            settings = AccountSettings(keyPair),
+            signer = signer,
+            geolocationFlow = { MutableStateFlow<LocationResult>(LocationResult.Loading) },
+            nwcFilterAssembler = { NWCPaymentFilterAssembler(client) },
+            cashuMintDirectoryFilterAssembler = { CashuMintDirectoryFilterAssembler(client) },
+            cashuMintTransport = OkHttpMintTransport { OkHttpClient() },
+            otsResolverBuilder = { EmptyOtsResolverBuilder.build() },
+            cache = LocalCache,
+            client = client,
+            scope = scope,
+            appVersion = "test",
+            encryptionKeyCache = EncryptionKeyCache(),
+            saveSettings = {},
+            marmotNotifier = { MarmotGroupNotifier.None },
+            nip46Consent = Nip46ConsentPrompter.Unanswered,
+            geohashIdentityStore = InMemoryGeohashIdentityStore(),
+        )
+
+    private fun consume(
+        event: Event,
+        address: Address,
+    ) {
+        pins.add(LocalCache.getOrCreateAddressableNote(address))
+        assertTrue(LocalCache.justConsume(event, null, true))
+    }
+
+    private fun stored(address: Address) = LocalCache.getAddressableNoteIfExists(address)?.event
+
+    /** What reached the relays, among the kinds these edits could touch. */
+    private fun publishedListKinds() = client.published.map { it.kind }.filter { it in setOf(MuteListEvent.KIND, MuteSetEvent.KIND, SubscribedMuteSetsListEvent.KIND) }
+
+    @Test
+    fun subscribingAndUnsubscribingLeaveTheMuteListAlone() =
+        runTest {
+            val signer = NostrSignerInternal(keyPair)
+            val muteList = MuteListEvent.create(WordTag("own-word"), isPrivate = true, signer = signer)
+            consume(muteList, MuteListEvent.createAddress(signer.pubKey))
+            val account = account(signer)
+
+            val subscribed = assertIs<MuteSetSubscriptionResult.Signed>(account.subscribeToMuteSet(someoneElsesSet, hint)).event
+            assertEquals(listOf(someoneElsesSet), subscribed.privateSubscribedMuteSets(signer)!!.map { it.address })
+            assertEquals(subscribed.id, stored(subscribed.address())?.id, "sending consumes the new version")
+
+            assertIs<MuteSetSubscriptionResult.Signed>(account.unsubscribeFromMuteSet(someoneElsesSet))
+
+            assertEquals(muteList.id, stored(muteList.address())?.id)
+            assertEquals(listOf(SubscribedMuteSetsListEvent.KIND, SubscribedMuteSetsListEvent.KIND), publishedListKinds())
+        }
+
+    @Test
+    fun creatingASetAndSubscribingToItSendsBoth() =
+        runTest {
+            val signer = NostrSignerInternal(keyPair)
+            val account = account(signer)
+
+            val created = assertIs<MuteSetCreation.Created>(account.createMuteSetAndSubscribe("Spam", null, listOf("airdrop")))
+
+            assertTrue(created.subscribed)
+            val list = assertIs<MuteSetSubscriptionResult.Signed>(created.subscription).event
+            assertEquals(listOf(created.set.address()), list.privateSubscribedMuteSets(signer)!!.map { it.address })
+            assertEquals(created.set.id, stored(created.set.address())?.id)
+            assertEquals(listOf(MuteSetEvent.KIND, SubscribedMuteSetsListEvent.KIND), publishedListKinds())
+        }
+
+    @Test
+    fun whenTheSignerRefusesTheSubscriptionTheSetStaysPublished() =
+        runTest {
+            val inner = NostrSignerInternal(keyPair)
+            val earlierList = SubscribedMuteSetsListEvent.create(AddressBookmark(someoneElsesSet), isPrivate = true, signer = inner)
+            consume(earlierList, SubscribedMuteSetsListEvent.createAddress(inner.pubKey))
+            val refusing = RefusingSigner(inner, refuseDecrypt = true)
+            val account = account(refusing)
+
+            val created = assertIs<MuteSetCreation.Created>(account.createMuteSetAndSubscribe("Spam", null, listOf("airdrop")))
+
+            assertEquals(false, created.subscribed)
+            assertIs<SignerExceptions.ManuallyUnauthorizedException>(assertIs<MuteSetSubscriptionResult.Failed>(created.subscription).cause)
+            assertEquals(created.set.id, stored(created.set.address())?.id, "the set is not withdrawn")
+            assertEquals(earlierList.id, stored(earlierList.address())?.id, "the subscription list is unchanged")
+            assertEquals(listOf(MuteSetEvent.KIND), publishedListKinds())
+        }
+
+    @Test
+    fun aBlankTitleCreatesNothing() =
+        runTest {
+            val account = account()
+
+            assertEquals(MuteSetCreation.NotCreated(MuteSetEditResult.BlankTitle), account.createMuteSetAndSubscribe("  ", null))
+            assertEquals(emptyList(), publishedListKinds())
+        }
+
+    private class RecordingClient(
+        private val inner: INostrClient = EmptyNostrClient(),
+    ) : INostrClient by inner {
+        val published: MutableList<Event> = Collections.synchronizedList(mutableListOf())
+
+        override fun publish(
+            event: Event,
+            relayList: Set<NormalizedRelayUrl>,
+        ) {
+            published.add(event)
+        }
+    }
+}
