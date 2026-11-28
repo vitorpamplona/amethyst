@@ -23,7 +23,7 @@ list. The mute list (kind 10000) is not touched. The UI calls the feature
 - Create, rename, edit and delete word lists you own.
 - Share a list as a link or in a note.
 - Subscribe to and unsubscribe from someone else's list.
-- Hide posts by subscribed words with the matcher hidden words use today.
+- Hide posts by subscribed words with the same matcher as the user's own hidden words.
 - Say which list and which word hid a post, wherever a hidden-post placeholder
   already appears.
 - Work on Android and desktop from shared code.
@@ -185,8 +185,9 @@ Two new rows, and no change to any existing one:
 
 ## Client rules
 
-**Matching.** Subscribed words join the user's own in `hiddenWordsCase`, so they
-are matched exactly where hidden words are today, by case-insensitive substring:
+**Matching.** Subscribed words join the user's own in one `HiddenWordsMatcher`,
+so they are matched exactly where hidden words are today, by case-insensitive
+substring:
 
 - `Note.isHiddenFor`: the content of a `BaseThreadedEvent`, the scope of a
   `CommentEvent`, every hashtag, and the author's profile fields.
@@ -215,24 +216,35 @@ hostile curator.
 The total is the one that bounds the matcher: without it, ten subscriptions
 would mean 10,000 words.
 
-**The matcher cannot carry these limits yet.** Both numbers hold only with a
-multi-pattern matcher, whose cost does not grow with the number of words. The
-benchmark (`HiddenWordsMatcherBenchmark`) timed today's linear matcher, a scan
-per word, on an M5 Pro laptop with the machine otherwise idle: about 1.5 ns
-per character per word. A page of 50 clean short notes by authors with
-typical profiles costs 0.8 ms through `isHiddenFor` at 20 words (a typical list
-of the user's own), 4 ms at 100, 42 ms at 1,000 and 211 ms at 5,000 (727 ms for
-long notes). The author's profile is 70% of a short note's cost, the content
-most of a long one's. At 5,000 words 200 decrypted DMs cost 373 ms and the
-profile check over 300 search candidates 896 ms. A phone is, by estimate,
-several times slower. A hit saves little: most notes are clean, and a clean
-note pays for every word. If the matcher stays linear, the fallback is 500 in
-total and 250 per set, which still costs about 21 ms a page of short notes on
-the laptop (73 ms for long ones).
+**The matcher carries these limits.** Both numbers hold with
+`HiddenWordsMatcher` (`commons`, beside `HiddenUsersState`). It is built once
+each time the words change, on `Dispatchers.IO`, and scans a text once whatever
+the number of words: an Aho-Corasick automaton over a folded text that confirms
+each candidate with the old two-case comparison, so it hides exactly what the
+linear scan (`containsAny`, a scan per word) hid. An author's profile result is
+remembered per profile version, so a feed scans each profile once, not once per
+note. Measured with `HiddenWordsMatcherBenchmark` on an M5 Pro laptop with the
+machine otherwise quiet (the emulator at a fraction of a core), both matchers
+in the same run:
+
+| 50-note page, short notes, typical profiles | 20 words | 5,000 words |
+|---|---|---|
+| linear scan, through `isHiddenFor` | 0.82 ms | 212 ms |
+| new matcher, a refilter | 0.018 ms | 0.028 ms |
+| new matcher, the first pass for these words | 0.041 ms | 0.059 ms |
+
+Long notes cost 0.23 ms a page at 5,000 words (728 ms linear). At 5,000
+words 200 decrypted DMs cost 0.16 ms (371 ms linear) and the profile check over
+300 search candidates 0.44 ms, 0.001 ms when the same candidates are searched
+again (918 ms linear). Building the matcher at 5,000 words takes 2.0 ms, and it
+holds about 1.4 MB: 1 MB of automaton (42,000 nodes) on top of the 0.4 MB of
+terms the linear scan held. A phone is, by estimate, several times slower,
+which is still well under a millisecond a page. What the limits bound now is
+memory and building time, and both are small at 5,000 words.
 
 **De-duplication.** The merged word list is de-duplicated on the lowercased
-word before the matcher's `DualCase` pairs are built, so "Foo" in one list and
-"foo" in another are scanned once.
+word before the matcher is built (`HiddenWordsMatcher.matcherTerms`), so "Foo"
+in one list and "foo" in another are matched once.
 
 **Guardrails when editing a set.** The editor lowercases, trims and
 de-duplicates each word, refuses a word shorter than 3 characters with an inline
@@ -349,7 +361,9 @@ bump in `gradle/libs.versions.toml` come in the going-upstream phase.
   list, a cold start doesn't know which sets apply.
 - `HiddenUsersState` takes the subscribed sets as a new input. In
   `LiveHiddenUsers`:
-  - `hiddenWordsCase` becomes the de-duplicated union of own and list words.
+  - `hiddenWordsMatcher`, in place of `hiddenWordsCase`, is built from the
+    de-duplicated union of own and list words, and handed out as the same
+    instance while the words stay the same.
   - `hiddenWords` stays the user's own words. The Hidden Words screen, its
     count badge and `AccountObservers` read it.
   - A new `listWords: Set<String>` holds the subscribed words, and
@@ -551,12 +565,20 @@ placeholder is unchanged.
   `onlyHidesMoreThan` see it; `OwnedMuteSetsState` create, edit and delete;
   creating a list when the subscription write fails leaves the list and no
   subscription.
-- **Benchmark:** the matcher at 0, 20, 100, 1,000, 2,500 and 5,000 merged words
-  (own plus every applied list) over a realistic feed page through
-  `isHiddenFor`, over decrypted DMs (the scan `isDecryptedContentHidden` runs),
-  over the profile check of user search, and building the terms. It scans every
-  word for every note today. If the cost shows in feed loading, lower the total
-  limit or change the matcher. It shows; see "Client rules".
+- **Benchmark:** the old linear scan and `HiddenWordsMatcher` side by side at
+  0, 20, 100, 1,000, 2,500 and 5,000 merged words (own plus every applied
+  list), over a realistic feed page through `isHiddenFor` (a refilter and the
+  first pass), over decrypted DMs (the scan `isDecryptedContentHidden` runs),
+  over the profile check of user search (first and repeated), building the
+  matcher, and its memory. The linear scan showed the limits could not hold on
+  it; the new matcher's cost does not grow with the words. See "Client rules".
+- **Matcher:** a differential test against `containsAny` on thousands of
+  generated word sets and texts (mixed case, words inside one another,
+  Cyrillic, Greek final sigma, `ß`, `ı` / `İ`, `ſ`, the Kelvin sign, CJK,
+  surrogate pairs), including a tiny-alphabet round that plants each term
+  from its own two cases; the profile check against quartz's
+  `anyPropertyContains` on every text field; the remembered profile result
+  per matcher and profile version.
 - **UI:** a desktop run of every screen, in the phone-sized and the wide
   window. On the Mac that is the windowed app; `tools/desktop-run` needs Xvfb.
 - **Local integration, two throwaway accounts on the local relay** (the
@@ -607,7 +629,8 @@ NIP proposal is not filed until local integration passes.
 5. `commons`: the account-scoped filter for subscribed sets, and the saved copy.
 6. `commons`: `HiddenUsersState` merge, `listWords` in the change detectors, and
    `hiddenWordSource`.
-7. `commons`: the matcher benchmark, and the two limits it settles.
+7. `commons`: the matcher benchmark, and the two limits it settles; then the
+   multi-pattern matcher the limits need.
 8. `commonsUI`: Security Filters row, hub, routes.
 9. `commonsUI`: create/rename screen and editor.
 10. `commonsUI`: card, detail screen, share actions.
@@ -635,6 +658,7 @@ unblocks 9 and 10. Step 6 unblocks 11.
 ## Open items
 
 - The two kind numbers, and the subscription list's name.
-- The per-set cap (1,000) and the total limit (5,000) hold only once a
-  multi-pattern matcher replaces the linear scan (see "Client rules"). If it
-  does not come, they drop to 250 per set and 500 in total.
+- Going upstream: `HiddenWordsMatcher` is self-contained and could move to
+  quartz beside `containsAny`. Its profile check repeats the nine fields of
+  `UserMetadata.anyPropertyContains` (a test pins them to quartz's); in
+  quartz both could share one walk over the fields.

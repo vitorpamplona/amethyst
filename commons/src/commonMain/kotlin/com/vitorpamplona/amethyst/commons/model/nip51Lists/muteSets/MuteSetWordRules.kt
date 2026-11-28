@@ -36,9 +36,7 @@ object MuteSetWordRules {
 
     /**
      * The most words this client lets a set grow to. Subscribers apply at most this many.
-     *
-     * Like [MAX_SUBSCRIBED_WORDS_TOTAL], this holds only with a matcher whose cost does not grow
-     * with the number of words. The linear matcher cannot carry it: see there.
+     * What it costs is under [MAX_SUBSCRIBED_WORDS_TOTAL].
      */
     const val MAX_WORDS_PER_SET = 1000
 
@@ -46,12 +44,15 @@ object MuteSetWordRules {
      * The most subscribed words that apply at once, over every subscribed set, in subscription
      * list order. It bounds the matcher. The account's own hidden words do not count.
      *
-     * This holds only with a multi-pattern matcher, whose cost does not grow with the number of
-     * words. The linear matcher (`containsAny`, a scan per word) cannot carry it: on an M-series
-     * laptop a page of 50 clean short notes by authors with typical profiles costs about 4 ms
-     * through `Note.isHiddenFor` at 100 words, 42 ms at 1,000 and 211 ms at 5,000
-     * (`HiddenWordsMatcherBenchmark`), and a phone is, by estimate, several times slower. If the
-     * matcher stays linear, this drops to 500 and [MAX_WORDS_PER_SET] to 250.
+     * `HiddenWordsMatcher` scans a text once whatever the number of words, and remembers each
+     * author's profile result per profile version, so the words cost memory and building time,
+     * not scanning time. Measured on an M-series laptop (`HiddenWordsMatcherBenchmark`): a page
+     * of 50 clean short notes by authors with typical profiles costs 0.03 ms through
+     * `Note.isHiddenFor` at 5,000 words, 0.06 ms the first time the page is filtered for those
+     * words, against 0.8 ms for the old linear scan at 20 words and 212 ms at 5,000. At 5,000
+     * words the matcher takes about 2 ms to build, on `Dispatchers.IO` when the words change,
+     * and holds about 1.4 MB (1 MB of it the automaton). A phone is, by estimate, several times
+     * slower, which is still well under a millisecond a page.
      */
     const val MAX_SUBSCRIBED_WORDS_TOTAL = 5000
 
