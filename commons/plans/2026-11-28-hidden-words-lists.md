@@ -192,6 +192,8 @@ are matched exactly where hidden words are today, by case-insensitive substring:
   `CommentEvent`, every hashtag, and the author's profile fields.
 - `Account.isDecryptedContentHidden`: the decrypted text of an
   `EncryptedDmEvent`.
+- User search (`CacheSearch`): a user whose profile holds a hidden word is left
+  out of the results.
 
 No new place is matched and none is removed.
 
