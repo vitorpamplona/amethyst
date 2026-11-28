@@ -1,6 +1,7 @@
 # Hidden Words Lists: shareable, subscribable word lists
 
-_2026-11-28. Proposed, not started. Tracked as bead `dkamy-jh2`._
+_2026-11-28. Proposed, not started. Tracked as the epic `dkamy-jh2`. Built and
+tested locally first; see "How it gets built"._
 
 ## Summary
 
@@ -71,8 +72,9 @@ sets (30030).
 
 ## Protocol
 
-**Kind 30010 below is a placeholder.** The number is agreed with the maintainer
-through a NIP-51 pull request before any code merges. Unregistered numbers in the
+**Kind 30010 below is a placeholder.** The local build uses it, and it must
+never reach a public relay. The real number is agreed with the maintainer
+through a NIP-51 pull request before anything is pushed. Unregistered numbers in the
 NIPs README near the other sets: 30010 to 30014, 30016, 30021, 30022, 30025,
 30026, 30028, 30029. (30027 is claimed by open PR 2489.)
 
@@ -246,7 +248,9 @@ the "read-only user" message Hidden Words shows.
   edited; an `a` tag for another kind is not read as a subscription; adding and
   removing a subscription leaves every other private entry in place.
 
-Released, then bumped in `gradle/libs.versions.toml`.
+During the local build these live on a local branch of a checkout at
+`../quartz`, used here through `-PquartzDir=../quartz`. The release and the
+bump in `gradle/libs.versions.toml` come in the going-upstream phase.
 
 ### `commons`
 
@@ -486,39 +490,80 @@ placeholder is unchanged.
   over decrypted DMs through `isDecryptedContentHidden`. It scans every word
   for every note today. If the cost shows in feed loading, lower the total
   limit or change the matcher.
-- **UI:** a headless desktop run of every screen (`tools/desktop-run`), in the
-  phone and the wide shell.
-- **Device, two accounts, one of them on an external signer:** the curator
+- **UI:** a desktop run of every screen, in the phone-sized and the wide
+  window. On the Mac that is the windowed app; `tools/desktop-run` needs Xvfb.
+- **Local integration, two throwaway accounts on the local relay** (the
+  emulator, and the desktop app or `amy` as the other account): the curator
   creates and shares a list; the subscriber subscribes from the card and
   matching posts disappear; the curator adds a word and the subscriber's feed
   updates without a restart; the subscriber sees the attributed placeholder in
   a thread and unsubscribes from "View list"; the curator deletes the list and
-  the subscriber's row turns to "Unavailable"; refusing the mute-list prompt
-  while creating a list leaves the switch off.
+  the subscriber's row turns to "Unavailable"; with the relay stopped, a
+  relaunch still applies the subscribed words; a boost of a hidden post names
+  the list; a DM with a subscribed word is hidden. With an external signer
+  installed, refusing the mute-list prompt while creating a list leaves the
+  switch off.
 
-## Build order
+## How it gets built
 
-1. NIP-51 proposal text, and the kind number agreed with the maintainer. Gates
-   the merge of everything else, not the building of it.
-2. quartz: `MuteSetEvent`.
-3. quartz: mute-set subscriptions in the mute list; release; version bump here.
-4. `commons`: `OwnedMuteSetsState`, the owner's account actions, and the kind in
+**Locally first.** The first version is built and tested on one machine.
+Nothing is pushed, no pull request is opened, quartz is not released and the
+NIP proposal is not filed until local integration passes.
+
+- **Branches.** `feat/hidden-words-lists` is the integration branch. Each step
+  works on its own branch cut from it and is merged back locally. Git cannot
+  hold `feat/hidden-words-lists/<x>` beside `feat/hidden-words-lists`, so they
+  are named `feat/hwl-<slug>`.
+- **quartz.** A local branch of a checkout at `../quartz`, built here with
+  `-PquartzDir=../quartz`. Stop the Gradle and Kotlin daemons when switching
+  that flag.
+- **Relay and clients.** The local haven relay, the Android emulator, and the
+  desktop app or `amy` as the second account.
+- **Accounts.** Two throwaway keys whose relay lists hold only the local relay.
+  Never a real account: the placeholder kind would land on public relays and
+  in that account's real mute list.
+
+### Setup
+
+0. The quartz checkout, the branches, the relay's URL and write rules, the
+   emulator and the two test accounts.
+
+### Build, local
+
+1. quartz: `MuteSetEvent`.
+2. quartz: mute-set subscriptions in the mute list.
+3. `commons`: `OwnedMuteSetsState`, the owner's account actions, and the kind in
    the account-data filters.
-5. `commons`: subscribe and unsubscribe, `SubscribedMuteSetsState`.
-6. `commons`: the account-scoped filter for subscribed sets, and the saved copy.
-7. `commons`: `HiddenUsersState` merge, `listWords` in the change detectors, and
+4. `commons`: subscribe and unsubscribe, `SubscribedMuteSetsState`.
+5. `commons`: the account-scoped filter for subscribed sets, and the saved copy.
+6. `commons`: `HiddenUsersState` merge, `listWords` in the change detectors, and
    `hiddenWordSource`.
-8. `commons`: the matcher benchmark, and the two limits it settles.
-9. `commonsUI`: Security Filters row, hub, routes.
-10. `commonsUI`: create/rename screen and editor.
-11. `commonsUI`: card, detail screen, share actions.
-12. `commonsUI`: attributed placeholder.
-13. `cli`: `amy` verbs.
-14. End-to-end check: headless desktop run and the two-account device plan.
-15. Czech and Swedish strings; a user guide.
+7. `commons`: the matcher benchmark, and the two limits it settles.
+8. `commonsUI`: Security Filters row, hub, routes.
+9. `commonsUI`: create/rename screen and editor.
+10. `commonsUI`: card, detail screen, share actions.
+11. `commonsUI`: attributed placeholder.
+12. `cli`: `amy` verbs.
 
-Steps 2 and 3 unblock 4 and 5. Step 5 unblocks 6 and 7. Step 9 unblocks 10 and
-11. Step 7 unblocks 12.
+Step 1 unblocks 2 and 3; step 2 unblocks 4. Step 4 unblocks 5 and 6. Step 8
+unblocks 9 and 10. Step 6 unblocks 11.
+
+### Local integration
+
+13. Every step's branch merged into `feat/hidden-words-lists`, the tests green
+    with `-PquartzDir`, and the full local run under Testing. This is the gate
+    for leaving the machine.
+
+### Going upstream
+
+14. The NIP-51 proposal, and the kind number agreed with the maintainer. If he
+    prefers a separate 10xxx list to `a` tags in kind 10000, steps 2 and 4
+    change, so sounding him out earlier is cheaper.
+15. Czech and Swedish strings (local work, any time after the screens exist).
+16. The agreed number into quartz; the quartz pull request and release; the
+    version bump here; the local run once more with the real kind; then the
+    branch and a test plan handed over for the pull request.
+17. A user guide.
 
 ## Open items
 
