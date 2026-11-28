@@ -20,9 +20,11 @@
  */
 package com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList
 
+import androidx.collection.LruCache
 import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
-import com.vitorpamplona.quartz.nip51Lists.PrivateTagArrayEventCache
+import com.vitorpamplona.quartz.nip01Core.signers.caches.CacheResults
+import com.vitorpamplona.quartz.nip51Lists.PrivateTagArrayEventDecryptCache
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.subscribedMuteSetBookmarks
@@ -33,14 +35,31 @@ import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.subscribedMute
  * Unlike the favourite lists, the entries keep their order: public ones in tag order, then
  * private ones, one entry per address (the first occurrence wins). The order decides which sets
  * apply under [com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordRules.MAX_SUBSCRIBED_WORDS_TOTAL].
+ *
+ * What quartz's `PrivateTagArrayEventCache` does, keeping each version's [CacheResults] in reach:
+ * after a failure, [mayRetry] tells a refusal or a timeout, which the signer may get past, from a
+ * failure that will not change.
  */
 class SubscribedMuteSetsListDecryptionCache(
     private val signer: NostrSigner,
 ) {
-    private val cachedPrivateLists = PrivateTagArrayEventCache<SubscribedMuteSetsListEvent>(signer)
+    private val decryptions =
+        object : LruCache<SubscribedMuteSetsListEvent, PrivateTagArrayEventDecryptCache<SubscribedMuteSetsListEvent>>(10) {
+            override fun create(key: SubscribedMuteSetsListEvent) =
+                if (key.content.isNotBlank() && key.canReadPrivateTags(signer.pubKey)) {
+                    PrivateTagArrayEventDecryptCache<SubscribedMuteSetsListEvent>(signer)
+                } else {
+                    null
+                }
+        }
+
+    private fun cachedPrivateTags(event: SubscribedMuteSetsListEvent): TagArray? = decryptions[event]?.cached()
 
     /** The entries, decrypting the private part when it is not cached yet; public ones only when that fails. */
-    suspend fun subscribedMuteSets(event: SubscribedMuteSetsListEvent) = cachedPrivateLists.mergeTagList(event).subscribedMuteSetBookmarks().distinctBy { it.address }
+    suspend fun subscribedMuteSets(event: SubscribedMuteSetsListEvent): List<AddressBookmark> {
+        val privateTags = decryptions[event]?.decrypt(event) ?: emptyArray()
+        return (event.tags + privateTags).subscribedMuteSetBookmarks().distinctBy { it.address }
+    }
 
     /**
      * The entries of [event] when all of it could be read: it has no private part, or that part was
@@ -49,7 +68,28 @@ class SubscribedMuteSetsListDecryptionCache(
      */
     suspend fun subscribedMuteSetsIfReadInFull(event: SubscribedMuteSetsListEvent): List<AddressBookmark>? {
         val entries = subscribedMuteSets(event)
-        return entries.takeIf { event.content.isBlank() || cachedPrivateLists.cachedPrivateTags(event) != null }
+        return entries.takeIf { event.content.isBlank() || cachedPrivateTags(event) != null }
+    }
+
+    /**
+     * Whether the private part of [event] is unread after a failure the signer may get past: a
+     * refusal, a timeout, an app that needs to come to the foreground. False once it is read, when
+     * there is none, and after a failure that will not change (a read-only account, a signer that
+     * cannot decrypt, an app that refused for good or is gone).
+     */
+    fun mayRetry(event: SubscribedMuteSetsListEvent): Boolean =
+        when (decryptions[event]?.cache) {
+            is CacheResults.CanTryAgain, is CacheResults.NeedsForegroundActivityToTryAgain -> true
+            else -> false
+        }
+
+    /**
+     * Decrypts the private part of [event] again, whatever wait the last failure set: the caller
+     * paces the attempts. The entries, as [subscribedMuteSets] gives them.
+     */
+    suspend fun retry(event: SubscribedMuteSetsListEvent): List<AddressBookmark> {
+        decryptions.remove(event)
+        return subscribedMuteSets(event)
     }
 
     /**
@@ -59,6 +99,6 @@ class SubscribedMuteSetsListDecryptionCache(
     suspend fun privateTagsOrThrow(event: SubscribedMuteSetsListEvent): TagArray =
         when {
             event.content.isBlank() -> emptyArray()
-            else -> cachedPrivateLists.cachedPrivateTags(event) ?: event.decrypt(signer)
+            else -> cachedPrivateTags(event) ?: event.decrypt(signer)
         }
 }

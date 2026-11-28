@@ -36,17 +36,22 @@ import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMute
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.subscribedMuteSetsSet
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The account's subscription list ([SubscribedMuteSetsListEvent.KIND]): the mute sets
@@ -74,6 +79,7 @@ class SubscribedMuteSetsListState(
     scope: CoroutineScope,
     private val savedCopy: SubscribedMuteSetsSavedCopy,
     private val finder: SubscribedMuteSetsListFinder,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     // Creates a long-term reference for this note so that the GC doesn't collect the note itself
     val subscribedMuteSetsListNote = cache.getOrCreateAddressableNote(SubscribedMuteSetsListEvent.createAddress(signer.pubKey))
@@ -96,6 +102,11 @@ class SubscribedMuteSetsListState(
     /**
      * The subscribed sets, in order: public entries in tag order, then private ones, one entry per
      * address. Only the public ones while the private part cannot be decrypted.
+     *
+     * After a refusal or a timeout the decryption is tried again, [FIRST_RETRY] later and twice as
+     * long each time up to [MAX_RETRY], until it is read, the list changes (which starts over), or
+     * the signer's answer will not change. Without that, an account whose entries are all private
+     * (all this client writes) would apply no subscribed word until the list itself changed.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     val flow: StateFlow<List<AddressBookmark>> =
@@ -104,12 +115,22 @@ class SubscribedMuteSetsListState(
             .metadata.stateFlow
             .transformLatest {
                 val event = knownList()
-                emit(if (event == null) emptyList() else decryptionCache.subscribedMuteSets(event))
+                if (event == null) {
+                    emit(emptyList())
+                } else {
+                    emit(decryptionCache.subscribedMuteSets(event))
+                    var wait = FIRST_RETRY
+                    while (decryptionCache.mayRetry(event)) {
+                        delay(wait)
+                        emit(decryptionCache.retry(event))
+                        wait = (wait * 2).coerceAtMost(MAX_RETRY)
+                    }
+                }
             }
             // AddressBookmark has no structural equals: without this, every tick of the list note
             // would re-resolve every subscribed set downstream.
             .distinctUntilChanged { old, new -> old.sameEntriesAs(new) }
-            .flowOn(Dispatchers.IO)
+            .flowOn(ioDispatcher)
             .stateIn(
                 scope,
                 SharingStarted.Eagerly,
@@ -119,10 +140,9 @@ class SubscribedMuteSetsListState(
     init {
         // Right away, not launched: one event, and an edit made just after start must find it.
         savedCopy.restoreList()
-        scope.launch(Dispatchers.IO) {
-            subscribedMuteSetsListNote
-                .flow()
-                .metadata.stateFlow
+        scope.launch(ioDispatcher) {
+            // The entries too: a retry that reads the list in full lets the saved sets follow it.
+            merge(subscribedMuteSetsListNote.flow().metadata.stateFlow, flow)
                 .collect { updateSavedCopy() }
         }
     }
@@ -190,6 +210,14 @@ class SubscribedMuteSetsListState(
                 },
             )
         }
+
+    companion object {
+        /** Near the ten seconds the decryption cache waits after a refusal or a timeout. */
+        val FIRST_RETRY = 10.seconds
+
+        /** A signer app is not asked more often than this while it keeps refusing. */
+        val MAX_RETRY = 5.minutes
+    }
 
     private fun List<AddressBookmark>.sameEntriesAs(other: List<AddressBookmark>) = size == other.size && indices.all { this[it].address == other[it].address && this[it].relayHint == other[it].relayHint }
 

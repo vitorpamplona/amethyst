@@ -29,16 +29,25 @@ import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
 
 /**
  * Passes everything to [inner], counting what reaches [sign], and refuses as a NIP-46 bunker or a
- * NIP-55 app would: every NIP-44 decryption while [refuseDecrypt], and every signature of a kind in
- * [refuseSignKinds]. A refusal must not reach a sign at all: with those signers every sign is a
- * prompt or a round trip.
+ * NIP-55 app would: every NIP-44 decryption while [refuseDecrypt], the next [decryptRefusals]
+ * ones, and every signature of a kind in [refuseSignKinds]. A refusal must not reach a sign at
+ * all: with those signers every sign is a prompt or a round trip.
  */
 internal class RefusingSigner(
     val inner: NostrSigner,
     var refuseDecrypt: Boolean = false,
     var refuseSignKinds: Set<Int> = emptySet(),
+    /** How many of the next NIP-44 decryptions to refuse before passing them on. */
+    var decryptRefusals: Int = 0,
+    /** What a refused decryption throws: a manual refusal unless a test says otherwise. */
+    var decryptRefusal: () -> Exception = { SignerExceptions.ManuallyUnauthorizedException("the user refused to decrypt") },
+    /** Runs at every NIP-44 decryption asked for, refused or not, before the answer. */
+    var onDecrypt: (ciphertext: String) -> Unit = {},
 ) : NostrSigner(inner.pubKey) {
     var signed = 0
+
+    /** The ciphertext of every NIP-44 decryption asked for, refused or not. */
+    val decryptAttempts = mutableListOf<String>()
 
     override fun isWriteable() = true
 
@@ -72,7 +81,13 @@ internal class RefusingSigner(
         ciphertext: String,
         fromPublicKey: HexKey,
     ): String {
-        if (refuseDecrypt) throw SignerExceptions.ManuallyUnauthorizedException("the user refused to decrypt")
+        decryptAttempts.add(ciphertext)
+        onDecrypt(ciphertext)
+        if (refuseDecrypt) throw decryptRefusal()
+        if (decryptRefusals > 0) {
+            decryptRefusals--
+            throw decryptRefusal()
+        }
         return inner.nip44Decrypt(ciphertext, fromPublicKey)
     }
 
