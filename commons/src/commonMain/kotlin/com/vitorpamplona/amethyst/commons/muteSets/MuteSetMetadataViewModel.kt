@@ -111,10 +111,14 @@ class MuteSetMetadataViewModel(
     fun save(onSaved: (MuteSetFormOutcome) -> Unit) {
         if (!canSave) return
         isSaving = true
+        // Read on the tap, not on the signer's thread, so what is sent is what the user saw.
+        val title = name
+        val description = description.ifBlank { null }
+        val words = if (identifier == null && startFromHiddenWords) wordsToCopy.value else emptyList()
         launchSigner {
             var leaving = false
             try {
-                val outcome = saveNow()
+                val outcome = saveNow(title, description, words)
                 leaving = outcome is MuteSetFormOutcome.Created
                 onSaved(outcome)
                 if (outcome is MuteSetFormOutcome.Created) outcome.subscription.throwIfFailed()
@@ -125,18 +129,20 @@ class MuteSetMetadataViewModel(
     }
 
     /** One create or rename. A signer that refuses the set itself throws, as every signed edit does. */
-    private suspend fun saveNow(): MuteSetFormOutcome {
-        val description = description.ifBlank { null }
+    private suspend fun saveNow(
+        title: String,
+        description: String?,
+        words: List<String>,
+    ): MuteSetFormOutcome {
         if (identifier == null) {
-            val words = if (startFromHiddenWords) wordsToCopy.value else emptyList()
-            return when (val created = account.createMuteSetAndSubscribe(name, description, words)) {
+            return when (val created = account.createMuteSetAndSubscribe(title, description, words)) {
                 is MuteSetCreation.Created -> MuteSetFormOutcome.Created(created.set.dTag(), created.subscription)
                 is MuteSetCreation.NotCreated -> MuteSetFormOutcome.NotSaved
             }
         }
-        return when (account.renameMuteSet(identifier, name, description)) {
+        return when (account.renameMuteSet(identifier, title, description)) {
             is MuteSetEditResult.Signed, MuteSetEditResult.Unchanged -> MuteSetFormOutcome.Saved
-            else -> MuteSetFormOutcome.NotSaved
+            MuteSetEditResult.NotFound, MuteSetEditResult.BlankTitle, is MuteSetEditResult.WordRefused -> MuteSetFormOutcome.NotSaved
         }
     }
 }

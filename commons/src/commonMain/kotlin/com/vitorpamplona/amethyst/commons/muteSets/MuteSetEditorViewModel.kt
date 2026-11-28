@@ -116,12 +116,13 @@ class MuteSetEditorViewModel(
      */
     fun addWord() {
         if (!canAdd) return
+        val word = wordToAdd
         adding.launchOnce {
-            val word = wordToAdd
             when (val result = account.addWordToMuteSet(identifier, word)) {
                 is MuteSetEditResult.Signed -> if (wordToAdd == word) wordToAdd = ""
                 is MuteSetEditResult.WordRefused -> if (wordToAdd == word) refusal = result.reason
-                else -> Unit
+                // Not in the cache, or nothing to change: there is nothing to tell the user.
+                MuteSetEditResult.NotFound, MuteSetEditResult.BlankTitle, MuteSetEditResult.Unchanged -> Unit
             }
         }
     }

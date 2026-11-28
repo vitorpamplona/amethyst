@@ -84,6 +84,19 @@ internal class MuteSetScreenHarness(
         }
     }
 
+    /** Actions [holdingLauncher] took and has not run yet, as a slow signer would leave them. */
+    val held: MutableList<suspend () -> Unit> = Collections.synchronizedList(mutableListOf())
+
+    /** Takes each action without running it, so a test can tap again while the first is in flight. */
+    val holdingLauncher: SignerLauncher = { action -> held.add(action) }
+
+    /** Runs the [held] actions, in order, as [launcher] would have. */
+    fun runHeld() {
+        val actions = held.toList()
+        held.clear()
+        actions.forEach { launcher(it) }
+    }
+
     fun account(signer: NostrSigner = NostrSignerInternal(keyPair)) =
         Account(
             settings = AccountSettings(keyPair),

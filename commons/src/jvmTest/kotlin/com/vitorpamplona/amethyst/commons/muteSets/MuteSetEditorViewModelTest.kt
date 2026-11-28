@@ -67,10 +67,11 @@ class MuteSetEditorViewModelTest {
     private suspend fun editorOn(
         account: Account,
         words: List<String> = emptyList(),
+        launcher: SignerLauncher = harness.launcher,
     ): MuteSetEditorViewModel {
         val set = assertIs<MuteSetEditResult.Signed<MuteSetEvent>>(account.createMuteSet("Spam", null, words)).event
         harness.pin(set.address())
-        val viewModel = MuteSetEditorViewModel(account, set.dTag(), harness.launcher)
+        val viewModel = MuteSetEditorViewModel(account, set.dTag(), launcher)
         viewModel.set.awaitValue { it != null }
         return viewModel
     }
@@ -236,5 +237,31 @@ class MuteSetEditorViewModelTest {
             assertEquals("hwl-test-one.example", viewModel.wordToAdd, "nothing to add to")
             assertNull(viewModel.refusal, "not found is not a refusal")
             assertEquals(emptyList(), harness.client.published)
+        }
+
+    @Test
+    fun aSecondTapWhileAWriteIsInFlightSendsNothingMore() =
+        runTest {
+            val viewModel = editorOn(harness.account(), launcher = harness.holdingLauncher)
+
+            viewModel.type("hwl-test-one.example")
+            viewModel.addWord()
+            assertFalse(viewModel.canAdd, "(+) is off while the word is signed")
+            viewModel.addWord()
+            viewModel.type("typed-after-the-tap.example")
+            viewModel.setSubscribed(true)
+            viewModel.setSubscribed(true)
+            assertEquals(2, harness.held.size, "one add and one subscribe")
+
+            harness.runHeld()
+            assertEquals(listOf("hwl-test-one.example"), storedWords(viewModel), "the word sent is the one tapped")
+            assertEquals("typed-after-the-tap.example", viewModel.wordToAdd, "what was typed since stays")
+            assertEquals(1, harness.published(SubscribedMuteSetsListEvent.KIND).size)
+
+            viewModel.delete {}
+            viewModel.delete {}
+            assertEquals(1, harness.held.size)
+            harness.runHeld()
+            assertEquals(1, harness.published(DeletionRequestEvent.KIND).size)
         }
 }

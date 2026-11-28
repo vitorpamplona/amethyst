@@ -176,4 +176,20 @@ class MuteSetMetadataViewModelTest {
             viewModel.save { outcomes += it }
             assertEquals(MuteSetFormOutcome.Saved, outcomes.last(), "saving what it already is goes back too")
         }
+
+    @Test
+    fun aSecondCreateWhileTheFirstIsSigningMakesNoSecondSet() =
+        runTest {
+            val viewModel = MuteSetMetadataViewModel(harness.account(), null, harness.holdingLauncher)
+            viewModel.name = "Spam"
+            viewModel.save { outcomes += it }
+            assertFalse(viewModel.canSave, "Create is off while the set is signed")
+            viewModel.save { outcomes += it }
+            assertEquals(1, harness.held.size)
+
+            viewModel.name = "Changed after the tap"
+            harness.runHeld()
+            assertEquals("Spam", publishedSets().single().title(), "the name sent is the one tapped")
+            assertEquals(1, outcomes.size)
+        }
 }
