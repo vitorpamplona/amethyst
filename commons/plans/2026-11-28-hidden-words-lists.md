@@ -1,0 +1,526 @@
+# Hidden Words Lists: shareable, subscribable word lists
+
+_2026-11-28. Proposed, not started. Tracked as bead `dkamy-jh2`._
+
+## Summary
+
+A user can publish a named list of words (spam links, domains, phrases). Other
+users subscribe to it, and posts that contain any of its words are hidden for
+them, the same way their own hidden words hide posts. Only the owner's key can
+change the list, and subscribers pick up each new version automatically.
+
+Spam waves reuse a handful of links. Today every user adds each one to their own
+mute list by hand. A list one person maintains serves everyone who opts in.
+
+The list is a new NIP-51 set kind (a "mute set"). A subscription is an `a` tag
+in the subscriber's existing mute list (kind 10000). The UI calls the feature
+**Hidden Words Lists**.
+
+## Goals
+
+- Create, rename, edit and delete word lists you own.
+- Share a list as a link or in a note.
+- Subscribe to and unsubscribe from someone else's list.
+- Hide posts by subscribed words with the matcher hidden words use today.
+- Say which list and which word hid a post, wherever a hidden-post placeholder
+  already appears.
+- Work on Android and desktop from shared code.
+
+## Not in this version
+
+Each is a separate bead under the epic, to be picked up later.
+
+- Browsing lists written by people you follow.
+- List entries other than words (`p`, `t`, `e`).
+- URL-aware matching (host match that ignores scheme, `www.` and path).
+- A per-list log of what the list hid. Without it, a curator who adds a common
+  word ("nostr", "bitcoin") thins a subscriber's feeds and nothing in a feed
+  says so; the subscriber finds out from a placeholder in a thread or by
+  reading the list. The 3-character minimum does not prevent this.
+- A list image in the UI.
+
+## Decisions
+
+| Question | Decision |
+|---|---|
+| What a list holds | Words only. A URL or domain is a word. |
+| Where a subscription lives | An `a` tag in the subscriber's kind 10000 mute list. |
+| Public or private subscription | Private, always: the `a` tag goes in the encrypted content. |
+| How lists are found | Shared links only: a card wherever the list's `naddr` is quoted or opened. |
+| What a subscriber is told | The hidden-post placeholder names the list and the matched word. Feeds drop hidden posts silently, as now. |
+| Where the feature lives | Its own row and screen in Security Filters, below Hidden Words. |
+| Name in the UI | "Hidden Words Lists". |
+| Direct messages | Subscribed words hide DMs wherever hidden words hide them today. |
+
+## NIP research
+
+No existing kind fits, and no open proposal covers it (NIPs repo PRs and issues
+searched on 2026-11-28).
+
+| Candidate | Why it doesn't fit |
+|---|---|
+| Kind 10000 mute list | One per user, no title. Amethyst writes its entries encrypted, so a subscriber would read nothing. |
+| Kind 30007 kind mute sets | `p` tags only; the `d` tag is a kind number. |
+| Kind 30000 with `d="mute"` | Deprecated in favour of kind 10000. |
+| NIP-32 labels, NIP-56 reports, NIP-C4 moderation services (PR 1957) | They label or score events and pubkeys, not strings. |
+| Primal's "mutelists" (kind 30000, `d="mutelists"`, `p` tags) | Applies other users' kind 10000. Never specified, and commented out in Primal's web client. |
+
+NIP-51 already has the shape: a standard list that points at sets with `a`
+tags. Interests (10015) points at interest sets (30015), Emojis (10030) at emoji
+sets (30030).
+
+## Protocol
+
+**Kind 30010 below is a placeholder.** The number is agreed with the maintainer
+through a NIP-51 pull request before any code merges. Unregistered numbers in the
+NIPs README near the other sets: 30010 to 30014, 30016, 30021, 30022, 30025,
+30026, 30028, 30029. (30027 is claimed by open PR 2489.)
+
+### The mute set
+
+Addressable, so the newest version replaces the old one and only its author can
+publish one.
+
+```json
+{
+  "kind": 30010,
+  "pubkey": "<curator pubkey>",
+  "tags": [
+    ["d", "k3x9q2"],
+    ["title", "Crypto giveaway spam"],
+    ["description", "Links and phrases from the airdrop spam waves. Updated weekly."],
+    ["word", "claim-airdrop.xyz"],
+    ["word", "free-btc-giveaway.top"],
+    ["word", "dm me to double your sats"]
+  ],
+  "content": ""
+}
+```
+
+- `d` is a random identifier, so two lists never collide and a rename doesn't
+  change the address.
+- `title`, `description` and `image` are the optional NIP-51 set tags.
+- The NIP row lists the same expected items as the mute list: `p`, `t`, `word`,
+  `e`. Amethyst reads and writes only `word` in this version. When it edits a
+  set, it carries every other tag forward unchanged.
+- Entries are public. NIP-51 lets any set hold encrypted entries too, but a
+  subscriber can't read them, so Amethyst never writes them here.
+
+### The subscription
+
+An `a` tag in the subscriber's mute list, inside the encrypted content:
+
+```json
+[
+  ["word", "some word I muted myself"],
+  ["a", "30010:<curator pubkey>:k3x9q2", "wss://relay.example.com"]
+]
+```
+
+The third element is a relay hint: where the subscriber's client saw the set.
+
+Quartz's `MuteListEvent.add` and `remove` carry every existing public and
+private tag forward, so Amethyst never drops an `a` tag, even in a version that
+doesn't understand it. Another client that rewrites kind 10000 and drops unknown
+tags would unsubscribe the user without telling them. Nothing here detects that:
+the mute-list backup check compares private entries as one encrypted blob
+(`MuteListDiff.privateItems`), so a missing private tag is not flagged. That
+risk was accepted in exchange for proposing one new kind instead of two.
+
+### Deleting a set
+
+A NIP-09 deletion request (kind 5) with an `a` tag for the set's address. It
+covers versions up to the deletion's `created_at`; a version published after it
+is a live list again.
+
+### The NIP-51 pull request
+
+Two edits:
+
+1. A new row in the Sets table: "Mute sets | 30010 | named groups of things to
+   mute that others can subscribe to | `"p"`, `"t"`, `"word"`, `"e"`".
+2. The Mute list row (10000) gains `"a"` (kind:30010 mute sets) in its expected
+   items.
+
+## Client rules
+
+**Matching.** Subscribed words join the user's own in `hiddenWordsCase`, so they
+are matched exactly where hidden words are today, by case-insensitive substring:
+
+- `Note.isHiddenFor`: the content of a `BaseThreadedEvent`, the scope of a
+  `CommentEvent`, every hashtag, and the author's profile fields.
+- `Account.isDecryptedContentHidden`: the decrypted text of an
+  `EncryptedDmEvent`.
+
+No new place is matched and none is removed.
+
+**Own words.** "The user's own words" below means the words in their mute list
+and in their block list; `HiddenUsersState` already merges both.
+
+**Guardrails when reading a set.** These protect a subscriber from a careless or
+hostile curator.
+
+- A word is trimmed. A word shorter than 3 characters is ignored.
+- Only the first 1,000 words of a set are used.
+- At most 5,000 subscribed words apply in total. Sets are counted in mute-list
+  order; a set that would take the total past the limit is not applied at all,
+  and neither is any set after it. The user's own words don't count.
+
+The benchmark step confirms or lowers both numbers. The total is the one that
+bounds the matcher: without it, ten subscriptions would mean 10,000 words.
+
+**De-duplication.** The merged word list is de-duplicated on the lowercased
+word before the matcher's `DualCase` pairs are built, so "Foo" in one list and
+"foo" in another are scanned once.
+
+**Guardrails when editing a set.** The editor lowercases, trims and
+de-duplicates each word, refuses a word shorter than 3 characters with an inline
+message, and refuses to add past 1,000 words.
+
+**Publishing.** Each add or remove publishes a new version of the set at once, as
+hidden words do today. There is no Save step.
+
+**Owning is not subscribing.** A list hides nothing for its owner unless they
+subscribe to it. The editor has a "Hide these for me too" switch, which is an
+ordinary subscription to your own list, on by default.
+
+**Creating a list is two writes.** The set is signed and sent first. Then, if
+the switch is on, the mute list is decrypted, re-encrypted with the new `a` tag,
+signed and sent. With an external signer (NIP-55 app or NIP-46 bunker) the
+second write can be refused or time out after the first has gone out. In that
+case the list exists, the editor opens with the switch off and the existing
+signer error is shown; turning the switch on retries the subscription. The app
+never withdraws the set because the subscription failed.
+
+**Set states for a subscriber.**
+
+| State | Meaning | Words apply | Shown as |
+|---|---|---|---|
+| Loaded | The set arrived from a relay this session | Yes | Normal row |
+| Remembered | Not seen this session; a copy is saved on the device | Yes | Normal row |
+| Unavailable | A deletion newer than every known version was seen, or the set was never loaded | No | "Unavailable list" with Remove |
+| Over the limit | Loaded or Remembered, but the total word limit was reached before it | No | Normal row marked "Not applied: word limit reached" |
+
+A saved copy keeps applying while the device is offline or relays are slow, so
+spam doesn't reappear at each launch. A seen deletion clears the saved copy. If
+the curator publishes a version newer than the deletion, the set is Loaded
+again.
+
+**Attribution.** The feed path keeps asking a yes/no question. A second function
+runs only when a hidden-post placeholder is drawn. That placeholder
+(`HiddenNoteByMe`) is drawn for every hiding reason, so the function repeats
+`isHiddenFor`'s other checks first and names a list only when none of them
+applies:
+
+1. A blocked or spamming author, a muted thread, sensitive content or a muted
+   hashtag: today's wording.
+2. One of the user's own words matches: today's wording.
+3. A subscribed list's word matches: the list and the word. If several lists
+   match, the first in mute-list order.
+
+A repost is hidden when its target is, so for a repost the steps run on the
+repost first and then on the target. A boost of a post that a list hid names
+that list.
+
+**Read-only accounts** can open and read lists. Subscribe, create and edit show
+the "read-only user" message Hidden Words shows.
+
+## Where the code goes
+
+### quartz (its own repo)
+
+- `nip51Lists/muteSet/MuteSetEvent` (kind, `d`, title, description, words,
+  `create` / `addWord` / `removeWord` / `updateMetadata`, all preserving unknown
+  tags) with its `TagArrayBuilderExt`. Template: `interestSet/InterestSetEvent`.
+  Quartz already has `kindMuteSet/KindMuteSetEvent` (kind 30007); the KDoc of
+  each names the other. The name stays general because the kind is specified as
+  a general mute set; the NIP discussion may change it.
+- Subscriptions in the mute list, **kept out of `MuteTag`**. `MuteTag` is read
+  across the app as "a mute" (`countMutes()`, the hidden-word and blocked-user
+  screens, the backup review), and a subscription is not one. Instead:
+  `TagArray.mutedSetAddresses()` beside `mutedWords()`, and
+  `MuteListEvent.addMuteSet` / `removeMuteSet`, which write the `a` tag into the
+  private content and carry everything else forward as `add` / `remove` do.
+- Registration in the event factory.
+- Tests: build and parse round trips; unknown tags preserved when a set is
+  edited; an `a` tag for another kind is not read as a subscription; adding and
+  removing a subscription leaves every other private entry in place.
+
+Released, then bumped in `gradle/libs.versions.toml`.
+
+### `commons`
+
+- `model/nip51Lists/muteSets/OwnedMuteSetsState`: the account's own sets as a
+  flow, and create, rename, add word, remove word, delete. Template:
+  `interestSets/InterestSetsState`.
+- `MuteListDecryptionCache.mutedSetAddresses(event)` and, on `MuteListState`, a
+  flow of subscribed addresses (falling back to `backupMuteList` as the mute
+  flow does) plus `subscribe(address, relayHint)` and `unsubscribe(address)`.
+- `model/nip51Lists/muteSets/SubscribedMuteSetsState`: turns the subscribed
+  addresses into a `StateFlow<List<SubscribedMuteSet>>` (address, title,
+  curator, words after guardrails, state), and applies the total word limit. `nip30CustomEmojis/EmojiPackState`
+  is the template for resolving addresses into addressable notes and combining
+  their flows, and for nothing else (see the loader below).
+- Relay loading, alive for as long as the account is:
+  - Own sets: add the kind to the account-data kinds in
+    `relayClient/reqCommand/account/metadata/FilterAccountInfoAndListsFromKey.kt`
+    and `relayClient/account/metadata/FilterBasicAccountInfoFromKeys.kt`, where
+    `InterestSetEvent.KIND` already is.
+  - Subscribed sets: a new account-scoped filter (kind, author, `d`) sent to
+    the hint relay and the curator's outbox relays, run by
+    `AccountMetadataEoseManager`. Model:
+    `relayClient/account/metadata/FilterFollowsAndMutesFromKey.kt`.
+  - Selected emoji packs are **not** the model: they load from
+    `WatchAndLoadMyEmojiList`, a composable that runs only while a composer or
+    the reaction dialog is open.
+- A saved copy of the last-known subscribed sets in `AccountSettings`, beside
+  `backupMuteList`.
+- `HiddenUsersState` takes the subscribed sets as a new input. In
+  `LiveHiddenUsers`:
+  - `hiddenWordsCase` becomes the de-duplicated union of own and list words.
+  - `hiddenWords` stays the user's own words. The Hidden Words screen, its
+    count badge and `AccountObservers` read it.
+  - A new `listWords: Set<String>` holds the subscribed words, and
+    `spammersAddedOnly` and `FeedsKeptCurrent.onlyHidesMoreThan` compare it as
+    they compare `hiddenWords`. Without that, a list change would look like
+    "nothing but spammers changed" and feeds would not refilter.
+  - Titles and per-list grouping stay out of `LiveHiddenUsers`, so a set
+    version that changes only its title or description emits no new value.
+- `Note.hiddenWordSource(choices, subscribedSets)`: implements the three
+  attribution steps above, reading the per-list words from
+  `SubscribedMuteSetsState`, and follows a repost to its target as
+  `isHiddenFor` does. Returns null for steps 1 and 2.
+- `Account`: thin actions that sign and send (`createMuteSet`,
+  `addWordToMuteSet`, `subscribeToMuteSet`, and so on).
+- View models for the hub, the editor and the detail screen.
+
+### `commonsUI`
+
+- A "Hidden Words Lists" row in `SecurityFiltersScreen`, with a count line.
+- `ui/screen/loggedIn/muteSets/`: the hub, the create/rename screen, the editor
+  and the detail screen. Templates: `interestSets/` for the first two,
+  `settings/HiddenWordsScreen` for the editor's rows and add field.
+- A card renderer for the set in `NoteCompose`, and the kind added to
+  `RenderableKinds` / `KindRegistry`.
+- `HiddenNoteByMe` gains the attributed wording and a "View list" button at
+  both call sites (`ThreadFeedView`, `BlockReportChecker`).
+- Routes and their entries in `SharedDestinations`.
+- Strings in `composeResources/values/strings.xml`. Word and list counts are
+  `<plurals>`.
+
+### `cli`
+
+`amy` verbs over the same `commons` code: create a set, add and remove words,
+show a set, subscribe and unsubscribe. They let interop tests drive the feature
+without a UI.
+
+## Data flow
+
+```
+curator edits list ──► MuteSetEvent (new version) ──► relays
+                                                        │
+subscriber's mute list (decrypted) ──► subscribed addresses
+                                                        │
+        account-scoped filter (AccountMetadataEoseManager) ◄──┘
+                            │
+                            ▼
+              LocalCache addressable notes ──► SubscribedMuteSetsState ──┐
+                                                   │        │            │
+                                     saved copy ◄──┘        ▼            │
+                                                   HiddenUsersState      │
+                                                        │                │
+                                                        ▼                ▼
+                                  LiveHiddenUsers ──► Note.isHiddenFor   Note.hiddenWordSource
+                                                      (feeds, DMs)       (placeholder only)
+```
+
+A new version of a set updates its addressable note, the flow emits, and
+`HiddenUsersState` recomputes. Feeds that already react to hidden-word changes
+pick it up. The Notifications feed has a known gap here (`dkamy-byz.7`).
+
+## Screens
+
+Mockups were reviewed in the browser on 2026-11-28. These are their outlines.
+
+**Security Filters › Blocked content**
+
+```
+Blocked Users            214 users          ›
+Spamming Users           3 users            ›
+Hidden Words             18 words           ›
+Hidden Words Lists       2 subscribed · 1 of your own   ›     ← new
+Muted Threads            5 threads          ›
+```
+
+The Hidden Words count stays the user's own words.
+
+**Hub** (title "Hidden Words Lists")
+
+```
+YOUR LISTS
+  Crypto giveaway spam        23 words · updated 2 days ago        ›
+SUBSCRIBED
+  (avatar) Phishing domains   by nostr.watch · 142 words · updated 3 h ago   ›
+  (avatar) Engagement bait    by fiatjaf · 31 words · updated 12 Nov         ›
+  Unavailable list            Deleted by its owner, or not found   [Remove]
+To subscribe to a list, open one that someone has shared and tap Subscribe.
+                                                         [+ New list]
+```
+
+The empty state is the hint line and the button. A set over the total word
+limit keeps its row, with "Not applied: word limit reached" in place of the
+count line.
+
+**New list** (top bar action "Create")
+
+```
+Name                      [ Crypto giveaway spam ]
+Description (optional)    [ ...                  ]
+Start from my hidden words            ( off )
+  Copies your 18 hidden words into the list.
+Lists are public. Anyone can read the words, and people who
+subscribe will have matching posts hidden.
+```
+
+"Start from my hidden words" is off by default: those words are private today
+and this publishes them. Copied words pass through the editor's guardrails.
+
+**Editor** (title is the list name; top bar has Share and an overflow menu)
+
+```
+Hide these for me too                     ( on )
+23 WORDS
+  claim-airdrop.xyz                       [Remove]
+  free-btc-giveaway.top                   [Remove]
+  ...
+[ Add a word or link                        (+) ]
+```
+
+Overflow: Rename or edit description, Copy link, Share in a note, Delete list.
+
+**Card** (wherever the `naddr` is quoted or opened)
+
+```
+HIDDEN WORDS LIST
+Phishing domains
+(avatar) by nostr.watch
+Domains used in wallet-drainer and fake airdrop posts. Checked daily.
+142 words · updated 3 h ago                       [Subscribe]
+```
+
+The card shows no words, so a spam list doesn't replay its links into feeds.
+
+**Detail** (someone else's list)
+
+```
+Phishing domains
+(avatar) by nostr.watch · updated 3 h ago
+Domains used in wallet-drainer and fake airdrop posts.
+[            Subscribe            ]
+Posts containing any of these words will be hidden. nostr.watch can
+change the list at any time, and you'll get each change automatically.
+142 WORDS
+  claim-airdrop.xyz
+  ...
+```
+
+Subscribing is one tap with no dialog. Once subscribed, the button reads
+"Unsubscribe" and a line reads "Subscribed · hiding 142 words", or "Subscribed,
+but not applied: word limit reached" for a set over the total limit. Opening
+your own list from a card goes to the editor.
+
+**Hidden-post placeholder** (threads, quotes and boosts)
+
+```
+This post was hidden by the list Phishing domains
+Matched: claim-airdrop.xyz
+[Show anyway]   [View list]
+```
+
+The matched word is plain text, never a link. For any other hiding reason the
+placeholder is unchanged.
+
+## Edge cases
+
+- **A set with no title** shows as "Untitled list".
+- **The same word in two lists, or in a list and the user's own words:** it is
+  matched once. Attribution follows the three steps under Client rules.
+- **Unsubscribing** removes the `a` tag, drops the saved copy and stops
+  requesting that address.
+- **The mute list can't be decrypted** (signer refused or timed out): subscribe
+  and unsubscribe fail with the existing signer error and nothing is published.
+  During list creation the set has already gone out; see "Creating a list is
+  two writes".
+- **A curator's set grows past 1,000 words:** the first 1,000 apply and the
+  detail screen says the list is too long to apply in full. Those 1,000 are
+  what count toward the total limit.
+- **Subscriptions add up to more than 5,000 words:** the sets that fit, in
+  mute-list order, apply. The rest stay subscribed and are marked as not
+  applied; unsubscribing from an earlier one lets them in.
+- **A deleted set is published again:** it leaves Unavailable once a version
+  newer than the deletion arrives.
+- **Another client drops the private `a` tag:** the subscription is gone and the
+  row disappears from the hub. The backup review does not flag it.
+
+## Testing
+
+- **quartz:** as listed above.
+- **`commons` commonTest** (`NoteIsHiddenForTest` lives there): subscribed
+  words reach `isHiddenFor`; short words and words past the per-set cap are
+  ignored; words differing only in case are merged; a set past the total limit
+  contributes nothing, and applies once an earlier set is removed.
+- **`commons` attribution:** a post by a blocked author that also contains a
+  list word gets today's wording, not the list; the same for a muted thread and
+  a muted hashtag; an own word beats a list word; two matching lists resolve to
+  the first in mute-list order; a repost of a post hidden by a list word names
+  that list.
+- **`commons` state:** a Remembered set applies and an Unavailable one doesn't;
+  a deletion clears the saved copy; a version newer than the deletion restores
+  the set; unsubscribing stops hiding; a title-only change emits no new
+  `LiveHiddenUsers`; a word change makes `spammersAddedOnly` return null and
+  `onlyHidesMoreThan` see it; `OwnedMuteSetsState` create, edit and delete;
+  creating a list when the mute-list write fails leaves the list and no
+  subscription.
+- **Benchmark:** the matcher at 1,000, 2,500 and 5,000 merged words (own plus
+  every applied list) over a realistic feed page through `isHiddenFor`, and
+  over decrypted DMs through `isDecryptedContentHidden`. It scans every word
+  for every note today. If the cost shows in feed loading, lower the total
+  limit or change the matcher.
+- **UI:** a headless desktop run of every screen (`tools/desktop-run`), in the
+  phone and the wide shell.
+- **Device, two accounts, one of them on an external signer:** the curator
+  creates and shares a list; the subscriber subscribes from the card and
+  matching posts disappear; the curator adds a word and the subscriber's feed
+  updates without a restart; the subscriber sees the attributed placeholder in
+  a thread and unsubscribes from "View list"; the curator deletes the list and
+  the subscriber's row turns to "Unavailable"; refusing the mute-list prompt
+  while creating a list leaves the switch off.
+
+## Build order
+
+1. NIP-51 proposal text, and the kind number agreed with the maintainer. Gates
+   the merge of everything else, not the building of it.
+2. quartz: `MuteSetEvent`.
+3. quartz: mute-set subscriptions in the mute list; release; version bump here.
+4. `commons`: `OwnedMuteSetsState`, the owner's account actions, and the kind in
+   the account-data filters.
+5. `commons`: subscribe and unsubscribe, `SubscribedMuteSetsState`.
+6. `commons`: the account-scoped filter for subscribed sets, and the saved copy.
+7. `commons`: `HiddenUsersState` merge, `listWords` in the change detectors, and
+   `hiddenWordSource`.
+8. `commons`: the matcher benchmark, and the two limits it settles.
+9. `commonsUI`: Security Filters row, hub, routes.
+10. `commonsUI`: create/rename screen and editor.
+11. `commonsUI`: card, detail screen, share actions.
+12. `commonsUI`: attributed placeholder.
+13. `cli`: `amy` verbs.
+14. End-to-end check: headless desktop run and the two-account device plan.
+15. Czech and Swedish strings; a user guide.
+
+Steps 2 and 3 unblock 4 and 5. Step 5 unblocks 6 and 7. Step 9 unblocks 10 and
+11. Step 7 unblocks 12.
+
+## Open items
+
+- The kind number.
+- The per-set cap (1,000) and the total limit (5,000), until the benchmark runs.
