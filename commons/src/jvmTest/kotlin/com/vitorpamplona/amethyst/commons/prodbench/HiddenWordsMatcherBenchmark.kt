@@ -29,7 +29,10 @@ import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.metadata.UserMetadata
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.anyHashTag
+import com.vitorpamplona.quartz.nip10Notes.BaseThreadedEvent
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
+import com.vitorpamplona.quartz.nip22Comments.CommentEvent
+import com.vitorpamplona.quartz.utils.DualCase
 import com.vitorpamplona.quartz.utils.containsAny
 import java.util.Locale
 import kotlin.random.Random
@@ -50,8 +53,9 @@ import kotlin.test.assertEquals
  * in `MuteSetWordRules` rest on numbers.
  *
  * Every path goes through a [Matcher], and every row is printed once per entry of [MATCHERS].
- * [Linear] is production's. A replacement matcher adds its own [Matcher] to [MATCHERS], and the
- * same corpus, guards and rows give the before and the after side by side.
+ * [Linear] is the scan production used to run, kept self-contained so the "before" numbers can be
+ * taken again. A replacement matcher adds its own [Matcher] to [MATCHERS], and the same corpus,
+ * guards and rows give the before and the after side by side.
  *
  * The normal test run only checks the corpus and takes one short sample, in well under a second.
  * The full measurement takes several minutes and runs when the environment says so:
@@ -89,7 +93,13 @@ class HiddenWordsMatcherBenchmark {
         fun matches(profile: UserMetadataCache): Boolean
     }
 
-    /** Production's: [HiddenUsersState.matcherTerms], then a scan per word with `containsAny`. */
+    /**
+     * The scan production ran before the multi-pattern matcher, written out here so the "before"
+     * numbers stay reproducible: [HiddenUsersState.matcherTerms], then one `containsAny` per word
+     * in each place a word hides a note. [hides] runs production's other checks (hidden users,
+     * muted threads, sensitive content) with no words, then the word scan; the corpus has no
+     * reposts, so the repost target's words are not followed.
+     */
     object Linear : Matcher {
         override val name = "linear"
 
@@ -98,21 +108,33 @@ class HiddenWordsMatcherBenchmark {
             listWords: Set<String>,
         ): Built {
             val terms = HiddenUsersState.matcherTerms(ownWords, listWords)
-            val choices =
-                LiveHiddenUsers(
-                    showSensitiveContent = null,
-                    hiddenWordsCase = terms,
-                    hiddenUsersHashCodes = emptySet(),
-                    spammersHashCodes = emptySet(),
-                )
             return object : Built {
-                override fun hides(note: Note) = note.isHiddenFor(choices)
+                override fun hides(note: Note) = note.isHiddenFor(LiveHiddenUsers.EMPTY) || (terms.isNotEmpty() && wordIn(note, terms))
 
                 // Like `Account.isDecryptedContentHidden`: no words, no scan (`containsAny` of an empty list is true).
                 override fun matches(text: String) = terms.isNotEmpty() && text.containsAny(terms)
 
-                override fun matches(profile: UserMetadataCache) = profile.anyPropertyContains(terms)
+                override fun matches(profile: UserMetadataCache) =
+                    terms.isNotEmpty() && profile.flow.value
+                        ?.info
+                        ?.anyPropertyContains(terms) == true
             }
+        }
+
+        private fun wordIn(
+            note: Note,
+            terms: List<DualCase>,
+        ): Boolean {
+            val event = note.event ?: return false
+            return (event is BaseThreadedEvent && event.content.containsAny(terms)) ||
+                (event is CommentEvent && event.isScoped { it.containsAny(terms) }) ||
+                event.anyHashTag { it.containsAny(terms) } ||
+                note.author
+                    ?.metadataOrNull()
+                    ?.flow
+                    ?.value
+                    ?.info
+                    ?.anyPropertyContains(terms) == true
         }
     }
 
