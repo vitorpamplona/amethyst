@@ -284,7 +284,31 @@ the switch is on, the subscription list is decrypted, re-encrypted with the new
 second write can be refused or time out after the first has gone out. In that
 case the list exists, the editor opens with the switch off and the existing
 signer error is shown; turning the switch on retries the subscription. The app
-never withdraws the set because the subscription failed.
+never withdraws the set because the subscription failed. The second write can
+also fail because the subscription list is not known yet (below); the same
+holds then, with that message in place of the signer error.
+
+**An edit never starts from "no list" by mistake.** A subscribe or an
+unsubscribe builds on the subscription list in the cache, else on the saved
+copy. With neither (a new device or a fresh login, before the account-data
+request has brought the list) it first asks the account's outbox relays for the
+list, as the emoji list does before its first write. A list that comes back goes
+into the cache and the edit builds on it, so an unsubscribe removes the entry
+rather than reporting "not subscribed". Only when a relay answers without a list
+does a subscribe start a new one. When no relay answers, nothing is signed or
+sent, and the user is told their subscriptions have not arrived from their
+relays yet (`MuteSetSubscriptionNotice.ListNotLoaded`); trying again once the
+relays connect works. The lookup waits as relays do elsewhere: until each relay
+has answered, or a few seconds of silence.
+
+**A refused decryption is tried again.** If the signer refuses or times out
+while decrypting the subscription list, the list shows its public entries only
+(which this client never writes) until the private part is read. The decryption
+is tried again 10 seconds later, then after twice as long each time, up to every
+5 minutes, until it is read, the list changes (which starts over), or the
+signer's answer will not change (a read-only account, a key that cannot
+decrypt, an app that refused for good). The saved sets are never dropped while
+the list is read only in part.
 
 **Set states for a subscriber.**
 
@@ -299,6 +323,16 @@ A saved copy keeps applying while the device is offline or relays are slow, so
 spam doesn't reappear at each launch. A seen deletion clears the saved copy. If
 the curator publishes a version newer than the deletion, the set is Loaded
 again.
+
+**The owner's own sets are saved too.** The latest version of each set the
+account owns is kept on the device and restored at start, so "Your lists" shows
+them, and the editor can edit them, while the device is offline or relays are
+slow. An edit then builds on the restored version, the latest this device
+knows, as any offline edit of a replaceable event does. A saved set is dropped
+only when a deletion of it is seen: made here, or a kind 5 from another device,
+which the account-data request asks for among the account's latest events. A
+set the account both owns and subscribes to is in both copies and shows once in
+each place.
 
 **Attribution.** The feed path keeps asking a yes/no question. A second function
 runs only when a hidden-post placeholder is drawn. That placeholder
@@ -379,7 +413,9 @@ bump in `gradle/libs.versions.toml` come in the going-upstream phase.
     the reaction dialog is open.
 - A saved copy of the last-known subscription list and subscribed sets in
   `AccountSettings`, beside `backupMuteList`. Both are needed: without the
-  list, a cold start doesn't know which sets apply.
+  list, a cold start doesn't know which sets apply. The account's own sets have
+  a copy of their own (`OwnedMuteSetsSavedCopy`), restored by
+  `OwnedMuteSetsState`.
 - `HiddenUsersState` takes the subscribed sets as a new input. In
   `LiveHiddenUsers`:
   - `hiddenWordsMatcher`, in place of `hiddenWordsCase`, is built from the
@@ -559,7 +595,15 @@ placeholder is unchanged.
 - **The subscription list can't be decrypted** (signer refused or timed out): subscribe
   and unsubscribe fail with the existing signer error and nothing is published.
   During list creation the set has already gone out; see "Creating a list is
-  two writes".
+  two writes". The list's entries are decrypted again on a growing delay; see
+  "A refused decryption is tried again".
+- **Subscribing on a new device before the list has arrived:** the account's
+  relays are asked for it first; see "An edit never starts from 'no list' by
+  mistake".
+- **A cold start with no relay reachable:** subscribed sets apply from their
+  saved copy, and the owner's own sets are listed and editable from theirs.
+- **An own set deleted on another device while this one was offline** leaves
+  "Your lists" when its kind 5 arrives with the account's latest events.
 - **A curator's set grows past 1,000 words:** the first 1,000 apply and the
   detail screen says the list is too long to apply in full. Those 1,000 are
   what count toward the total limit.
@@ -587,7 +631,11 @@ placeholder is unchanged.
   `LiveHiddenUsers`; a word change makes `spammersAddedOnly` return null and
   `onlyHidesMoreThan` see it; `OwnedMuteSetsState` create, edit and delete;
   creating a list when the subscription write fails leaves the list and no
-  subscription.
+  subscription; a restart lists and edits the saved own sets, and a seen
+  deletion keeps one from coming back; an edit with no list on the device
+  builds on the relays' list, starts one only when a relay answers without one,
+  and sends nothing when none answers; a decryption refused once comes back
+  without the list changing, and one that keeps failing backs off to the cap.
 - **Benchmark:** the old linear scan and `HiddenWordsMatcher` side by side at
   0, 20, 100, 1,000, 2,500 and 5,000 merged words (own plus every applied
   list), over a realistic feed page through `isHiddenFor` (a refilter and the
