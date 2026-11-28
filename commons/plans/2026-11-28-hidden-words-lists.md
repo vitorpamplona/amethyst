@@ -292,7 +292,11 @@ holds then, with that message in place of the signer error.
 unsubscribe builds on the subscription list in the cache, else on the saved
 copy. With neither (a new device or a fresh login, before the account-data
 request has brought the list) it first asks the account's outbox relays for the
-list, as the emoji list does before its first write. A list that comes back goes
+list, as the emoji list does before its first write. While the account's relay
+list is not known either, that outbox is only the app's defaults standing in
+for it, so the relay list is looked for first: found, its write relays are the
+ones asked; when a relay answers that the account has none, the defaults are
+its outbox; when none answers, the list is not loaded. A list that comes back goes
 into the cache and the edit builds on it, so an unsubscribe removes the entry
 rather than reporting "not subscribed". Only when a relay answers without a list
 does a subscribe start a new one. When no relay answers, nothing is signed or
@@ -304,11 +308,16 @@ has answered, or a few seconds of silence.
 **A refused decryption is tried again.** If the signer refuses or times out
 while decrypting the subscription list, the list shows its public entries only
 (which this client never writes) until the private part is read. The decryption
-is tried again 10 seconds later, then after twice as long each time, up to every
-5 minutes, until it is read, the list changes (which starts over), or the
-signer's answer will not change (a read-only account, a key that cannot
-decrypt, an app that refused for good). The saved sets are never dropped while
-the list is read only in part.
+is tried again 10 seconds later. After a timeout, or a signer app that can only
+answer from the foreground, it keeps being tried, twice as long apart each time
+up to every 5 minutes, with no cap, so a bunker that is away for an hour comes
+back. A refusal by hand is the user's answer for that version of the list: they
+see at most two prompts, the first read and one retry. An edit (subscribe,
+unsubscribe, the editor's switch) still asks, and when the signer allows it the
+entries come back. The retries also stop when the list is read, when it changes
+(which starts over), or when the signer's answer will not change (a read-only
+account, a key that cannot decrypt, an app that refused for good or is gone).
+The saved sets are never dropped while the list is read only in part.
 
 **Set states for a subscriber.**
 
@@ -598,8 +607,8 @@ placeholder is unchanged.
   two writes". The list's entries are decrypted again on a growing delay; see
   "A refused decryption is tried again".
 - **Subscribing on a new device before the list has arrived:** the account's
-  relays are asked for it first; see "An edit never starts from 'no list' by
-  mistake".
+  relays are asked for it first, and its relay list before them when that is not
+  known either; see "An edit never starts from 'no list' by mistake".
 - **A cold start with no relay reachable:** subscribed sets apply from their
   saved copy, and the owner's own sets are listed and editable from theirs.
 - **An own set deleted on another device while this one was offline** leaves
@@ -634,8 +643,11 @@ placeholder is unchanged.
   subscription; a restart lists and edits the saved own sets, and a seen
   deletion keeps one from coming back; an edit with no list on the device
   builds on the relays' list, starts one only when a relay answers without one,
-  and sends nothing when none answers; a decryption refused once comes back
-  without the list changing, and one that keeps failing backs off to the cap.
+  and sends nothing when none answers, and with the relay list unknown asks
+  the relays the account writes to, never the defaults standing in for them; a
+  decryption refused once comes back without the list changing, one that keeps
+  timing out backs off to the cap, a refusal by hand is asked twice in all, and
+  an allowed edit afterwards brings the entries back.
 - **Benchmark:** the old linear scan and `HiddenWordsMatcher` side by side at
   0, 20, 100, 1,000, 2,500 and 5,000 merged words (own plus every applied
   list), over a realistic feed page through `isHiddenFor` (a refilter and the
