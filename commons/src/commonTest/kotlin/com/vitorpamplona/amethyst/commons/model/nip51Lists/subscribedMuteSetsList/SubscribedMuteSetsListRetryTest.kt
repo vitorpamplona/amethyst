@@ -154,9 +154,9 @@ class SubscribedMuteSetsListRetryTest {
         }
 
     @Test
-    fun aSignerThatKeepsRefusingIsAskedLessOftenUpToTheCap() =
+    fun aSignerThatKeepsTimingOutIsAskedLessOftenUpToTheCap() =
         runTest {
-            val signer = RefusingSigner(alice, refuseDecrypt = true)
+            val signer = RefusingSigner(alice, refuseDecrypt = true, decryptRefusal = { SignerExceptions.TimedOutException("no answer") })
             val times = mutableListOf<Long>()
             signer.onDecrypt = { times.add(testScheduler.currentTime) }
             val retrying = retrying(signer)
@@ -173,15 +173,74 @@ class SubscribedMuteSetsListRetryTest {
     @Test
     fun aFailureThatWillNotChangeIsNotTriedAgain() =
         runTest {
-            val signer = RefusingSigner(alice, refuseDecrypt = true, decryptRefusal = { SignerExceptions.ReadOnlyException() })
+            val verdicts =
+                listOf<() -> Exception>(
+                    { SignerExceptions.ReadOnlyException() },
+                    { SignerExceptions.AutomaticallyUnauthorizedException("refused for good") },
+                    { SignerExceptions.CouldNotPerformException("cannot decrypt") },
+                    { SignerExceptions.SignerNotFoundException("signer app gone") },
+                )
+            verdicts.forEach { verdict ->
+                val signer = RefusingSigner(alice, refuseDecrypt = true, decryptRefusal = verdict)
+                val retrying = retrying(signer)
+                pins.consume(retrying.cache, privateList(setA))
+                runCurrent()
+
+                advance(1.hours)
+
+                assertEquals(1, signer.decryptAttempts.size, verdict().toString())
+                assertEquals(emptyList(), retrying.addresses())
+            }
+        }
+
+    /** A refusal by hand is the user's answer: the first read and one retry, then nothing for that version. */
+    @Test
+    fun aSignerThatRefusesByHandIsAskedTwice() =
+        runTest {
+            val signer = RefusingSigner(alice, refuseDecrypt = true)
             val retrying = retrying(signer)
             pins.consume(retrying.cache, privateList(setA))
             runCurrent()
 
-            advance(1.hours)
+            advance(30.minutes)
 
-            assertEquals(1, signer.decryptAttempts.size)
+            assertEquals(2, signer.decryptAttempts.size)
             assertEquals(emptyList(), retrying.addresses())
+        }
+
+    /** After the retries stopped, an edit the signer now allows brings the entries and the words back, without a restart. */
+    @Test
+    fun afterTheRetriesStoppedAnAllowedEditBringsTheEntriesBack() =
+        runTest {
+            val signer = RefusingSigner(alice, refuseDecrypt = true)
+            val retrying = retrying(signer)
+            val set = bob.sign(MuteSetEvent.build("Spam", null, listOf("hwl-allowed-word"), dTag = "a"))
+            pins.consume(retrying.cache, set)
+            pins.consume(retrying.cache, privateList(setA))
+            runCurrent()
+            advance(30.minutes)
+            assertEquals(2, signer.decryptAttempts.size, "the retries stopped")
+
+            signer.refuseDecrypt = false
+            assertEquals(MuteSetSubscriptionResult.AlreadySubscribed, retrying.state.subscribe(setA, null))
+            runCurrent()
+            assertEquals(listOf(setA), retrying.addresses())
+
+            val realScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            try {
+                val sets = SubscribedMuteSetsState(retrying.cache, retrying.state.flow, realScope, retrying.savedCopy)
+                val noTags = MutableStateFlow<List<MuteTag>>(emptyList())
+                val hidden = HiddenUsersState(noTags, noTags, sets.flow, realScope, AccountSettings(KeyPair()))
+                withContext(Dispatchers.Default) { withTimeout(5_000) { hidden.flow.first { "hwl-allowed-word" in it.listWords } } }
+            } finally {
+                realScope.cancel()
+            }
+
+            // A subscribe that is sent: its new version is read without asking the signer.
+            pins.consume(retrying.cache, assertIs<MuteSetSubscriptionResult.Signed>(retrying.state.subscribe(setB, null)).event)
+            runCurrent()
+            assertEquals(listOf(setA, setB), retrying.addresses())
+            assertEquals(3, signer.decryptAttempts.size, "the two refused, and the edit's")
         }
 
     /** An edit that reads the list while a retry waits leaves the retry nothing to ask for. */

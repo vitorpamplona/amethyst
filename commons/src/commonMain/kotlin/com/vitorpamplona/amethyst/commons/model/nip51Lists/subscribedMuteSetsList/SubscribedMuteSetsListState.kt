@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsLi
 
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSetsSavedCopy
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListDecryptionCache.Retry
 import com.vitorpamplona.amethyst.commons.notices.MuteSetSubscriptionNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.quartz.nip01Core.core.Address
@@ -44,6 +45,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.merge
@@ -103,24 +105,33 @@ class SubscribedMuteSetsListState(
      * The subscribed sets, in order: public entries in tag order, then private ones, one entry per
      * address. Only the public ones while the private part cannot be decrypted.
      *
-     * After a refusal or a timeout the decryption is tried again, [FIRST_RETRY] later and twice as
-     * long each time up to [MAX_RETRY], until it is read, the list changes (which starts over), or
-     * the signer's answer will not change. Without that, an account whose entries are all private
-     * (all this client writes) would apply no subscribed word until the list itself changed.
+     * After a failed decryption it is asked again, [FIRST_RETRY] later and twice as long each time
+     * up to [MAX_RETRY], until it is read, the list changes (which starts over), or the signer's
+     * answer will not change. A refusal by the user ends the retries for that version: they see at
+     * most two prompts for it, the first read and one retry. A timeout or an app that needs the
+     * foreground keeps being asked, with no cap, so a bunker away for an hour comes back. An edit
+     * that reads the list ([SubscribedMuteSetsListDecryptionCache.reads]) brings the entries back.
+     * Without this, an account whose entries are all private (all this client writes) would apply
+     * no subscribed word until the list itself changed.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     val flow: StateFlow<List<AddressBookmark>> =
-        subscribedMuteSetsListNote
-            .flow()
-            .metadata.stateFlow
+        combine(subscribedMuteSetsListNote.flow().metadata.stateFlow, decryptionCache.reads) { _, _ -> }
             .transformLatest {
                 val event = knownList() ?: return@transformLatest emit(emptyList())
                 emit(decryptionCache.subscribedMuteSets(event))
+                var inForeground = decryptionCache.waitsForForeground(event)
                 var wait = FIRST_RETRY
                 while (decryptionCache.mayRetry(event)) {
                     delay(wait)
-                    emit(decryptionCache.retry(event))
                     wait = (wait * 2).coerceAtMost(MAX_RETRY)
+                    if (inForeground && !signer.hasForegroundSupport()) continue
+                    when (decryptionCache.retry(event)) {
+                        Retry.Read -> emit(decryptionCache.subscribedMuteSets(event))
+                        Retry.Later -> inForeground = false
+                        Retry.InForeground -> inForeground = true
+                        Retry.Stop -> Unit
+                    }
                 }
             }
             // AddressBookmark has no structural equals: without this, every tick of the list note
@@ -183,14 +194,11 @@ class SubscribedMuteSetsListState(
 
             // What SubscribedMuteSetsListEvent.add does, on the tags already decrypted: with a
             // remote signer each decryption is a round trip or a prompt.
-            MuteSetSubscriptionResult.Signed(
-                SubscribedMuteSetsListEvent.resign(
-                    tags = list.tags,
-                    privateTags = privateTags.replaceAll(muteSet.toTagIdOnly(), muteSet.toTagArray()),
-                    signer = signer,
-                    createdAt = TimeUtils.nextCreatedAt(list.createdAt),
-                ),
-            )
+            val nextPrivateTags = privateTags.replaceAll(muteSet.toTagIdOnly(), muteSet.toTagArray())
+            val next = SubscribedMuteSetsListEvent.resign(tags = list.tags, privateTags = nextPrivateTags, signer = signer, createdAt = TimeUtils.nextCreatedAt(list.createdAt))
+            // Its private part is what was just encrypted: reading it back asks the signer nothing.
+            decryptionCache.remember(next, nextPrivateTags)
+            MuteSetSubscriptionResult.Signed(next)
         }
     }
 
@@ -209,7 +217,8 @@ class SubscribedMuteSetsListState(
                 if (list.content.isBlank()) {
                     SubscribedMuteSetsListEvent.resign(content = list.content, tags = publicTags, signer = signer, createdAt = createdAt)
                 } else {
-                    SubscribedMuteSetsListEvent.resign(tags = publicTags, privateTags = privateTags.remove(idOnly), signer = signer, createdAt = createdAt)
+                    val nextPrivateTags = privateTags.remove(idOnly)
+                    SubscribedMuteSetsListEvent.resign(tags = publicTags, privateTags = nextPrivateTags, signer = signer, createdAt = createdAt).also { decryptionCache.remember(it, nextPrivateTags) }
                 },
             )
         }
@@ -218,7 +227,7 @@ class SubscribedMuteSetsListState(
         /** Near the ten seconds the decryption cache waits after a refusal or a timeout. */
         val FIRST_RETRY = 10.seconds
 
-        /** A signer app is not asked more often than this while it keeps refusing. */
+        /** A signer that keeps timing out is not asked more often than this. */
         val MAX_RETRY = 5.minutes
     }
 
