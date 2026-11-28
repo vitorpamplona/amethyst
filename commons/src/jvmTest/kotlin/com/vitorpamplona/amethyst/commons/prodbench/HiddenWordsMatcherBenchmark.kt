@@ -24,7 +24,6 @@ import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.nip01Core.UserMetadataCache
-import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenUsersState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
@@ -72,7 +71,7 @@ import kotlin.test.assertEquals
  * asserts only on the corpus (what must match does, what must not does not), never on time.
  */
 class HiddenWordsMatcherBenchmark {
-    /** A way to match hidden words, built once per change of the words, as `HiddenUsersState` builds its terms. */
+    /** A way to match hidden words, built once per change of the words, as `HiddenUsersState` builds its matcher. */
     interface Matcher {
         val name: String
 
@@ -99,7 +98,7 @@ class HiddenWordsMatcherBenchmark {
 
     /**
      * The scan production ran before the multi-pattern matcher, written out here so the "before"
-     * numbers stay reproducible: [HiddenUsersState.matcherTerms], then one `containsAny` per word
+     * numbers stay reproducible: [HiddenWordsMatcher.matcherTerms], then one `containsAny` per word
      * in each place a word hides a note. [hides] runs production's other checks (hidden users,
      * muted threads, sensitive content) with no words, then the word scan; the corpus has no
      * reposts, so the repost target's words are not followed.
@@ -111,7 +110,7 @@ class HiddenWordsMatcherBenchmark {
             ownWords: Set<String>,
             listWords: Set<String>,
         ): Built {
-            val terms = HiddenUsersState.matcherTerms(ownWords, listWords)
+            val terms = HiddenWordsMatcher.matcherTerms(ownWords, listWords)
             return object : Built {
                 override fun hides(note: Note) = note.isHiddenFor(LiveHiddenUsers.EMPTY) || (terms.isNotEmpty() && wordIn(note, terms))
 
@@ -164,10 +163,10 @@ class HiddenWordsMatcherBenchmark {
             return object : Built {
                 override fun hides(note: Note) = note.isHiddenFor(choices)
 
-                override fun matches(text: String) = !matcher.isEmpty && matcher.matches(text)
+                override fun matches(text: String) = matcher.matches(text)
 
                 override fun matches(profile: UserMetadataCache) =
-                    !matcher.isEmpty && profile.flow.value
+                    profile.flow.value
                         ?.info
                         ?.let { matcher.matches(it) } == true
 
@@ -683,7 +682,7 @@ class HiddenWordsMatcherBenchmark {
         val copies = 10
         for (size in listOf(1_000, 5_000)) {
             val words = wordSet(size)
-            val terms = heapPerCopy(copies) { HiddenUsersState.matcherTerms(words.own, words.list) }
+            val terms = heapPerCopy(copies) { HiddenWordsMatcher.matcherTerms(words.own, words.list) }
             val matcher = heapPerCopy(copies) { HiddenWordsMatcher.of(words.own, words.list) }
             val nodes = HiddenWordsMatcher.of(words.own, words.list).nodeCount
             println(

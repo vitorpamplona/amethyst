@@ -51,8 +51,10 @@ import kotlin.concurrent.atomics.incrementAndFetch
  */
 @OptIn(ExperimentalAtomicApi::class)
 class HiddenWordsMatcher private constructor(
-    /** One per lowercased word, the account's own words first: [HiddenUsersState.matcherTerms]. */
+    /** One per lowercased word, the account's own words first: see [matcherTerms]. */
     val terms: List<DualCase>,
+    /** The account's own words when [terms] also hold list words, for [ownWordsOnly]; null when they hold only these. */
+    private val ownWords: Set<String>?,
 ) {
     /**
      * Tells two matchers apart without holding either: a profile's remembered result keys on it,
@@ -63,10 +65,14 @@ class HiddenWordsMatcher private constructor(
     /** True when there are no words: nothing matches. */
     val isEmpty: Boolean get() = terms.isEmpty()
 
-    // The automaton's patterns, by term: the exact cases to confirm a candidate with, and its length.
-    private val termLower: Array<String>
-    private val termUpper: Array<String>
-    private val termLength: IntArray
+    /**
+     * The matcher for the account's own words alone, built the first time a placeholder asks
+     * which subscribed set hid a note, and then kept while the words stay the same.
+     */
+    val ownWordsOnly: HiddenWordsMatcher by lazy { ownWords?.let { of(it) } ?: this }
+
+    /** The automaton's terms, in pattern order: the exact cases a candidate is confirmed with. */
+    private val patternTerms: Array<DualCase>
 
     /** The next term that ends at the same node, or -1. */
     private val nextTermAtNode: IntArray
@@ -93,8 +99,7 @@ class HiddenWordsMatcher private constructor(
     val nodeCount: Int
 
     init {
-        val patterns = ArrayList<String>(terms.size)
-        val patternTerms = ArrayList<DualCase>(terms.size)
+        val patterns = ArrayList<Pair<String, DualCase>>(terms.size)
         val others = ArrayList<DualCase>()
         for (term in terms) {
             val pattern = foldedPattern(term)
@@ -102,31 +107,25 @@ class HiddenWordsMatcher private constructor(
                 pattern == null -> others.add(term)
                 // An empty term never matches here; the old scan threw on one. Words are never empty.
                 pattern.isEmpty() -> Unit
-                else -> {
-                    patterns.add(pattern)
-                    patternTerms.add(term)
-                }
+                else -> patterns.add(pattern to term)
             }
         }
         unfoldable = others.toTypedArray()
 
         // Sorted, so the trie is built in one pass: each pattern shares its prefix with the one
         // before it, and every node's children are created in char order.
-        val order = patterns.indices.sortedWith { a, b -> patterns[a].compareTo(patterns[b]) }
-        termLower = Array(order.size) { patternTerms[order[it]].lowercase }
-        termUpper = Array(order.size) { patternTerms[order[it]].uppercase }
-        termLength = IntArray(order.size) { patterns[order[it]].length }
-        nextTermAtNode = IntArray(order.size) { -1 }
+        patterns.sortBy { it.first }
+        patternTerms = Array(patterns.size) { patterns[it].second }
+        nextTermAtNode = IntArray(patterns.size) { -1 }
 
-        val maxNodes = 1 + patterns.sumOf { it.length }
+        val maxNodes = 1 + patterns.sumOf { it.first.length }
         val parent = IntArray(maxNodes)
         val charOf = CharArray(maxNodes)
         val firstTerm = IntArray(maxNodes) { -1 }
-        val path = IntArray(1 + (patterns.maxOfOrNull { it.length } ?: 0))
+        val path = IntArray(1 + (patterns.maxOfOrNull { it.first.length } ?: 0))
         var nodes = 1
         var previous = ""
-        order.forEachIndexed { term, index ->
-            val pattern = patterns[index]
+        patterns.forEachIndexed { term, (pattern, _) ->
             var shared = 0
             val most = minOf(pattern.length, previous.length)
             while (shared < most && pattern[shared] == previous[shared]) shared++
@@ -174,16 +173,9 @@ class HiddenWordsMatcher private constructor(
             val node = queue[head++]
             for (at in childStart[node] until childStart[node + 1]) {
                 val child = edgeTarget[at]
-                val c = edgeChar[at]
                 // The longest proper suffix of the child's path that is also a path from the root:
                 // shallower than the child, so never the child itself.
-                var fallback = failure[node]
-                var next = child(fallback, c)
-                while (next < 0 && fallback != 0) {
-                    fallback = failure[fallback]
-                    next = child(fallback, c)
-                }
-                val fail = if (next < 0) 0 else next
+                val fail = step(failure[node], edgeChar[at])
                 failure[child] = fail
                 outputLink[child] = if (nodeTerm[fail] >= 0) fail else outputLink[fail]
                 queue[tail++] = child
@@ -217,18 +209,13 @@ class HiddenWordsMatcher private constructor(
     private fun scan(text: String): Boolean {
         var state = 0
         for (pos in text.indices) {
-            val c = fold(text[pos])
-            var next = child(state, c)
-            while (next < 0 && state != 0) {
-                state = failure[state]
-                next = child(state, c)
-            }
-            state = if (next < 0) 0 else next
-            var out = if (nodeTerm[state] >= 0) state else outputLink[state]
+            state = step(state, fold(text[pos]))
+            // Every term that ends here: at this node, then along the output links.
+            var out = state
             while (out != 0) {
                 var term = nodeTerm[out]
                 while (term >= 0) {
-                    if (confirmed(text, pos, term)) return true
+                    if (confirmed(text, pos, patternTerms[term])) return true
                     term = nextTermAtNode[term]
                 }
                 out = outputLink[out]
@@ -237,16 +224,31 @@ class HiddenWordsMatcher private constructor(
         return false
     }
 
+    /** The node after [state] reads [c]: its child, else its failure's, down to the root. */
+    private fun step(
+        state: Int,
+        c: Char,
+    ): Int {
+        var from = state
+        var next = child(from, c)
+        while (next < 0 && from != 0) {
+            from = failure[from]
+            next = child(from, c)
+        }
+        return if (next < 0) 0 else next
+    }
+
     /** The exact two-case comparison of `containsIgnoreCase`, for [term] ending at [end]. */
     private fun confirmed(
         text: String,
         end: Int,
-        term: Int,
+        term: DualCase,
     ): Boolean {
-        val lower = termLower[term]
-        val upper = termUpper[term]
-        val start = end - termLength[term] + 1
-        for (i in 0 until termLength[term]) {
+        val lower = term.lowercase
+        val upper = term.uppercase
+        val length = minOf(lower.length, upper.length)
+        val start = end - length + 1
+        for (i in 0 until length) {
             val c = text[start + i]
             if (c != lower[i] && c != upper[i]) return false
         }
@@ -278,13 +280,37 @@ class HiddenWordsMatcher private constructor(
         private val nextId = AtomicLong(0L)
 
         /** No words: matches nothing. */
-        val EMPTY = HiddenWordsMatcher(emptyList())
+        val EMPTY = HiddenWordsMatcher(emptyList(), null)
 
         /** The matcher for an account's [ownWords] and the [listWords] of its subscribed sets. */
         fun of(
             ownWords: Set<String>,
             listWords: Set<String> = emptySet(),
-        ): HiddenWordsMatcher = if (ownWords.isEmpty() && listWords.isEmpty()) EMPTY else HiddenWordsMatcher(HiddenUsersState.matcherTerms(ownWords, listWords))
+        ): HiddenWordsMatcher =
+            when {
+                ownWords.isEmpty() && listWords.isEmpty() -> EMPTY
+                else -> HiddenWordsMatcher(matcherTerms(ownWords, listWords), ownWords.takeIf { listWords.isNotEmpty() })
+            }
+
+        /**
+         * The terms a matcher is built from, for [ownWords] and then [listWords]: one per
+         * lowercased word, so a word that differs only in case between two sources is matched
+         * once, with the cases of its first spelling.
+         */
+        fun matcherTerms(
+            ownWords: Set<String>,
+            listWords: Set<String>,
+        ): List<DualCase> {
+            val seen = HashSet<String>(ownWords.size + listWords.size)
+            val terms = ArrayList<DualCase>(ownWords.size + listWords.size)
+            val add = { word: String ->
+                val lowercase = word.lowercase()
+                if (seen.add(lowercase)) terms.add(DualCase(lowercase, word.uppercase()))
+            }
+            ownWords.forEach(add)
+            listWords.forEach(add)
+            return terms
+        }
 
         /**
          * One char for every char a term's position accepts: `ſ`, `s` and `S` all fold to `s`, the

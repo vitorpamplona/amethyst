@@ -23,7 +23,6 @@ package com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets
 import androidx.compose.runtime.Immutable
 import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.model.Note
-import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
 import com.vitorpamplona.quartz.utils.DualCase
 
 /** The subscribed mute set, and the word of it, that hid a note. */
@@ -50,7 +49,7 @@ fun Note.hiddenWordSource(
     subscribedSets: List<SubscribedMuteSet>,
 ): HiddenWordSource? {
     if (choices.listWords.isEmpty()) return null
-    val withoutListWords = choices.copy(hiddenWordsMatcher = HiddenWordsMatcher.of(choices.hiddenWords))
+    val withoutListWords = choices.copy(hiddenWordsMatcher = choices.hiddenWordsMatcher.ownWordsOnly)
     if (isHiddenFor(withoutListWords)) return null
     return listWordIn(choices.listWords, subscribedSets)
 }

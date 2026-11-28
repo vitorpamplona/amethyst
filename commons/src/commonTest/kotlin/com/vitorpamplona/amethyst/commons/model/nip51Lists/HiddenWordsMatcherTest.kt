@@ -36,7 +36,7 @@ class HiddenWordsMatcherTest {
         listWords: Set<String>,
         text: String,
     ): Boolean {
-        val terms = HiddenUsersState.matcherTerms(ownWords, listWords)
+        val terms = HiddenWordsMatcher.matcherTerms(ownWords, listWords)
         return terms.isNotEmpty() && text.containsAny(terms)
     }
 
@@ -159,6 +159,18 @@ class HiddenWordsMatcherTest {
         assertEquals(listOf("airdrop"), matcher.terms.map { it.lowercase })
         assertEquals("AIRDROP", matcher.terms.single().uppercase)
         assertTrue(matcher.matches("an AirDrop"))
+    }
+
+    @Test
+    fun theOwnWordsAloneAreBuiltOncePerMatcher() {
+        val matcher = HiddenWordsMatcher.of(setOf("moon"), setOf("airdrop"))
+        val own = matcher.ownWordsOnly
+        assertSame(own, matcher.ownWordsOnly)
+        assertTrue(own.matches("to the MOON"))
+        assertFalse(own.matches("free airdrop"))
+        assertSame(HiddenWordsMatcher.EMPTY, HiddenWordsMatcher.of(emptySet(), setOf("airdrop")).ownWordsOnly)
+        val ownOnly = HiddenWordsMatcher.of(setOf("moon"))
+        assertSame(ownOnly, ownOnly.ownWordsOnly, "no list words: already the own words alone")
     }
 
     @Test

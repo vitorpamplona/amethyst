@@ -29,7 +29,6 @@ import com.vitorpamplona.quartz.nip51Lists.muteList.tags.HashtagTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.MuteTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.UserTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.WordTag
-import com.vitorpamplona.quartz.utils.DualCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -170,26 +169,6 @@ class HiddenUsersState(
             val words = LinkedHashSet<String>()
             sets.forEach { words.addAll(it.appliedWords) }
             return words
-        }
-
-        /**
-         * The terms [HiddenWordsMatcher] is built from, for [ownWords] and then [listWords]: one
-         * per lowercased word, so a word that differs only in case between two sources is matched
-         * once, with the cases of its first spelling.
-         */
-        fun matcherTerms(
-            ownWords: Set<String>,
-            listWords: Set<String>,
-        ): List<DualCase> {
-            val seen = HashSet<String>(ownWords.size + listWords.size)
-            val terms = ArrayList<DualCase>(ownWords.size + listWords.size)
-            val add = { word: String ->
-                val lowercase = word.lowercase()
-                if (seen.add(lowercase)) terms.add(DualCase(lowercase, word.uppercase()))
-            }
-            ownWords.forEach(add)
-            listWords.forEach(add)
-            return terms
         }
     }
 }

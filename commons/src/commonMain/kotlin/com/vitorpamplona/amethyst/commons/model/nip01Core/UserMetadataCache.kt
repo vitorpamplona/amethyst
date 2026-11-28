@@ -58,6 +58,15 @@ class UserInfo(
         ProfileImageMetas.parse(tags.lists, info.picture, info.banner)
     }
 
+    /**
+     * The last hidden-words result for this version: `matcher id shl 1`, plus 1 when it matched;
+     * 0 before any. One value, so a race costs a second scan, never a wrong answer, and a new
+     * version starts with none. One slot: a second account with other words checking this
+     * profile rescans, which is rare and correct.
+     */
+    @Volatile
+    internal var hiddenWordsResult: Long = 0L
+
     /** Alternative URLs to try, in order, when the profile picture fails to load. */
     fun pictureFallbacks(): List<String> = imageMetas.picture?.fallback ?: emptyList()
 
@@ -68,21 +77,6 @@ class UserInfo(
 @Stable
 class UserMetadataCache {
     val flow: MutableStateFlow<UserInfo?> = MutableStateFlow(null)
-
-    /** What a matcher found in one profile version; one holder, so a race costs a second scan, never a wrong answer. */
-    private class HiddenWordsResult(
-        val matcherId: Long,
-        val info: UserInfo,
-        val matches: Boolean,
-    )
-
-    /**
-     * The last [anyPropertyContains] result for a matcher: a feed checks every note by this author
-     * against the same words and profile, so the profile is scanned once per version. One slot:
-     * a second account with other words checking this author rescans, which is rare and correct.
-     */
-    @Volatile
-    private var hiddenWordsResult: HiddenWordsResult? = null
 
     fun newMetadata(
         userInfo: UserMetadata,
@@ -113,13 +107,16 @@ class UserMetadataCache {
         return flow.value?.info?.anyPropertyContains(hiddenWordsCase) ?: false
     }
 
-    /** Whether any of [words] is in a field of the current profile, scanned once per profile version and matcher. */
+    /**
+     * Whether any of [words] is in a field of the current profile. A feed checks every note by
+     * this author against the same words, so the profile is scanned once per version and matcher.
+     */
     fun anyPropertyContains(words: HiddenWordsMatcher): Boolean {
         if (words.isEmpty) return false
         val info = flow.value ?: return false
-        val last = hiddenWordsResult
-        if (last != null && last.info === info && last.matcherId == words.id) return last.matches
-        return words.matches(info.info).also { hiddenWordsResult = HiddenWordsResult(words.id, info, it) }
+        val last = info.hiddenWordsResult
+        if (last ushr 1 == words.id) return last and 1L == 1L
+        return words.matches(info.info).also { info.hiddenWordsResult = (words.id shl 1) or (if (it) 1L else 0L) }
     }
 
     fun bestName(): String? = flow.value?.info?.bestName()
