@@ -224,6 +224,20 @@ object GlobalMediaPlayer {
 
     private const val CLOCK_POLL_MS = 250L
 
+    // How long a read of an engine's clock may take before the engine counts as stuck (see EngineClock).
+    // A healthy one answers in well under a millisecond.
+    private const val CLOCK_TIMEOUT_MS = 3_000L
+
+    // The error a card shows for an engine whose clock stopped answering: its pipeline failed.
+    private const val STUCK_ENGINE_ERROR = "Video engine stopped responding"
+
+    // Every read of an engine's position or length goes through here, never on the UI thread: the
+    // Linux engine's can block forever on a failed pipeline (see EngineClock).
+    private val clock = EngineClock<VideoPlayerState>(CLOCK_TIMEOUT_MS) { EngineTime(it.currentTime, it.duration) }
+
+    /** Where [player] is in its video, read off the UI thread; null when it can't say. */
+    suspend fun engineTime(player: VideoPlayerState): EngineTime? = clock.read(player)
+
     // From here on a video counts as played to its end: play starts it over. The same mark the
     // cards use to keep an ended video from starting again on its own.
     internal const val ENDED_POSITION = 0.99f
@@ -508,13 +522,17 @@ object GlobalMediaPlayer {
             scope.launch(Dispatchers.Main) {
                 snapshotFlow { player.hasMedia || player.error != null }.first { it }
                 if (player.error != null || _videoState.value.url != url) return@launch
+                val time = if (startAt > 0f) null else clock.read(player)
+                if (_videoState.value.url != url) return@launch
                 if (startAt > 0f) {
                     player.seekTo(startAt * 1000f)
-                } else if (chosen && player.engineSnapshot().positionOr(0f) >= ENDED_POSITION) {
+                } else if (time == null) {
+                    // Its clock did not answer: nothing to restart or restore from.
+                } else if (chosen && time.positionOr(0f) >= ENDED_POSITION) {
                     // Pressed play on a card whose engine played to its end: start over. Not when
                     // the feed brings it back on its own: it then stays on the last frame.
                     player.seekTo(0f)
-                } else if (player.currentTime <= 0.0) {
+                } else if (time.currentTime <= 0.0) {
                     // Where this video was, if its paused open had not restored it before it took
                     // over. Not for an engine already somewhere in it: a card's own, paused where
                     // it stopped, carries on from there, not from where another card showing the
@@ -1385,13 +1403,17 @@ object GlobalMediaPlayer {
     /**
      * Saves where [player]'s video is in [VideoViewedPositionCache], as Android's players do when they
      * pause or stop: read from the engine, so exact. Not for a live stream, which has no position to
-     * come back to, nor for one that never started.
+     * come back to, nor for one that never started. Read in the background: callers are on the UI
+     * thread (a card leaving runs this from its dispose), and a failed Linux pipeline never answers.
+     * Retired engines are disposed only after [RETIRE_DELAY_MS], well after the read is done.
      */
     private fun savePosition(player: VideoPlayerState) {
         val url = engineUrls[player] ?: return
         if (isHlsMedia(url, null)) return
-        val millis = runCatching { (player.currentTime * 1000.0).toLong() }.getOrNull() ?: return
-        if (millis > 1L) VideoViewedPositionCache.add(url, millis)
+        scope.launch {
+            val millis = clock.read(player)?.let { (it.currentTime * 1000.0).toLong() } ?: return@launch
+            if (millis > 1L) VideoViewedPositionCache.add(url, millis)
+        }
     }
 
     /**
@@ -1400,20 +1422,21 @@ object GlobalMediaPlayer {
      * [restartIfEnded] is for a play the user pressed: a video saved at its end then starts over
      * instead of resuming on its last frame, where it would have nothing left to play.
      */
-    private fun restorePosition(
+    private suspend fun restorePosition(
         player: VideoPlayerState,
         url: String,
         restartIfEnded: Boolean,
     ) {
         if (isHlsMedia(url, null)) return
         val saved = VideoViewedPositionCache.get(url) ?: return
-        val length = (player.duration * 1000.0).toLong()
+        val time = clock.read(player) ?: return
+        val length = (time.duration * 1000.0).toLong()
         if (length <= 0L) return
         if (restartIfEnded && saved >= length * ENDED_POSITION) {
-            if (player.engineSnapshot().positionOr(0f) >= ENDED_POSITION) player.seekTo(0f)
+            if (time.positionOr(0f) >= ENDED_POSITION) player.seekTo(0f)
             return
         }
-        val current = (player.currentTime * 1000.0).toLong()
+        val current = (time.currentTime * 1000.0).toLong()
         if (!VideoViewedPositionCache.shouldRestore(current, saved)) return
         player.seekTo(saved.coerceIn(0L, length).toFloat() / length * 1000f)
     }
@@ -1783,16 +1806,21 @@ object GlobalMediaPlayer {
     // Everything the snapshot holds but the clock: what is worth reacting to as soon as it changes.
     private fun VideoPlayerState.engineFlags() = listOf(isPlaying, isLoading, hasMedia, aspectRatio, error)
 
-    private fun VideoPlayerState.engineSnapshot() =
-        EngineSnapshot(
+    // The clock is read off this thread, with a deadline: an engine whose clock stopped answering
+    // reports an error, so its card falls back (to Chromium, or the error message) instead of
+    // waiting on it.
+    private suspend fun VideoPlayerState.engineSnapshot(): EngineSnapshot {
+        val time = clock.read(this)
+        return EngineSnapshot(
             isPlaying = isPlaying,
             isLoading = isLoading,
             hasMedia = hasMedia,
-            currentTime = currentTime,
-            duration = duration,
+            currentTime = time?.currentTime ?: 0.0,
+            duration = time?.duration ?: 0.0,
             aspectRatio = aspectRatio,
-            errorMessage = error?.let(::describeError),
+            errorMessage = error?.let(::describeError) ?: STUCK_ENGINE_ERROR.takeIf { time == null && clock.isStuck(this) },
         )
+    }
 
     private fun describeError(error: VideoPlayerError): String =
         when (error) {

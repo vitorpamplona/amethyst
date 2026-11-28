@@ -44,6 +44,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -86,6 +87,7 @@ import com.vitorpamplona.amethyst.desktop.app.DesktopBrowser
 import com.vitorpamplona.amethyst.desktop.napplet.DesktopCefEngine
 import com.vitorpamplona.amethyst.desktop.service.media.ChromiumMediaSession
 import com.vitorpamplona.amethyst.desktop.service.media.ChromiumVideoRoute
+import com.vitorpamplona.amethyst.desktop.service.media.EngineTime
 import com.vitorpamplona.amethyst.desktop.service.media.GlobalMediaPlayer
 import com.vitorpamplona.amethyst.desktop.service.media.MediaPlaybackState
 import com.vitorpamplona.amethyst.desktop.service.media.VideoPixelAspect
@@ -529,8 +531,11 @@ fun DesktopVideoPlayer(
                 val state = videoState
                 // A card whose engine another card's video paused shows where it stopped.
                 val paused = if (state == null) ownPlayer?.takeIf { pictureShown } else null
-                val pausedMillis = paused?.let { (it.currentTime * 1000.0).toLong().coerceAtLeast(0L) } ?: 0L
-                val pausedLength = paused?.let { (it.duration * 1000.0).toLong().coerceAtLeast(0L) } ?: 0L
+                // Read off the UI thread: the Linux engine asks GStreamer, which never answers once
+                // the pipeline failed, and a read here froze the window (issue 4931).
+                val pausedTime by produceState<EngineTime?>(null, paused) { value = paused?.let { GlobalMediaPlayer.engineTime(it) } }
+                val pausedMillis = pausedTime?.let { (it.currentTime * 1000.0).toLong().coerceAtLeast(0L) } ?: 0L
+                val pausedLength = pausedTime?.let { (it.duration * 1000.0).toLong().coerceAtLeast(0L) } ?: 0L
                 VideoControls(
                     // A Short (a short-form event, or any vertical video) that plays on its own
                     // arrives without controls.
