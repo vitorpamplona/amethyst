@@ -4726,6 +4726,23 @@
     <string name="hash_verification_passed">This content is the same since the post</string>
     <string name="hi_seller_is_this_still_available">Hi %1$s, is this still available?</string>
     <string name="hidden_words">Hidden Words</string>
+    <string name="hidden_words_lists_title">Hidden Words Lists</string>
+    <string name="hidden_words_lists_your_lists">Your lists</string>
+    <string name="hidden_words_lists_subscribed">Subscribed</string>
+    <string name="hidden_words_lists_hint">To subscribe to a list, open one that someone has shared and tap Subscribe.</string>
+    <string name="hidden_words_lists_new_list">New list</string>
+    <string name="hidden_words_lists_untitled">Untitled list</string>
+    <plurals name="hidden_words_lists_word_count_updated">
+        <item quantity="one">%1$d word · updated %2$s</item>
+        <item quantity="other">%1$d words · updated %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_by_curator_word_count_updated">
+        <item quantity="one">by %1$s · %2$d word · updated %3$s</item>
+        <item quantity="other">by %1$s · %2$d words · updated %3$s</item>
+    </plurals>
+    <string name="hidden_words_lists_by_curator_over_limit">by %1$s · Not applied: word limit reached</string>
+    <string name="hidden_words_lists_unavailable_title">Unavailable list</string>
+    <string name="hidden_words_lists_unavailable_explainer">Deleted by its owner, or not found</string>
     <string name="hide_community_rules_violations_explainer">Drops posts from community feeds when the community publishes a NIP-9B rules document and an event would fail it. No effect when a community has no structured rules.</string>
     <string name="hide_community_rules_violations_title">Hide posts that violate community rules</string>
     <string name="hide_password">Hide Password</string>
