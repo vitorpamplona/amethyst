@@ -20,50 +20,38 @@
  */
 package com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets
 
-import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
-import com.vitorpamplona.amethyst.commons.model.InMemoryGeohashIdentityStore
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
-import com.vitorpamplona.amethyst.commons.model.location.LocationResult
-import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
-import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.MuteSetSubscriptionResult
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.RefusingSigner
-import com.vitorpamplona.amethyst.commons.relayClient.assemblers.CashuMintDirectoryFilterAssembler
-import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaymentFilterAssembler
-import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
+import com.vitorpamplona.amethyst.commons.muteSets.MuteSetScreenHarness
+import com.vitorpamplona.amethyst.commons.muteSets.awaitValue
+import com.vitorpamplona.amethyst.commons.muteSets.testAccount
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
-import com.vitorpamplona.quartz.nip01Core.relay.client.EmptyNostrClient
-import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
-import com.vitorpamplona.quartz.nip03Timestamp.EmptyOtsResolverBuilder
 import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 import com.vitorpamplona.quartz.nip51Lists.muteList.MuteListEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.WordTag
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
-import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import okhttp3.OkHttpClient
-import java.util.Collections
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -84,7 +72,7 @@ class AccountMuteSetSubscriptionTest {
     private val keyPair = KeyPair()
     private val pins = mutableListOf<Note>()
 
-    private val client = RecordingClient()
+    private val client = MuteSetScreenHarness.RecordingClient()
     private val hint = RelayUrlNormalizer.normalize("wss://relay.example.com")
     private val someoneElsesSet = MuteSetEvent.createAddress(KeyPair().pubKey.toHexKey(), "spam")
 
@@ -94,24 +82,7 @@ class AccountMuteSetSubscriptionTest {
     private fun account(
         signer: NostrSigner = NostrSignerInternal(keyPair),
         settings: AccountSettings = AccountSettings(keyPair),
-    ) = Account(
-        settings = settings,
-        signer = signer,
-        geolocationFlow = { MutableStateFlow<LocationResult>(LocationResult.Loading) },
-        nwcFilterAssembler = { NWCPaymentFilterAssembler(client) },
-        cashuMintDirectoryFilterAssembler = { CashuMintDirectoryFilterAssembler(client) },
-        cashuMintTransport = OkHttpMintTransport { OkHttpClient() },
-        otsResolverBuilder = { EmptyOtsResolverBuilder.build() },
-        cache = LocalCache,
-        client = client,
-        scope = scope,
-        appVersion = "test",
-        encryptionKeyCache = EncryptionKeyCache(),
-        saveSettings = {},
-        marmotNotifier = { MarmotGroupNotifier.None },
-        nip46Consent = Nip46ConsentPrompter.Unanswered,
-        geohashIdentityStore = InMemoryGeohashIdentityStore(),
-    )
+    ) = testAccount(settings, signer, client, scope)
 
     private fun consume(
         event: Event,
@@ -122,6 +93,13 @@ class AccountMuteSetSubscriptionTest {
     }
 
     private fun stored(address: Address) = LocalCache.getAddressableNoteIfExists(address)?.event
+
+    private suspend fun AccountSettings.awaitOwnedSets(predicate: (List<MuteSetEvent>) -> Boolean) =
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) {
+                while (!predicate(backupOwnedMuteSets)) delay(10)
+            }
+        }
 
     /** What reached the relays, among the kinds these edits could touch. */
     private fun publishedListKinds() = client.published.map { it.kind }.filter { it in setOf(MuteListEvent.KIND, MuteSetEvent.KIND, SubscribedMuteSetsListEvent.KIND) }
@@ -205,6 +183,61 @@ class AccountMuteSetSubscriptionTest {
             }
         }
 
+    /** A cold start with only the saved copy of the account's own set: it is listed, and an edit builds on it. */
+    @Test
+    fun anOwnSetSavedOnTheDeviceIsListedAndEditableAtAColdStart() =
+        runTest {
+            val signer = NostrSignerInternal(keyPair)
+            val set = signer.sign(MuteSetEvent.build("Mine", null, listOf("hwl-own-set-word"), dTag = "mine"))
+            val settings = AccountSettings(keyPair)
+            settings.updateOwnedMuteSetsTo(listOf(set))
+
+            val account = account(signer, settings)
+            pins.add(LocalCache.getOrCreateAddressableNote(set.address()))
+
+            assertEquals(
+                listOf(set.address()),
+                account.ownedMuteSets.flow
+                    .awaitValue { it.isNotEmpty() }
+                    .map { it.address },
+            )
+            val edited = assertIs<MuteSetEditResult.Signed<MuteSetEvent>>(account.addWordToMuteSet("mine", "hwl-second-word")).event
+            assertEquals(listOf("hwl-own-set-word", "hwl-second-word"), edited.words())
+            assertEquals(listOf(MuteSetEvent.KIND), publishedListKinds())
+            settings.awaitOwnedSets { it.map { saved -> saved.id } == listOf(edited.id) }
+        }
+
+    /** Owned and subscribed at once: both saved copies restore the same event, and it shows once in each place. */
+    @Test
+    fun aSetBothOwnedAndSubscribedIsRestoredOnce() =
+        runTest {
+            val signer = NostrSignerInternal(keyPair)
+            val set = signer.sign(MuteSetEvent.build("Mine", null, listOf("hwl-both-word"), dTag = "both"))
+            val settings = AccountSettings(keyPair)
+            settings.updateOwnedMuteSetsTo(listOf(set))
+            settings.updateSubscribedMuteSetsListTo(SubscribedMuteSetsListEvent.create(AddressBookmark(set.address(), hint), isPrivate = true, signer = signer))
+            settings.updateSubscribedMuteSetsTo(listOf(set))
+
+            val account = account(signer, settings)
+            pins.add(LocalCache.getOrCreateAddressableNote(set.address()))
+
+            assertEquals(
+                listOf(set.address()),
+                account.ownedMuteSets.flow
+                    .awaitValue { it.isNotEmpty() }
+                    .map { it.address },
+            )
+            val row =
+                account.subscribedMuteSets.flow
+                    .awaitValue { it.singleOrNull()?.state == SubscribedMuteSet.State.Remembered }
+                    .single()
+            assertEquals(set.address(), row.address)
+            account.hiddenUsers.flow.awaitValue { "hwl-both-word" in it.listWords }
+            assertEquals(set.id, stored(set.address())?.id)
+            assertEquals(listOf(set.id), settings.backupOwnedMuteSets.map { it.id })
+            assertEquals(listOf(set.id), settings.backupSubscribedMuteSets.map { it.id })
+        }
+
     @Test
     fun aBlankTitleCreatesNothing() =
         runTest {
@@ -246,17 +279,4 @@ class AccountMuteSetSubscriptionTest {
             assertTrue(account.hiddenUsers.flow.value.hiddenWordsMatcher.isEmpty)
             assertFalse(account.isDecryptedContentHidden(spam))
         }
-
-    private class RecordingClient(
-        private val inner: INostrClient = EmptyNostrClient(),
-    ) : INostrClient by inner {
-        val published: MutableList<Event> = Collections.synchronizedList(mutableListOf())
-
-        override fun publish(
-            event: Event,
-            relayList: Set<NormalizedRelayUrl>,
-        ) {
-            published.add(event)
-        }
-    }
 }

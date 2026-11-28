@@ -48,6 +48,8 @@ import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupRepos
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupViewMode
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcBackupPayload
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcWalletEntryNorm
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSetsRepository
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSetsSavedCopy
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSetsRepository
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSetsSavedCopy
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
@@ -241,6 +243,8 @@ class AccountSettings(
     var backupSubscribedMuteSetsList: SubscribedMuteSetsListEvent? = null,
     /** The last-known version of each subscribed mute set, see [SubscribedMuteSetsSavedCopy]. */
     var backupSubscribedMuteSets: List<MuteSetEvent> = emptyList(),
+    /** The last-known version of each mute set the account owns, see [OwnedMuteSetsSavedCopy]. */
+    var backupOwnedMuteSets: List<MuteSetEvent> = emptyList(),
     var backupPrivateHomeRelayList: PrivateOutboxRelayListEvent? = null,
     var backupAppSpecificData: AppSpecificDataEvent? = null,
     var backupPublicChatList: PublicChatListEvent? = null,
@@ -338,7 +342,8 @@ class AccountSettings(
     RelayGroupRepository,
     ConcordListRepository,
     PublicChatListRepository,
-    SubscribedMuteSetsRepository {
+    SubscribedMuteSetsRepository,
+    OwnedMuteSetsRepository {
     val saveable = MutableStateFlow(AccountSettingsUpdater(null))
     val syncedSettings: AccountSyncedSettings = AccountSyncedSettings(AccountSyncedSettingsInternal())
 
@@ -1800,6 +1805,13 @@ class AccountSettings(
 
     override fun updateSubscribedMuteSetsTo(sets: List<MuteSetEvent>) {
         backupSubscribedMuteSets = sets
+        saveAccountSettings()
+    }
+
+    override fun ownedMuteSets() = backupOwnedMuteSets
+
+    override fun updateOwnedMuteSetsTo(sets: List<MuteSetEvent>) {
+        backupOwnedMuteSets = sets
         saveAccountSettings()
     }
 

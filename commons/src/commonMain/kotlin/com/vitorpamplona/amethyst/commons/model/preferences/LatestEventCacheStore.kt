@@ -79,6 +79,9 @@ enum class LatestEventSlot(
 
     /** The last-known version of each subscribed mute set, one event JSON per line. */
     SUBSCRIBED_MUTE_SETS("latestSubscribedMuteSets", existedInLegacyPrefs = false),
+
+    /** The last-known version of each mute set the account owns, one event JSON per line. */
+    OWNED_MUTE_SETS("latestOwnedMuteSets", existedInLegacyPrefs = false),
     ;
 
     val key: Preferences.Key<String> = stringPreferencesKey(prefKey)

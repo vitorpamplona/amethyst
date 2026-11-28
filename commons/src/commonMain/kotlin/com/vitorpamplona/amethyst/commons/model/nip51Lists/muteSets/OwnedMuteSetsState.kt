@@ -46,6 +46,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
  * The mute sets ([MuteSetEvent.KIND]) this account publishes, and the edits it can make to them.
@@ -55,12 +56,23 @@ import kotlinx.coroutines.flow.update
  * Each edit builds the new version, signs it and returns it; sending is the caller's job
  * (`Account.createMuteSet` and its siblings). The word rules ([MuteSetWordRules]) apply to the
  * words this client adds, never to words a set already holds.
+ *
+ * The [savedCopy] is restored into the cache as the state is built, so the sets are listed, and can
+ * be edited, before any relay answers. Each version the cache gets is offered to it, and a seen
+ * deletion drops the saved set.
  */
 class OwnedMuteSetsState(
     private val signer: NostrSigner,
     private val cache: EventCache,
     scope: CoroutineScope,
+    private val savedCopy: OwnedMuteSetsSavedCopy,
 ) {
+    init {
+        // Right away, not launched, and before the flows below first read the cache: an edit made
+        // just after start must find the sets.
+        savedCopy.restore()
+    }
+
     private fun existingMuteSetNotes() = cache.addressables.filter(MuteSetEvent.KIND, signer.pubKey)
 
     private val muteSetVersions = MutableStateFlow(0)
@@ -85,6 +97,10 @@ class OwnedMuteSetsState(
             .flowOn(Dispatchers.IO)
             .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
+    init {
+        scope.launch(Dispatchers.IO) { latestMuteSets.collect(savedCopy::keep) }
+    }
+
     /** The latest version of the account's set [identifier] in the cache, or null. */
     private fun getMuteSetEvent(identifier: String): MuteSetEvent? = cache.getAddressableNoteIfExists(MuteSetEvent.createAddress(signer.pubKey, identifier))?.event as? MuteSetEvent
 
@@ -93,12 +109,11 @@ class OwnedMuteSetsState(
     private fun DeletionRequestEvent.hasAnyDeletedMuteSets() = deleteAddressesWithKind(MuteSetEvent.KIND) || deletesAnyEventIn(muteSetNotes.value.eventIdSet())
 
     private fun refreshIfAnyOwnSetIn(notes: Set<Note>) {
-        val touched =
-            notes.anyNotNullEvent { event ->
-                event.pubKey == signer.pubKey &&
-                    (event is MuteSetEvent || (event is DeletionRequestEvent && event.hasAnyDeletedMuteSets()))
-            }
-        if (touched) muteSetVersions.update { it + 1 }
+        val deleted = notes.anyNotNullEvent { it.pubKey == signer.pubKey && it is DeletionRequestEvent && it.hasAnyDeletedMuteSets() }
+        // A deletion made here or on another device drops the saved set, or it would come back at
+        // the next start: the cache does not keep deletions across restarts.
+        if (deleted) savedCopy.dropDeleted()
+        if (deleted || notes.anyNotNullEvent { it.pubKey == signer.pubKey && it is MuteSetEvent }) muteSetVersions.update { it + 1 }
     }
 
     fun newNotes(newNotes: Set<Note>) = refreshIfAnyOwnSetIn(newNotes)

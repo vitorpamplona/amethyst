@@ -97,25 +97,10 @@ internal class MuteSetScreenHarness(
         actions.forEach { launcher(it) }
     }
 
-    fun account(signer: NostrSigner = NostrSignerInternal(keyPair)) =
-        Account(
-            settings = AccountSettings(keyPair),
-            signer = signer,
-            geolocationFlow = { MutableStateFlow<LocationResult>(LocationResult.Loading) },
-            nwcFilterAssembler = { NWCPaymentFilterAssembler(client) },
-            cashuMintDirectoryFilterAssembler = { CashuMintDirectoryFilterAssembler(client) },
-            cashuMintTransport = OkHttpMintTransport { OkHttpClient() },
-            otsResolverBuilder = { EmptyOtsResolverBuilder.build() },
-            cache = LocalCache,
-            client = client,
-            scope = scope,
-            appVersion = "test",
-            encryptionKeyCache = EncryptionKeyCache(),
-            saveSettings = {},
-            marmotNotifier = { MarmotGroupNotifier.None },
-            nip46Consent = Nip46ConsentPrompter.Unanswered,
-            geohashIdentityStore = InMemoryGeohashIdentityStore(),
-        )
+    fun account(
+        signer: NostrSigner = NostrSignerInternal(keyPair),
+        settings: AccountSettings = AccountSettings(keyPair),
+    ) = testAccount(settings, signer, client, scope)
 
     fun consume(
         event: Event,
@@ -147,6 +132,34 @@ internal class MuteSetScreenHarness(
         }
     }
 }
+
+/**
+ * An [Account] as the app builds one, on the global [LocalCache], for the tests that need its real
+ * wiring: [client] is where it sends and subscribes, [scope] runs its collectors.
+ */
+internal fun testAccount(
+    settings: AccountSettings,
+    signer: NostrSigner,
+    client: INostrClient,
+    scope: CoroutineScope,
+) = Account(
+    settings = settings,
+    signer = signer,
+    geolocationFlow = { MutableStateFlow<LocationResult>(LocationResult.Loading) },
+    nwcFilterAssembler = { NWCPaymentFilterAssembler(client) },
+    cashuMintDirectoryFilterAssembler = { CashuMintDirectoryFilterAssembler(client) },
+    cashuMintTransport = OkHttpMintTransport { OkHttpClient() },
+    otsResolverBuilder = { EmptyOtsResolverBuilder.build() },
+    cache = LocalCache,
+    client = client,
+    scope = scope,
+    appVersion = "test",
+    encryptionKeyCache = EncryptionKeyCache(),
+    saveSettings = {},
+    marmotNotifier = { MarmotGroupNotifier.None },
+    nip46Consent = Nip46ConsentPrompter.Unanswered,
+    geohashIdentityStore = InMemoryGeohashIdentityStore(),
+)
 
 /** The account's flows settle on other dispatchers: wait for [predicate] in real time. */
 internal suspend fun <T> Flow<T>.awaitValue(predicate: (T) -> Boolean): T = withContext(Dispatchers.Default) { withTimeout(5_000) { first(predicate) } }

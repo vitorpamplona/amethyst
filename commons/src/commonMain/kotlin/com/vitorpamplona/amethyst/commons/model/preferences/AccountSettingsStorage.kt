@@ -251,6 +251,7 @@ class AccountSettingsStores(
                 LatestEventSlot.NUTZAP_INFO to settings.backupNutzapInfo?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.SUBSCRIBED_MUTE_SETS_LIST to settings.backupSubscribedMuteSetsList?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.SUBSCRIBED_MUTE_SETS to settings.backupSubscribedMuteSets.toEventLines(),
+                LatestEventSlot.OWNED_MUTE_SETS to settings.backupOwnedMuteSets.toEventLines(),
             ),
         )
         followLists(npub).saveAll(
@@ -648,7 +649,7 @@ suspend fun AccountSettingsSource.toAccountSettings(): AccountSettings =
         ).also {
             it.restoreBackupConflicts(BackupConflictStorage.decode(openBackupConflictsStr))
             it.restoreNwcBackupPrefs(stores.nwcBackupPrefs)
-            it.restoreSubscribedMuteSets(stores.latestEvents[LatestEventSlot.SUBSCRIBED_MUTE_SETS_LIST], stores.latestEvents[LatestEventSlot.SUBSCRIBED_MUTE_SETS])
+            it.restoreMuteSets(stores.latestEvents)
             it.composeSignature.value = stores.composePrefs.signature
         }
     }
@@ -759,12 +760,10 @@ private inline fun <reified T : Any> parseOrNull(value: String?): T? {
 }
 
 /** Applied after construction, like [restoreNwcBackupPrefs], to keep the rebuild lambda under the JVM's method-size limit. */
-private fun AccountSettings.restoreSubscribedMuteSets(
-    list: String?,
-    sets: String?,
-) {
-    backupSubscribedMuteSetsList = parseEventOrNull<SubscribedMuteSetsListEvent>(list)
-    backupSubscribedMuteSets = parseEventLines<MuteSetEvent>(sets)
+private fun AccountSettings.restoreMuteSets(latestEvents: Map<LatestEventSlot, String>) {
+    backupSubscribedMuteSetsList = parseEventOrNull<SubscribedMuteSetsListEvent>(latestEvents[LatestEventSlot.SUBSCRIBED_MUTE_SETS_LIST])
+    backupSubscribedMuteSets = parseEventLines<MuteSetEvent>(latestEvents[LatestEventSlot.SUBSCRIBED_MUTE_SETS])
+    backupOwnedMuteSets = parseEventLines<MuteSetEvent>(latestEvents[LatestEventSlot.OWNED_MUTE_SETS])
 }
 
 /**

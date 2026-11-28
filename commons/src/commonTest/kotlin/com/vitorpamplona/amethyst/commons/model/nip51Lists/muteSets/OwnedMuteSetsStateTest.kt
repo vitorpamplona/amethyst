@@ -62,7 +62,7 @@ class OwnedMuteSetsStateTest {
         val cache = EventCache()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try {
-            block(cache, OwnedMuteSetsState(signer, cache, scope))
+            block(cache, OwnedMuteSetsState(signer, cache, scope, OwnedMuteSetsSavedCopy(InMemoryOwnedMuteSetsRepository(), cache)))
         } finally {
             scope.cancel()
         }

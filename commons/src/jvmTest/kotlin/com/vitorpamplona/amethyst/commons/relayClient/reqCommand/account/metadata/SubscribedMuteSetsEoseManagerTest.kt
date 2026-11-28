@@ -20,18 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.metadata
 
-import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
-import com.vitorpamplona.amethyst.commons.model.InMemoryGeohashIdentityStore
-import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
-import com.vitorpamplona.amethyst.commons.model.location.LocationResult
-import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
-import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.MuteSetSubscriptionResult
-import com.vitorpamplona.amethyst.commons.relayClient.assemblers.CashuMintDirectoryFilterAssembler
-import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaymentFilterAssembler
+import com.vitorpamplona.amethyst.commons.muteSets.testAccount
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.AccountQueryState
-import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -42,21 +34,17 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
-import com.vitorpamplona.quartz.nip03Timestamp.EmptyOtsResolverBuilder
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
-import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import okhttp3.OkHttpClient
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -90,25 +78,7 @@ class SubscribedMuteSetsEoseManagerTest {
         scope.cancel()
     }
 
-    private fun account() =
-        Account(
-            settings = AccountSettings(keyPair),
-            signer = signer,
-            geolocationFlow = { MutableStateFlow<LocationResult>(LocationResult.Loading) },
-            nwcFilterAssembler = { NWCPaymentFilterAssembler(client) },
-            cashuMintDirectoryFilterAssembler = { CashuMintDirectoryFilterAssembler(client) },
-            cashuMintTransport = OkHttpMintTransport { OkHttpClient() },
-            otsResolverBuilder = { EmptyOtsResolverBuilder.build() },
-            cache = LocalCache,
-            client = client,
-            scope = scope,
-            appVersion = "test",
-            encryptionKeyCache = EncryptionKeyCache(),
-            saveSettings = {},
-            marmotNotifier = { MarmotGroupNotifier.None },
-            nip46Consent = Nip46ConsentPrompter.Unanswered,
-            geohashIdentityStore = InMemoryGeohashIdentityStore(),
-        )
+    private fun account() = testAccount(AccountSettings(keyPair), signer, client, scope)
 
     private suspend fun awaitEntries(predicate: (List<AddressBookmark>) -> Boolean) = withContext(Dispatchers.Default) { withTimeout(5_000) { account.subscribedMuteSetsList.flow.first(predicate) } }
 
