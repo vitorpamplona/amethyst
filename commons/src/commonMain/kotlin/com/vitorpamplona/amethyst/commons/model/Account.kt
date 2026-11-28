@@ -142,6 +142,8 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.interestLists.Interes
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.interestSets.InterestSetsState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteList.MuteListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteList.MuteListState
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetEditResult
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSetsState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.proxyRelays.ProxyRelayListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.proxyRelays.ProxyRelayListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.searchRelays.SearchRelayListDecryptionCache
@@ -333,6 +335,7 @@ import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
 import com.vitorpamplona.quartz.nip47WalletConnect.events.NwcInfoEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.BookmarkListEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
+import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip56Reports.ReportEvent
 import com.vitorpamplona.quartz.nip56Reports.ReportType
 import com.vitorpamplona.quartz.nip57Zaps.PrivateZapCache
@@ -1056,6 +1059,7 @@ class Account(
     val bookmarkSets = BookmarkSetsState(signer, cache, scope)
     val drss = DrssState(signer, cache, scope)
     val interestSets = InterestSetsState(signer, cache, scope)
+    val ownedMuteSets = OwnedMuteSetsState(signer, cache, scope)
     val appRecommendations = AppRecommendationsState(signer, cache, scope)
     val oldBookmarkState = OldBookmarkListState(signer, cache, scope)
     val bookmarkState = BookmarkListState(signer, cache, scope)
@@ -3767,6 +3771,53 @@ class Account(
 
     suspend fun deleteOwnedEmojiPack(dTag: String) = ownedEmojiPacks.deletePack(dTag, this)
 
+    /** Publishes a new mute set of this account; the result carries it, so the caller has its address. */
+    suspend fun createMuteSet(
+        title: String,
+        description: String?,
+        initialWords: List<String> = emptyList(),
+    ) = editMuteSet { ownedMuteSets.create(title, description, initialWords) }
+
+    suspend fun renameMuteSet(
+        identifier: String,
+        title: String,
+        description: String?,
+    ) = editMuteSet { ownedMuteSets.rename(identifier, title, description) }
+
+    /** A refused word ([MuteSetEditResult.WordRefused]) is neither signed nor sent. */
+    suspend fun addWordToMuteSet(
+        identifier: String,
+        word: String,
+    ) = editMuteSet { ownedMuteSets.addWord(identifier, word) }
+
+    suspend fun removeWordFromMuteSet(
+        identifier: String,
+        word: String,
+    ) = editMuteSet { ownedMuteSets.removeWord(identifier, word) }
+
+    /** Like [delete] of a note: to the outbox and to every relay the set was seen on. */
+    suspend fun deleteMuteSet(identifier: String) =
+        editMuteSet(
+            send = { deletion ->
+                val setNote = cache.getAddressableNoteIfExists(MuteSetEvent.createAddress(signer.pubKey, identifier))
+                client.publish(deletion, broadcaster.planner.computeDeletionRelays(listOfNotNull(setNote)))
+                cache.justConsumeMyOwnEvent(deletion)
+            },
+        ) { ownedMuteSets.delete(identifier) }
+
+    // Each edit builds on the version in the cache, and a remote signer can take seconds. Without
+    // the lock, two edits started in that window (a double tap, words pasted in a loop) would both
+    // build on the same version and one of them would be lost. Sending consumes the new version
+    // into the cache before the lock is released, so the next edit builds on it.
+    private val muteSetEditLock = Mutex()
+
+    private suspend fun <T : Event> editMuteSet(
+        send: (T) -> Unit = { sendMyPublicAndPrivateOutbox(it) },
+        edit: suspend () -> MuteSetEditResult<T>,
+    ) = muteSetEditLock.withLock {
+        edit().also { if (it is MuteSetEditResult.Signed) send(it.event) }
+    }
+
     suspend fun addToGallery(
         idHex: HexKey,
         url: String,
@@ -4927,6 +4978,7 @@ class Account(
                     starterPacks.newNotes(newNotes)
                     bookmarkSets.newNotes(newNotes)
                     interestSets.newNotes(newNotes)
+                    ownedMuteSets.newNotes(newNotes)
                     ownedEmojiPacks.newNotes(newNotes)
                     drss.newNotes(newNotes)
                 }
@@ -4941,6 +4993,7 @@ class Account(
                     starterPacks.deletedNotes(deletedNotes)
                     bookmarkSets.deletedNotes(deletedNotes)
                     interestSets.deletedNotes(deletedNotes)
+                    ownedMuteSets.deletedNotes(deletedNotes)
                     ownedEmojiPacks.deletedNotes(deletedNotes)
                     drss.deletedNotes(deletedNotes)
                 }

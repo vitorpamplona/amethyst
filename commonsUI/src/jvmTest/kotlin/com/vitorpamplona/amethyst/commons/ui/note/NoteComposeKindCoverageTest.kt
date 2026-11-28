@@ -24,6 +24,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip34Git.reply.GitReplyEvent
+import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -52,6 +53,10 @@ class NoteComposeKindCoverageTest {
                 TextNoteEvent::class.java,
                 CommentEvent::class.java,
                 GitReplyEvent::class.java,
+                // Not a text kind, and not in hasTextCard: the mute set (word list) has no card yet,
+                // so a feed draws RenderUnknownKind's fallback card for it. Listed here only until
+                // it has a card.
+                MuteSetEvent::class.java,
             )
 
         /** EventFactory.kt within quartz's sources: a `commonMain/kotlin` dir, or a sources jar (`commonMain/…`). */

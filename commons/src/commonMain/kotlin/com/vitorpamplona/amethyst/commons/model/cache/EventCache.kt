@@ -394,6 +394,7 @@ import com.vitorpamplona.quartz.nip51Lists.geohashList.GeohashListEvent
 import com.vitorpamplona.quartz.nip51Lists.interestList.InterestListEvent
 import com.vitorpamplona.quartz.nip51Lists.interestSet.InterestSetEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.MuteListEvent
+import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.BlockedRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.BroadcastRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.FavoriteRelayListEvent
@@ -4434,6 +4435,7 @@ open class EventCache :
                 is InteractiveStorySceneEvent,
                 is InteractiveStoryReadingStateEvent,
                 is InterestSetEvent,
+                is MuteSetEvent,
                 is BookmarkSetEvent,
                 is MeetingSpaceEvent,
                 is MeetingRoomEvent,

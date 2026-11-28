@@ -40,6 +40,7 @@ import com.vitorpamplona.quartz.nip51Lists.favoriteFollowSetsList.FavoriteFollow
 import com.vitorpamplona.quartz.nip51Lists.geohashList.GeohashListEvent
 import com.vitorpamplona.quartz.nip51Lists.interestList.InterestListEvent
 import com.vitorpamplona.quartz.nip51Lists.interestSet.InterestSetEvent
+import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.BlockedRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.BroadcastRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.FavoriteRelayListEvent
@@ -89,6 +90,8 @@ val AccountInfoAndListsFromKeyKinds2 =
         Bolt12OfferListEvent.KIND,
         FavoriteRelayListEvent.KIND,
         InterestSetEvent.KIND,
+        // The account's own mute sets (word lists it publishes), for OwnedMuteSetsState.
+        MuteSetEvent.KIND,
         // NIP-51 kind 10021: follow sets (anyone's) pinned as feeds in the top-nav picker.
         FavoriteFollowSetsListEvent.KIND,
         // NIP-51 "simple groups" list (kind 10009): the user's joined NIP-29 groups + servers.

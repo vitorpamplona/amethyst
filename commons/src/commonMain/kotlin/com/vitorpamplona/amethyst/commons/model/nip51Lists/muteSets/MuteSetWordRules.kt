@@ -1,0 +1,89 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets
+
+/**
+ * The rules this client applies to a word it adds to one of the account's own mute sets.
+ *
+ * They apply to what this client writes, never to tags already in a set: a set another client
+ * wrote with capitals, short words or more than [MAX_WORDS_PER_SET] words is shown as it is.
+ */
+object MuteSetWordRules {
+    /** A word shorter than this would hide too much: "a", "is" and "to" match nearly every note. */
+    const val MIN_WORD_LENGTH = 3
+
+    /** The most words this client lets a set grow to. Subscribers apply at most this many. */
+    const val MAX_WORDS_PER_SET = 1000
+
+    /**
+     * Trimmed, then lowercased. Matching is case-insensitive, so the case carries nothing. Inner
+     * spaces stay: a phrase is matched as a substring, as the user's own hidden words are.
+     */
+    fun normalize(word: String) = word.trim().lowercase()
+
+    /** Whether [candidate] may be added to a set holding [currentWords], and in what form. */
+    fun check(
+        currentWords: List<String>,
+        candidate: String,
+    ): MuteSetWordCheck {
+        val word = normalize(candidate)
+        return when {
+            word.length < MIN_WORD_LENGTH -> MuteSetWordCheck.TooShort
+            currentWords.any { it.trim().equals(word, ignoreCase = true) } -> MuteSetWordCheck.AlreadyThere
+            currentWords.size >= MAX_WORDS_PER_SET -> MuteSetWordCheck.ListFull
+            else -> MuteSetWordCheck.Accepted(word)
+        }
+    }
+
+    /**
+     * [words] as a new set's words: normalised, without the too-short ones and repeats, in their
+     * first order, and at most [MAX_WORDS_PER_SET] of them.
+     */
+    fun sanitize(words: Iterable<String>): List<String> {
+        val accepted = LinkedHashSet<String>()
+        for (candidate in words) {
+            if (accepted.size >= MAX_WORDS_PER_SET) break
+            val word = normalize(candidate)
+            if (word.length >= MIN_WORD_LENGTH) accepted.add(word)
+        }
+        return accepted.toList()
+    }
+}
+
+/** What [MuteSetWordRules.check] decided about a word. */
+sealed interface MuteSetWordCheck {
+    /** Allowed, as [word]: trimmed and lowercased. */
+    data class Accepted(
+        val word: String,
+    ) : MuteSetWordCheck
+
+    /** A refusal the editor tells the user about. */
+    sealed interface Refused : MuteSetWordCheck
+
+    /** Shorter than [MuteSetWordRules.MIN_WORD_LENGTH] once trimmed. */
+    data object TooShort : Refused
+
+    /** The set already has it, in any case. */
+    data object AlreadyThere : Refused
+
+    /** The set already has [MuteSetWordRules.MAX_WORDS_PER_SET] words or more. */
+    data object ListFull : Refused
+}
