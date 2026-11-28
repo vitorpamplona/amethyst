@@ -48,6 +48,8 @@ import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupRepos
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupViewMode
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcBackupPayload
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcWalletEntryNorm
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSetsRepository
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSetsSavedCopy
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentSourceResolver
 import com.vitorpamplona.amethyst.commons.model.preferences.FollowListSlot
@@ -75,11 +77,13 @@ import com.vitorpamplona.quartz.nip51Lists.favoriteAlgoFeedsList.FavoriteAlgoFee
 import com.vitorpamplona.quartz.nip51Lists.geohashList.GeohashListEvent
 import com.vitorpamplona.quartz.nip51Lists.interestList.InterestListEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.MuteListEvent
+import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.BlockedRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.FavoriteRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.IndexerRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.TrustedRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.simpleGroupList.SimpleGroupListEvent
+import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip60Cashu.wallet.CashuWalletEvent
 import com.vitorpamplona.quartz.nip61Nutzaps.info.NutzapInfoEvent
@@ -233,6 +237,10 @@ class AccountSettings(
     var backupBlockedRelayList: BlockedRelayListEvent? = null,
     var backupTrustedRelayList: TrustedRelayListEvent? = null,
     var backupMuteList: MuteListEvent? = null,
+    /** The last-known list of mute sets the account subscribes to, see [SubscribedMuteSetsSavedCopy]. */
+    var backupSubscribedMuteSetsList: SubscribedMuteSetsListEvent? = null,
+    /** The last-known version of each subscribed mute set, see [SubscribedMuteSetsSavedCopy]. */
+    var backupSubscribedMuteSets: List<MuteSetEvent> = emptyList(),
     var backupPrivateHomeRelayList: PrivateOutboxRelayListEvent? = null,
     var backupAppSpecificData: AppSpecificDataEvent? = null,
     var backupPublicChatList: PublicChatListEvent? = null,
@@ -329,7 +337,8 @@ class AccountSettings(
 ) : EphemeralChatRepository,
     RelayGroupRepository,
     ConcordListRepository,
-    PublicChatListRepository {
+    PublicChatListRepository,
+    SubscribedMuteSetsRepository {
     val saveable = MutableStateFlow(AccountSettingsUpdater(null))
     val syncedSettings: AccountSyncedSettings = AccountSyncedSettings(AccountSyncedSettingsInternal())
 
@@ -1425,6 +1434,7 @@ class AccountSettings(
             is ConcordCommunityListEvent -> updateConcordListTo(incoming)
             is TrustProviderListEvent -> updateTrustProviderListTo(incoming)
             is MuteListEvent -> updateMuteList(incoming)
+            is SubscribedMuteSetsListEvent -> updateSubscribedMuteSetsListTo(incoming)
             // NIP-78 only raises a conflict when its blob was emptied, and an empty blob is
             // stored without merging the settings handed with it, so defaults are safe here.
             // A non-empty one needs the decrypted settings only the caller has; it lands when
@@ -1771,6 +1781,26 @@ class AccountSettings(
             backupMuteList = newMuteList
             saveAccountSettings()
         }
+    }
+
+    override fun subscribedMuteSetsList() = backupSubscribedMuteSetsList
+
+    override fun updateSubscribedMuteSetsListTo(newList: SubscribedMuteSetsListEvent?) {
+        // The entries this app writes are all private (encrypted content), so an empty `tags` is
+        // NOT an empty list: guard only on null.
+        if (newList == null) return
+
+        if (backupGuard.accept(backupSubscribedMuteSetsList, newList) { updateSubscribedMuteSetsListTo(newList) }) {
+            backupSubscribedMuteSetsList = newList
+            saveAccountSettings()
+        }
+    }
+
+    override fun subscribedMuteSets() = backupSubscribedMuteSets
+
+    override fun updateSubscribedMuteSetsTo(sets: List<MuteSetEvent>) {
+        backupSubscribedMuteSets = sets
+        saveAccountSettings()
     }
 
     /**

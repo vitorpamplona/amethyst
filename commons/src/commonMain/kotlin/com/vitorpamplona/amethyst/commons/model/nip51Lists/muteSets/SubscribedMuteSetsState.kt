@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.anyNotNullEvent
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
@@ -40,20 +41,26 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
  * The mute sets the account subscribes to, resolved against the cache, in subscription list order
  * ([subscriptions], from `SubscribedMuteSetsListState.flow`).
  *
- * A set resolves only when its event is in the cache; loading subscribed sets from relays is not
- * this class's job. A curator's deletion removes the set's note from the cache, so the row turns
- * [SubscribedMuteSet.State.Unavailable]; the cache refuses versions older than the deletion and
- * keeps a newer one, which makes the row [SubscribedMuteSet.State.Loaded] again.
+ * A set resolves only when its event is in the cache; loading subscribed sets from relays is
+ * `SubscribedMuteSetsEoseManager`'s job. A curator's deletion removes the set's note from the cache,
+ * so the row turns [SubscribedMuteSet.State.Unavailable]; the cache refuses versions older than the
+ * deletion and keeps a newer one, which makes the row [SubscribedMuteSet.State.Loaded] again.
+ *
+ * With a [savedCopy], the saved sets go into the cache at start, so their rows show and their words
+ * apply before any relay answers ([SubscribedMuteSet.State.Remembered] until one delivers the set).
+ * Each version a row resolves is saved, and a seen deletion drops the saved one.
  */
 class SubscribedMuteSetsState(
     private val cache: EventCache,
     subscriptions: StateFlow<List<AddressBookmark>>,
     scope: CoroutineScope,
+    private val savedCopy: SubscribedMuteSetsSavedCopy? = null,
 ) {
     private class Subscription(
         val entry: AddressBookmark,
@@ -83,20 +90,39 @@ class SubscribedMuteSetsState(
                 } else {
                     emitAll(
                         combine(
-                            subscriptions.map {
-                                it.note
-                                    .flow()
-                                    .metadata.stateFlow
+                            subscriptions.flatMap {
+                                val flows = it.note.flow()
+                                // The relays too: a relay delivering the restored version turns its row Loaded.
+                                listOf(flows.metadata.stateFlow, flows.relays.stateFlow)
                             },
                         ) {
-                            toRows(subscriptions.map { it.entry to (it.note.event as? MuteSetEvent) })
+                            val sets = subscriptions.map { it.entry to (it.note.event as? MuteSetEvent) }
+                            savedCopy?.let { copy -> sets.forEach { (_, set) -> set?.let(copy::keepSet) } }
+                            toRows(sets, remembered = rememberedIds(subscriptions))
                         },
                     )
                 }
             }.flowOn(Dispatchers.IO)
             .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
+    private fun rememberedIds(subscriptions: List<Subscription>): Set<HexKey> {
+        val copy = savedCopy ?: return emptySet()
+        return subscriptions.mapNotNullTo(HashSet()) { sub ->
+            sub.note.event
+                ?.id
+                ?.takeIf { copy.isRemembered(sub.note) }
+        }
+    }
+
+    init {
+        if (savedCopy != null) scope.launch(Dispatchers.IO) { savedCopy.restore() }
+    }
+
     private fun resolveAgainIfMoved(notes: Set<Note>) {
+        // A curator's deletion of a saved set drops the copy, or the set would come back at the
+        // next start: the cache does not keep deletions across restarts.
+        if (savedCopy != null && notes.anyNotNullEvent { it is DeletionRequestEvent }) savedCopy.dropDeleted()
+
         if (!notes.anyNotNullEvent { it is MuteSetEvent || it is DeletionRequestEvent }) return
         if (resolved.value.any { cache.getAddressableNoteIfExists(it.entry.address) !== it.note }) {
             resolutions.update { it + 1 }
@@ -113,8 +139,13 @@ class SubscribedMuteSetsState(
          * (null when none). Walking in order, a set that would take the applied words past
          * [MuteSetWordRules.MAX_SUBSCRIBED_WORDS_TOTAL] is over the limit, and so is every set
          * after it, however small. A set with no version counts as zero and does not stop the walk.
+         * A set whose version is in [remembered] (event ids) and within the limit is
+         * [SubscribedMuteSet.State.Remembered].
          */
-        fun toRows(sets: List<Pair<AddressBookmark, MuteSetEvent?>>): List<SubscribedMuteSet> {
+        fun toRows(
+            sets: List<Pair<AddressBookmark, MuteSetEvent?>>,
+            remembered: Set<HexKey> = emptySet(),
+        ): List<SubscribedMuteSet> {
             var total = 0
             var limitReached = false
             return sets.map { (entry, event) ->
@@ -142,7 +173,12 @@ class SubscribedMuteSetsState(
                         words = words,
                         rawWordCount = rawWords.size,
                         createdAt = event.createdAt,
-                        state = if (limitReached) SubscribedMuteSet.State.OverLimit else SubscribedMuteSet.State.Loaded,
+                        state =
+                            when {
+                                limitReached -> SubscribedMuteSet.State.OverLimit
+                                event.id in remembered -> SubscribedMuteSet.State.Remembered
+                                else -> SubscribedMuteSet.State.Loaded
+                            },
                     )
                 }
             }

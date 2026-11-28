@@ -42,6 +42,12 @@ class SubscribedMuteSetsListDecryptionCache(
     suspend fun subscribedMuteSets(event: SubscribedMuteSetsListEvent) = cachedPrivateLists.mergeTagList(event).subscribedMuteSetBookmarks().distinctBy { it.address }
 
     /**
+     * Whether [subscribedMuteSets] read all of [event]: it has no private part, or that part was
+     * decrypted. False after a refusal or a timeout, when only the public entries came back.
+     */
+    fun wasReadInFull(event: SubscribedMuteSetsListEvent) = event.content.isBlank() || cachedPrivateLists.cachedPrivateTags(event) != null
+
+    /**
      * The private tags of [event]: the cached ones, or a fresh decryption that throws what the
      * signer threw. An edit must not build on a list it could not read.
      */

@@ -61,11 +61,13 @@ import com.vitorpamplona.quartz.nip51Lists.favoriteAlgoFeedsList.FavoriteAlgoFee
 import com.vitorpamplona.quartz.nip51Lists.geohashList.GeohashListEvent
 import com.vitorpamplona.quartz.nip51Lists.interestList.InterestListEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.MuteListEvent
+import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.BlockedRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.FavoriteRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.IndexerRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.TrustedRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.simpleGroupList.SimpleGroupListEvent
+import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
 import com.vitorpamplona.quartz.nip60Cashu.wallet.CashuWalletEvent
 import com.vitorpamplona.quartz.nip61Nutzaps.info.NutzapInfoEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
@@ -251,6 +253,12 @@ class AccountSettingsStores(
                 LatestEventSlot.BOLT12_OFFERS to settings.backupBolt12Offers?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.CASHU_WALLET to settings.backupCashuWallet?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.NUTZAP_INFO to settings.backupNutzapInfo?.let { OptimizedJsonMapper.toJson(it) },
+                LatestEventSlot.SUBSCRIBED_MUTE_SETS_LIST to settings.backupSubscribedMuteSetsList?.let { OptimizedJsonMapper.toJson(it) },
+                // One event per line, as for the Concord fragments.
+                LatestEventSlot.SUBSCRIBED_MUTE_SETS to
+                    settings.backupSubscribedMuteSets
+                        .takeIf { it.isNotEmpty() }
+                        ?.joinToString("\n") { OptimizedJsonMapper.toJson(it) },
             ),
         )
         followLists(npub).saveAll(
@@ -648,6 +656,7 @@ suspend fun AccountSettingsSource.toAccountSettings(): AccountSettings =
         ).also {
             it.restoreBackupConflicts(BackupConflictStorage.decode(openBackupConflictsStr))
             it.restoreNwcBackupPrefs(stores.nwcBackupPrefs)
+            it.restoreSubscribedMuteSets(stores.latestEvents[LatestEventSlot.SUBSCRIBED_MUTE_SETS_LIST], stores.latestEvents[LatestEventSlot.SUBSCRIBED_MUTE_SETS])
             it.composeSignature.value = stores.composePrefs.signature
         }
     }
@@ -755,6 +764,15 @@ private inline fun <reified T : Any> parseOrNull(value: String?): T? {
         Log.w("AccountSettingsStorage", "Error Decoding ${T::class.simpleName} from Preferences", e)
         null
     }
+}
+
+/** Applied after construction, like [restoreNwcBackupPrefs], to keep the rebuild lambda under the JVM's method-size limit. */
+private fun AccountSettings.restoreSubscribedMuteSets(
+    list: String?,
+    sets: String?,
+) {
+    backupSubscribedMuteSetsList = parseEventOrNull<SubscribedMuteSetsListEvent>(list)
+    backupSubscribedMuteSets = sets?.split('\n')?.mapNotNull { parseEventOrNull<MuteSetEvent>(it) }.orEmpty()
 }
 
 /**

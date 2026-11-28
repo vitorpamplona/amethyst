@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList
 
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSetsSavedCopy
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -43,6 +44,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.launch
 
 /**
  * The account's subscription list ([SubscribedMuteSetsListEvent.KIND]): the mute sets
@@ -53,17 +55,25 @@ import kotlinx.coroutines.flow.transformLatest
  *
  * Each edit builds the next version, signs it and returns it; sending is the caller's job
  * (`Account.subscribeToMuteSet` and `Account.unsubscribeFromMuteSet`).
+ *
+ * With a [savedCopy], the list falls back to the saved version while the cache has none, for the
+ * entries and for edits: an edit made before the list loads builds on the saved one instead of
+ * starting a new list that would overwrite the real one. Each version the cache gets is saved.
  */
 class SubscribedMuteSetsListState(
     private val signer: NostrSigner,
     cache: EventCache,
     private val decryptionCache: SubscribedMuteSetsListDecryptionCache,
     scope: CoroutineScope,
+    private val savedCopy: SubscribedMuteSetsSavedCopy? = null,
 ) {
     // Creates a long-term reference for this note so that the GC doesn't collect the note itself
     val subscribedMuteSetsListNote = cache.getOrCreateAddressableNote(SubscribedMuteSetsListEvent.createAddress(signer.pubKey))
 
     fun getSubscribedMuteSetsList(): SubscribedMuteSetsListEvent? = subscribedMuteSetsListNote.event as? SubscribedMuteSetsListEvent
+
+    /** The version an edit builds on: the cache's, else the saved one. */
+    private fun listToEdit(): SubscribedMuteSetsListEvent? = getSubscribedMuteSetsList() ?: savedCopy?.savedList()
 
     /**
      * The subscribed sets, in order: public entries in tag order, then private ones, one entry per
@@ -75,8 +85,18 @@ class SubscribedMuteSetsListState(
             .flow()
             .metadata.stateFlow
             .transformLatest { noteState ->
-                val event = noteState.note.event as? SubscribedMuteSetsListEvent
-                emit(if (event == null) emptyList() else decryptionCache.subscribedMuteSets(event))
+                val event = noteState.note.event as? SubscribedMuteSetsListEvent ?: savedCopy?.savedList()
+                if (event == null) {
+                    emit(emptyList())
+                } else {
+                    val entries = decryptionCache.subscribedMuteSets(event)
+                    // Only a version read in full may drop saved sets: one the signer could not
+                    // decrypt shows the public entries alone.
+                    if (savedCopy != null && decryptionCache.wasReadInFull(event)) {
+                        savedCopy.listRead(entries.mapTo(HashSet()) { it.address })
+                    }
+                    emit(entries)
+                }
             }
             // AddressBookmark has no structural equals: without this, every tick of the list note
             // would re-resolve every subscribed set downstream.
@@ -88,9 +108,19 @@ class SubscribedMuteSetsListState(
                 emptyList(),
             )
 
+    init {
+        if (savedCopy != null) {
+            scope.launch(Dispatchers.IO) {
+                subscribedMuteSetsListNote.flow().metadata.stateFlow.collect {
+                    (it.note.event as? SubscribedMuteSetsListEvent)?.let(savedCopy::keepList)
+                }
+            }
+        }
+    }
+
     /**
      * The next version of the list with a private entry for [address], or a new list holding only
-     * that entry. Already subscribed (publicly or privately) signs nothing. A set whose event is not
+     * that entry when neither the cache nor the saved copy has one. Already subscribed (publicly or privately) signs nothing. A set whose event is not
      * in the cache can be subscribed to.
      */
     suspend fun subscribe(
@@ -99,7 +129,7 @@ class SubscribedMuteSetsListState(
     ): MuteSetSubscriptionResult {
         require(address.kind == MuteSetEvent.KIND) { "Not a mute set: $address" }
         return signOrFail {
-            val list = getSubscribedMuteSetsList()
+            val list = listToEdit()
             val muteSet = AddressBookmark(address, relayHint)
             if (list == null) return@signOrFail MuteSetSubscriptionResult.Signed(SubscribedMuteSetsListEvent.create(muteSet, isPrivate = true, signer = signer))
 
@@ -122,7 +152,7 @@ class SubscribedMuteSetsListState(
     /** The next version of the list without any entry for [address]. Not subscribed signs nothing. */
     suspend fun unsubscribe(address: Address): MuteSetSubscriptionResult =
         signOrFail {
-            val list = getSubscribedMuteSetsList() ?: return@signOrFail MuteSetSubscriptionResult.NotSubscribed
+            val list = listToEdit() ?: return@signOrFail MuteSetSubscriptionResult.NotSubscribed
             val privateTags = decryptionCache.privateTagsOrThrow(list)
             if (address !in list.subscribedAddresses(privateTags)) return@signOrFail MuteSetSubscriptionResult.NotSubscribed
 

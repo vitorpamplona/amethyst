@@ -108,10 +108,12 @@ class LatestEventCacheStoreTest {
         assertEquals("latestContactList", LatestEventSlot.CONTACT_LIST.prefKey)
         assertEquals("latestNIP65RelayList", LatestEventSlot.NIP65_RELAY_LIST.prefKey)
         assertEquals("latestConcordListFragments", LatestEventSlot.CONCORD_LIST_FRAGMENTS.prefKey)
-        assertEquals(27, LatestEventSlot.entries.size)
+        assertEquals("latestSubscribedMuteSetsList", LatestEventSlot.SUBSCRIBED_MUTE_SETS_LIST.prefKey)
+        assertEquals("latestSubscribedMuteSets", LatestEventSlot.SUBSCRIBED_MUTE_SETS.prefKey)
+        assertEquals(29, LatestEventSlot.entries.size)
         assertEquals(
             "prefKeys must be unique",
-            27,
+            29,
             LatestEventSlot.entries
                 .map { it.prefKey }
                 .toSet()

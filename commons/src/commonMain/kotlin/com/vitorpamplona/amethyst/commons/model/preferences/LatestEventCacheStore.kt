@@ -73,6 +73,12 @@ enum class LatestEventSlot(
     BOLT12_OFFERS("latestBolt12Offers"),
     CASHU_WALLET("latestCashuWallet"),
     NUTZAP_INFO("latestNutzapInfo"),
+
+    /** The list of mute sets the account subscribes to. */
+    SUBSCRIBED_MUTE_SETS_LIST("latestSubscribedMuteSetsList", existedInLegacyPrefs = false),
+
+    /** The last-known version of each subscribed mute set, one event JSON per line. */
+    SUBSCRIBED_MUTE_SETS("latestSubscribedMuteSets", existedInLegacyPrefs = false),
     ;
 
     val key: Preferences.Key<String> = stringPreferencesKey(prefKey)

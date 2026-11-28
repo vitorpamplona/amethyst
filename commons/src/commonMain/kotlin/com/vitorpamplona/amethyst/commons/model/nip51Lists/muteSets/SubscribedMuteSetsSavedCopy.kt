@@ -1,0 +1,133 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets
+
+import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.cache.EventCache
+import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.withLock
+import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.core.supersedes
+import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
+import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
+
+/** Where the saved copy of the subscription list and the subscribed sets lives: `AccountSettings`. */
+interface SubscribedMuteSetsRepository {
+    fun subscribedMuteSetsList(): SubscribedMuteSetsListEvent?
+
+    /** Saves [newList] if it may replace the saved one (the backup guard decides). */
+    fun updateSubscribedMuteSetsListTo(newList: SubscribedMuteSetsListEvent?)
+
+    fun subscribedMuteSets(): List<MuteSetEvent>
+
+    /** Replaces the saved sets with [sets]. */
+    fun updateSubscribedMuteSetsTo(sets: List<MuteSetEvent>)
+}
+
+/**
+ * The device's copy of the subscription list and of each subscribed set, so a cold start (offline,
+ * or before relays answer) still applies the sets, and an edit of the list never builds on "no
+ * list" when the list simply has not loaded yet.
+ *
+ * [restore] puts the copy into the cache once, at account start, so every flow that reads the cache
+ * works unchanged. A row whose set is the restored version and that no relay has delivered this
+ * session is [SubscribedMuteSet.State.Remembered] ([isRemembered]).
+ *
+ * A saved set is dropped only when a list version read in full no longer holds it ([listRead]), or
+ * when the cache knows a deletion of it ([dropDeleted]). Never because its row is unavailable: at a
+ * cold start every row is, until something loads. The cache does not keep deletions across
+ * restarts, so dropping the copy is what stops a deleted set from coming back at the next start.
+ */
+class SubscribedMuteSetsSavedCopy(
+    private val repository: SubscribedMuteSetsRepository,
+    private val cache: EventCache,
+) {
+    // Every read-modify-write of the saved sets runs under it: the list and the set collectors run
+    // on IO threads.
+    private val lock = KmpLock()
+
+    // The ids of the set versions restore() put into the cache.
+    private var restoredIds: Set<HexKey> = emptySet()
+
+    // The addresses of the newest list version read in full; null until one is.
+    private var listedAddresses: Set<Address>? = null
+
+    /** The saved subscription list, for an edit made before the cache has one. */
+    fun savedList(): SubscribedMuteSetsListEvent? = repository.subscribedMuteSetsList()
+
+    /**
+     * Puts the saved list and sets into the cache, without a relay: a restored set stays
+     * [SubscribedMuteSet.State.Remembered] until one delivers it. A saved set the cache already
+     * knows a deletion of (another account's session saw it) is dropped instead.
+     */
+    fun restore() {
+        repository.subscribedMuteSetsList()?.let { cache.justConsume(it, null, false) }
+        dropDeleted()
+        val sets = repository.subscribedMuteSets()
+        lock.withLock { restoredIds = sets.mapTo(HashSet()) { it.id } }
+        sets.forEach { cache.justConsume(it, null, false) }
+    }
+
+    /** Whether [note] shows the version [restore] put there, and no relay has delivered it this session. */
+    fun isRemembered(note: Note): Boolean {
+        val id = note.event?.id ?: return false
+        return note.relays.isEmpty() && lock.withLock { id in restoredIds }
+    }
+
+    fun keepList(list: SubscribedMuteSetsListEvent) = repository.updateSubscribedMuteSetsListTo(list)
+
+    /**
+     * [addresses] are every entry of a list version whose private part was decrypted (or that has
+     * none). Saved sets it does not hold are dropped: the account unsubscribed, here or elsewhere.
+     * A version read only in part (the signer refused or timed out) must not come here, or a
+     * decryption failure would wipe the copy.
+     */
+    fun listRead(addresses: Set<Address>) =
+        lock.withLock {
+            listedAddresses = addresses
+            val saved = repository.subscribedMuteSets()
+            val kept = saved.filter { it.address() in addresses }
+            if (kept.size != saved.size) repository.updateSubscribedMuteSetsTo(kept)
+        }
+
+    /** Saves [set] when it is subscribed and newer than the saved version of its address. */
+    fun keepSet(set: MuteSetEvent) =
+        lock.withLock {
+            val address = set.address()
+            if (listedAddresses?.contains(address) == false) return@withLock
+            if (cache.hasBeenDeleted(set)) return@withLock
+            val saved = repository.subscribedMuteSets()
+            val index = saved.indexOfFirst { it.address() == address }
+            when {
+                index < 0 -> repository.updateSubscribedMuteSetsTo(saved + set)
+                set.supersedes(saved[index]) -> repository.updateSubscribedMuteSetsTo(saved.toMutableList().also { it[index] = set })
+            }
+        }
+
+    /** Drops every saved set the cache knows a deletion of. */
+    fun dropDeleted() =
+        lock.withLock {
+            val saved = repository.subscribedMuteSets()
+            val kept = saved.filterNot { cache.hasBeenDeleted(it) }
+            if (kept.size != saved.size) repository.updateSubscribedMuteSetsTo(kept)
+        }
+}

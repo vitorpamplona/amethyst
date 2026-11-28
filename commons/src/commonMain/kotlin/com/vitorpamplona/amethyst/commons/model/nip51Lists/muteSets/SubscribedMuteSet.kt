@@ -57,10 +57,10 @@ data class SubscribedMuteSet(
         /** Whether the set's words hide anything. */
         val applies: Boolean,
     ) {
-        /** The set's event is in the cache. */
+        /** The set's event is in the cache, from a relay or signed here. */
         Loaded(true),
 
-        /** Only a copy saved on this device is known. Not produced yet: the saved copy comes with the set loader. */
+        /** The version saved on this device, restored at start; no relay has delivered it this session. */
         Remembered(true),
 
         /** No version of the set is known: never loaded, or deleted by its curator. */

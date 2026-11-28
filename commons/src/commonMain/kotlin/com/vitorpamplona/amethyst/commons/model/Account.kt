@@ -145,6 +145,7 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteList.MuteListStat
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetCreation
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetEditResult
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSetsState
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSetsSavedCopy
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSetsState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.proxyRelays.ProxyRelayListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.proxyRelays.ProxyRelayListState
@@ -1064,8 +1065,9 @@ class Account(
     val interestSets = InterestSetsState(signer, cache, scope)
     val ownedMuteSets = OwnedMuteSetsState(signer, cache, scope)
     val subscribedMuteSetsListDecryptionCache = SubscribedMuteSetsListDecryptionCache(signer)
-    val subscribedMuteSetsList = SubscribedMuteSetsListState(signer, cache, subscribedMuteSetsListDecryptionCache, scope)
-    val subscribedMuteSets = SubscribedMuteSetsState(cache, subscribedMuteSetsList.flow, scope)
+    val subscribedMuteSetsSavedCopy = SubscribedMuteSetsSavedCopy(settings, cache)
+    val subscribedMuteSetsList = SubscribedMuteSetsListState(signer, cache, subscribedMuteSetsListDecryptionCache, scope, subscribedMuteSetsSavedCopy)
+    val subscribedMuteSets = SubscribedMuteSetsState(cache, subscribedMuteSetsList.flow, scope, subscribedMuteSetsSavedCopy)
 
     val hiddenUsers = HiddenUsersState(muteList.flow, blockPeopleList.flow, subscribedMuteSets.flow, scope, settings)
 
