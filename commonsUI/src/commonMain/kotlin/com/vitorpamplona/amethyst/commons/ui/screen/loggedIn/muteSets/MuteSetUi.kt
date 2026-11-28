@@ -22,9 +22,11 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets
 
 import androidx.compose.runtime.Composable
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.MuteSetSubscriptionResult
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_untitled
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 
 /** A mute set's name as every screen shows it: a missing or blank title reads "Untitled list". */
 @Composable
@@ -32,8 +34,14 @@ fun muteSetTitle(title: String?): String = title?.takeIf { it.isNotBlank() } ?: 
 
 /**
  * Throws the signer's exception from a [MuteSetSubscriptionResult.Failed], so the `launchSigner`
- * running the edit reports it the way it reports every other signer failure.
+ * running the edit reports it the way it reports every other signer failure. A cause that
+ * reporting does not sort (an I/O error from a signer app, say) is wrapped as a failed action
+ * rather than left to escape the launch and end the app.
  */
 fun MuteSetSubscriptionResult.throwIfFailed() {
-    if (this is MuteSetSubscriptionResult.Failed) throw cause
+    if (this !is MuteSetSubscriptionResult.Failed) return
+    throw when (cause) {
+        is SignerExceptions, is UserNoticeException, is IllegalStateException, is IllegalArgumentException, is Error -> cause
+        else -> IllegalStateException(cause.message, cause)
+    }
 }

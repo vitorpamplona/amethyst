@@ -241,7 +241,9 @@ private fun OwnedMuteSetRow(
 
 /**
  * One subscribed set in any of its states; only an unavailable one has no tap target, and only the
- * others call [curatorName] and [curatorPicture], so a set nobody can load fetches no profile.
+ * others call [curatorName] and [curatorPicture], so a set nobody can load fetches no profile. The
+ * screen's picture opens the curator's profile, as an author's picture does everywhere; the rest
+ * of the row opens the set. Unsubscribing from a set that loads is the detail screen's job.
  */
 @Composable
 fun SubscribedMuteSetRow(
