@@ -215,14 +215,17 @@ would mean 10,000 words.
 **The matcher cannot carry these limits yet.** Both numbers hold only with a
 multi-pattern matcher, whose cost does not grow with the number of words. The
 benchmark (`HiddenWordsMatcherBenchmark`) timed today's linear matcher, a scan
-per word, on an M-series laptop: about 1.7 ns per character per word, so a page
-of 50 clean short notes by authors with typical profiles costs 4 ms through
-`isHiddenFor` at 100 words, 43 ms at 1,000 and 214 ms at 5,000 (731 ms for long
-notes). 200 decrypted DMs cost 372 ms and the profile check over 300 search
-candidates 933 ms at 5,000. A phone is, by estimate, several times slower. A hit saves
-little: most notes are clean, and a clean note pays for every word. If the
-matcher stays linear, the fallback is 500 in total and 250 per set, which still
-costs about 20 ms a page on the laptop.
+per word, on an M5 Pro laptop with the machine otherwise idle: about 1.5 ns
+per character per word. A page of 50 clean short notes by authors with
+typical profiles costs 0.8 ms through `isHiddenFor` at 20 words (a typical list
+of the user's own), 4 ms at 100, 42 ms at 1,000 and 211 ms at 5,000 (727 ms for
+long notes). The author's profile is 70% of a short note's cost, the content
+most of a long one's. At 5,000 words 200 decrypted DMs cost 373 ms and the
+profile check over 300 search candidates 896 ms. A phone is, by estimate,
+several times slower. A hit saves little: most notes are clean, and a clean
+note pays for every word. If the matcher stays linear, the fallback is 500 in
+total and 250 per set, which still costs about 21 ms a page of short notes on
+the laptop (73 ms for long ones).
 
 **De-duplication.** The merged word list is de-duplicated on the lowercased
 word before the matcher's `DualCase` pairs are built, so "Foo" in one list and
@@ -545,10 +548,11 @@ placeholder is unchanged.
   `onlyHidesMoreThan` see it; `OwnedMuteSetsState` create, edit and delete;
   creating a list when the subscription write fails leaves the list and no
   subscription.
-- **Benchmark:** the matcher at 1,000, 2,500 and 5,000 merged words (own plus
-  every applied list) over a realistic feed page through `isHiddenFor`, and
-  over decrypted DMs through `isDecryptedContentHidden`. It scans every word
-  for every note today. If the cost shows in feed loading, lower the total
+- **Benchmark:** the matcher at 0, 20, 100, 1,000, 2,500 and 5,000 merged words
+  (own plus every applied list) over a realistic feed page through
+  `isHiddenFor`, over decrypted DMs (the scan `isDecryptedContentHidden` runs),
+  over the profile check of user search, and building the terms. It scans every
+  word for every note today. If the cost shows in feed loading, lower the total
   limit or change the matcher. It shows; see "Client rules".
 - **UI:** a desktop run of every screen, in the phone-sized and the wide
   window. On the Mac that is the windowed app; `tools/desktop-run` needs Xvfb.

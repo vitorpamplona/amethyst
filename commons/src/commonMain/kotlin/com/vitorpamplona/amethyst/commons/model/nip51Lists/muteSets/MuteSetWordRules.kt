@@ -49,7 +49,7 @@ object MuteSetWordRules {
      * This holds only with a multi-pattern matcher, whose cost does not grow with the number of
      * words. The linear matcher (`containsAny`, a scan per word) cannot carry it: on an M-series
      * laptop a page of 50 clean short notes by authors with typical profiles costs about 4 ms
-     * through `Note.isHiddenFor` at 100 words, 43 ms at 1,000 and 214 ms at 5,000
+     * through `Note.isHiddenFor` at 100 words, 42 ms at 1,000 and 211 ms at 5,000
      * (`HiddenWordsMatcherBenchmark`), and a phone is, by estimate, several times slower. If the
      * matcher stays linear, this drops to 500 and [MAX_WORDS_PER_SET] to 250.
      */
