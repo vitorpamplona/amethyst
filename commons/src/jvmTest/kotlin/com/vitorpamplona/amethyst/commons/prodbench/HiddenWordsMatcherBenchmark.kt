@@ -31,6 +31,7 @@ import com.vitorpamplona.quartz.nip01Core.metadata.UserMetadata
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.anyHashTag
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.utils.containsAny
+import java.util.Locale
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -56,8 +57,11 @@ import kotlin.test.assertEquals
  * The full measurement takes several minutes and runs when the environment says so:
  *
  * ```
- * HIDDEN_WORDS_BENCH=full ./gradlew :commons:jvmTest --tests "*HiddenWordsMatcherBenchmark*"
+ * HIDDEN_WORDS_BENCH=full ./gradlew :commons:jvmTest --tests "*HiddenWordsMatcherBenchmark*" --rerun
  * ```
+ *
+ * `--rerun`: Gradle does not count the environment as an input, so after a normal run it would
+ * otherwise skip the test task as up to date.
  *
  * Deterministic (fixed seeds) and offline. Prints the median and the range over the repeats;
  * asserts only on the corpus (what must match does, what must not does not), never on time.
@@ -372,11 +376,8 @@ class HiddenWordsMatcherBenchmark {
         blackhole += acc
     }
 
-    /**
-     * Nanoseconds per call of [work], over [REPEATS] samples after a warm-up. A sample runs [work]
-     * often enough to last about a millisecond, so the fastest paths are not lost in the clock.
-     */
-    private fun measure(work: () -> Int): Stats {
+    /** How many calls of [work] last about a millisecond, at its current speed. */
+    private fun callsPerMillisecond(work: () -> Int): Int {
         var inner = 1
         while (inner < (1 shl 20)) {
             val t0 = System.nanoTime()
@@ -384,12 +385,24 @@ class HiddenWordsMatcherBenchmark {
             if (System.nanoTime() - t0 >= 1_000_000) break
             inner *= 2
         }
+        return inner
+    }
+
+    /**
+     * Nanoseconds per call of [work], over [REPEATS] samples after a warm-up. A sample runs [work]
+     * often enough to last about a millisecond, counted again after the warm-up so the compiled
+     * code sets it, and the fastest paths are not lost in the clock.
+     *
+     * Not `inline`: [work] stays an opaque call, so the JIT cannot hoist it out of the loop.
+     */
+    private fun measure(work: () -> Int): Stats {
         val warmUntil = System.nanoTime() + WARMUP_NS
         var warmed = 0
         while (warmed < WARMUP_MIN || System.nanoTime() < warmUntil) {
-            batch(inner, work)
+            batch(callsPerMillisecond(work), work)
             warmed++
         }
+        val inner = callsPerMillisecond(work)
         val samples =
             DoubleArray(REPEATS) {
                 val t0 = System.nanoTime()
@@ -406,7 +419,7 @@ class HiddenWordsMatcherBenchmark {
         per: Int,
         unit: Double,
         decimals: Int,
-    ) = "%.${decimals}f [%.${decimals}f-%.${decimals}f]".format(stats.median / per / unit, stats.min / per / unit, stats.max / per / unit)
+    ) = "%.${decimals}f [%.${decimals}f-%.${decimals}f]".format(Locale.ROOT, stats.median / per / unit, stats.min / per / unit, stats.max / per / unit)
 
     /** One row: per item in µs and per batch in ms, each as median [min-max]. */
     private fun row(
@@ -417,6 +430,7 @@ class HiddenWordsMatcherBenchmark {
         extra: String = "",
     ) = println(
         "%-8s %-46s per item %24s µs   per %d %26s ms%s".format(
+            Locale.ROOT,
             matcher.name,
             label,
             spread(perBatch, items, 1_000.0, 2),
@@ -524,8 +538,8 @@ class HiddenWordsMatcherBenchmark {
             for (matcher in MATCHERS) {
                 val built = words.build(matcher)
                 for ((length, profile, notes) in pages) {
-                    val events = notes.map { it.event!! }
-                    val profiles = notes.map { it.author!!.metadataOrNull()!! }
+                    val events = notes.map { checkNotNull(it.event) { "a page note has no event" } }
+                    val profiles = notes.map { checkNotNull(it.author?.metadataOrNull()) { "a $profile author has no profile" } }
                     val shape = "words=$size note=$length profile=$profile"
                     row(matcher, "whole     $shape", measure { hiddenCount(notes, built) }, PAGE)
                     row(matcher, "content   $shape", measure { events.count { built.matches(it.content) } }, PAGE)
@@ -555,7 +569,7 @@ class HiddenWordsMatcherBenchmark {
     fun userSearch() {
         println("\n=== Hidden words: user search, the hidden-word check on $SEARCH_CANDIDATES candidates (CacheSearch) ===")
         val rnd = Random(40)
-        val candidates = List(SEARCH_CANDIDATES) { author(rnd, Profile.TYPICAL).metadataOrNull()!! }
+        val candidates = List(SEARCH_CANDIDATES) { checkNotNull(author(rnd, Profile.TYPICAL).metadataOrNull()) { "a typical author has no profile" } }
         for (size in sizes()) {
             val words = wordSet(size)
             for (matcher in MATCHERS) {

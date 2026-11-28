@@ -219,7 +219,7 @@ per word, on an M-series laptop: about 1.7 ns per character per word, so a page
 of 50 clean short notes by authors with typical profiles costs 4 ms through
 `isHiddenFor` at 100 words, 43 ms at 1,000 and 214 ms at 5,000 (731 ms for long
 notes). 200 decrypted DMs cost 372 ms and the profile check over 300 search
-candidates 933 ms at 5,000. A phone is several times slower. A hit saves
+candidates 933 ms at 5,000. A phone is, by estimate, several times slower. A hit saves
 little: most notes are clean, and a clean note pays for every word. If the
 matcher stays linear, the fallback is 500 in total and 250 per set, which still
 costs about 20 ms a page on the laptop.
