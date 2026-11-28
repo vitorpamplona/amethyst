@@ -26,6 +26,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import okio.IOException
@@ -63,6 +64,10 @@ class DataStoreCashuCounterStore(
         const val SETTLED_PREFIX = "settled_"
 
         fun settledKey(keysetId: String) = booleanPreferencesKey(SETTLED_PREFIX + keysetId)
+
+        fun mintsKey() = stringSetPreferencesKey(MINTS_KEY)
+
+        const val MINTS_KEY = "mints"
     }
 
     private suspend fun read(): Preferences =
@@ -109,4 +114,13 @@ class DataStoreCashuCounterStore(
     override suspend fun markSettled(keysetId: String) {
         store.edit { prefs -> prefs[settledKey(keysetId)] = true }
     }
+
+    override suspend fun rememberMint(mintUrl: String) {
+        store.edit { prefs ->
+            val known = prefs[mintsKey()] ?: emptySet()
+            if (mintUrl !in known) prefs[mintsKey()] = known + mintUrl
+        }
+    }
+
+    override suspend fun knownMints(): Set<String> = read()[mintsKey()] ?: emptySet()
 }

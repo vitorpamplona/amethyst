@@ -168,6 +168,7 @@ class CashuContext(
         val ops = ops()
         val outcome = LinkedHashMap<String, CounterSettlement>()
         for (mint in mints) {
+            counters.rememberMint(mint)
             runCatchingCancellable { ops.settleCounter(mint, existingSecrets) }
                 .onSuccess { settlement -> settlement?.let { outcome[mint] = it } }
                 .onFailure { Log.w("CashuContext") { "Could not settle the NUT-13 counter at $mint: ${describeMintError(it)}" } }
@@ -225,6 +226,7 @@ class CashuContext(
      * wallet has no seed yet.
      */
     suspend fun restore(mintUrl: String): RestoreOutcome? {
+        counters.rememberMint(mintUrl)
         val seed = seed() ?: return null
         val existingSecrets =
             snapshot()

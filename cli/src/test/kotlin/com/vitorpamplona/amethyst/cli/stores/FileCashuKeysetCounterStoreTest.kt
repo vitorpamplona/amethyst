@@ -94,4 +94,22 @@ class FileCashuKeysetCounterStoreTest {
             assertTrue(store.isSettled("keyset1"))
             assertEquals(26L, store.peek("keyset1"))
         }
+
+    /** "Recover from seed" must still ask a mint the wallet no longer holds proofs at. */
+    @Test
+    fun rememberedMintsPersistAndOlderFilesLoad() =
+        runBlocking {
+            val file = file()
+            file.writeText("""{"keyset_counters":{"keyset1":26}}""")
+
+            val store = FileCashuKeysetCounterStore(file)
+            assertTrue(store.knownMints().isEmpty())
+
+            store.rememberMint("https://a.example")
+            store.rememberMint("https://a.example")
+            store.rememberMint("https://b.example")
+
+            assertEquals(setOf("https://a.example", "https://b.example"), FileCashuKeysetCounterStore(file).knownMints())
+            assertEquals(26L, FileCashuKeysetCounterStore(file).peek("keyset1"))
+        }
 }

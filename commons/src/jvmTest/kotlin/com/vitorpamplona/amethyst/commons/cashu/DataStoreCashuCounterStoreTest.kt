@@ -275,6 +275,26 @@ class DataStoreCashuCounterStoreTest {
             secondScope.release()
         }
 
+    /** "Recover from seed" must still ask a mint the wallet no longer holds proofs at. */
+    @Test
+    fun rememberedMintsPersist() =
+        runTest {
+            val firstScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+            val file = File(folder.root, "mints.preferences_pb")
+            val store = DataStoreCashuCounterStore(raw(file, firstScope))
+            assertTrue(store.knownMints().isEmpty())
+
+            store.rememberMint("https://a.example")
+            store.rememberMint("https://b.example")
+            store.rememberMint("https://a.example")
+            firstScope.release()
+
+            val secondScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+            val reopened = DataStoreCashuCounterStore(raw(file, secondScope))
+            assertEquals(setOf("https://a.example", "https://b.example"), reopened.knownMints())
+            secondScope.release()
+        }
+
     /** A host that wired no store must fail loudly rather than answer 0. */
     @Test
     fun theUnavailableStoreRefusesToAnswer() =

@@ -1577,6 +1577,12 @@ class AccountSettings(
     /** Records that this install aligned its counter for [keysetId]. See [CashuKeysetCounterStore.markSettled]. */
     suspend fun markCashuCounterSettled(keysetId: String) = cashuCounters.markSettled(keysetId)
 
+    /** Records that this account has used [mintUrl]. See [CashuKeysetCounterStore.rememberMint]. */
+    suspend fun rememberCashuMint(mintUrl: String) = cashuCounters.rememberMint(mintUrl)
+
+    /** Every mint [rememberCashuMint] was called for. */
+    suspend fun cashuMintsKnown(): Set<String> = cashuCounters.knownMints()
+
     private suspend fun migrateLegacyCashuCounter(keysetId: String) {
         val legacy = cashuKeysetCounters[keysetId] ?: return
         cashuCounters.seedIfMissing(keysetId, legacy)

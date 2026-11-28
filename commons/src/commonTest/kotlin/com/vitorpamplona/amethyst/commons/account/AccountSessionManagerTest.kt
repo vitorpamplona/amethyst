@@ -202,6 +202,10 @@ class AccountSessionManagerTest {
                     override suspend fun isSettled(keysetId: String) = false
 
                     override suspend fun markSettled(keysetId: String) = Unit
+
+                    override suspend fun rememberMint(mintUrl: String) = Unit
+
+                    override suspend fun knownMints(): Set<String> = emptySet()
                 }
             val saved = mutableListOf<AccountSettings>()
             val savingStore =

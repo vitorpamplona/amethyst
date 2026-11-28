@@ -593,6 +593,7 @@ class CashuWalletState(
                 .flatMap { it.content.proofs }
                 .mapTo(HashSet()) { it.secret }
         for (mint in mints) {
+            settings.rememberCashuMint(mint)
             runCatchingCancellable { ops.settleCounter(mint, existingSecrets) }
                 .onSuccess { settlement ->
                     when (settlement) {
@@ -605,6 +606,14 @@ class CashuWalletState(
                 }.onFailure { Log.w("CashuWallet") { "Could not settle the NUT-13 counter at $mint: ${describeMintError(it)}" } }
         }
     }
+
+    /**
+     * The mints "Recover from seed" has to ask: [displayMints] (configured, or holding a
+     * proof) plus every mint this install has ever used. A spend whose change could not be
+     * recorded leaves those proofs existing only at the mint, so the wallet holds nothing
+     * there and a list built from balances alone never looks.
+     */
+    suspend fun mintsToRecover(): List<String> = (displayMints.value + settings.cashuMintsKnown()).distinct()
 
     // ============================================================
     // Proof backfill — paging past the relay's REQ cap
@@ -1266,6 +1275,7 @@ class CashuWalletState(
      */
     suspend fun restoreFromMint(mintUrl: String): RestoreOutcome? {
         check(started) { NOT_STARTED_MESSAGE }
+        settings.rememberCashuMint(mintUrl)
         val seed = ensureSeed() ?: return null
         // Heal any prior-Resync duplicates BEFORE running the new
         // restore. Without this the existingSecrets set below would

@@ -2317,6 +2317,9 @@
     <string name="cashu_settings_restore_subtitle">Re-derive every past secret and ask each mint to return any blind signatures still on file. Useful after a device loss or rogue-relay deletion of your token events.</string>
     <string name="cashu_settings_restore_running">Scanning mints…</string>
     <string name="cashu_settings_restore_nothing_found">No recoverable proofs found.</string>
+    <string name="cashu_settings_restore_failed">Could not check %1$s: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">the mint could not be reached. Check the connection and try again.</string>
+    <string name="cashu_settings_restore_no_seed">the wallet backup is still loading, so there is no seed to scan with. Try again in a moment.</string>
     <string name="cashu_settings_stop_nutzaps">Stop receiving nutzaps</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">Withdraw your kind:10019 so others can no longer send you nutzaps. Your wallet and balance stay put.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Stop receiving nutzaps?</string>

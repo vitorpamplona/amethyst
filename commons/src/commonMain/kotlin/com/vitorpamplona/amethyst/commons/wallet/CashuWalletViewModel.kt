@@ -447,6 +447,17 @@ class CashuWalletViewModel : ViewModel() {
 
     // -------- NUT-09 restore --------
 
+    /** Why one mint's scan in [restoreFromAllMints] stopped before it could report a recovery. */
+    sealed interface RestoreFailure {
+        /** The kind:17375 is not decrypted (yet), so there was no seed to scan with. */
+        data object NoSeed : RestoreFailure
+
+        /** The scan or the publish threw: a mint that could not be reached, a signer that refused, ... */
+        data class Failed(
+            val error: Throwable,
+        ) : RestoreFailure
+    }
+
     sealed class RestoreFlowState {
         data object Idle : RestoreFlowState()
 
@@ -456,6 +467,8 @@ class CashuWalletViewModel : ViewModel() {
             val totalSatsRecovered: Long,
             val proofsRecovered: Int,
             val mintsScanned: Int,
+            /** Mint URL to why its scan stopped, for the mints that did. */
+            val failures: Map<String, RestoreFailure> = emptyMap(),
         ) : RestoreFlowState()
 
         data class Error(
@@ -472,15 +485,15 @@ class CashuWalletViewModel : ViewModel() {
      * Recovered unspent proofs are republished as fresh kind:7375 + kind:7376
      * IN history rows.
      *
-     * Scans [CashuWalletState.displayMints] (configured kind:17375 mints plus
-     * any mint we currently hold tokens at), not just the configured list —
-     * so a mint dropped from the wallet config while it still holds tokens,
-     * or one a nutzap was auto-redeemed on, is still recovered rather than
-     * silently skipped.
+     * Scans [CashuWalletState.mintsToRecover]: the configured kind:17375 mints,
+     * any mint we currently hold tokens at, and every mint this install has
+     * ever used. The last group is what a spend leaves behind when its change
+     * could not be recorded: those proofs exist only at the mint.
      *
-     * Best-effort across mints: a failure on one mint logs and moves to
-     * the next. The total reported in [RestoreFlowState.Completed]
-     * aggregates across all mints scanned.
+     * Best-effort across mints: a failure on one mint does not stop the next.
+     * A mint that failed, or had no seed to scan with, is reported in
+     * [RestoreFlowState.Completed.failures]; the total recovered aggregates
+     * across all mints scanned.
      */
     fun restoreFromAllMints() {
         val vm = accountViewModel ?: return
@@ -488,18 +501,25 @@ class CashuWalletViewModel : ViewModel() {
         _restoreState.value = RestoreFlowState.Running
         vm.launchSigner {
             try {
-                val mintsToScan = state.displayMints.value
+                val mintsToScan = state.mintsToRecover()
                 var totalSats = 0L
                 var totalProofs = 0
+                // A mint that could not be checked is not a mint with nothing to recover.
+                // "No recoverable proofs found" sent a user hunting for a loss that a refused
+                // network path had only hidden.
+                val failures = LinkedHashMap<String, RestoreFailure>()
                 for (mint in mintsToScan) {
                     runCatching { state.restoreFromMint(mint) }
                         .onSuccess { outcome ->
                             if (outcome != null) {
                                 totalSats += outcome.amountRecoveredSats
                                 totalProofs += outcome.proofsRecovered
+                            } else {
+                                failures[mint] = RestoreFailure.NoSeed
                             }
                         }.onFailure {
                             Log.w("CashuWallet", "restoreFromMint($mint) failed: ${describeMintError(it)}", it)
+                            failures[mint] = RestoreFailure.Failed(it)
                         }
                 }
                 _restoreState.value =
@@ -507,6 +527,7 @@ class CashuWalletViewModel : ViewModel() {
                         totalSatsRecovered = totalSats,
                         proofsRecovered = totalProofs,
                         mintsScanned = mintsToScan.size,
+                        failures = failures,
                     )
             } catch (e: Exception) {
                 _restoreState.value = RestoreFlowState.Error(describeMintError(e))

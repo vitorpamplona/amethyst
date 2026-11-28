@@ -81,6 +81,17 @@ interface CashuKeysetCounterStore {
 
     /** Records that [isSettled] answers true for [keysetId] from now on. Persists before returning. */
     suspend fun markSettled(keysetId: String)
+
+    /**
+     * Records that this install has used [mintUrl]: it holds or held proofs there, or
+     * aligned a counter with it. The list outlives the proofs. "Recover from seed" has
+     * to ask a mint the wallet *currently* holds nothing at, which is exactly the state a
+     * spend leaves behind when its change could not be recorded.
+     */
+    suspend fun rememberMint(mintUrl: String)
+
+    /** Every mint [rememberMint] was called for. */
+    suspend fun knownMints(): Set<String>
 }
 
 /**
@@ -104,4 +115,8 @@ object UnavailableCashuKeysetCounterStore : CashuKeysetCounterStore {
     override suspend fun isSettled(keysetId: String): Boolean = true
 
     override suspend fun markSettled(keysetId: String) = Unit
+
+    override suspend fun rememberMint(mintUrl: String) = Unit
+
+    override suspend fun knownMints(): Set<String> = emptySet()
 }
