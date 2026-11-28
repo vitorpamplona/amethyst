@@ -13,8 +13,9 @@ change the list, and subscribers pick up each new version automatically.
 Spam waves reuse a handful of links. Today every user adds each one to their own
 mute list by hand. A list one person maintains serves everyone who opts in.
 
-The list is a new NIP-51 set kind (a "mute set"). A subscription is an `a` tag
-in the subscriber's existing mute list (kind 10000). The UI calls the feature
+The list is a new NIP-51 set kind (a "mute set"). Subscriptions live in a new
+standard list of the subscriber's own ("subscribed mute sets"), one `a` tag per
+list. The mute list (kind 10000) is not touched. The UI calls the feature
 **Hidden Words Lists**.
 
 ## Goals
@@ -45,7 +46,7 @@ Each is a separate bead under the epic, to be picked up later.
 | Question | Decision |
 |---|---|
 | What a list holds | Words only. A URL or domain is a word. |
-| Where a subscription lives | An `a` tag in the subscriber's kind 10000 mute list. |
+| Where a subscription lives | An `a` tag in a new standard list, "subscribed mute sets". Not in the kind 10000 mute list. |
 | Public or private subscription | Private, always: the `a` tag goes in the encrypted content. |
 | How lists are found | Shared links only: a card wherever the list's `naddr` is quoted or opened. |
 | What a subscriber is told | The hidden-post placeholder names the list and the matched word. Feeds drop hidden posts silently, as now. |
@@ -67,16 +68,24 @@ searched on 2026-11-28).
 | Primal's "mutelists" (kind 30000, `d="mutelists"`, `p` tags) | Applies other users' kind 10000. Never specified, and commented out in Primal's web client. |
 
 NIP-51 already has the shape: a standard list that points at sets with `a`
-tags. Interests (10015) points at interest sets (30015), Emojis (10030) at emoji
-sets (30030).
+tags. Favorite follow sets (10021) is a list of `a` pointers to follow sets
+(30000). Interests (10015) points at interest sets (30015) and Emojis (10030)
+at emoji sets (30030), and their numbers pair up, which 10010 and 30010 would
+too.
 
 ## Protocol
 
-**Kind 30010 below is a placeholder.** The local build uses it, and it must
-never reach a public relay. The real number is agreed with the maintainer
-through a NIP-51 pull request before anything is pushed. Unregistered numbers in the
-NIPs README near the other sets: 30010 to 30014, 30016, 30021, 30022, 30025,
-30026, 30028, 30029. (30027 is claimed by open PR 2489.)
+**Kinds 30010 (the set) and 10010 (the subscription list) below are
+placeholders.** The local build uses them, and they must never reach a public
+relay. The real numbers are agreed with the maintainer through a NIP-51 pull
+request before anything is pushed.
+
+- Sets: unregistered in the NIPs README near the other sets are 30010 to 30014,
+  30016, 30021, 30022, 30025, 30026, 30028, 30029. (30027 is claimed by open PR
+  2489.) Quartz uses none of 30010 to 30014.
+- Lists: 10010 is in neither the NIPs README nor quartz. Quartz uses some
+  numbers the README doesn't list (10023, 10044, 10058, 10081, 10086 to 10090),
+  so check both before proposing another.
 
 ### The mute set
 
@@ -108,26 +117,56 @@ publish one.
 - Entries are public. NIP-51 lets any set hold encrypted entries too, but a
   subscriber can't read them, so Amethyst never writes them here.
 
-### The subscription
+### The subscription list
 
-An `a` tag in the subscriber's mute list, inside the encrypted content:
+A new standard list, one per user, replaceable. Each subscription is an `a` tag
+inside the encrypted content:
+
+```json
+{
+  "kind": 10010,
+  "pubkey": "<subscriber pubkey>",
+  "tags": [],
+  "content": "<NIP-44 ciphertext of the entries below>"
+}
+```
 
 ```json
 [
-  ["word", "some word I muted myself"],
-  ["a", "30010:<curator pubkey>:k3x9q2", "wss://relay.example.com"]
+  ["a", "30010:<curator pubkey>:k3x9q2", "wss://relay.example.com"],
+  ["a", "30010:<another curator>:f8m2ab", "wss://nos.lol"]
 ]
 ```
 
 The third element is a relay hint: where the subscriber's client saw the set.
+The NIP allows public entries too; Amethyst writes private ones only.
 
-Quartz's `MuteListEvent.add` and `remove` carry every existing public and
-private tag forward, so Amethyst never drops an `a` tag, even in a version that
-doesn't understand it. Another client that rewrites kind 10000 and drops unknown
-tags would unsubscribe the user without telling them. Nothing here detects that:
-the mute-list backup check compares private entries as one encrypted blob
-(`MuteListDiff.privateItems`), so a missing private tag is not flagged. That
-risk was accepted in exchange for proposing one new kind instead of two.
+### Why a separate list and not the mute list
+
+The first draft put the `a` tags in the kind 10000 mute list, to propose one
+kind instead of two. That was dropped, for these reasons:
+
+- **Other clients can't clobber it.** A client that rewrites kind 10000 from
+  its own model and drops tags it doesn't know would unsubscribe the user
+  without a word, and nothing could detect it: the mute-list backup check
+  compares private entries as one encrypted blob. Other clients clobbering
+  lists has been a problem before. No client writes a kind it has never heard
+  of.
+- **It scales.** Mute lists hold hundreds of entries. Each subscribe would
+  decrypt, re-encrypt and republish all of them, and the encrypted part has a
+  ceiling (NIP-44 plaintext is at most 65,535 bytes) that a large enough mute
+  list reaches. The new list is a few hundred bytes.
+- **Fewer lost writes.** A replaceable event is last-write-wins. Muting someone
+  on a phone while subscribing on a laptop would race on one event; now they
+  are two.
+- **No existing kind changes meaning.** Kind 10000 keeps the items every client
+  already expects. A client that never learns of this feature sees and loses
+  nothing.
+- **It can be thrown away.** If the proposal changes shape, a dedicated list is
+  replaced or abandoned. Tags written into people's mute lists would stay
+  there.
+
+The cost is a second kind number and one more small event to fetch at startup.
 
 ### Deleting a set
 
@@ -137,12 +176,12 @@ is a live list again.
 
 ### The NIP-51 pull request
 
-Two edits:
+Two new rows, and no change to any existing one:
 
-1. A new row in the Sets table: "Mute sets | 30010 | named groups of things to
-   mute that others can subscribe to | `"p"`, `"t"`, `"word"`, `"e"`".
-2. The Mute list row (10000) gains `"a"` (kind:30010 mute sets) in its expected
-   items.
+1. Sets table: "Mute sets | 30010 | named groups of things to mute that others
+   can subscribe to | `"p"`, `"t"`, `"word"`, `"e"`".
+2. Standard lists table: "Subscribed mute sets | 10010 | mute sets the user
+   applies on top of their own mute list | `"a"` (kind:30010 mute sets)".
 
 ## Client rules
 
@@ -164,8 +203,8 @@ hostile curator.
 
 - A word is trimmed. A word shorter than 3 characters is ignored.
 - Only the first 1,000 words of a set are used.
-- At most 5,000 subscribed words apply in total. Sets are counted in mute-list
-  order; a set that would take the total past the limit is not applied at all,
+- At most 5,000 subscribed words apply in total. Sets are counted in the
+  order of the subscription list; a set that would take the total past the limit is not applied at all,
   and neither is any set after it. The user's own words don't count.
 
 The benchmark step confirms or lowers both numbers. The total is the one that
@@ -187,8 +226,8 @@ subscribe to it. The editor has a "Hide these for me too" switch, which is an
 ordinary subscription to your own list, on by default.
 
 **Creating a list is two writes.** The set is signed and sent first. Then, if
-the switch is on, the mute list is decrypted, re-encrypted with the new `a` tag,
-signed and sent. With an external signer (NIP-55 app or NIP-46 bunker) the
+the switch is on, the subscription list is decrypted, re-encrypted with the new
+`a` tag, signed and sent. With an external signer (NIP-55 app or NIP-46 bunker) the
 second write can be refused or time out after the first has gone out. In that
 case the list exists, the editor opens with the switch off and the existing
 signer error is shown; turning the switch on retries the subscription. The app
@@ -218,7 +257,7 @@ applies:
    hashtag: today's wording.
 2. One of the user's own words matches: today's wording.
 3. A subscribed list's word matches: the list and the word. If several lists
-   match, the first in mute-list order.
+   match, the first in subscription-list order.
 
 A repost is hidden when its target is, so for a repost the steps run on the
 repost first and then on the target. A boost of a post that a list hid names
@@ -237,16 +276,18 @@ the "read-only user" message Hidden Words shows.
   Quartz already has `kindMuteSet/KindMuteSetEvent` (kind 30007); the KDoc of
   each names the other. The name stays general because the kind is specified as
   a general mute set; the NIP discussion may change it.
-- Subscriptions in the mute list, **kept out of `MuteTag`**. `MuteTag` is read
-  across the app as "a mute" (`countMutes()`, the hidden-word and blocked-user
-  screens, the backup review), and a subscription is not one. Instead:
-  `TagArray.mutedSetAddresses()` beside `mutedWords()`, and
-  `MuteListEvent.addMuteSet` / `removeMuteSet`, which write the `a` tag into the
-  private content and carry everything else forward as `add` / `remove` do.
-- Registration in the event factory.
+- `nip51Lists/subscribedMuteSetsList/SubscribedMuteSetsListEvent`: the
+  subscription list, with `create` / `add` / `remove` taking an `isPrivate`
+  flag and carrying unknown tags forward, and its diff class. Template:
+  `favoriteFollowSetsList/FavoriteFollowSetsListEvent`, which is the same thing
+  for follow sets. `MuteListEvent`, `MuteTag` and `MuteListDiff` are not
+  touched.
+- Both kinds registered as the `nostr-expert` skill's table requires: the event
+  factory, `KindNames`, the searchable decision, the regenerated catalog.
 - Tests: build and parse round trips; unknown tags preserved when a set is
   edited; an `a` tag for another kind is not read as a subscription; adding and
-  removing a subscription leaves every other private entry in place.
+  removing a subscription leaves every other entry of the list in place; the
+  same address added twice is kept once.
 
 During the local build these live on a local branch of a checkout at
 `../quartz`, used here through `-PquartzDir=../quartz`. The release and the
@@ -257,19 +298,25 @@ bump in `gradle/libs.versions.toml` come in the going-upstream phase.
 - `model/nip51Lists/muteSets/OwnedMuteSetsState`: the account's own sets as a
   flow, and create, rename, add word, remove word, delete. Template:
   `interestSets/InterestSetsState`.
-- `MuteListDecryptionCache.mutedSetAddresses(event)` and, on `MuteListState`, a
-  flow of subscribed addresses (falling back to `backupMuteList` as the mute
-  flow does) plus `subscribe(address, relayHint)` and `unsubscribe(address)`.
+- `model/nip51Lists/subscribedMuteSetsList/SubscribedMuteSetsListState` and its
+  decryption cache: the subscription list as a flow of addresses, plus
+  `subscribe(address, relayHint)` and `unsubscribe(address)`, both private.
+  Template: `favoriteFollowSetsLists/FavoriteFollowSetsListState`.
+  `MuteListState` is not touched.
 - `model/nip51Lists/muteSets/SubscribedMuteSetsState`: turns the subscribed
   addresses into a `StateFlow<List<SubscribedMuteSet>>` (address, title,
   curator, words after guardrails, state), and applies the total word limit. `nip30CustomEmojis/EmojiPackState`
   is the template for resolving addresses into addressable notes and combining
   their flows, and for nothing else (see the loader below).
 - Relay loading, alive for as long as the account is:
-  - Own sets: add the kind to the account-data kinds in
+  - Own sets and the subscription list: add both kinds to the account-data
+    kinds in
     `relayClient/reqCommand/account/metadata/FilterAccountInfoAndListsFromKey.kt`
-    and `relayClient/account/metadata/FilterBasicAccountInfoFromKeys.kt`, where
-    `InterestSetEvent.KIND` already is.
+    (where `InterestSetEvent.KIND` and `FavoriteFollowSetsListEvent.KIND`
+    already are) and the set kind to
+    `relayClient/account/metadata/FilterBasicAccountInfoFromKeys.kt`.
+  - Both kinds need a branch in `EventCache.justConsumeInnerInner`, or the
+    events are dropped as "Event Not Supported".
   - Subscribed sets: a new account-scoped filter (kind, author, `d`) sent to
     the hint relay and the curator's outbox relays, run by
     `AccountMetadataEoseManager`. Model:
@@ -277,8 +324,9 @@ bump in `gradle/libs.versions.toml` come in the going-upstream phase.
   - Selected emoji packs are **not** the model: they load from
     `WatchAndLoadMyEmojiList`, a composable that runs only while a composer or
     the reaction dialog is open.
-- A saved copy of the last-known subscribed sets in `AccountSettings`, beside
-  `backupMuteList`.
+- A saved copy of the last-known subscription list and subscribed sets in
+  `AccountSettings`, beside `backupMuteList`. Both are needed: without the
+  list, a cold start doesn't know which sets apply.
 - `HiddenUsersState` takes the subscribed sets as a new input. In
   `LiveHiddenUsers`:
   - `hiddenWordsCase` becomes the de-duplicated union of own and list words.
@@ -323,7 +371,7 @@ without a UI.
 ```
 curator edits list ──► MuteSetEvent (new version) ──► relays
                                                         │
-subscriber's mute list (decrypted) ──► subscribed addresses
+subscription list (decrypted) ───────► subscribed addresses
                                                         │
         account-scoped filter (AccountMetadataEoseManager) ◄──┘
                             │
@@ -451,7 +499,7 @@ placeholder is unchanged.
   matched once. Attribution follows the three steps under Client rules.
 - **Unsubscribing** removes the `a` tag, drops the saved copy and stops
   requesting that address.
-- **The mute list can't be decrypted** (signer refused or timed out): subscribe
+- **The subscription list can't be decrypted** (signer refused or timed out): subscribe
   and unsubscribe fail with the existing signer error and nothing is published.
   During list creation the set has already gone out; see "Creating a list is
   two writes".
@@ -459,12 +507,10 @@ placeholder is unchanged.
   detail screen says the list is too long to apply in full. Those 1,000 are
   what count toward the total limit.
 - **Subscriptions add up to more than 5,000 words:** the sets that fit, in
-  mute-list order, apply. The rest stay subscribed and are marked as not
+  subscription-list order, apply. The rest stay subscribed and are marked as not
   applied; unsubscribing from an earlier one lets them in.
 - **A deleted set is published again:** it leaves Unavailable once a version
   newer than the deletion arrives.
-- **Another client drops the private `a` tag:** the subscription is gone and the
-  row disappears from the hub. The backup review does not flag it.
 
 ## Testing
 
@@ -476,14 +522,14 @@ placeholder is unchanged.
 - **`commons` attribution:** a post by a blocked author that also contains a
   list word gets today's wording, not the list; the same for a muted thread and
   a muted hashtag; an own word beats a list word; two matching lists resolve to
-  the first in mute-list order; a repost of a post hidden by a list word names
+  the first in subscription-list order; a repost of a post hidden by a list word names
   that list.
 - **`commons` state:** a Remembered set applies and an Unavailable one doesn't;
   a deletion clears the saved copy; a version newer than the deletion restores
   the set; unsubscribing stops hiding; a title-only change emits no new
   `LiveHiddenUsers`; a word change makes `spammersAddedOnly` return null and
   `onlyHidesMoreThan` see it; `OwnedMuteSetsState` create, edit and delete;
-  creating a list when the mute-list write fails leaves the list and no
+  creating a list when the subscription write fails leaves the list and no
   subscription.
 - **Benchmark:** the matcher at 1,000, 2,500 and 5,000 merged words (own plus
   every applied list) over a realistic feed page through `isHiddenFor`, and
@@ -501,7 +547,7 @@ placeholder is unchanged.
   the subscriber's row turns to "Unavailable"; with the relay stopped, a
   relaunch still applies the subscribed words; a boost of a hidden post names
   the list; a DM with a subscribed word is hidden. With an external signer
-  installed, refusing the mute-list prompt while creating a list leaves the
+  installed, refusing the subscription prompt while creating a list leaves the
   switch off.
 
 ## How it gets built
@@ -520,8 +566,8 @@ NIP proposal is not filed until local integration passes.
 - **Relay and clients.** The local haven relay, the Android emulator, and the
   desktop app or `amy` as the second account.
 - **Accounts.** Two throwaway keys whose relay lists hold only the local relay.
-  Never a real account: the placeholder kind would land on public relays and
-  in that account's real mute list.
+  Never a real account: its events would carry the placeholder kinds to public
+  relays.
 
 ### Setup
 
@@ -531,7 +577,7 @@ NIP proposal is not filed until local integration passes.
 ### Build, local
 
 1. quartz: `MuteSetEvent`.
-2. quartz: mute-set subscriptions in the mute list.
+2. quartz: `SubscribedMuteSetsListEvent`, the subscription list.
 3. `commons`: `OwnedMuteSetsState`, the owner's account actions, and the kind in
    the account-data filters.
 4. `commons`: subscribe and unsubscribe, `SubscribedMuteSetsState`.
@@ -556,16 +602,14 @@ unblocks 9 and 10. Step 6 unblocks 11.
 
 ### Going upstream
 
-14. The NIP-51 proposal, and the kind number agreed with the maintainer. If he
-    prefers a separate 10xxx list to `a` tags in kind 10000, steps 2 and 4
-    change, so sounding him out earlier is cheaper.
+14. The NIP-51 proposal, and the two kind numbers agreed with the maintainer.
 15. Czech and Swedish strings (local work, any time after the screens exist).
-16. The agreed number into quartz; the quartz pull request and release; the
+16. The agreed numbers into quartz; the quartz pull request and release; the
     version bump here; the local run once more with the real kind; then the
     branch and a test plan handed over for the pull request.
 17. A user guide.
 
 ## Open items
 
-- The kind number.
+- The two kind numbers, and the subscription list's name.
 - The per-set cap (1,000) and the total limit (5,000), until the benchmark runs.
