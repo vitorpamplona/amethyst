@@ -53,6 +53,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
@@ -181,6 +182,24 @@ class SubscribedMuteSetsListRetryTest {
 
             assertEquals(1, signer.decryptAttempts.size)
             assertEquals(emptyList(), retrying.addresses())
+        }
+
+    /** An edit that reads the list while a retry waits leaves the retry nothing to ask for. */
+    @Test
+    fun aListAnEditReadDuringTheWaitIsNotDecryptedAgain() =
+        runTest {
+            val signer = RefusingSigner(alice, decryptRefusals = 1)
+            val retrying = retrying(signer)
+            pins.consume(retrying.cache, privateList(setA))
+            runCurrent()
+
+            advance(FIRST_RETRY / 2)
+            assertIs<MuteSetSubscriptionResult.Signed>(retrying.state.subscribe(setB, null))
+            assertEquals(2, signer.decryptAttempts.size, "the refusal, then the edit's own")
+
+            advance(1.hours)
+            assertEquals(listOf(setA), retrying.addresses(), "the version the edit read")
+            assertEquals(2, signer.decryptAttempts.size, "the retry does not ask again")
         }
 
     /** A signer app that needs the foreground is not asked from the background, and is asked again once it can prompt. */

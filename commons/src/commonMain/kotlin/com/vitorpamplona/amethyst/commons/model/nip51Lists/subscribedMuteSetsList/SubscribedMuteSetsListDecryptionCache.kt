@@ -91,13 +91,19 @@ class SubscribedMuteSetsListDecryptionCache(
 
     /**
      * Decrypts the private part of [event] again, whatever wait the last failure set: the caller
-     * paces the attempts. A signer app that needs the foreground is not asked while there is none,
-     * as the cache itself would not. The entries, as [subscribedMuteSets] gives them.
+     * paces the attempts. Only while [mayRetry]: an edit may have read it in the meantime. A signer
+     * app that needs the foreground is not asked while there is none, as the cache itself would
+     * not. The entries, as [subscribedMuteSets] gives them.
      */
     suspend fun retry(event: SubscribedMuteSetsListEvent): List<AddressBookmark> {
-        if (decryptions[event]?.cache !is CacheResults.NeedsForegroundActivityToTryAgain || signer.hasForegroundSupport()) {
-            decryptions.remove(event)
-        }
+        val last = decryptions[event]?.cache
+        val askAgain =
+            when (last) {
+                is CacheResults.CanTryAgain -> true
+                is CacheResults.NeedsForegroundActivityToTryAgain -> signer.hasForegroundSupport()
+                else -> false
+            }
+        if (askAgain) decryptions.remove(event)
         return subscribedMuteSets(event)
     }
 

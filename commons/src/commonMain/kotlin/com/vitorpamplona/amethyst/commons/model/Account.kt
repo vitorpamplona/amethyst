@@ -3843,7 +3843,9 @@ class Account(
     // the lock, two edits started in that window (a double tap, words pasted in a loop) would both
     // build on the same version and one of them would be lost. Sending consumes the new version
     // into the cache before the lock is released, so the next edit builds on it. Subscription list
-    // edits share the lock, so creating a set and subscribing to it run as one operation.
+    // edits share the lock, so creating a set and subscribing to it run as one operation. On a
+    // device with no copy of the subscription list, the outbox lookup runs under it too: the edit
+    // must build on what it finds.
     private val muteSetEditLock = Mutex()
 
     private suspend fun <T : Event> editMuteSet(
