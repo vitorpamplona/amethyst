@@ -203,7 +203,10 @@ and in their block list; `HiddenUsersState` already merges both.
 **Guardrails when reading a set.** These protect a subscriber from a careless or
 hostile curator.
 
-- A word is trimmed. A word shorter than 3 characters is ignored.
+- A word is trimmed. A word shorter than 3 characters is ignored. The length is
+  `String.length` (UTF-16 units), the same for every script. That keeps
+  two-character words in Chinese, Japanese and Korean out of lists, and counts
+  one emoji as two; both were weighed and accepted, to keep one simple rule.
 - Only the first 1,000 words of a set are used.
 - At most 5,000 subscribed words apply in total. Sets are counted in the
   order of the subscription list; a set that would take the total past the limit is not applied at all,
