@@ -67,6 +67,8 @@ class MuteSetEditorUiTest {
     private var adds = 0
     private var deletes = 0
     private var readOnlyNotices = 0
+    private val shareActions = mutableListOf<String>()
+    private val share = MuteSetShareActions(share = { shareActions += "share" }, copyLink = { shareActions += "copy" }, shareInNote = { shareActions += "note" })
 
     private fun show(
         set: OwnedMuteSet? = this.set,
@@ -90,6 +92,7 @@ class MuteSetEditorUiTest {
                     onSubscribedChange = { switched += it },
                     onRename = {},
                     onDelete = { deletes++ },
+                    share = set?.let { share },
                     nav = EmptyNav(),
                 )
             }
@@ -173,6 +176,27 @@ class MuteSetEditorUiTest {
     }
 
     @Test
+    fun theShareActionsAreInTheTopBarAndTheMenu() {
+        show()
+        compose.onNodeWithContentDescription("Share").performClick()
+        compose.onNodeWithContentDescription("More Options").performClick()
+        assertTrue(shown("Rename or edit description"))
+        compose.onNodeWithText("Copy link").performClick()
+        compose.onNodeWithContentDescription("More Options").performClick()
+        compose.onNodeWithText("Share in a note").performClick()
+        compose.waitForIdle()
+
+        assertEquals(listOf("share", "copy", "note"), shareActions)
+    }
+
+    @Test
+    fun aRepeatedWordIsListedAndCountedOnce() {
+        show(set = set.copy(words = listOf("claim-airdrop.xyz", "claim-airdrop.xyz", "Doubled-Your-BTC")))
+        assertTrue(shown("2 words"))
+        assertEquals(1, compose.onAllNodesWithText("claim-airdrop.xyz").fetchSemanticsNodes().size)
+    }
+
+    @Test
     fun aSetNotInTheAccountsSetsIsNotFound() {
         show(set = null)
         assertTrue(shown("Untitled list"))
@@ -180,5 +204,6 @@ class MuteSetEditorUiTest {
         assertFalse(shown("Hide these for me too"))
         assertFalse(shown("Add a word or link"))
         assertTrue(compose.onAllNodesWithContentDescription("More Options").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithContentDescription("Share").fetchSemanticsNodes().isEmpty())
     }
 }

@@ -20,19 +20,35 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets
 
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_subscribe
+import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_unsubscribe
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_untitled
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
+import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -64,3 +80,39 @@ internal fun MuteSetSwitchRow(
 
 /** What the mute set screens show instead of signing when the account has no private key. */
 internal fun AccountViewModel.toastReadOnly() = toastManager.toast(Res.string.read_only_user, Res.string.login_with_a_private_key_to_be_able_to_sign_events)
+
+/**
+ * Subscribe or Unsubscribe, as [isSubscribed] says: the card's button and the detail screen's.
+ * Off while [isSwitching], so a second tap sends nothing.
+ */
+@Composable
+internal fun MuteSetSubscribeButton(
+    isSubscribed: Boolean,
+    isSwitching: Boolean,
+    onSubscribedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (isSubscribed) {
+        OutlinedButton(onClick = { onSubscribedChange(false) }, enabled = !isSwitching, modifier = modifier) {
+            Text(stringRes(Res.string.hidden_words_lists_unsubscribe))
+        }
+    } else {
+        Button(onClick = { onSubscribedChange(true) }, enabled = !isSwitching, modifier = modifier) {
+            Text(stringRes(Res.string.hidden_words_lists_subscribe))
+        }
+    }
+}
+
+/** The mute set screens' overflow menu: a More Options button, and [items] with a way to close it. */
+@Composable
+internal fun MuteSetOverflowMenu(items: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+
+    IconButton(onClick = { open = true }) {
+        Icon(symbol = MaterialSymbols.MoreVert, contentDescription = stringRes(Res.string.more_options), modifier = Modifier.size(22.dp))
+    }
+
+    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        items { open = false }
+    }
+}

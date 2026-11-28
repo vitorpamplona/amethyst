@@ -40,6 +40,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -130,6 +131,21 @@ class MuteSetEditorViewModelTest {
             assertEquals(MuteSetWordCheck.ListFull, full.refusal)
 
             assertEquals(1, harness.published(MuteSetEvent.KIND).filter { (it as MuteSetEvent).dTag() == viewModel.identifier }.size, "a refusal sends nothing")
+        }
+
+    @Test
+    fun aRefusalGoesWhenTheSetsWordsChange() =
+        runTest {
+            val viewModel = editorOn(harness.account(), listOf("hwl-test-one.example"))
+            viewModel.type("hwl-test-one.example")
+            viewModel.addWord()
+            assertEquals(MuteSetWordCheck.AlreadyThere, viewModel.refusal)
+
+            viewModel.removeWord("hwl-test-one.example")
+
+            viewModel.set.awaitValue { it?.words?.isEmpty() == true }
+            withContext(Dispatchers.Default) { withTimeout(5_000) { while (viewModel.refusal != null) delay(10) } }
+            assertEquals("hwl-test-one.example", viewModel.wordToAdd, "the field is not touched")
         }
 
     @Test

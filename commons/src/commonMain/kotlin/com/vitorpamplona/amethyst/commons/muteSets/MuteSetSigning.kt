@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.muteSets
 
+import androidx.compose.runtime.MutableState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.MuteSetSubscriptionResult
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
@@ -46,5 +47,24 @@ fun MuteSetSubscriptionResult.throwIfFailed() {
     throw when (cause) {
         is SignerExceptions, is UserNoticeException, is IllegalStateException, is IllegalArgumentException, is Error -> cause
         else -> IllegalStateException(cause.message, cause)
+    }
+}
+
+/**
+ * Runs [action] through [launchSigner] with this flag up, unless the action it already guards is
+ * still running: a second tap while a write is in flight sends nothing more.
+ */
+internal fun MutableState<Boolean>.launchOnce(
+    launchSigner: SignerLauncher,
+    action: suspend () -> Unit,
+) {
+    if (value) return
+    value = true
+    launchSigner {
+        try {
+            action()
+        } finally {
+            value = false
+        }
     }
 }

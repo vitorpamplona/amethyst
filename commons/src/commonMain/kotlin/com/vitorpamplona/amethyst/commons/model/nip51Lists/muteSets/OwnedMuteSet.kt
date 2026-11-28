@@ -27,7 +27,7 @@ import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 /**
  * One of the account's own mute sets ([MuteSetEvent.KIND]), as its latest version says. Every
  * field is read as the set holds it, including words another client wrote that this one would
- * refuse.
+ * refuse. A card or detail screen showing anyone's set reads it the same way, through [of].
  */
 @Immutable
 data class OwnedMuteSet(
@@ -42,4 +42,22 @@ data class OwnedMuteSet(
 ) {
     /** The set's `d` tag. */
     val identifier: String get() = address.dTag
+
+    /**
+     * [words] without exact repeats, in their first order: what every screen lists and counts. A
+     * set another client wrote can repeat a word, and this client shows it once.
+     */
+    val distinctWords: List<String> = words.distinct()
+
+    companion object {
+        /** The set [event] holds, whoever wrote it. */
+        fun of(event: MuteSetEvent) =
+            OwnedMuteSet(
+                address = event.address(),
+                title = event.title(),
+                description = event.description(),
+                words = event.words(),
+                createdAt = event.createdAt,
+            )
+    }
 }

@@ -239,7 +239,7 @@ private fun OwnedMuteSetRow(
 ) {
     MuteSetRow(
         title = muteSetTitle(set.title),
-        supporting = pluralStringRes(Res.plurals.hidden_words_lists_word_count_updated, set.words.size, set.words.size, timeAgo(set.createdAt, prefix = "")),
+        supporting = pluralStringRes(Res.plurals.hidden_words_lists_word_count_updated, set.distinctWords.size, set.distinctWords.size, timeAgo(set.createdAt, prefix = "")),
         onClick = onClick,
     )
 }

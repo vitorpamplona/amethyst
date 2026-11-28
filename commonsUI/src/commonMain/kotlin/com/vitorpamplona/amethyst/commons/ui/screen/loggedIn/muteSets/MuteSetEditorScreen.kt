@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -35,10 +34,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -58,8 +55,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
-import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordCheck
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordRules
@@ -78,7 +73,6 @@ import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_rename_or
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_word_already_there
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_word_count
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_word_too_short
-import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.resources.quick_action_delete
 import com.vitorpamplona.amethyst.commons.ui.components.AddButton
 import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
@@ -112,6 +106,7 @@ fun MuteSetEditorScreen(
     val viewModel: MuteSetEditorViewModel = rememberViewModel { MuteSetEditorViewModel(accountViewModel, dTag) }
     val set by viewModel.set.collectAsStateWithLifecycle()
     val isSubscribed by viewModel.isSubscribed.collectAsStateWithLifecycle()
+    val note = remember(viewModel.address) { accountViewModel.account.cache.getOrCreateAddressableNote(viewModel.address) }
 
     MuteSetEditor(
         set = set,
@@ -128,14 +123,15 @@ fun MuteSetEditorScreen(
         onSubscribedChange = viewModel::setSubscribed,
         onRename = { nav.nav(Route.MuteSetMetadataEdit(dTag)) },
         onDelete = { viewModel.delete(onDeleted = nav::popBack) },
+        share = rememberMuteSetShareActions(note.takeIf { set != null }, muteSetTitle(set?.title), nav),
         nav = nav,
     )
 }
 
 /**
  * The editor, from plain data. A null [set] is one the account's sets do not hold (deleted
- * elsewhere, or not loaded yet): the screen says so and offers nothing to change. When [canSign]
- * is false, every action that would sign calls [onReadOnly] instead.
+ * elsewhere, or not loaded yet): the screen says so and offers nothing to change or share. When
+ * [canSign] is false, every action that would sign calls [onReadOnly] instead.
  */
 @Composable
 fun MuteSetEditor(
@@ -153,6 +149,7 @@ fun MuteSetEditor(
     onSubscribedChange: (Boolean) -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
+    share: MuteSetShareActions?,
     nav: INav,
 ) {
     var confirmingDelete by remember { mutableStateOf(false) }
@@ -166,8 +163,10 @@ fun MuteSetEditor(
                 nav = nav,
                 actions = {
                     if (set != null) {
+                        share?.let { MuteSetShareButton(it) }
                         MuteSetEditorMenu(
                             onRename = onRename,
+                            share = share,
                             onDelete = { signing { confirmingDelete = true } },
                         )
                     }
@@ -232,26 +231,22 @@ fun MuteSetEditor(
 @Composable
 private fun MuteSetEditorMenu(
     onRename: () -> Unit,
+    share: MuteSetShareActions?,
     onDelete: () -> Unit,
 ) {
-    var open by remember { mutableStateOf(false) }
-
-    IconButton(onClick = { open = true }) {
-        Icon(symbol = MaterialSymbols.MoreVert, contentDescription = stringRes(Res.string.more_options), modifier = Modifier.size(22.dp))
-    }
-
-    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+    MuteSetOverflowMenu { close ->
         DropdownMenuItem(
             text = { Text(stringRes(Res.string.hidden_words_lists_rename_or_edit_description)) },
             onClick = {
-                open = false
+                close()
                 onRename()
             },
         )
+        share?.let { MuteSetShareMenuItems(it, close) }
         DropdownMenuItem(
             text = { Text(stringRes(Res.string.hidden_words_lists_delete_list), color = MaterialTheme.colorScheme.error) },
             onClick = {
-                open = false
+                close()
                 onDelete()
             },
         )
@@ -271,7 +266,7 @@ private fun MuteSetWords(
     onRemove: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val words = remember(set.words) { set.words.distinct() }
+    val words = set.distinctWords
 
     LazyColumn(modifier = modifier.fillMaxSize()) {
         item(key = "hide-for-me-too") {
@@ -387,6 +382,7 @@ private fun MuteSetEditorPreview(
             onSubscribedChange = {},
             onRename = {},
             onDelete = {},
+            share = set?.let { MuteSetShareActions({}, {}, {}) },
             nav = EmptyNav(),
         )
     }

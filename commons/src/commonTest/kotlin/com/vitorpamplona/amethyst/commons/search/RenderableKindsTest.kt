@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.commons.search
 
 import com.vitorpamplona.quartz.nip50Search.SearchableKinds
-import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -251,9 +250,6 @@ class RenderableKindsTest {
                 3184,
                 30180,
                 30184,
-                // mute sets (word lists): searchable by title, listed here until they have a card;
-                // named by constant because the kind number is not assigned yet
-                MuteSetEvent.KIND,
             ).sorted(),
             omitted.sorted(),
             "the set of searchable kinds not shown in search changed",
