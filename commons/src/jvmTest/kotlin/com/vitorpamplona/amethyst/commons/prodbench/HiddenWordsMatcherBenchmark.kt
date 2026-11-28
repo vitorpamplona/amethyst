@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.nip01Core.UserMetadataCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenUsersState
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.metadata.UserMetadata
@@ -43,19 +44,19 @@ import kotlin.test.assertEquals
  * What the hidden-words matcher costs as the number of words grows, on every path it runs:
  * a feed page through [Note.isHiddenFor], decrypted DMs (the scan `Account.isDecryptedContentHidden`
  * runs), user search (the profile check `CacheSearch.findUsersStartingWith` runs on each
- * candidate) and building the terms ([HiddenUsersState.matcherTerms]). It also splits a note's
+ * candidate) and building the matcher, once per change of the words. It also splits a note's
  * cost between its content, its hashtags and its author's profile.
  *
- * Why: subscribed mute sets let an account apply up to 5,000 words on top of its own, and the
- * matcher is linear: every note that is not hidden is scanned once per word in its content, its
- * hashtags and every field of its author's profile. This measures what that costs at 0, 20 (a
- * typical list of the account's own words), 100, 1,000, 2,500 and 5,000 words, so the two limits
- * in `MuteSetWordRules` rest on numbers.
+ * Why: subscribed mute sets let an account apply up to 5,000 words on top of its own. The linear
+ * matcher scanned every note that is not hidden once per word, in its content, its hashtags and
+ * every field of its author's profile. This measures both matchers at 0, 20 (a typical list of
+ * the account's own words), 100, 1,000, 2,500 and 5,000 words, so the two limits in
+ * `MuteSetWordRules` rest on numbers.
  *
  * Every path goes through a [Matcher], and every row is printed once per entry of [MATCHERS].
  * [Linear] is the scan production used to run, kept self-contained so the "before" numbers can be
- * taken again. A replacement matcher adds its own [Matcher] to [MATCHERS], and the same corpus,
- * guards and rows give the before and the after side by side.
+ * taken again; [MultiPattern] is production's [HiddenWordsMatcher]. The same corpus, guards and
+ * rows give the before and the after side by side.
  *
  * The normal test run only checks the corpus and takes one short sample, in well under a second.
  * The full measurement takes several minutes and runs when the environment says so:
@@ -89,8 +90,11 @@ class HiddenWordsMatcherBenchmark {
         /** A text field: a note's content, a hashtag, a decrypted DM. */
         fun matches(text: String): Boolean
 
-        /** Every field of a profile. */
+        /** Every field of a profile, scanned: what a profile costs the first time it is checked. */
         fun matches(profile: UserMetadataCache): Boolean
+
+        /** What user search runs on a candidate's profile: [matches], or a result remembered from an earlier check. */
+        fun searchHides(profile: UserMetadataCache): Boolean = matches(profile)
     }
 
     /**
@@ -138,11 +142,45 @@ class HiddenWordsMatcherBenchmark {
         }
     }
 
+    /**
+     * Production's: [HiddenWordsMatcher], one pass over each text whatever the number of words,
+     * through [Note.isHiddenFor], with each author's profile result remembered per profile version.
+     */
+    object MultiPattern : Matcher {
+        override val name = "multi"
+
+        override fun build(
+            ownWords: Set<String>,
+            listWords: Set<String>,
+        ): Built {
+            val matcher = HiddenWordsMatcher.of(ownWords, listWords)
+            val choices =
+                LiveHiddenUsers(
+                    showSensitiveContent = null,
+                    hiddenWordsMatcher = matcher,
+                    hiddenUsersHashCodes = emptySet(),
+                    spammersHashCodes = emptySet(),
+                )
+            return object : Built {
+                override fun hides(note: Note) = note.isHiddenFor(choices)
+
+                override fun matches(text: String) = !matcher.isEmpty && matcher.matches(text)
+
+                override fun matches(profile: UserMetadataCache) =
+                    !matcher.isEmpty && profile.flow.value
+                        ?.info
+                        ?.let { matcher.matches(it) } == true
+
+                override fun searchHides(profile: UserMetadataCache) = profile.anyPropertyContains(matcher)
+            }
+        }
+    }
+
     companion object {
         private val FULL = System.getenv("HIDDEN_WORDS_BENCH") == "full"
 
         /** The matchers every row is printed for. */
-        val MATCHERS: List<Matcher> = listOf(Linear)
+        val MATCHERS: List<Matcher> = listOf(Linear, MultiPattern)
 
         val SIZES = listOf(0, 20, 100, 1_000, 2_500, 5_000)
         const val PAGE = 50
@@ -526,6 +564,34 @@ class HiddenWordsMatcherBenchmark {
         }
     }
 
+    /**
+     * A page the first time it is filtered for these words: each of its [AUTHORS_PER_PAGE] authors'
+     * profiles is scanned once, and their other notes on the page reuse the result. The rows of
+     * [feedPages] are a refilter, where every profile's result is already remembered. Two matchers
+     * built from the same words take turns, so each page starts with none of its own results
+     * remembered. A matcher that remembers nothing costs the same in both.
+     */
+    @Test
+    fun feedPagesFirstPass() {
+        println("\n=== Hidden words: feed page of $PAGE notes by $AUTHORS_PER_PAGE authors, the first pass for these words ===")
+        val pages =
+            if (FULL) {
+                listOf(NoteLength.SHORT to Profile.TYPICAL, NoteLength.LONG to Profile.TYPICAL, NoteLength.SHORT to Profile.LONG_ABOUT)
+            } else {
+                listOf(NoteLength.SHORT to Profile.TYPICAL)
+            }.map { (length, profile) -> Triple(length, profile, page(length, profile, emptyList(), hits = 0, seed = 10)) }
+        for (size in sizes(withZero = false)) {
+            val words = wordSet(size)
+            for (matcher in MATCHERS) {
+                val turns = arrayOf(words.build(matcher), words.build(matcher))
+                var turn = 0
+                for ((length, profile, notes) in pages) {
+                    row(matcher, "1st pass  words=$size note=$length profile=$profile", measure { hiddenCount(notes, turns[turn++ and 1]) }, PAGE)
+                }
+            }
+        }
+    }
+
     @Test
     fun feedPagesWithHits() {
         if (!FULL) return
@@ -544,8 +610,10 @@ class HiddenWordsMatcherBenchmark {
 
     /**
      * A clean note's cost in its three parts, scanned on their own: the content, the hashtags and
-     * the author's profile. Their sum is close to the whole `isHiddenFor`, which adds only set
-     * lookups before them.
+     * the author's profile. For the linear matcher their sum is close to the whole `isHiddenFor`,
+     * which adds only set lookups before them. A matcher that remembers each profile's result pays
+     * the profile part once per author and profile version, not once per note, so its whole is
+     * close to the content and the hashtags alone.
      */
     @Test
     fun costSplitPerNote() {
@@ -597,8 +665,60 @@ class HiddenWordsMatcherBenchmark {
             for (matcher in MATCHERS) {
                 val built = words.build(matcher)
                 row(matcher, "no match  words=$size", measure { candidates.count { built.matches(it) } }, SEARCH_CANDIDATES)
+                // The same candidates searched again (the next keystroke), with the words and the profiles unchanged.
+                row(matcher, "again     words=$size", measure { candidates.count { built.searchHides(it) } }, SEARCH_CANDIDATES)
             }
         }
+    }
+
+    /**
+     * The heap the production matcher holds at the largest size, measured as the difference
+     * with and without it, against its terms alone (the list the linear scan held), over a few
+     * copies kept alive at once. Approximate: it rests on `System.gc()`.
+     */
+    @Test
+    fun matcherMemory() {
+        if (!FULL) return
+        println("\n=== Hidden words: heap held by the matcher ===")
+        val copies = 10
+        for (size in listOf(1_000, 5_000)) {
+            val words = wordSet(size)
+            val terms = heapPerCopy(copies) { HiddenUsersState.matcherTerms(words.own, words.list) }
+            val matcher = heapPerCopy(copies) { HiddenWordsMatcher.of(words.own, words.list) }
+            val nodes = HiddenWordsMatcher.of(words.own, words.list).nodeCount
+            println(
+                "%-8s words=%-5d terms only %8.0f KB   matcher with its terms %8.0f KB   automaton %8.0f KB   nodes %d".format(
+                    Locale.ROOT,
+                    MultiPattern.name,
+                    size,
+                    terms / 1024.0,
+                    matcher / 1024.0,
+                    (matcher - terms) / 1024.0,
+                    nodes,
+                ),
+            )
+        }
+    }
+
+    /** Bytes of heap one result of [build] holds, over [copies] kept alive at once. */
+    private fun heapPerCopy(
+        copies: Int,
+        build: () -> Any,
+    ): Double {
+        val before = usedHeap()
+        val kept = List(copies) { build() }
+        val after = usedHeap()
+        blackhole += kept.size
+        return (after - before).toDouble() / copies
+    }
+
+    private fun usedHeap(): Long {
+        val runtime = Runtime.getRuntime()
+        repeat(3) {
+            System.gc()
+            Thread.sleep(50)
+        }
+        return runtime.totalMemory() - runtime.freeMemory()
     }
 
     @Test

@@ -59,7 +59,7 @@ class HiddenUsersStateTest {
 
     private fun awaitHidden(predicate: (LiveHiddenUsers) -> Boolean) = runBlocking { withTimeout(5_000) { state.flow.first(predicate) } }
 
-    private fun LiveHiddenUsers.scanned() = hiddenWordsCase.map { it.lowercase }
+    private fun LiveHiddenUsers.scanned() = hiddenWordsMatcher.terms.map { it.lowercase }
 
     @Test
     fun appliedSetsAddTheirWordsAndTheOwnWordsStayApart() {
@@ -132,6 +132,6 @@ class HiddenUsersStateTest {
         state.hideUser("d".repeat(64))
         val after = awaitHidden { it.spammers.isNotEmpty() }
 
-        assertSame(before.hiddenWordsCase, after.hiddenWordsCase, "no subscribed word is re-cased for a spammer")
+        assertSame(before.hiddenWordsMatcher, after.hiddenWordsMatcher, "the matcher is not built again for a spammer")
     }
 }

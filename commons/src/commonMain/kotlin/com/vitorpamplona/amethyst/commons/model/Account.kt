@@ -116,6 +116,7 @@ import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcSignerStat
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.BookmarkListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.GitRepositoryListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenUsersState
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.OldBookmarkListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.PinListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.blockPeopleList.BlockPeopleListState
@@ -409,10 +410,8 @@ import com.vitorpamplona.quartz.nipB0WebBookmarks.WebBookmarkEvent
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.nipFAAgentKeys.tags.AgentKeyTag
 import com.vitorpamplona.quartz.utils.BigDecimal
-import com.vitorpamplona.quartz.utils.DualCase
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
-import com.vitorpamplona.quartz.utils.containsAny
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -580,7 +579,7 @@ class Account(
     // IAccount interface properties
     override val pubKey: String get() = signer.pubKey
     override val showSensitiveContent: Boolean? get() = hiddenUsers.flow.value.showSensitiveContent
-    override val hiddenWordsCase: List<DualCase> get() = hiddenUsers.flow.value.hiddenWordsCase
+    override val hiddenWordsMatcher: HiddenWordsMatcher get() = hiddenUsers.flow.value.hiddenWordsMatcher
     override val hiddenUsersHashCodes: Set<Int> get() = hiddenUsers.flow.value.hiddenUsersHashCodes
     override val spammersHashCodes: Set<Int> get() = hiddenUsers.flow.value.spammersHashCodes
 
@@ -4403,15 +4402,11 @@ class Account(
             note.countReportAuthorsBy(followingKeySet()) < reportWarningThreshold
     }
 
-    fun isDecryptedContentHidden(noteEvent: EncryptedDmEvent): Boolean =
-        if (hiddenUsers.flow.value.hiddenWordsCase
-                .isNotEmpty()
-        ) {
-            val decrypted = privateDMDecryptionCache.cachedDM(noteEvent)
-            decrypted?.containsAny(hiddenUsers.flow.value.hiddenWordsCase) == true
-        } else {
-            false
-        }
+    fun isDecryptedContentHidden(noteEvent: EncryptedDmEvent): Boolean {
+        val matcher = hiddenUsers.flow.value.hiddenWordsMatcher
+        if (matcher.isEmpty) return false
+        return privateDMDecryptionCache.cachedDM(noteEvent)?.let { matcher.matches(it) } == true
+    }
 
     fun isFollowing(user: User): Boolean = user.pubkeyHex in followingKeySet()
 

@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets
 import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenUsersState
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
 import kotlin.test.Test
@@ -54,7 +55,7 @@ class HiddenWordSourceTest {
         val listWords = HiddenUsersState.appliedListWords(subscribedSets)
         return LiveHiddenUsers(
             showSensitiveContent = null,
-            hiddenWordsCase = HiddenUsersState.matcherTerms(ownWords, listWords),
+            hiddenWordsMatcher = HiddenWordsMatcher.of(ownWords, listWords),
             hiddenUsersHashCodes = emptySet(),
             spammersHashCodes = emptySet(),
             hiddenWords = ownWords,

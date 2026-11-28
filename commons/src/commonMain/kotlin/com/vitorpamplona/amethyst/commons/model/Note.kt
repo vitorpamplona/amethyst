@@ -22,6 +22,8 @@ package com.vitorpamplona.amethyst.commons.model
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import com.vitorpamplona.amethyst.commons.model.nip01Core.UserMetadataCache
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
 import com.vitorpamplona.amethyst.commons.model.nip88Polls.PollResponsesCache
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursorHolder
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursors
@@ -1631,7 +1633,8 @@ open class Note(
             }
         }
 
-        return accountChoices.hiddenWordsCase.isNotEmpty() && containsAnyWord(thisEvent, accountChoices.hiddenWordsCase)
+        val words = accountChoices.hiddenWordsMatcher
+        return !words.isEmpty && containsAnyWord(thisEvent, words)
     }
 
     /** The note [thisEvent], this note's event, is hidden with: a repost's or an approval's target. */
@@ -1643,17 +1646,31 @@ open class Note(
         }
 
     /**
-     * Whether any of [terms] (not empty) is in the places a hidden word hides [thisEvent], this
-     * note's event: a threaded note's content, a comment's scope, a hashtag, or the author's profile.
+     * Whether any of [words] (not empty) is in the places a hidden word hides [thisEvent], this
+     * note's event: a threaded note's content, a comment's scope, a hashtag, or the author's
+     * profile, whose result is remembered per profile version.
      */
     internal fun containsAnyWord(
         thisEvent: Event,
+        words: HiddenWordsMatcher,
+    ): Boolean = anyWordPlace(thisEvent, { words.matches(it) }) { it.anyPropertyContains(words) }
+
+    /** [containsAnyWord] with a linear scan of [terms] (not empty), for the few words a placeholder tries one at a time. */
+    internal fun containsAnyWord(
+        thisEvent: Event,
         terms: List<DualCase>,
+    ): Boolean = anyWordPlace(thisEvent, { it.containsAny(terms) }) { it.anyPropertyContains(terms) }
+
+    /** The places a hidden word hides [thisEvent], each tested with [inText], then the author's profile with [inProfile]. */
+    private inline fun anyWordPlace(
+        thisEvent: Event,
+        crossinline inText: (String) -> Boolean,
+        inProfile: (UserMetadataCache) -> Boolean,
     ): Boolean =
-        (thisEvent is BaseThreadedEvent && thisEvent.content.containsAny(terms)) ||
-            (thisEvent is CommentEvent && thisEvent.isScoped { it.containsAny(terms) }) ||
-            thisEvent.anyHashTag { it.containsAny(terms) } ||
-            author?.metadataOrNull()?.anyPropertyContains(terms) == true
+        (thisEvent is BaseThreadedEvent && inText(thisEvent.content)) ||
+            (thisEvent is CommentEvent && thisEvent.isScoped { inText(it) }) ||
+            thisEvent.anyHashTag { inText(it) } ||
+            author?.metadataOrNull()?.let(inProfile) == true
 
     // `@Volatile`: created/destroyed under [syncLock] but read lock-free by
     // every `flowSet?.x?.invalidateData()` call on writer threads.

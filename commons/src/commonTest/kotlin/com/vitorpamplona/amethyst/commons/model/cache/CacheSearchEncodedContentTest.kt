@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model.cache
 
 import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
@@ -38,7 +39,7 @@ import kotlin.test.assertTrue
 class CacheSearchEncodedContentTest {
     private val alice = "460c25e682fda7832b52d1f22d3d22b3176d972f60dcdc3212ed8c92ef85065c"
     private val bob = "c230edd34ca5c8318bf4592ac056cde37519d395c0904c37ea1c650b8ad4a712"
-    private val nobody = LiveHiddenUsers(null, emptyList(), emptySet(), emptySet())
+    private val nobody = LiveHiddenUsers(null, HiddenWordsMatcher.EMPTY, emptySet(), emptySet())
 
     private fun event(
         idSeed: Char,

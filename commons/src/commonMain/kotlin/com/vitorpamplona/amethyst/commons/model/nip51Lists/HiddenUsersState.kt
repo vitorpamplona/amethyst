@@ -69,7 +69,7 @@ class HiddenUsersState(
 
         return LiveHiddenUsers(
             showSensitiveContent = showSensitiveContent,
-            hiddenWordsCase = termsFor(hiddenWords, listWords),
+            hiddenWordsMatcher = matcherFor(hiddenWords, listWords),
             hiddenUsersHashCodes = hiddenUsers.mapTo(HashSet()) { it.hashCode() },
             spammersHashCodes = transientHiddenUsers.mapTo(HashSet()) { it.hashCode() },
             hiddenUsers = hiddenUsers,
@@ -93,23 +93,24 @@ class HiddenUsersState(
             ::Pair,
         )
 
-    private class Terms(
+    private class BuiltMatcher(
         val ownWords: Set<String>,
         val listWords: Set<String>,
-        val terms: List<DualCase>,
+        val matcher: HiddenWordsMatcher,
     )
 
     // Spam detection changes the transient users about once a second while a busy feed loads:
-    // reuse the terms while the words stay the same instead of re-casing every subscribed word.
+    // reuse the matcher while the words stay the same instead of building it again. The same
+    // instance also keeps the profiles' remembered results and lets equal values compare equal.
     // Only the flow below reaches it, through assembleLiveHiddenUsers, one emission at a time.
-    private var lastTerms: Terms? = null
+    private var lastMatcher: BuiltMatcher? = null
 
-    private fun termsFor(
+    private fun matcherFor(
         ownWords: Set<String>,
         listWords: Set<String>,
-    ): List<DualCase> {
-        lastTerms?.let { if (it.listWords == listWords && it.ownWords == ownWords) return it.terms }
-        return matcherTerms(ownWords, listWords).also { lastTerms = Terms(ownWords, listWords, it) }
+    ): HiddenWordsMatcher {
+        lastMatcher?.let { if (it.listWords == listWords && it.ownWords == ownWords) return it.matcher }
+        return HiddenWordsMatcher.of(ownWords, listWords).also { lastMatcher = BuiltMatcher(ownWords, listWords, it) }
     }
 
     val flow: StateFlow<LiveHiddenUsers> =
@@ -138,7 +139,7 @@ class HiddenUsersState(
                 SharingStarted.Eagerly,
                 LiveHiddenUsers(
                     showSensitiveContent = null,
-                    hiddenWordsCase = emptyList(),
+                    hiddenWordsMatcher = HiddenWordsMatcher.EMPTY,
                     hiddenUsersHashCodes = emptySet(),
                     spammersHashCodes = emptySet(),
                     hiddenUsers = emptySet(),
@@ -172,8 +173,9 @@ class HiddenUsersState(
         }
 
         /**
-         * The matcher's terms for [ownWords] and then [listWords], one per lowercased word, so a
-         * word that differs only in case between two sources is scanned once.
+         * The terms [HiddenWordsMatcher] is built from, for [ownWords] and then [listWords]: one
+         * per lowercased word, so a word that differs only in case between two sources is matched
+         * once, with the cases of its first spelling.
          */
         fun matcherTerms(
             ownWords: Set<String>,

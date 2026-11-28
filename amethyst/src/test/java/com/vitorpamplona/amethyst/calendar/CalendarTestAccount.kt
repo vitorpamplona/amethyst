@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.calendar
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenUsersState
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.global.GlobalTopNavFilter
 import io.mockk.every
 import io.mockk.mockk
@@ -40,7 +41,7 @@ fun seeEverythingAccount(): Account {
                 MutableStateFlow(
                     LiveHiddenUsers(
                         showSensitiveContent = true,
-                        hiddenWordsCase = emptyList(),
+                        hiddenWordsMatcher = HiddenWordsMatcher.EMPTY,
                         hiddenUsersHashCodes = emptySet(),
                         spammersHashCodes = emptySet(),
                     ),

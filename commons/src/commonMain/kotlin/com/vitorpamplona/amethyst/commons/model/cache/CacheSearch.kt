@@ -97,7 +97,7 @@ class CacheSearch(
                             user.pubkeyHex.startsWith(username, true) ||
                             user.pubkeyNpub().startsWith(username, true)
                     ) &&
-                        (forAccount == null || (!forAccount.isHidden(user) && !metadata.anyPropertyContains(forAccount.hiddenWordsCase)))
+                        (forAccount == null || (!forAccount.isHidden(user) && !metadata.anyPropertyContains(forAccount.hiddenWordsMatcher)))
                 }
             }
 

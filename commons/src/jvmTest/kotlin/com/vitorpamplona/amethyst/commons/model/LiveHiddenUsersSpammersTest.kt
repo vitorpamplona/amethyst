@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model
 
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -37,7 +38,7 @@ class LiveHiddenUsersSpammersTest {
         sensitive: Boolean? = false,
     ) = LiveHiddenUsers(
         showSensitiveContent = sensitive,
-        hiddenWordsCase = emptyList(),
+        hiddenWordsMatcher = HiddenWordsMatcher.EMPTY,
         hiddenUsersHashCodes = users.mapTo(HashSet()) { it.hashCode() },
         spammersHashCodes = spammers.mapTo(HashSet()) { it.hashCode() },
         hiddenUsers = users,

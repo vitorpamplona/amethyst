@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.feeds.FeedState
 import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.StubCache
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
 import com.vitorpamplona.amethyst.commons.viewmodels.FeedsKeptCurrent.Companion.hiddenFuture
 import com.vitorpamplona.amethyst.commons.viewmodels.FeedsKeptCurrent.Companion.onlyHidesMoreThan
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
@@ -54,7 +55,7 @@ class FeedsKeptCurrentTest {
         showSensitive: Boolean? = null,
     ) = LiveHiddenUsers(
         showSensitiveContent = showSensitive,
-        hiddenWordsCase = emptyList(),
+        hiddenWordsMatcher = HiddenWordsMatcher.EMPTY,
         hiddenUsersHashCodes = emptySet(),
         spammersHashCodes = emptySet(),
         hiddenUsers = users,

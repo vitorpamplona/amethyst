@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model
 
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupList
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
 import com.vitorpamplona.amethyst.commons.model.privateChats.ChatroomList
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.CursorHoldersByKey
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
@@ -34,7 +35,6 @@ import com.vitorpamplona.quartz.nip47WalletConnect.rpc.Request
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.Response
 import com.vitorpamplona.quartz.nip57Zaps.IPrivateZapsDecryptionCache
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
-import com.vitorpamplona.quartz.utils.DualCase
 
 /**
  * Interface for NIP-47 wallet connect signer state.
@@ -54,8 +54,11 @@ interface INwcSignerState {
  */
 data class LiveHiddenUsers(
     val showSensitiveContent: Boolean?,
-    /** What the matcher scans: [hiddenWords] and [listWords] together, once per lowercased word. */
-    val hiddenWordsCase: List<DualCase>,
+    /**
+     * [hiddenWords] and [listWords] together, built once per change of either. Handed out as the
+     * same instance while both stay the same, so two values compare equal.
+     */
+    val hiddenWordsMatcher: HiddenWordsMatcher,
     val hiddenUsersHashCodes: Set<Int>,
     val spammersHashCodes: Set<Int>,
     // Raw sets for amethyst-specific usage
@@ -105,7 +108,7 @@ data class LiveHiddenUsers(
         val EMPTY =
             LiveHiddenUsers(
                 showSensitiveContent = null,
-                hiddenWordsCase = emptyList(),
+                hiddenWordsMatcher = HiddenWordsMatcher.EMPTY,
                 hiddenUsersHashCodes = emptySet(),
                 spammersHashCodes = emptySet(),
             )
@@ -140,7 +143,7 @@ interface IAccount {
 
     /** Content filter settings */
     val showSensitiveContent: Boolean?
-    val hiddenWordsCase: List<DualCase>
+    val hiddenWordsMatcher: HiddenWordsMatcher
     val hiddenUsersHashCodes: Set<Int>
     val spammersHashCodes: Set<Int>
 

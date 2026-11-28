@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model
 
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenUsersState
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.userWithAbout
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import kotlin.test.Test
@@ -35,7 +36,7 @@ class NoteIsHiddenForTest {
     private val noHidden =
         LiveHiddenUsers(
             showSensitiveContent = null,
-            hiddenWordsCase = emptyList(),
+            hiddenWordsMatcher = HiddenWordsMatcher.EMPTY,
             hiddenUsersHashCodes = emptySet(),
             spammersHashCodes = emptySet(),
             mutedThreads = emptySet(),
@@ -128,7 +129,7 @@ class NoteIsHiddenForTest {
     /** Choices with [listWords] from a subscribed set, merged with no own words, as [HiddenUsersState] does. */
     private fun withListWords(vararg listWords: String) =
         noHidden.copy(
-            hiddenWordsCase = HiddenUsersState.matcherTerms(emptySet(), listWords.toSet()),
+            hiddenWordsMatcher = HiddenWordsMatcher.of(emptySet(), listWords.toSet()),
             listWords = listWords.toSet(),
         )
 

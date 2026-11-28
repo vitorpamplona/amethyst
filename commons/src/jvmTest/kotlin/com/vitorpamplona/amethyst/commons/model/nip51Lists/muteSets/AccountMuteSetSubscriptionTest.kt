@@ -235,6 +235,18 @@ class AccountMuteSetSubscriptionTest {
             assertFalse(account.isDecryptedContentHidden(clean))
         }
 
+    @Test
+    fun noWordsHideNoDecryptedDm() =
+        runTest {
+            val signer = NostrSignerInternal(keyPair)
+            val account = account(signer)
+            val spam = EncryptedDmEvent.create(PTag(signer.pubKey), "Claim your AIRDROP now", replyingTo = null, signer = NostrSignerInternal(KeyPair()))
+            account.privateDMDecryptionCache.decryptDM(spam)
+
+            assertTrue(account.hiddenUsers.flow.value.hiddenWordsMatcher.isEmpty)
+            assertFalse(account.isDecryptedContentHidden(spam))
+        }
+
     private class RecordingClient(
         private val inner: INostrClient = EmptyNostrClient(),
     ) : INostrClient by inner {
