@@ -4744,6 +4744,35 @@
     <string name="hidden_words_lists_unavailable_title">Unavailable list</string>
     <string name="hidden_words_lists_by_curator_identifier">by %1$s · %2$s</string>
     <string name="hidden_words_lists_unavailable_explainer">Deleted by its owner, or not found</string>
+    <string name="hidden_words_lists_edit_list">Edit list</string>
+    <string name="hidden_words_lists_name">Name</string>
+    <string name="hidden_words_lists_description_optional">Description (optional)</string>
+    <string name="hidden_words_lists_start_from_my_hidden_words">Start from my hidden words</string>
+    <plurals name="hidden_words_lists_copies_your_hidden_words">
+        <item quantity="one">Copies your %1$d hidden word into the list.</item>
+        <item quantity="other">Copies your %1$d hidden words into the list.</item>
+    </plurals>
+    <string name="hidden_words_lists_public_notice">Lists are public. Anyone can read the words, and people who subscribe will have matching posts hidden.</string>
+    <string name="hidden_words_lists_hide_for_me_too">Hide these for me too</string>
+    <plurals name="hidden_words_lists_word_count">
+        <item quantity="one">%1$d word</item>
+        <item quantity="other">%1$d words</item>
+    </plurals>
+    <string name="hidden_words_lists_add_word">Add a word or link</string>
+    <plurals name="hidden_words_lists_word_too_short">
+        <item quantity="one">Words need at least %1$d character.</item>
+        <item quantity="other">Words need at least %1$d characters.</item>
+    </plurals>
+    <string name="hidden_words_lists_word_already_there">This word is already in the list.</string>
+    <plurals name="hidden_words_lists_list_full">
+        <item quantity="one">This list is full. A list holds at most %1$s word.</item>
+        <item quantity="other">This list is full. A list holds at most %1$s words.</item>
+    </plurals>
+    <string name="hidden_words_lists_rename_or_edit_description">Rename or edit description</string>
+    <string name="hidden_words_lists_delete_list">Delete list</string>
+    <string name="hidden_words_lists_delete_title">Delete this list?</string>
+    <string name="hidden_words_lists_delete_explainer">It stops hiding posts for you and for everyone who subscribes to it.</string>
+    <string name="hidden_words_lists_not_found">This list was not found. It may have been deleted, or it has not loaded yet.</string>
     <string name="hide_community_rules_violations_explainer">Drops posts from community feeds when the community publishes a NIP-9B rules document and an event would fail it. No effect when a community has no structured rules.</string>
     <string name="hide_community_rules_violations_title">Hide posts that violate community rules</string>
     <string name="hide_password">Hide Password</string>

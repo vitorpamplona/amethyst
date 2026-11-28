@@ -1,0 +1,139 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.muteSets
+
+import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.AccountSettings
+import com.vitorpamplona.amethyst.commons.model.InMemoryGeohashIdentityStore
+import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.location.LocationResult
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
+import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
+import com.vitorpamplona.amethyst.commons.relayClient.assemblers.CashuMintDirectoryFilterAssembler
+import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaymentFilterAssembler
+import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
+import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.relay.client.EmptyNostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip03Timestamp.EmptyOtsResolverBuilder
+import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import okhttp3.OkHttpClient
+import java.util.Collections
+import kotlin.test.assertTrue
+
+/**
+ * An [Account] for the mute set screens' view models, on the global [LocalCache] with a fresh key,
+ * a client that records what it sends, and a [launcher] that runs each action at once and keeps
+ * what it throws, as `launchSigner` would report it.
+ */
+internal class MuteSetScreenHarness(
+    val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+) {
+    val keyPair = KeyPair()
+    val client = RecordingClient()
+
+    // LocalCache holds notes weakly: these keep the ones a test reads alive.
+    private val pins = Collections.synchronizedList(mutableListOf<Note>())
+
+    /** What the actions threw, in order: what `launchSigner` would have shown the user. */
+    val reported: MutableList<Throwable> = Collections.synchronizedList(mutableListOf())
+
+    val launcher: SignerLauncher = { action ->
+        runBlocking {
+            try {
+                action()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                reported.add(e)
+            }
+        }
+    }
+
+    fun account(signer: NostrSigner = NostrSignerInternal(keyPair)) =
+        Account(
+            settings = AccountSettings(keyPair),
+            signer = signer,
+            geolocationFlow = { MutableStateFlow<LocationResult>(LocationResult.Loading) },
+            nwcFilterAssembler = { NWCPaymentFilterAssembler(client) },
+            cashuMintDirectoryFilterAssembler = { CashuMintDirectoryFilterAssembler(client) },
+            cashuMintTransport = OkHttpMintTransport { OkHttpClient() },
+            otsResolverBuilder = { EmptyOtsResolverBuilder.build() },
+            cache = LocalCache,
+            client = client,
+            scope = scope,
+            appVersion = "test",
+            encryptionKeyCache = EncryptionKeyCache(),
+            saveSettings = {},
+            marmotNotifier = { MarmotGroupNotifier.None },
+            nip46Consent = Nip46ConsentPrompter.Unanswered,
+            geohashIdentityStore = InMemoryGeohashIdentityStore(),
+        )
+
+    fun consume(
+        event: Event,
+        address: Address,
+    ) {
+        pins.add(LocalCache.getOrCreateAddressableNote(address))
+        assertTrue(LocalCache.justConsume(event, null, true))
+    }
+
+    fun pin(address: Address) {
+        pins.add(LocalCache.getOrCreateAddressableNote(address))
+    }
+
+    fun stored(address: Address) = LocalCache.getAddressableNoteIfExists(address)?.event
+
+    /** The events of [kind] that reached the relays, in order. */
+    fun published(kind: Int) = client.published.filter { it.kind == kind }
+
+    class RecordingClient(
+        private val inner: INostrClient = EmptyNostrClient(),
+    ) : INostrClient by inner {
+        val published: MutableList<Event> = Collections.synchronizedList(mutableListOf())
+
+        override fun publish(
+            event: Event,
+            relayList: Set<NormalizedRelayUrl>,
+        ) {
+            published.add(event)
+        }
+    }
+}
+
+/** The account's flows settle on other dispatchers: wait for [predicate] in real time. */
+internal suspend fun <T> Flow<T>.awaitValue(predicate: (T) -> Boolean): T = withContext(Dispatchers.Default) { withTimeout(5_000) { first(predicate) } }

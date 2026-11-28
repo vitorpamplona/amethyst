@@ -20,28 +20,41 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.MuteSetSubscriptionResult
-import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_untitled
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 
 /** A mute set's name as every screen shows it: a missing or blank title reads "Untitled list". */
 @Composable
 fun muteSetTitle(title: String?): String = title?.takeIf { it.isNotBlank() } ?: stringRes(Res.string.hidden_words_lists_untitled)
 
 /**
- * Throws the signer's exception from a [MuteSetSubscriptionResult.Failed], so the `launchSigner`
- * running the edit reports it the way it reports every other signer failure. A cause that
- * reporting does not sort (an I/O error from a signer app, say) is wrapped as a failed action
- * rather than left to escape the launch and end the app.
+ * A labelled switch the whole row toggles: "Start from my hidden words" on the form, "Hide these
+ * for me too" in the editor. The switch itself takes no clicks, so one tap is one change.
  */
-fun MuteSetSubscriptionResult.throwIfFailed() {
-    if (this !is MuteSetSubscriptionResult.Failed) return
-    throw when (cause) {
-        is SignerExceptions, is UserNoticeException, is IllegalStateException, is IllegalArgumentException, is Error -> cause
-        else -> IllegalStateException(cause.message, cause)
-    }
+@Composable
+internal fun MuteSetSwitchRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    supporting: String? = null,
+    enabled: Boolean = true,
+) {
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = supporting?.let { { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) } },
+        trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
+    )
 }
