@@ -1,7 +1,9 @@
 # Hidden Words Lists: shareable, subscribable word lists
 
-_2026-11-28. Proposed, not started. Tracked as the epic `dkamy-jh2`. Built and
-tested locally first; see "How it gets built"._
+_2026-11-28. In progress, locally: build steps 1 to 9 and the multi-pattern
+matcher are done; the card and detail screen, the placeholder wording and the
+`amy` verbs are not. Tracked as the epic `dkamy-jh2`. Built and tested locally
+first; see "How it gets built"._
 
 ## Summary
 
@@ -70,22 +72,41 @@ searched on 2026-11-28).
 NIP-51 already has the shape: a standard list that points at sets with `a`
 tags. Favorite follow sets (10021) is a list of `a` pointers to follow sets
 (30000). Interests (10015) points at interest sets (30015) and Emojis (10030)
-at emoji sets (30030), and their numbers pair up, which 10010 and 30010 would
-too.
+at emoji sets (30030); those numbers pair up. The two proposed here do not: no
+pair near the other sets is free of use on relays (see "Protocol").
 
 ## Protocol
 
-**Kinds 30010 (the set) and 10010 (the subscription list) below are
+**Kinds 30029 (the set) and 10026 (the subscription list) below are
 placeholders.** The local build uses them, and only fresh throwaway accounts
-ever publish them, never a real one. The real numbers are agreed with the
-maintainer through a NIP-51 pull request before anything is pushed.
+ever publish them, never a real one. They are the numbers to propose; the real
+ones are agreed with the maintainer through a NIP-51 pull request before
+anything is pushed.
 
-- Sets: unregistered in the NIPs README near the other sets are 30010 to 30014,
-  30016, 30021, 30022, 30025, 30026, 30028, 30029. (30027 is claimed by open PR
-  2489.) Quartz uses none of 30010 to 30014.
-- Lists: 10010 is in neither the NIPs README nor quartz. Quartz uses some
-  numbers the README doesn't list (10023, 10044, 10058, 10081, 10086 to 10090),
-  so check both before proposing another.
+How they were chosen (2026-11-28). A number is free only if it is in no
+registry **and** nobody publishes it, so three things were checked: the NIPs
+README and NIP-51, quartz, and what relays actually hold (seven public relays
+asked through `amy`, and the kind census in `tools/kind-census/data/2026-10-08`,
+2.36 million events from 355 relays).
+
+- The first placeholders, 30010 and 10010, are unregistered but in use. Kind
+  10010 carries another client's replaceable lists of `p` tags (27 authors in
+  the 30 newest events), and 30010 an unrelated app's presence events. A
+  replaceable kind shared with another client is the clobbering the separate
+  list is meant to avoid (see below), so both were dropped.
+- 10026: in no registry, not in quartz, no events on the relays asked, absent
+  from the census.
+- 30029: the same. A closed, never-merged NIPs pull request (1043, an audio
+  track NIP) once planned it for albums; no such events were found. 30026, which
+  would have paired with 10026, has two check-in events from a travel site, so
+  it was passed over.
+- Other numbers near the sets that were probed and are in use: 30014, 30016,
+  30022, 30025, 30028, and 10014, 10016, 10022, 10029 among the lists. Open
+  pull request 2489 claims 30027. Quartz also uses list numbers the README does
+  not show (10023, 10044, 10058, 10081, 10086 to 10090), so check both before
+  proposing another.
+
+The relay check is a sample, not proof that a number is unused.
 
 ### The mute set
 
@@ -94,7 +115,7 @@ publish one.
 
 ```json
 {
-  "kind": 30010,
+  "kind": 30029,
   "pubkey": "<curator pubkey>",
   "tags": [
     ["d", "k3x9q2"],
@@ -124,7 +145,7 @@ inside the encrypted content:
 
 ```json
 {
-  "kind": 10010,
+  "kind": 10026,
   "pubkey": "<subscriber pubkey>",
   "tags": [],
   "content": "<NIP-44 ciphertext of the entries below>"
@@ -133,8 +154,8 @@ inside the encrypted content:
 
 ```json
 [
-  ["a", "30010:<curator pubkey>:k3x9q2", "wss://relay.example.com"],
-  ["a", "30010:<another curator>:f8m2ab", "wss://nos.lol"]
+  ["a", "30029:<curator pubkey>:k3x9q2", "wss://relay.example.com"],
+  ["a", "30029:<another curator>:f8m2ab", "wss://nos.lol"]
 ]
 ```
 
@@ -178,10 +199,10 @@ is a live list again.
 
 Two new rows, and no change to any existing one:
 
-1. Sets table: "Mute sets | 30010 | named groups of things to mute that others
+1. Sets table: "Mute sets | 30029 | named groups of things to mute that others
    can subscribe to | `"p"`, `"t"`, `"word"`, `"e"`".
-2. Standard lists table: "Subscribed mute sets | 10010 | mute sets the user
-   applies on top of their own mute list | `"a"` (kind:30010 mute sets)".
+2. Standard lists table: "Subscribed mute sets | 10026 | mute sets the user
+   applies on top of their own mute list | `"a"` (kind:30029 mute sets)".
 
 ## Client rules
 
@@ -345,14 +366,14 @@ bump in `gradle/libs.versions.toml` come in the going-upstream phase.
     kinds in
     `relayClient/reqCommand/account/metadata/FilterAccountInfoAndListsFromKey.kt`
     (where `InterestSetEvent.KIND` and `FavoriteFollowSetsListEvent.KIND`
-    already are) and the set kind to
-    `relayClient/account/metadata/FilterBasicAccountInfoFromKeys.kt`.
+    already are). Not `relayClient/account/metadata/FilterBasicAccountInfoFromKeys.kt`:
+    that one serves the account switcher's other accounts, one event per kind.
   - Both kinds need a branch in `EventCache.justConsumeInnerInner`, or the
     events are dropped as "Event Not Supported".
   - Subscribed sets: a new account-scoped filter (kind, author, `d`) sent to
-    the hint relay and the curator's outbox relays, run by
-    `AccountMetadataEoseManager`. Model:
-    `relayClient/account/metadata/FilterFollowsAndMutesFromKey.kt`.
+    the hint relay and the curator's outbox relays:
+    `relayClient/account/metadata/FilterSubscribedMuteSets.kt`, run by its own
+    `SubscribedMuteSetsEoseManager` for as long as the account is active.
   - Selected emoji packs are **not** the model: they load from
     `WatchAndLoadMyEmojiList`, a composable that runs only while a composer or
     the reaction dialog is open.
@@ -378,11 +399,13 @@ bump in `gradle/libs.versions.toml` come in the going-upstream phase.
   `isHiddenFor` does. Returns null for steps 1 and 2.
 - `Account`: thin actions that sign and send (`createMuteSet`,
   `addWordToMuteSet`, `subscribeToMuteSet`, and so on).
-- View models for the hub, the editor and the detail screen.
+- View models for the create/rename form, the editor and the detail screen, in
+  `commons/…/commons/muteSets/`. The hub has none: it collects the two flows.
 
 ### `commonsUI`
 
-- A "Hidden Words Lists" row in `SecurityFiltersScreen`, with a count line.
+- A "Hidden Words Lists" row in `SecurityFiltersScreen`, with a count badge
+  like its neighbours: the number of subscribed lists.
 - `ui/screen/loggedIn/muteSets/`: the hub, the create/rename screen, the editor
   and the detail screen. Templates: `interestSets/` for the first two,
   `settings/HiddenWordsScreen` for the editor's rows and add field.
@@ -407,7 +430,7 @@ curator edits list ──► MuteSetEvent (new version) ──► relays
                                                         │
 subscription list (decrypted) ───────► subscribed addresses
                                                         │
-        account-scoped filter (AccountMetadataEoseManager) ◄──┘
+       account-scoped filter (SubscribedMuteSetsEoseManager) ◄──┘
                             │
                             ▼
               LocalCache addressable notes ──► SubscribedMuteSetsState ──┐
@@ -434,7 +457,7 @@ Mockups were reviewed in the browser on 2026-11-28. These are their outlines.
 Blocked Users            214 users          ›
 Spamming Users           3 users            ›
 Hidden Words             18 words           ›
-Hidden Words Lists       2 subscribed · 1 of your own   ›     ← new
+Hidden Words Lists       2                  ›     ← new (subscribed lists)
 Muted Threads            5 threads          ›
 ```
 
@@ -657,7 +680,8 @@ unblocks 9 and 10. Step 6 unblocks 11.
 
 ## Open items
 
-- The two kind numbers, and the subscription list's name.
+- The two kind numbers are chosen (30029 and 10026) but not agreed: that
+  happens in the NIP-51 pull request. So does the subscription list's name.
 - Going upstream: `HiddenWordsMatcher` is self-contained and could move to
   quartz beside `containsAny`. Its profile check repeats the nine fields of
   `UserMetadata.anyPropertyContains` (a test pins them to quartz's); in
