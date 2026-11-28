@@ -114,17 +114,13 @@ class SubscribedMuteSetsListState(
             .flow()
             .metadata.stateFlow
             .transformLatest {
-                val event = knownList()
-                if (event == null) {
-                    emit(emptyList())
-                } else {
-                    emit(decryptionCache.subscribedMuteSets(event))
-                    var wait = FIRST_RETRY
-                    while (decryptionCache.mayRetry(event)) {
-                        delay(wait)
-                        emit(decryptionCache.retry(event))
-                        wait = (wait * 2).coerceAtMost(MAX_RETRY)
-                    }
+                val event = knownList() ?: return@transformLatest emit(emptyList())
+                emit(decryptionCache.subscribedMuteSets(event))
+                var wait = FIRST_RETRY
+                while (decryptionCache.mayRetry(event)) {
+                    delay(wait)
+                    emit(decryptionCache.retry(event))
+                    wait = (wait * 2).coerceAtMost(MAX_RETRY)
                 }
             }
             // AddressBookmark has no structural equals: without this, every tick of the list note
@@ -156,7 +152,14 @@ class SubscribedMuteSetsListState(
     internal suspend fun updateSavedCopy() {
         getSubscribedMuteSetsList()?.let(savedCopy::keepList)
         val saved = savedCopy.savedList() ?: return
-        val entries = decryptionCache.subscribedMuteSetsIfReadInFull(saved) ?: return
+        // The list the flow reads is decrypted there, on its retry schedule: asking here too would
+        // prompt the signer again each time a relay delivers the same version.
+        val entries =
+            if (saved.id == knownList()?.id) {
+                decryptionCache.cachedIfReadInFull(saved)
+            } else {
+                decryptionCache.subscribedMuteSetsIfReadInFull(saved)
+            } ?: return
         savedCopy.listRead(entries.mapTo(HashSet()) { it.address })
     }
 

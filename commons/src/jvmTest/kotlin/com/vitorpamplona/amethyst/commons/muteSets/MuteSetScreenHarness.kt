@@ -131,7 +131,7 @@ internal class MuteSetScreenHarness(
      */
     class RecordingClient(
         private val inner: INostrClient = EmptyNostrClient(),
-        private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        private val scope: CoroutineScope,
     ) : INostrClient by inner {
         val published: MutableList<Event> = Collections.synchronizedList(mutableListOf())
         val reqs = ConcurrentHashMap<String, Map<NormalizedRelayUrl, List<Filter>>>()

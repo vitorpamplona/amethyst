@@ -47,7 +47,7 @@ internal class FakeRelays(
             answering
         }
 
-    companion object {
+    private companion object {
         val RELAY = RelayUrlNormalizer.normalize("wss://outbox.example.com")
     }
 }

@@ -66,7 +66,7 @@ class OwnedMuteSetsSavedCopy(
     fun restore() {
         val sets =
             lock.withLock {
-                retainLocked { !cache.hasBeenDeleted(it) }
+                dropDeletedLocked()
                 repository.ownedMuteSets()
             }
         sets.forEach { cache.justConsume(it, null, false) }
@@ -87,11 +87,11 @@ class OwnedMuteSetsSavedCopy(
         }
 
     /** Drops every saved set the cache knows a deletion of. */
-    fun dropDeleted() = lock.withLock { retainLocked { !cache.hasBeenDeleted(it) } }
+    fun dropDeleted() = lock.withLock { dropDeletedLocked() }
 
-    private fun retainLocked(keep: (MuteSetEvent) -> Boolean) {
+    private fun dropDeletedLocked() {
         val saved = repository.ownedMuteSets()
-        val kept = saved.filter(keep)
+        val kept = saved.filter { !cache.hasBeenDeleted(it) }
         if (kept.size != saved.size) repository.updateOwnedMuteSetsTo(kept)
     }
 }

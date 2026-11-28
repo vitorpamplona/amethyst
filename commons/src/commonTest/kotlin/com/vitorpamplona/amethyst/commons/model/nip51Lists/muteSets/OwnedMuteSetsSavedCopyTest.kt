@@ -187,7 +187,6 @@ class OwnedMuteSetsSavedCopyTest {
             device.awaitSets { it.isEmpty() }
             awaitSaved { it.isEmpty() }
             val restarted = Device()
-            restarted.copy.restore()
             assertNull(restarted.cache.getAddressableNoteIfExists(set.address())?.event, "the deleted set is not restored")
             assertEquals(emptyList(), restarted.state.flow.value)
         }
@@ -214,7 +213,6 @@ class OwnedMuteSetsSavedCopyTest {
             device.awaitSets { it.isEmpty() }
             awaitSaved { it.isEmpty() }
             val restarted = Device()
-            restarted.copy.restore()
             assertNull(restarted.cache.getAddressableNoteIfExists(set.address())?.event)
         }
 

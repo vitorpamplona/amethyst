@@ -43,6 +43,8 @@ internal class RefusingSigner(
     var decryptRefusal: () -> Exception = { SignerExceptions.ManuallyUnauthorizedException("the user refused to decrypt") },
     /** Runs at every NIP-44 decryption asked for, refused or not, before the answer. */
     var onDecrypt: (ciphertext: String) -> Unit = {},
+    /** Whether the signer app could show a prompt now, as a NIP-55 app can only from the foreground. */
+    var foreground: Boolean = false,
 ) : NostrSigner(inner.pubKey) {
     var signed = 0
 
@@ -97,5 +99,5 @@ internal class RefusingSigner(
 
     override suspend fun signPsbt(psbtHex: String) = inner.signPsbt(psbtHex)
 
-    override fun hasForegroundSupport() = false
+    override fun hasForegroundSupport() = foreground
 }

@@ -67,8 +67,14 @@ class SubscribedMuteSetsListDecryptionCache(
      * entries alone.
      */
     suspend fun subscribedMuteSetsIfReadInFull(event: SubscribedMuteSetsListEvent): List<AddressBookmark>? {
-        val entries = subscribedMuteSets(event)
-        return entries.takeIf { event.content.isBlank() || cachedPrivateTags(event) != null }
+        subscribedMuteSets(event)
+        return cachedIfReadInFull(event)
+    }
+
+    /** [subscribedMuteSetsIfReadInFull] without asking the signer: null unless the private part is already decrypted. */
+    fun cachedIfReadInFull(event: SubscribedMuteSetsListEvent): List<AddressBookmark>? {
+        val privateTags = if (event.content.isBlank()) emptyArray() else cachedPrivateTags(event) ?: return null
+        return (event.tags + privateTags).subscribedMuteSetBookmarks().distinctBy { it.address }
     }
 
     /**
@@ -85,10 +91,13 @@ class SubscribedMuteSetsListDecryptionCache(
 
     /**
      * Decrypts the private part of [event] again, whatever wait the last failure set: the caller
-     * paces the attempts. The entries, as [subscribedMuteSets] gives them.
+     * paces the attempts. A signer app that needs the foreground is not asked while there is none,
+     * as the cache itself would not. The entries, as [subscribedMuteSets] gives them.
      */
     suspend fun retry(event: SubscribedMuteSetsListEvent): List<AddressBookmark> {
-        decryptions.remove(event)
+        if (decryptions[event]?.cache !is CacheResults.NeedsForegroundActivityToTryAgain || signer.hasForegroundSupport()) {
+            decryptions.remove(event)
+        }
         return subscribedMuteSets(event)
     }
 
@@ -99,6 +108,7 @@ class SubscribedMuteSetsListDecryptionCache(
     suspend fun privateTagsOrThrow(event: SubscribedMuteSetsListEvent): TagArray =
         when {
             event.content.isBlank() -> emptyArray()
-            else -> cachedPrivateTags(event) ?: event.decrypt(signer)
+            // Kept, so the flow does not ask the signer for the same version again.
+            else -> cachedPrivateTags(event) ?: event.decrypt(signer).also { decryptions[event]?.preload(it) }
         }
 }

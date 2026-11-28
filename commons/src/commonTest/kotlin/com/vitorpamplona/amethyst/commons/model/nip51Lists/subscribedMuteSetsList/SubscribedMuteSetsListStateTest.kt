@@ -87,6 +87,8 @@ class SubscribedMuteSetsListStateTest {
 
     private fun List<AddressBookmark>.addresses() = map { it.address }
 
+    private fun MuteSetSubscriptionResult.assertListNotLoaded() = assertEquals(MuteSetSubscriptionNotice.ListNotLoaded, assertIs<UserNoticeException>(assertIs<MuteSetSubscriptionResult.Failed>(this).cause).notice)
+
     @Test
     fun subscribingWithNoListCreatesOneWithASinglePrivateEntry() =
         withState { _, state ->
@@ -200,7 +202,7 @@ class SubscribedMuteSetsListStateTest {
 
     @Test
     fun aSubscribeBeforeTheListArrivesBuildsOnTheListTheRelaysHold() {
-        val relays = FakeRelays(pins, list = null)
+        val relays = FakeRelays(pins)
         return withState(relays = relays) { _, state ->
             relays.list = listOnTheRelays()
 
@@ -214,7 +216,7 @@ class SubscribedMuteSetsListStateTest {
 
     @Test
     fun anUnsubscribeBeforeTheListArrivesRemovesTheEntryFromTheListTheRelaysHold() {
-        val relays = FakeRelays(pins, list = null)
+        val relays = FakeRelays(pins)
         return withState(relays = relays) { _, state ->
             relays.list = listOnTheRelays()
 
@@ -226,7 +228,7 @@ class SubscribedMuteSetsListStateTest {
 
     @Test
     fun whenEveryRelayAnswersWithoutAListASubscribeStartsOne() {
-        val relays = FakeRelays(pins, list = null)
+        val relays = FakeRelays(pins)
         return withState(relays = relays) { _, state ->
             val list = state.subscribe(setA, hint).signed()
 
@@ -241,10 +243,8 @@ class SubscribedMuteSetsListStateTest {
         val counting = RefusingSigner(alice)
         val relays = FakeRelays(pins, answering = false)
         return withState(counting, relays) { _, state ->
-            val subscribe = assertIs<MuteSetSubscriptionResult.Failed>(state.subscribe(setA, hint))
-            assertEquals(MuteSetSubscriptionNotice.ListNotLoaded, assertIs<UserNoticeException>(subscribe.cause).notice)
-            val unsubscribe = assertIs<MuteSetSubscriptionResult.Failed>(state.unsubscribe(setA))
-            assertEquals(MuteSetSubscriptionNotice.ListNotLoaded, assertIs<UserNoticeException>(unsubscribe.cause).notice)
+            state.subscribe(setA, hint).assertListNotLoaded()
+            state.unsubscribe(setA).assertListNotLoaded()
             assertEquals(0, counting.signed)
 
             // Once a relay answers, the same tap works.

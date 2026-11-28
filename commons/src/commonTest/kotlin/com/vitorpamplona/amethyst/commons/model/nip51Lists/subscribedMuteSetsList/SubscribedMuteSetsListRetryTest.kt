@@ -183,6 +183,24 @@ class SubscribedMuteSetsListRetryTest {
             assertEquals(emptyList(), retrying.addresses())
         }
 
+    /** A signer app that needs the foreground is not asked from the background, and is asked again once it can prompt. */
+    @Test
+    fun aSignerThatNeedsTheForegroundIsAskedOnlyOnceItHasIt() =
+        runTest {
+            val signer = RefusingSigner(alice, decryptRefusals = 1, decryptRefusal = { SignerExceptions.RunningOnBackgroundWithoutAutomaticPermissionException("in the background") })
+            val retrying = retrying(signer)
+            pins.consume(retrying.cache, privateList(setA))
+            runCurrent()
+
+            advance(1.hours)
+            assertEquals(1, signer.decryptAttempts.size, "not asked from the background")
+
+            signer.foreground = true
+            advance(MAX_RETRY)
+            assertEquals(listOf(setA), retrying.addresses())
+            assertEquals(2, signer.decryptAttempts.size)
+        }
+
     @Test
     fun aNewVersionWhileARetryWaitsDropsTheOldRetry() =
         runTest {

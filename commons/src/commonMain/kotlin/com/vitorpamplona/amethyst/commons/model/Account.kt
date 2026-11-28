@@ -3732,51 +3732,43 @@ class Account(
      */
     private suspend fun loadOwnEmojiListIfMissing(): Boolean {
         if (emoji.getEmojiList() != null) return true
-        val found = lookUpOwnReplaceable(EmojiListEvent.KIND)
-        found.newest?.let { (_, newest) ->
-            cache.justConsumeMyOwnEvent(newest)
-            return emoji.getEmojiList() != null
-        }
-        return found.anyRelayAnswered
+        return lookUpOwnReplaceable(EmojiListEvent.KIND, consume = { _, newest -> cache.justConsumeMyOwnEvent(newest) }) { emoji.getEmojiList() != null }
     }
 
     /**
      * The subscription list's [SubscribedMuteSetsListFinder]: the newest version on the outbox goes
      * into the cache as any relay's would, so the backup guard still sees it as another client's.
      */
-    private suspend fun findSubscribedMuteSetsListIntoCache(): Boolean {
-        val found = lookUpOwnReplaceable(SubscribedMuteSetsListEvent.KIND)
-        found.newest?.let { (relay, newest) ->
-            cache.justConsume(newest, relay, wasVerified = true)
-            return subscribedMuteSetsList.getSubscribedMuteSetsList() != null
+    private suspend fun findSubscribedMuteSetsListIntoCache(): Boolean =
+        lookUpOwnReplaceable(SubscribedMuteSetsListEvent.KIND, consume = { relay, newest -> cache.justConsume(newest, relay, wasVerified = true) }) {
+            subscribedMuteSetsList.getSubscribedMuteSetsList() != null
         }
-        return found.anyRelayAnswered
-    }
-
-    private class OwnReplaceableLookup(
-        /** The newest version that verifies, and the relay that sent it. */
-        val newest: Pair<NormalizedRelayUrl, Event>?,
-        /** Whether any relay reached EOSE: without one, "no version" cannot be told from "not arrived". */
-        val anyRelayAnswered: Boolean,
-    )
 
     /**
      * Asks the outbox for the account's own replaceable event of [kind], before a first write on
      * a device that has not received it (a fresh login, or relays still connecting): building on
-     * nothing would replace the user's real one.
+     * nothing would replace the user's real one. The newest version that verifies goes to
+     * [consume]; then true when [isLoaded]. With none, true only when a relay answered, so a
+     * missing event can be told from one that has not arrived.
      */
-    private suspend fun lookUpOwnReplaceable(kind: Int): OwnReplaceableLookup {
+    private suspend fun lookUpOwnReplaceable(
+        kind: Int,
+        consume: (NormalizedRelayUrl, Event) -> Unit,
+        isLoaded: () -> Boolean,
+    ): Boolean {
         val relays = outboxRelays.flow.value
-        if (relays.isEmpty()) return OwnReplaceableLookup(newest = null, anyRelayAnswered = false)
+        if (relays.isEmpty()) return false
         val filter = Filter(kinds = listOf(kind), authors = listOf(signer.pubKey), limit = 1)
         val result = client.fetchAllWithHooks(relays.associateWith { listOf(filter) }, idleTimeoutMs = 8_000) { _, _ -> true }
-        // The fetch neither verifies nor stores: newest first, the first that verifies.
-        val newest =
+        // The fetch neither verifies nor stores: newest first (NIP-01's tie-break on the id), the first that verifies.
+        val (relay, newest) =
             result.events
                 .filter { (_, event) -> event.kind == kind && event.pubKey == signer.pubKey }
-                .sortedByDescending { it.second.createdAt }
+                .sortedWith(compareByDescending<Pair<NormalizedRelayUrl, Event>> { it.second.createdAt }.thenBy { it.second.id })
                 .firstOrNull { it.second.verify() }
-        return OwnReplaceableLookup(newest, result.anyRelayServed)
+                ?: return result.anyRelayServed
+        consume(relay, newest)
+        return isLoaded()
     }
 
     suspend fun createOwnedEmojiPack(

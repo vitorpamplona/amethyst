@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets
 
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
-import com.vitorpamplona.amethyst.commons.model.anyNotNullEvent
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.amethyst.commons.model.cache.filter
 import com.vitorpamplona.amethyst.commons.model.eventIdSet
@@ -109,11 +108,18 @@ class OwnedMuteSetsState(
     private fun DeletionRequestEvent.hasAnyDeletedMuteSets() = deleteAddressesWithKind(MuteSetEvent.KIND) || deletesAnyEventIn(muteSetNotes.value.eventIdSet())
 
     private fun refreshIfAnyOwnSetIn(notes: Set<Note>) {
-        val deleted = notes.anyNotNullEvent { it.pubKey == signer.pubKey && it is DeletionRequestEvent && it.hasAnyDeletedMuteSets() }
+        var changed = false
+        var deleted = false
+        notes.forEach { note ->
+            val event = note.event
+            if (event == null || event.pubKey != signer.pubKey) return@forEach
+            if (event is MuteSetEvent) changed = true
+            if (event is DeletionRequestEvent && event.hasAnyDeletedMuteSets()) deleted = true
+        }
         // A deletion made here or on another device drops the saved set, or it would come back at
         // the next start: the cache does not keep deletions across restarts.
         if (deleted) savedCopy.dropDeleted()
-        if (deleted || notes.anyNotNullEvent { it.pubKey == signer.pubKey && it is MuteSetEvent }) muteSetVersions.update { it + 1 }
+        if (changed || deleted) muteSetVersions.update { it + 1 }
     }
 
     fun newNotes(newNotes: Set<Note>) = refreshIfAnyOwnSetIn(newNotes)
