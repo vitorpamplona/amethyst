@@ -4742,6 +4742,7 @@
     </plurals>
     <string name="hidden_words_lists_by_curator_over_limit">by %1$s · Not applied: word limit reached</string>
     <string name="hidden_words_lists_unavailable_title">Unavailable list</string>
+    <string name="hidden_words_lists_by_curator_identifier">by %1$s · %2$s</string>
     <string name="hidden_words_lists_unavailable_explainer">Deleted by its owner, or not found</string>
     <string name="hide_community_rules_violations_explainer">Drops posts from community feeds when the community publishes a NIP-9B rules document and an event would fail it. No effect when a community has no structured rules.</string>
     <string name="hide_community_rules_violations_title">Hide posts that violate community rules</string>

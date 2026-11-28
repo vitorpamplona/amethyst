@@ -57,6 +57,7 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSet
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSet
 import com.vitorpamplona.amethyst.commons.notices.SignerNotice
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_by_curator_identifier
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_by_curator_over_limit
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_by_curator_word_count_updated
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_hint
@@ -90,6 +91,9 @@ import kotlinx.collections.immutable.toImmutableList
 
 /** Room under the last row for the "New list" button, so it never covers the hint or a Remove button. */
 private val FabClearance = 88.dp
+
+/** How much of an unavailable set's `d` tag its row shows. */
+private const val SHORT_IDENTIFIER_LENGTH = 8
 
 /**
  * The account's own mute sets and the ones it subscribes to. A subscription to one of its own sets
@@ -240,10 +244,11 @@ private fun OwnedMuteSetRow(
 }
 
 /**
- * One subscribed set in any of its states; only an unavailable one has no tap target, and only the
- * others call [curatorName] and [curatorPicture], so a set nobody can load fetches no profile. The
- * screen's picture opens the curator's profile, as an author's picture does everywhere; the rest
- * of the row opens the set. Unsubscribing from a set that loads is the detail screen's job.
+ * One subscribed set in any of its states; only an unavailable one has no tap target. Every row
+ * names the curator, and an unavailable one adds the start of the set's `d` tag, so two missing
+ * sets by one curator still read differently. The screen's picture opens the curator's profile, as
+ * an author's picture does everywhere; the rest of the row opens the set. Unsubscribing from a set
+ * that loads is the detail screen's job.
  */
 @Composable
 fun SubscribedMuteSetRow(
@@ -256,8 +261,10 @@ fun SubscribedMuteSetRow(
     if (set.state == SubscribedMuteSet.State.Unavailable) {
         MuteSetRow(
             title = stringRes(Res.string.hidden_words_lists_unavailable_title),
-            supporting = stringRes(Res.string.hidden_words_lists_unavailable_explainer),
+            supporting = stringRes(Res.string.hidden_words_lists_by_curator_identifier, curatorName(), set.address.dTag.take(SHORT_IDENTIFIER_LENGTH)),
+            detail = stringRes(Res.string.hidden_words_lists_unavailable_explainer),
             onClick = null,
+            leading = curatorPicture,
             trailing = { RemoveButton(onClick = onRemove) },
         )
         return
@@ -289,6 +296,7 @@ private fun MuteSetRow(
     title: String,
     supporting: String,
     onClick: (() -> Unit)?,
+    detail: String? = null,
     supportingColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     leading: (@Composable () -> Unit)? = null,
     trailing: @Composable () -> Unit = {
@@ -302,7 +310,16 @@ private fun MuteSetRow(
 ) {
     ListItem(
         headlineContent = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        supportingContent = { Text(supporting, color = supportingColor, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        supportingContent = {
+            if (detail == null) {
+                Text(supporting, color = supportingColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            } else {
+                Column {
+                    Text(supporting, color = supportingColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(detail, color = supportingColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        },
         leadingContent = leading,
         trailingContent = trailing,
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -368,6 +385,7 @@ private fun previewSubscribedInEveryState() =
         previewSubscribed("bait", "Engagement bait", 31, SubscribedMuteSet.State.Remembered),
         previewSubscribed("huge", "Every word ever", 900, SubscribedMuteSet.State.OverLimit),
         previewSubscribed("missing", null, 0, SubscribedMuteSet.State.Unavailable),
+        previewSubscribed("deleted-airdrops", null, 0, SubscribedMuteSet.State.Unavailable),
     )
 
 @Composable

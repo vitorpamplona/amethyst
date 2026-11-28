@@ -70,7 +70,6 @@ class MuteSetsListUiTest {
     private val openedOwned = mutableListOf<String>()
     private val openedSubscribed = mutableListOf<String>()
     private val removed = mutableListOf<String>()
-    private val namedCurators = mutableSetOf<String>()
 
     private fun show(
         owned: List<OwnedMuteSet>,
@@ -81,10 +80,7 @@ class MuteSetsListUiTest {
                 MuteSetsList(owned.toImmutableList(), subscribed.toImmutableList(), onOpenOwned = { openedOwned += it.identifier }) { set ->
                     SubscribedMuteSetRow(
                         set = set,
-                        curatorName = {
-                            namedCurators += set.address.dTag
-                            "Curator"
-                        },
+                        curatorName = { "Curator" },
                         curatorPicture = { Box {} },
                         onOpen = { openedSubscribed += set.address.dTag },
                         onRemove = { removed += set.address.dTag },
@@ -140,7 +136,7 @@ class MuteSetsListUiTest {
         assertFalse(shown("900 words"), "an over-limit set shows the warning in place of its count")
         assertTrue(shown("Unavailable list"))
         assertTrue(shown("Deleted by its owner, or not found"))
-        assertEquals(setOf("loaded", "remembered", "over"), namedCurators, "an unavailable row loads no curator profile")
+        assertTrue(shown("by Curator · missing"), "an unavailable row names its curator and its d tag")
 
         compose.onNodeWithText("Phishing domains").performClick()
         compose.onNodeWithText("Unavailable list").performClick()
@@ -148,6 +144,21 @@ class MuteSetsListUiTest {
 
         compose.onNodeWithText("Remove").performClick()
         assertEquals(listOf("missing"), removed)
+    }
+
+    @Test
+    fun twoUnavailableSetsByOneCuratorReadDifferently() {
+        show(
+            emptyList(),
+            listOf(
+                subscribed("seed-missing", null, 0, SubscribedMuteSet.State.Unavailable),
+                subscribed("airdrop-domains", null, 0, SubscribedMuteSet.State.Unavailable),
+            ),
+        )
+        assertEquals(2, compose.onAllNodesWithText("Unavailable list").fetchSemanticsNodes().size)
+        assertTrue(shown("by Curator · seed-mis"), "the d tag is cut to its first 8 characters")
+        assertTrue(shown("by Curator · airdrop-"))
+        assertFalse(shown("seed-missing"), "the whole d tag is not shown")
     }
 
     @Test
