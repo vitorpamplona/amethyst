@@ -127,7 +127,12 @@ class HiddenWordsMatcherBenchmark {
         /** The account's own words in every measured set; the rest come from subscribed lists. */
         const val OWN_WORDS = 100
 
+        /** The one size the normal test run samples. */
+        const val QUICK_SIZE = 100
+
         private val REPEATS = if (FULL) 21 else 3
+        private val WARMUP_NS = if (FULL) 300_000_000L else 0L
+        private val WARMUP_MIN = if (FULL) 5 else 1
 
         /** Spam vocabulary for the words. None is a substring of the ordinary text below. */
         private val ROOTS =
@@ -357,6 +362,16 @@ class HiddenWordsMatcherBenchmark {
         val max: Double,
     )
 
+    /** Runs [work] [times] times and keeps the results alive, with one write to [blackhole]. */
+    private inline fun batch(
+        times: Int,
+        work: () -> Int,
+    ) {
+        var acc = 0
+        repeat(times) { acc += work() }
+        blackhole += acc
+    }
+
     /**
      * Nanoseconds per call of [work], over [REPEATS] samples after a warm-up. A sample runs [work]
      * often enough to last about a millisecond, so the fastest paths are not lost in the clock.
@@ -365,29 +380,33 @@ class HiddenWordsMatcherBenchmark {
         var inner = 1
         while (inner < (1 shl 20)) {
             val t0 = System.nanoTime()
-            repeat(inner) { blackhole += work() }
+            batch(inner, work)
             if (System.nanoTime() - t0 >= 1_000_000) break
             inner *= 2
         }
-        val warmUntil = System.nanoTime() + if (FULL) 300_000_000L else 0L
+        val warmUntil = System.nanoTime() + WARMUP_NS
         var warmed = 0
-        while (warmed < (if (FULL) 5 else 1) || System.nanoTime() < warmUntil) {
-            repeat(inner) { blackhole += work() }
+        while (warmed < WARMUP_MIN || System.nanoTime() < warmUntil) {
+            batch(inner, work)
             warmed++
         }
         val samples =
             DoubleArray(REPEATS) {
                 val t0 = System.nanoTime()
-                repeat(inner) { blackhole += work() }
+                batch(inner, work)
                 (System.nanoTime() - t0).toDouble() / inner
             }
         samples.sort()
         return Stats(samples[samples.size / 2], samples.first(), samples.last())
     }
 
-    private fun us(ns: Double) = String.format("%9.2f", ns / 1_000.0)
-
-    private fun ms(ns: Double) = String.format("%8.3f", ns / 1_000_000.0)
+    /** [stats] divided by [per] and then by [unit], as `median [min-max]`. */
+    private fun spread(
+        stats: Stats,
+        per: Int,
+        unit: Double,
+        decimals: Int,
+    ) = "%.${decimals}f [%.${decimals}f-%.${decimals}f]".format(stats.median / per / unit, stats.min / per / unit, stats.max / per / unit)
 
     /** One row: per item in µs and per batch in ms, each as median [min-max]. */
     private fun row(
@@ -397,37 +416,52 @@ class HiddenWordsMatcherBenchmark {
         items: Int,
         extra: String = "",
     ) = println(
-        String.format("%-8s %-46s", matcher.name, label) +
-            " per item ${us(perBatch.median / items)} µs [${us(perBatch.min / items).trim()}-${us(perBatch.max / items).trim()}]" +
-            "   per $items ${ms(perBatch.median)} ms [${ms(perBatch.min).trim()}-${ms(perBatch.max).trim()}]" +
+        "%-8s %-46s per item %24s µs   per %d %26s ms%s".format(
+            matcher.name,
+            label,
+            spread(perBatch, items, 1_000.0, 2),
+            items,
+            spread(perBatch, 1, 1_000_000.0, 3),
             extra,
+        ),
     )
 
     private fun hiddenCount(
         notes: List<Note>,
         built: Built,
-    ): Int {
-        var n = 0
-        for (note in notes) if (built.hides(note)) n++
-        return n
-    }
+    ) = notes.count { built.hides(it) }
 
-    private fun sizes() = if (FULL) SIZES else listOf(100)
+    /** The sizes a test measures: all of them in the full run, one otherwise; [withZero] keeps the no-words row. */
+    private fun sizes(withZero: Boolean = true) =
+        when {
+            !FULL -> listOf(QUICK_SIZE)
+            withZero -> SIZES
+            else -> SIZES.filter { it > 0 }
+        }
+
+    /** A clean page for every (length, profile): it depends on neither the words nor the matcher, so it is built once. */
+    private fun cleanPages(
+        lengths: List<NoteLength>,
+        profiles: List<Profile>,
+        seed: Long,
+    ) = lengths.flatMap { length -> profiles.map { profile -> Triple(length, profile, page(length, profile, emptyList(), hits = 0, seed = seed)) } }
 
     // --- Guards: a benchmark that hides the wrong notes measures nothing ---
 
     @Test
     fun corpusMatchesOnlyWhereItShould() {
-        val words = wordSet(if (FULL) SIZES.last() else 100)
+        val words = wordSet(if (FULL) SIZES.last() else QUICK_SIZE)
+        val clean = cleanPages(NoteLength.entries, Profile.entries, seed = 1)
+        val withWords = NoteLength.entries.flatMap { length -> Profile.entries.map { profile -> page(length, profile, words.all, hits = 5, seed = 2) } }
         val rnd = Random(3)
         val dms = List(DM_BATCH) { prose(rnd, 120) }
         for (matcher in MATCHERS) {
             val built = words.build(matcher)
-            Profile.entries.forEach { profile ->
-                NoteLength.entries.forEach { length ->
-                    assertEquals(0, hiddenCount(page(length, profile, words.all, hits = 0, seed = 1), built), "${matcher.name}: clean $length/$profile notes must not be hidden")
-                    assertEquals(5, hiddenCount(page(length, profile, words.all, hits = 5, seed = 2), built), "${matcher.name}: each $length/$profile note with a word must be hidden")
-                }
+            for ((length, profile, notes) in clean) {
+                assertEquals(0, hiddenCount(notes, built), "${matcher.name}: clean $length/$profile notes must not be hidden")
+            }
+            for (notes in withWords) {
+                assertEquals(5, hiddenCount(notes, built), "${matcher.name}: each note with a word must be hidden")
             }
             assertEquals(0, dms.count { built.matches(it) }, "${matcher.name}: clean DMs must not match")
             assertEquals(DM_BATCH, dms.count { built.matches(it + " " + words.all.last()) }, "${matcher.name}: DMs with a word must match")
@@ -439,17 +473,18 @@ class HiddenWordsMatcherBenchmark {
     @Test
     fun feedPages() {
         println("\n=== Hidden words: feed page of $PAGE notes through Note.isHiddenFor ($machine) ===")
-        val lengths = if (FULL) NoteLength.entries else listOf(NoteLength.SHORT)
-        val profiles = if (FULL) Profile.entries else listOf(Profile.TYPICAL)
+        val pages =
+            cleanPages(
+                if (FULL) NoteLength.entries else listOf(NoteLength.SHORT),
+                if (FULL) Profile.entries else listOf(Profile.TYPICAL),
+                seed = 10,
+            )
         for (size in sizes()) {
             val words = wordSet(size)
             for (matcher in MATCHERS) {
                 val built = words.build(matcher)
-                for (length in lengths) {
-                    for (profile in profiles) {
-                        val notes = page(length, profile, words.all, hits = 0, seed = 10)
-                        row(matcher, "no match  words=$size note=$length profile=$profile", measure { hiddenCount(notes, built) }, PAGE)
-                    }
+                for ((length, profile, notes) in pages) {
+                    row(matcher, "no match  words=$size note=$length profile=$profile", measure { hiddenCount(notes, built) }, PAGE)
                 }
             }
         }
@@ -459,12 +494,12 @@ class HiddenWordsMatcherBenchmark {
     fun feedPagesWithHits() {
         if (!FULL) return
         println("\n=== Hidden words: feed page with 5 of $PAGE notes hidden by a word in the content ===")
-        for (size in SIZES.drop(1)) {
+        for (size in sizes(withZero = false)) {
             val words = wordSet(size)
-            for (matcher in MATCHERS) {
-                val built = words.build(matcher)
-                for (length in NoteLength.entries) {
-                    val notes = page(length, Profile.TYPICAL, words.all, hits = 5, seed = 20)
+            for (length in NoteLength.entries) {
+                val notes = page(length, Profile.TYPICAL, words.all, hits = 5, seed = 20)
+                for (matcher in MATCHERS) {
+                    val built = words.build(matcher)
                     row(matcher, "10% hit  words=$size note=$length profile=TYPICAL", measure { hiddenCount(notes, built) }, PAGE, "   hidden=${hiddenCount(notes, built)}")
                 }
             }
@@ -480,47 +515,22 @@ class HiddenWordsMatcherBenchmark {
     fun costSplitPerNote() {
         if (!FULL) return
         println("\n=== Hidden words: where a clean note's cost goes (page of $PAGE, each part on its own) ===")
-        val shapes = listOf(NoteLength.SHORT to Profile.TYPICAL, NoteLength.LONG to Profile.TYPICAL, NoteLength.SHORT to Profile.LONG_ABOUT)
+        val pages =
+            listOf(NoteLength.SHORT to Profile.TYPICAL, NoteLength.LONG to Profile.TYPICAL, NoteLength.SHORT to Profile.LONG_ABOUT).map { (length, profile) ->
+                Triple(length, profile, page(length, profile, emptyList(), hits = 0, seed = 10))
+            }
         for (size in listOf(20, 100, 1_000, 5_000)) {
             val words = wordSet(size)
             for (matcher in MATCHERS) {
                 val built = words.build(matcher)
-                for ((length, profile) in shapes) {
-                    val notes = page(length, profile, words.all, hits = 0, seed = 10)
+                for ((length, profile, notes) in pages) {
                     val events = notes.map { it.event!! }
                     val profiles = notes.map { it.author!!.metadataOrNull()!! }
                     val shape = "words=$size note=$length profile=$profile"
                     row(matcher, "whole     $shape", measure { hiddenCount(notes, built) }, PAGE)
-                    row(
-                        matcher,
-                        "content   $shape",
-                        measure {
-                            var n = 0
-                            for (event in events) if (built.matches(event.content)) n++
-                            n
-                        },
-                        PAGE,
-                    )
-                    row(
-                        matcher,
-                        "hashtags  $shape",
-                        measure {
-                            var n = 0
-                            for (event in events) if (event.anyHashTag { built.matches(it) }) n++
-                            n
-                        },
-                        PAGE,
-                    )
-                    row(
-                        matcher,
-                        "profile   $shape",
-                        measure {
-                            var n = 0
-                            for (metadata in profiles) if (built.matches(metadata)) n++
-                            n
-                        },
-                        PAGE,
-                    )
+                    row(matcher, "content   $shape", measure { events.count { built.matches(it.content) } }, PAGE)
+                    row(matcher, "hashtags  $shape", measure { events.count { event -> event.anyHashTag { built.matches(it) } } }, PAGE)
+                    row(matcher, "profile   $shape", measure { profiles.count { built.matches(it) } }, PAGE)
                 }
             }
         }
@@ -536,16 +546,7 @@ class HiddenWordsMatcherBenchmark {
             val words = wordSet(size)
             for (matcher in MATCHERS) {
                 val built = words.build(matcher)
-                row(
-                    matcher,
-                    "no match  words=$size",
-                    measure {
-                        var n = 0
-                        for (dm in dms) if (built.matches(dm)) n++
-                        n
-                    },
-                    DM_BATCH,
-                )
+                row(matcher, "no match  words=$size", measure { dms.count { built.matches(it) } }, DM_BATCH)
             }
         }
     }
@@ -559,16 +560,7 @@ class HiddenWordsMatcherBenchmark {
             val words = wordSet(size)
             for (matcher in MATCHERS) {
                 val built = words.build(matcher)
-                row(
-                    matcher,
-                    "no match  words=$size",
-                    measure {
-                        var n = 0
-                        for (metadata in candidates) if (built.matches(metadata)) n++
-                        n
-                    },
-                    SEARCH_CANDIDATES,
-                )
+                row(matcher, "no match  words=$size", measure { candidates.count { built.matches(it) } }, SEARCH_CANDIDATES)
             }
         }
     }
@@ -576,7 +568,7 @@ class HiddenWordsMatcherBenchmark {
     @Test
     fun buildingTheMatcher() {
         println("\n=== Hidden words: building the matcher, once per change of the words ===")
-        for (size in if (FULL) SIZES.drop(1) else listOf(100)) {
+        for (size in sizes(withZero = false)) {
             val words = wordSet(size)
             for (matcher in MATCHERS) {
                 row(matcher, "build     words=$size", measure { words.build(matcher).hashCode() }, 1)
