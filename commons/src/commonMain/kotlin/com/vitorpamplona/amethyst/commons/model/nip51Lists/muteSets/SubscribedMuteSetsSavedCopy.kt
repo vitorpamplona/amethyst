@@ -48,11 +48,11 @@ interface SubscribedMuteSetsRepository {
  * or before relays answer) still applies the sets, and an edit of the list never builds on "no
  * list" when the list simply has not loaded yet.
  *
- * [restore] puts the copy into the cache once, at account start, so every flow that reads the cache
- * works unchanged. A row whose set is the restored version and that no relay has delivered this
- * session is [SubscribedMuteSet.State.Remembered] ([isRemembered]).
+ * The copy goes into the cache once, at account start ([restoreList], [restoreSets]), so every flow
+ * that reads the cache works unchanged. A row whose set is the restored version and that no relay
+ * has delivered this session is [SubscribedMuteSet.State.Remembered] ([isRemembered]).
  *
- * A saved set is dropped only when a list version read in full no longer holds it ([listRead]), or
+ * A saved set is dropped only when the saved list, read in full, no longer holds it ([listRead]), or
  * when the cache knows a deletion of it ([dropDeleted]). Never because its row is unavailable: at a
  * cold start every row is, until something loads. The cache does not keep deletions across
  * restarts, so dropping the copy is what stops a deleted set from coming back at the next start.
@@ -65,29 +65,33 @@ class SubscribedMuteSetsSavedCopy(
     // on IO threads.
     private val lock = KmpLock()
 
-    // The ids of the set versions restore() put into the cache.
+    // The ids of the set versions restoreSets() put into the cache.
     private var restoredIds: Set<HexKey> = emptySet()
 
-    // The addresses of the newest list version read in full; null until one is.
+    // The addresses of the saved list, as last read in full; null until it is.
     private var listedAddresses: Set<Address>? = null
 
-    /** The saved subscription list, for an edit made before the cache has one. */
+    /** The saved subscription list: what an edit builds on before the cache has one. */
     fun savedList(): SubscribedMuteSetsListEvent? = repository.subscribedMuteSetsList()
 
+    /** Puts the saved list into the cache, as `MuteListState` does with its backup. */
+    fun restoreList() {
+        repository.subscribedMuteSetsList()?.let { cache.justConsume(it, null, false) }
+    }
+
     /**
-     * Puts the saved list and sets into the cache, without a relay: a restored set stays
+     * Puts the saved sets into the cache, without a relay: a restored set stays
      * [SubscribedMuteSet.State.Remembered] until one delivers it. A saved set the cache already
      * knows a deletion of (another account's session saw it) is dropped instead.
      */
-    fun restore() {
-        repository.subscribedMuteSetsList()?.let { cache.justConsume(it, null, false) }
+    fun restoreSets() {
         dropDeleted()
         val sets = repository.subscribedMuteSets()
         lock.withLock { restoredIds = sets.mapTo(HashSet()) { it.id } }
         sets.forEach { cache.justConsume(it, null, false) }
     }
 
-    /** Whether [note] shows the version [restore] put there, and no relay has delivered it this session. */
+    /** Whether [note] shows the version [restoreSets] put there, and no relay has delivered it this session. */
     fun isRemembered(note: Note): Boolean {
         val id = note.event?.id ?: return false
         return note.relays.isEmpty() && lock.withLock { id in restoredIds }
@@ -96,26 +100,26 @@ class SubscribedMuteSetsSavedCopy(
     fun keepList(list: SubscribedMuteSetsListEvent) = repository.updateSubscribedMuteSetsListTo(list)
 
     /**
-     * [addresses] are every entry of a list version whose private part was decrypted (or that has
-     * none). Saved sets it does not hold are dropped: the account unsubscribed, here or elsewhere.
-     * A version read only in part (the signer refused or timed out) must not come here, or a
-     * decryption failure would wipe the copy.
+     * [addresses] are every entry of the saved list, read in full (its private part decrypted, or
+     * none). Saved sets it does not hold are dropped: the account unsubscribed, here or elsewhere. A
+     * list read only in part (the signer refused or timed out) must not come here, or a decryption
+     * failure would wipe the copy.
      */
     fun listRead(addresses: Set<Address>) =
         lock.withLock {
             listedAddresses = addresses
-            val saved = repository.subscribedMuteSets()
-            val kept = saved.filter { it.address() in addresses }
-            if (kept.size != saved.size) repository.updateSubscribedMuteSetsTo(kept)
+            retainLocked { it.address() in addresses }
         }
 
     /** Saves [set] when it is subscribed and newer than the saved version of its address. */
     fun keepSet(set: MuteSetEvent) =
         lock.withLock {
+            val saved = repository.subscribedMuteSets()
+            // The usual case: the rows re-emit the version already saved.
+            if (saved.any { it.id == set.id }) return@withLock
             val address = set.address()
             if (listedAddresses?.contains(address) == false) return@withLock
             if (cache.hasBeenDeleted(set)) return@withLock
-            val saved = repository.subscribedMuteSets()
             val index = saved.indexOfFirst { it.address() == address }
             when {
                 index < 0 -> repository.updateSubscribedMuteSetsTo(saved + set)
@@ -124,10 +128,14 @@ class SubscribedMuteSetsSavedCopy(
         }
 
     /** Drops every saved set the cache knows a deletion of. */
-    fun dropDeleted() =
-        lock.withLock {
-            val saved = repository.subscribedMuteSets()
-            val kept = saved.filterNot { cache.hasBeenDeleted(it) }
-            if (kept.size != saved.size) repository.updateSubscribedMuteSetsTo(kept)
-        }
+    fun dropDeleted() = lock.withLock { retainLocked { !cache.hasBeenDeleted(it) } }
+
+    /** Whether any saved set is by [curator]. */
+    fun hasSetBy(curator: HexKey): Boolean = repository.subscribedMuteSets().any { it.pubKey == curator }
+
+    private fun retainLocked(keep: (MuteSetEvent) -> Boolean) {
+        val saved = repository.subscribedMuteSets()
+        val kept = saved.filter(keep)
+        if (kept.size != saved.size) repository.updateSubscribedMuteSetsTo(kept)
+    }
 }

@@ -56,16 +56,17 @@ import kotlinx.coroutines.launch
  * Each edit builds the next version, signs it and returns it; sending is the caller's job
  * (`Account.subscribeToMuteSet` and `Account.unsubscribeFromMuteSet`).
  *
- * With a [savedCopy], the list falls back to the saved version while the cache has none, for the
- * entries and for edits: an edit made before the list loads builds on the saved one instead of
- * starting a new list that would overwrite the real one. Each version the cache gets is saved.
+ * The [savedCopy] is restored into the cache at start, and the list falls back to it while the
+ * cache has none, for the entries and for edits: an edit made before the list loads builds on the
+ * saved one instead of starting a new list that would overwrite the real one. Each version the cache
+ * gets is offered to the saved copy, whose backup guard decides whether it replaces the saved one.
  */
 class SubscribedMuteSetsListState(
     private val signer: NostrSigner,
     cache: EventCache,
     private val decryptionCache: SubscribedMuteSetsListDecryptionCache,
     scope: CoroutineScope,
-    private val savedCopy: SubscribedMuteSetsSavedCopy? = null,
+    private val savedCopy: SubscribedMuteSetsSavedCopy,
 ) {
     // Creates a long-term reference for this note so that the GC doesn't collect the note itself
     val subscribedMuteSetsListNote = cache.getOrCreateAddressableNote(SubscribedMuteSetsListEvent.createAddress(signer.pubKey))
@@ -73,7 +74,7 @@ class SubscribedMuteSetsListState(
     fun getSubscribedMuteSetsList(): SubscribedMuteSetsListEvent? = subscribedMuteSetsListNote.event as? SubscribedMuteSetsListEvent
 
     /** The version an edit builds on: the cache's, else the saved one. */
-    private fun listToEdit(): SubscribedMuteSetsListEvent? = getSubscribedMuteSetsList() ?: savedCopy?.savedList()
+    private fun listToEdit(): SubscribedMuteSetsListEvent? = getSubscribedMuteSetsList() ?: savedCopy.savedList()
 
     /**
      * The subscribed sets, in order: public entries in tag order, then private ones, one entry per
@@ -84,19 +85,9 @@ class SubscribedMuteSetsListState(
         subscribedMuteSetsListNote
             .flow()
             .metadata.stateFlow
-            .transformLatest { noteState ->
-                val event = noteState.note.event as? SubscribedMuteSetsListEvent ?: savedCopy?.savedList()
-                if (event == null) {
-                    emit(emptyList())
-                } else {
-                    val entries = decryptionCache.subscribedMuteSets(event)
-                    // Only a version read in full may drop saved sets: one the signer could not
-                    // decrypt shows the public entries alone.
-                    if (savedCopy != null && decryptionCache.wasReadInFull(event)) {
-                        savedCopy.listRead(entries.mapTo(HashSet()) { it.address })
-                    }
-                    emit(entries)
-                }
+            .transformLatest {
+                val event = listToEdit()
+                emit(if (event == null) emptyList() else decryptionCache.subscribedMuteSets(event))
             }
             // AddressBookmark has no structural equals: without this, every tick of the list note
             // would re-resolve every subscribed set downstream.
@@ -109,10 +100,18 @@ class SubscribedMuteSetsListState(
             )
 
     init {
-        if (savedCopy != null) {
-            scope.launch(Dispatchers.IO) {
-                subscribedMuteSetsListNote.flow().metadata.stateFlow.collect {
-                    (it.note.event as? SubscribedMuteSetsListEvent)?.let(savedCopy::keepList)
+        // Right away, not launched: one event, and an edit made just after start must find it.
+        savedCopy.restoreList()
+        scope.launch(Dispatchers.IO) {
+            subscribedMuteSetsListNote.flow().metadata.stateFlow.collect {
+                (it.note.event as? SubscribedMuteSetsListEvent)?.let(savedCopy::keepList)
+                // Saved sets follow the saved list, the version the backup guard accepted, and only
+                // when all of it was read: a list the signer could not decrypt shows its public
+                // entries alone, and must not drop the rest.
+                savedCopy.savedList()?.let { saved ->
+                    decryptionCache.subscribedMuteSetsIfReadInFull(saved)?.let { entries ->
+                        savedCopy.listRead(entries.mapTo(HashSet()) { entry -> entry.address })
+                    }
                 }
             }
         }

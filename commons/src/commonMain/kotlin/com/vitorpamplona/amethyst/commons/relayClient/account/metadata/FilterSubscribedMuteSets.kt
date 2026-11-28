@@ -20,14 +20,17 @@
  */
 package com.vitorpamplona.amethyst.commons.relayClient.account.metadata
 
+import com.vitorpamplona.amethyst.commons.relayClient.event.loaders.MAX_VALUES_PER_FILTER
+import com.vitorpamplona.amethyst.commons.relayClient.event.loaders.filterAddressesPerRelay
+import com.vitorpamplona.amethyst.commons.relayClient.event.loaders.forEachChunk
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
+import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
-import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 
 /**
  * The mute sets in [entries] (the subscription lists of [accountPubKeys]), and their curators'
@@ -35,9 +38,10 @@ import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
  * outbox relays when [outboxOf] knows them. An entry with neither asks nowhere; its row stays
  * unavailable rather than asking every relay.
  *
- * Per relay: one set filter per curator carrying all of that curator's `d` values, and one deletion
- * filter whose `#a` names every address asked there. No `since`: these are replaceable, and a
- * restart empties the cache, so a `since` could skip the only version this device would ever see.
+ * Per relay: the sets grouped as [filterAddressesPerRelay] does (one filter per curator carrying
+ * that curator's `d` values), and one deletion filter whose `#a` names every address asked there,
+ * both chunked at [MAX_VALUES_PER_FILTER]. No `since`: these are replaceable, and a restart empties
+ * the cache, so a `since` could skip the only version this device would ever see.
  */
 fun filterSubscribedMuteSets(
     entries: List<AddressBookmark>,
@@ -46,41 +50,36 @@ fun filterSubscribedMuteSets(
 ): List<RelayBasedFilter> {
     if (entries.isEmpty()) return emptyList()
 
-    // relay -> curator -> d values; sorted below, so an unchanged list rebuilds equal filters.
-    val perRelay = mutableMapOf<NormalizedRelayUrl, MutableMap<HexKey, MutableSet<String>>>()
+    val perRelay = mutableMapOf<NormalizedRelayUrl, MutableSet<Address>>()
     entries.forEach { entry ->
         val address = entry.address
-        val relays = outboxOf(address.pubKeyHex).orEmpty() + listOfNotNull(entry.relayHint)
-        relays.forEach { relay ->
-            perRelay.getOrPut(relay) { mutableMapOf() }.getOrPut(address.pubKeyHex) { mutableSetOf() }.add(address.dTag)
+        (outboxOf(address.pubKeyHex).orEmpty() + listOfNotNull(entry.relayHint)).forEach { relay ->
+            perRelay.getOrPut(relay) { mutableSetOf() }.add(address)
         }
     }
 
-    return perRelay.entries.sortedBy { it.key.url }.flatMap { (relay, unsorted) ->
-        val byCurator = unsorted.entries.sortedBy { it.key }.map { (curator, dTags) -> curator to dTags.sorted() }
-        byCurator.map { (curator, dTags) ->
-            RelayBasedFilter(
-                relay = relay,
-                filter =
-                    ExplainedFilter(
-                        purpose = SubPurpose.MODERATION,
-                        accountPubKeys = accountPubKeys,
-                        kinds = listOf(MuteSetEvent.KIND),
-                        authors = listOf(curator),
-                        tags = mapOf("d" to dTags),
-                    ),
-            )
-        } +
-            RelayBasedFilter(
-                relay = relay,
-                filter =
-                    ExplainedFilter(
-                        purpose = SubPurpose.MODERATION,
-                        accountPubKeys = accountPubKeys,
-                        kinds = listOf(DeletionRequestEvent.KIND),
-                        authors = byCurator.map { it.first },
-                        tags = mapOf("a" to byCurator.flatMap { (curator, dTags) -> dTags.map { MuteSetEvent.createAddress(curator, it).toValue() } }),
-                    ),
-            )
-    }
+    val deletions =
+        perRelay.flatMap { (relay, addresses) ->
+            val authors = addresses.map { it.pubKeyHex }.distinct().sorted()
+            val values = addresses.map { it.toValue() }.sorted()
+            buildList {
+                forEachChunk(values) { chunk ->
+                    add(
+                        RelayBasedFilter(
+                            relay = relay,
+                            filter =
+                                ExplainedFilter(
+                                    purpose = SubPurpose.MODERATION,
+                                    accountPubKeys = accountPubKeys,
+                                    kinds = listOf(DeletionRequestEvent.KIND),
+                                    authors = authors,
+                                    tags = mapOf("a" to chunk),
+                                ),
+                        ),
+                    )
+                }
+            }
+        }
+
+    return filterAddressesPerRelay(perRelay, purpose = SubPurpose.MODERATION, accountPubKeys = accountPubKeys) + deletions
 }

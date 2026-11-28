@@ -23,20 +23,15 @@ package com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.metada
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.relayClient.account.metadata.filterSubscribedMuteSets
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.SingleSubEoseManager
+import com.vitorpamplona.amethyst.commons.relayClient.profile.ProfileRelayListWatchers
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.AccountQueryState
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 
 /**
@@ -78,50 +73,46 @@ class SubscribedMuteSetsEoseManager(
         )
     }
 
-    /** Per-account watchers of the subscription list and its curators' relay lists. */
-    private val userJobMap = mutableMapOf<User, Job>()
+    /** Per-account watchers of the subscription list. */
+    private val listJobs = mutableMapOf<User, Job>()
 
-    @OptIn(ExperimentalCoroutinesApi::class)
+    // A curator's outbox learned after the REQ was planned is asked too.
+    private val relayListWatchers = ProfileRelayListWatchers { invalidateFilters() }
+    private var watchedCurators = emptySet<User>()
+
     override fun updateSubscriptions(keys: Set<AccountQueryState>) {
         val wanted = keys.associateBy { it.account.userProfile() }
 
-        (userJobMap.keys - wanted.keys).toList().forEach { user ->
-            userJobMap.remove(user)?.cancel()
+        (listJobs.keys - wanted.keys).toList().forEach { user ->
+            listJobs.remove(user)?.cancel()
         }
 
         wanted.forEach { (user, key) ->
-            if (user !in userJobMap) {
+            if (user !in listJobs) {
                 val account = key.account
-                userJobMap[user] =
+                listJobs[user] =
                     account.scope.launch(Dispatchers.IO) {
-                        account.subscribedMuteSetsList.flow
-                            .flatMapLatest { entries ->
-                                // The collected flows hold the curators' relay-list notes, which the
-                                // cache keeps only weakly.
-                                val relayLists =
-                                    entries
-                                        .mapTo(mutableSetOf()) { it.address.pubKeyHex }
-                                        .map { pubkey ->
-                                            account.cache
-                                                .getOrCreateUser(pubkey)
-                                                .nip65RelayListNote
-                                                .flow()
-                                                .metadata.stateFlow
-                                                .map { it.note.event?.id }
-                                                .distinctUntilChanged()
-                                        }
-                                merge(flowOf(Unit), *relayLists.toTypedArray())
-                            }.collectLatest { invalidateFilters() }
+                        account.subscribedMuteSetsList.flow.collectLatest { invalidateFilters() }
                     }
             }
         }
+
+        val curators =
+            keys.flatMapTo(mutableSetOf()) { key ->
+                key.account.subscribedMuteSetsList.flow.value
+                    .map { key.account.cache.getOrCreateUser(it.address.pubKeyHex) }
+            }
+        (watchedCurators - curators).forEach(relayListWatchers::stop)
+        curators.forEach(relayListWatchers::watch)
+        watchedCurators = curators
 
         super.updateSubscriptions(keys)
     }
 
     override fun destroy() {
-        userJobMap.values.forEach { it.cancel() }
-        userJobMap.clear()
+        listJobs.values.forEach { it.cancel() }
+        listJobs.clear()
+        relayListWatchers.destroy()
         super.destroy()
     }
 }

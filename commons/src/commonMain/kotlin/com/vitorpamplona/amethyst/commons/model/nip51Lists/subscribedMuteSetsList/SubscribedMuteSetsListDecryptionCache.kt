@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsLi
 import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip51Lists.PrivateTagArrayEventCache
+import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.subscribedMuteSetBookmarks
 
@@ -42,10 +43,14 @@ class SubscribedMuteSetsListDecryptionCache(
     suspend fun subscribedMuteSets(event: SubscribedMuteSetsListEvent) = cachedPrivateLists.mergeTagList(event).subscribedMuteSetBookmarks().distinctBy { it.address }
 
     /**
-     * Whether [subscribedMuteSets] read all of [event]: it has no private part, or that part was
-     * decrypted. False after a refusal or a timeout, when only the public entries came back.
+     * The entries of [event] when all of it could be read: it has no private part, or that part was
+     * decrypted. Null after a refusal or a timeout, when [subscribedMuteSets] gives the public
+     * entries alone.
      */
-    fun wasReadInFull(event: SubscribedMuteSetsListEvent) = event.content.isBlank() || cachedPrivateLists.cachedPrivateTags(event) != null
+    suspend fun subscribedMuteSetsIfReadInFull(event: SubscribedMuteSetsListEvent): List<AddressBookmark>? {
+        val entries = subscribedMuteSets(event)
+        return entries.takeIf { event.content.isBlank() || cachedPrivateLists.cachedPrivateTags(event) != null }
+    }
 
     /**
      * The private tags of [event]: the cached ones, or a fresh decryption that throws what the

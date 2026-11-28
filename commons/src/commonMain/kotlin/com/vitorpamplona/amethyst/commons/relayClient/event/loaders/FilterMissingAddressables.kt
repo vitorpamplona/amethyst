@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.event.EventFinderQueryStat
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.utils.mapOfSet
@@ -130,10 +131,12 @@ fun filterMissingAddressables(missingAddressables: Map<NormalizedRelayUrl, Set<A
  * [filterMissingAddressables] documents. [since] gives an address's lower bound, by kind, author
  * and `d` (the new-versions watcher: just past the version the cache holds); each filter takes the
  * lowest of its addresses', and none at all when one of them has none. Null asks for whatever the
- * relay holds.
+ * relay holds. [purpose] and [accountPubKeys] label every filter (see [ExplainedFilter]).
  */
 fun filterAddressesPerRelay(
     addressesPerRelay: Map<NormalizedRelayUrl, Set<Address>>,
+    purpose: SubPurpose = SubPurpose.REFERENCED_EVENTS,
+    accountPubKeys: List<HexKey>? = null,
     since: ((kind: Int, author: String, dTag: String) -> Long?)? = null,
 ): List<RelayBasedFilter> {
     if (addressesPerRelay.isEmpty()) return emptyList()
@@ -173,7 +176,8 @@ fun filterAddressesPerRelay(
                             relay = relay,
                             filter =
                                 ExplainedFilter(
-                                    purpose = SubPurpose.REFERENCED_EVENTS,
+                                    purpose = purpose,
+                                    accountPubKeys = accountPubKeys,
                                     kinds = kinds,
                                     tags = mapOf("d" to chunk),
                                     authors = authorList,
@@ -195,7 +199,8 @@ fun filterAddressesPerRelay(
                         relay = relay,
                         filter =
                             ExplainedFilter(
-                                purpose = SubPurpose.REFERENCED_EVENTS,
+                                purpose = purpose,
+                                accountPubKeys = accountPubKeys,
                                 kinds = kinds,
                                 authors = chunk,
                                 limit = chunk.size,

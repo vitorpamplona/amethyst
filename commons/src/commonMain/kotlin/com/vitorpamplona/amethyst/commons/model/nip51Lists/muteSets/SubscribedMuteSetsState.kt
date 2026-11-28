@@ -36,8 +36,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
@@ -52,15 +54,15 @@ import kotlinx.coroutines.launch
  * so the row turns [SubscribedMuteSet.State.Unavailable]; the cache refuses versions older than the
  * deletion and keeps a newer one, which makes the row [SubscribedMuteSet.State.Loaded] again.
  *
- * With a [savedCopy], the saved sets go into the cache at start, so their rows show and their words
- * apply before any relay answers ([SubscribedMuteSet.State.Remembered] until one delivers the set).
- * Each version a row resolves is saved, and a seen deletion drops the saved one.
+ * The [savedCopy]'s sets go into the cache at start, so their rows show and their words apply before
+ * any relay answers ([SubscribedMuteSet.State.Remembered] until one delivers the set). Each version a
+ * row resolves is saved, and a seen deletion drops the saved one.
  */
 class SubscribedMuteSetsState(
     private val cache: EventCache,
     subscriptions: StateFlow<List<AddressBookmark>>,
     scope: CoroutineScope,
-    private val savedCopy: SubscribedMuteSetsSavedCopy? = null,
+    private val savedCopy: SubscribedMuteSetsSavedCopy,
 ) {
     private class Subscription(
         val entry: AddressBookmark,
@@ -92,36 +94,32 @@ class SubscribedMuteSetsState(
                         combine(
                             subscriptions.flatMap {
                                 val flows = it.note.flow()
-                                // The relays too: a relay delivering the restored version turns its row Loaded.
-                                listOf(flows.metadata.stateFlow, flows.relays.stateFlow)
+                                // Whether any relay delivered it: the restored version turns Loaded
+                                // once one does. Not every relay: each would re-run the rows.
+                                val delivered =
+                                    flows.relays.stateFlow
+                                        .map { state -> state.note.relays.isNotEmpty() }
+                                        .distinctUntilChanged()
+                                listOf(flows.metadata.stateFlow, delivered)
                             },
                         ) {
                             val sets = subscriptions.map { it.entry to (it.note.event as? MuteSetEvent) }
-                            savedCopy?.let { copy -> sets.forEach { (_, set) -> set?.let(copy::keepSet) } }
-                            toRows(sets, remembered = rememberedIds(subscriptions))
+                            sets.forEach { (_, set) -> set?.let(savedCopy::keepSet) }
+                            toRows(sets, remembered = subscriptions.filter { savedCopy.isRemembered(it.note) }.mapNotNullTo(HashSet()) { it.note.event?.id })
                         },
                     )
                 }
             }.flowOn(Dispatchers.IO)
             .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
-    private fun rememberedIds(subscriptions: List<Subscription>): Set<HexKey> {
-        val copy = savedCopy ?: return emptySet()
-        return subscriptions.mapNotNullTo(HashSet()) { sub ->
-            sub.note.event
-                ?.id
-                ?.takeIf { copy.isRemembered(sub.note) }
-        }
-    }
-
     init {
-        if (savedCopy != null) scope.launch(Dispatchers.IO) { savedCopy.restore() }
+        scope.launch(Dispatchers.IO) { savedCopy.restoreSets() }
     }
 
     private fun resolveAgainIfMoved(notes: Set<Note>) {
         // A curator's deletion of a saved set drops the copy, or the set would come back at the
         // next start: the cache does not keep deletions across restarts.
-        if (savedCopy != null && notes.anyNotNullEvent { it is DeletionRequestEvent }) savedCopy.dropDeleted()
+        if (notes.anyNotNullEvent { it is DeletionRequestEvent && savedCopy.hasSetBy(it.pubKey) }) savedCopy.dropDeleted()
 
         if (!notes.anyNotNullEvent { it is MuteSetEvent || it is DeletionRequestEvent }) return
         if (resolved.value.any { cache.getAddressableNoteIfExists(it.entry.address) !== it.note }) {

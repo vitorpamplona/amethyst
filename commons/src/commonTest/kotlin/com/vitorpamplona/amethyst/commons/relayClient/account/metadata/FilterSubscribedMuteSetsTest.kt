@@ -101,7 +101,7 @@ class FilterSubscribedMuteSetsTest {
     fun twoCuratorsOnOneRelayGetASetFilterEachAndShareTheDeletionFilter() {
         val filters = build(listOf(entry(bob, "spam"), entry(carol, "spam")))
 
-        assertEquals(listOf(listOf(bob), listOf(carol)), filters.setFilters().map { it.filter.authors })
+        assertEquals<Set<List<HexKey>?>>(setOf(listOf(bob), listOf(carol)), filters.setFilters().mapTo(mutableSetOf()) { it.filter.authors })
         val deletion = filters.deletionFilters().single()
         assertEquals(listOf(bob, carol), deletion.filter.authors)
         assertEquals(2, deletion.filter.tags!!["a"]!!.size)

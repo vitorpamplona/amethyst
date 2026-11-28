@@ -77,7 +77,7 @@ class CursorHolderCoverageTest {
                 "ChatroomNip04SubAssembler" to FIXED_FLOOR,
                 "MarmotGroupEventsEoseManager" to NO_SINCE,
                 "ProfileAppRecommendationsSubAssembler" to NO_SINCE,
-                "SubscribedMuteSetsEoseManager" to "replaceable sets on other authors' relays: a `since` could skip the only version a restarted device would see",
+                "SubscribedMuteSetsEoseManager" to NO_SINCE,
                 "ProfileBadgesSubAssembler" to NO_SINCE,
                 "ThreadEventLoaderSubAssembler" to NO_SINCE,
                 "UserOutboxFinderSubAssembler" to "tracks which relays it tried for a user, not how far they answered",

@@ -22,6 +22,8 @@ package com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsLi
 
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.amethyst.commons.model.cache.NotePins
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.InMemorySubscribedMuteSetsRepository
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSetsSavedCopy
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -66,7 +68,7 @@ class SubscribedMuteSetsListStateTest {
         val cache = EventCache()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try {
-            block(cache, SubscribedMuteSetsListState(signer, cache, SubscribedMuteSetsListDecryptionCache(signer), scope))
+            block(cache, SubscribedMuteSetsListState(signer, cache, SubscribedMuteSetsListDecryptionCache(signer), scope, SubscribedMuteSetsSavedCopy(InMemorySubscribedMuteSetsRepository(), cache)))
         } finally {
             scope.cancel()
         }

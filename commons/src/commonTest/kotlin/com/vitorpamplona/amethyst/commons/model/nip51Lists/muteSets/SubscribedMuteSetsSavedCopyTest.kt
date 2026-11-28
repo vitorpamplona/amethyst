@@ -71,25 +71,7 @@ class SubscribedMuteSetsSavedCopyTest {
     // The cache holds notes weakly; these keep each consumed one alive until the test reads it.
     private val pins = NotePins()
 
-    /** What AccountSettings keeps, without its backup guard. */
-    private class InMemoryRepository : SubscribedMuteSetsRepository {
-        var list: SubscribedMuteSetsListEvent? = null
-        var sets: List<MuteSetEvent> = emptyList()
-
-        override fun subscribedMuteSetsList() = list
-
-        override fun updateSubscribedMuteSetsListTo(newList: SubscribedMuteSetsListEvent?) {
-            if (newList != null && (list == null || newList.createdAt >= list!!.createdAt)) list = newList
-        }
-
-        override fun subscribedMuteSets() = sets
-
-        override fun updateSubscribedMuteSetsTo(sets: List<MuteSetEvent>) {
-            this.sets = sets
-        }
-    }
-
-    private val repository = InMemoryRepository()
+    private val repository = InMemorySubscribedMuteSetsRepository()
     private val scopes = mutableListOf<CoroutineScope>()
 
     /** One run of the app: a fresh cache over the same saved copy. Constructing it restores the copy, as Account does. */
@@ -125,12 +107,24 @@ class SubscribedMuteSetsSavedCopyTest {
             }
         }
 
-    private suspend fun awaitSaved(predicate: (List<MuteSetEvent>) -> Boolean) =
+    private suspend fun awaitUntil(condition: () -> Boolean) =
         withContext(Dispatchers.Default) {
             withTimeout(5_000) {
-                while (!predicate(repository.sets)) delay(10)
+                while (!condition()) delay(10)
             }
         }
+
+    private suspend fun awaitSaved(predicate: (List<MuteSetEvent>) -> Boolean) = awaitUntil { predicate(repository.sets) }
+
+    /**
+     * The list state alone, over the saved copy. It restores the saved list as it is built, so a
+     * test that sets [repository]'s list afterwards has it in the saved copy and not in the cache.
+     */
+    private fun listOnly(): SubscribedMuteSetsListState {
+        val cache = EventCache()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default).also { scopes.add(it) }
+        return SubscribedMuteSetsListState(alice, cache, SubscribedMuteSetsListDecryptionCache(alice), scope, SubscribedMuteSetsSavedCopy(repository, cache))
+    }
 
     private suspend fun bobSet(
         dTag: String,
@@ -224,10 +218,10 @@ class SubscribedMuteSetsSavedCopyTest {
             assertEquals(Unavailable, device.awaitRows { it.singleOrNull()?.state == Unavailable }.single().state)
             awaitSaved { it.isEmpty() }
 
-            // The next start: a fresh cache knows no deletion. Restoring again is what Device's
-            // constructor already started; doing it here makes the check independent of timing.
+            // The next start: a fresh cache knows no deletion. Restoring the sets again is what
+            // Device's constructor already started; doing it here makes the check independent of timing.
             val restarted = Device()
-            restarted.copy.restore()
+            restarted.copy.restoreSets()
             assertNull(restarted.cache.getAddressableNoteIfExists(set.address())?.event, "the deleted set is not restored")
             assertEquals(Unavailable, restarted.awaitRows { it.size == 1 }.single().state)
         }
@@ -245,7 +239,7 @@ class SubscribedMuteSetsSavedCopyTest {
 
             // Saved again behind the cache's back, as by an older build: restore must not bring it back.
             repository.sets = listOf(set)
-            device.copy.restore()
+            device.copy.restoreSets()
 
             assertEquals(emptyList(), repository.sets)
             assertNull(device.cache.getAddressableNoteIfExists(set.address())?.event)
@@ -304,11 +298,8 @@ class SubscribedMuteSetsSavedCopyTest {
             val a = bobSet("a", listOf("airdrop"))
             val b = bobSet("b", listOf("phishing"))
             val saved = savedList(a.address())
+            val list = listOnly()
             repository.list = saved
-            // The list state alone: nothing restores the copy into this cache.
-            val cache = EventCache()
-            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default).also { scopes.add(it) }
-            val list = SubscribedMuteSetsListState(alice, cache, SubscribedMuteSetsListDecryptionCache(alice), scope, SubscribedMuteSetsSavedCopy(repository, cache))
             assertNull(list.getSubscribedMuteSetsList())
 
             val next = assertIs<MuteSetSubscriptionResult.Signed>(list.subscribe(b.address(), hint)).event
@@ -324,10 +315,9 @@ class SubscribedMuteSetsSavedCopyTest {
             val a = bobSet("a", listOf("airdrop"))
             val b = bobSet("b", listOf("phishing"))
             val saved = savedList(a.address(), b.address())
+            val list = listOnly()
             repository.list = saved
-            val cache = EventCache()
-            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default).also { scopes.add(it) }
-            val list = SubscribedMuteSetsListState(alice, cache, SubscribedMuteSetsListDecryptionCache(alice), scope, SubscribedMuteSetsSavedCopy(repository, cache))
+            assertNull(list.getSubscribedMuteSetsList())
 
             val next = assertIs<MuteSetSubscriptionResult.Signed>(list.unsubscribe(a.address())).event
 
@@ -340,9 +330,7 @@ class SubscribedMuteSetsSavedCopyTest {
     fun withNeitherACachedNorASavedListSubscribingStartsANewOne() =
         withDevice {
             val a = bobSet("a", listOf("airdrop"))
-            val cache = EventCache()
-            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default).also { scopes.add(it) }
-            val list = SubscribedMuteSetsListState(alice, cache, SubscribedMuteSetsListDecryptionCache(alice), scope, SubscribedMuteSetsSavedCopy(repository, cache))
+            val list = listOnly()
 
             val next = assertIs<MuteSetSubscriptionResult.Signed>(list.subscribe(a.address(), hint)).event
 
@@ -358,6 +346,6 @@ class SubscribedMuteSetsSavedCopyTest {
             val next = assertIs<MuteSetSubscriptionResult.Signed>(device.list.subscribe(a.address(), hint)).event
             device.deliver(next, relay = null)
 
-            withContext(Dispatchers.Default) { withTimeout(5_000) { while (repository.list?.id != next.id) delay(10) } }
+            awaitUntil { repository.list?.id == next.id }
         }
 }

@@ -241,11 +241,7 @@ class AccountSettingsStores(
                 LatestEventSlot.EPHEMERAL_LIST to settings.backupEphemeralChatList?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.RELAY_GROUP_LIST to settings.backupRelayGroupList?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.CONCORD_LIST to settings.backupConcordList?.let { OptimizedJsonMapper.toJson(it) },
-                // Event JSON never holds a raw newline, so one event per line is unambiguous.
-                LatestEventSlot.CONCORD_LIST_FRAGMENTS to
-                    settings.backupConcordListFragments
-                        .takeIf { it.isNotEmpty() }
-                        ?.joinToString("\n") { OptimizedJsonMapper.toJson(it) },
+                LatestEventSlot.CONCORD_LIST_FRAGMENTS to settings.backupConcordListFragments.toEventLines(),
                 LatestEventSlot.TRUST_PROVIDER_LIST to settings.backupTrustProviderList?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.KEY_PACKAGE_RELAY_LIST to settings.backupKeyPackageRelayList?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.FAVORITE_ALGO_FEEDS_LIST to settings.backupFavoriteAlgoFeedsList?.let { OptimizedJsonMapper.toJson(it) },
@@ -254,11 +250,7 @@ class AccountSettingsStores(
                 LatestEventSlot.CASHU_WALLET to settings.backupCashuWallet?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.NUTZAP_INFO to settings.backupNutzapInfo?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.SUBSCRIBED_MUTE_SETS_LIST to settings.backupSubscribedMuteSetsList?.let { OptimizedJsonMapper.toJson(it) },
-                // One event per line, as for the Concord fragments.
-                LatestEventSlot.SUBSCRIBED_MUTE_SETS to
-                    settings.backupSubscribedMuteSets
-                        .takeIf { it.isNotEmpty() }
-                        ?.joinToString("\n") { OptimizedJsonMapper.toJson(it) },
+                LatestEventSlot.SUBSCRIBED_MUTE_SETS to settings.backupSubscribedMuteSets.toEventLines(),
             ),
         )
         followLists(npub).saveAll(
@@ -772,17 +764,23 @@ private fun AccountSettings.restoreSubscribedMuteSets(
     sets: String?,
 ) {
     backupSubscribedMuteSetsList = parseEventOrNull<SubscribedMuteSetsListEvent>(list)
-    backupSubscribedMuteSets = sets?.split('\n')?.mapNotNull { parseEventOrNull<MuteSetEvent>(it) }.orEmpty()
+    backupSubscribedMuteSets = parseEventLines<MuteSetEvent>(sets)
 }
 
 /**
- * The saved kind-33302 Community List fragments, one event JSON per line. Kept out of the
- * account loader's coroutine body, which already sits at the JVM's method-size limit.
+ * The saved kind-33302 Community List fragments. Not inline: kept out of the account loader's
+ * coroutine body, which already sits at the JVM's method-size limit.
  */
-private fun parseConcordListFragments(value: String?): List<ConcordCommunityListFragmentEvent> =
+private fun parseConcordListFragments(value: String?): List<ConcordCommunityListFragmentEvent> = parseEventLines(value)
+
+/** Several saved events in one slot, one event JSON per line: event JSON never holds a raw newline. Null when there are none. */
+private fun List<Event>.toEventLines(): String? = takeIf { it.isNotEmpty() }?.joinToString("\n") { OptimizedJsonMapper.toJson(it) }
+
+/** The events [toEventLines] wrote. */
+private inline fun <reified T : Event> parseEventLines(value: String?): List<T> =
     value
         ?.split('\n')
-        ?.mapNotNull { parseEventOrNull<ConcordCommunityListFragmentEvent>(it) }
+        ?.mapNotNull { parseEventOrNull<T>(it) }
         .orEmpty()
 
 private inline fun <reified T> parseEventOrNull(value: String?): T? {
