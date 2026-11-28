@@ -28,13 +28,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_untitled
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
-import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 
 /** Placeholder for the detail of someone else's set, at the address [pubKeyHex] and [dTag] make. */
 @Composable
@@ -46,9 +44,8 @@ fun MuteSetViewScreen(
 ) {
     val subscribed by accountViewModel.account.subscribedMuteSets.flow
         .collectAsStateWithLifecycle()
-    val title =
-        subscribed.firstOrNull { it.curator == pubKeyHex && it.address.dTag == dTag }?.title
-            ?: stringRes(Res.string.hidden_words_lists_untitled)
+    val address = MuteSetEvent.createAddress(pubKeyHex, dTag)
+    val title = muteSetTitle(subscribed.firstOrNull { it.address == address }?.title)
 
     Scaffold(topBar = { TopBarWithBackButton(caption = title, nav) }) { padding ->
         Box(Modifier.padding(padding).fillMaxSize())

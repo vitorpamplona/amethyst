@@ -40,6 +40,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -54,8 +55,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSet
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSet
-import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.MuteSetSubscriptionResult
-import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserName
+import com.vitorpamplona.amethyst.commons.notices.SignerNotice
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_by_curator_over_limit
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_by_curator_word_count_updated
@@ -65,29 +65,28 @@ import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_subscribe
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_title
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_unavailable_explainer
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_unavailable_title
-import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_untitled
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_word_count_updated
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_your_lists
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
-import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.ui.components.RemoveButton
 import com.vitorpamplona.amethyst.commons.ui.components.UserAvatar
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.fabBottomBarPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
-import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.timeAgo
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.observeUserNameByHex
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.Size40dp
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
-import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 /** Room under the last row for the "New list" button, so it never covers the hint or a Remove button. */
 private val FabClearance = 88.dp
@@ -105,6 +104,8 @@ fun MuteSetsScreen(
         .collectAsStateWithLifecycle()
     val subscribed by accountViewModel.account.subscribedMuteSets.flow
         .collectAsStateWithLifecycle()
+    val ownedRows = remember(owned) { owned.toImmutableList() }
+    val subscribedRows = remember(subscribed) { subscribed.toImmutableList() }
 
     Scaffold(
         topBar = {
@@ -118,20 +119,18 @@ fun MuteSetsScreen(
         },
     ) { padding ->
         MuteSetsList(
-            owned = owned,
-            subscribed = subscribed,
+            owned = ownedRows,
+            subscribed = subscribedRows,
             onOpenOwned = { nav.nav(Route.MuteSetEditor(it.identifier)) },
             modifier = Modifier.padding(padding),
         ) { set ->
-            LoadUser(set.curator) { curator ->
-                SubscribedMuteSetRow(
-                    set = set,
-                    curatorName = curator?.let { observeUserName(it, accountViewModel).value } ?: "",
-                    curatorPicture = { UserPicture(set.curator, Size40dp, accountViewModel = accountViewModel, nav = nav) },
-                    onOpen = { nav.nav(Route.MuteSetView(set.curator, set.address.dTag)) },
-                    onRemove = { unsubscribe(accountViewModel, set.address) },
-                )
-            }
+            SubscribedMuteSetRow(
+                set = set,
+                curatorName = { observeUserNameByHex(set.curator, accountViewModel) },
+                curatorPicture = { UserPicture(set.curator, Size40dp, accountViewModel = accountViewModel, nav = nav) },
+                onOpen = { nav.nav(Route.MuteSetView(set.curator, set.address.dTag)) },
+                onRemove = { unsubscribe(accountViewModel, set.address) },
+            )
         }
     }
 }
@@ -141,19 +140,11 @@ private fun unsubscribe(
     address: Address,
 ) {
     if (!accountViewModel.isWriteable()) {
-        accountViewModel.toastManager.toast(
-            Res.string.read_only_user,
-            Res.string.login_with_a_private_key_to_be_able_to_sign_events,
-        )
+        accountViewModel.notices.notify(SignerNotice.ReadOnly)
         return
     }
     accountViewModel.launchSigner {
-        val result = accountViewModel.account.unsubscribeFromMuteSet(address)
-        // Rethrown so launchSigner reports it the way it reports every other signer failure.
-        if (result is MuteSetSubscriptionResult.Failed) {
-            val cause = result.cause
-            throw if (cause is SignerExceptions) cause else IllegalStateException(cause.message, cause)
-        }
+        accountViewModel.account.unsubscribeFromMuteSet(address).throwIfFailed()
     }
 }
 
@@ -163,8 +154,8 @@ private fun unsubscribe(
  */
 @Composable
 fun MuteSetsList(
-    owned: List<OwnedMuteSet>,
-    subscribed: List<SubscribedMuteSet>,
+    owned: ImmutableList<OwnedMuteSet>,
+    subscribed: ImmutableList<SubscribedMuteSet>,
     onOpenOwned: (OwnedMuteSet) -> Unit,
     modifier: Modifier = Modifier,
     subscribedRow: @Composable (SubscribedMuteSet) -> Unit,
@@ -242,57 +233,53 @@ private fun OwnedMuteSetRow(
     onClick: () -> Unit,
 ) {
     MuteSetRow(
-        title = set.displayTitle(),
+        title = muteSetTitle(set.title),
         supporting = pluralStringRes(Res.plurals.hidden_words_lists_word_count_updated, set.words.size, set.words.size, timeAgo(set.createdAt, prefix = "")),
         onClick = onClick,
     )
 }
 
-/** One subscribed set in any of its states; only an unavailable one has no tap target. */
+/**
+ * One subscribed set in any of its states; only an unavailable one has no tap target, and only the
+ * others call [curatorName] and [curatorPicture], so a set nobody can load fetches no profile.
+ */
 @Composable
 fun SubscribedMuteSetRow(
     set: SubscribedMuteSet,
-    curatorName: String,
+    curatorName: @Composable () -> String,
     curatorPicture: @Composable () -> Unit,
     onOpen: () -> Unit,
     onRemove: () -> Unit,
 ) {
-    when (set.state) {
-        SubscribedMuteSet.State.Unavailable -> {
-            MuteSetRow(
-                title = stringRes(Res.string.hidden_words_lists_unavailable_title),
-                supporting = stringRes(Res.string.hidden_words_lists_unavailable_explainer),
-                onClick = null,
-                trailing = { RemoveButton(onClick = onRemove) },
-            )
-        }
-
-        SubscribedMuteSet.State.OverLimit -> {
-            MuteSetRow(
-                title = set.displayTitle(),
-                supporting = stringRes(Res.string.hidden_words_lists_by_curator_over_limit, curatorName),
-                supportingColor = MaterialTheme.colorScheme.error,
-                onClick = onOpen,
-                leading = curatorPicture,
-            )
-        }
-
-        SubscribedMuteSet.State.Loaded, SubscribedMuteSet.State.Remembered -> {
-            MuteSetRow(
-                title = set.displayTitle(),
-                supporting =
-                    pluralStringRes(
-                        Res.plurals.hidden_words_lists_by_curator_word_count_updated,
-                        set.words.size,
-                        curatorName,
-                        set.words.size,
-                        timeAgo(set.createdAt, prefix = ""),
-                    ),
-                onClick = onOpen,
-                leading = curatorPicture,
-            )
-        }
+    if (set.state == SubscribedMuteSet.State.Unavailable) {
+        MuteSetRow(
+            title = stringRes(Res.string.hidden_words_lists_unavailable_title),
+            supporting = stringRes(Res.string.hidden_words_lists_unavailable_explainer),
+            onClick = null,
+            trailing = { RemoveButton(onClick = onRemove) },
+        )
+        return
     }
+
+    val overLimit = set.state == SubscribedMuteSet.State.OverLimit
+    MuteSetRow(
+        title = muteSetTitle(set.title),
+        supporting =
+            if (overLimit) {
+                stringRes(Res.string.hidden_words_lists_by_curator_over_limit, curatorName())
+            } else {
+                pluralStringRes(
+                    Res.plurals.hidden_words_lists_by_curator_word_count_updated,
+                    set.words.size,
+                    curatorName(),
+                    set.words.size,
+                    timeAgo(set.createdAt, prefix = ""),
+                )
+            },
+        supportingColor = if (overLimit) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        onClick = onOpen,
+        leading = curatorPicture,
+    )
 }
 
 @Composable
@@ -322,12 +309,6 @@ private fun MuteSetRow(
 }
 
 @Composable
-private fun OwnedMuteSet.displayTitle() = title?.takeIf { it.isNotBlank() } ?: stringRes(Res.string.hidden_words_lists_untitled)
-
-@Composable
-private fun SubscribedMuteSet.displayTitle() = title?.takeIf { it.isNotBlank() } ?: stringRes(Res.string.hidden_words_lists_untitled)
-
-@Composable
 fun NewMuteSetFab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -346,7 +327,7 @@ private const val PREVIEW_ME = "460c25e682fda7832b52d1f22d3d22b3176d972f60dcdc32
 private const val PREVIEW_CURATOR = "7fa56f5d6962ab1e3cd424e758c3002b8665f7b0d8dcee9fe9e288d7751ac194"
 
 private fun previewOwned() =
-    listOf(
+    persistentListOf(
         OwnedMuteSet(
             address = MuteSetEvent.createAddress(PREVIEW_ME, "giveaway"),
             title = "Crypto giveaway spam",
@@ -371,16 +352,16 @@ private fun previewSubscribed(
 ) = SubscribedMuteSet(
     address = MuteSetEvent.createAddress(PREVIEW_CURATOR, dTag),
     relayHint = null,
-    title = if (state == SubscribedMuteSet.State.Unavailable) null else title,
+    title = title,
     description = null,
-    words = if (state == SubscribedMuteSet.State.Unavailable) emptyList() else List(words) { "word$it" },
+    words = List(words) { "word$it" },
     rawWordCount = words,
     createdAt = if (state == SubscribedMuteSet.State.Unavailable) null else TimeUtils.now() - 3 * TimeUtils.ONE_HOUR,
     state = state,
 )
 
 private fun previewSubscribedInEveryState() =
-    listOf(
+    persistentListOf(
         previewSubscribed("phishing", "Phishing domains", 142, SubscribedMuteSet.State.Loaded),
         previewSubscribed("bait", "Engagement bait", 31, SubscribedMuteSet.State.Remembered),
         previewSubscribed("huge", "Every word ever", 900, SubscribedMuteSet.State.OverLimit),
@@ -389,15 +370,15 @@ private fun previewSubscribedInEveryState() =
 
 @Composable
 private fun MuteSetsPreview(
-    owned: List<OwnedMuteSet>,
-    subscribed: List<SubscribedMuteSet>,
+    owned: ImmutableList<OwnedMuteSet>,
+    subscribed: ImmutableList<SubscribedMuteSet>,
 ) {
     ThemeComparisonColumn {
         Scaffold(floatingActionButton = { NewMuteSetFab(onClick = {}) }) { padding ->
             MuteSetsList(owned, subscribed, onOpenOwned = {}, modifier = Modifier.padding(padding)) { set ->
                 SubscribedMuteSetRow(
                     set = set,
-                    curatorName = "nostr.watch",
+                    curatorName = { "nostr.watch" },
                     curatorPicture = { UserAvatar(userHex = set.curator, pictureUrl = null, size = Size40dp) },
                     onOpen = {},
                     onRemove = {},
@@ -410,17 +391,17 @@ private fun MuteSetsPreview(
 @Preview
 @Composable
 fun MuteSetsEmptyPreview() {
-    MuteSetsPreview(owned = emptyList(), subscribed = emptyList())
+    MuteSetsPreview(owned = persistentListOf(), subscribed = persistentListOf())
 }
 
 @Preview
 @Composable
 fun MuteSetsOwnedOnlyPreview() {
-    MuteSetsPreview(owned = previewOwned(), subscribed = emptyList())
+    MuteSetsPreview(owned = previewOwned(), subscribed = persistentListOf())
 }
 
 @Preview
 @Composable
 fun MuteSetsSubscribedStatesPreview() {
-    MuteSetsPreview(owned = previewOwned().take(1), subscribed = previewSubscribedInEveryState())
+    MuteSetsPreview(owned = previewOwned().subList(0, 1), subscribed = previewSubscribedInEveryState())
 }

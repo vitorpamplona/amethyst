@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMu
 import com.vitorpamplona.amethyst.commons.ui.theme.AmethystPreviewTheme
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.collections.immutable.toImmutableList
 import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -69,6 +70,7 @@ class MuteSetsListUiTest {
     private val openedOwned = mutableListOf<String>()
     private val openedSubscribed = mutableListOf<String>()
     private val removed = mutableListOf<String>()
+    private val namedCurators = mutableSetOf<String>()
 
     private fun show(
         owned: List<OwnedMuteSet>,
@@ -76,10 +78,13 @@ class MuteSetsListUiTest {
     ) {
         compose.setContent {
             AmethystPreviewTheme(dark = false) {
-                MuteSetsList(owned, subscribed, onOpenOwned = { openedOwned += it.identifier }) { set ->
+                MuteSetsList(owned.toImmutableList(), subscribed.toImmutableList(), onOpenOwned = { openedOwned += it.identifier }) { set ->
                     SubscribedMuteSetRow(
                         set = set,
-                        curatorName = "Curator",
+                        curatorName = {
+                            namedCurators += set.address.dTag
+                            "Curator"
+                        },
                         curatorPicture = { Box {} },
                         onOpen = { openedSubscribed += set.address.dTag },
                         onRemove = { removed += set.address.dTag },
@@ -135,6 +140,7 @@ class MuteSetsListUiTest {
         assertFalse(shown("900 words"), "an over-limit set shows the warning in place of its count")
         assertTrue(shown("Unavailable list"))
         assertTrue(shown("Deleted by its owner, or not found"))
+        assertEquals(setOf("loaded", "remembered", "over"), namedCurators, "an unavailable row loads no curator profile")
 
         compose.onNodeWithText("Phishing domains").performClick()
         compose.onNodeWithText("Unavailable list").performClick()

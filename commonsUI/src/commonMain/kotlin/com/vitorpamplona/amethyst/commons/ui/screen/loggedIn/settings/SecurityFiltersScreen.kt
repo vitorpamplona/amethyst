@@ -220,7 +220,8 @@ private fun BlockedContentSection(
 ) {
     val hidden by accountViewModel.account.hiddenUsers.flow
         .collectAsStateWithLifecycle()
-    val subscribedMuteSets by accountViewModel.account.subscribedMuteSets.flow
+    // The subscription list itself, not the resolved sets: it changes only when a subscription does.
+    val subscribedMuteSets by accountViewModel.account.subscribedMuteSetsList.flow
         .collectAsStateWithLifecycle()
 
     SettingsSection(Res.string.security_section_blocked_content) {

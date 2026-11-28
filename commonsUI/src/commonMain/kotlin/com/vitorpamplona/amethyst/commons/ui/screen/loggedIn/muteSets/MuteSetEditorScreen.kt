@@ -28,11 +28,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_untitled
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
-import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
 /** Placeholder for the editor of one of the account's own sets. */
@@ -44,7 +41,7 @@ fun MuteSetEditorScreen(
 ) {
     val owned by accountViewModel.account.ownedMuteSets.flow
         .collectAsStateWithLifecycle()
-    val title = owned.firstOrNull { it.identifier == dTag }?.title ?: stringRes(Res.string.hidden_words_lists_untitled)
+    val title = muteSetTitle(owned.firstOrNull { it.identifier == dTag }?.title)
 
     Scaffold(topBar = { TopBarWithBackButton(caption = title, nav) }) { padding ->
         Box(Modifier.padding(padding).fillMaxSize())
