@@ -209,8 +209,20 @@ hostile curator.
   order of the subscription list; a set that would take the total past the limit is not applied at all,
   and neither is any set after it. The user's own words don't count.
 
-The benchmark step confirms or lowers both numbers. The total is the one that
-bounds the matcher: without it, ten subscriptions would mean 10,000 words.
+The total is the one that bounds the matcher: without it, ten subscriptions
+would mean 10,000 words.
+
+**The matcher cannot carry these limits yet.** Both numbers hold only with a
+multi-pattern matcher, whose cost does not grow with the number of words. The
+benchmark (`HiddenWordsMatcherBenchmark`) timed today's linear matcher, a scan
+per word, on an M-series laptop: about 1.7 ns per character per word, so a page
+of 50 clean short notes by authors with typical profiles costs 4 ms through
+`isHiddenFor` at 100 words, 43 ms at 1,000 and 214 ms at 5,000 (731 ms for long
+notes). 200 decrypted DMs cost 372 ms and the profile check over 300 search
+candidates 933 ms at 5,000. A phone is several times slower. A hit saves
+little: most notes are clean, and a clean note pays for every word. If the
+matcher stays linear, the fallback is 500 in total and 250 per set, which still
+costs about 20 ms a page on the laptop.
 
 **De-duplication.** The merged word list is de-duplicated on the lowercased
 word before the matcher's `DualCase` pairs are built, so "Foo" in one list and
@@ -537,7 +549,7 @@ placeholder is unchanged.
   every applied list) over a realistic feed page through `isHiddenFor`, and
   over decrypted DMs through `isDecryptedContentHidden`. It scans every word
   for every note today. If the cost shows in feed loading, lower the total
-  limit or change the matcher.
+  limit or change the matcher. It shows; see "Client rules".
 - **UI:** a desktop run of every screen, in the phone-sized and the wide
   window. On the Mac that is the windowed app; `tools/desktop-run` needs Xvfb.
 - **Local integration, two throwaway accounts on the local relay** (the
@@ -616,4 +628,6 @@ unblocks 9 and 10. Step 6 unblocks 11.
 ## Open items
 
 - The two kind numbers, and the subscription list's name.
-- The per-set cap (1,000) and the total limit (5,000), until the benchmark runs.
+- The per-set cap (1,000) and the total limit (5,000) hold only once a
+  multi-pattern matcher replaces the linear scan (see "Client rules"). If it
+  does not come, they drop to 250 per set and 500 in total.

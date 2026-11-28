@@ -34,12 +34,24 @@ object MuteSetWordRules {
     /** A word shorter than this would hide too much: "a", "is" and "to" match nearly every note. */
     const val MIN_WORD_LENGTH = 3
 
-    /** The most words this client lets a set grow to. Subscribers apply at most this many. */
+    /**
+     * The most words this client lets a set grow to. Subscribers apply at most this many.
+     *
+     * Like [MAX_SUBSCRIBED_WORDS_TOTAL], this holds only with a matcher whose cost does not grow
+     * with the number of words. The linear matcher cannot carry it: see there.
+     */
     const val MAX_WORDS_PER_SET = 1000
 
     /**
      * The most subscribed words that apply at once, over every subscribed set, in subscription
      * list order. It bounds the matcher. The account's own hidden words do not count.
+     *
+     * This holds only with a multi-pattern matcher, whose cost does not grow with the number of
+     * words. The linear matcher (`containsAny`, a scan per word) cannot carry it: on an M-series
+     * laptop a page of 50 clean short notes by authors with typical profiles costs about 4 ms
+     * through `Note.isHiddenFor` at 100 words, 43 ms at 1,000 and 214 ms at 5,000, and a phone is
+     * several times slower (`HiddenWordsMatcherBenchmark`). If the matcher stays linear, this
+     * drops to 500 and [MAX_WORDS_PER_SET] to 250.
      */
     const val MAX_SUBSCRIBED_WORDS_TOTAL = 5000
 
