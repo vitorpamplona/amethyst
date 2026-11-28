@@ -246,6 +246,22 @@ class SubscribedMuteSetsSavedCopyTest {
         }
 
     @Test
+    fun aSetAlreadyCachedWhenSubscribedToIsSavedOnceTheListIsRead() =
+        withDevice {
+            val set = bobSet("a", listOf("airdrop"))
+            val device = Device()
+            device.deliver(set)
+
+            // The rows offer it as soon as the new list reaches them, before the list is read.
+            device.copy.listRead(emptySet())
+            device.copy.keepSet(set)
+            assertEquals(emptyList(), repository.sets)
+
+            device.copy.listRead(setOf(set.address()))
+            assertEquals(listOf(set.id), repository.sets.map { it.id })
+        }
+
+    @Test
     fun unsubscribingDropsTheSavedSetAndKeepsTheOthers() =
         withDevice {
             val a = bobSet("a", listOf("airdrop"))
@@ -271,8 +287,10 @@ class SubscribedMuteSetsSavedCopyTest {
 
             val device = Device()
             val rows = device.awaitRows { it.size == 2 && it[0].state == Remembered }
-
             assertEquals(Unavailable, rows[1].state)
+
+            // What the list collector does, run here so the check does not race it.
+            device.list.updateSavedCopy()
             assertEquals(listOf(a.id), repository.sets.map { it.id })
         }
 
@@ -289,6 +307,8 @@ class SubscribedMuteSetsSavedCopyTest {
             val device = Device(RefusingSigner(alice, refuseDecrypt = true))
             assertEquals(listOf(public), device.awaitRows { it.size == 1 }.map { it.address }, "only the public entry was read")
 
+            // What the list collector does, run here so the check does not race it.
+            device.list.updateSavedCopy()
             assertEquals(listOf(a.id), repository.sets.map { it.id })
         }
 

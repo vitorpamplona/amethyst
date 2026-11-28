@@ -103,18 +103,24 @@ class SubscribedMuteSetsListState(
         // Right away, not launched: one event, and an edit made just after start must find it.
         savedCopy.restoreList()
         scope.launch(Dispatchers.IO) {
-            subscribedMuteSetsListNote.flow().metadata.stateFlow.collect {
-                (it.note.event as? SubscribedMuteSetsListEvent)?.let(savedCopy::keepList)
-                // Saved sets follow the saved list, the version the backup guard accepted, and only
-                // when all of it was read: a list the signer could not decrypt shows its public
-                // entries alone, and must not drop the rest.
-                savedCopy.savedList()?.let { saved ->
-                    decryptionCache.subscribedMuteSetsIfReadInFull(saved)?.let { entries ->
-                        savedCopy.listRead(entries.mapTo(HashSet()) { entry -> entry.address })
-                    }
-                }
-            }
+            subscribedMuteSetsListNote
+                .flow()
+                .metadata.stateFlow
+                .collect { updateSavedCopy() }
         }
+    }
+
+    /**
+     * Offers the cache's list to the saved copy (its backup guard decides whether it replaces the
+     * saved one), then drops the saved sets the saved list no longer holds. Saved sets follow the
+     * saved list, the version the guard accepted, and only when all of it was read: a list the
+     * signer could not decrypt shows its public entries alone, and must not drop the rest.
+     */
+    internal suspend fun updateSavedCopy() {
+        getSubscribedMuteSetsList()?.let(savedCopy::keepList)
+        val saved = savedCopy.savedList() ?: return
+        val entries = decryptionCache.subscribedMuteSetsIfReadInFull(saved) ?: return
+        savedCopy.listRead(entries.mapTo(HashSet()) { it.address })
     }
 
     /**

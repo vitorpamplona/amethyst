@@ -76,7 +76,8 @@ class SubscribedMuteSetsEoseManager(
     /** Per-account watchers of the subscription list. */
     private val listJobs = mutableMapOf<User, Job>()
 
-    // A curator's outbox learned after the REQ was planned is asked too.
+    // A curator's outbox learned after the REQ was planned is asked too. Like listJobs, touched only
+    // from updateSubscriptions, which the bundler runs one at a time.
     private val relayListWatchers = ProfileRelayListWatchers { invalidateFilters() }
     private var watchedCurators = emptySet<User>()
 
@@ -113,6 +114,7 @@ class SubscribedMuteSetsEoseManager(
         listJobs.values.forEach { it.cancel() }
         listJobs.clear()
         relayListWatchers.destroy()
+        watchedCurators = emptySet()
         super.destroy()
     }
 }

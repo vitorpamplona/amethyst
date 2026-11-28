@@ -85,9 +85,11 @@ class SubscribedMuteSetsSavedCopy(
      * knows a deletion of (another account's session saw it) is dropped instead.
      */
     fun restoreSets() {
-        dropDeleted()
-        val sets = repository.subscribedMuteSets()
-        lock.withLock { restoredIds = sets.mapTo(HashSet()) { it.id } }
+        val sets =
+            lock.withLock {
+                retainLocked { !cache.hasBeenDeleted(it) }
+                repository.subscribedMuteSets().also { restoredIds = it.mapTo(HashSet()) { set -> set.id } }
+            }
         sets.forEach { cache.justConsume(it, null, false) }
     }
 
@@ -107,25 +109,34 @@ class SubscribedMuteSetsSavedCopy(
      */
     fun listRead(addresses: Set<Address>) =
         lock.withLock {
+            val before = listedAddresses
             listedAddresses = addresses
             retainLocked { it.address() in addresses }
+            // A set subscribed to while its event was already cached: the rows offered it as soon as
+            // the new list reached them, which can be before this read, and keepSet turned it away.
+            addresses.forEach { address ->
+                if (before?.contains(address) != true) {
+                    (cache.getAddressableNoteIfExists(address)?.event as? MuteSetEvent)?.let(::keepSetLocked)
+                }
+            }
         }
 
     /** Saves [set] when it is subscribed and newer than the saved version of its address. */
-    fun keepSet(set: MuteSetEvent) =
-        lock.withLock {
-            val saved = repository.subscribedMuteSets()
-            // The usual case: the rows re-emit the version already saved.
-            if (saved.any { it.id == set.id }) return@withLock
-            val address = set.address()
-            if (listedAddresses?.contains(address) == false) return@withLock
-            if (cache.hasBeenDeleted(set)) return@withLock
-            val index = saved.indexOfFirst { it.address() == address }
-            when {
-                index < 0 -> repository.updateSubscribedMuteSetsTo(saved + set)
-                set.supersedes(saved[index]) -> repository.updateSubscribedMuteSetsTo(saved.toMutableList().also { it[index] = set })
-            }
+    fun keepSet(set: MuteSetEvent) = lock.withLock { keepSetLocked(set) }
+
+    private fun keepSetLocked(set: MuteSetEvent) {
+        val saved = repository.subscribedMuteSets()
+        // The usual case: the rows re-emit the version already saved.
+        if (saved.any { it.id == set.id }) return
+        val address = set.address()
+        if (listedAddresses?.contains(address) == false) return
+        if (cache.hasBeenDeleted(set)) return
+        val index = saved.indexOfFirst { it.address() == address }
+        when {
+            index < 0 -> repository.updateSubscribedMuteSetsTo(saved + set)
+            set.supersedes(saved[index]) -> repository.updateSubscribedMuteSetsTo(saved.toMutableList().also { it[index] = set })
         }
+    }
 
     /** Drops every saved set the cache knows a deletion of. */
     fun dropDeleted() = lock.withLock { retainLocked { !cache.hasBeenDeleted(it) } }
