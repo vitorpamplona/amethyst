@@ -51,8 +51,6 @@ import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_name
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_new_list
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_public_notice
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_start_from_my_hidden_words
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
-import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.resources.save
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
@@ -89,7 +87,7 @@ fun MuteSetMetadataScreen(
         canSave = viewModel.canSave,
         isSaving = viewModel.isSaving,
         canSign = accountViewModel.isWriteable(),
-        onReadOnly = { accountViewModel.toastManager.toast(Res.string.read_only_user, Res.string.login_with_a_private_key_to_be_able_to_sign_events) },
+        onReadOnly = accountViewModel::toastReadOnly,
         onCancel = nav::popBack,
         onSave = {
             viewModel.save { outcome ->

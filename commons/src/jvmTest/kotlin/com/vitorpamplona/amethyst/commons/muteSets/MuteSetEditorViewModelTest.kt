@@ -75,6 +75,15 @@ class MuteSetEditorViewModelTest {
         return viewModel
     }
 
+    /** A set created with "Hide these for me too", and an editor open on it once the subscription shows. */
+    private suspend fun subscribedEditorOn(account: Account): MuteSetEditorViewModel {
+        val set = assertIs<MuteSetCreation.Created>(account.createMuteSetAndSubscribe("Spam", null)).set
+        harness.pin(set.address())
+        val viewModel = MuteSetEditorViewModel(account, set.dTag(), harness.launcher)
+        viewModel.isSubscribed.awaitValue { it }
+        return viewModel
+    }
+
     private fun storedWords(viewModel: MuteSetEditorViewModel) = (harness.stored(viewModel.address) as MuteSetEvent).words()
 
     private fun MuteSetEditorViewModel.type(text: String) = onWordToAddChange(text)
@@ -173,11 +182,7 @@ class MuteSetEditorViewModelTest {
     @Test
     fun deletingASubscribedSetAlsoUnsubscribes() =
         runTest {
-            val account = harness.account()
-            val set = assertIs<MuteSetCreation.Created>(account.createMuteSetAndSubscribe("Spam", null)).set
-            harness.pin(set.address())
-            val viewModel = MuteSetEditorViewModel(account, set.dTag(), harness.launcher)
-            viewModel.isSubscribed.awaitValue { it }
+            val viewModel = subscribedEditorOn(harness.account())
 
             var deleted = false
             viewModel.delete { deleted = true }
@@ -206,11 +211,7 @@ class MuteSetEditorViewModelTest {
     fun aFailedUnsubscribeAfterTheDeleteStillLeavesAndIsReported() =
         runTest {
             val refusing = RefusingSigner(NostrSignerInternal(harness.keyPair))
-            val account = harness.account(refusing)
-            val set = assertIs<MuteSetCreation.Created>(account.createMuteSetAndSubscribe("Spam", null)).set
-            harness.pin(set.address())
-            val viewModel = MuteSetEditorViewModel(account, set.dTag(), harness.launcher)
-            viewModel.isSubscribed.awaitValue { it }
+            val viewModel = subscribedEditorOn(harness.account(refusing))
 
             refusing.refuseSignKinds = setOf(SubscribedMuteSetsListEvent.KIND)
             var reportedWhenLeft = -1

@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.commons.muteSets
 
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -33,6 +32,7 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetEditR
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordRules
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.MuteSetSubscriptionResult
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -68,17 +68,23 @@ class MuteSetMetadataViewModel(
     var isSaving by mutableStateOf(false)
         private set
 
-    val canSave by derivedStateOf { name.isNotBlank() && !isSaving }
+    val canSave: Boolean get() = name.isNotBlank() && !isSaving
 
     /**
      * The account's own hidden words as the new set would hold them, after [MuteSetWordRules.sanitize]:
      * the count the form promises is the count that is copied.
      */
     val wordsToCopy: StateFlow<List<String>> =
-        account.hiddenUsers.flow
-            .map { MuteSetWordRules.sanitize(it.hiddenWords) }
-            .distinctUntilChanged()
-            .stateIn(viewModelScope, SharingStarted.Eagerly, MuteSetWordRules.sanitize(account.hiddenUsers.flow.value.hiddenWords))
+        if (identifier == null) {
+            account.hiddenUsers.flow
+                // The state also changes with the spam users, about once a second while a feed loads.
+                .map { it.hiddenWords }
+                .distinctUntilChanged()
+                .map(MuteSetWordRules::sanitize)
+                .stateIn(viewModelScope, SharingStarted.Eagerly, MuteSetWordRules.sanitize(account.hiddenUsers.flow.value.hiddenWords))
+        } else {
+            MutableStateFlow(emptyList())
+        }
 
     init {
         if (identifier != null) {
@@ -111,7 +117,7 @@ class MuteSetMetadataViewModel(
                 val outcome = saveNow()
                 leaving = outcome is MuteSetFormOutcome.Created
                 onSaved(outcome)
-                (outcome as? MuteSetFormOutcome.Created)?.subscription?.throwIfFailed()
+                if (outcome is MuteSetFormOutcome.Created) outcome.subscription.throwIfFailed()
             } finally {
                 if (!leaving) isSaving = false
             }
@@ -119,7 +125,7 @@ class MuteSetMetadataViewModel(
     }
 
     /** One create or rename. A signer that refuses the set itself throws, as every signed edit does. */
-    suspend fun saveNow(): MuteSetFormOutcome {
+    private suspend fun saveNow(): MuteSetFormOutcome {
         val description = description.ifBlank { null }
         if (identifier == null) {
             val words = if (startFromHiddenWords) wordsToCopy.value else emptyList()

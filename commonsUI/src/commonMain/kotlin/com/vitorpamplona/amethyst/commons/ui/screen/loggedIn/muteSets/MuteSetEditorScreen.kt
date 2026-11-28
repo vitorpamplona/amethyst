@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -56,7 +55,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -80,11 +78,10 @@ import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_rename_or
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_word_already_there
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_word_count
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_word_too_short
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
 import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.resources.quick_action_delete
-import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.ui.components.AddButton
+import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
 import com.vitorpamplona.amethyst.commons.ui.components.RemoveButton
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.rememberSafeImeInsets
@@ -125,7 +122,7 @@ fun MuteSetEditorScreen(
         refusal = viewModel.refusal,
         canAdd = viewModel.canAdd,
         canSign = accountViewModel.isWriteable(),
-        onReadOnly = { accountViewModel.toastManager.toast(Res.string.read_only_user, Res.string.login_with_a_private_key_to_be_able_to_sign_events) },
+        onReadOnly = accountViewModel::toastReadOnly,
         onAdd = viewModel::addWord,
         onRemove = viewModel::removeWord,
         onSubscribedChange = viewModel::setSubscribed,
@@ -196,7 +193,7 @@ fun MuteSetEditor(
         },
     ) { padding ->
         if (set == null) {
-            MuteSetNotFound(Modifier.padding(padding))
+            EmptyState(title = stringRes(Res.string.hidden_words_lists_not_found), modifier = Modifier.padding(padding))
         } else {
             MuteSetWords(
                 set = set,
@@ -357,17 +354,6 @@ private fun refusalMessage(refusal: MuteSetWordCheck.Refused): String =
             pluralStringRes(Res.plurals.hidden_words_lists_list_full, max, formatGrouped(max.toLong()))
         }
     }
-
-@Composable
-private fun MuteSetNotFound(modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-        Text(
-            text = stringRes(Res.string.hidden_words_lists_not_found),
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
 
 private val previewSet =
     OwnedMuteSet(

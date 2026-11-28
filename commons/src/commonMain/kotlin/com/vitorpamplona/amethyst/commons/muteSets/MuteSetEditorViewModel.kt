@@ -20,8 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.muteSets
 
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -32,7 +32,6 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetEditR
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordCheck
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordRules
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSet
-import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.MuteSetSubscriptionResult
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
@@ -78,20 +77,31 @@ class MuteSetEditorViewModel(
     var refusal by mutableStateOf<MuteSetWordCheck.Refused?>(null)
         private set
 
-    var isAdding by mutableStateOf(false)
-        private set
+    private val adding = mutableStateOf(false)
+    private val switching = mutableStateOf(false)
+    private val deleting = mutableStateOf(false)
 
-    var isSwitching by mutableStateOf(false)
-        private set
+    val isAdding by adding
+    val isSwitching by switching
 
-    var isDeleting by mutableStateOf(false)
-        private set
-
-    val canAdd by derivedStateOf { wordToAdd.isNotBlank() && !isAdding }
+    val canAdd: Boolean get() = wordToAdd.isNotBlank() && !isAdding
 
     private fun find(sets: List<OwnedMuteSet>) = sets.firstOrNull { it.identifier == identifier }
 
     private fun holdsSet(subscriptions: List<AddressBookmark>) = subscriptions.any { it.address == address }
+
+    /** Runs [action] through the signer with this flag up, unless the previous one it guards is still running. */
+    private fun MutableState<Boolean>.launchOnce(action: suspend () -> Unit) {
+        if (value) return
+        value = true
+        launchSigner {
+            try {
+                action()
+            } finally {
+                value = false
+            }
+        }
+    }
 
     fun onWordToAddChange(text: String) {
         if (text == wordToAdd) return
@@ -99,30 +109,20 @@ class MuteSetEditorViewModel(
         refusal = null
     }
 
-    /** Adds [wordToAdd]: the (+) button and the keyboard's action. One add runs at a time. */
+    /**
+     * Adds [wordToAdd] as [MuteSetWordRules] cleans it: the (+) button and the keyboard's action.
+     * On success the field empties; on a refusal it keeps its text and [refusal] says why. Either
+     * is skipped if the user has typed something else meanwhile.
+     */
     fun addWord() {
         if (!canAdd) return
-        isAdding = true
-        launchSigner {
-            try {
-                addWordNow()
-            } finally {
-                isAdding = false
+        adding.launchOnce {
+            val word = wordToAdd
+            when (val result = account.addWordToMuteSet(identifier, word)) {
+                is MuteSetEditResult.Signed -> if (wordToAdd == word) wordToAdd = ""
+                is MuteSetEditResult.WordRefused -> if (wordToAdd == word) refusal = result.reason
+                else -> Unit
             }
-        }
-    }
-
-    /**
-     * Adds [wordToAdd] as [MuteSetWordRules] cleans it. On success the field empties; on a refusal
-     * it keeps its text and [refusal] says why. Either is skipped if the user has typed something
-     * else meanwhile.
-     */
-    suspend fun addWordNow() {
-        val word = wordToAdd
-        when (val result = account.addWordToMuteSet(identifier, word)) {
-            is MuteSetEditResult.Signed -> if (wordToAdd == word) wordToAdd = ""
-            is MuteSetEditResult.WordRefused -> if (wordToAdd == word) refusal = result.reason
-            else -> Unit
         }
     }
 
@@ -131,39 +131,20 @@ class MuteSetEditorViewModel(
         launchSigner { account.removeWordFromMuteSet(identifier, word) }
     }
 
-    /** "Hide these for me too": subscribes to the set, or unsubscribes. The switch follows [isSubscribed]. */
-    fun setSubscribed(subscribed: Boolean) {
-        if (isSwitching) return
-        isSwitching = true
-        launchSigner {
-            try {
-                setSubscribedNow(subscribed).throwIfFailed()
-            } finally {
-                isSwitching = false
-            }
+    /**
+     * "Hide these for me too": subscribes to the set, with the relay hint a new set's subscription
+     * gets, or unsubscribes. The switch follows [isSubscribed], so a failed write leaves it as it was.
+     */
+    fun setSubscribed(subscribed: Boolean) =
+        switching.launchOnce {
+            val result =
+                if (subscribed) {
+                    account.subscribeToMuteSet(address, account.userProfile().bestRelayHint())
+                } else {
+                    account.unsubscribeFromMuteSet(address)
+                }
+            result.throwIfFailed()
         }
-    }
-
-    /** With the relay hint a new set's subscription gets, so turning the switch back on writes the same entry. */
-    suspend fun setSubscribedNow(subscribed: Boolean): MuteSetSubscriptionResult =
-        if (subscribed) {
-            account.subscribeToMuteSet(address, account.userProfile().bestRelayHint())
-        } else {
-            account.unsubscribeFromMuteSet(address)
-        }
-
-    /** Deletes the set, then leaves through [onDeleted]. See [deleteNow]. */
-    fun delete(onDeleted: () -> Unit) {
-        if (isDeleting) return
-        isDeleting = true
-        launchSigner {
-            try {
-                deleteNow(onDeleted)
-            } finally {
-                isDeleting = false
-            }
-        }
-    }
 
     /**
      * Publishes the set's deletion and, when the account subscribes to it, drops the subscription
@@ -171,10 +152,11 @@ class MuteSetEditorViewModel(
      * reported: the set is gone either way, and the hub shows the leftover subscription as an
      * unavailable row the user can remove.
      */
-    suspend fun deleteNow(onDeleted: () -> Unit) {
-        if (account.deleteMuteSet(identifier) !is MuteSetEditResult.Signed) return
-        val unsubscribed = if (holdsSet(account.subscribedMuteSetsList.flow.value)) account.unsubscribeFromMuteSet(address) else null
-        onDeleted()
-        unsubscribed?.throwIfFailed()
-    }
+    fun delete(onDeleted: () -> Unit) =
+        deleting.launchOnce {
+            if (account.deleteMuteSet(identifier) !is MuteSetEditResult.Signed) return@launchOnce
+            val unsubscribed = if (holdsSet(account.subscribedMuteSetsList.flow.value)) account.unsubscribeFromMuteSet(address) else null
+            onDeleted()
+            unsubscribed?.throwIfFailed()
+        }
 }

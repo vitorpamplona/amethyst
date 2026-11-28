@@ -72,7 +72,6 @@ class MuteSetMetadataViewModelTest {
             viewModel.save { outcomes += it }
 
             assertEquals(emptyList(), outcomes, "save does nothing while it cannot save")
-            assertEquals(MuteSetFormOutcome.NotSaved, viewModel.saveNow())
             assertEquals(emptyList(), publishedSets())
         }
 
