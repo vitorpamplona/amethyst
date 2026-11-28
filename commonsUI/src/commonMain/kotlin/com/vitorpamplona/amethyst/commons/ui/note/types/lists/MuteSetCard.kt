@@ -61,6 +61,8 @@ import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /**
  * A mute set ([MuteSetEvent.KIND]) wherever its note is drawn: a quoted or opened `naddr`, or a
@@ -75,20 +77,36 @@ fun RenderMuteSet(
 ) {
     val noteEvent = baseNote.event as? MuteSetEvent ?: return
     val set = remember(noteEvent) { OwnedMuteSet.of(noteEvent) }
-    val account = accountViewModel.account
-    val toggle = remember(set.address) { MuteSetSubscriptionToggle(account, set.address, accountViewModel.signerLauncher()) }
-    val subscriptions by account.subscribedMuteSetsList.flow.collectAsStateWithLifecycle()
+    // The account's own set has no button: the card opens its editor.
+    val toggle =
+        if (accountViewModel.isLoggedUser(noteEvent.pubKey)) {
+            null
+        } else {
+            remember(set.address) { MuteSetSubscriptionToggle(accountViewModel.account, set.address, accountViewModel.signerLauncher()) }
+        }
 
     MuteSetCard(
         set = set,
         curatorName = { observeUserNameByHex(noteEvent.pubKey, accountViewModel) },
         curatorPicture = { UserPicture(noteEvent.pubKey, Size25dp, accountViewModel = accountViewModel, nav = nav) },
-        isSubscribed = if (noteEvent.pubKey == account.signer.pubKey) null else toggle.holds(subscriptions),
-        isSwitching = toggle.isSwitching,
+        isSubscribed = toggle?.let { observeIsSubscribed(it, accountViewModel) },
+        isSwitching = toggle?.isSwitching == true,
         canSign = accountViewModel.isWriteable(),
         onReadOnly = accountViewModel::toastReadOnly,
-        onSubscribedChange = { subscribed -> toggle.setSubscribed(subscribed) { baseNote.relayHintUrl() } },
+        onSubscribedChange = { subscribed -> toggle?.setSubscribed(subscribed) { baseNote.relayHintUrl() } },
     )
+}
+
+/** Whether the subscription list holds [toggle]'s set; recomposes only when that answer changes. */
+@Composable
+private fun observeIsSubscribed(
+    toggle: MuteSetSubscriptionToggle,
+    accountViewModel: AccountViewModel,
+): Boolean {
+    val subscriptions = accountViewModel.account.subscribedMuteSetsList.flow
+    val isSubscribed by remember(toggle) { subscriptions.map(toggle::holds).distinctUntilChanged() }
+        .collectAsStateWithLifecycle(toggle.holds(subscriptions.value))
+    return isSubscribed
 }
 
 /**

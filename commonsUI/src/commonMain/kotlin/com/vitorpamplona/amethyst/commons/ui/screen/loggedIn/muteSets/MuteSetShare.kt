@@ -71,24 +71,23 @@ class MuteSetShareActions(
 )
 
 /**
- * The share actions for the set in [note], titled [title] where the share sheet shows one; null
- * while there is no set to share, so the screens leave the entries out. Each action reads the
- * link when it runs, so it carries the relay hint the note has by then. Share in a note only opens
- * the composer: it posts nothing by itself.
+ * The share actions for the set in [note], titled [title] where the share sheet shows one. Each
+ * action reads the link when it runs, so it carries the relay hint the note has by then. Share in
+ * a note only opens the composer: it posts nothing by itself. The screens offer them only while
+ * the set is loaded.
  */
 @Composable
 fun rememberMuteSetShareActions(
-    note: AddressableNote?,
+    note: AddressableNote,
     title: String,
     nav: INav,
-): MuteSetShareActions? {
+): MuteSetShareActions {
     val sharer = rememberTextSharer()
     val clipboard = LocalClipboard.current
     val notice = rememberShortNotice()
     val scope = rememberCoroutineScope()
     val chooserTitle = stringRes(Res.string.quick_action_share)
 
-    if (note == null) return null
     return remember(note, title, chooserTitle, sharer, clipboard, notice, scope, nav) {
         MuteSetShareActions(
             share = { sharer.share(muteSetShareText(note), title, chooserTitle) },

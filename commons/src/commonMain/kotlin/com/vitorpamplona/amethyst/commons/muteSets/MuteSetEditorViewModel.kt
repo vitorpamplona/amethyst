@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetEditResult
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordCheck
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordRules
@@ -58,6 +59,9 @@ class MuteSetEditorViewModel(
         this(accountViewModel.account, identifier, accountViewModel.signerLauncher())
 
     val address: Address = MuteSetEvent.createAddress(account.signer.pubKey, identifier)
+
+    /** The set's addressable note: what the share actions hand out, with the relay it was seen on. */
+    val note: AddressableNote = account.cache.getOrCreateAddressableNote(address)
 
     /** The set as its latest version says, or null when it is not in the cache (deleted elsewhere, or not loaded yet). */
     val set: StateFlow<OwnedMuteSet?> =

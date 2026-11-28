@@ -85,7 +85,7 @@ fun MuteSetViewScreen(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
-    if (pubKeyHex == accountViewModel.account.signer.pubKey) {
+    if (accountViewModel.isLoggedUser(pubKeyHex)) {
         MuteSetEditorScreen(dTag, accountViewModel, nav)
         return
     }
@@ -93,6 +93,7 @@ fun MuteSetViewScreen(
     val viewModel: MuteSetDetailViewModel = rememberViewModel { MuteSetDetailViewModel(accountViewModel, pubKeyHex, dTag) }
     val note by viewModel.note.collectAsStateWithLifecycle()
     val detail by viewModel.detail.collectAsStateWithLifecycle()
+    val title = muteSetTitle(detail?.set?.title)
 
     // A set the account does not subscribe to is not kept current by the account: ask relays for
     // it while the screen is open, as a quoted note is.
@@ -106,14 +107,14 @@ fun MuteSetViewScreen(
         canSign = accountViewModel.isWriteable(),
         onReadOnly = accountViewModel::toastReadOnly,
         onSubscribedChange = viewModel::setSubscribed,
-        share = rememberMuteSetShareActions(note.takeIf { detail != null }, muteSetTitle(detail?.set?.title), nav),
+        share = rememberMuteSetShareActions(note, title, nav),
         nav = nav,
     )
 }
 
 /**
  * The detail screen, from plain data. A null [detail] is a set that has not loaded, or that its
- * curator deleted: the screen says so, with no Subscribe and no share entries. When [canSign] is
+ * curator deleted: the screen says so, and leaves out Subscribe and [share]. When [canSign] is
  * false, Subscribe and Unsubscribe call [onReadOnly] instead.
  */
 @Composable
@@ -125,7 +126,7 @@ fun MuteSetDetailView(
     canSign: Boolean,
     onReadOnly: () -> Unit,
     onSubscribedChange: (Boolean) -> Unit,
-    share: MuteSetShareActions?,
+    share: MuteSetShareActions,
     nav: INav,
 ) {
     Scaffold(
@@ -134,7 +135,7 @@ fun MuteSetDetailView(
                 caption = muteSetTitle(detail?.set?.title),
                 nav = nav,
                 actions = {
-                    if (detail != null && share != null) {
+                    if (detail != null) {
                         MuteSetShareButton(share)
                         MuteSetOverflowMenu { close -> MuteSetShareMenuItems(share, close) }
                     }
@@ -243,7 +244,7 @@ private fun previewDetail(
             words = words,
             createdAt = TimeUtils.now() - 3 * TimeUtils.ONE_HOUR,
         )
-    return MuteSetDetail(set, isSubscribed, MuteSetWordRules.wordsThatApply(words).size, isOverLimit)
+    return MuteSetDetail(set, isSubscribed, isOverLimit)
 }
 
 @Composable
@@ -257,7 +258,7 @@ private fun MuteSetDetailPreview(detail: MuteSetDetail?) {
             canSign = true,
             onReadOnly = {},
             onSubscribedChange = {},
-            share = detail?.let { MuteSetShareActions({}, {}, {}) },
+            share = MuteSetShareActions({}, {}, {}),
             nav = EmptyNav(),
         )
     }

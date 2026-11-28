@@ -47,7 +47,7 @@ data class OwnedMuteSet(
      * [words] without exact repeats, in their first order: what every screen lists and counts. A
      * set another client wrote can repeat a word, and this client shows it once.
      */
-    val distinctWords: List<String> = words.distinct()
+    val distinctWords: List<String> by lazy(LazyThreadSafetyMode.PUBLICATION) { words.distinct() }
 
     companion object {
         /** The set [event] holds, whoever wrote it. */

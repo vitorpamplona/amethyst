@@ -106,7 +106,6 @@ fun MuteSetEditorScreen(
     val viewModel: MuteSetEditorViewModel = rememberViewModel { MuteSetEditorViewModel(accountViewModel, dTag) }
     val set by viewModel.set.collectAsStateWithLifecycle()
     val isSubscribed by viewModel.isSubscribed.collectAsStateWithLifecycle()
-    val note = remember(viewModel.address) { accountViewModel.account.cache.getOrCreateAddressableNote(viewModel.address) }
 
     MuteSetEditor(
         set = set,
@@ -123,7 +122,7 @@ fun MuteSetEditorScreen(
         onSubscribedChange = viewModel::setSubscribed,
         onRename = { nav.nav(Route.MuteSetMetadataEdit(dTag)) },
         onDelete = { viewModel.delete(onDeleted = nav::popBack) },
-        share = rememberMuteSetShareActions(note.takeIf { set != null }, muteSetTitle(set?.title), nav),
+        share = rememberMuteSetShareActions(viewModel.note, muteSetTitle(set?.title), nav),
         nav = nav,
     )
 }
@@ -149,7 +148,7 @@ fun MuteSetEditor(
     onSubscribedChange: (Boolean) -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
-    share: MuteSetShareActions?,
+    share: MuteSetShareActions,
     nav: INav,
 ) {
     var confirmingDelete by remember { mutableStateOf(false) }
@@ -163,7 +162,7 @@ fun MuteSetEditor(
                 nav = nav,
                 actions = {
                     if (set != null) {
-                        share?.let { MuteSetShareButton(it) }
+                        MuteSetShareButton(share)
                         MuteSetEditorMenu(
                             onRename = onRename,
                             share = share,
@@ -231,7 +230,7 @@ fun MuteSetEditor(
 @Composable
 private fun MuteSetEditorMenu(
     onRename: () -> Unit,
-    share: MuteSetShareActions?,
+    share: MuteSetShareActions,
     onDelete: () -> Unit,
 ) {
     MuteSetOverflowMenu { close ->
@@ -242,7 +241,7 @@ private fun MuteSetEditorMenu(
                 onRename()
             },
         )
-        share?.let { MuteSetShareMenuItems(it, close) }
+        MuteSetShareMenuItems(share, close)
         DropdownMenuItem(
             text = { Text(stringRes(Res.string.hidden_words_lists_delete_list), color = MaterialTheme.colorScheme.error) },
             onClick = {
@@ -382,7 +381,7 @@ private fun MuteSetEditorPreview(
             onSubscribedChange = {},
             onRename = {},
             onDelete = {},
-            share = set?.let { MuteSetShareActions({}, {}, {}) },
+            share = MuteSetShareActions({}, {}, {}),
             nav = EmptyNav(),
         )
     }

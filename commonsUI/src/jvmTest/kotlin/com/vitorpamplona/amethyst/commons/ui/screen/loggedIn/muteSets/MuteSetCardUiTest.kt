@@ -24,10 +24,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordRules
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSet
-import com.vitorpamplona.amethyst.commons.muteSets.MuteSetDetail
-import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.MuteSetCard
 import com.vitorpamplona.amethyst.commons.ui.theme.AmethystPreviewTheme
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
@@ -40,8 +37,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The mute set card, from plain data, and the word count every screen shows for a set that repeats
- * a word: the hub, the editor, the card and the detail screen.
+ * The mute set card, from plain data, and the hub's count for a set that repeats a word. The editor
+ * and the detail screen check the same count in their own tests.
  */
 class MuteSetCardUiTest {
     @get:Rule
@@ -152,55 +149,5 @@ class MuteSetCardUiTest {
         }
         compose.waitForIdle()
         assertTrue(shown("2 words · updated"))
-    }
-
-    @Test
-    fun theEditorCountsARepeatedWordOnce() {
-        compose.setContent {
-            AmethystPreviewTheme(dark = false) {
-                MuteSetEditor(
-                    set = repeated,
-                    isSubscribed = false,
-                    isSwitching = false,
-                    wordToAdd = "",
-                    onWordToAddChange = {},
-                    refusal = null,
-                    canAdd = false,
-                    canSign = true,
-                    onReadOnly = {},
-                    onAdd = {},
-                    onRemove = {},
-                    onSubscribedChange = {},
-                    onRename = {},
-                    onDelete = {},
-                    share = null,
-                    nav = EmptyNav(),
-                )
-            }
-        }
-        compose.waitForIdle()
-        assertTrue(shown("2 words"))
-    }
-
-    @Test
-    fun theDetailScreenCountsARepeatedWordOnce() {
-        compose.setContent {
-            AmethystPreviewTheme(dark = false) {
-                MuteSetDetailView(
-                    detail = MuteSetDetail(repeated, isSubscribed = true, wordsThatApply = MuteSetWordRules.wordsThatApply(repeated.words).size, isOverLimit = false),
-                    curatorName = { "hwl curator" },
-                    curatorPicture = {},
-                    isSwitching = false,
-                    canSign = true,
-                    onReadOnly = {},
-                    onSubscribedChange = {},
-                    share = null,
-                    nav = EmptyNav(),
-                )
-            }
-        }
-        compose.waitForIdle()
-        assertTrue(shown("2 words"))
-        assertTrue(shown("Subscribed · hiding 2 words"))
     }
 }

@@ -61,7 +61,6 @@ class MuteSetDetailUiTest {
                 createdAt = TimeUtils.now(),
             ),
         isSubscribed = isSubscribed,
-        wordsThatApply = MuteSetWordRules.wordsThatApply(words).size,
         isOverLimit = isOverLimit,
     )
 
@@ -83,7 +82,7 @@ class MuteSetDetailUiTest {
                     canSign = canSign,
                     onReadOnly = { readOnlyNotices++ },
                     onSubscribedChange = { switched += it },
-                    share = detail?.let { MuteSetShareActions({ shareActions += "share" }, { shareActions += "copy" }, { shareActions += "note" }) },
+                    share = MuteSetShareActions({ shareActions += "share" }, { shareActions += "copy" }, { shareActions += "note" }),
                     nav = EmptyNav(),
                 )
             }
@@ -151,6 +150,14 @@ class MuteSetDetailUiTest {
         compose.onNodeWithText("Subscribe").performClick()
         assertEquals(emptyList(), switched)
         assertEquals(1, readOnlyNotices)
+    }
+
+    @Test
+    fun aRepeatedWordIsListedAndCountedOnce() {
+        show(detail(words = listOf("claim-airdrop.example", "claim-airdrop.example", "wallet-verify.example"), isSubscribed = true))
+        assertTrue(shown("2 words"))
+        assertTrue(shown("Subscribed · hiding 2 words"))
+        assertEquals(1, compose.onAllNodesWithText("claim-airdrop.example").fetchSemanticsNodes().size)
     }
 
     @Test

@@ -92,7 +92,7 @@ class MuteSetEditorUiTest {
                     onSubscribedChange = { switched += it },
                     onRename = {},
                     onDelete = { deletes++ },
-                    share = set?.let { share },
+                    share = share,
                     nav = EmptyNav(),
                 )
             }

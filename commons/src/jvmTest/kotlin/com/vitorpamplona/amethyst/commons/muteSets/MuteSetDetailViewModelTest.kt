@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.commons.muteSets
 
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
-import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetEditResult
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordRules
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSet
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSet
@@ -101,7 +100,6 @@ class MuteSetDetailViewModelTest {
             assertFalse(detail.isOverLimit)
             assertFalse(detail.isTooLong)
             assertEquals(3, detail.wordsThatApply)
-            assertFalse(viewModel.isOwn)
         }
 
     @Test
@@ -257,13 +255,5 @@ class MuteSetDetailViewModelTest {
             assertEquals(2, detail.set.distinctWords.size)
             assertEquals(2, detail.wordsThatApply, "Subscribed · hiding N words")
             assertEquals(2, subscribedRow.words.size, "the hub's subscribed row")
-        }
-
-    @Test
-    fun theAccountsOwnSetIsOwn() =
-        runTest {
-            val account = harness.account()
-            val own = assertIs<MuteSetEditResult.Signed<MuteSetEvent>>(account.createMuteSet("Mine", null)).event
-            assertTrue(MuteSetDetailViewModel(account, own.pubKey, own.dTag(), harness.launcher).isOwn)
         }
 }

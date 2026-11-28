@@ -27,12 +27,14 @@ import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.anyNotNullEvent
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordRules
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSet
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSet
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +43,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -48,7 +51,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -71,24 +73,18 @@ class MuteSetDetailViewModel(
 
     val address: Address = MuteSetEvent.createAddress(pubKeyHex, dTag)
 
-    /** True when the set is one of the account's own: the screen shows the editor instead. */
-    val isOwn: Boolean get() = pubKeyHex == account.signer.pubKey
-
     private val subscription = MuteSetSubscriptionToggle(account, address, launchSigner)
 
     val isSwitching: Boolean get() = subscription.isSwitching
 
-    // Bumped when the cache holds a different note at the address than [note]: a curator's
-    // deletion takes the address's note out of the cache but leaves it holding the deleted
-    // version, and a version newer than the deletion lands in a new note.
-    private val resolutions = MutableStateFlow(0)
+    // Replaced when the cache holds a different note at the address: a curator's deletion takes
+    // the address's note out of the cache but leaves it holding the deleted version, and a version
+    // newer than the deletion lands in a new note. SubscribedMuteSetsState re-resolves its rows
+    // the same way; if the cache ever clears a deleted address's note in place, both can go.
+    private val currentNote = MutableStateFlow(account.cache.getOrCreateAddressableNote(address))
 
     /** The set's addressable note in the cache: what the screen asks relays for. */
-    val note: StateFlow<AddressableNote> =
-        resolutions
-            .map { account.cache.getOrCreateAddressableNote(address) }
-            .distinctUntilChanged { old, new -> old === new }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, account.cache.getOrCreateAddressableNote(address))
+    val note: StateFlow<AddressableNote> = currentNote.asStateFlow()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val set: StateFlow<OwnedMuteSet?> =
@@ -119,8 +115,10 @@ class MuteSetDetailViewModel(
     }
 
     private fun resolveAgainIfMoved(notes: Set<Note>) {
-        if (notes.none { it.event?.pubKey == pubKeyHex }) return
-        if (account.cache.getAddressableNoteIfExists(address) !== note.value) resolutions.update { it + 1 }
+        if (!notes.anyNotNullEvent { it.pubKey == pubKeyHex && (it is MuteSetEvent || it is DeletionRequestEvent) }) return
+        if (account.cache.getAddressableNoteIfExists(address) !== currentNote.value) {
+            currentNote.value = account.cache.getOrCreateAddressableNote(address)
+        }
     }
 
     private fun toDetail(
@@ -133,21 +131,12 @@ class MuteSetDetailViewModel(
         return MuteSetDetail(
             set = set,
             isSubscribed = subscribed,
-            wordsThatApply = MuteSetWordRules.wordsThatApply(set.words).size,
             isOverLimit = subscribed && rows.firstOrNull { it.address == address }?.state == SubscribedMuteSet.State.OverLimit,
         )
     }
 
-    /**
-     * Subscribe or Unsubscribe. Subscribing passes the relay the set was seen on as the hint,
-     * else the one the subscription list already names.
-     */
-    fun setSubscribed(subscribed: Boolean) =
-        subscription.setSubscribed(subscribed) {
-            note.value.relayHintUrl() ?: account.subscribedMuteSets.flow.value
-                .firstOrNull { it.address == address }
-                ?.relayHint
-        }
+    /** Subscribe or Unsubscribe. Subscribing passes the relay the set was seen on as the hint. */
+    fun setSubscribed(subscribed: Boolean) = subscription.setSubscribed(subscribed) { currentNote.value.relayHintUrl() }
 }
 
 /** What the detail screen shows of a set that is in the cache. */
@@ -156,11 +145,12 @@ data class MuteSetDetail(
     val set: OwnedMuteSet,
     /** Whether the subscription list holds the set: what the button and the status line show. */
     val isSubscribed: Boolean,
-    /** How many of the set's words would hide posts, after [MuteSetWordRules.wordsThatApply]. */
-    val wordsThatApply: Int,
     /** Subscribed, but the total word limit was reached at this set or one before it: none of its words apply. */
     val isOverLimit: Boolean,
 ) {
+    /** How many of the set's words would hide posts, after [MuteSetWordRules.wordsThatApply]. */
+    val wordsThatApply: Int by lazy(LazyThreadSafetyMode.PUBLICATION) { MuteSetWordRules.wordsThatApply(set.words).size }
+
     /** More words than [MuteSetWordRules.MAX_WORDS_PER_SET]: only the first ones apply. */
     val isTooLong: Boolean get() = set.words.size > MuteSetWordRules.MAX_WORDS_PER_SET
 }

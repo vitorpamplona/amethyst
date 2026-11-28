@@ -37,7 +37,7 @@ import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 @Stable
 class MuteSetSubscriptionToggle(
     private val account: Account,
-    val address: Address,
+    private val address: Address,
     private val launchSigner: SignerLauncher,
 ) {
     private val switching = mutableStateOf(false)
