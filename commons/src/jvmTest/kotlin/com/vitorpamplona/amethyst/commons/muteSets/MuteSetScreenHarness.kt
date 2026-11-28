@@ -181,7 +181,9 @@ internal class MuteSetScreenHarness(
 
 /**
  * An [Account] as the app builds one, on the global [LocalCache], for the tests that need its real
- * wiring: [client] is where it sends and subscribes, [scope] runs its collectors.
+ * wiring: [client] is where it sends and subscribes, [scope] runs its collectors. Returned once its
+ * outbox relays are known: they are computed on IO after construction, and until then an edit that
+ * must first ask the relays for a list finds none to ask.
  */
 internal fun testAccount(
     settings: AccountSettings,
@@ -205,7 +207,7 @@ internal fun testAccount(
     marmotNotifier = { MarmotGroupNotifier.None },
     nip46Consent = Nip46ConsentPrompter.Unanswered,
     geohashIdentityStore = InMemoryGeohashIdentityStore(),
-)
+).also { account -> runBlocking { account.outboxRelays.flow.awaitValue { it.isNotEmpty() } } }
 
 /** The account's flows settle on other dispatchers: wait for [predicate] in real time. */
 internal suspend fun <T> Flow<T>.awaitValue(predicate: (T) -> Boolean): T = withContext(Dispatchers.Default) { withTimeout(5_000) { first(predicate) } }
