@@ -21,8 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model
 
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenUsersState
-import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
-import com.vitorpamplona.quartz.nip01Core.metadata.UserMetadata
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.userWithAbout
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import kotlin.test.Test
 import kotlin.test.assertFalse
@@ -150,17 +149,10 @@ class NoteIsHiddenForTest {
 
     @Test
     fun note_withSubscribedWordInAuthorProfile_isHidden() {
-        val author =
-            User(authorPubKey) { Note(it.toValue()) }.also {
-                it.updateUserInfo(
-                    UserMetadata().apply { about = "daily airdrop alerts" },
-                    MetadataEvent("meta", authorPubKey, 0L, emptyArray(), "{}", "sig"),
-                )
-            }
         val note =
             Note(replyId).also {
                 it.event = textNoteEvent(id = replyId)
-                it.author = author
+                it.author = userWithAbout(authorPubKey, "daily airdrop alerts")
             }
 
         assertTrue(note.isHiddenFor(withListWords("airdrop")), "A subscribed word in the author's profile must hide the note")

@@ -23,11 +23,10 @@ package com.vitorpamplona.amethyst.commons.model.nip51Lists
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSet
-import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.subscribedSet
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.MuteTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.WordTag
-import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -49,7 +48,6 @@ import kotlin.test.assertSame
  */
 class HiddenUsersStateTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val curator = "c".repeat(64)
 
     private val muteList = MutableStateFlow<List<MuteTag>>(listOf(WordTag("Moon")))
     private val blockList = MutableStateFlow<List<MuteTag>>(emptyList())
@@ -59,29 +57,13 @@ class HiddenUsersStateTest {
     @AfterTest
     fun tearDown() = scope.cancel()
 
-    private fun set(
-        dTag: String,
-        vararg words: String,
-        title: String = dTag,
-        state: SubscribedMuteSet.State = SubscribedMuteSet.State.Loaded,
-    ) = SubscribedMuteSet(
-        address = Address(MuteSetEvent.KIND, curator, dTag),
-        relayHint = null,
-        title = title,
-        description = null,
-        words = words.toList(),
-        rawWordCount = words.size,
-        createdAt = 1L,
-        state = state,
-    )
-
     private fun awaitHidden(predicate: (LiveHiddenUsers) -> Boolean) = runBlocking { withTimeout(5_000) { state.flow.first(predicate) } }
 
     private fun LiveHiddenUsers.scanned() = hiddenWordsCase.map { it.lowercase }
 
     @Test
     fun appliedSetsAddTheirWordsAndTheOwnWordsStayApart() {
-        subscribed.value = listOf(set("spam", "airdrop", "giveaway"), set("scam", "claim-now"))
+        subscribed.value = listOf(subscribedSet("spam", "airdrop", "giveaway"), subscribedSet("scam", "claim-now"))
 
         val hidden = awaitHidden { it.listWords.isNotEmpty() }
 
@@ -94,9 +76,9 @@ class HiddenUsersStateTest {
     fun setsInStatesThatDoNotApplyHideNothing() {
         subscribed.value =
             listOf(
-                set("gone", "airdrop", state = SubscribedMuteSet.State.Unavailable),
-                set("big", "giveaway", state = SubscribedMuteSet.State.OverLimit),
-                set("kept", "claim-now", state = SubscribedMuteSet.State.Remembered),
+                subscribedSet("gone", "airdrop", state = SubscribedMuteSet.State.Unavailable),
+                subscribedSet("big", "giveaway", state = SubscribedMuteSet.State.OverLimit),
+                subscribedSet("kept", "claim-now", state = SubscribedMuteSet.State.Remembered),
             )
 
         val hidden = awaitHidden { it.listWords.isNotEmpty() }
@@ -108,7 +90,7 @@ class HiddenUsersStateTest {
     @Test
     fun wordsThatDifferOnlyInCaseAreScannedOnce() {
         muteList.value = listOf(WordTag("Airdrop"), WordTag("Moon"))
-        subscribed.value = listOf(set("spam", "airdrop"), set("scam", "airdrop", "moon"))
+        subscribed.value = listOf(subscribedSet("spam", "airdrop"), subscribedSet("scam", "airdrop", "moon"))
 
         val hidden = awaitHidden { it.listWords.isNotEmpty() && it.hiddenWords.size == 2 }
 
@@ -117,13 +99,13 @@ class HiddenUsersStateTest {
 
     @Test
     fun aNewVersionThatOnlyRenamesASetChangesNothing() {
-        subscribed.value = listOf(set("spam", "airdrop", title = "Spam"))
+        subscribed.value = listOf(subscribedSet("spam", "airdrop", title = "Spam"))
         awaitHidden { it.listWords.isNotEmpty() }
         // Starting up can emit the same words twice: settle before taking the value to compare.
         runBlocking { delay(300) }
         val before = state.flow.value
 
-        subscribed.value = listOf(set("spam", "airdrop", title = "Crypto spam"))
+        subscribed.value = listOf(subscribedSet("spam", "airdrop", title = "Crypto spam"))
         runBlocking { delay(300) }
 
         assertSame(before, state.flow.value, "a title change must not make the feeds refilter")
@@ -131,14 +113,25 @@ class HiddenUsersStateTest {
 
     @Test
     fun aWordAddedOrAnUnsubscribeReachesTheHiddenUsers() {
-        subscribed.value = listOf(set("spam", "airdrop"))
+        subscribed.value = listOf(subscribedSet("spam", "airdrop"))
         awaitHidden { it.listWords == setOf("airdrop") }
 
-        subscribed.value = listOf(set("spam", "airdrop", "giveaway"))
+        subscribed.value = listOf(subscribedSet("spam", "airdrop", "giveaway"))
         awaitHidden { it.listWords == setOf("airdrop", "giveaway") }
 
         subscribed.value = emptyList()
         val after = awaitHidden { it.listWords.isEmpty() }
         assertEquals(listOf("moon"), after.scanned())
+    }
+
+    @Test
+    fun aFlaggedSpammerKeepsTheTermsTheWordsBuilt() {
+        subscribed.value = listOf(subscribedSet("spam", "airdrop"))
+        val before = awaitHidden { it.listWords.isNotEmpty() }
+
+        state.hideUser("d".repeat(64))
+        val after = awaitHidden { it.spammers.isNotEmpty() }
+
+        assertSame(before.hiddenWordsCase, after.hiddenWordsCase, "no subscribed word is re-cased for a spammer")
     }
 }

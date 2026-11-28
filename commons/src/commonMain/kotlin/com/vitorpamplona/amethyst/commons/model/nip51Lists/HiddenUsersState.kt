@@ -37,7 +37,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.combineTransform
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -70,7 +69,7 @@ class HiddenUsersState(
 
         return LiveHiddenUsers(
             showSensitiveContent = showSensitiveContent,
-            hiddenWordsCase = matcherTerms(hiddenWords, listWords),
+            hiddenWordsCase = termsFor(hiddenWords, listWords),
             hiddenUsersHashCodes = hiddenUsers.mapTo(HashSet()) { it.hashCode() },
             spammersHashCodes = transientHiddenUsers.mapTo(HashSet()) { it.hashCode() },
             hiddenUsers = hiddenUsers,
@@ -86,26 +85,42 @@ class HiddenUsersState(
     // Only the words: a set version that changes its title alone must not rebuild the hidden users.
     private val appliedListWordsFlow = subscribedMuteSets.map(::appliedListWords).distinctUntilChanged()
 
+    // Paired so the five-flow combine below takes all six inputs.
     private val securitySettingsFlow =
         combine(
             settings.syncedSettings.security.showSensitiveContent,
             settings.syncedSettings.security.maxHashtagLimit,
-        ) { showSensitiveContent, maxHashtagLimit -> SecuritySettings(showSensitiveContent, maxHashtagLimit) }
+            ::Pair,
+        )
 
-    private data class SecuritySettings(
-        val showSensitiveContent: Boolean?,
-        val maxHashtagLimit: Int,
+    private class Terms(
+        val ownWords: Set<String>,
+        val listWords: Set<String>,
+        val terms: List<DualCase>,
     )
 
+    // Spam detection changes the transient users about once a second while a busy feed loads:
+    // reuse the terms while the words stay the same instead of re-casing every subscribed word.
+    // Only the flow below calls it, one emission at a time.
+    private var lastTerms: Terms? = null
+
+    private fun termsFor(
+        ownWords: Set<String>,
+        listWords: Set<String>,
+    ): List<DualCase> {
+        lastTerms?.let { if (it.listWords == listWords && it.ownWords == ownWords) return it.terms }
+        return matcherTerms(ownWords, listWords).also { lastTerms = Terms(ownWords, listWords, it) }
+    }
+
     val flow: StateFlow<LiveHiddenUsers> =
-        combineTransform(
+        combine(
             blockList,
             muteList,
             transientHiddenUsers,
             appliedListWordsFlow,
             securitySettingsFlow,
-        ) { blockList, muteList, transientHiddenUsers, listWords, security ->
-            emit(assembleLiveHiddenUsers(blockList, muteList, transientHiddenUsers, listWords, security.showSensitiveContent, security.maxHashtagLimit))
+        ) { blockList, muteList, transientHiddenUsers, listWords, (showSensitiveContent, maxHashtagLimit) ->
+            assembleLiveHiddenUsers(blockList, muteList, transientHiddenUsers, listWords, showSensitiveContent, maxHashtagLimit)
         }.onStart {
             emit(
                 assembleLiveHiddenUsers(

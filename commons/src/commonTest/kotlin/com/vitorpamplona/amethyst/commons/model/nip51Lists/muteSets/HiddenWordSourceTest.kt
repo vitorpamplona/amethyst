@@ -22,14 +22,9 @@ package com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets
 
 import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.model.Note
-import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenUsersState
-import com.vitorpamplona.quartz.nip01Core.core.Address
-import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
-import com.vitorpamplona.quartz.nip01Core.metadata.UserMetadata
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
-import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -43,28 +38,13 @@ import kotlin.test.assertTrue
  */
 class HiddenWordSourceTest {
     private val author = "a".repeat(64)
-    private val curator = "c".repeat(64)
     private val rootId = "1".repeat(64)
-    private var nextId = 0
+    private var lastId = 0
 
-    private fun set(
-        dTag: String,
-        vararg words: String,
-        title: String = dTag,
-        state: SubscribedMuteSet.State = SubscribedMuteSet.State.Loaded,
-    ) = SubscribedMuteSet(
-        address = Address(MuteSetEvent.KIND, curator, dTag),
-        relayHint = null,
-        title = title,
-        description = null,
-        words = words.toList(),
-        rawWordCount = words.size,
-        createdAt = 1L,
-        state = state,
-    )
+    private fun nextId() = (lastId++).toString().padStart(64, '0')
 
-    private val spam = set("spam", "airdrop", "giveaway")
-    private val phishing = set("phishing", "claim-now", "giveaway")
+    private val spam = subscribedSet("spam", "airdrop", "giveaway")
+    private val phishing = subscribedSet("phishing", "claim-now", "giveaway")
     private val sets = listOf(spam, phishing)
 
     /** What [HiddenUsersState] would build from [ownWords] and [subscribedSets]. */
@@ -89,25 +69,15 @@ class HiddenWordSourceTest {
         pubKey: String = author,
         profileAbout: String? = null,
     ): Note {
-        val id = (nextId++).toString().padStart(64, '0')
+        val id = nextId()
         return Note(id).also { note ->
             note.event = TextNoteEvent(id, pubKey, 1_700_000_000L, tags, content, "sig")
-            if (profileAbout != null) note.author = user(pubKey, profileAbout)
+            if (profileAbout != null) note.author = userWithAbout(pubKey, profileAbout)
         }
     }
 
-    private fun user(
-        pubKey: String,
-        about: String,
-    ) = User(pubKey) { Note(it.toValue()) }.also {
-        it.updateUserInfo(
-            UserMetadata().apply { this.about = about },
-            MetadataEvent("meta-$pubKey", pubKey, 0L, emptyArray(), "{}", "sig"),
-        )
-    }
-
     private fun repostOf(target: Note): Note {
-        val id = (nextId++).toString().padStart(64, '0')
+        val id = nextId()
         return Note(id).also {
             it.event = RepostEvent(id, "b".repeat(64), 1_700_000_000L, arrayOf(arrayOf("e", target.idHex)), "", "sig")
             it.replyTo = listOf(target)
@@ -136,11 +106,10 @@ class HiddenWordSourceTest {
 
     // --- Something else hides it ---
 
+    private val authorBlocked get() = choices().copy(hiddenUsersHashCodes = setOf(author.hashCode()), hiddenUsers = setOf(author))
+
     @Test
-    fun aBlockedAuthorIsTheReason() {
-        val blocked = choices().copy(hiddenUsersHashCodes = setOf(author.hashCode()), hiddenUsers = setOf(author))
-        assertNull(note("airdrop").hiddenWordSource(blocked, sets))
-    }
+    fun aBlockedAuthorIsTheReason() = assertNull(note("airdrop").hiddenWordSource(authorBlocked, sets))
 
     @Test
     fun aSpammerIsTheReason() {
@@ -164,10 +133,7 @@ class HiddenWordSourceTest {
     }
 
     @Test
-    fun aRepostOfANoteByABlockedAuthorIsNotBlamedOnAList() {
-        val blocked = choices().copy(hiddenUsersHashCodes = setOf(author.hashCode()), hiddenUsers = setOf(author))
-        assertNull(repostOf(note("airdrop")).hiddenWordSource(blocked, sets))
-    }
+    fun aRepostOfANoteByABlockedAuthorIsNotBlamedOnAList() = assertNull(repostOf(note("airdrop")).hiddenWordSource(authorBlocked, sets))
 
     // --- Nothing hides it ---
 
@@ -176,7 +142,7 @@ class HiddenWordSourceTest {
 
     @Test
     fun aSetThatDoesNotApplyIsNeverNamed() {
-        val notApplied = listOf(set("gone", "airdrop", state = SubscribedMuteSet.State.Unavailable), set("big", "airdrop", state = SubscribedMuteSet.State.OverLimit))
+        val notApplied = listOf(subscribedSet("gone", "airdrop", state = SubscribedMuteSet.State.Unavailable), subscribedSet("big", "airdrop", state = SubscribedMuteSet.State.OverLimit))
         assertNull(note("airdrop").hiddenWordSource(choices(subscribedSets = notApplied), notApplied))
     }
 
