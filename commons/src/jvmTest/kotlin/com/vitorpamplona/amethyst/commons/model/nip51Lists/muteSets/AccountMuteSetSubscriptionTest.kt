@@ -44,7 +44,9 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
+import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip03Timestamp.EmptyOtsResolverBuilder
+import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 import com.vitorpamplona.quartz.nip51Lists.muteList.MuteListEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.WordTag
@@ -56,18 +58,23 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
 import java.util.Collections
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
  * The account's subscription edits send only the subscription list, and creating a set with
- * "Hide these for me too" is two writes: the set, then the subscription.
+ * "Hide these for me too" is two writes: the set, then the subscription. A subscribed set's words
+ * then hide what the account's own hidden words hide.
  */
 class AccountMuteSetSubscriptionTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -175,6 +182,27 @@ class AccountMuteSetSubscriptionTest {
 
             assertEquals(MuteSetCreation.NotCreated(MuteSetEditResult.BlankTitle), account.createMuteSetAndSubscribe("  ", null))
             assertEquals(emptyList(), publishedListKinds())
+        }
+
+    @Test
+    fun aSubscribedWordHidesADecryptedDm() =
+        runTest {
+            val signer = NostrSignerInternal(keyPair)
+            val account = account(signer)
+            assertIs<MuteSetCreation.Created>(account.createMuteSetAndSubscribe("Spam", null, listOf("airdrop")))
+
+            // The subscription resolves on other dispatchers: wait for it in real time.
+            val hidden = withContext(Dispatchers.Default) { withTimeout(5_000) { account.hiddenUsers.flow.first { "airdrop" in it.listWords } } }
+            assertEquals(emptySet(), hidden.hiddenWords, "the set's words are not the account's own")
+
+            val sender = NostrSignerInternal(KeyPair())
+            val spam = EncryptedDmEvent.create(PTag(signer.pubKey), "Claim your AIRDROP now", replyingTo = null, signer = sender)
+            val clean = EncryptedDmEvent.create(PTag(signer.pubKey), "Lunch tomorrow?", replyingTo = null, signer = sender)
+            account.privateDMDecryptionCache.decryptDM(spam)
+            account.privateDMDecryptionCache.decryptDM(clean)
+
+            assertTrue(account.isDecryptedContentHidden(spam))
+            assertFalse(account.isDecryptedContentHidden(clean))
         }
 
     private class RecordingClient(

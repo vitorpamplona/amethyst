@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.model.nip51Lists
 
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSet
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.EventTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.HashtagTag
@@ -35,8 +36,11 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.combineTransform
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -44,6 +48,8 @@ import kotlinx.coroutines.flow.update
 class HiddenUsersState(
     val muteList: StateFlow<List<MuteTag>>,
     val blockList: StateFlow<List<MuteTag>>,
+    /** The subscribed mute sets, in subscription list order; only the rows whose state applies hide anything. */
+    val subscribedMuteSets: StateFlow<List<SubscribedMuteSet>>,
     val scope: CoroutineScope,
     val settings: AccountSettings,
 ) {
@@ -53,6 +59,7 @@ class HiddenUsersState(
         blockList: List<MuteTag>,
         muteList: List<MuteTag>,
         transientHiddenUsers: Set<String>,
+        listWords: Set<String>,
         showSensitiveContent: Boolean?,
         maxHashtagLimit: Int,
     ): LiveHiddenUsers {
@@ -63,7 +70,7 @@ class HiddenUsersState(
 
         return LiveHiddenUsers(
             showSensitiveContent = showSensitiveContent,
-            hiddenWordsCase = hiddenWords.map { DualCase(it.lowercase(), it.uppercase()) },
+            hiddenWordsCase = matcherTerms(hiddenWords, listWords),
             hiddenUsersHashCodes = hiddenUsers.mapTo(HashSet()) { it.hashCode() },
             spammersHashCodes = transientHiddenUsers.mapTo(HashSet()) { it.hashCode() },
             hiddenUsers = hiddenUsers,
@@ -72,24 +79,40 @@ class HiddenUsersState(
             hiddenHashtags = hiddenHashtags,
             maxHashtagLimit = maxHashtagLimit,
             mutedThreads = mutedThreads,
+            listWords = listWords,
         )
     }
+
+    // Only the words: a set version that changes its title alone must not rebuild the hidden users.
+    private val appliedListWordsFlow = subscribedMuteSets.map(::appliedListWords).distinctUntilChanged()
+
+    private val securitySettingsFlow =
+        combine(
+            settings.syncedSettings.security.showSensitiveContent,
+            settings.syncedSettings.security.maxHashtagLimit,
+        ) { showSensitiveContent, maxHashtagLimit -> SecuritySettings(showSensitiveContent, maxHashtagLimit) }
+
+    private data class SecuritySettings(
+        val showSensitiveContent: Boolean?,
+        val maxHashtagLimit: Int,
+    )
 
     val flow: StateFlow<LiveHiddenUsers> =
         combineTransform(
             blockList,
             muteList,
             transientHiddenUsers,
-            settings.syncedSettings.security.showSensitiveContent,
-            settings.syncedSettings.security.maxHashtagLimit,
-        ) { blockList, muteList, transientHiddenUsers, showSensitiveContent, maxHashtagLimit ->
-            emit(assembleLiveHiddenUsers(blockList, muteList, transientHiddenUsers, showSensitiveContent, maxHashtagLimit))
+            appliedListWordsFlow,
+            securitySettingsFlow,
+        ) { blockList, muteList, transientHiddenUsers, listWords, security ->
+            emit(assembleLiveHiddenUsers(blockList, muteList, transientHiddenUsers, listWords, security.showSensitiveContent, security.maxHashtagLimit))
         }.onStart {
             emit(
                 assembleLiveHiddenUsers(
                     blockList.value,
                     muteList.value,
                     transientHiddenUsers.value,
+                    appliedListWords(subscribedMuteSets.value),
                     settings.syncedSettings.security.showSensitiveContent.value,
                     settings.syncedSettings.security.maxHashtagLimit.value,
                 ),
@@ -124,4 +147,32 @@ class HiddenUsersState(
     }
 
     fun isHidden(pubkeyHex: HexKey) = pubkeyHex in transientHiddenUsers.value
+
+    companion object {
+        /** The words of the [sets] whose state applies, in their order. */
+        fun appliedListWords(sets: List<SubscribedMuteSet>): Set<String> {
+            val words = LinkedHashSet<String>()
+            sets.forEach { words.addAll(it.appliedWords) }
+            return words
+        }
+
+        /**
+         * The matcher's terms for [ownWords] and then [listWords], one per lowercased word, so a
+         * word that differs only in case between two sources is scanned once.
+         */
+        fun matcherTerms(
+            ownWords: Set<String>,
+            listWords: Set<String>,
+        ): List<DualCase> {
+            val seen = HashSet<String>(ownWords.size + listWords.size)
+            val terms = ArrayList<DualCase>(ownWords.size + listWords.size)
+            val add = { word: String ->
+                val lowercase = word.lowercase()
+                if (seen.add(lowercase)) terms.add(DualCase(lowercase, word.uppercase()))
+            }
+            ownWords.forEach(add)
+            listWords.forEach(add)
+            return terms
+        }
+    }
 }

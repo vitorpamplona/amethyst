@@ -33,6 +33,7 @@ class LiveHiddenUsersSpammersTest {
         users: Set<String> = setOf("muted"),
         spammers: Set<String> = setOf("s1"),
         words: Set<String> = setOf("word"),
+        listWords: Set<String> = setOf("airdrop"),
         sensitive: Boolean? = false,
     ) = LiveHiddenUsers(
         showSensitiveContent = sensitive,
@@ -42,6 +43,7 @@ class LiveHiddenUsersSpammersTest {
         hiddenUsers = users,
         spammers = spammers,
         hiddenWords = words,
+        listWords = listWords,
     )
 
     @Test
@@ -61,4 +63,13 @@ class LiveHiddenUsersSpammersTest {
 
     @Test
     fun theSensitiveSettingIsNotOnlyAnAddition() = assertNull(hidden().spammersAddedOnly(hidden(sensitive = true)))
+
+    @Test
+    fun aSubscribedWordAddedIsNotOnlyAnAddition() = assertNull(hidden().spammersAddedOnly(hidden(listWords = setOf("airdrop", "giveaway"))))
+
+    @Test
+    fun aSubscribedWordRemovedIsNotOnlyAnAddition() = assertNull(hidden(listWords = setOf("airdrop", "giveaway")).spammersAddedOnly(hidden()))
+
+    @Test
+    fun anUnsubscribeIsNotOnlyAnAddition() = assertNull(hidden().spammersAddedOnly(hidden(listWords = emptySet())))
 }

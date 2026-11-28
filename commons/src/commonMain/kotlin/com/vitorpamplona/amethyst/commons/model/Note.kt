@@ -67,6 +67,7 @@ import com.vitorpamplona.quartz.nip72ModCommunities.approval.CommunityPostApprov
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefinitionEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.GeocacheListingEvent
 import com.vitorpamplona.quartz.utils.BigDecimal
+import com.vitorpamplona.quartz.utils.DualCase
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.anyAsync
 import com.vitorpamplona.quartz.utils.containsAny
@@ -1620,14 +1621,8 @@ open class Note(
         }
 
         // if this is a repost, consider the inner event.
-        if (
-            thisEvent is GenericRepostEvent ||
-            thisEvent is RepostEvent ||
-            thisEvent is CommunityPostApprovalEvent
-        ) {
-            if (replyTo?.lastOrNull()?.isHiddenFor(accountChoices) == true) {
-                return true
-            }
+        if (hiddenWithTarget(thisEvent)?.isHiddenFor(accountChoices) == true) {
+            return true
         }
 
         if (accountChoices.hiddenHashtags.isNotEmpty()) {
@@ -1636,24 +1631,29 @@ open class Note(
             }
         }
 
-        if (accountChoices.hiddenWordsCase.isNotEmpty()) {
-            if (thisEvent is BaseThreadedEvent && thisEvent.content.containsAny(accountChoices.hiddenWordsCase)) {
-                return true
-            }
+        return accountChoices.hiddenWordsCase.isNotEmpty() && containsAnyWord(thisEvent, accountChoices.hiddenWordsCase)
+    }
 
-            if (thisEvent is CommentEvent && thisEvent.isScoped { it.containsAny(accountChoices.hiddenWordsCase) }) {
-                return true
-            }
-
-            if (thisEvent.anyHashTag { it.containsAny(accountChoices.hiddenWordsCase) }) {
-                return true
-            }
-
-            if (author?.metadataOrNull()?.anyPropertyContains(accountChoices.hiddenWordsCase) == true) return true
+    /** The note [thisEvent], this note's event, is hidden with: a repost's or an approval's target. */
+    internal fun hiddenWithTarget(thisEvent: Event): Note? =
+        if (thisEvent is GenericRepostEvent || thisEvent is RepostEvent || thisEvent is CommunityPostApprovalEvent) {
+            replyTo?.lastOrNull()
+        } else {
+            null
         }
 
-        return false
-    }
+    /**
+     * Whether any of [terms] (not empty) is in the places a hidden word hides [thisEvent], this
+     * note's event: a threaded note's content, a comment's scope, a hashtag, or the author's profile.
+     */
+    internal fun containsAnyWord(
+        thisEvent: Event,
+        terms: List<DualCase>,
+    ): Boolean =
+        (thisEvent is BaseThreadedEvent && thisEvent.content.containsAny(terms)) ||
+            (thisEvent is CommentEvent && thisEvent.isScoped { it.containsAny(terms) }) ||
+            thisEvent.anyHashTag { it.containsAny(terms) } ||
+            author?.metadataOrNull()?.anyPropertyContains(terms) == true
 
     // `@Volatile`: created/destroyed under [syncLock] but read lock-free by
     // every `flowSet?.x?.invalidateData()` call on writer threads.

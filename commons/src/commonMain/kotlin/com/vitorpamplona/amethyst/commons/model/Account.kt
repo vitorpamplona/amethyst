@@ -1059,8 +1059,6 @@ class Account(
     val followSets = FollowSetsState(signer, cache, followSetDecryptionCache, scope)
     val starterPacks = StarterPacksState(signer, cache, scope)
 
-    val hiddenUsers = HiddenUsersState(muteList.flow, blockPeopleList.flow, scope, settings)
-
     val bookmarkSets = BookmarkSetsState(signer, cache, scope)
     val drss = DrssState(signer, cache, scope)
     val interestSets = InterestSetsState(signer, cache, scope)
@@ -1068,6 +1066,9 @@ class Account(
     val subscribedMuteSetsListDecryptionCache = SubscribedMuteSetsListDecryptionCache(signer)
     val subscribedMuteSetsList = SubscribedMuteSetsListState(signer, cache, subscribedMuteSetsListDecryptionCache, scope)
     val subscribedMuteSets = SubscribedMuteSetsState(cache, subscribedMuteSetsList.flow, scope)
+
+    val hiddenUsers = HiddenUsersState(muteList.flow, blockPeopleList.flow, subscribedMuteSets.flow, scope, settings)
+
     val appRecommendations = AppRecommendationsState(signer, cache, scope)
     val oldBookmarkState = OldBookmarkListState(signer, cache, scope)
     val bookmarkState = BookmarkListState(signer, cache, scope)

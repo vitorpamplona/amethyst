@@ -54,17 +54,24 @@ interface INwcSignerState {
  */
 data class LiveHiddenUsers(
     val showSensitiveContent: Boolean?,
+    /** What the matcher scans: [hiddenWords] and [listWords] together, once per lowercased word. */
     val hiddenWordsCase: List<DualCase>,
     val hiddenUsersHashCodes: Set<Int>,
     val spammersHashCodes: Set<Int>,
     // Raw sets for amethyst-specific usage
     val hiddenUsers: Set<String> = emptySet(),
     val spammers: Set<String> = emptySet(),
+    /** The account's own hidden words, from its mute list and block list. */
     val hiddenWords: Set<String> = emptySet(),
     val mutedThreads: Set<String> = emptySet(),
     // Lowercased hashtags (without the leading '#') the user has muted via NIP-51 `"t"` entries.
     val hiddenHashtags: Set<String> = emptySet(),
     val maxHashtagLimit: Int = 8,
+    /**
+     * The words of the subscribed mute sets that apply, over every such set. No titles and no
+     * grouping by set, so a new version of a set that changes only its title changes nothing here.
+     */
+    val listWords: Set<String> = emptySet(),
 ) {
     fun isUserHidden(userHex: String) = hiddenUsers.contains(userHex) || spammers.contains(userHex)
 
@@ -81,6 +88,7 @@ data class LiveHiddenUsers(
     fun spammersAddedOnly(newer: LiveHiddenUsers): Set<String>? {
         if (newer.hiddenUsers != hiddenUsers ||
             newer.hiddenWords != hiddenWords ||
+            newer.listWords != listWords ||
             newer.hiddenHashtags != hiddenHashtags ||
             newer.mutedThreads != mutedThreads ||
             newer.showSensitiveContent != showSensitiveContent ||
