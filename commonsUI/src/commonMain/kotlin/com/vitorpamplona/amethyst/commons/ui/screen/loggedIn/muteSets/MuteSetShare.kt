@@ -36,7 +36,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.copied_note_id_to_clipboard
+import com.vitorpamplona.amethyst.commons.resources.copied_to_clipboard
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_copy_link
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_share_in_a_note
 import com.vitorpamplona.amethyst.commons.resources.quick_action_share
@@ -94,7 +94,7 @@ fun rememberMuteSetShareActions(
             copyLink = {
                 scope.launch {
                     clipboard.setText(muteSetShareText(note))
-                    notice.show(loadStringRes(Res.string.copied_note_id_to_clipboard))
+                    notice.show(loadStringRes(Res.string.copied_to_clipboard))
                 }
             },
             shareInNote = { nav.nav(Route.NewShortNote(message = muteSetShareText(note))) },
