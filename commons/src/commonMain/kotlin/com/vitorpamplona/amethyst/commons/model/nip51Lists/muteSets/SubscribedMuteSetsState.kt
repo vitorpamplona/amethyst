@@ -61,8 +61,10 @@ class SubscribedMuteSetsState(
         val note: AddressableNote,
     )
 
-    // Bumped when the cache holds a different note at a subscribed address than the one resolved:
-    // a deletion removes the set's note, and the next version lands in a new one.
+    // Bumped when the cache holds a different note at a subscribed address than the one resolved.
+    // EventCache's NIP-09 deletion removes an address's note from the cache but leaves the note
+    // holding the deleted version, and the next version lands in a new note. If the cache ever
+    // clears a deleted address's note in place, this re-resolution can go.
     private val resolutions = MutableStateFlow(0)
 
     private val resolved: StateFlow<List<Subscription>> =
@@ -117,11 +119,20 @@ class SubscribedMuteSetsState(
             var limitReached = false
             return sets.map { (entry, event) ->
                 if (event == null) {
-                    SubscribedMuteSet(entry.address, entry.relayHint, null, null, emptyList(), 0, null, SubscribedMuteSet.State.Unavailable)
+                    SubscribedMuteSet(
+                        address = entry.address,
+                        relayHint = entry.relayHint,
+                        title = null,
+                        description = null,
+                        words = emptyList(),
+                        rawWordCount = 0,
+                        createdAt = null,
+                        state = SubscribedMuteSet.State.Unavailable,
+                    )
                 } else {
                     val rawWords = event.words()
                     val words = MuteSetWordRules.wordsThatApply(rawWords)
-                    if (!limitReached && total + words.size > MuteSetWordRules.MAX_SUBSCRIBED_WORDS_TOTAL) limitReached = true
+                    limitReached = limitReached || total + words.size > MuteSetWordRules.MAX_SUBSCRIBED_WORDS_TOTAL
                     if (!limitReached) total += words.size
                     SubscribedMuteSet(
                         address = entry.address,

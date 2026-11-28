@@ -20,17 +20,19 @@
  */
 package com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList
 
-import com.vitorpamplona.amethyst.commons.model.Note
-import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
+import com.vitorpamplona.quartz.nip51Lists.remove
+import com.vitorpamplona.quartz.nip51Lists.replaceAll
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.subscribedMuteSetsSet
-import kotlinx.coroutines.CancellationException
+import com.vitorpamplona.quartz.utils.TimeUtils
+import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -38,7 +40,6 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 
@@ -53,24 +54,15 @@ import kotlinx.coroutines.flow.transformLatest
  * (`Account.subscribeToMuteSet` and `Account.unsubscribeFromMuteSet`).
  */
 class SubscribedMuteSetsListState(
-    val signer: NostrSigner,
-    val cache: EventCache,
-    val decryptionCache: SubscribedMuteSetsListDecryptionCache,
-    val scope: CoroutineScope,
+    private val signer: NostrSigner,
+    cache: EventCache,
+    private val decryptionCache: SubscribedMuteSetsListDecryptionCache,
+    scope: CoroutineScope,
 ) {
     // Creates a long-term reference for this note so that the GC doesn't collect the note itself
-    val subscribedMuteSetsListNote = cache.getOrCreateAddressableNote(getSubscribedMuteSetsListAddress())
-
-    fun getSubscribedMuteSetsListAddress() = SubscribedMuteSetsListEvent.createAddress(signer.pubKey)
-
-    fun getSubscribedMuteSetsListFlow(): StateFlow<NoteState> = subscribedMuteSetsListNote.flow().metadata.stateFlow
+    val subscribedMuteSetsListNote = cache.getOrCreateAddressableNote(SubscribedMuteSetsListEvent.createAddress(signer.pubKey))
 
     fun getSubscribedMuteSetsList(): SubscribedMuteSetsListEvent? = subscribedMuteSetsListNote.event as? SubscribedMuteSetsListEvent
-
-    private suspend fun subscribedMuteSets(note: Note): List<AddressBookmark> {
-        val event = note.event as? SubscribedMuteSetsListEvent ?: return emptyList()
-        return decryptionCache.subscribedMuteSets(event)
-    }
 
     /**
      * The subscribed sets, in order: public entries in tag order, then private ones, one entry per
@@ -78,11 +70,12 @@ class SubscribedMuteSetsListState(
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     val flow: StateFlow<List<AddressBookmark>> =
-        getSubscribedMuteSetsListFlow()
+        subscribedMuteSetsListNote
+            .flow()
+            .metadata.stateFlow
             .transformLatest { noteState ->
-                emit(subscribedMuteSets(noteState.note))
-            }.onStart {
-                emit(subscribedMuteSets(subscribedMuteSetsListNote))
+                val event = noteState.note.event as? SubscribedMuteSetsListEvent
+                emit(if (event == null) emptyList() else decryptionCache.subscribedMuteSets(event))
             }.flowOn(Dispatchers.IO)
             .stateIn(
                 scope,
@@ -103,37 +96,49 @@ class SubscribedMuteSetsListState(
         return signOrFail {
             val list = getSubscribedMuteSetsList()
             val muteSet = AddressBookmark(address, relayHint)
-            when {
-                list == null -> MuteSetSubscriptionResult.Signed(SubscribedMuteSetsListEvent.create(muteSet, isPrivate = true, signer = signer))
-                address in subscribedAddresses(list) -> MuteSetSubscriptionResult.AlreadySubscribed
-                else -> MuteSetSubscriptionResult.Signed(SubscribedMuteSetsListEvent.add(list, muteSet, isPrivate = true, signer = signer))
-            }
+            if (list == null) return@signOrFail MuteSetSubscriptionResult.Signed(SubscribedMuteSetsListEvent.create(muteSet, isPrivate = true, signer = signer))
+
+            val privateTags = decryptionCache.privateTagsOrThrow(list)
+            if (address in list.subscribedAddresses(privateTags)) return@signOrFail MuteSetSubscriptionResult.AlreadySubscribed
+
+            // What SubscribedMuteSetsListEvent.add does, on the tags already decrypted: with a
+            // remote signer each decryption is a round trip or a prompt.
+            MuteSetSubscriptionResult.Signed(
+                SubscribedMuteSetsListEvent.resign(
+                    tags = list.tags,
+                    privateTags = privateTags.replaceAll(muteSet.toTagIdOnly(), muteSet.toTagArray()),
+                    signer = signer,
+                    createdAt = TimeUtils.nextCreatedAt(list.createdAt),
+                ),
+            )
         }
     }
 
     /** The next version of the list without any entry for [address]. Not subscribed signs nothing. */
     suspend fun unsubscribe(address: Address): MuteSetSubscriptionResult =
         signOrFail {
-            val list = getSubscribedMuteSetsList()
-            if (list == null || address !in subscribedAddresses(list)) {
-                MuteSetSubscriptionResult.NotSubscribed
-            } else {
-                MuteSetSubscriptionResult.Signed(SubscribedMuteSetsListEvent.remove(list, address, signer))
-            }
+            val list = getSubscribedMuteSetsList() ?: return@signOrFail MuteSetSubscriptionResult.NotSubscribed
+            val privateTags = decryptionCache.privateTagsOrThrow(list)
+            if (address !in list.subscribedAddresses(privateTags)) return@signOrFail MuteSetSubscriptionResult.NotSubscribed
+
+            // What SubscribedMuteSetsListEvent.remove does, on the tags already decrypted.
+            val idOnly = AddressBookmark.assemble(address, null)
+            val publicTags = list.tags.remove(idOnly)
+            val createdAt = TimeUtils.nextCreatedAt(list.createdAt)
+            MuteSetSubscriptionResult.Signed(
+                if (list.content.isBlank()) {
+                    SubscribedMuteSetsListEvent.resign(content = list.content, tags = publicTags, signer = signer, createdAt = createdAt)
+                } else {
+                    SubscribedMuteSetsListEvent.resign(tags = publicTags, privateTags = privateTags.remove(idOnly), signer = signer, createdAt = createdAt)
+                },
+            )
         }
 
-    /** Every subscribed address, public and private; throws when the private part cannot be read. */
-    private suspend fun subscribedAddresses(list: SubscribedMuteSetsListEvent): Set<Address> = list.tags.subscribedMuteSetsSet() + decryptionCache.privateTagsOrThrow(list).subscribedMuteSetsSet()
+    private fun SubscribedMuteSetsListEvent.subscribedAddresses(privateTags: TagArray): Set<Address> = tags.subscribedMuteSetsSet() + privateTags.subscribedMuteSetsSet()
 
     // A refusal or a timeout from a NIP-46 or NIP-55 signer, while decrypting the list or signing
     // the next version, reaches the caller as a result: nothing was signed, so nothing is sent.
-    private inline fun signOrFail(edit: () -> MuteSetSubscriptionResult): MuteSetSubscriptionResult =
-        try {
-            edit()
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            MuteSetSubscriptionResult.Failed(e)
-        }
+    private suspend inline fun signOrFail(edit: () -> MuteSetSubscriptionResult): MuteSetSubscriptionResult = runCatchingCancellable(edit).getOrElse { MuteSetSubscriptionResult.Failed(it) }
 }
 
 /** What an edit of the subscription list produced. */
@@ -154,6 +159,6 @@ sealed interface MuteSetSubscriptionResult {
      * a refusal, a timeout, a read-only account); nothing was signed.
      */
     data class Failed(
-        val cause: Exception,
+        val cause: Throwable,
     ) : MuteSetSubscriptionResult
 }

@@ -22,9 +22,9 @@ package com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets
 
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.amethyst.commons.model.cache.NotePins
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.RefusingSigner
 import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
@@ -33,8 +33,6 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
-import com.vitorpamplona.quartz.nip57Zaps.PrivateZapEvent
-import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -139,7 +137,7 @@ class OwnedMuteSetsStateTest {
 
     @Test
     fun aRefusedWordSignsNothing() {
-        val counting = CountingSigner(alice)
+        val counting = RefusingSigner(alice)
         return withState(counting) { cache, state ->
             cache.consume(state, aliceSetWithForeignTags())
 
@@ -249,54 +247,4 @@ class OwnedMuteSetsStateTest {
             val sets = state.awaitSets { it.size == 4 }
             assertEquals(listOf("a", "a0", "z", "untitled"), sets.map { it.identifier })
         }
-
-    /**
-     * Counts what reaches [sign]; everything goes to [inner]. A refusal must not reach the signer at
-     * all: with a NIP-46 bunker or a NIP-55 app every sign is a prompt or a round trip.
-     */
-    private class CountingSigner(
-        val inner: NostrSigner,
-    ) : NostrSigner(inner.pubKey) {
-        var signed = 0
-
-        override fun isWriteable() = true
-
-        override suspend fun <T : Event> sign(
-            createdAt: Long,
-            kind: Int,
-            tags: Array<Array<String>>,
-            content: String,
-        ): T {
-            signed++
-            return inner.sign(createdAt, kind, tags, content)
-        }
-
-        override suspend fun nip04Encrypt(
-            plaintext: String,
-            toPublicKey: HexKey,
-        ) = inner.nip04Encrypt(plaintext, toPublicKey)
-
-        override suspend fun nip04Decrypt(
-            ciphertext: String,
-            fromPublicKey: HexKey,
-        ) = inner.nip04Decrypt(ciphertext, fromPublicKey)
-
-        override suspend fun nip44Encrypt(
-            plaintext: String,
-            toPublicKey: HexKey,
-        ) = inner.nip44Encrypt(plaintext, toPublicKey)
-
-        override suspend fun nip44Decrypt(
-            ciphertext: String,
-            fromPublicKey: HexKey,
-        ) = inner.nip44Decrypt(ciphertext, fromPublicKey)
-
-        override suspend fun decryptZapEvent(event: ZapRequestEvent): PrivateZapEvent = inner.decryptZapEvent(event)
-
-        override suspend fun deriveKey(nonce: HexKey) = inner.deriveKey(nonce)
-
-        override suspend fun signPsbt(psbtHex: String) = inner.signPsbt(psbtHex)
-
-        override fun hasForegroundSupport() = false
-    }
 }

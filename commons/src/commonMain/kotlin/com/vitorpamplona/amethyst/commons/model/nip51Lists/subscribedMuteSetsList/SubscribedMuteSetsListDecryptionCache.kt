@@ -23,7 +23,6 @@ package com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsLi
 import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip51Lists.PrivateTagArrayEventCache
-import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.subscribedMuteSetBookmarks
 
@@ -35,15 +34,12 @@ import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.subscribedMute
  * apply under [com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordRules.MAX_SUBSCRIBED_WORDS_TOTAL].
  */
 class SubscribedMuteSetsListDecryptionCache(
-    val signer: NostrSigner,
+    private val signer: NostrSigner,
 ) {
-    val cachedPrivateLists = PrivateTagArrayEventCache<SubscribedMuteSetsListEvent>(signer)
-
-    /** The entries from the versions already decrypted, without asking the signer; public ones only otherwise. */
-    fun cachedSubscribedMuteSets(event: SubscribedMuteSetsListEvent) = cachedPrivateLists.mergeTagListPrecached(event).orderedEntries()
+    private val cachedPrivateLists = PrivateTagArrayEventCache<SubscribedMuteSetsListEvent>(signer)
 
     /** The entries, decrypting the private part when it is not cached yet; public ones only when that fails. */
-    suspend fun subscribedMuteSets(event: SubscribedMuteSetsListEvent) = cachedPrivateLists.mergeTagList(event).orderedEntries()
+    suspend fun subscribedMuteSets(event: SubscribedMuteSetsListEvent) = cachedPrivateLists.mergeTagList(event).subscribedMuteSetBookmarks().distinctBy { it.address }
 
     /**
      * The private tags of [event]: the cached ones, or a fresh decryption that throws what the
@@ -54,6 +50,4 @@ class SubscribedMuteSetsListDecryptionCache(
             event.content.isBlank() -> emptyArray()
             else -> cachedPrivateLists.cachedPrivateTags(event) ?: event.decrypt(signer)
         }
-
-    private fun TagArray.orderedEntries(): List<AddressBookmark> = subscribedMuteSetBookmarks().distinctBy { it.address }
 }

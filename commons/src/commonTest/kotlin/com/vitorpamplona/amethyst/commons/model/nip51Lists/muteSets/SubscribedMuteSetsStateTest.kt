@@ -181,19 +181,16 @@ class SubscribedMuteSetsStateTest {
         }
 
     @Test
-    fun anUnavailableSetCountsAsZeroAndDoesNotStopTheWalk() {
-        val first = AddressBookmark(MuteSetEvent.createAddress(bob.pubKey, "first"))
-        val gone = AddressBookmark(MuteSetEvent.createAddress(bob.pubKey, "gone"))
-        val last = AddressBookmark(MuteSetEvent.createAddress(bob.pubKey, "last"))
-        return runTest {
-            val firstSet = bobSet("first", words(1_000, "f"))
-            val lastSet = bobSet("last", words(10, "l"))
+    fun anUnavailableSetCountsAsZeroAndDoesNotStopTheWalk() =
+        runTest {
+            val first = bobSet("first", words(1_000, "f"))
+            val gone = AddressBookmark(MuteSetEvent.createAddress(bob.pubKey, "gone"))
+            val last = bobSet("last", words(10, "l"))
 
-            val rows = SubscribedMuteSetsState.toRows(listOf(first to firstSet, gone to null, last to lastSet))
+            val rows = SubscribedMuteSetsState.toRows(listOf(AddressBookmark(first.address()) to first, gone to null, AddressBookmark(last.address()) to last))
 
             assertEquals(listOf(Loaded, Unavailable, Loaded), rows.map { it.state })
         }
-    }
 
     @Test
     fun aSetExactlyAtTheTotalApplies() =
