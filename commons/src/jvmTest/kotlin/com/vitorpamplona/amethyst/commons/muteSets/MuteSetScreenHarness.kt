@@ -126,8 +126,8 @@ internal class MuteSetScreenHarness(
 
     /**
      * Records what the account sends and asks for, and answers each REQ as every relay would:
-     * with the [relays]' events that match, then EOSE; or, while [relays] is null, as relays that
-     * cannot be reached.
+     * with the events it holds that match, then EOSE; or, while [relays] is null, as relays that
+     * cannot be reached. A relay in [heldBy] holds its own events; every other one holds [relays].
      */
     class RecordingClient(
         private val inner: INostrClient = EmptyNostrClient(),
@@ -141,18 +141,26 @@ internal class MuteSetScreenHarness(
         @Volatile
         var relays: List<Event>? = emptyList()
 
+        /** Relays that hold something else than [relays]. */
+        val heldBy = ConcurrentHashMap<NormalizedRelayUrl, List<Event>>()
+
+        /** Every REQ, per relay, in order: [reqs] keeps only the open ones. */
+        val asked: MutableList<Pair<NormalizedRelayUrl, Filter>> = Collections.synchronizedList(mutableListOf())
+
         override fun subscribe(
             subId: String,
             filters: Map<NormalizedRelayUrl, List<Filter>>,
             listener: SubscriptionListener?,
         ) {
             reqs[subId] = filters
+            filters.forEach { (relay, relayFilters) -> relayFilters.forEach { asked.add(relay to it) } }
             if (listener == null) return
-            val held = relays
+            val everyRelay = relays
             // Undispatched: the answer is in the listener's hands before subscribe returns, so a
             // fetch waiting on virtual time (runTest) cannot time out before it arrives.
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 filters.forEach { (relay, relayFilters) ->
+                    val held = heldBy[relay] ?: everyRelay
                     if (held == null) {
                         listener.onCannotConnect(relay, "unreachable", relayFilters)
                     } else {
@@ -181,9 +189,7 @@ internal class MuteSetScreenHarness(
 
 /**
  * An [Account] as the app builds one, on the global [LocalCache], for the tests that need its real
- * wiring: [client] is where it sends and subscribes, [scope] runs its collectors. Returned once its
- * outbox relays are known: they are computed on IO after construction, and until then an edit that
- * must first ask the relays for a list finds none to ask.
+ * wiring: [client] is where it sends and subscribes, [scope] runs its collectors.
  */
 internal fun testAccount(
     settings: AccountSettings,
@@ -207,7 +213,7 @@ internal fun testAccount(
     marmotNotifier = { MarmotGroupNotifier.None },
     nip46Consent = Nip46ConsentPrompter.Unanswered,
     geohashIdentityStore = InMemoryGeohashIdentityStore(),
-).also { account -> runBlocking { account.outboxRelays.flow.awaitValue { it.isNotEmpty() } } }
+)
 
 /** The account's flows settle on other dispatchers: wait for [predicate] in real time. */
 internal suspend fun <T> Flow<T>.awaitValue(predicate: (T) -> Boolean): T = withContext(Dispatchers.Default) { withTimeout(5_000) { first(predicate) } }

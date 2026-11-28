@@ -34,6 +34,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
@@ -45,6 +46,9 @@ import com.vitorpamplona.quartz.nip51Lists.muteList.MuteListEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.WordTag
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
+import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
+import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayInfo
+import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -185,13 +189,7 @@ class AccountMuteSetSubscriptionTest {
             }
         }
 
-    private suspend fun threeEntryListOnTheRelays(signer: NostrSigner): SubscribedMuteSetsListEvent {
-        val curator = KeyPair().pubKey.toHexKey()
-        val list = SubscribedMuteSetsListEvent.create(privateMuteSets = listOf("a", "b", "c").map { AddressBookmark(MuteSetEvent.createAddress(curator, it)) }, signer = signer, createdAt = 1_000)
-        pins.add(LocalCache.getOrCreateAddressableNote(list.address()))
-        client.relays = listOf(list)
-        return list
-    }
+    private suspend fun threeEntryListOnTheRelays(signer: NostrSigner) = threeEntryList(signer).also { client.relays = listOf(it) }
 
     /** A new device: no list in the cache or the saved copy, and the account's relays hold one. */
     @Test
@@ -236,6 +234,83 @@ class AccountMuteSetSubscriptionTest {
             assertIs<MuteSetSubscriptionResult.Failed>(account.subscribeToMuteSet(someoneElsesSet, hint))
             assertIs<MuteSetSubscriptionResult.Failed>(account.unsubscribeFromMuteSet(someoneElsesSet))
             assertEquals(listOf(MuteSetEvent.KIND), publishedListKinds(), "the set only")
+            assertTrue(lookedUp(AdvertisedRelayListEvent.KIND), "the relay list was looked for, and nobody answered")
+        }
+
+    private val realOutbox = RelayUrlNormalizer.normalize("wss://outbox.example.com")
+
+    /** The account's relay list, naming [realOutbox] only. */
+    private suspend fun relayListNamingTheRealOutbox(signer: NostrSigner) =
+        AdvertisedRelayListEvent.create(listOf(AdvertisedRelayInfo(realOutbox, AdvertisedRelayType.BOTH)), signer).also {
+            pins.add(LocalCache.getOrCreateAddressableNote(it.address()))
+        }
+
+    private suspend fun threeEntryList(signer: NostrSigner): SubscribedMuteSetsListEvent {
+        val curator = KeyPair().pubKey.toHexKey()
+        return SubscribedMuteSetsListEvent.create(privateMuteSets = listOf("a", "b", "c").map { AddressBookmark(MuteSetEvent.createAddress(curator, it)) }, signer = signer, createdAt = 1_000).also {
+            pins.add(LocalCache.getOrCreateAddressableNote(it.address()))
+        }
+    }
+
+    /** Whether the account asked any relay for its own event of [kind], one version, as the write guards do. */
+    private fun lookedUp(
+        kind: Int,
+        relay: NormalizedRelayUrl? = null,
+    ) = client.asked.any { (asked, filter) -> (relay == null || asked == relay) && filter.kinds == listOf(kind) && filter.authors == listOf(keyPair.pubKey.toHexKey()) && filter.limit == 1 }
+
+    /**
+     * A new device, its relay list not loaded: the default relays hold the relay list and no
+     * subscription list, the relay the account writes to holds the real one. The edit builds on
+     * that one, and nothing was signed before it was read.
+     */
+    @Test
+    fun withTheRelayListUnknownTheLookupAsksTheRelaysTheAccountWritesTo() =
+        runTest {
+            val inner = NostrSignerInternal(keyPair)
+            val counting = RefusingSigner(inner)
+            val onTheOutbox = threeEntryList(inner)
+            client.relays = listOf(relayListNamingTheRealOutbox(inner))
+            client.heldBy[realOutbox] = listOf(onTheOutbox)
+            val account = account(counting)
+
+            val list = assertIs<MuteSetSubscriptionResult.Signed>(account.subscribeToMuteSet(someoneElsesSet, hint)).event
+
+            assertEquals(onTheOutbox.privateSubscribedMuteSets(inner)!!.map { it.address } + someoneElsesSet, list.privateSubscribedMuteSets(inner)!!.map { it.address })
+            assertEquals(1, counting.signed, "one signature: the list built on the real one")
+            assertTrue(lookedUp(AdvertisedRelayListEvent.KIND), "the relay list was looked for first")
+            assertTrue(lookedUp(SubscribedMuteSetsListEvent.KIND, realOutbox))
+            assertEquals(listOf(SubscribedMuteSetsListEvent.KIND), publishedListKinds())
+        }
+
+    /** A key with no relay list anywhere, and no subscription list: the defaults are its outbox, and a new list is right. */
+    @Test
+    fun withNoRelayListAnywhereASubscribeStartsANewList() =
+        runTest {
+            val signer = NostrSignerInternal(keyPair)
+            val account = account(signer)
+
+            val list = assertIs<MuteSetSubscriptionResult.Signed>(account.subscribeToMuteSet(someoneElsesSet, hint)).event
+
+            assertEquals(listOf(someoneElsesSet), list.privateSubscribedMuteSets(signer)!!.map { it.address })
+            assertTrue(lookedUp(AdvertisedRelayListEvent.KIND))
+            assertTrue(lookedUp(SubscribedMuteSetsListEvent.KIND))
+        }
+
+    /** The relay list known: the subscription list is looked for on its relays, and the relay list is not asked for again. */
+    @Test
+    fun withTheRelayListKnownOnlyTheSubscriptionListIsLookedFor() =
+        runTest {
+            val signer = NostrSignerInternal(keyPair)
+            consume(relayListNamingTheRealOutbox(signer), AdvertisedRelayListEvent.createAddress(keyPair.pubKey.toHexKey()))
+            val onTheOutbox = threeEntryList(signer)
+            client.heldBy[realOutbox] = listOf(onTheOutbox)
+            val account = account(signer)
+
+            val list = assertIs<MuteSetSubscriptionResult.Signed>(account.subscribeToMuteSet(someoneElsesSet, hint)).event
+
+            assertEquals(4, list.privateSubscribedMuteSets(signer)!!.size)
+            assertFalse(lookedUp(AdvertisedRelayListEvent.KIND), "no extra lookup")
+            assertTrue(lookedUp(SubscribedMuteSetsListEvent.KIND, realOutbox))
         }
 
     /** A cold start with only the saved copy of the account's own set: it is listed, and an edit builds on it. */

@@ -368,6 +368,7 @@ import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapTemplateConversion
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpTransport
 import com.vitorpamplona.quartz.nip62RequestToVanish.RequestToVanishEvent
+import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayInfo
 import com.vitorpamplona.quartz.nip68Picture.PictureEvent
 import com.vitorpamplona.quartz.nip68Picture.PictureMeta
@@ -3748,27 +3749,65 @@ class Account(
      * Asks the outbox for the account's own replaceable event of [kind], before a first write on
      * a device that has not received it (a fresh login, or relays still connecting): building on
      * nothing would replace the user's real one. The newest version that verifies goes to
-     * [consume]; then true when [isLoaded]. With none, true only when a relay answered, so a
-     * missing event can be told from one that has not arrived.
+     * [consume]; then true when [isLoaded]. With none, true only when a relay of the account's
+     * own outbox answered, so a missing event can be told from one that has not arrived.
      */
     private suspend fun lookUpOwnReplaceable(
         kind: Int,
         consume: (NormalizedRelayUrl, Event) -> Unit,
         isLoaded: () -> Boolean,
     ): Boolean {
-        val relays = outboxRelays.flow.value
-        if (relays.isEmpty()) return false
+        val outbox = knownOutbox() ?: return false
+        val found = fetchNewestOwn(kind, outbox)
+        val (relay, newest) = found.newest ?: return found.anyRelayAnswered
+        consume(relay, newest)
+        return isLoaded()
+    }
+
+    /**
+     * The relays the account writes to, for a lookup that may conclude it has no event of a kind.
+     * While its relay list (kind 10002) is unknown, the outbox is the app's defaults standing in
+     * for it, and a default relay answering "none" says nothing about the relays the account
+     * writes to: so the relay list is looked for first. Found, its write relays are the outbox.
+     * When a relay answers that the account has none, the defaults are its outbox (a key with no
+     * relay list anywhere still writes somewhere). Null when no relay answered.
+     */
+    private suspend fun knownOutbox(): Set<NormalizedRelayUrl>? {
+        if (!nip65RelayList.isOwnListKnown()) {
+            val found = fetchNewestOwn(AdvertisedRelayListEvent.KIND, indexRelays() + Constants.eventFinderRelays)
+            val newest = found.newest
+            if (newest == null) {
+                if (!found.anyRelayAnswered) return null
+            } else {
+                cache.justConsume(newest.second, newest.first, wasVerified = true)
+                if (!nip65RelayList.isOwnListKnown()) return null
+            }
+        }
+        return outboxRelays.current().ifEmpty { null }
+    }
+
+    private class OwnFetch(
+        /** The newest version that verifies, and the relay that sent it. */
+        val newest: Pair<NormalizedRelayUrl, Event>?,
+        /** Whether any relay reached EOSE: without one, "no version" cannot be told from "not arrived". */
+        val anyRelayAnswered: Boolean,
+    )
+
+    /** The newest verified event of [kind] by the account that [relays] hold, in one REQ. */
+    private suspend fun fetchNewestOwn(
+        kind: Int,
+        relays: Set<NormalizedRelayUrl>,
+    ): OwnFetch {
+        if (relays.isEmpty()) return OwnFetch(newest = null, anyRelayAnswered = false)
         val filter = Filter(kinds = listOf(kind), authors = listOf(signer.pubKey), limit = 1)
         val result = client.fetchAllWithHooks(relays.associateWith { listOf(filter) }, idleTimeoutMs = 8_000) { _, _ -> true }
         // The fetch neither verifies nor stores: newest first (NIP-01's tie-break on the id), the first that verifies.
-        val (relay, newest) =
+        val newest =
             result.events
                 .filter { (_, event) -> event.kind == kind && event.pubKey == signer.pubKey }
                 .sortedWith(compareByDescending<Pair<NormalizedRelayUrl, Event>> { it.second.createdAt }.thenBy { it.second.id })
                 .firstOrNull { it.second.verify() }
-                ?: return result.anyRelayServed
-        consume(relay, newest)
-        return isLoaded()
+        return OwnFetch(newest, result.anyRelayServed)
     }
 
     suspend fun createOwnedEmojiPack(
