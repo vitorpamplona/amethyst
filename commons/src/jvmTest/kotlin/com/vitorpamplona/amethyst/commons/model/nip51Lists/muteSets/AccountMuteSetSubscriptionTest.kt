@@ -91,25 +91,27 @@ class AccountMuteSetSubscriptionTest {
     @AfterTest
     fun tearDown() = scope.cancel()
 
-    private fun account(signer: NostrSigner = NostrSignerInternal(keyPair)) =
-        Account(
-            settings = AccountSettings(keyPair),
-            signer = signer,
-            geolocationFlow = { MutableStateFlow<LocationResult>(LocationResult.Loading) },
-            nwcFilterAssembler = { NWCPaymentFilterAssembler(client) },
-            cashuMintDirectoryFilterAssembler = { CashuMintDirectoryFilterAssembler(client) },
-            cashuMintTransport = OkHttpMintTransport { OkHttpClient() },
-            otsResolverBuilder = { EmptyOtsResolverBuilder.build() },
-            cache = LocalCache,
-            client = client,
-            scope = scope,
-            appVersion = "test",
-            encryptionKeyCache = EncryptionKeyCache(),
-            saveSettings = {},
-            marmotNotifier = { MarmotGroupNotifier.None },
-            nip46Consent = Nip46ConsentPrompter.Unanswered,
-            geohashIdentityStore = InMemoryGeohashIdentityStore(),
-        )
+    private fun account(
+        signer: NostrSigner = NostrSignerInternal(keyPair),
+        settings: AccountSettings = AccountSettings(keyPair),
+    ) = Account(
+        settings = settings,
+        signer = signer,
+        geolocationFlow = { MutableStateFlow<LocationResult>(LocationResult.Loading) },
+        nwcFilterAssembler = { NWCPaymentFilterAssembler(client) },
+        cashuMintDirectoryFilterAssembler = { CashuMintDirectoryFilterAssembler(client) },
+        cashuMintTransport = OkHttpMintTransport { OkHttpClient() },
+        otsResolverBuilder = { EmptyOtsResolverBuilder.build() },
+        cache = LocalCache,
+        client = client,
+        scope = scope,
+        appVersion = "test",
+        encryptionKeyCache = EncryptionKeyCache(),
+        saveSettings = {},
+        marmotNotifier = { MarmotGroupNotifier.None },
+        nip46Consent = Nip46ConsentPrompter.Unanswered,
+        geohashIdentityStore = InMemoryGeohashIdentityStore(),
+    )
 
     private fun consume(
         event: Event,
@@ -173,6 +175,34 @@ class AccountMuteSetSubscriptionTest {
             assertEquals(created.set.id, stored(created.set.address())?.id, "the set is not withdrawn")
             assertEquals(earlierList.id, stored(earlierList.address())?.id, "the subscription list is unchanged")
             assertEquals(listOf(MuteSetEvent.KIND), publishedListKinds())
+        }
+
+    /** A cold start with only the saved copy: the set is Remembered, and its words hide posts. */
+    @Test
+    fun aRememberedSetsWordsReachTheHiddenWords() =
+        runTest {
+            val signer = NostrSignerInternal(keyPair)
+            val curator = NostrSignerInternal(KeyPair())
+            val set = curator.sign(MuteSetEvent.build("Spam", null, listOf("hwl-remembered-word"), dTag = "remembered"))
+            val settings = AccountSettings(keyPair)
+            settings.updateSubscribedMuteSetsListTo(SubscribedMuteSetsListEvent.create(AddressBookmark(set.address(), hint), isPrivate = true, signer = signer))
+            settings.updateSubscribedMuteSetsTo(listOf(set))
+
+            val account = account(signer, settings)
+            pins.add(LocalCache.getOrCreateAddressableNote(set.address()))
+
+            withContext(Dispatchers.Default) {
+                withTimeout(5_000) {
+                    assertEquals(
+                        SubscribedMuteSet.State.Remembered,
+                        account.subscribedMuteSets.flow
+                            .first { it.singleOrNull()?.state == SubscribedMuteSet.State.Remembered }
+                            .single()
+                            .state,
+                    )
+                    account.hiddenUsers.flow.first { "hwl-remembered-word" in it.listWords }
+                }
+            }
         }
 
     @Test
