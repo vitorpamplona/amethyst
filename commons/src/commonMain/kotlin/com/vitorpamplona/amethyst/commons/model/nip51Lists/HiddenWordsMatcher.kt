@@ -183,7 +183,7 @@ class HiddenWordsMatcher private constructor(
         }
     }
 
-    /** Whether any of the words is in [text]. */
+    /** Whether any of the words is in [text]; never, when there are none (unlike `containsAny`, which an empty list matches). */
     fun matches(text: String): Boolean {
         if (nodeCount > 1 && scan(text)) return true
         for (term in unfoldable) {
@@ -289,7 +289,7 @@ class HiddenWordsMatcher private constructor(
         ): HiddenWordsMatcher =
             when {
                 ownWords.isEmpty() && listWords.isEmpty() -> EMPTY
-                else -> HiddenWordsMatcher(matcherTerms(ownWords, listWords), ownWords.takeIf { listWords.isNotEmpty() })
+                else -> HiddenWordsMatcher(matcherTerms(ownWords, listWords), if (listWords.isEmpty()) null else ownWords.toSet())
             }
 
         /**

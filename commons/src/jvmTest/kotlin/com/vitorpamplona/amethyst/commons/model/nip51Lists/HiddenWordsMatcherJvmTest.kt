@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model.nip51Lists
 
+import com.sun.management.ThreadMXBean
 import com.vitorpamplona.quartz.nip01Core.metadata.UserMetadata
 import java.lang.management.ManagementFactory
 import java.lang.reflect.Modifier
@@ -58,12 +59,16 @@ class HiddenWordsMatcherJvmTest {
         assertEquals(UserMetadata().anyPropertyContains(matcher.terms), matcher.matches(UserMetadata()), "no field set")
     }
 
-    /** [HiddenWordsMatcher.matches] allocates nothing, at any number of words. */
+    /**
+     * [HiddenWordsMatcher.matches] allocates nothing, at any number of words: on the automaton,
+     * on a candidate its confirmation turns down, and on the terms scanned the old way.
+     */
     @Test
     fun matchingAllocatesNothing() {
-        val threads = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
+        val threads = ManagementFactory.getThreadMXBean() as? ThreadMXBean ?: return
         val matcher = HiddenWordsMatcher.of(List(1_000) { "spamword$it" }.toSet(), setOf("straße", "ΟΔΟΣ"))
-        val text = "An ordinary note about coffee, relays and the weather, with no spam in it at all. ".repeat(4)
+        // "ſpamword12" folds to a word and is turned down; "straße" is one of the terms scanned the old way.
+        val text = "An ordinary note about coffee, relays and the weather, with no ſpamword12 in it at all. ".repeat(4)
         var found = 0
         repeat(2_000) { if (matcher.matches(text)) found++ }
 

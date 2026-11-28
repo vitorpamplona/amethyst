@@ -263,4 +263,56 @@ class HiddenWordsMatcherTest {
         }
         assertTrue(hits > 2_000 && misses > 2_000, "the generated cases hit and miss alike: $hits hits, $misses misses")
     }
+
+    /**
+     * A tiny alphabet, so words share prefixes and the failure and output links are taken, with
+     * hits planted from each term's own two cases position by position (the chars the old rule
+     * accepts, `S` for `ß` included) and near misses where one position is a char that folds
+     * alike but is not accepted (`ſ` for `s`, `ı` for `i`).
+     */
+    @Test
+    fun agreesWithTheOldScanOnTermAwarePlantsOverATinyAlphabet() {
+        val tiny = "aAbsSſßıIiK\u212Ak".toList()
+        var hits = 0
+        var misses = 0
+        var nearMisses = 0
+        for (seed in 1..5) {
+            val rnd = Random(seed)
+            repeat(600) {
+                val own = List(rnd.nextInt(0, 3)) { word(rnd, tiny) }.toSet()
+                val list = List(rnd.nextInt(1, 10)) { word(rnd, tiny) }.toSet()
+                val terms = HiddenWordsMatcher.matcherTerms(own, list)
+                val matcher = HiddenWordsMatcher.of(own, list)
+                repeat(6) {
+                    val term = terms[rnd.nextInt(terms.size)]
+                    val length = minOf(term.lowercase.length, term.uppercase.length)
+                    val planted = CharArray(length) { if (rnd.nextBoolean()) term.lowercase[it] else term.uppercase[it] }
+                    if (length > 0 && rnd.nextBoolean()) {
+                        val at = rnd.nextInt(length)
+                        val folded = HiddenWordsMatcher.fold(planted[at])
+                        tiny.filter { HiddenWordsMatcher.fold(it) == folded && it != term.lowercase[at] && it != term.uppercase[at] }.randomOrNull(rnd)?.let {
+                            planted[at] = it
+                            nearMisses++
+                        }
+                    }
+                    val text =
+                        word(rnd, tiny, 20, 60).let {
+                            val at = rnd.nextInt(it.length + 1)
+                            it.substring(0, at) + planted.concatToString() + it.substring(at)
+                        }
+                    val expected = linear(own, list, text)
+                    assertEquals(expected, matcher.matches(text), "own=$own list=$list text=\"$text\"")
+                    if (expected) hits++ else misses++
+                }
+            }
+        }
+        assertTrue(hits > 3_000 && misses > 1_000 && nearMisses > 1_000, "$hits hits, $misses misses, $nearMisses near misses")
+    }
+
+    private fun word(
+        rnd: Random,
+        alphabet: List<Char>,
+        min: Int = 1,
+        max: Int = 8,
+    ) = buildString { repeat(rnd.nextInt(min, max + 1)) { append(alphabet[rnd.nextInt(alphabet.size)]) } }
 }
