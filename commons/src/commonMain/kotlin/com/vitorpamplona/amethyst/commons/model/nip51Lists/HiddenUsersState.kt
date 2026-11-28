@@ -54,7 +54,7 @@ class HiddenUsersState(
 ) {
     var transientHiddenUsers: MutableStateFlow<Set<String>> = MutableStateFlow(setOf())
 
-    fun assembleLiveHiddenUsers(
+    private fun assembleLiveHiddenUsers(
         blockList: List<MuteTag>,
         muteList: List<MuteTag>,
         transientHiddenUsers: Set<String>,
@@ -101,7 +101,7 @@ class HiddenUsersState(
 
     // Spam detection changes the transient users about once a second while a busy feed loads:
     // reuse the terms while the words stay the same instead of re-casing every subscribed word.
-    // Only the flow below calls it, one emission at a time.
+    // Only the flow below reaches it, through assembleLiveHiddenUsers, one emission at a time.
     private var lastTerms: Terms? = null
 
     private fun termsFor(

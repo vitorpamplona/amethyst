@@ -27,7 +27,6 @@ import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -151,41 +150,53 @@ class HiddenWordSourceTest {
     @Test
     fun aSourceIsNamedOnlyForANoteThatIsHidden() {
         val blockedAuthor = "d".repeat(64)
-        val base = choices(ownWords = setOf("moon"))
-        val all =
-            base.copy(
+        val ownWordOnly = choices(ownWords = setOf("moon"))
+        val everyReason =
+            ownWordOnly.copy(
                 hiddenUsersHashCodes = setOf(blockedAuthor.hashCode()),
                 hiddenUsers = setOf(blockedAuthor),
                 mutedThreads = setOf(rootId),
                 hiddenHashtags = setOf("crypto"),
                 showSensitiveContent = false,
             )
-        val notes =
+
+        /** A note, and whether a list is named for it with only an own word set, and with every reason set. */
+        class Row(
+            val label: String,
+            val note: Note,
+            val namedWithOwnWordOnly: Boolean,
+            val namedWithEveryReason: Boolean,
+        )
+        val table =
             listOf(
-                note("good morning"),
-                note("airdrop"),
-                note("moon"),
-                note("airdrop moon"),
-                note("airdrop", pubKey = blockedAuthor),
-                note("airdrop", arrayOf(arrayOf("e", rootId, "", "root"))),
-                note("airdrop", arrayOf(arrayOf("t", "crypto"))),
-                note("airdrop", arrayOf(arrayOf("content-warning", ""))),
-                note(tags = arrayOf(arrayOf("t", "giveaway"))),
-                note(profileAbout = "claim-now"),
-                note(profileAbout = "nothing to see"),
-                repostOf(note("airdrop")),
-                repostOf(note("good morning")),
-                repostOf(note("airdrop", pubKey = blockedAuthor)),
+                Row("clean", note("good morning"), false, false),
+                Row("list word", note("airdrop"), true, true),
+                Row("own word", note("moon"), false, false),
+                Row("own and list word", note("airdrop moon"), false, false),
+                Row("blocked author", note("airdrop", pubKey = blockedAuthor), true, false),
+                Row("muted thread", note("airdrop", arrayOf(arrayOf("e", rootId, "", "root"))), true, false),
+                Row("muted hashtag", note("airdrop", arrayOf(arrayOf("t", "crypto"))), true, false),
+                Row("sensitive", note("airdrop", arrayOf(arrayOf("content-warning", ""))), true, false),
+                Row("list word in a hashtag", note(tags = arrayOf(arrayOf("t", "giveaway"))), true, true),
+                Row("list word in the profile", note(profileAbout = "claim-now"), true, true),
+                Row("clean profile", note(profileAbout = "nothing to see"), false, false),
+                Row("repost of a list word", repostOf(note("airdrop")), true, true),
+                Row("repost of a clean note", repostOf(note("good morning")), false, false),
+                Row("repost of a blocked author", repostOf(note("airdrop", pubKey = blockedAuthor)), true, false),
             )
 
-        listOf(base, all).forEach { choices ->
-            notes.forEach { note ->
-                val source = note.hiddenWordSource(choices, sets)
-                if (source != null) assertTrue(note.isHiddenFor(choices), "${note.event?.content} is named but not hidden")
+        table.forEach { row ->
+            listOf(ownWordOnly to row.namedWithOwnWordOnly, everyReason to row.namedWithEveryReason).forEach { (choices, named) ->
+                val source = row.note.hiddenWordSource(choices, sets)
+                assertEquals(named, source != null, row.label)
+                if (source != null) assertTrue(row.note.isHiddenFor(choices), "${row.label} is named but not hidden")
             }
         }
-        // The table exercises both answers.
-        assertTrue(notes.any { it.hiddenWordSource(all, sets) != null })
-        assertFalse(notes.all { it.hiddenWordSource(base, sets) != null })
+    }
+
+    @Test
+    fun aRepostOfANoteWhoseHashtagOrAuthorHasAListWordNamesTheList() {
+        assertEquals(HiddenWordSource(phishing, "claim-now"), repostOf(note(tags = arrayOf(arrayOf("t", "claim-now")))).hiddenWordSource(choices(), sets))
+        assertEquals(HiddenWordSource(spam, "airdrop"), repostOf(note(profileAbout = "airdrop hunter")).hiddenWordSource(choices(), sets))
     }
 }
