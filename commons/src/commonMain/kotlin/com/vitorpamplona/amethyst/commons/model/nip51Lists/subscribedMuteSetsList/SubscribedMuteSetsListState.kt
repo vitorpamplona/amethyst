@@ -39,6 +39,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
@@ -76,7 +77,11 @@ class SubscribedMuteSetsListState(
             .transformLatest { noteState ->
                 val event = noteState.note.event as? SubscribedMuteSetsListEvent
                 emit(if (event == null) emptyList() else decryptionCache.subscribedMuteSets(event))
-            }.flowOn(Dispatchers.IO)
+            }
+            // AddressBookmark has no structural equals: without this, every tick of the list note
+            // would re-resolve every subscribed set downstream.
+            .distinctUntilChanged { old, new -> old.sameEntriesAs(new) }
+            .flowOn(Dispatchers.IO)
             .stateIn(
                 scope,
                 SharingStarted.Eagerly,
@@ -133,6 +138,8 @@ class SubscribedMuteSetsListState(
                 },
             )
         }
+
+    private fun List<AddressBookmark>.sameEntriesAs(other: List<AddressBookmark>) = size == other.size && indices.all { this[it].address == other[it].address && this[it].relayHint == other[it].relayHint }
 
     private fun SubscribedMuteSetsListEvent.subscribedAddresses(privateTags: TagArray): Set<Address> = tags.subscribedMuteSetsSet() + privateTags.subscribedMuteSetsSet()
 

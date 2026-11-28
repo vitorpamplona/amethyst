@@ -3835,10 +3835,10 @@ class Account(
     suspend fun subscribeToMuteSet(
         address: Address,
         relayHint: NormalizedRelayUrl?,
-    ) = muteSetEditLock.withLock { subscribeToMuteSetLocked(address, relayHint) }
+    ): MuteSetSubscriptionResult = muteSetEditLock.withLock { subscribeToMuteSetLocked(address, relayHint) }
 
     /** Removes [address] from the subscription list and sends the list; the kind 10000 mute list is not touched. */
-    suspend fun unsubscribeFromMuteSet(address: Address) =
+    suspend fun unsubscribeFromMuteSet(address: Address): MuteSetSubscriptionResult =
         muteSetEditLock.withLock {
             subscribedMuteSetsList.unsubscribe(address).also(::sendIfSigned)
         }
@@ -3869,7 +3869,7 @@ class Account(
     private suspend fun subscribeToMuteSetLocked(
         address: Address,
         relayHint: NormalizedRelayUrl?,
-    ) = subscribedMuteSetsList.subscribe(address, relayHint).also(::sendIfSigned)
+    ): MuteSetSubscriptionResult = subscribedMuteSetsList.subscribe(address, relayHint).also(::sendIfSigned)
 
     private fun sendIfSigned(result: MuteSetSubscriptionResult) {
         if (result is MuteSetSubscriptionResult.Signed) sendMyPublicAndPrivateOutbox(result.event)
