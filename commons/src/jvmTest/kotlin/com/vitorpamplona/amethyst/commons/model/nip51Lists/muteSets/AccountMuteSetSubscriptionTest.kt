@@ -28,6 +28,8 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsLis
 import com.vitorpamplona.amethyst.commons.muteSets.MuteSetScreenHarness
 import com.vitorpamplona.amethyst.commons.muteSets.awaitValue
 import com.vitorpamplona.amethyst.commons.muteSets.testAccount
+import com.vitorpamplona.amethyst.commons.notices.MuteSetSubscriptionNotice
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -72,7 +74,7 @@ class AccountMuteSetSubscriptionTest {
     private val keyPair = KeyPair()
     private val pins = mutableListOf<Note>()
 
-    private val client = MuteSetScreenHarness.RecordingClient()
+    private val client = MuteSetScreenHarness.RecordingClient(scope = scope)
     private val hint = RelayUrlNormalizer.normalize("wss://relay.example.com")
     private val someoneElsesSet = MuteSetEvent.createAddress(KeyPair().pubKey.toHexKey(), "spam")
 
@@ -181,6 +183,59 @@ class AccountMuteSetSubscriptionTest {
                     account.hiddenUsers.flow.first { "hwl-remembered-word" in it.listWords }
                 }
             }
+        }
+
+    private suspend fun threeEntryListOnTheRelays(signer: NostrSigner): SubscribedMuteSetsListEvent {
+        val curator = KeyPair().pubKey.toHexKey()
+        val list = SubscribedMuteSetsListEvent.create(privateMuteSets = listOf("a", "b", "c").map { AddressBookmark(MuteSetEvent.createAddress(curator, it)) }, signer = signer, createdAt = 1_000)
+        pins.add(LocalCache.getOrCreateAddressableNote(list.address()))
+        client.relays = listOf(list)
+        return list
+    }
+
+    /** A new device: no list in the cache or the saved copy, and the account's relays hold one. */
+    @Test
+    fun aSubscribeOnANewDeviceBuildsOnTheListTheRelaysHold() =
+        runTest {
+            val signer = NostrSignerInternal(keyPair)
+            val onTheRelays = threeEntryListOnTheRelays(signer)
+            val account = account(signer)
+
+            val list = assertIs<MuteSetSubscriptionResult.Signed>(account.subscribeToMuteSet(someoneElsesSet, hint)).event
+
+            assertEquals(onTheRelays.privateSubscribedMuteSets(signer)!!.map { it.address } + someoneElsesSet, list.privateSubscribedMuteSets(signer)!!.map { it.address })
+            assertEquals(listOf(SubscribedMuteSetsListEvent.KIND), publishedListKinds())
+        }
+
+    @Test
+    fun creatingASetOnANewDeviceAddsItToTheListTheRelaysHold() =
+        runTest {
+            val signer = NostrSignerInternal(keyPair)
+            val onTheRelays = threeEntryListOnTheRelays(signer)
+            val account = account(signer)
+
+            val created = assertIs<MuteSetCreation.Created>(account.createMuteSetAndSubscribe("Spam", null, listOf("airdrop")))
+
+            val list = assertIs<MuteSetSubscriptionResult.Signed>(created.subscription).event
+            assertEquals(onTheRelays.privateSubscribedMuteSets(signer)!!.map { it.address } + created.set.address(), list.privateSubscribedMuteSets(signer)!!.map { it.address })
+            assertEquals(listOf(MuteSetEvent.KIND, SubscribedMuteSetsListEvent.KIND), publishedListKinds())
+        }
+
+    /** A new device with no relay reachable: the set goes out, the subscription list does not, and the user is told why. */
+    @Test
+    fun withNoRelayAnsweringANewDeviceSendsNoSubscriptionList() =
+        runTest {
+            client.relays = null
+            val account = account()
+
+            val created = assertIs<MuteSetCreation.Created>(account.createMuteSetAndSubscribe("Spam", null, listOf("airdrop")))
+            assertFalse(created.subscribed)
+            val failure = assertIs<MuteSetSubscriptionResult.Failed>(created.subscription)
+            assertEquals(MuteSetSubscriptionNotice.ListNotLoaded, assertIs<UserNoticeException>(failure.cause).notice)
+
+            assertIs<MuteSetSubscriptionResult.Failed>(account.subscribeToMuteSet(someoneElsesSet, hint))
+            assertIs<MuteSetSubscriptionResult.Failed>(account.unsubscribeFromMuteSet(someoneElsesSet))
+            assertEquals(listOf(MuteSetEvent.KIND), publishedListKinds(), "the set only")
         }
 
     /** A cold start with only the saved copy of the account's own set: it is listed, and an edit builds on it. */

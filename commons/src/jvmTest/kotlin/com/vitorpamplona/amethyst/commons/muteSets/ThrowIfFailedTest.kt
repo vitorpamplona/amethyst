@@ -21,6 +21,8 @@
 package com.vitorpamplona.amethyst.commons.muteSets
 
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.MuteSetSubscriptionResult
+import com.vitorpamplona.amethyst.commons.notices.MuteSetSubscriptionNotice
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import java.io.IOException
 import kotlin.test.Test
@@ -39,6 +41,14 @@ class ThrowIfFailedTest {
         val refusal = SignerExceptions.ReadOnlyException()
         val thrown = assertFailsWith<SignerExceptions.ReadOnlyException> { MuteSetSubscriptionResult.Failed(refusal).throwIfFailed() }
         assertSame(refusal, thrown)
+    }
+
+    /** A subscription list no relay could be asked for reaches the user as its notice, not as a signer failure. */
+    @Test
+    fun aListNotLoadedIsRethrownAsItsNotice() {
+        val notLoaded = UserNoticeException(MuteSetSubscriptionNotice.ListNotLoaded)
+        val thrown = assertFailsWith<UserNoticeException> { MuteSetSubscriptionResult.Failed(notLoaded).throwIfFailed() }
+        assertSame(notLoaded, thrown)
     }
 
     @Test

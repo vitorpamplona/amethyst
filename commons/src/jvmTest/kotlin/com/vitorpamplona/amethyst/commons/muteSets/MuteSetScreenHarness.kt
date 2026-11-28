@@ -36,6 +36,8 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.EmptyNostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.SubscriptionListener
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
@@ -43,16 +45,19 @@ import com.vitorpamplona.quartz.nip03Timestamp.EmptyOtsResolverBuilder
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
 import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.test.assertTrue
 
 /**
@@ -64,7 +69,7 @@ internal class MuteSetScreenHarness(
     val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
     val keyPair = KeyPair()
-    val client = RecordingClient()
+    val client = RecordingClient(scope = scope)
 
     // LocalCache holds notes weakly: these keep the ones a test reads alive.
     private val pins = Collections.synchronizedList(mutableListOf<Note>())
@@ -119,10 +124,51 @@ internal class MuteSetScreenHarness(
     /** The events of [kind] that reached the relays, in order. */
     fun published(kind: Int) = client.published.filter { it.kind == kind }
 
+    /**
+     * Records what the account sends and asks for, and answers each REQ as every relay would:
+     * with the [relays]' events that match, then EOSE; or, while [relays] is null, as relays that
+     * cannot be reached.
+     */
     class RecordingClient(
         private val inner: INostrClient = EmptyNostrClient(),
+        private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     ) : INostrClient by inner {
         val published: MutableList<Event> = Collections.synchronizedList(mutableListOf())
+        val reqs = ConcurrentHashMap<String, Map<NormalizedRelayUrl, List<Filter>>>()
+        val closed: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+        /** What every relay holds; null while no relay can be reached. */
+        @Volatile
+        var relays: List<Event>? = emptyList()
+
+        override fun subscribe(
+            subId: String,
+            filters: Map<NormalizedRelayUrl, List<Filter>>,
+            listener: SubscriptionListener?,
+        ) {
+            reqs[subId] = filters
+            if (listener == null) return
+            val held = relays
+            // Undispatched: the answer is in the listener's hands before subscribe returns, so a
+            // fetch waiting on virtual time (runTest) cannot time out before it arrives.
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                filters.forEach { (relay, relayFilters) ->
+                    if (held == null) {
+                        listener.onCannotConnect(relay, "unreachable", relayFilters)
+                    } else {
+                        held.filter { event -> relayFilters.any { it.match(event) } }.forEach { listener.onEvent(it, false, relay, relayFilters) }
+                        listener.onEose(relay, relayFilters)
+                    }
+                }
+            }
+        }
+
+        override fun unsubscribe(subId: String) {
+            reqs.remove(subId)
+            closed.add(subId)
+        }
+
+        override fun getReqFiltersOrNull(subId: String) = reqs[subId]
 
         override fun publish(
             event: Event,

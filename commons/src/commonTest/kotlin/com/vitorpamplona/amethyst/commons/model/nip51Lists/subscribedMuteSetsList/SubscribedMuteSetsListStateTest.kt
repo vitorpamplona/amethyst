@@ -24,6 +24,8 @@ import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.amethyst.commons.model.cache.NotePins
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.InMemorySubscribedMuteSetsRepository
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSetsSavedCopy
+import com.vitorpamplona.amethyst.commons.notices.MuteSetSubscriptionNotice
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -63,12 +65,14 @@ class SubscribedMuteSetsListStateTest {
 
     private fun withState(
         signer: NostrSigner = alice,
+        relays: FakeRelays = FakeRelays(pins),
+        repository: InMemorySubscribedMuteSetsRepository = InMemorySubscribedMuteSetsRepository(),
         block: suspend (EventCache, SubscribedMuteSetsListState) -> Unit,
     ) = runTest {
         val cache = EventCache()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try {
-            block(cache, SubscribedMuteSetsListState(signer, cache, SubscribedMuteSetsListDecryptionCache(signer), scope, SubscribedMuteSetsSavedCopy(InMemorySubscribedMuteSetsRepository(), cache)))
+            block(cache, SubscribedMuteSetsListState(signer, cache, SubscribedMuteSetsListDecryptionCache(signer), scope, SubscribedMuteSetsSavedCopy(repository, cache), relays.finder(cache)))
         } finally {
             scope.cancel()
         }
@@ -148,7 +152,7 @@ class SubscribedMuteSetsListStateTest {
     fun unsubscribingRemovesThatEntryAndLeavesTheOthers() {
         val counting = RefusingSigner(alice)
         return withState(counting) { cache, state ->
-            assertEquals(MuteSetSubscriptionResult.NotSubscribed, state.unsubscribe(setA), "no list yet")
+            assertEquals(MuteSetSubscriptionResult.NotSubscribed, state.unsubscribe(setA), "no list on the relays")
 
             state.subscribe(setA, hint).sent(cache)
             state.subscribe(setB, hint).sent(cache)
@@ -186,6 +190,120 @@ class SubscribedMuteSetsListStateTest {
             val result = assertIs<MuteSetSubscriptionResult.Failed>(state.subscribe(setA, hint))
             assertIs<SignerExceptions.ManuallyUnauthorizedException>(result.cause)
             assertEquals(0, refusing.signed)
+        }
+    }
+
+    private val setD = MuteSetEvent.createAddress(alice.pubKey, "d")
+
+    /** The account's list on its relays, written on another device: three private entries. */
+    private suspend fun listOnTheRelays() = SubscribedMuteSetsListEvent.create(privateMuteSets = listOf(AddressBookmark(setA), AddressBookmark(setB), AddressBookmark(setC)), signer = alice, createdAt = 1_000)
+
+    @Test
+    fun aSubscribeBeforeTheListArrivesBuildsOnTheListTheRelaysHold() {
+        val relays = FakeRelays(pins, list = null)
+        return withState(relays = relays) { _, state ->
+            relays.list = listOnTheRelays()
+
+            val list = state.subscribe(setD, hint).signed()
+
+            assertEquals(listOf(setA, setB, setC, setD), list.privateSubscribedMuteSets(alice)!!.addresses())
+            assertTrue(list.createdAt > 1_000)
+            assertEquals(1, relays.lookups)
+        }
+    }
+
+    @Test
+    fun anUnsubscribeBeforeTheListArrivesRemovesTheEntryFromTheListTheRelaysHold() {
+        val relays = FakeRelays(pins, list = null)
+        return withState(relays = relays) { _, state ->
+            relays.list = listOnTheRelays()
+
+            val list = state.unsubscribe(setB).signed()
+
+            assertEquals(listOf(setA, setC), list.privateSubscribedMuteSets(alice)!!.addresses())
+        }
+    }
+
+    @Test
+    fun whenEveryRelayAnswersWithoutAListASubscribeStartsOne() {
+        val relays = FakeRelays(pins, list = null)
+        return withState(relays = relays) { _, state ->
+            val list = state.subscribe(setA, hint).signed()
+
+            assertEquals(listOf(setA), list.privateSubscribedMuteSets(alice)!!.addresses())
+            assertEquals(1, relays.lookups)
+            assertEquals(MuteSetSubscriptionResult.NotSubscribed, state.unsubscribe(setB), "nothing to remove from")
+        }
+    }
+
+    @Test
+    fun whenNoRelayAnswersNothingIsSigned() {
+        val counting = RefusingSigner(alice)
+        val relays = FakeRelays(pins, answering = false)
+        return withState(counting, relays) { _, state ->
+            val subscribe = assertIs<MuteSetSubscriptionResult.Failed>(state.subscribe(setA, hint))
+            assertEquals(MuteSetSubscriptionNotice.ListNotLoaded, assertIs<UserNoticeException>(subscribe.cause).notice)
+            val unsubscribe = assertIs<MuteSetSubscriptionResult.Failed>(state.unsubscribe(setA))
+            assertEquals(MuteSetSubscriptionNotice.ListNotLoaded, assertIs<UserNoticeException>(unsubscribe.cause).notice)
+            assertEquals(0, counting.signed)
+
+            // Once a relay answers, the same tap works.
+            relays.answering = true
+            relays.list = listOnTheRelays()
+            assertEquals(
+                listOf(setA, setB, setC, setD),
+                state
+                    .subscribe(setD, null)
+                    .signed()
+                    .privateSubscribedMuteSets(alice)!!
+                    .addresses(),
+            )
+        }
+    }
+
+    @Test
+    fun aListInTheCacheIsEditedWithoutALookup() {
+        val relays = FakeRelays(pins, answering = false)
+        return withState(relays = relays) { cache, state ->
+            pins.consume(cache, listOnTheRelays())
+
+            assertEquals(
+                4,
+                state
+                    .subscribe(setD, null)
+                    .signed()
+                    .privateSubscribedMuteSets(alice)!!
+                    .size,
+            )
+            assertEquals(0, relays.lookups)
+        }
+    }
+
+    @Test
+    fun aSavedListIsEditedWithoutALookup() {
+        val relays = FakeRelays(pins, answering = false)
+        val repository = InMemorySubscribedMuteSetsRepository()
+        return withState(relays = relays, repository = repository) { _, state ->
+            // Saved after the state restored the copy at start: in the saved copy, not in the cache.
+            repository.list = listOnTheRelays()
+
+            assertEquals(
+                4,
+                state
+                    .subscribe(setD, null)
+                    .signed()
+                    .privateSubscribedMuteSets(alice)!!
+                    .size,
+            )
+            assertEquals(
+                2,
+                state
+                    .unsubscribe(setB)
+                    .signed()
+                    .privateSubscribedMuteSets(alice)!!
+                    .size,
+            )
+            assertEquals(0, relays.lookups)
         }
     }
 

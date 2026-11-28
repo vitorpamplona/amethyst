@@ -3602,6 +3602,7 @@
     <string name="emoji_copy_shortcode">Copy</string>
     <string name="emoji_list_not_loaded_title">Emoji list not loaded yet</string>
     <string name="emoji_list_not_loaded_description">Your emoji list has not arrived from your relays, and adding a pack now could replace it. Try again once your relays connect.</string>
+    <string name="mute_set_subscriptions_not_loaded_description">Your subscriptions have not arrived from your relays, and changing them now could replace them. Try again once your relays connect.</string>
     <string name="emoji_from_pack">From %1$s</string>
     <string name="emoji_pack_add">Add pack</string>
     <string name="emoji_pack_added">Added</string>

@@ -155,6 +155,7 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.searchRelays.SearchRe
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.searchRelays.SearchRelayListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.MuteSetSubscriptionResult
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListDecryptionCache
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListFinder
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.trustedRelays.TrustedRelayListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.trustedRelays.TrustedRelayListState
@@ -344,6 +345,7 @@ import com.vitorpamplona.quartz.nip47WalletConnect.events.NwcInfoEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.BookmarkListEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
+import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
 import com.vitorpamplona.quartz.nip56Reports.ReportEvent
 import com.vitorpamplona.quartz.nip56Reports.ReportType
 import com.vitorpamplona.quartz.nip57Zaps.PrivateZapCache
@@ -1066,7 +1068,7 @@ class Account(
     val ownedMuteSets = OwnedMuteSetsState(signer, cache, scope, OwnedMuteSetsSavedCopy(settings, cache))
     val subscribedMuteSetsListDecryptionCache = SubscribedMuteSetsListDecryptionCache(signer)
     val subscribedMuteSetsSavedCopy = SubscribedMuteSetsSavedCopy(settings, cache)
-    val subscribedMuteSetsList = SubscribedMuteSetsListState(signer, cache, subscribedMuteSetsListDecryptionCache, scope, subscribedMuteSetsSavedCopy)
+    val subscribedMuteSetsList = SubscribedMuteSetsListState(signer, cache, subscribedMuteSetsListDecryptionCache, scope, subscribedMuteSetsSavedCopy, SubscribedMuteSetsListFinder { findSubscribedMuteSetsListIntoCache() })
     val subscribedMuteSets = SubscribedMuteSetsState(cache, subscribedMuteSetsList.flow, scope, subscribedMuteSetsSavedCopy)
 
     val hiddenUsers = HiddenUsersState(muteList.flow, blockPeopleList.flow, subscribedMuteSets.flow, scope, settings)
@@ -3730,22 +3732,51 @@ class Account(
      */
     private suspend fun loadOwnEmojiListIfMissing(): Boolean {
         if (emoji.getEmojiList() != null) return true
+        val found = lookUpOwnReplaceable(EmojiListEvent.KIND)
+        found.newest?.let { (_, newest) ->
+            cache.justConsumeMyOwnEvent(newest)
+            return emoji.getEmojiList() != null
+        }
+        return found.anyRelayAnswered
+    }
+
+    /**
+     * The subscription list's [SubscribedMuteSetsListFinder]: the newest version on the outbox goes
+     * into the cache as any relay's would, so the backup guard still sees it as another client's.
+     */
+    private suspend fun findSubscribedMuteSetsListIntoCache(): Boolean {
+        val found = lookUpOwnReplaceable(SubscribedMuteSetsListEvent.KIND)
+        found.newest?.let { (relay, newest) ->
+            cache.justConsume(newest, relay, wasVerified = true)
+            return subscribedMuteSetsList.getSubscribedMuteSetsList() != null
+        }
+        return found.anyRelayAnswered
+    }
+
+    private class OwnReplaceableLookup(
+        /** The newest version that verifies, and the relay that sent it. */
+        val newest: Pair<NormalizedRelayUrl, Event>?,
+        /** Whether any relay reached EOSE: without one, "no version" cannot be told from "not arrived". */
+        val anyRelayAnswered: Boolean,
+    )
+
+    /**
+     * Asks the outbox for the account's own replaceable event of [kind], before a first write on
+     * a device that has not received it (a fresh login, or relays still connecting): building on
+     * nothing would replace the user's real one.
+     */
+    private suspend fun lookUpOwnReplaceable(kind: Int): OwnReplaceableLookup {
         val relays = outboxRelays.flow.value
-        if (relays.isEmpty()) return false
-        val filter = Filter(kinds = listOf(EmojiListEvent.KIND), authors = listOf(signer.pubKey), limit = 1)
+        if (relays.isEmpty()) return OwnReplaceableLookup(newest = null, anyRelayAnswered = false)
+        val filter = Filter(kinds = listOf(kind), authors = listOf(signer.pubKey), limit = 1)
         val result = client.fetchAllWithHooks(relays.associateWith { listOf(filter) }, idleTimeoutMs = 8_000) { _, _ -> true }
         // The fetch neither verifies nor stores: newest first, the first that verifies.
         val newest =
             result.events
-                .map { it.second }
-                .filter { it.kind == EmojiListEvent.KIND && it.pubKey == signer.pubKey }
-                .sortedByDescending { it.createdAt }
-                .firstOrNull { it.verify() }
-        if (newest != null) {
-            cache.justConsumeMyOwnEvent(newest)
-            return emoji.getEmojiList() != null
-        }
-        return result.anyRelayServed
+                .filter { (_, event) -> event.kind == kind && event.pubKey == signer.pubKey }
+                .sortedByDescending { it.second.createdAt }
+                .firstOrNull { it.second.verify() }
+        return OwnReplaceableLookup(newest, result.anyRelayServed)
     }
 
     suspend fun createOwnedEmojiPack(

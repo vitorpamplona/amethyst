@@ -22,6 +22,8 @@ package com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsLi
 
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSetsSavedCopy
+import com.vitorpamplona.amethyst.commons.notices.MuteSetSubscriptionNotice
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -60,6 +62,10 @@ import kotlinx.coroutines.launch
  * cache has none, for the entries and for edits: an edit made before the list loads builds on the
  * saved one instead of starting a new list that would overwrite the real one. Each version the cache
  * gets is offered to the saved copy, whose backup guard decides whether it replaces the saved one.
+ *
+ * With neither (a new device, a fresh login, before the account-data request brings the list), an
+ * edit asks the [finder] first. Only when a relay answers without a list does it start a new one;
+ * when none answers it fails with [MuteSetSubscriptionNotice.ListNotLoaded] and signs nothing.
  */
 class SubscribedMuteSetsListState(
     private val signer: NostrSigner,
@@ -67,14 +73,25 @@ class SubscribedMuteSetsListState(
     private val decryptionCache: SubscribedMuteSetsListDecryptionCache,
     scope: CoroutineScope,
     private val savedCopy: SubscribedMuteSetsSavedCopy,
+    private val finder: SubscribedMuteSetsListFinder,
 ) {
     // Creates a long-term reference for this note so that the GC doesn't collect the note itself
     val subscribedMuteSetsListNote = cache.getOrCreateAddressableNote(SubscribedMuteSetsListEvent.createAddress(signer.pubKey))
 
     fun getSubscribedMuteSetsList(): SubscribedMuteSetsListEvent? = subscribedMuteSetsListNote.event as? SubscribedMuteSetsListEvent
 
-    /** The version an edit builds on: the cache's, else the saved one. */
-    private fun listToEdit(): SubscribedMuteSetsListEvent? = getSubscribedMuteSetsList() ?: savedCopy.savedList()
+    /** The version this device knows: the cache's, else the saved one. */
+    private fun knownList(): SubscribedMuteSetsListEvent? = getSubscribedMuteSetsList() ?: savedCopy.savedList()
+
+    /**
+     * The version an edit builds on: [knownList], else what the account's relays hold. Null only
+     * when a relay answered without a list, so a new one is right. Throws when none answered.
+     */
+    private suspend fun listToEdit(): SubscribedMuteSetsListEvent? {
+        knownList()?.let { return it }
+        if (!finder.findIntoCache()) throw UserNoticeException(MuteSetSubscriptionNotice.ListNotLoaded)
+        return getSubscribedMuteSetsList()
+    }
 
     /**
      * The subscribed sets, in order: public entries in tag order, then private ones, one entry per
@@ -86,7 +103,7 @@ class SubscribedMuteSetsListState(
             .flow()
             .metadata.stateFlow
             .transformLatest {
-                val event = listToEdit()
+                val event = knownList()
                 emit(if (event == null) emptyList() else decryptionCache.subscribedMuteSets(event))
             }
             // AddressBookmark has no structural equals: without this, every tick of the list note
@@ -125,8 +142,8 @@ class SubscribedMuteSetsListState(
 
     /**
      * The next version of the list with a private entry for [address], or a new list holding only
-     * that entry when neither the cache nor the saved copy has one. Already subscribed (publicly or privately) signs nothing. A set whose event is not
-     * in the cache can be subscribed to.
+     * that entry when the account's relays answered without one. Already subscribed (publicly or
+     * privately) signs nothing. A set whose event is not in the cache can be subscribed to.
      */
     suspend fun subscribe(
         address: Address,
@@ -179,7 +196,8 @@ class SubscribedMuteSetsListState(
     private fun SubscribedMuteSetsListEvent.subscribedAddresses(privateTags: TagArray): Set<Address> = tags.subscribedMuteSetsSet() + privateTags.subscribedMuteSetsSet()
 
     // A refusal or a timeout from a NIP-46 or NIP-55 signer, while decrypting the list or signing
-    // the next version, reaches the caller as a result: nothing was signed, so nothing is sent.
+    // the next version, or a list no relay could be asked for, reaches the caller as a result:
+    // nothing was signed, so nothing is sent.
     private suspend inline fun signOrFail(edit: () -> MuteSetSubscriptionResult): MuteSetSubscriptionResult = runCatchingCancellable(edit).getOrElse { MuteSetSubscriptionResult.Failed(it) }
 }
 
@@ -198,9 +216,22 @@ sealed interface MuteSetSubscriptionResult {
 
     /**
      * The signer could not decrypt the list or sign the next version ([cause] is its exception:
-     * a refusal, a timeout, a read-only account); nothing was signed.
+     * a refusal, a timeout, a read-only account), or the list is not known yet ([cause] is a
+     * [UserNoticeException] with [MuteSetSubscriptionNotice.ListNotLoaded]); nothing was signed.
      */
     data class Failed(
         val cause: Throwable,
     ) : MuteSetSubscriptionResult
+}
+
+/**
+ * Looks for the account's subscription list on its relays, for an edit made while this device has
+ * no copy of it.
+ */
+fun interface SubscribedMuteSetsListFinder {
+    /**
+     * Asks the account's relays for its subscription list and puts the newest version they hold
+     * into the cache. False when no relay answered, so whether the account has a list is unknown.
+     */
+    suspend fun findIntoCache(): Boolean
 }

@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMu
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSet.State.Remembered
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSet.State.Unavailable
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.MuteSetSubscriptionResult
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.NoListOnTheRelays
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.RefusingSigner
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListState
@@ -81,7 +82,7 @@ class SubscribedMuteSetsSavedCopyTest {
         val cache = EventCache()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default).also { scopes.add(it) }
         val copy = SubscribedMuteSetsSavedCopy(repository, cache)
-        val list = SubscribedMuteSetsListState(signer, cache, SubscribedMuteSetsListDecryptionCache(signer), scope, copy)
+        val list = SubscribedMuteSetsListState(signer, cache, SubscribedMuteSetsListDecryptionCache(signer), scope, copy, NoListOnTheRelays)
         val sets = SubscribedMuteSetsState(cache, list.flow, scope, copy)
 
         /** Consumes [event] as if [relay] delivered it, and tells the state as Account's collector does. */
@@ -123,7 +124,7 @@ class SubscribedMuteSetsSavedCopyTest {
     private fun listOnly(): SubscribedMuteSetsListState {
         val cache = EventCache()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default).also { scopes.add(it) }
-        return SubscribedMuteSetsListState(alice, cache, SubscribedMuteSetsListDecryptionCache(alice), scope, SubscribedMuteSetsSavedCopy(repository, cache))
+        return SubscribedMuteSetsListState(alice, cache, SubscribedMuteSetsListDecryptionCache(alice), scope, SubscribedMuteSetsSavedCopy(repository, cache), NoListOnTheRelays)
     }
 
     private suspend fun bobSet(

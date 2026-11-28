@@ -22,14 +22,11 @@ package com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.metada
 
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.MuteSetSubscriptionResult
+import com.vitorpamplona.amethyst.commons.muteSets.MuteSetScreenHarness
 import com.vitorpamplona.amethyst.commons.muteSets.testAccount
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.AccountQueryState
-import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
-import com.vitorpamplona.quartz.nip01Core.relay.client.EmptyNostrClient
-import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
-import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.SubscriptionListener
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
@@ -45,7 +42,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -68,7 +64,7 @@ class SubscribedMuteSetsEoseManagerTest {
     private val hint = RelayUrlNormalizer.normalize("wss://hint.example.com")
     private val otherHint = RelayUrlNormalizer.normalize("wss://other.example.com")
 
-    private val client = RecordingClient()
+    private val client = MuteSetScreenHarness.RecordingClient(scope = scope)
     private val account = account()
     private val manager = SubscribedMuteSetsEoseManager(client) { setOf(AccountQueryState(account, emptySet())) }
 
@@ -126,31 +122,4 @@ class SubscribedMuteSetsEoseManagerTest {
             assertEquals(null, asked(), "an empty list closes the subscription")
             assertTrue(manager.sub.id in client.closed)
         }
-
-    private class RecordingClient(
-        private val inner: INostrClient = EmptyNostrClient(),
-    ) : INostrClient by inner {
-        val reqs = ConcurrentHashMap<String, Map<NormalizedRelayUrl, List<Filter>>>()
-        val closed: MutableSet<String> = ConcurrentHashMap.newKeySet()
-
-        override fun subscribe(
-            subId: String,
-            filters: Map<NormalizedRelayUrl, List<Filter>>,
-            listener: SubscriptionListener?,
-        ) {
-            reqs[subId] = filters
-        }
-
-        override fun unsubscribe(subId: String) {
-            reqs.remove(subId)
-            closed.add(subId)
-        }
-
-        override fun getReqFiltersOrNull(subId: String) = reqs[subId]
-
-        override fun publish(
-            event: Event,
-            relayList: Set<NormalizedRelayUrl>,
-        ) {}
-    }
 }
