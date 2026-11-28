@@ -50,6 +50,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -110,12 +111,22 @@ class MuteSetDetailViewModel(
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            merge(account.cache.live.newEventBundles, account.cache.live.deletedEventBundles).collect(::resolveAgainIfMoved)
+            // The bundles replay nothing: once both are subscribed, look again, so a deletion or a
+            // new version that landed between reading the note above and subscribing is not missed.
+            merge(
+                account.cache.live.newEventBundles
+                    .onSubscription { resolveAgainIfMoved() },
+                account.cache.live.deletedEventBundles
+                    .onSubscription { resolveAgainIfMoved() },
+            ).collect(::resolveAgainIfMoved)
         }
     }
 
     private fun resolveAgainIfMoved(notes: Set<Note>) {
-        if (!notes.anyNotNullEvent { it.pubKey == pubKeyHex && (it is MuteSetEvent || it is DeletionRequestEvent) }) return
+        if (notes.anyNotNullEvent { it.pubKey == pubKeyHex && (it is MuteSetEvent || it is DeletionRequestEvent) }) resolveAgainIfMoved()
+    }
+
+    private fun resolveAgainIfMoved() {
         if (account.cache.getAddressableNoteIfExists(address) !== currentNote.value) {
             currentNote.value = account.cache.getOrCreateAddressableNote(address)
         }
