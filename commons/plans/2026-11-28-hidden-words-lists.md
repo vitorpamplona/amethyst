@@ -76,9 +76,9 @@ too.
 ## Protocol
 
 **Kinds 30010 (the set) and 10010 (the subscription list) below are
-placeholders.** The local build uses them, and they must never reach a public
-relay. The real numbers are agreed with the maintainer through a NIP-51 pull
-request before anything is pushed.
+placeholders.** The local build uses them, and only fresh throwaway accounts
+ever publish them, never a real one. The real numbers are agreed with the
+maintainer through a NIP-51 pull request before anything is pushed.
 
 - Sets: unregistered in the NIPs README near the other sets are 30010 to 30014,
   30016, 30021, 30022, 30025, 30026, 30028, 30029. (30027 is claimed by open PR
@@ -563,11 +563,13 @@ NIP proposal is not filed until local integration passes.
 - **quartz.** A local branch of a checkout at `../quartz`, built here with
   `-PquartzDir=../quartz`. Stop the Gradle and Kotlin daemons when switching
   that flag.
-- **Relay and clients.** The local haven relay, the Android emulator, and the
-  desktop app or `amy` as the second account.
-- **Accounts.** Two throwaway keys whose relay lists hold only the local relay.
-  Never a real account: its events would carry the placeholder kinds to public
-  relays.
+- **Relay and clients.** An isolated local haven relay, the Android emulator,
+  and `amy` as the second account.
+- **Accounts.** Fresh throwaway keys, never a real account. `amy` and scripted
+  publishes go to the local relay only. An app run on the emulator keeps its
+  networking, so a throwaway account there may publish placeholder-kind test
+  lists to the app's default relays; that was accepted, because the account is
+  anonymous and the events are test data.
 
 ### Setup
 
