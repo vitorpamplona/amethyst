@@ -94,37 +94,14 @@ jobs:
             konan-${{ runner.os }}-iosapp-
             konan-${{ runner.os }}-
 
-      - name: Set up Rust for Arti
-        if: steps.secrets.outputs.ready == 'true'
-        working-directory: tools/arti-build
-        run: |
-          command -v rustup >/dev/null || curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
-          export PATH="$HOME/.cargo/bin:$PATH"
-          CHANNEL=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)
-          rustup toolchain install "$CHANNEL" --profile minimal
-          rustup target add --toolchain "$CHANNEL" aarch64-apple-ios
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-
-      - name: Cache the Arti build
-        if: steps.secrets.outputs.ready == 'true'
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ~/.cargo/git/db
-            /tmp/amethyst-arti-build
-          key: arti-ios-device-${{ runner.os }}-${{ hashFiles('tools/arti-build/**') }}
-          restore-keys: |
-            arti-ios-device-${{ runner.os }}-
-
-      # Linked here with the daemon heap capped to what the runner has; the Xcode pre-build step's
-      # embedAndSignAppleFrameworkForXcode then finds it up to date and only copies it.
-      # Google's WebRTC for iOS (the calls), pinned with its SHA-256 in tools/webrtc-ios.
+      # Google's WebRTC for iOS (the calls), pinned with its SHA-256 in tools/webrtc-ios. Arti needs
+      # nothing here: its archives are committed in iosApp/libs/arti.
       - name: Fetch WebRTC for iOS
         if: steps.secrets.outputs.ready == 'true'
         run: tools/webrtc-ios/fetch-webrtc-ios.sh
 
+      # Linked here with the daemon heap capped to what the runner has; the Xcode pre-build step's
+      # embedAndSignAppleFrameworkForXcode then finds it up to date and only copies it.
       - name: Link AmethystKit for devices (release)
         if: steps.secrets.outputs.ready == 'true'
         run: |
