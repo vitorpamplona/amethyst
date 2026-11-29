@@ -29,6 +29,23 @@ package com.vitorpamplona.amethyst.commons.napplet
  * `.onion` (Tor authenticates the service), and the device itself.
  */
 object BrowserOriginPolicy {
+    /**
+     * Sentinel "author" of a browser page's per-origin identity: a page at `https://a.example` asks as
+     * `browser:https://a.example`, so each origin keys the permission ledger separately. The real key
+     * is the origin, in the identity's identifier (which the consent dialog shows); this is never
+     * treated as a real pubkey.
+     */
+    const val BROWSER_AUTHOR = "browser"
+
+    /** What a page's NIP-07 call fails with when nobody is logged in to act for it. */
+    const val NOT_SIGNED_IN = "Sign in to Amethyst to use this site's Nostr features."
+
+    /** What a page's NIP-07 call fails with on an origin [offersNostr] refuses. */
+    const val INSECURE_PAGE = "This page isn't secure (http): use its https address to sign in."
+
+    /** The broker identity of a page at [origin]: one app per origin, on every front end. */
+    fun identityOf(origin: String): NappletIdentity = NappletIdentity(authorPubKey = BROWSER_AUTHOR, identifier = origin)
+
     fun offersNostr(origin: String): Boolean {
         val scheme = origin.substringBefore("://", "").lowercase()
         if (scheme == "https") return true

@@ -87,6 +87,7 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.vitorpamplona.amethyst.commons.browser.BrowserChrome
 import com.vitorpamplona.amethyst.commons.browser.BrowserChrome.Action
+import com.vitorpamplona.amethyst.commons.browser.BrowserFaviconCapture
 import com.vitorpamplona.amethyst.commons.browser.BrowserSitePermission
 import com.vitorpamplona.amethyst.commons.browser.BrowserSitePermission.Decision
 import com.vitorpamplona.amethyst.commons.browser.DownloadCooldown
@@ -1072,7 +1073,7 @@ class NappletBrowserActivity : ComponentActivity() {
         // A page on plain http could have had its script put there by anyone on the path, and a grant is kept
         // per origin: only an origin whose transport can't be tampered with gets window.nostr.
         if (!BrowserOriginPolicy.offersNostr(origin)) {
-            bridge.failRequest(msg, "This page isn't secure (http): use its https address to sign in.")
+            bridge.failRequest(msg, BrowserOriginPolicy.INSECURE_PAGE)
             return
         }
 
@@ -1924,12 +1925,7 @@ class NappletBrowserActivity : ComponentActivity() {
     private fun canSwitchTor(
         failure: PageLoadFailure,
         url: String,
-    ): Boolean =
-        when {
-            proxyPort <= 0 -> false
-            failure == PageLoadFailure.ONION_NEEDS_TOR -> !useTor
-            else -> useTor && PageLoadFailure.mayBeTorBlocked(failure) && !OmniboxInput.isOnion(url) && !WebViewProxyPolicy.torWantedByOthers(this)
-        }
+    ): Boolean = PageLoadFailure.offersTorSwitch(failure, url, torAvailable = proxyPort > 0, useTor = useTor) { WebViewProxyPolicy.torWantedByOthers(this) }
 
     /**
      * Keeps a `.onion` link from leaving on the open web, where its name would be looked up by the regular
@@ -2027,7 +2023,7 @@ class NappletBrowserActivity : ComponentActivity() {
     companion object {
         private const val TAG = "NappletBrowserActivity"
         private const val BLANK_PAGE = "about:blank"
-        private const val NOT_SIGNED_IN = "Sign in to Amethyst to use this site's Nostr features."
+        private const val NOT_SIGNED_IN = BrowserOriginPolicy.NOT_SIGNED_IN
         private const val MINT_TIMED_OUT = "Amethyst didn't answer. Reload the page to try again."
         private const val ACTIVITY_CLASS = "com.vitorpamplona.amethyst.napplethost.NappletBrowserActivity"
 
@@ -2035,7 +2031,7 @@ class NappletBrowserActivity : ComponentActivity() {
         private const val FOREGROUND_HEARTBEAT_MS = 30_000L
 
         /** Max favicon edge (px) before sending over IPC — keeps the PNG tiny, well under the Binder limit. */
-        private const val ICON_MAX_PX = 96
+        private const val ICON_MAX_PX = BrowserFaviconCapture.ICON_MAX_PX
 
         /** Grace period after page-finish before the declared-icon sniff runs, so `onReceivedIcon` wins first. */
         private const val FAVICON_SNIFF_DELAY_MS = 1_200L

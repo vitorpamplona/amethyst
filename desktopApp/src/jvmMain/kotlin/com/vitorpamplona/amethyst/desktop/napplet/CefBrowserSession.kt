@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.desktop.napplet
 
 import com.vitorpamplona.amethyst.commons.browser.BrowserChrome
+import com.vitorpamplona.amethyst.commons.browser.BrowserNavigation
 import com.vitorpamplona.amethyst.commons.browser.OmniboxInput
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -29,7 +30,6 @@ import com.vitorpamplona.amethyst.commons.napplet.NappletBroker
 import com.vitorpamplona.amethyst.commons.napplet.NappletCapability
 import com.vitorpamplona.amethyst.commons.napplet.NappletIdentity
 import com.vitorpamplona.amethyst.commons.napplet.NappletRequestRouter
-import com.vitorpamplona.amethyst.commons.napplet.NappletWebContract
 import com.vitorpamplona.amethyst.commons.napplet.protocol.NappletProtocolJson
 import com.vitorpamplona.amethyst.commons.napplet.session.withReplyId
 import com.vitorpamplona.amethyst.desktop.app.DesktopBrowser
@@ -334,13 +334,13 @@ class CefBrowserSession(
                     isRedirect: Boolean,
                 ): Boolean =
                     when (navigationOf(request.url, frame.isMain)) {
-                        Navigation.LOAD -> false
-                        Navigation.SYSTEM -> {
+                        BrowserNavigation.Kind.LOAD -> false
+                        BrowserNavigation.Kind.SYSTEM -> {
                             // Another app's link, on a click only: a page can't bounce the user out on load.
                             if (userGesture) DesktopBrowser.open(request.url)
                             true
                         }
-                        Navigation.REFUSE -> true
+                        BrowserNavigation.Kind.REFUSE -> true
                     }
 
                 override fun getResourceRequestHandler(
@@ -646,7 +646,7 @@ class CefBrowserSession(
 
     /** Loads [url] in this window, when it is one a page may load. */
     fun load(url: String) {
-        if (navigationOf(url, isMainFrame = true) != Navigation.LOAD) return
+        if (navigationOf(url, isMainFrame = true) != BrowserNavigation.Kind.LOAD) return
         browser?.loadURL(url)
     }
 
@@ -696,7 +696,7 @@ class CefBrowserSession(
      */
     private fun requestWindow(url: String) {
         if (closed) return
-        if (navigationOf(url, isMainFrame = true) == Navigation.LOAD && BrowserChrome.originOf(url) != null) onPopup(this, url)
+        if (navigationOf(url, isMainFrame = true) == BrowserNavigation.Kind.LOAD && BrowserChrome.originOf(url) != null) onPopup(this, url)
     }
 
     /** The host let a window this page asked for open: the screen opens [route]. */
@@ -819,17 +819,6 @@ class CefBrowserSession(
     private val subscriptionAttendance get() = runtime.browserAttendance
     private val subscriptions get() = runtime.browserSubscriptions
 
-    enum class Navigation {
-        /** A web page: load it here. */
-        LOAD,
-
-        /** Another app's link: the system opens it, on a click. */
-        SYSTEM,
-
-        /** Never: napplet.local, files, Chromium's own pages. */
-        REFUSE,
-    }
-
     companion object {
         private const val TAG = "CefBrowserSession"
 
@@ -837,7 +826,7 @@ class CefBrowserSession(
         const val OPEN_WINDOW = "__amethyst.open:"
 
         /** The broker's author for a web origin, as Android's broker names it. */
-        const val BROWSER_AUTHOR = "browser"
+        const val BROWSER_AUTHOR = BrowserOriginPolicy.BROWSER_AUTHOR
 
         /** What a browser page may ask the broker for: NIP-07's set, as an nSite's. */
         val DECLARED: Set<NappletCapability> = NappletCapability.WEBSITE_CAPABILITIES
@@ -862,42 +851,15 @@ class CefBrowserSession(
         private const val ZOOM_FACTOR_PER_LEVEL = 1.2
 
         /** The broker identity of a page at [origin]: one app per origin, as on Android. */
-        fun identityOf(origin: String): NappletIdentity = NappletIdentity(authorPubKey = BROWSER_AUTHOR, identifier = origin)
+        fun identityOf(origin: String): NappletIdentity = BrowserOriginPolicy.identityOf(origin)
 
-        private val SYSTEM_SCHEMES = setOf("nostr", "lightning", "bitcoin", "mailto", "tel", "magnet", "cashu", "nostrconnect", "bunker")
-
-        /**
-         * What a browser window does with a navigation to [url]. Web pages load, except the napplet
-         * hosts' own origin; the page's own data:, blob: and about: documents stay; a few app schemes
-         * go to the system; everything else (file:, chrome:, view-source:) is refused.
-         */
+        /** What a browser window does with a navigation to [url]: the shared rule ([BrowserNavigation]). */
         fun navigationOf(
             url: String,
             isMainFrame: Boolean,
-        ): Navigation {
-            val scheme = url.substringBefore(':', "").lowercase()
-            return when {
-                scheme == "http" || scheme == "https" -> if (isInternalHost(url)) Navigation.REFUSE else Navigation.LOAD
-                url == "about:blank" || url == "about:srcdoc" -> Navigation.LOAD
-                // A page's own documents; a top-level data: page is a phishing tool Chrome blocks too.
-                scheme == "blob" || (scheme == "data" && !isMainFrame) -> Navigation.LOAD
-                scheme in SYSTEM_SCHEMES -> Navigation.SYSTEM
-                else -> Navigation.REFUSE
-            }
-        }
+        ): BrowserNavigation.Kind = BrowserNavigation.of(url, isMainFrame)
 
-        /** Whether a page's request for [url] may leave: the web, but never the napplet hosts' origin or a file. */
-        fun mayFetch(url: String): Boolean {
-            val scheme = url.substringBefore(':', "").lowercase()
-            return when (scheme) {
-                "http", "https" -> !isInternalHost(url)
-                "data", "blob" -> true
-                else -> false
-            }
-        }
-
-        // napplet.local, by either scheme and whatever user info precedes it: no browser window serves
-        // it, and none may reach it.
-        private fun isInternalHost(url: String): Boolean = NappletWebContract.isInternalHost(OmniboxInput.hostOf(url)?.lowercase()?.trimEnd('.'))
+        /** Whether a page's request for [url] may leave: the shared rule ([BrowserNavigation]). */
+        fun mayFetch(url: String): Boolean = BrowserNavigation.mayFetch(url)
     }
 }
