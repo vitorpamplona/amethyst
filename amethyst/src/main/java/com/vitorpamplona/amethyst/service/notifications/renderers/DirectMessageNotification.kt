@@ -24,6 +24,7 @@ import android.content.Context
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.privateChats.Chatroom
 import com.vitorpamplona.amethyst.commons.model.privateChats.isSubjectOnlyChatMessage
 import com.vitorpamplona.amethyst.commons.notifications.NotificationContent
 import com.vitorpamplona.amethyst.commons.notifications.NotificationRoutes
@@ -120,15 +121,9 @@ object DirectMessageNotification {
         // Names the chat for the shade's Conversations section. Withheld when the account has
         // turned message content off, because publishing it puts the counterparty's name and
         // avatar in the launcher — see [ConversationShortcuts].
-        val conversation =
-            if (account.settings.showMessagesInNotifications.value && !locked) {
-                Conversation(
-                    id = NotificationRoutes.chatroomShortcutId(chatRoom, accountNpub),
-                    label = roomLabel(chatRoom, author),
-                )
-            } else {
-                null
-            }
+        val showConversation = account.settings.showMessagesInNotifications.value && !locked
+        val isGroup = chatRoom.users.size > 1
+        val room = account.chatroomList.getOrCreatePrivateChatroom(chatRoom)
         val replyAction =
             if (decrypt || locked) {
                 null // NIP-04 is read-only in the tray
@@ -146,6 +141,17 @@ object DirectMessageNotification {
             notes = listOf(chatNote),
             isComplete = { author.metadataOrNull()?.bestName() != null },
         ) {
+            // Built on each enrichment tick so member names resolve as their kind:0s land.
+            val conversation =
+                if (showConversation) {
+                    Conversation(
+                        id = NotificationRoutes.chatroomShortcutId(chatRoom, accountNpub),
+                        label = roomLabel(chatRoom, room, author),
+                        isGroup = isGroup,
+                    )
+                } else {
+                    null
+                }
             nm.postConversation(
                 category = NotificationCategory.DIRECT_MESSAGE,
                 forAccount = notificationAccountFor(account),
@@ -164,16 +170,20 @@ object DirectMessageNotification {
     }
 
     /**
-     * What to call the chat. A one-to-one room is the other person, which is also the sender;
-     * a group room is everyone in it, so the sender's name alone would mislabel it.
+     * What to call the chat. A one-to-one room is the other person, which is also the sender.
+     * A group room is its NIP-14 subject when someone named it, as the chat list shows it, and
+     * otherwise everyone in it, since the sender's name alone would mislabel it.
      */
     private fun roomLabel(
         chatRoom: ChatroomKey,
+        room: Chatroom,
         author: User,
-    ): String =
-        if (chatRoom.users.size <= 1) {
-            author.toBestDisplayName()
-        } else {
-            chatRoom.users.joinToString(", ") { LocalCache.getOrCreateUser(it).toBestDisplayName() }
-        }
+    ): String {
+        if (chatRoom.users.size <= 1) return author.toBestDisplayName()
+        room.subject.value
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { return it }
+        return chatRoom.users.joinToString(", ") { LocalCache.getOrCreateUser(it).toBestDisplayName() }
+    }
 }
