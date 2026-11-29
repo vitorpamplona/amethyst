@@ -21,6 +21,8 @@
 package com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList
 
 import androidx.collection.LruCache
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetsLog
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetsLog.isRefusal
 import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
@@ -29,6 +31,7 @@ import com.vitorpamplona.quartz.nip51Lists.PrivateTagArrayEventDecryptCache
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.subscribedMuteSetBookmarks
+import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -58,12 +61,55 @@ class SubscribedMuteSetsListDecryptionCache(
                 }
         }
 
+    /** What the log last said about a version, so a line is written when that changes, not at every read. */
+    private class Logged {
+        /** Whether the version was read in full (true) or only its public part (false); null before any line. */
+        var read: Boolean? = null
+
+        /** The last [retry] outcome logged. */
+        var retry: Retry? = null
+    }
+
+    private val logged =
+        object : LruCache<SubscribedMuteSetsListEvent, Logged>(10) {
+            override fun create(key: SubscribedMuteSetsListEvent) = Logged()
+        }
+
     private fun cachedPrivateTags(event: SubscribedMuteSetsListEvent): TagArray? = decryptions[event]?.cached()
+
+    private fun entries(
+        event: SubscribedMuteSetsListEvent,
+        privateTags: TagArray,
+    ) = (event.tags + privateTags).subscribedMuteSetBookmarks().distinctBy { it.address }
 
     /** The entries, decrypting the private part when it is not cached yet; public ones only when that fails. */
     suspend fun subscribedMuteSets(event: SubscribedMuteSetsListEvent): List<AddressBookmark> {
-        val privateTags = decryptions[event]?.decrypt(event) ?: emptyArray()
-        return (event.tags + privateTags).subscribedMuteSetBookmarks().distinctBy { it.address }
+        val decryption = decryptions[event]
+        val privateTags = decryption?.decrypt(event)
+        val entries = entries(event, privateTags ?: emptyArray())
+        logRead(event, read = decryption == null || privateTags != null, entries.size)
+        return entries
+    }
+
+    // quartz's DecryptCache logs the signer's exception under its own tag, except for a read-only
+    // account and a signer that cannot decrypt, which it drops: this line is the only trace of those.
+    private fun logRead(
+        event: SubscribedMuteSetsListEvent,
+        read: Boolean,
+        entries: Int,
+    ) {
+        val logged = logged[event] ?: return
+        if (logged.read == read) return
+        logged.read = read
+        val version = MuteSetsLog.version(event)
+        if (read) {
+            Log.i(MuteSetsLog.TAG) { "Subscription list $version read: entries=$entries" }
+        } else {
+            val mayRetry = mayRetry(event)
+            val message = "Subscription list $version: could not read its private part (publicEntries=$entries, mayRetry=$mayRetry, waitsForForeground=${waitsForForeground(event)})"
+            // Asked again: the retry's own line says why, at the level the signer's answer deserves.
+            if (mayRetry) Log.i(MuteSetsLog.TAG, message) else Log.w(MuteSetsLog.TAG, message)
+        }
     }
 
     /**
@@ -79,7 +125,7 @@ class SubscribedMuteSetsListDecryptionCache(
     /** [subscribedMuteSetsIfReadInFull] without asking the signer: null unless the private part is already decrypted. */
     fun cachedIfReadInFull(event: SubscribedMuteSetsListEvent): List<AddressBookmark>? {
         val privateTags = if (event.content.isBlank()) emptyArray() else cachedPrivateTags(event) ?: return null
-        return (event.tags + privateTags).subscribedMuteSetBookmarks().distinctBy { it.address }
+        return entries(event, privateTags)
     }
 
     /**
@@ -125,14 +171,40 @@ class SubscribedMuteSetsListDecryptionCache(
         val result = runCatchingCancellable { event.decrypt(signer) }
         result.getOrNull()?.let {
             decryption.preload(it)
+            logged[event]?.retry = Retry.Read
+            logRead(event, read = true, entries(event, it).size)
             return Retry.Read
         }
-        return when (result.exceptionOrNull()) {
-            is SignerExceptions.TimedOutException -> Retry.Later
-            is SignerExceptions.RunningOnBackgroundWithoutAutomaticPermissionException -> Retry.InForeground
+        val error = result.exceptionOrNull()
+        val outcome =
+            when (error) {
+                is SignerExceptions.TimedOutException -> Retry.Later
+                is SignerExceptions.RunningOnBackgroundWithoutAutomaticPermissionException -> Retry.InForeground
+                else -> {
+                    decryption.cache = decryption.dontTryAgain
+                    Retry.Stop
+                }
+            }
+        error?.let { logRetryFailure(event, outcome, it) }
+        return outcome
+    }
+
+    /** One line per change of outcome: a signer that keeps timing out is not logged at every attempt. */
+    private fun logRetryFailure(
+        event: SubscribedMuteSetsListEvent,
+        outcome: Retry,
+        error: Throwable,
+    ) {
+        val logged = logged[event] ?: return
+        if (logged.retry == outcome) return
+        logged.retry = outcome
+        val version = MuteSetsLog.version(event)
+        when (outcome) {
+            Retry.Later -> Log.w(MuteSetsLog.TAG, "Subscription list $version: the signer did not answer in time; asking again later", error)
+            Retry.InForeground -> Log.i(MuteSetsLog.TAG, "Subscription list $version: the signer app can only answer from the foreground; asking again once it can", error)
             else -> {
-                decryption.cache = decryption.dontTryAgain
-                Retry.Stop
+                val why = if (error.isRefusal()) "the signer refused to decrypt it" else "the signer cannot decrypt it"
+                MuteSetsLog.signerFailure("Subscription list $version: $why; not asking again for this version", error)
             }
         }
     }

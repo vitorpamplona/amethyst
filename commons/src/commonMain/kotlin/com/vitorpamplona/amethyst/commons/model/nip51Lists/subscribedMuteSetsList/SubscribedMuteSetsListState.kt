@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsLi
 
 import com.vitorpamplona.amethyst.commons.actions.MuteSetActions
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetsLog
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSetsSavedCopy
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListDecryptionCache.Retry
 import com.vitorpamplona.amethyst.commons.notices.MuteSetSubscriptionNotice
@@ -32,6 +33,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
+import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -200,10 +202,28 @@ class SubscribedMuteSetsListState(
     }
 
     private fun List<AddressBookmark>.sameEntriesAs(other: List<AddressBookmark>) = size == other.size && indices.all { this[it].address == other[it].address && this[it].relayHint == other[it].relayHint }
+}
 
-    // A list no relay could be asked for reaches the caller as a result, as MuteSetActions does for
-    // a refusal or a timeout from a NIP-46 or NIP-55 signer: nothing was signed, so nothing is sent.
-    private suspend inline fun signOrFail(edit: () -> MuteSetSubscriptionResult): MuteSetSubscriptionResult = runCatchingCancellable(edit).getOrElse { MuteSetSubscriptionResult.Failed(it) }
+/**
+ * Runs an edit of the subscription list, turning what it throws into [MuteSetSubscriptionResult.Failed]
+ * and logging it once: a refusal or a timeout from a NIP-46 or NIP-55 signer, while decrypting the
+ * list or signing the next version, or a list no relay could be asked for. Nothing was signed, so
+ * nothing is sent. [MuteSetActions] and [SubscribedMuteSetsListState] share it, so an edit that
+ * fails inside the one called by the other is logged by the inner one alone: the outer one sees a
+ * result, not an exception. Cancellation is rethrown, never logged.
+ */
+internal suspend inline fun signOrFail(edit: () -> MuteSetSubscriptionResult): MuteSetSubscriptionResult =
+    runCatchingCancellable(edit).getOrElse {
+        logFailedEdit(it)
+        MuteSetSubscriptionResult.Failed(it)
+    }
+
+internal fun logFailedEdit(e: Throwable) {
+    if (e is UserNoticeException && e.notice == MuteSetSubscriptionNotice.ListNotLoaded) {
+        Log.w(MuteSetsLog.TAG, "Subscription list edit not signed: this device has no copy of the list and no relay answered", e)
+    } else {
+        MuteSetsLog.signerFailure("Subscription list edit not signed: the signer could not decrypt the list or sign the next version", e)
+    }
 }
 
 /** What an edit of the subscription list produced. */

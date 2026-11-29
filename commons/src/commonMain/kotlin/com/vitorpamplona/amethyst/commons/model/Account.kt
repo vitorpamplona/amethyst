@@ -145,6 +145,7 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteList.MuteListDecr
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteList.MuteListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetCreation
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetEditResult
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetsLog
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSetsSavedCopy
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSetsState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSetsSavedCopy
@@ -3757,9 +3758,13 @@ class Account(
         consume: (NormalizedRelayUrl, Event) -> Unit,
         isLoaded: () -> Boolean,
     ): Boolean {
-        val outbox = knownOutbox() ?: return false
+        val outbox = knownOutbox(kind) ?: return false
         val found = fetchNewestOwn(kind, outbox)
-        val (relay, newest) = found.newest ?: return found.anyRelayAnswered
+        val (relay, newest) =
+            found.newest ?: run {
+                if (!found.anyRelayAnswered) Log.w(MuteSetsLog.TAG) { "Own kind $kind not looked up: no outbox relay answered (asked=${outbox.size})" }
+                return found.anyRelayAnswered
+            }
         consume(relay, newest)
         return isLoaded()
     }
@@ -3770,20 +3775,31 @@ class Account(
      * for it, and a default relay answering "none" says nothing about the relays the account
      * writes to: so the relay list is looked for first. Found, its write relays are the outbox.
      * When a relay answers that the account has none, the defaults are its outbox (a key with no
-     * relay list anywhere still writes somewhere). Null when no relay answered.
+     * relay list anywhere still writes somewhere). Null when no relay answered. [forKind] is the
+     * kind the caller looks for, named in the log line when there is no outbox to ask.
      */
-    private suspend fun knownOutbox(): Set<NormalizedRelayUrl>? {
+    private suspend fun knownOutbox(forKind: Int): Set<NormalizedRelayUrl>? {
         if (!nip65RelayList.isOwnListKnown()) {
-            val found = fetchNewestOwn(AdvertisedRelayListEvent.KIND, indexRelays() + Constants.eventFinderRelays)
+            val relays = indexRelays() + Constants.eventFinderRelays
+            val found = fetchNewestOwn(AdvertisedRelayListEvent.KIND, relays)
             val newest = found.newest
             if (newest == null) {
-                if (!found.anyRelayAnswered) return null
+                if (!found.anyRelayAnswered) {
+                    Log.w(MuteSetsLog.TAG) { "Own kind $forKind not looked up: no relay answered for the relay list, kind ${AdvertisedRelayListEvent.KIND} (asked=${relays.size})" }
+                    return null
+                }
             } else {
                 cache.justConsume(newest.second, newest.first, wasVerified = true)
-                if (!nip65RelayList.isOwnListKnown()) return null
+                if (!nip65RelayList.isOwnListKnown()) {
+                    Log.w(MuteSetsLog.TAG) { "Own kind $forKind not looked up: the relay list found on ${newest.first.url} did not take" }
+                    return null
+                }
             }
         }
-        return outboxRelays.current().ifEmpty { null }
+        return outboxRelays.current().ifEmpty {
+            Log.w(MuteSetsLog.TAG) { "Own kind $forKind not looked up: the account has no outbox relay" }
+            null
+        }
     }
 
     private class OwnFetch(
@@ -3891,8 +3907,20 @@ class Account(
         send: (T) -> Unit = { sendMyPublicAndPrivateOutbox(it) },
         edit: suspend () -> MuteSetEditResult<T>,
     ) = muteSetEditLock.withLock {
-        edit().also { if (it is MuteSetEditResult.Signed) send(it.event) }
+        logOwnSetFailure { edit() }.also { if (it is MuteSetEditResult.Signed) send(it.event) }
     }
+
+    // An own set's edit throws what the signer threw up to the screen's launchSigner, which shows a
+    // notice and, for a read-only key or a missing signer app, logs nothing. This is its line.
+    private suspend inline fun <R> logOwnSetFailure(edit: () -> R): R =
+        try {
+            edit()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            MuteSetsLog.signerFailure("Own mute set edit not signed", e)
+            throw e
+        }
 
     /**
      * Adds [address] to the subscription list, privately, and sends the list. The set's event does
@@ -3921,10 +3949,13 @@ class Account(
         initialWords: List<String> = emptyList(),
     ): MuteSetCreation =
         muteSetEditLock.withLock {
-            when (val created = ownedMuteSets.create(title, description, initialWords)) {
+            when (val created = logOwnSetFailure { ownedMuteSets.create(title, description, initialWords) }) {
                 is MuteSetEditResult.Signed -> {
                     sendMyPublicAndPrivateOutbox(created.event)
-                    MuteSetCreation.Created(created.event, subscribeToMuteSetLocked(created.event.address(), userProfile().bestRelayHint()))
+                    val subscription = subscribeToMuteSetLocked(created.event.address(), userProfile().bestRelayHint())
+                    // The failure itself was logged where it happened. No d tag: the set is a subscribed one now.
+                    if (subscription is MuteSetSubscriptionResult.Failed) Log.i(MuteSetsLog.TAG, "New own mute set published, but subscribing to it failed: it stays published and hides nothing")
+                    MuteSetCreation.Created(created.event, subscription)
                 }
 
                 else -> {

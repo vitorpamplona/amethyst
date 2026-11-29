@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
+import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -36,6 +37,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -113,6 +115,38 @@ class SubscribedMuteSetsState(
 
     init {
         scope.launch(Dispatchers.IO) { savedCopy.restoreSets() }
+        // A line each time the counts change, from the first time there is a subscribed set: at
+        // start, the line that says what a bug report needs to know. Counts only, no set named.
+        scope.launch(Dispatchers.IO) {
+            flow
+                .map(ResolvedCounts::of)
+                .dropWhile { it.sets == 0 }
+                .distinctUntilChanged()
+                .collect { Log.i(MuteSetsLog.TAG) { "Subscribed mute sets resolved: $it" } }
+        }
+    }
+
+    private data class ResolvedCounts(
+        val sets: Int,
+        val loaded: Int,
+        val remembered: Int,
+        val unavailable: Int,
+        val overLimit: Int,
+        val wordsApplied: Int,
+    ) {
+        override fun toString() = "sets=$sets, loaded=$loaded, remembered=$remembered, unavailable=$unavailable, overLimit=$overLimit, wordsApplied=$wordsApplied"
+
+        companion object {
+            fun of(rows: List<SubscribedMuteSet>) =
+                ResolvedCounts(
+                    sets = rows.size,
+                    loaded = rows.count { it.state == SubscribedMuteSet.State.Loaded },
+                    remembered = rows.count { it.state == SubscribedMuteSet.State.Remembered },
+                    unavailable = rows.count { it.state == SubscribedMuteSet.State.Unavailable },
+                    overLimit = rows.count { it.state == SubscribedMuteSet.State.OverLimit },
+                    wordsApplied = rows.sumOf { it.appliedWords.size },
+                )
+        }
     }
 
     private fun resolveAgainIfMoved(notes: Set<Note>) {

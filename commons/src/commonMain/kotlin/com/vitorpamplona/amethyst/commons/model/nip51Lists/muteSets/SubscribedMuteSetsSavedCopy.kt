@@ -29,6 +29,7 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.supersedes
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
+import com.vitorpamplona.quartz.utils.Log
 
 /** Where the saved copy of the subscription list and the subscribed sets lives: `AccountSettings`. */
 interface SubscribedMuteSetsRepository {
@@ -71,12 +72,18 @@ class SubscribedMuteSetsSavedCopy(
     // The addresses of the saved list, as last read in full; null until it is.
     private var listedAddresses: Set<Address>? = null
 
+    // The last version the backup guard was logged holding back, so each is logged once.
+    private var heldBackId: HexKey? = null
+
     /** The saved subscription list: what an edit builds on before the cache has one. */
     fun savedList(): SubscribedMuteSetsListEvent? = repository.subscribedMuteSetsList()
 
     /** Puts the saved list into the cache, as `MuteListState` does with its backup. */
     fun restoreList() {
-        repository.subscribedMuteSetsList()?.let { cache.justConsume(it, null, false) }
+        repository.subscribedMuteSetsList()?.let {
+            Log.i(MuteSetsLog.TAG) { "Restored the saved subscription list ${MuteSetsLog.version(it)}" }
+            cache.justConsume(it, null, false)
+        }
     }
 
     /**
@@ -87,9 +94,10 @@ class SubscribedMuteSetsSavedCopy(
     fun restoreSets() {
         val sets =
             lock.withLock {
-                retainLocked { !cache.hasBeenDeleted(it) }
+                logDeleted(retainLocked { !cache.hasBeenDeleted(it) })
                 repository.subscribedMuteSets().also { restoredIds = it.mapTo(HashSet()) { set -> set.id } }
             }
+        if (sets.isNotEmpty()) Log.i(MuteSetsLog.TAG) { "Restored the saved subscribed sets: sets=${sets.size}" }
         sets.forEach { cache.justConsume(it, null, false) }
     }
 
@@ -99,7 +107,21 @@ class SubscribedMuteSetsSavedCopy(
         return note.relays.isEmpty() && lock.withLock { id in restoredIds }
     }
 
-    fun keepList(list: SubscribedMuteSetsListEvent) = repository.updateSubscribedMuteSetsListTo(list)
+    fun keepList(list: SubscribedMuteSetsListEvent) {
+        val before = repository.subscribedMuteSetsList()
+        repository.updateSubscribedMuteSetsListTo(list)
+        val after = repository.subscribedMuteSetsList()
+        when {
+            after?.id == list.id -> {
+                if (before?.id != list.id) Log.i(MuteSetsLog.TAG) { "Saved subscription list is now ${MuteSetsLog.version(list)}" }
+            }
+            // Newer, and not taken: the guard holds it back because it drops entries the saved one has.
+            after != null && list.createdAt > after.createdAt && list.id != heldBackId -> {
+                heldBackId = list.id
+                Log.i(MuteSetsLog.TAG) { "Subscription list ${MuteSetsLog.version(list)}, signed elsewhere, held back: the backup guard keeps the saved ${MuteSetsLog.version(after)}" }
+            }
+        }
+    }
 
     /**
      * [addresses] are every entry of the saved list, read in full (its private part decrypted, or
@@ -111,7 +133,8 @@ class SubscribedMuteSetsSavedCopy(
         lock.withLock {
             val before = listedAddresses
             listedAddresses = addresses
-            retainLocked { it.address() in addresses }
+            val dropped = retainLocked { it.address() in addresses }
+            if (dropped > 0) Log.i(MuteSetsLog.TAG) { "Dropped saved subscribed sets the subscription list no longer holds: sets=$dropped" }
             // A set subscribed to while its event was already cached: the rows offered it as soon as
             // the new list reached them, which can be before this read, and keepSet turned it away.
             addresses.forEach { address ->
@@ -139,14 +162,20 @@ class SubscribedMuteSetsSavedCopy(
     }
 
     /** Drops every saved set the cache knows a deletion of. */
-    fun dropDeleted() = lock.withLock { retainLocked { !cache.hasBeenDeleted(it) } }
+    fun dropDeleted() = lock.withLock { logDeleted(retainLocked { !cache.hasBeenDeleted(it) }) }
+
+    private fun logDeleted(dropped: Int) {
+        if (dropped > 0) Log.i(MuteSetsLog.TAG) { "Dropped saved subscribed sets their curators deleted: sets=$dropped" }
+    }
 
     /** Whether any saved set is by [curator]. */
     fun hasSetBy(curator: HexKey): Boolean = repository.subscribedMuteSets().any { it.pubKey == curator }
 
-    private fun retainLocked(keep: (MuteSetEvent) -> Boolean) {
+    /** Keeps the saved sets that [keep] accepts; returns how many were dropped. */
+    private fun retainLocked(keep: (MuteSetEvent) -> Boolean): Int {
         val saved = repository.subscribedMuteSets()
         val kept = saved.filter(keep)
         if (kept.size != saved.size) repository.updateSubscribedMuteSetsTo(kept)
+        return saved.size - kept.size
     }
 }
