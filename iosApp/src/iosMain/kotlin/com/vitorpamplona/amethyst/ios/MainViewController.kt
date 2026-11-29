@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
 import androidx.lifecycle.ViewModelStore
@@ -51,6 +52,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.collectDisplaySettings
 import com.vitorpamplona.amethyst.commons.ui.theme.AmethystMaterialTheme
 import com.vitorpamplona.amethyst.commons.ui.theme.collectAccentColor
 import com.vitorpamplona.amethyst.commons.ui.theme.isDarkTheme
+import com.vitorpamplona.amethyst.ios.browser.IosUriHandler
 import platform.UIKit.UIApplication
 import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIViewController
@@ -81,8 +83,12 @@ fun MainViewController(): UIViewController {
                     override val viewModelStore = ViewModelStore()
                 }
             }
+        // Web links open in the in-app browser; the rest goes to the system.
+        val systemUris = LocalUriHandler.current
+        val uris = remember(systemUris) { IosUriHandler(systemUris) }
         IosTheme(modules) {
             CompositionLocalProvider(
+                LocalUriHandler provides uris,
                 LocalViewModelStoreOwner provides viewModels,
                 LocalAppServices provides services,
                 LocalAppPlatform provides platform,

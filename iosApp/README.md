@@ -84,6 +84,25 @@ alive. An offer that arrives once the app is suspended is never seen, and the ca
 out after 60 seconds, as it does for an Android phone that is off. The `voip` background mode is
 not declared.
 
+## Browser (WKWebView)
+
+The Browser tab, links in notes, pinned web apps and the omnibox open web pages in the app, as
+`Route.WebPage` screens (a pinned app as `Route.WebApp`, with the bottom bar), drawn with the shared
+browser chrome Android's browser windows use. Plan and the Android parity table:
+[`commons/plans/2026-11-29-ios-browser.md`](../commons/plans/2026-11-29-ios-browser.md).
+
+| Where | What |
+|---|---|
+| `src/iosMain/…/ios/browser/IosBrowserPage.kt` | One page: WKWebView and its delegates (navigation, errors, dialogs, camera/mic, downloads, popups, console, find), and the NIP-07 bridge per document (`browser:<origin>` through the shared routing and broker) |
+| `src/iosMain/…/ios/browser/IosBrowserHost.kt` | The pages, the windows they open, favicons; the account's web storage, Tor route, broker and consent from `IosNappletHost` |
+| `src/iosMain/…/ios/browser/IosWebPageScreen.kt` | The screen: `UIKitView` under the shared `BrowserPill`, find pill, console, error page, page cards and NIP-07 consent cards |
+| `src/iosMain/…/ios/browser/IosWebLinks.kt` | The window's `UriHandler`: `http(s)` links to the in-app browser while someone is logged in |
+
+Pages live in the account's `WKWebsiteDataStore` (the jar its nSites use) behind that store's SOCKS
+router, so a page on Tor goes through Arti and, with Tor down, loads nothing (the proxy-down page);
+WebRTC is taken away from a page on Tor. `NSAllowsArbitraryLoadsInWebContent` lets plain `http://`
+sites load in the browser only.
+
 ## What is not wired yet
 
 Each of these stays off on iOS, and names the plan step that fills it:
@@ -96,8 +115,7 @@ Each of these stays off on iOS, and names the plan step that fills it:
 - **Calls without the app running**: there is no PushKit (no VoIP push server yet), so a call
   rings only while the app runs (see "Calls" above), and screen sharing in a call needs a
   broadcast extension the app does not have (its button is hidden).
-- **Screens still in `jvmAndroid`** (A4): the in-app browser,
-  scan QR from a shared image, My Fitness, Now Playing settings, Resource usage, the HLS composer.
+- **Screens still in `jvmAndroid`** (A4): scan QR from a shared image, My Fitness, Now Playing settings, Resource usage, the HLS composer.
 - **On-device AI and media extras** (B13): translation, the writing assistant, alt-text
   suggestions, the voice anonymizer, the trim preview, Cast, the front page printer, Routstr.
 - **Git repositories** run on iOS (browse, issues, pull requests, merge), cloning over the Ktor
@@ -109,9 +127,8 @@ Each of these stays off on iOS, and names the plan step that fills it:
 - **The NIP-82 software catalogue** ("App Store" in the menu) is left out on purpose: App Review
   rejects an app that offers a store of other apps (guideline 3.2.2(i)). Software app notes still
   render, and open as notes.
-- A link to a screen iOS lacks opens the note it is about (a software app), the
-  system browser (a web page or web app that does not ask for Tor), or a notice that names no other
-  platform (`UnavailableScreen`).
+- A link to a screen iOS lacks opens the note it is about (a software app) or a notice that names
+  no other platform (`UnavailableScreen`).
 - A video that must go through Tor but would play off the video cache (HLS, a live stream) is
   refused with a message (B12e).
 

@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.ios
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
+import com.vitorpamplona.amethyst.commons.browser.BrowserChrome
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.ui.app.AppRoot
@@ -31,8 +32,11 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.host.NavDestinations
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.UnavailableScreen
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.composableFromEndArgs
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.Nav
+import com.vitorpamplona.amethyst.commons.ui.platform.AppBottomBar
 import com.vitorpamplona.amethyst.commons.ui.tor.TorConnectionFailureDialog
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.amethyst.ios.browser.IosWebLinks
+import com.vitorpamplona.amethyst.ios.browser.IosWebPageScreen
 import com.vitorpamplona.amethyst.ios.call.IosCallLayer
 import com.vitorpamplona.amethyst.ios.napplet.IosNostrAppScreen
 
@@ -78,6 +82,8 @@ class IosAppRoot(
         sessionManager: AccountSessionManager,
     ) {
         IosCallLayer(modules.calls, accountViewModel)
+        // Web links opened anywhere in the app (a note, a profile, a setting) open in the in-app browser.
+        IosWebLinks.Opener(nav) { modules.nappletHost.browser }
     }
 
     override fun registerDestinations(
@@ -86,13 +92,29 @@ class IosAppRoot(
     ) {
         // A napplet as a screen of its own (plans/2026-11-26-ios-napplets.md, N5), as on the desktop.
         destinations.composableFromEndArgs<Route.NostrApp>(capWidth = false) { route -> IosNostrAppScreen(route, nav, modules.nappletHost, accountViewModel) }
+        // The in-app browser (plans/2026-11-29-ios-browser.md): a web page as a screen, on WKWebView with
+        // the shared chrome, as Android's browser windows and the desktop's page screens.
+        destinations.composableFromEndArgs<Route.WebPage>(capWidth = false) { route ->
+            IosWebPageScreen(route.id, route.url, route.preferTor, BrowserChrome.Presentation.FULL_SCREEN, nav, modules.nappletHost.browser, accountViewModel)
+        }
+        // A web app pinned to the bottom bar: the same page as a tab, with the bar under it, as on Android.
+        destinations.composableFromEndArgs<Route.WebApp>(capWidth = false) { route ->
+            IosWebPageScreen(PINNED_WEB_APP + route.url, route.url, false, BrowserChrome.Presentation.EMBEDDED, nav, modules.nappletHost.browser, accountViewModel) {
+                AppBottomBar(route, nav, accountViewModel) { next -> nav.navBottomBar(next) }
+            }
+        }
         // The NIP-82 software catalogue ("App Store" in the menu) lists apps to download and install,
         // mostly Android ones. An app that offers a store of other apps is rejected by App Review
         // (guideline 3.2.2(i)), so iOS leaves it out; a software app note in a feed still renders,
         // and opening one shows its note (UnavailableScreen).
         destinations.withdraw(listOf(Route.SoftwareApps::class, Route.SoftwareAppDetail::class))
         // Screens still in jvmAndroid (A4) have ways in from links in notes: the closest screen
-        // there is (the note, the system browser) or a notice, never a crash.
+        // there is (the note) or a notice, never a crash.
         destinations.unavailable { route -> UnavailableScreen(route, accountViewModel, nav) }
+    }
+
+    companion object {
+        /** A pinned web app's page id: one page per pinned address, kept while its tab's screen lives. */
+        const val PINNED_WEB_APP = "pinned:"
     }
 }

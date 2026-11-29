@@ -41,28 +41,38 @@ targets:
         # no PushKit (no VoIP push server yet), so calls ring only while the app runs.
         UIBackgroundModes: [audio]
         NSPhotoLibraryAddUsageDescription: Amethyst saves the videos you choose to your photo library.
-        NSMicrophoneUsageDescription: Amethyst uses the microphone for voice and video calls, and records the voice messages, voice notes and videos you choose to send.
+        # Also asked when a web page in the in-app browser wants the microphone (getUserMedia), after the
+        # site has the user's per-site answer (IosBrowserPage.requestMedia).
+        NSMicrophoneUsageDescription: Amethyst uses the microphone for voice and video calls, to record the voice messages, voice notes and videos you choose to send, and for websites you allow to use it in the in-app browser.
         # The privacy lock and the key-reveal checks ask for Face ID (IosDeviceOwner). Without this
         # text iOS ends the app the first time Face ID is asked for.
         NSFaceIDUsageDescription: Amethyst uses Face ID to unlock the app and before showing your secret key, when you turn that on.
         # The camera button of the composers (TakePicture.ios.kt) and the QR scanner; also a napplet's
         # or nSite's <input type=file>, whose WebKit picker offers "Take Photo or Video". Without this
         # text the app would crash there. Napplets never get the camera any other way (the web view
-        # denies getUserMedia).
-        NSCameraUsageDescription: Amethyst uses the camera for video calls, and when you take a photo or video to post, scan a QR code, or pick a file in an app or site.
+        # denies getUserMedia); a web page in the in-app browser does once the user allows its site.
+        NSCameraUsageDescription: Amethyst uses the camera for video calls, when you take a photo or video to post, scan a QR code, or pick a file in an app or site, and for websites you allow to use it in the in-app browser.
         # Onion relays are mostly ws:// and onion sites http://, which ATS blocks. An onion name only
         # resolves inside Tor, whose circuit is end-to-end encrypted to the service, so plain HTTP is
         # allowed for the `onion` TLD alone; every clearnet http:// stays blocked. Measured on the
         # simulator in B12a (commons/plans/2026-11-25-ios-tor.md): with this, an onion GET is
         # HTTP 200 and http://example.com still fails with ATS's -1022.
+        #
+        # The in-app browser (IosWebPageScreen) opens whatever address the user types or taps, and plain
+        # http:// sites are still part of the web, as Android's browser (cleartext allowed) and Safari
+        # load them, with the pill's "Not secure" warning. NSAllowsArbitraryLoadsInWebContent lifts ATS
+        # for WKWebView content only; the app's own connections (relays, images, uploads) stay under ATS.
         NSAppTransportSecurity:
+          NSAllowsArbitraryLoadsInWebContent: true
           NSExceptionDomains:
             onion:
               NSIncludesSubdomains: true
               NSExceptionAllowsInsecureHTTPLoads: true
         # The "around me" feed, geohash chats and a post's location (IosDeviceLocation): only while the
         # app is in use, and approximate by default, as Android asks only for coarse location.
-        NSLocationWhenInUseUsageDescription: Amethyst uses your approximate location for the "Around me" feed, location chats and the places you choose to tag in posts.
+        # A web page in the in-app browser that asks for the location gets WebKit's own per-site question
+        # first, then this one the first time.
+        NSLocationWhenInUseUsageDescription: Amethyst uses your approximate location for the "Around me" feed, location chats, the places you choose to tag in posts, and websites you allow to use it in the in-app browser.
         NSLocationDefaultAccuracyReduced: true
         # Export compliance. Beyond the HTTPS iOS provides, the app implements standard encryption
         # for end-to-end messages (NIP-44, NIP-04, MLS for Marmot groups) and runs Tor (Arti). That is
