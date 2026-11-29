@@ -23,6 +23,8 @@ package com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsLi
 import androidx.collection.LruCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetsLog
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetsLog.isRefusal
+import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
@@ -70,6 +72,9 @@ class SubscribedMuteSetsListDecryptionCache(
         var retry: Retry? = null
     }
 
+    // The flow and the saved copy's collector read on IO threads: one check-and-set at a time.
+    private val logLock = KmpLock()
+
     private val logged =
         object : LruCache<SubscribedMuteSetsListEvent, Logged>(10) {
             override fun create(key: SubscribedMuteSetsListEvent) = Logged()
@@ -99,8 +104,8 @@ class SubscribedMuteSetsListDecryptionCache(
         entries: Int,
     ) {
         val logged = logged[event] ?: return
-        if (logged.read == read) return
-        logged.read = read
+        val changed = logLock.withLock { (logged.read != read).also { logged.read = read } }
+        if (!changed) return
         if (read) {
             Log.i(MuteSetsLog.TAG) { "Subscription list ${MuteSetsLog.version(event)} read: entries=$entries" }
             return
@@ -198,8 +203,8 @@ class SubscribedMuteSetsListDecryptionCache(
         error: Throwable,
     ) {
         val logged = logged[event] ?: return
-        if (logged.retry == outcome) return
-        logged.retry = outcome
+        val changed = logLock.withLock { (logged.retry != outcome).also { logged.retry = outcome } }
+        if (!changed) return
         val version = MuteSetsLog.version(event)
         when (outcome) {
             Retry.Later -> Log.w(MuteSetsLog.TAG, "Subscription list $version: the signer did not answer in time; asking again later", error)

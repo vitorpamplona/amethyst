@@ -51,15 +51,15 @@ internal class LogCapture {
     val muteSets: List<Line> get() = lines.filter { it.tag == MuteSetsLog.TAG }
 
     inline fun <T> capture(block: () -> T): T {
-        val sink = Log.sink
-        val level = Log.minLevel
+        val previousSink = Log.sink
+        val previousLevel = Log.minLevel
         Log.minLevel = LogLevel.DEBUG
         Log.sink = LogSink { level, tag, message, throwable -> add(Line(level, tag, message, throwable)) }
         try {
             return block()
         } finally {
-            Log.sink = sink
-            Log.minLevel = level
+            Log.sink = previousSink
+            Log.minLevel = previousLevel
         }
     }
 

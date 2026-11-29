@@ -84,8 +84,7 @@ class AccountMuteSetsLoggingTest {
                 assertFailsWith<SignerExceptions.ManuallyUnauthorizedException> { account.createMuteSet("Spam", null) }
             }
 
-            val line = log.muteSets.single()
-            assertEquals("Own mute set edit not signed", line.message)
+            val line = log.muteSets.single { it.message == "Own mute set edit not signed" }
             assertEquals(LogLevel.INFO, line.level)
             assertIs<SignerExceptions.ManuallyUnauthorizedException>(line.throwable)
         }

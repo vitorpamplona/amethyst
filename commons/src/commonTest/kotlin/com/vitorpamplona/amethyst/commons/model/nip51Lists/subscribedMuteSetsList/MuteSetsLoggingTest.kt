@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMu
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
+import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
@@ -98,8 +99,8 @@ class MuteSetsLoggingTest {
         runCurrent()
     }
 
-    /** The lines about reading the list's private part: each starts with the version it is about. */
-    private fun decryptionLines() = log.muteSets.filter { it.message.startsWith("Subscription list ") }
+    /** The lines about reading the list's private part: each starts with the version it is about, an 8-character id. */
+    private fun decryptionLines() = log.muteSets.filter { it.message.matches(Regex("Subscription list [0-9a-f]{8} .*")) }
 
     private fun editFailures() = log.muteSets.filter { "edit not signed" in it.message }
 
@@ -204,11 +205,13 @@ class MuteSetsLoggingTest {
     fun aCancelledEditWritesNothing() =
         runTest {
             log.capture {
-                val harness = harness(RefusingSigner(alice, hangSignKinds = setOf(SubscribedMuteSetsListEvent.KIND)))
+                val signer = RefusingSigner(alice, hangSignKinds = setOf(SubscribedMuteSetsListEvent.KIND))
+                val harness = harness(signer)
                 runCurrent()
 
                 val edit = launch { harness.state.subscribe(setA, null) }
                 runCurrent()
+                assertEquals(1, signer.hanging, "the edit waits in the signer")
                 edit.cancel()
                 edit.join()
 
@@ -272,7 +275,9 @@ class MuteSetsLoggingTest {
                 buildList<String> {
                     addAll(setAEvent.words() + setBEvent.words())
                     addAll(listOf("hwl-private-dtag-a", "hwl-private-dtag-b", "hwl-private-title-a", "hwl-private-title-b"))
-                    addAll(listOf(setA.toValue(), setB.toValue(), bob.pubKey))
+                    addAll(listOf(setA.toValue(), setB.toValue(), bob.pubKey, alice.pubKey))
+                    listOf(alice, bob).forEach { signer -> signer.keyPair.privKey?.let { add(it.toHexKey()) } }
+                    lists.forEach { add(it.id) }
                     lists.forEach { add(it.content) }
                     lists.forEach { list -> list.tags.forEach { tag -> add(tag.joinToString(",")) } }
                     add(alice.nip44Decrypt(lists.first().content, alice.pubKey))

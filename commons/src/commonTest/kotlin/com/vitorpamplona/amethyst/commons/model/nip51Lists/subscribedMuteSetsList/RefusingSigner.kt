@@ -51,6 +51,9 @@ internal class RefusingSigner(
 ) : NostrSigner(inner.pubKey) {
     var signed = 0
 
+    /** How many signatures reached [hangSignKinds] and are waiting. */
+    var hanging = 0
+
     /** The ciphertext of every NIP-44 decryption asked for, refused or not. */
     val decryptAttempts = mutableListOf<String>()
 
@@ -63,7 +66,10 @@ internal class RefusingSigner(
         content: String,
     ): T {
         if (kind in refuseSignKinds) throw SignerExceptions.ManuallyUnauthorizedException("the user refused to sign kind $kind")
-        if (kind in hangSignKinds) awaitCancellation()
+        if (kind in hangSignKinds) {
+            hanging++
+            awaitCancellation()
+        }
         signed++
         return inner.sign(createdAt, kind, tags, content)
     }
