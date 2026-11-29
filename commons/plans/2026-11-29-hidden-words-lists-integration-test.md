@@ -98,9 +98,10 @@ first login.
    the change on one device and the look on the other. Note the time it took.
 7. **Read the screen from `uiautomator dump`, parsed as XML.** Delete the old dump file
    first, or a failed dump is read as the current screen. Attribute order varies, so no
-   regular expressions. Keep a screenshot of each state.
+   regular expressions. Keep a screenshot of each state. `tools/device-run/ui.py` does all
+   of this: `dump`, `has`, `tap`, `wait`, `shot`.
 8. **Mark each step in the device's log** before doing it:
-   `adb -s <serial> shell log -t HWLRUN "1.5 start"`.
+   `python3 tools/device-run/ui.py mark A "1.5 start"`.
 
 ## What a local relay cannot test
 
@@ -134,11 +135,22 @@ adb -s emulator-5554 logcat -v threadtime > logcat-A.txt &
 adb -s emulator-5556 logcat -v threadtime > logcat-B.txt &
 ```
 
-Never read these files whole; `grep` them. Take a baseline first: both apps idle on Home for
-two minutes between two marks, counting the app's lines per tag.
+Never read these files whole. `tools/device-run/logs.py` cuts them by the step marks:
 
-The feature writes under two tags, at INFO in a debug build:
-`grep -E ' (MuteSets|OwnEventLookup) *:'`. What each action wrote in the first run:
+```bash
+L="python3 tools/device-run/logs.py"
+$L count logcat-A.txt baseline_start baseline_end     # the app's lines per tag in a window
+$L lines logcat-A.txt --tags MuteSets,OwnEventLookup 1.7 1.8
+$L bad   logcat-A.txt --tags MuteSets,OwnEventLookup \
+   --names 'MuteSet|SubscribedMuteSets|HiddenWords|muteSets|nip51Lists' --relay 'localhost:3366'
+$L leaks logcat-A.txt words.txt --tags MuteSets,OwnEventLookup   # must print total 0
+$L leaks logcat-A.txt words.txt                                  # the whole file, by tag
+```
+
+Take a baseline first: both apps idle on Home for two minutes between two marks.
+
+The feature writes under two tags, at INFO in a debug build. What each action wrote in the
+first run:
 
 | Action | Lines, in order |
 |---|---|
@@ -160,9 +172,9 @@ applied: they must not grow with the words.
 **Must be there:** the app's start line after each relaunch (tag `AmethystApp`), and in the
 relay's log one `relays=0` line per note posted.
 
-**No line may name what it must not.** At the end, `grep -c` both captures, restricted to
-the two tags, for every word used, every list title, `seed-` and every account's hex key:
-all zero. Then the same over the whole files, by tag. The first run found shared code that
+**No line may name what it must not.** At the end run `logs.py leaks` on both captures,
+restricted to the two tags, with a file listing every word used, every list title, `seed-`
+and every account's hex key: all zero. Then the same over the whole files, by tag. The first run found shared code that
 prints note text (the on-device translation library, tag `native`) and an account key (a
 relay's `Failure sending` line).
 
@@ -269,8 +281,9 @@ amyh --account curator --json event --kind <mute set kind> --tags "$TAGS" --cont
 3. The subscriber's kind 10000 is the event saved in part 0, same id and JSON.
 4. Fetch both keys' events from the app's default relays and the index relays: expect one
    relay list per key and nothing else.
-5. **The app must not dial a local relay hint.** Listen on a spare port, map it with
-   `adb reverse`, and have `amy` subscribe the subscriber to an unsubscribed list with
+5. **The app must not dial a local relay hint.** Listen on a spare port
+   (`python3 tools/device-run/listen.py 3399 120`), map it with `adb reverse`, and have
+   `amy` subscribe the subscriber to an unsubscribed list with
    `--relay ws://localhost:<that port>`. No connection may arrive in two minutes, nor in two
    more after a relaunch. Prove the path works first with a plain client from the emulator.
 
@@ -338,6 +351,8 @@ owed.
 - When the signer refuses or times out, the app shows no message.
 
 ## Traps
+
+The scripts and their own traps are in [`tools/device-run`](../../tools/device-run/README.md).
 
 - `adb shell input text` loses characters when the keyboard shows a first-use sheet or a
   handwriting toolbar. Check what landed in the field.
