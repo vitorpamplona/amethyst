@@ -4791,6 +4791,9 @@
     </plurals>
     <string name="hidden_words_lists_copy_link">Copy link</string>
     <string name="hidden_words_lists_share_in_a_note">Share in a note</string>
+    <string name="hidden_words_lists_hidden_by_list">This post was hidden by the list %1$s</string>
+    <string name="hidden_words_lists_matched">Matched: %1$s</string>
+    <string name="hidden_words_lists_view_list">View list</string>
     <string name="hide_community_rules_violations_explainer">Drops posts from community feeds when the community publishes a NIP-9B rules document and an event would fail it. No effect when a community has no structured rules.</string>
     <string name="hide_community_rules_violations_title">Hide posts that violate community rules</string>
     <string name="hide_password">Hide Password</string>
