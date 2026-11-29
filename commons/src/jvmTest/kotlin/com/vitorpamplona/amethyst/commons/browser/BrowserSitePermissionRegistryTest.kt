@@ -52,15 +52,18 @@ class BrowserSitePermissionRegistryTest {
         runBlocking {
             val dataStore = store()
             val first = BrowserSitePermissionRegistry(scope).also { it.attach(dataStore) }
-            first.set("https://a.example", BrowserSitePermission.CAMERA, Decision.ALLOW)
-            first.set("https://a.example", BrowserSitePermission.MICROPHONE, Decision.BLOCK)
+            // b's answer and its reset go first, so the state waited for below (a's two answers and
+            // nothing else) only exists once every write has landed.
             first.set("https://b.example", BrowserSitePermission.LOCATION, Decision.ALLOW)
             first.set("https://b.example", BrowserSitePermission.LOCATION, Decision.ASK)
+            first.set("https://a.example", BrowserSitePermission.CAMERA, Decision.ALLOW)
+            first.set("https://a.example", BrowserSitePermission.MICROPHONE, Decision.BLOCK)
             assertEquals(Decision.ALLOW, first.decision("https://a.example", BrowserSitePermission.CAMERA))
             assertEquals(Decision.ASK, first.decision("https://b.example", BrowserSitePermission.LOCATION))
             // Written through: wait until the store holds exactly a's two answers and none of b's. The
-            // writes land in order, so waiting only for two entries can stop after the third write
-            // (b's ALLOW) and before the fourth removes it, as on Windows' slower file system.
+            // writes land in order ({b}, {}, {a.camera}, {a.camera, a.microphone}), so that state is
+            // the last one. Any wait that an earlier state also satisfies (a count, or this check
+            // with a's writes first) lets the restart read a store with writes still to come.
             withTimeout(5_000) {
                 while (true) {
                     val keys =
