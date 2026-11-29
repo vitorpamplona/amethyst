@@ -5,3 +5,6 @@ language = Objective-C
 modules = WebRTC
 compilerOpts = -framework WebRTC -fmodules
 linkerOpts = -framework WebRTC
+# WebRTC's NS_ENUMs as plain integer constants (RTCSdpTypeOffer, RTCSignalingStateStable, ...), as
+# Kotlin/Native imports Apple's own frameworks, rather than as Kotlin enum classes.
+nonStrictEnums = RTCBundlePolicy RTCCandidateNetworkPolicy RTCContinualGatheringPolicy RTCDataChannelState RTCDegradationPreference RTCDispatcherQueueType RTCEncryptionKeyType RTCFileLoggerRotationType RTCFileLoggerSeverity RTCFrameType RTCH264Level RTCH264PacketizationMode RTCH264Profile RTCIceConnectionState RTCIceGatheringState RTCIceTransportPolicy RTCLoggingSeverity RTCMediaStreamTrackState RTCPeerConnectionState RTCPriority RTCRtcpMuxPolicy RTCRtpMediaType RTCRtpSourceType RTCRtpTransceiverDirection RTCSdpSemantics RTCSdpType RTCSignalingState RTCSourceState RTCStatsOutputLevel RTCTcpCandidatePolicy RTCTlsCertPolicy RTCVideoCodecMode RTCVideoContentType RTCVideoRotation

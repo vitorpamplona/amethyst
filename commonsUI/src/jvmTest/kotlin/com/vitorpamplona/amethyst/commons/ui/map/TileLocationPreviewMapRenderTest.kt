@@ -18,7 +18,7 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.desktop.ui.map
+package com.vitorpamplona.amethyst.commons.ui.map
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -66,10 +66,10 @@ import java.awt.Color as AwtColor
  * The desktop map draws OpenStreetMap-style tiles around a point with a pin on it. Tiles come from
  * a local server here, one solid colour, so the test checks which tiles were asked for and that
  * they cover the view. Set AMETHYST_MAP_LIVE=1 to also render against the real OSM tiles into
- * `desktopApp/build/desktop-map/` for a human to look at.
+ * `commonsUI/build/desktop-map/` for a human to look at.
  */
 @OptIn(DelicateCoilApi::class)
-class DesktopLocationPreviewMapRenderTest {
+class TileLocationPreviewMapRenderTest {
     // Steak 'n Shake, Fort Wayne: the food and drink place the list item renderers were checked on.
     private val lat = 41.07390385
     private val lon = -85.2190326
@@ -161,7 +161,7 @@ class DesktopLocationPreviewMapRenderTest {
             ImageComposeScene(width = (600 * density).toInt(), height = (324 * density).toInt(), density = Density(density)) {
                 AmethystPreviewTheme(dark = dark) {
                     Box(Modifier.fillMaxSize().padding(12.dp)) {
-                        DesktopLocationPreviewMap(
+                        TileLocationPreviewMap(
                             latitude = lat,
                             longitude = lon,
                             modifier = Modifier,
@@ -247,7 +247,7 @@ class DesktopLocationPreviewMapRenderTest {
     /** Panning stops where the world does: a pole never reaches the middle of the view. */
     @Test
     fun panningStopsAtThePoles() {
-        val state = DesktopMapState(0.0, 0.0, 3)
+        val state = TileMapState(0.0, 0.0, 3)
         val world = 8 * 256.0
         state.panBy(0.0, 1e9, world, 400f)
         assertEquals(200 / world, state.centerY, 1e-12)
@@ -292,8 +292,8 @@ class DesktopLocationPreviewMapRenderTest {
         val red = Color(0xFFE53935)
         val image =
             renderScene(1200, 400) {
-                val state = remember { DesktopMapState(0.0, 144.0, 3) }
-                DesktopTileMap(state, listOf(MapMarker("p", 0.0, -137.0, red)), Modifier.fillMaxSize(), tileUrl = { z, x, y -> "http://127.0.0.1:${server.address.port}/$z/$x/$y.png" })
+                val state = remember { TileMapState(0.0, 144.0, 3) }
+                TileMap(state, listOf(MapMarker("p", 0.0, -137.0, red)), Modifier.fillMaxSize(), tileUrl = { z, x, y -> "http://127.0.0.1:${server.address.port}/$z/$x/$y.png" })
             }
         assertTrue(image.countPixels(red) > 50, "the pin east of the antimeridian is missing")
     }
@@ -304,7 +304,7 @@ class DesktopLocationPreviewMapRenderTest {
         val red = Color(0xFFE53935)
         val image =
             renderScene(600, 300) {
-                DesktopLocationPreviewMap(
+                TileLocationPreviewMap(
                     latitude = Double.NaN,
                     longitude = Double.POSITIVE_INFINITY,
                     modifier = Modifier,
@@ -319,7 +319,7 @@ class DesktopLocationPreviewMapRenderTest {
         assertEquals(0, image.countPixels(red))
     }
 
-    /** The real OSM tiles, for a human: AMETHYST_MAP_LIVE=1 ./gradlew :desktopApp:test --tests '*DesktopLocationPreviewMapRenderTest*'. */
+    /** The real OSM tiles, for a human: AMETHYST_MAP_LIVE=1 ./gradlew :commonsUI:jvmTest --tests '*TileLocationPreviewMapRenderTest*'. */
     @Test
     fun liveOpenStreetMap() {
         if (System.getenv("AMETHYST_MAP_LIVE") == null) return
@@ -363,7 +363,7 @@ class DesktopLocationPreviewMapRenderTest {
                 AmethystPreviewTheme(dark = false) {
                     val palette = rememberGeocachePalette()
                     live = palette.live
-                    val state = remember { DesktopMapState(41.07, -85.21, 12) }
+                    val state = remember { TileMapState(41.07, -85.21, 12) }
                     val markers =
                         geocacheMapMarks(listings, state.zoom.toDouble()).map { mark ->
                             when (mark) {
@@ -374,7 +374,7 @@ class DesktopLocationPreviewMapRenderTest {
                                 is GeocacheMapMark.Cluster -> MapMarker("c", mark.lat, mark.lon, palette.live, mark.size.toString(), centered = true)
                             }
                         }
-                    DesktopTileMap(state, markers, Modifier.fillMaxSize(), wheelZoom = true, controlsAlignment = Alignment.TopEnd, tileUrl = tileUrl)
+                    TileMap(state, markers, Modifier.fillMaxSize(), wheelZoom = true, controlsAlignment = Alignment.TopEnd, tileUrl = tileUrl)
                 }
             }
         try {

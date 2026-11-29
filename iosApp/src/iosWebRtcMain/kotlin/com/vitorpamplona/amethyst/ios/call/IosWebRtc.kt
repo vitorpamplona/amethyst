@@ -25,7 +25,6 @@ import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallManager
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.media.CallAudioRouter
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.media.MediaCallSession
 import com.vitorpamplona.amethyst.ios.webrtc.cinterop.RTCAudioSession
-import com.vitorpamplona.amethyst.ios.webrtc.cinterop.RTCAudioSessionConfiguration
 import com.vitorpamplona.amethyst.ios.webrtc.cinterop.RTCInitializeSSL
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
@@ -34,6 +33,9 @@ import com.vitorpamplona.quartz.utils.Log
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CoroutineScope
 import platform.AVFAudio.AVAudioSession
+import platform.AVFAudio.AVAudioSessionCategoryOptionAllowBluetooth
+import platform.AVFAudio.AVAudioSessionCategoryPlayAndRecord
+import platform.AVFAudio.AVAudioSessionModeVoiceChat
 
 private const val TAG = "IosWebRtc"
 
@@ -75,12 +77,20 @@ object IosWebRtc : IosCallMediaFactory {
 
     /** The voice-chat category WebRTC wants (play and record), set before CallKit or WebRTC activates it. */
     private fun configureAudioSession() {
+        // RTCAudioSessionConfiguration.webRTCConfiguration()'s category, mode and options, set on the
+        // AVAudioSession RTCAudioSession wraps: its setConfiguration lives in an Objective-C category
+        // the cinterop imports as an extension, and AVFAudio's call is the same thing.
         val rtc = RTCAudioSession.sharedInstance()
         rtc.lockForConfiguration()
         try {
-            if (!rtc.setConfiguration(RTCAudioSessionConfiguration.webRTCConfiguration(), error = null)) {
-                Log.w(TAG) { "Could not set the call's audio session category" }
-            }
+            val set =
+                AVAudioSession.sharedInstance().setCategory(
+                    AVAudioSessionCategoryPlayAndRecord,
+                    mode = AVAudioSessionModeVoiceChat,
+                    options = AVAudioSessionCategoryOptionAllowBluetooth,
+                    error = null,
+                )
+            if (!set) Log.w(TAG) { "Could not set the call's audio session category" }
         } finally {
             rtc.unlockForConfiguration()
         }
