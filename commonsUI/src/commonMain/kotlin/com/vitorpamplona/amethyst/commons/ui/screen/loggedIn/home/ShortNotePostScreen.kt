@@ -477,13 +477,7 @@ private fun NewPostScreenBody(
                         } else {
                             Box(
                                 modifier =
-                                    Modifier.clickable {
-                                        // Private notes are wrapped with the real key — the
-                                        // recipients must know who is talking to them.
-                                        if (!postViewModel.wantsPrivateNote) {
-                                            postViewModel.wantsAnonymousPost = true
-                                        }
-                                    },
+                                    Modifier.clickable { postViewModel.turnOnAnonymous() },
                             ) {
                                 BaseUserPicture(
                                     accountViewModel.userProfile(),
@@ -866,7 +860,8 @@ private fun BottomRowActions(
         // Private wraps are built and sent immediately; scheduling them would
         // require wrapping at publish time, so the option is hidden for now. Scheduling also
         // bypasses the host-relay pin, so it's hidden for NIP-29 group threads too.
-        if (!postViewModel.wantsPrivateNote && postViewModel.groupThreadTarget == null) {
+        // An anonymous post is signed with a throwaway key when sent, so it can't be scheduled.
+        if (!postViewModel.wantsPrivateNote && !postViewModel.wantsAnonymousPost && postViewModel.groupThreadTarget == null) {
             ScheduleAtButton(postViewModel.scheduledForSec != null, onScheduleClicked)
         }
 

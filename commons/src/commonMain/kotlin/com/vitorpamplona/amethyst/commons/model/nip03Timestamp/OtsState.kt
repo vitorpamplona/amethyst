@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.model.nip03Timestamp
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.rooms.isInRoom
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip03Timestamp.OtsEvent
@@ -87,6 +88,8 @@ class OtsState(
 
     suspend fun timestamp(note: Note) {
         if (note.isDraft()) return
+        // The id goes to public OTS calendars and then into a public kind 1040.
+        if (note.isKnownOnlyPrivately() || note.isInRoom()) return
 
         val id = note.event?.id ?: note.idHex
 

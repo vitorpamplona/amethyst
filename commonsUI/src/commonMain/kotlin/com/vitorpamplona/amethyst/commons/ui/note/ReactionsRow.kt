@@ -243,6 +243,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip10Notes.BaseThreadedEvent
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKeyable
+import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
 import com.vitorpamplona.quartz.nip30CustomEmoji.CustomEmoji
 import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiserAmount
 import com.vitorpamplona.quartz.nip61Nutzaps.info.NutzapInfoEvent
@@ -315,7 +316,9 @@ private fun InnerReactionRow(
     // A NIP-29/Buzz relay-group message (including a Buzz DM) must not be publicly reposted or
     // shared: the reference points at a membership-gated group event that non-members can't fetch,
     // and a DM shouldn't be rebroadcast at all. Reply/like/zap stay (reply routes into the group).
-    val isRelayGroupMessage = baseNote.inGatherers?.any { it is RelayGroupChannel } == true
+    // A group thread (kind 11) and its comments are not attached to the channel as gatherers, so
+    // the event's own `h` tag says it too: a boost would copy it, a quote or fork cite it, in public.
+    val isRelayGroupMessage = baseNote.inGatherers?.any { it is RelayGroupChannel } == true || baseNote.event?.isGroupScoped() == true
 
     GenericInnerReactionRow(
         showReactionDetail = showReactionDetail,
@@ -761,7 +764,8 @@ private fun ReplyReactionWithDialog(
     voiceRecordingState: MutableState<Boolean>? = null,
 ) {
     // Without a recorder (no RecordAudioBox on this platform) a voice note gets the text reply.
-    if (baseNote.event is BaseVoiceEvent && LocalNotePlatform.current.canRecordAudio) {
+    // A voice reply is a public kind 1244: a private voice note gets the (private) text reply.
+    if (baseNote.event is BaseVoiceEvent && !baseNote.isPrivateRumor() && LocalNotePlatform.current.canRecordAudio) {
         ReplyViaVoiceReaction(
             baseNote,
             grayTint,
