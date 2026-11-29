@@ -42,6 +42,11 @@
 #   no-restore      a mint without NUT-09: `mint_has_no_restore`
 #   trusted-counter a counter past 512 is trusted without a scan
 #
+# Nutshell and cdk each behind their own fault-proxy.py, a swap whose answer is lost after
+# the mint ran it (Nutshell refuses the HTTP client's resend; cdk replays it, NUT-19):
+#   dropped-swap    `send token` and `send nutzap` complete, the change is in the wallet,
+#                   and the nutzap's recipient redeems it
+#
 # Nutzaps (NIP-61) on Nutshell and cdk: send and sweep, then a second install of the
 # recipient sweeping on a stale counter (refused, rescanned, redeemed).
 #
@@ -75,7 +80,7 @@ while [[ $# -gt 0 ]]; do
     --old-nutshell) OLD_NUTSHELL_BIN="$2"; shift ;;
     --cdk) CDK_BIN="$2"; shift ;;
     -h|--help)
-      sed -n '3,49p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'
+      sed -n '3,54p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'
       exit 0 ;;
     *) printf 'unknown flag: %s\n' "$1" >&2; exit 2 ;;
   esac
@@ -423,15 +428,15 @@ melt_outcome_suite() {
 
 # --- faults between amy and a mint ---------------------------------------------
 
-PROXY_PID_FILE="$STATE_DIR/fault-proxy.pid"
-
+# start_proxy UPSTREAM PORT [NAME] — fault-proxy.py in front of UPSTREAM, logging to
+# $STATE_DIR/NAME.log (fault-proxy by default).
 start_proxy() {
-  local upstream="$1" port="$2"
+  local upstream="$1" port="$2" name="${3:-fault-proxy}"
   port_in_use "$port" && { warn "port $port already in use"; return 1; }
-  nohup python3 "$SCRIPT_DIR/fault-proxy.py" "$upstream" "$port" >"$STATE_DIR/fault-proxy.log" 2>&1 &
-  echo "$!" >"$PROXY_PID_FILE"
-  MINT_PIDS+=("$PROXY_PID_FILE")
-  wait_for_mint "http://127.0.0.1:$port" "$PROXY_PID_FILE" "$STATE_DIR/fault-proxy.log"
+  nohup python3 "$SCRIPT_DIR/fault-proxy.py" "$upstream" "$port" >"$STATE_DIR/$name.log" 2>&1 &
+  echo "$!" >"$STATE_DIR/$name.pid"
+  MINT_PIDS+=("$STATE_DIR/$name.pid")
+  wait_for_mint "http://127.0.0.1:$port" "$STATE_DIR/$name.pid" "$STATE_DIR/$name.log"
 }
 
 # arm PROXY PATH MODE [TIMES] — inject MODE into the next TIMES requests for PATH.
@@ -554,6 +559,40 @@ fault_suite() {
   check faults-trusted-counter "$(amy_as "$S" lee cashu sync)" ".counters_settled[\"$P\"].status == \"counter_too_far_to_scan\""
 }
 
+# dropped_swap_suite LABEL UPSTREAM PROXY_PORT — the answer to a swap is lost after the
+# mint ran it, for a token and for a nutzap. The wallet asks the mint (NUT-09) for the
+# signatures of its own outputs, so the spend completes: nothing is left only at the mint,
+# and a nutzap's recipient-locked proofs, whose secrets are random, are not lost.
+dropped_swap_suite() {
+  local L="$1" UP="$2" port="$3" S="$1-dropped-swap" P="http://127.0.0.1:$3"
+  banner "$L: a swap whose answer is lost"
+  INTEROP_COUNTERPART="$(counterpart_of "$L" "$UP") via fault-proxy"
+  command -v python3 >/dev/null || { record_result "$L-dropped-swap-start" skip "needs python3"; return; }
+  start_proxy "$UP" "$port" "$L-proxy" || { record_result "$L-dropped-swap-start" fail "fault-proxy did not start"; return; }
+
+  new_account "$S" mo >/dev/null
+  amy_as "$S" mo cashu wallet create --mint "$P" >>"$LOG_FILE"
+  mint_and_complete "$S" mo 64 >>"$LOG_FILE"
+  arm "$P" /v1/swap drop
+  check "$L-dropped-swap-token" "$(amy_as "$S" mo cashu send token 10)" '.amount_sats == 10 and (.token | startswith("cashu"))'
+  disarm "$P"
+  # 64 - 10 - the swap's input fee: the keep side is in the wallet, no restore needed.
+  check "$L-dropped-swap-token-balance" "$(amy_as "$S" mo cashu balance)" '.balance_sats >= 53 and .balance_sats <= 54'
+
+  new_account "$S" nina >/dev/null
+  amy_as "$S" nina cashu wallet create --mint "$P" >>"$LOG_FILE"
+  local nina
+  nina="$(amy_as "$S" nina whoami | jq -r .hex)"
+  arm "$P" /v1/swap drop
+  check "$L-dropped-swap-nutzap" "$(amy_as "$S" mo cashu send nutzap "$nina" 10)" '.amount_sats == 10'
+  disarm "$P"
+  amy_as "$S" nina cashu sync >>"$LOG_FILE"
+  check "$L-dropped-swap-nutzap-redeemed" "$(amy_as "$S" nina cashu receive nutzap-sweep)" '(.redeemed | length) == 1' \
+    "the recipient-locked proofs reached the recipient"
+  grep -q "connection dropped" "$STATE_DIR/$L-proxy.log" \
+    || record_result "$L-dropped-swap-fault" fail "the proxy never dropped a swap: the scenarios proved nothing"
+}
+
 # --- nutzaps -------------------------------------------------------------------
 
 # nutzap_suite LABEL URL — NIP-61 between two wallets at URL, then a second install of the
@@ -653,6 +692,11 @@ if [[ -n "${URLS[nutshell]:-}" ]]; then
 fi
 for label in nutshell cdk; do
   [[ -n "${URLS[$label]:-}" ]] && nutzap_suite "$label" "${URLS[$label]}"
+done
+port=3372
+for label in nutshell cdk; do
+  [[ -n "${URLS[$label]:-}" ]] && dropped_swap_suite "$label" "${URLS[$label]}" "$port"
+  port=$((port + 1))
 done
 
 [[ ${#URLS[@]} -gt 0 ]] || record_result mints skip "no mint given: pass --nutshell, --old-nutshell and/or --cdk"

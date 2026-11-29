@@ -215,10 +215,11 @@
       "toolchains": ["python", "rust", "protoc"],
       "timeout": 60,
       "cache": ["~/.cache/amethyst-interop/cashu-mints/bin"],
-      "logs": ["cli/tests/cashu/state-cashu-mints/logs", "cli/tests/cashu/state-cashu-mints/mints", "cli/tests/cashu/state-cashu-mints/relay/logs", "cli/tests/cashu/state-cashu-mints/fault-proxy.log"],
+      "logs": ["cli/tests/cashu/state-cashu-mints/logs", "cli/tests/cashu/state-cashu-mints/mints", "cli/tests/cashu/state-cashu-mints/relay/logs", "cli/tests/cashu/state-cashu-mints/fault-proxy.log", "cli/tests/cashu/state-cashu-mints/nutshell-proxy.log", "cli/tests/cashu/state-cashu-mints/cdk-proxy.log"],
       "parties": {"amy": "amy"},
       "default_direction": "both",
       "rules": [
+        ["-dropped-swap", "NUT-03 swap with a lost answer (NUT-09 recovery)", null],
         ["-nutzap-", "NIP-61 nutzaps", null],
         ["^faults-(dropped-melt|502-melt)", "NUT-05 melt with a lost answer", null],
         ["^faults-crashed-mint", "NUT-04 mint with a lost answer (NUT-09 recovery)", null],
