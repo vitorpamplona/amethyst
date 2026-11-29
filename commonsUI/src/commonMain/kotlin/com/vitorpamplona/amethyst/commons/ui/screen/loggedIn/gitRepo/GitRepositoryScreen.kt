@@ -82,6 +82,7 @@ import com.vitorpamplona.amethyst.commons.nip34Git.GitBrowseState
 import com.vitorpamplona.amethyst.commons.nip34Git.GitPrivateRepositoryAuth
 import com.vitorpamplona.amethyst.commons.nip34Git.GitRepoSnapshotCache
 import com.vitorpamplona.amethyst.commons.nip34Git.GitRepositoryBrowserViewModel
+import com.vitorpamplona.amethyst.commons.nip34Git.gitHttpTransport
 import com.vitorpamplona.amethyst.commons.nip34Git.status.GitStatuses
 import com.vitorpamplona.amethyst.commons.nip34Git.title.GitItemTitles
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitShape
@@ -142,13 +143,13 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.FeedViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpAuth
+import com.vitorpamplona.quartz.nip34Git.git.GitHttpTransport
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip34Git.status.GitStatusDraftEvent
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import okhttp3.OkHttpClient
 import org.jetbrains.compose.resources.StringResource
 import kotlin.reflect.KClass
 
@@ -212,16 +213,16 @@ fun GitRepositoryPullsScreen(
     }
 }
 
-/** Builds the [GitRepositoryBrowserViewModel] with the HTTP client its clones and fetches go through. */
+/** Builds the [GitRepositoryBrowserViewModel] with the HTTP its clones and fetches go through. */
 class GitRepositoryBrowserViewModelFactory(
-    private val okHttpClient: (String) -> OkHttpClient,
+    private val http: GitHttpTransport,
     private val auth: GitHttpAuth? = null,
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(
         modelClass: KClass<T>,
         extras: CreationExtras,
-    ): T = GitRepositoryBrowserViewModel(okHttpClient, auth) as T
+    ): T = GitRepositoryBrowserViewModel(http, auth) as T
 }
 
 @Composable
@@ -231,7 +232,7 @@ private fun rememberRepoBrowser(
 ): GitRepositoryBrowserViewModel =
     viewModel(
         key = note.idHex + "GitRepoBrowser",
-        factory = GitRepositoryBrowserViewModelFactory(accountViewModel.httpClientBuilder::okHttpClientForPreview, GitPrivateRepositoryAuth(accountViewModel.account.signer)),
+        factory = GitRepositoryBrowserViewModelFactory(accountViewModel.httpClientBuilder.gitHttpTransport(), GitPrivateRepositoryAuth(accountViewModel.account.signer)),
     )
 
 /**

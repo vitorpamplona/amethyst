@@ -35,6 +35,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAll
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip34Git.git.GitHttpTransport
 import com.vitorpamplona.quartz.nip34Git.issue.GitClosingReferences
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
@@ -42,7 +43,6 @@ import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
 import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
 import com.vitorpamplona.quartz.nip34Git.status.GitStatusEvent
 import com.vitorpamplona.quartz.utils.Log
-import okhttp3.OkHttpClient
 import kotlin.coroutines.cancellation.CancellationException
 
 /** Where a merge is, for a progress line. */
@@ -75,11 +75,11 @@ sealed interface GitMergeOutcome {
  */
 class GitMerger(
     private val account: Account,
-    okHttpClient: (String) -> OkHttpClient,
+    http: GitHttpTransport,
     private val cache: LocalCache = account.cache,
     private val authority: GitAuthority = LocalCache.gitAuthority,
 ) {
-    private val engine = GitMergeEngine(okHttpClient, GitPrivateRepositoryAuth(account.signer, cache))
+    private val engine = GitMergeEngine(http, GitPrivateRepositoryAuth(account.signer, cache))
 
     /** Null when [item] is not a PR or a series' root patch, or its repository hasn't loaded. */
     fun inputsFor(item: Note): GitMergeInputs? {

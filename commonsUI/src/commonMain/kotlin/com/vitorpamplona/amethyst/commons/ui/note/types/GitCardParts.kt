@@ -29,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vitorpamplona.amethyst.commons.gitRepo.dal.isSeriesRoot
-import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -38,14 +37,13 @@ import com.vitorpamplona.amethyst.commons.nip34Git.GitPrivateRepositoryAuth
 import com.vitorpamplona.amethyst.commons.nip34Git.GitRepoSnapshotCache
 import com.vitorpamplona.amethyst.commons.nip34Git.GitRepositoryBrowserViewModel
 import com.vitorpamplona.amethyst.commons.nip34Git.authority.GitAuthority
+import com.vitorpamplona.amethyst.commons.nip34Git.gitHttpTransport
 import com.vitorpamplona.amethyst.commons.nip34Git.merge.GitMergeTargets
 import com.vitorpamplona.amethyst.commons.nip34Git.status.publishGitStatus
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitRepositoryAnnouncements
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.rememberGitMerge
-import com.vitorpamplona.amethyst.commons.nip34Git.ui.rememberGitReviewHooks
 import com.vitorpamplona.amethyst.commons.ui.components.ScopedViewModelStore
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.gitRepo.GitPullRequestUpdateButton
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.gitRepo.GitRepositoryBrowserViewModelFactory
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.gitRepo.RepoExternalNotice
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.gitRepo.RepoLanguageBar
@@ -60,59 +58,13 @@ import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip34Git.status.GitStatusEvent
 
-/** The git cards' [GitCardSlots] on JVM and Android, where the git client fetches, pushes and merges. */
-object JvmGitCardSlots : GitCardSlots {
-    @Composable
-    override fun RepositoryDashboard(
-        event: GitRepositoryEvent,
-        note: Note,
-        accountViewModel: AccountViewModel,
-        nav: INav,
-    ) = RepoSnapshotDashboard(event, note, accountViewModel, nav)
-
-    @Composable
-    override fun LocalCheckout(
-        note: Note,
-        branchName: String?,
-        cloneUrls: List<String>,
-        tip: String?,
-        patch: String?,
-    ) = GitLocalCheckoutSection(note, branchName, cloneUrls, tip, patch)
-
-    @Composable
-    override fun PullRequestChanges(
-        note: Note,
-        cloneUrls: List<String>,
-        currentCommit: String?,
-        mergeBase: String?,
-        accountViewModel: AccountViewModel,
-        nav: INav,
-    ) = GitPullRequestChanges(cloneUrls, currentCommit, mergeBase, accountViewModel, rememberGitReviewHooks(note, currentCommit, accountViewModel, nav))
-
-    @Composable
-    override fun PullRequestUpdateButton(
-        note: Note,
-        repository: AddressableNote?,
-        currentCommit: String?,
-        cloneUrls: List<String>,
-        accountViewModel: AccountViewModel,
-        nav: INav,
-    ) = GitPullRequestUpdateButton(note, repository, currentCommit, cloneUrls, accountViewModel, nav)
-
-    @Composable
-    override fun StatusActions(
-        note: Note,
-        accountViewModel: AccountViewModel,
-    ) = GitStatusActionsWithMerge(note, accountViewModel)
-}
-
 /**
  * Loads a shallow snapshot of the repository over smart-HTTP and renders the same
  * stat tiles / language bar / last-commit strip used on the project home, in place of
  * the old web/clone links. Fetches lazily (once) when the card is composed.
  */
 @Composable
-private fun RepoSnapshotDashboard(
+internal fun GitRepositoryDashboard(
     noteEvent: GitRepositoryEvent,
     note: Note,
     accountViewModel: AccountViewModel,
@@ -139,7 +91,7 @@ private fun RepoSnapshotDashboardContent(
     val browser: GitRepositoryBrowserViewModel =
         viewModel(
             key = note.idHex + "GitRepoCardBrowser",
-            factory = GitRepositoryBrowserViewModelFactory(accountViewModel.httpClientBuilder::okHttpClientForPreview, GitPrivateRepositoryAuth(accountViewModel.account.signer)),
+            factory = GitRepositoryBrowserViewModelFactory(accountViewModel.httpClientBuilder.gitHttpTransport(), GitPrivateRepositoryAuth(accountViewModel.account.signer)),
         )
     LaunchedEffect(noteEvent) { browser.loadOnce(noteEvent.clones(), cacheKey) }
     val browserState by browser.state.collectAsStateWithLifecycle()
@@ -182,7 +134,7 @@ private fun RepoSnapshotDashboardContent(
  * merged" stays for a merge made with git.
  */
 @Composable
-private fun GitStatusActionsWithMerge(
+internal fun GitStatusActionsWithMerge(
     note: Note,
     accountViewModel: AccountViewModel,
 ) {

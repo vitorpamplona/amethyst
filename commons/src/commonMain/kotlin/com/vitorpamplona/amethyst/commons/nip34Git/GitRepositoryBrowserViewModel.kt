@@ -23,22 +23,26 @@ package com.vitorpamplona.amethyst.commons.nip34Git
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.nip34Git.state.GitSignedState
+import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip34Git.git.GitBlame
 import com.vitorpamplona.quartz.nip34Git.git.GitCommit
 import com.vitorpamplona.quartz.nip34Git.git.GitContentMatch
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpAuth
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpClient
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpException
+import com.vitorpamplona.quartz.nip34Git.git.GitHttpTransport
 import com.vitorpamplona.quartz.nip34Git.git.GitRepoSnapshot
 import com.vitorpamplona.quartz.nip34Git.patch.ParsedPatch
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
+import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
 
 /** UI state for the git repository code/README browser. */
@@ -79,11 +83,11 @@ class GitStateMismatch(
  * directories offline; [readBlob] lazily fetches file contents on demand.
  */
 class GitRepositoryBrowserViewModel(
-    private val okHttpClient: (String) -> OkHttpClient,
+    http: GitHttpTransport,
     /** Signs the requests of a private repository (GRASP-08); null when none needs it. */
     auth: GitHttpAuth? = null,
 ) : ViewModel() {
-    private val client = GitHttpClient(okHttpClient, auth)
+    private val client = GitHttpClient(http, auth)
 
     private val _state = MutableStateFlow<GitBrowseState>(GitBrowseState.Loading)
     val state = _state.asStateFlow()
@@ -265,10 +269,10 @@ class GitRepositoryBrowserViewModel(
 
     // Blame reads hundreds of commits and dozens of file versions: kept for the last few files, so
     // turning it off and on, or coming back from a file's history, does not read them again.
-    private val blames =
-        object : LinkedHashMap<String, GitBlame?>(8, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, GitBlame?>?) = size > MAX_CACHED_BLAMES
-        }
+    // A LinkedHashMap in insertion order, a read moving its key to the end: the first key is the
+    // least recently used.
+    private val blames = LinkedHashMap<String, GitBlame?>()
+    private val blamesLock = KmpLock()
 
     /** Who last changed each line of the file at [path], or null when it has no history here. */
     suspend fun blame(
@@ -276,9 +280,19 @@ class GitRepositoryBrowserViewModel(
         path: List<String>,
     ): GitBlame? {
         val key = snapshot.headCommit + ":" + path.joinToString("/")
-        synchronized(blames) { if (blames.containsKey(key)) return blames[key] }
+        blamesLock.withLock {
+            if (blames.containsKey(key)) {
+                val cached = blames.remove(key)
+                blames[key] = cached
+                return cached
+            }
+        }
         val blame = withContext(Dispatchers.IO) { client.files.blame(snapshot.cloneUrl, snapshot.headCommit, path) }
-        synchronized(blames) { blames[key] = blame }
+        blamesLock.withLock {
+            blames.remove(key)
+            blames[key] = blame
+            while (blames.size > MAX_CACHED_BLAMES) blames.remove(blames.keys.first())
+        }
         return blame
     }
 

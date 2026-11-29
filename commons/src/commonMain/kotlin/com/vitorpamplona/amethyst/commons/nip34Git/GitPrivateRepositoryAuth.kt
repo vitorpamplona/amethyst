@@ -27,7 +27,7 @@ import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpAuth
 import com.vitorpamplona.quartz.utils.Hex
 import com.vitorpamplona.quartz.utils.TimeUtils
-import java.util.concurrent.ConcurrentHashMap
+import com.vitorpamplona.quartz.utils.concurrent.ConcurrentMap
 
 /**
  * GRASP-08 auth for the clone URLs of private repositories the cache knows (an announcement
@@ -46,7 +46,7 @@ class GitPrivateRepositoryAuth(
     private val rememberSeconds: Long = 30,
     private val rememberNegativeSeconds: Long = 3,
 ) : GitHttpAuth(signer) {
-    private val answers = ConcurrentHashMap<String, Pair<Long, Boolean>>()
+    private val answers = ConcurrentMap<String, Pair<Long, Boolean>>()
 
     override suspend fun header(cloneUrl: String): String? = if (isPrivate(cloneUrl)) super.header(cloneUrl) else null
 

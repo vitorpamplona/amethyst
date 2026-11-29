@@ -28,6 +28,7 @@ import com.vitorpamplona.quartz.nip34Git.git.GitObject
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

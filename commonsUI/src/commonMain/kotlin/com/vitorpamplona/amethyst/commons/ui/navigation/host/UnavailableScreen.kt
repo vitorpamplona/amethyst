@@ -50,7 +50,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Address
  * for routes that reach it through a link in a note, a synced bar item or a shared menu. It shows the
  * closest thing this front end has rather than a dead end:
  *
- * - a route about an addressable event (a git repository, a software app) opens that event's note,
+ * - a route about an addressable event (a software app) opens that event's note,
  *   the same thread view a plain `naddr` link opens;
  * - a web page or web app opens in the system browser, unless it asked for Tor, which the system
  *   browser would not use;
@@ -101,12 +101,6 @@ fun UnavailableScreen(nav: INav) {
 
 private fun addressOf(route: Route): Address? =
     when (route) {
-        is Route.GitRepository -> Address(route.kind, route.pubKeyHex, route.dTag)
-        is Route.GitRepositoryCode -> Address(route.kind, route.pubKeyHex, route.dTag)
-        is Route.GitRepositoryIssues -> Address(route.kind, route.pubKeyHex, route.dTag)
-        is Route.GitRepositoryPulls -> Address(route.kind, route.pubKeyHex, route.dTag)
-        is Route.GitRepositoryNewIssue -> Address(route.kind, route.pubKeyHex, route.dTag)
-        is Route.GitRepositoryNewPullRequest -> Address(route.kind, route.pubKeyHex, route.dTag)
         is Route.SoftwareAppDetail -> Address(route.kind, route.pubKeyHex, route.dTag)
         else -> null
     }

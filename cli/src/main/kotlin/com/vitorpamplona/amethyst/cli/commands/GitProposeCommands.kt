@@ -41,6 +41,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip34Git.git.GitPerson
+import com.vitorpamplona.quartz.nip34Git.git.OkHttpGitTransport
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
@@ -95,7 +96,7 @@ object GitProposeCommands {
                 .firstOrNull()
                 ?.contactMetaData()
         val host = AmyHost(ctx, me?.let { it.displayName ?: it.name }?.takeIf { it.isNotBlank() }, me?.nip05?.takeIf { it.isNotBlank() })
-        val proposals = GitProposals(host, { ctx.okhttp }, EventCache(), repo.authority, repo.httpAuth(ctx))
+        val proposals = GitProposals(host, OkHttpGitTransport { ctx.okhttp }, EventCache(), repo.authority, repo.httpAuth(ctx))
         return target to proposals
     }
 

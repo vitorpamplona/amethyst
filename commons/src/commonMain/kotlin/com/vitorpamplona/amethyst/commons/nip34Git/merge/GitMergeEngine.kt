@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.commons.nip34Git.pr.GitPullRequestRevisions
 import com.vitorpamplona.amethyst.commons.nip34Git.state.GitSignedState
 import com.vitorpamplona.amethyst.commons.nip34Git.status.GitMergeStatuses
 import com.vitorpamplona.amethyst.commons.nip34Git.title.GitItemTitles
+import com.vitorpamplona.amethyst.commons.search.calendar.LocalClock
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
@@ -38,6 +39,7 @@ import com.vitorpamplona.quartz.nip32Labeling.LabelEvent
 import com.vitorpamplona.quartz.nip34Git.coverNote.GitCoverNoteEvent
 import com.vitorpamplona.quartz.nip34Git.git.GitCommit
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpAuth
+import com.vitorpamplona.quartz.nip34Git.git.GitHttpTransport
 import com.vitorpamplona.quartz.nip34Git.git.GitPerson
 import com.vitorpamplona.quartz.nip34Git.git.GitPushClient
 import com.vitorpamplona.quartz.nip34Git.git.GitSmartHttpTransport
@@ -54,8 +56,7 @@ import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestUpdateEvent
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
-import okhttp3.OkHttpClient
-import java.util.TimeZone
+import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
  * Everything a merge reads about an item and its repository, gathered by the caller (the app from
@@ -259,15 +260,12 @@ class GitMergePush(
  * The applied status and the state's wider broadcast follow a successful push, by the caller.
  */
 class GitMergeEngine(
-    okHttpClient: (String) -> OkHttpClient,
+    http: GitHttpTransport,
     /** Signs the requests of a private repository (GRASP-08); null when none needs it. */
-    auth: GitHttpAuth?,
+    auth: GitHttpAuth? = null,
 ) {
-    /** For public repositories only. Its own constructor, so a trailing lambda (`GitMergeEngine { client }`) is still the client. */
-    constructor(okHttpClient: (String) -> OkHttpClient) : this(okHttpClient, null)
-
-    private val transport = GitSmartHttpTransport(okHttpClient, auth)
-    private val pushClient = GitPushClient(okHttpClient, "amethyst", auth)
+    private val transport = GitSmartHttpTransport(http, auth)
+    private val pushClient = GitPushClient(http, "amethyst", auth)
 
     suspend fun check(
         inputs: GitMergeInputs,
@@ -349,7 +347,7 @@ class GitMergeEngine(
         fun committer(
             name: String,
             email: String,
-            nowSec: Long = System.currentTimeMillis() / 1000,
-        ): GitPerson = GitPerson(name, email, nowSec, TimeZone.getDefault().getOffset(nowSec * 1000) / 60_000)
+            nowSec: Long = TimeUtils.now(),
+        ): GitPerson = GitPerson(name, email, nowSec, (LocalClock.utcOffsetSeconds(nowSec) / 60).toInt())
     }
 }

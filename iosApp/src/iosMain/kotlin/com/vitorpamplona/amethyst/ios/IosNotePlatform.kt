@@ -370,8 +370,8 @@ object IosNotePlatform : NotePlatform {
         if (UrlCachedPreviewer.cache[url] == null) accountViewModel.urlPreview(url) {}
     }
 
-    // Git: the shared NIP-34 cards with GitCardSlots.Portable, since there is no git client here to
-    // fetch a repository's snapshot, a pull request's diff or merge it.
+    // Git: the shared NIP-34 cards, with the repository snapshot, a pull request's diff and the
+    // in-app merge on the Ktor git transport (commons' gitHttpTransport).
 
     @Composable
     override fun RenderGitRepositoryEvent(

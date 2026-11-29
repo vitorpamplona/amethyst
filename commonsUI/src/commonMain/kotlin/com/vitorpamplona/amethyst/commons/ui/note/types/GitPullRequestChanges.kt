@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.nip34Git.GitPrivateRepositoryAuth
+import com.vitorpamplona.amethyst.commons.nip34Git.gitHttpTransport
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitCardButtonHeight
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitCardButtonPadding
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitReviewHooks
@@ -58,10 +59,13 @@ import com.vitorpamplona.amethyst.commons.resources.git_pr_view_changes
 import com.vitorpamplona.amethyst.commons.ui.note.GitDiffView
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
+import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpClient
 import com.vitorpamplona.quartz.nip34Git.patch.ParsedPatch
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
@@ -189,19 +193,28 @@ fun GitPullRequestChanges(
  */
 private object PullRequestDiffs {
     private const val MAX = 4
-    private val diffs = LinkedHashMap<Pair<String, String?>, ParsedPatch>(MAX, 0.75f, true)
+
+    // In insertion order, a read moving its key to the end: the first key is the least recently used.
+    private val diffs = LinkedHashMap<Pair<String, String?>, ParsedPatch>(MAX)
+    private val lock = KmpLock()
 
     fun get(
         head: String,
         base: String?,
-    ): ParsedPatch? = synchronized(diffs) { diffs[head to base] }
+    ): ParsedPatch? =
+        lock.withLock {
+            val key = head to base
+            diffs.remove(key)?.also { diffs[key] = it }
+        }
 
     fun put(
         head: String,
         base: String?,
         patch: ParsedPatch,
-    ) = synchronized(diffs) {
-        diffs[head to base] = patch
+    ) = lock.withLock {
+        val key = head to base
+        diffs.remove(key)
+        diffs[key] = patch
         while (diffs.size > MAX) diffs.remove(diffs.keys.first())
     }
 }
@@ -213,7 +226,7 @@ private suspend fun loadDiff(
     mergeBase: String?,
 ): ParsedPatch =
     withContext(Dispatchers.IO) {
-        val client = GitHttpClient(accountViewModel.httpClientBuilder::okHttpClientForPreview, GitPrivateRepositoryAuth(accountViewModel.account.signer))
+        val client = GitHttpClient(accountViewModel.httpClientBuilder.gitHttpTransport(), GitPrivateRepositoryAuth(accountViewModel.account.signer))
         var lastError: Exception? = null
         for (url in candidates) {
             try {

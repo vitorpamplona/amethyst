@@ -104,6 +104,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.GitDiffView
 import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
 import com.vitorpamplona.amethyst.commons.ui.note.LoadDecryptedContent
 import com.vitorpamplona.amethyst.commons.ui.note.StatusKind
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.gitRepo.GitPullRequestUpdateButton
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.HalfDoubleVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.Size16dp
@@ -525,7 +526,6 @@ fun RenderGitPatchEvent(
     editState: State<GenericLoadable<EditState>>,
     accountViewModel: AccountViewModel,
     nav: INav,
-    slots: GitCardSlots = GitCardSlots.Portable,
 ) {
     val event = baseNote.event as? GitPatchEvent ?: return
     // Quoted (the post a comment answers, a repost's preview): name it, don't reprint it.
@@ -544,7 +544,6 @@ fun RenderGitPatchEvent(
         editState,
         accountViewModel,
         nav,
-        slots,
     )
 }
 
@@ -559,7 +558,6 @@ private fun RenderGitPatchEvent(
     editState: State<GenericLoadable<EditState>>,
     accountViewModel: AccountViewModel,
     nav: INav,
-    slots: GitCardSlots,
 ) {
     // The repository announcements its statuses, updates, labels and cover notes are judged by.
     LoadGitRepositoryAnnouncements(noteEvent)
@@ -615,10 +613,10 @@ private fun RenderGitPatchEvent(
         }
 
         if (!makeItShort && inThread) {
-            slots.LocalCheckout(note, null, emptyList(), null, patch = noteEvent.content)
+            GitLocalCheckoutSection(note, null, emptyList(), null, patch = noteEvent.content)
             GitTriageBar(note, accountViewModel)
             GitReviewPanel(note, accountViewModel)
-            slots.StatusActions(note, accountViewModel)
+            GitStatusActionsWithMerge(note, accountViewModel)
         }
     }
 }
@@ -633,7 +631,6 @@ fun RenderGitIssueEvent(
     editState: State<GenericLoadable<EditState>>,
     accountViewModel: AccountViewModel,
     nav: INav,
-    slots: GitCardSlots = GitCardSlots.Portable,
 ) {
     val event = baseNote.event as? GitIssueEvent ?: return
     // Quoted (the post a comment answers, a repost's preview): name it, don't reprint it.
@@ -652,7 +649,6 @@ fun RenderGitIssueEvent(
         editState,
         accountViewModel,
         nav,
-        slots,
     )
 }
 
@@ -667,7 +663,6 @@ private fun RenderGitIssueEvent(
     editState: State<GenericLoadable<EditState>>,
     accountViewModel: AccountViewModel,
     nav: INav,
-    slots: GitCardSlots,
 ) {
     // The repository announcements its statuses, updates, labels and cover notes are judged by.
     LoadGitRepositoryAnnouncements(noteEvent)
@@ -693,7 +688,7 @@ private fun RenderGitIssueEvent(
 
         if (!makeItShort && isGitThreadRoot(note)) {
             GitTriageBar(note, accountViewModel)
-            slots.StatusActions(note, accountViewModel)
+            GitStatusActionsWithMerge(note, accountViewModel)
             noteEvent.repositoryAddress()?.let { WorkWithClaudeButton(it, nav, issueId = note.idHex) }
         }
     }
@@ -709,7 +704,6 @@ fun RenderGitPullRequestEvent(
     editState: State<GenericLoadable<EditState>>,
     accountViewModel: AccountViewModel,
     nav: INav,
-    slots: GitCardSlots = GitCardSlots.Portable,
 ) {
     val event = baseNote.event as? GitPullRequestEvent ?: return
     // Quoted (the post a comment answers, a repost's preview): name it, don't reprint it.
@@ -728,7 +722,6 @@ fun RenderGitPullRequestEvent(
         editState,
         accountViewModel,
         nav,
-        slots,
     )
 }
 
@@ -743,7 +736,6 @@ private fun RenderGitPullRequestEvent(
     editState: State<GenericLoadable<EditState>>,
     accountViewModel: AccountViewModel,
     nav: INav,
-    slots: GitCardSlots,
 ) {
     // The repository announcements its statuses, updates, labels and cover notes are judged by.
     LoadGitRepositoryAnnouncements(noteEvent)
@@ -798,14 +790,14 @@ private fun RenderGitPullRequestEvent(
 
         if (!makeItShort && isGitThreadRoot(note)) {
             GitCloneSection(cloneUrls)
-            slots.LocalCheckout(note, source, cloneUrls, currentCommit, patch = null)
-            slots.PullRequestChanges(note, cloneUrls, currentCommit, mergeBase, accountViewModel, nav)
+            GitLocalCheckoutSection(note, source, cloneUrls, currentCommit, patch = null)
+            GitPullRequestChanges(cloneUrls, currentCommit, mergeBase, accountViewModel, rememberGitReviewHooks(note, currentCommit, accountViewModel, nav))
             val repositoryNote = remember(noteEvent) { noteEvent.repositoryAddress()?.let { LocalCache.getOrCreateAddressableNote(it) } }
-            slots.PullRequestUpdateButton(note, repositoryNote, currentCommit, cloneUrls, accountViewModel, nav)
+            GitPullRequestUpdateButton(note, repositoryNote, currentCommit, cloneUrls, accountViewModel, nav)
             noteEvent.repositoryAddress()?.let { WorkWithClaudeButton(it, nav, proposalId = note.idHex) }
             GitTriageBar(note, accountViewModel)
             GitReviewPanel(note, accountViewModel)
-            slots.StatusActions(note, accountViewModel)
+            GitStatusActionsWithMerge(note, accountViewModel)
         }
     }
 }
@@ -895,11 +887,10 @@ fun RenderGitRepositoryEvent(
     baseNote: Note,
     accountViewModel: AccountViewModel,
     nav: INav,
-    slots: GitCardSlots = GitCardSlots.Portable,
 ) {
     val event = baseNote.event as? GitRepositoryEvent ?: return
 
-    RenderGitRepositoryEvent(event, baseNote, accountViewModel, nav, slots)
+    RenderGitRepositoryEvent(event, baseNote, accountViewModel, nav)
 }
 
 @Composable
@@ -908,7 +899,6 @@ private fun RenderGitRepositoryEvent(
     note: Note,
     accountViewModel: AccountViewModel,
     nav: INav,
-    slots: GitCardSlots,
 ) {
     val title = noteEvent.name() ?: noteEvent.dTag()
     val summary = noteEvent.description()
@@ -965,7 +955,7 @@ private fun RenderGitRepositoryEvent(
             )
         }
 
-        slots.RepositoryDashboard(noteEvent, note, accountViewModel, nav)
+        GitRepositoryDashboard(noteEvent, note, accountViewModel, nav)
 
         if (topics.isNotEmpty()) {
             Spacer(modifier = HalfDoubleVertSpacer)

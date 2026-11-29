@@ -65,6 +65,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeFor
+import com.vitorpamplona.amethyst.commons.nip34Git.gitHttpTransport
 import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitBranchesState
 import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitProposalResult
 import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitProposalTarget
@@ -126,7 +127,7 @@ private class GitProposalViewModelFactory(
         extras: CreationExtras,
     ): T =
         GitProposalViewModel(
-            proposals = GitProposals(accountViewModel.account, accountViewModel.httpClientBuilder::okHttpClientForPreview),
+            proposals = GitProposals(accountViewModel.account, accountViewModel.httpClientBuilder.gitHttpTransport()),
             workScope = accountViewModel.account.scope,
             reportSignerErrors = { accountViewModel.reportSignerErrors(it) },
         ) as T

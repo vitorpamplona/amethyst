@@ -56,6 +56,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.nip34Git.gitHttpTransport
 import com.vitorpamplona.amethyst.commons.nip34Git.merge.GitMergeBlocker
 import com.vitorpamplona.amethyst.commons.nip34Git.merge.GitMergeCheck
 import com.vitorpamplona.amethyst.commons.nip34Git.merge.GitMergeCheckStep
@@ -134,7 +135,7 @@ private class GitMergeViewModelFactory(
         extras: CreationExtras,
     ): T =
         GitMergeViewModel(
-            merger = GitMerger(accountViewModel.account, accountViewModel.httpClientBuilder::okHttpClientForPreview),
+            merger = GitMerger(accountViewModel.account, accountViewModel.httpClientBuilder.gitHttpTransport()),
             workScope = accountViewModel.account.scope,
             reportSignerErrors = { accountViewModel.reportSignerErrors(it) },
             onHiddenFinished = { outcome ->

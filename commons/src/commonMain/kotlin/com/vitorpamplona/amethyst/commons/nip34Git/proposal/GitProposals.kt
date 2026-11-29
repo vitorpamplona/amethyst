@@ -39,6 +39,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpAuth
+import com.vitorpamplona.quartz.nip34Git.git.GitHttpTransport
 import com.vitorpamplona.quartz.nip34Git.git.GitObject
 import com.vitorpamplona.quartz.nip34Git.git.GitPerson
 import com.vitorpamplona.quartz.nip34Git.git.GitPushClient
@@ -53,7 +54,6 @@ import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestUpdateEvent
 import com.vitorpamplona.quartz.nip34Git.pr.repository
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
-import okhttp3.OkHttpClient
 import kotlin.coroutines.cancellation.CancellationException
 
 /** A repository a pull request is opened against: its announcement and where its servers are. */
@@ -92,17 +92,17 @@ sealed interface GitProposalResult {
  */
 class GitProposals(
     private val host: GitProposalHost,
-    okHttpClient: (String) -> OkHttpClient,
+    http: GitHttpTransport,
     private val cache: EventCache,
     private val authority: GitAuthority,
     auth: GitHttpAuth?,
 ) {
     /** The app's: the account signs and publishes, its cache and authority judge. */
-    constructor(account: Account, okHttpClient: (String) -> OkHttpClient) :
-        this(AccountGitProposalHost(account), okHttpClient, account.cache, LocalCache.gitAuthority, GitPrivateRepositoryAuth(account.signer, account.cache))
+    constructor(account: Account, http: GitHttpTransport) :
+        this(AccountGitProposalHost(account), http, account.cache, LocalCache.gitAuthority, GitPrivateRepositoryAuth(account.signer, account.cache))
 
-    private val transport = GitSmartHttpTransport(okHttpClient, auth)
-    private val pusher = GraspProposalPusher(GitPushClient(okHttpClient, "amethyst", auth))
+    private val transport = GitSmartHttpTransport(http, auth)
+    private val pusher = GraspProposalPusher(GitPushClient(http, "amethyst", auth))
 
     /** The repository [repositoryNote] (an announcement) proposes into, from what the cache holds. */
     fun targetFor(repositoryNote: AddressableNote): GitProposalTarget? {
