@@ -45,10 +45,11 @@ class AndroidCallVideo(
     override fun RemoteVideo(
         peerPubKey: HexKey,
         modifier: Modifier,
+        fallback: @Composable () -> Unit,
     ) {
-        val session = session ?: return
+        val session = session ?: return fallback()
         val tracks by session.remoteVideoTracks.collectAsState()
-        val track = tracks[peerPubKey] ?: return
+        val track = tracks[peerPubKey] ?: return fallback()
         VideoRenderer(videoTrack = track, eglBase = session.getEglBase(), modifier = modifier, mirror = false)
     }
 

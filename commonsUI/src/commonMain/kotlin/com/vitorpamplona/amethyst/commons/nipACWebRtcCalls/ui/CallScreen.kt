@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallControls
+import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallFailure
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallManager
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallState
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -62,6 +63,10 @@ import com.vitorpamplona.amethyst.commons.resources.call_calling
 import com.vitorpamplona.amethyst.commons.resources.call_connecting
 import com.vitorpamplona.amethyst.commons.resources.call_dismiss
 import com.vitorpamplona.amethyst.commons.resources.call_ended
+import com.vitorpamplona.amethyst.commons.resources.call_failed_accept
+import com.vitorpamplona.amethyst.commons.resources.call_failed_connection
+import com.vitorpamplona.amethyst.commons.resources.call_failed_screen_share
+import com.vitorpamplona.amethyst.commons.resources.call_failed_start
 import com.vitorpamplona.amethyst.commons.resources.call_hangup
 import com.vitorpamplona.amethyst.commons.resources.call_incoming
 import com.vitorpamplona.amethyst.commons.resources.call_incoming_video
@@ -95,8 +100,8 @@ fun CallScreen(
 ) {
     val callState by callManager.state.collectAsState()
     val scope = rememberCoroutineScope()
-    val emptyStringFlow = remember { MutableStateFlow<String?>(null) }
-    val errorMessage by (controls?.errorMessage ?: emptyStringFlow).collectAsState()
+    val noFailure = remember { MutableStateFlow<CallFailure?>(null) }
+    val failure by (controls?.failure ?: noFailure).collectAsState()
 
     PlatformBackHandler(enabled = callState !is CallState.Idle && callState !is CallState.Ended) {
         scope.launch { callManager.hangup() }
@@ -211,7 +216,7 @@ fun CallScreen(
         }
 
         if (!isInPipMode) {
-            errorMessage?.let { error ->
+            failure?.let { failure ->
                 Snackbar(
                     modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
                     action = {
@@ -225,7 +230,16 @@ fun CallScreen(
                         }
                     },
                 ) {
-                    Text(error)
+                    Text(
+                        stringRes(
+                            when (failure) {
+                                CallFailure.START -> Res.string.call_failed_start
+                                CallFailure.ACCEPT -> Res.string.call_failed_accept
+                                CallFailure.CONNECTION -> Res.string.call_failed_connection
+                                CallFailure.SCREEN_SHARE -> Res.string.call_failed_screen_share
+                            },
+                        ),
+                    )
                 }
             }
         }

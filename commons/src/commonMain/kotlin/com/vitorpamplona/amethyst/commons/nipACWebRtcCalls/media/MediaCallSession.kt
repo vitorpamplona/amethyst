@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.AnswerRouteAction
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.AudioRoute
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallControls
+import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallFailure
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallIceServers
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallManager
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallSessionEvent
@@ -100,8 +101,8 @@ class MediaCallSession<V : Any>(
     private var peerSessionMgr = PeerSessionManager(localPubKey)
     private val callFactory = WebRtcCallFactory()
 
-    private val _errorMessage = MutableStateFlow<String?>(null)
-    override val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+    private val _failure = MutableStateFlow<CallFailure?>(null)
+    override val failure: StateFlow<CallFailure?> = _failure.asStateFlow()
 
     private val _isAudioMuted = MutableStateFlow(false)
     override val isAudioMuted: StateFlow<Boolean> = _isAudioMuted.asStateFlow()
@@ -128,8 +129,8 @@ class MediaCallSession<V : Any>(
     private val videoAttached = mutableSetOf<HexKey>()
     private val pendingRenegotiation = mutableSetOf<HexKey>()
 
-    /** Mute before a CallKit hold, restored when the call comes back. */
-    private var mutedBeforeHold: Boolean? = null
+    /** True while CallKit holds the call: the microphone is off whatever [isAudioMuted] says. */
+    private var onHold = false
 
     @Volatile private var closed = false
 
@@ -173,13 +174,13 @@ class MediaCallSession<V : Any>(
         Log.d(TAG) { "initiate: peers=${peerPubKeys.map { it.take(8) }}, callType=$callType" }
         scope.launch {
             val callId = Uuid.random().toString()
-            _errorMessage.value = null
+            _failure.value = null
             try {
                 withContext(mediaDispatcher) { engine.initialize(callType, captureFormat()) }
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
                 Log.e(TAG, "Failed to initialize WebRTC", e)
-                _errorMessage.value = "Failed to start call: ${e.message}"
+                _failure.value = CallFailure.START
                 callManager.hangup()
                 return@launch
             }
@@ -196,7 +197,7 @@ class MediaCallSession<V : Any>(
             }
             if (successCount == 0) {
                 Log.e(TAG, "All PeerConnection creations failed, hanging up")
-                _errorMessage.value = "Failed to start call: could not create any connections"
+                _failure.value = CallFailure.START
                 callManager.hangup()
             }
         }
@@ -209,20 +210,21 @@ class MediaCallSession<V : Any>(
         if (state !is CallState.IncomingCall) return
         val callerPubKey = state.callerPubKey
         scope.launch {
-            _errorMessage.value = null
+            _failure.value = null
             try {
                 withContext(mediaDispatcher) { engine.initialize(state.callType, captureFormat()) }
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
                 Log.e(TAG, "Failed to initialize WebRTC", e)
-                _errorMessage.value = "Failed to accept call: ${e.message}"
+                _failure.value = CallFailure.ACCEPT
                 callManager.rejectCall()
                 return@launch
             }
 
             val peer = openPeer(callerPubKey)
             if (peer == null) {
-                _errorMessage.value = "Failed to accept call: could not create the connection"
+                Log.e(TAG) { "Failed to accept call: could not create the connection" }
+                _failure.value = CallFailure.ACCEPT
                 callManager.rejectCall()
                 return@launch
             }
@@ -385,25 +387,23 @@ class MediaCallSession<V : Any>(
         setMuted(!_isAudioMuted.value)
     }
 
-    /** Sets the microphone mute; CallKit's mute button lands here too. */
+    /**
+     * Sets the microphone mute; CallKit's mute button lands here too. While the call is on hold the
+     * choice is only recorded: the held call stays silent, and resuming applies it.
+     */
     fun setMuted(muted: Boolean) {
         _isAudioMuted.value = muted
-        engine.setAudioMuted(muted)
+        if (!onHold) engine.setAudioMuted(muted)
     }
 
     /**
-     * A held call (CallKit: another call took the line) stops sending the microphone, and gets the
-     * mute it had back when it resumes.
+     * A held call (CallKit: another call took the line) stops sending the microphone. Resuming
+     * applies [isAudioMuted] as it is then, so a mute or unmute made during the hold holds.
      */
     fun setOnHold(onHold: Boolean) {
-        if (onHold) {
-            if (mutedBeforeHold == null) mutedBeforeHold = _isAudioMuted.value
-            engine.setAudioMuted(true)
-        } else {
-            val previous = mutedBeforeHold ?: return
-            mutedBeforeHold = null
-            engine.setAudioMuted(previous)
-        }
+        if (onHold == this.onHold) return
+        this.onHold = onHold
+        engine.setAudioMuted(onHold || _isAudioMuted.value)
     }
 
     override fun toggleVideo() {
@@ -437,7 +437,7 @@ class MediaCallSession<V : Any>(
     }
 
     override fun clearError() {
-        _errorMessage.value = null
+        _failure.value = null
     }
 
     // ---- Peers ----
@@ -496,7 +496,9 @@ class MediaCallSession<V : Any>(
         }
 
         override fun onError(message: String) {
-            if (!closed) _errorMessage.value = message
+            if (closed) return
+            Log.w(TAG) { "Peer ${peerPubKey.take(8)} failed: $message" }
+            _failure.value = CallFailure.CONNECTION
         }
 
         override fun onRenegotiationNeeded() {
@@ -590,6 +592,7 @@ class MediaCallSession<V : Any>(
         _remoteVideoPeers.value = emptySet()
         _activePeerVideos.value = emptySet()
         _isAudioMuted.value = false
+        onHold = false
         videoAttached.clear()
         pendingRenegotiation.clear()
     }

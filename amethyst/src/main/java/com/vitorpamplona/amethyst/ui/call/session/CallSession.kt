@@ -30,6 +30,7 @@ import androidx.compose.runtime.Stable
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.AnswerRouteAction
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.AudioRoute
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallControls
+import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallFailure
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallManager
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallState
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.IceCandidateData
@@ -111,8 +112,8 @@ class CallSession(
     val remoteVideoTrack: StateFlow<VideoTrack?> = videoMonitor.remoteVideoTrack
     val remoteVideoTracks: StateFlow<Map<HexKey, VideoTrack>> = videoMonitor.remoteVideoTracks
 
-    private val _errorMessage = MutableStateFlow<String?>(null)
-    override val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+    private val _failure = MutableStateFlow<CallFailure?>(null)
+    override val failure: StateFlow<CallFailure?> = _failure.asStateFlow()
 
     val isRemoteVideoActive: StateFlow<Boolean> = videoMonitor.isRemoteVideoActive
     val remoteVideoAspectRatio: StateFlow<Float?> = videoMonitor.remoteVideoAspectRatio
@@ -279,14 +280,14 @@ class CallSession(
         Log.d(TAG) { "initiate: peers=${peerPubKeys.map { it.take(8) }}, callType=$callType" }
         scope.launch {
             val callId = UUID.randomUUID().toString()
-            _errorMessage.value = null
+            _failure.value = null
             applyCallSettings()
             try {
                 withContext(Dispatchers.IO) { mediaManager.initialize(callType) }
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
                 Log.e(TAG, "Failed to initialize WebRTC", e)
-                _errorMessage.value = "Failed to start call: ${e.message}"
+                _failure.value = CallFailure.START
                 callManager.hangup()
                 return@launch
             }
@@ -312,7 +313,7 @@ class CallSession(
             }
             if (successCount == 0) {
                 Log.e(TAG, "All PeerConnection creations failed, hanging up")
-                _errorMessage.value = "Failed to start call: could not create any connections"
+                _failure.value = CallFailure.START
                 callManager.hangup()
             }
         }
@@ -326,14 +327,14 @@ class CallSession(
 
         val callerPubKey = state.callerPubKey
         scope.launch {
-            _errorMessage.value = null
+            _failure.value = null
             applyCallSettings()
             try {
                 withContext(Dispatchers.IO) { mediaManager.initialize(state.callType) }
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
                 Log.e(TAG, "Failed to initialize WebRTC", e)
-                _errorMessage.value = "Failed to accept call: ${e.message}"
+                _failure.value = CallFailure.ACCEPT
                 callManager.rejectCall()
                 return@launch
             }
@@ -344,7 +345,7 @@ class CallSession(
                 } catch (e: Exception) {
                     currentCoroutineContext().ensureActive()
                     Log.e(TAG, "Failed to create PeerConnection", e)
-                    _errorMessage.value = "Failed to accept call: ${e.message}"
+                    _failure.value = CallFailure.ACCEPT
                     callManager.rejectCall()
                     return@launch
                 }
@@ -587,7 +588,7 @@ class CallSession(
                     }
                 }
                 currentCoroutineContext().ensureActive()
-                _errorMessage.value = "Failed to share screen: ${e.message}"
+                _failure.value = CallFailure.SCREEN_SHARE
                 updateForegroundServiceNotification(isScreenSharing = false)
             }
         }
@@ -710,7 +711,7 @@ class CallSession(
     }
 
     override fun clearError() {
-        _errorMessage.value = null
+        _failure.value = null
     }
 
     // ---- Per-peer PeerConnection creation ----
@@ -742,7 +743,10 @@ class CallSession(
                     if (!closed) scope.launch { onPeerDisconnected(peerPubKey) }
                 },
                 onError = { error ->
-                    if (!closed) _errorMessage.value = error
+                    if (!closed) {
+                        Log.w(TAG) { "Peer ${peerPubKey.take(8)} failed: $error" }
+                        _failure.value = CallFailure.CONNECTION
+                    }
                 },
                 onRenegotiationNeeded = {
                     if (!closed) performRenegotiation(peerPubKey)

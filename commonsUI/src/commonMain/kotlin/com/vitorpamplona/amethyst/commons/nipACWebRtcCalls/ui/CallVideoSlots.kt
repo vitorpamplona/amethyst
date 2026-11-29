@@ -32,11 +32,15 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
  */
 @Stable
 interface CallVideoSlots {
-    /** [peerPubKey]'s camera, filling [modifier]. */
+    /**
+     * [peerPubKey]'s camera, filling [modifier], or [fallback] when the platform has no track for
+     * the peer at that moment (the screen's video set can trail the tracks by a frame).
+     */
     @Composable
     fun RemoteVideo(
         peerPubKey: HexKey,
         modifier: Modifier,
+        fallback: @Composable () -> Unit = {},
     )
 
     /** The local camera preview; nothing while there is no camera track. */
@@ -53,7 +57,8 @@ object NoCallVideo : CallVideoSlots {
     override fun RemoteVideo(
         peerPubKey: HexKey,
         modifier: Modifier,
-    ) {}
+        fallback: @Composable () -> Unit,
+    ) = fallback()
 
     @Composable
     override fun LocalVideo(

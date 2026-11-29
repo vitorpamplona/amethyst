@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.nip64Chess
 
 import androidx.compose.runtime.Immutable
 import com.github.bhlangonijr.chesslib.Board
+import com.github.bhlangonijr.chesslib.CastleRight
 import com.github.bhlangonijr.chesslib.Piece
 import com.github.bhlangonijr.chesslib.Side
 import com.github.bhlangonijr.chesslib.Square
@@ -31,6 +32,7 @@ import com.vitorpamplona.quartz.nip64Chess.ChessPiece
 import com.vitorpamplona.quartz.nip64Chess.ChessPosition
 import com.vitorpamplona.quartz.nip64Chess.Color
 import com.vitorpamplona.quartz.nip64Chess.PieceType
+import com.github.bhlangonijr.chesslib.PieceType as LibPieceType
 
 /**
  * Move validation and generation for live NIP-64 games, on kchesslib (Kotlin Multiplatform), so
@@ -240,7 +242,7 @@ class ChessEngine {
         val promotionPiece = move.promotion
 
         // Castling
-        if (pt == com.github.bhlangonijr.chesslib.PieceType.KING) {
+        if (pt == LibPieceType.KING) {
             val fileDiff = toSquare.file.ordinal - fromSquare.file.ordinal
             if (fileDiff == 2) {
                 val suffix = checkSuffixAfterMove(move)
@@ -257,12 +259,12 @@ class ChessEngine {
         val isCapture =
             board.getPiece(toSquare) != Piece.NONE ||
                 (
-                    pt == com.github.bhlangonijr.chesslib.PieceType.PAWN &&
+                    pt == LibPieceType.PAWN &&
                         epTarget != Square.NONE &&
                         toSquare == epTarget
                 )
 
-        if (pt != com.github.bhlangonijr.chesslib.PieceType.PAWN) {
+        if (pt != LibPieceType.PAWN) {
             sb.append(sanSymbol(pt))
 
             // Disambiguation: check if other pieces of same type can reach the same square
@@ -328,13 +330,13 @@ class ChessEngine {
         return suffix
     }
 
-    private fun sanSymbol(pt: com.github.bhlangonijr.chesslib.PieceType): String =
+    private fun sanSymbol(pt: LibPieceType): String =
         when (pt) {
-            com.github.bhlangonijr.chesslib.PieceType.KING -> "K"
-            com.github.bhlangonijr.chesslib.PieceType.QUEEN -> "Q"
-            com.github.bhlangonijr.chesslib.PieceType.ROOK -> "R"
-            com.github.bhlangonijr.chesslib.PieceType.BISHOP -> "B"
-            com.github.bhlangonijr.chesslib.PieceType.KNIGHT -> "N"
+            LibPieceType.KING -> "K"
+            LibPieceType.QUEEN -> "Q"
+            LibPieceType.ROOK -> "R"
+            LibPieceType.BISHOP -> "B"
+            LibPieceType.KNIGHT -> "N"
             else -> ""
         }
 
@@ -356,12 +358,12 @@ class ChessEngine {
                 if (piece != Piece.NONE) {
                     val pieceType =
                         when (piece.pieceType) {
-                            com.github.bhlangonijr.chesslib.PieceType.KING -> PieceType.KING
-                            com.github.bhlangonijr.chesslib.PieceType.QUEEN -> PieceType.QUEEN
-                            com.github.bhlangonijr.chesslib.PieceType.ROOK -> PieceType.ROOK
-                            com.github.bhlangonijr.chesslib.PieceType.BISHOP -> PieceType.BISHOP
-                            com.github.bhlangonijr.chesslib.PieceType.KNIGHT -> PieceType.KNIGHT
-                            com.github.bhlangonijr.chesslib.PieceType.PAWN -> PieceType.PAWN
+                            LibPieceType.KING -> PieceType.KING
+                            LibPieceType.QUEEN -> PieceType.QUEEN
+                            LibPieceType.ROOK -> PieceType.ROOK
+                            LibPieceType.BISHOP -> PieceType.BISHOP
+                            LibPieceType.KNIGHT -> PieceType.KNIGHT
+                            LibPieceType.PAWN -> PieceType.PAWN
                             else -> PieceType.PAWN
                         }
 
@@ -383,12 +385,18 @@ class ChessEngine {
             moveNumber = board.moveCounter,
             castlingRights =
                 CastlingRights(
-                    whiteKingSide = board.castleRight.toString().contains("K"),
-                    whiteQueenSide = board.castleRight.toString().contains("Q"),
-                    blackKingSide = board.castleRight.toString().contains("k"),
-                    blackQueenSide = board.castleRight.toString().contains("q"),
+                    whiteKingSide = board.getCastleRight(Side.WHITE).hasKingSide(),
+                    whiteQueenSide = board.getCastleRight(Side.WHITE).hasQueenSide(),
+                    blackKingSide = board.getCastleRight(Side.BLACK).hasKingSide(),
+                    blackQueenSide = board.getCastleRight(Side.BLACK).hasQueenSide(),
                 ),
-            enPassantSquare = board.enPassantTarget.toString().lowercase(),
+            // The square the pawn passed over, as in FEN and quartz's SanReplay; chesslib's
+            // enPassantTarget is the pawn itself.
+            enPassantSquare =
+                board.enPassant
+                    .takeIf { it != Square.NONE }
+                    ?.toString()
+                    ?.lowercase(),
             halfMoveClock = board.halfMoveCounter,
         )
     }
@@ -404,3 +412,7 @@ data class MoveResult(
     val position: ChessPosition? = null, // Resulting position if successful
     val error: String? = null, // Error message if unsuccessful
 )
+
+private fun CastleRight?.hasKingSide() = this == CastleRight.KING_SIDE || this == CastleRight.KING_AND_QUEEN_SIDE
+
+private fun CastleRight?.hasQueenSide() = this == CastleRight.QUEEN_SIDE || this == CastleRight.KING_AND_QUEEN_SIDE

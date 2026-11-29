@@ -30,7 +30,8 @@ import kotlinx.coroutines.flow.StateFlow
  * this only says which peers have a video track.
  */
 interface CallControls {
-    val errorMessage: StateFlow<String?>
+    /** Why the call's media failed, for the screen to word; the technical detail goes to the log. */
+    val failure: StateFlow<CallFailure?>
     val isAudioMuted: StateFlow<Boolean>
     val isVideoEnabled: StateFlow<Boolean>
     val isScreenSharing: StateFlow<Boolean>
@@ -60,4 +61,19 @@ interface CallControls {
     fun hangup()
 
     fun clearError()
+}
+
+/** A media failure the call screen tells the user about (commonsUI words each one). */
+enum class CallFailure {
+    /** The camera, microphone or connections for an outgoing call could not be set up. */
+    START,
+
+    /** The media for an incoming call could not be set up. */
+    ACCEPT,
+
+    /** A peer's connection failed or its session description was refused. */
+    CONNECTION,
+
+    /** Screen sharing could not start. */
+    SCREEN_SHARE,
 }

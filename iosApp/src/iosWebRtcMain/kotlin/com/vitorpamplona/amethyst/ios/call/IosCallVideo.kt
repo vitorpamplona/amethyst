@@ -52,9 +52,10 @@ class IosCallVideo(
     override fun RemoteVideo(
         peerPubKey: HexKey,
         modifier: Modifier,
+        fallback: @Composable () -> Unit,
     ) {
         val tracks by session.remoteVideoTracks.collectAsState()
-        val track = tracks[peerPubKey] ?: return
+        val track = tracks[peerPubKey] ?: return fallback()
         TrackView(track, modifier, mirror = false)
     }
 

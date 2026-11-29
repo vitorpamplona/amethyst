@@ -98,6 +98,7 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.experimental.bitchat.geohash.GeohashChannelLevel
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.GeoHash
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
@@ -292,6 +293,8 @@ fun TileGeohashLocationPickerContent(
     var searching by remember { mutableStateOf(false) }
     var searchMissed by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf<List<PlaceHit>>(emptyList()) }
+    // The search in flight: a newer one cancels it, so a slow earlier reply can't overwrite the list.
+    val searchJob = remember { arrayOfNulls<Job>(1) }
     val runSearch = {
         val q = query.trim()
         if (q.isNotEmpty()) {
@@ -299,15 +302,18 @@ fun TileGeohashLocationPickerContent(
             searching = true
             searchMissed = false
             results = emptyList()
-            scope.launch {
-                val hits = runCatchingCancellable { services.searchPlaces(q) }.getOrDefault(emptyList())
-                searching = false
-                results = hits
-                searchMissed = hits.isEmpty()
-            }
+            searchJob[0]?.cancel()
+            searchJob[0] =
+                scope.launch {
+                    val hits = runCatchingCancellable { services.searchPlaces(q) }.getOrDefault(emptyList())
+                    searching = false
+                    results = hits
+                    searchMissed = hits.isEmpty()
+                }
         }
     }
     val selectResult: (PlaceHit) -> Unit = { hit ->
+        searchJob[0]?.cancel()
         state.centerOn(hit.latitude, hit.longitude, recenterZoom)
         results = emptyList()
         query = ""

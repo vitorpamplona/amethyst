@@ -69,15 +69,18 @@ fun PeerVideoGrid(
     if (peers.size == 1) {
         val peerKey = peers[0]
         val isPending = peerKey in pendingPeerPubKeys
-        if (peerKey in remoteVideoPeers && peerKey in activePeerVideos && !isPending) {
-            video.RemoteVideo(peerKey, modifier)
-        } else {
+        val avatar: @Composable () -> Unit = {
             PeerAvatarCell(
                 peerPubKey = peerKey,
                 accountViewModel = accountViewModel,
                 statusText = if (isPending) stringRes(Res.string.call_calling) else null,
                 modifier = modifier,
             )
+        }
+        if (peerKey in remoteVideoPeers && peerKey in activePeerVideos && !isPending) {
+            video.RemoteVideo(peerKey, modifier, fallback = avatar)
+        } else {
+            avatar()
         }
     } else {
         val columns =
@@ -94,15 +97,18 @@ fun PeerVideoGrid(
                     row.forEach { peerKey ->
                         val isPending = peerKey in pendingPeerPubKeys
                         val cellModifier = Modifier.weight(1f).fillMaxHeight()
-                        if (peerKey in remoteVideoPeers && peerKey in activePeerVideos && !isPending) {
-                            video.RemoteVideo(peerKey, cellModifier)
-                        } else {
+                        val avatar: @Composable () -> Unit = {
                             PeerAvatarCell(
                                 peerPubKey = peerKey,
                                 accountViewModel = accountViewModel,
                                 statusText = if (isPending) stringRes(Res.string.call_calling) else null,
                                 modifier = cellModifier,
                             )
+                        }
+                        if (peerKey in remoteVideoPeers && peerKey in activePeerVideos && !isPending) {
+                            video.RemoteVideo(peerKey, cellModifier, fallback = avatar)
+                        } else {
+                            avatar()
                         }
                     }
                     repeat(columns - row.size) {

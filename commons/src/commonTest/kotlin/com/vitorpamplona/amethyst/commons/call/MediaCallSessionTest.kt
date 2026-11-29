@@ -92,6 +92,7 @@ class MediaCallSessionTest {
         var initializedWith: CallType? = null
         var muted = false
         var disposed = false
+        var failToInitialize = false
         val peers = mutableListOf<FakeRtcPeer>()
         private val video = MutableStateFlow(false)
         override val isInitialized get() = initializedWith != null
@@ -103,6 +104,7 @@ class MediaCallSessionTest {
             callType: CallType,
             capture: CaptureFormat,
         ) {
+            if (failToInitialize) throw IllegalStateException("no camera")
             initializedWith = callType
             if (callType == CallType.VIDEO) enableVideo()
         }
@@ -286,6 +288,23 @@ class MediaCallSessionTest {
             s.session.setOnHold(false)
             assertFalse(s.engine.muted)
 
+            // Muting during a hold sticks when the call resumes: the peer must not hear the mic
+            // while the screen says muted.
+            s.session.setOnHold(true)
+            s.session.setMuted(true)
+            assertTrue(s.engine.muted)
+            assertTrue(s.session.isAudioMuted.value)
+            s.session.setOnHold(false)
+            assertTrue(s.engine.muted)
+
+            // Unmuting during a hold keeps the held call silent, then applies on resume.
+            s.session.setOnHold(true)
+            s.session.setMuted(false)
+            assertTrue(s.engine.muted)
+            assertFalse(s.session.isAudioMuted.value)
+            s.session.setOnHold(false)
+            assertFalse(s.engine.muted)
+
             assertFalse(peer.videoAttached)
             s.session.toggleVideo()
             assertTrue(s.session.isVideoEnabled.value)
@@ -349,6 +368,30 @@ class MediaCallSessionTest {
                 .onDisconnected()
             runCurrent()
             assertIs<CallState.Ended>(s.manager.state.value)
+            s.session.close()
+        }
+
+    @Test
+    fun failuresAreTypedForTheScreenToWord() =
+        runTest {
+            val failing = setup(localSigner = aliceSigner)
+            failing.engine.failToInitialize = true
+            failing.session.initiate(setOf(bob), CallType.VIDEO)
+            runCurrent()
+            assertEquals(CallFailure.START, failing.session.failure.value)
+            failing.session.clearError()
+            assertNull(failing.session.failure.value)
+            failing.session.close()
+
+            val s = setup(localSigner = aliceSigner)
+            s.session.initiate(setOf(bob), CallType.VOICE)
+            runCurrent()
+            assertNull(s.session.failure.value)
+            s.engine.peers
+                .single()
+                .listener
+                .onError("SDP error: bad m-line")
+            assertEquals(CallFailure.CONNECTION, s.session.failure.value)
             s.session.close()
         }
 }

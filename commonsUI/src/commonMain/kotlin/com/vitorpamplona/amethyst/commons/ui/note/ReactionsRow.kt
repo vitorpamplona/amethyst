@@ -2061,7 +2061,8 @@ fun observeZapRailCapability(
     val showOnchainWalletSetting by accountViewModel.settings.uiSettingsFlow.showOnchainWallet
         .collectAsStateWithLifecycle()
     // The App Store build may not offer the wallet whose funds the app holds (AppPlatform.offersInAppWallets).
-    val showOnchainWallet = showOnchainWalletSetting && LocalAppPlatform.current.offersInAppWallets
+    val offersInAppWallets = LocalAppPlatform.current.offersInAppWallets
+    val showOnchainWallet = showOnchainWalletSetting && offersInAppWallets
 
     // Pay-to hand-off inputs. Same "read only to drive the recompute" contract as
     // the four above: the recipient's kind:10133 already rides in
@@ -2097,6 +2098,7 @@ fun observeZapRailCapability(
 
     return remember(
         baseNote,
+        offersInAppWallets,
         onchainEnabled,
         onchainFunds,
         cashuMints,
@@ -2118,11 +2120,16 @@ fun observeZapRailCapability(
                 bolt12Payable = accountViewModel.account.zaps.canZapViaBolt12(),
                 payToResolves = { payToApps[PaymentTargetTypes.probeKeyFor(it)]?.resolves == true },
             )
-        if (onchainEnabled) {
-            rc.copy(onchainMaxSpendableSats = onchainFunds?.maxSpendableSats)
-        } else {
-            rc.copy(hasOnchain = false)
-        }
+        val withOnchain =
+            if (onchainEnabled) {
+                rc.copy(onchainMaxSpendableSats = onchainFunds?.maxSpendableSats)
+            } else {
+                rc.copy(hasOnchain = false)
+            }
+        // Nutzaps spend the ecash the app holds: off where the build offers no in-app wallet
+        // (AppPlatform.offersInAppWallets, App Store guideline 3.1.5(i)), whatever wallet the
+        // account carries from another client.
+        if (offersInAppWallets) withOnchain else withOnchain.copy(hasCashu = false)
     }
 }
 

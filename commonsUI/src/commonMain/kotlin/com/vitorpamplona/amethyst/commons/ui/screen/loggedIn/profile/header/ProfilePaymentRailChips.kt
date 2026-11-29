@@ -110,17 +110,23 @@ fun DisplayPaymentRailChips(
     val clinkOffer = rememberProfileClinkOffer(userInfo, accountViewModel)
     // Re-peeked when the profile data refreshes — the recipient's kind:10019
     // often lands moments after the profile opens.
+    // No Cashu chip where the build offers no in-app wallet (AppPlatform.offersInAppWallets).
+    val offersInAppWallets = LocalAppPlatform.current.offersInAppWallets
     val cashuMintUrl =
-        remember(baseUser.pubkeyHex, userInfo) {
-            accountViewModel.account.cashuWalletState
-                .peekNutzapFunding(baseUser.pubkeyHex)
-                ?.target
-                ?.mintUrl
+        remember(baseUser.pubkeyHex, userInfo, offersInAppWallets) {
+            if (!offersInAppWallets) {
+                null
+            } else {
+                accountViewModel.account.cashuWalletState
+                    .peekNutzapFunding(baseUser.pubkeyHex)
+                    ?.target
+                    ?.mintUrl
+            }
         }
     val showOnchainWalletSetting by accountViewModel.settings.uiSettingsFlow.showOnchainWallet
         .collectAsStateWithLifecycle()
     // The App Store build may not offer the wallet whose funds the app holds (AppPlatform.offersInAppWallets).
-    val showOnchainWallet = showOnchainWalletSetting && LocalAppPlatform.current.offersInAppWallets
+    val showOnchainWallet = showOnchainWalletSetting && offersInAppWallets
     val onchainAvailable = showOnchainWallet && LocalCache.onchainBackend != null
 
     val targetsAddress =
