@@ -18,7 +18,7 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.ui.screen.loggedIn.nests.room.screen
+package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.screen
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -55,7 +55,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -74,12 +73,15 @@ import com.vitorpamplona.amethyst.commons.resources.nest_tab_audience
 import com.vitorpamplona.amethyst.commons.resources.nest_tab_chat
 import com.vitorpamplona.amethyst.commons.resources.nest_tab_hands
 import com.vitorpamplona.amethyst.commons.resources.nests
+import com.vitorpamplona.amethyst.commons.ui.components.TextSharer
+import com.vitorpamplona.amethyst.commons.ui.components.rememberTextSharer
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ShorterTopAppBar
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.LocalNestRoomHost
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.chat.NestChatPanel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.edit.EditNestSheet
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.edit.EditNestViewModel
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.screen.NestPipScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.participants.ParticipantHostActionsSheet
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.stage.AudienceGrid
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.stage.HandRaiseQueueSection
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.stage.StageGrid
@@ -88,15 +90,13 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.NestUiState
 import com.vitorpamplona.amethyst.commons.viewmodels.NestViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.ParticipantGrid
-import com.vitorpamplona.amethyst.ui.navigation.navs.BouncingIntentNav
-import com.vitorpamplona.amethyst.ui.screen.loggedIn.nests.room.participants.ParticipantHostActionsSheet
 import com.vitorpamplona.quartz.nip21UriScheme.toNostrUri
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingSpaceEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.tags.StatusTag
 import kotlinx.coroutines.launch
 
 /**
- * Full-screen layout for [com.vitorpamplona.amethyst.ui.screen.loggedIn.nests.room.activity.NestActivity]. Vertically split into:
+ * Full-screen layout of an audio room ([com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.NestRoomScreen]). Vertically split into:
  *
  *   1. TopAppBar — room title (tap to expand/collapse summary) + overflow
  *      menu (Share, host's Edit).
@@ -114,8 +114,8 @@ import kotlinx.coroutines.launch
  *   6. Sticky action bar — connection / talk / hand / react / leave
  *      controls; never scrolls.
  *
- * The PIP variant lives in [NestPipScreen]; the activity flips
- * between them based on `isInPipMode`.
+ * The PIP variant lives in [NestPipScreen]; the room flips
+ * between them based on `isMinimized`.
  */
 @Composable
 internal fun NestFullScreen(
@@ -148,12 +148,14 @@ internal fun NestFullScreen(
     val isHost = accountViewModel.account.signer.pubKey == event.pubKey
     val myPubkey = accountViewModel.account.signer.pubKey
     val leaveScope = rememberCoroutineScope()
-    val topBarContext = LocalContext.current
-    // BouncingIntentNav handles the few routes the zap button can reach
-    // (UpdateZapAmount, ManualZapSplitPayment) by bouncing through
-    // MainActivity — same mechanism the NestChatPanel uses for tap-on-
-    // mention nav. Routes that don't map to a `nostr:` URI are no-ops.
-    val actionBarNav = remember(topBarContext, leaveScope) { BouncingIntentNav(topBarContext, leaveScope) }
+    val textSharer = rememberTextSharer()
+    val shareTitle = stringRes(Res.string.nest_share_action)
+    // The host's nav handles the few routes the zap button can reach
+    // (UpdateZapAmount, ManualZapSplitPayment) and the chat panel's
+    // tap-on-mention nav: Android bounces them through MainActivity
+    // (routes that don't map to a `nostr:` URI are no-ops), iOS collapses
+    // the room and opens them in the app.
+    val actionBarNav = LocalNestRoomHost.current.rememberRoomNav()
 
     val presences by viewModel.presences.collectAsState()
     val reactionsByPubkey by viewModel.recentReactions.collectAsState()
@@ -220,7 +222,7 @@ internal fun NestFullScreen(
                 onTitleClick = { summaryExpanded = !summaryExpanded },
                 onShare = {
                     showHostMenu = false
-                    shareRoomNaddr(topBarContext, event)
+                    shareRoomNaddr(textSharer, shareTitle, event)
                 },
                 onEdit = {
                     showHostMenu = false
@@ -556,7 +558,7 @@ private fun NestTopAppBar(
         actions = {
             // Minimize-to-PIP affordance. The user-facing way to learn
             // that audio keeps playing in a floating window — pairs
-            // with the back-gesture handler in NestActivityContent.
+            // with the back-gesture handler in NestRoomScreen.
             // Hidden when the device doesn't advertise the PIP feature.
             if (showMinimize) {
                 IconButton(onClick = onMinimize) {
@@ -640,17 +642,13 @@ private suspend fun closeMeetingSpace(
  * the relay.
  */
 private fun shareRoomNaddr(
-    context: android.content.Context,
+    sharer: TextSharer,
+    chooserTitle: String,
     event: MeetingSpaceEvent,
 ) {
     // toNostrUri falls back to the room's nevent when its d-tag is too long for an naddr
     val uri = event.toNostrUri()
     val title = event.room().orEmpty()
     val text = if (title.isNotBlank()) "$title — $uri" else uri
-    val intent =
-        android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(android.content.Intent.EXTRA_TEXT, text)
-        }
-    context.startActivity(android.content.Intent.createChooser(intent, null))
+    sharer.share(text, null, chooserTitle)
 }

@@ -219,7 +219,7 @@ Instead, **layer is the primary axis, NIP is the secondary axis**:
 | Source set    | For |
 |---------------|-----|
 | `commonMain`  | KMP code for **all** targets (Android, JVM, iOS). Gated by `verifyKmpPurity` — no Jackson/OkHttp/`System.currentTimeMillis`/`java.util.UUID`/JVM `@Synchronized`/`@Volatile`. Use the KMP replacements. |
-| `jvmAndroid`  | Shared by Android + Desktop, **not** iOS. Where JVM-bound deps live (`nestsClient`, OkHttp, NWC/LNURL). |
+| `jvmAndroid`  | Shared by Android + Desktop, **not** iOS. Where JVM-bound deps live (OkHttp, NWC/LNURL). |
 | `jvmMain`     | Desktop-only (keyring, EXIF, `service/upload`, OS notifications). `dependsOn(jvmAndroid)`. |
 | `androidMain` | Android-only (Keystore, DataStore, the Android `R` string resources used by the napplet host). `dependsOn(jvmAndroid)`. |
 | `iosMain`     | iOS `actual`s. Compile-only spike today. |

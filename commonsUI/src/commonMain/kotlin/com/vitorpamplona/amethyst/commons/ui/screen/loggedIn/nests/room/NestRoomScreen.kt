@@ -18,9 +18,8 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.ui.screen.loggedIn.nests.room.activity
+package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room
 
-import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,7 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -43,7 +42,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.nests.datasource.NestRoomFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
@@ -54,8 +52,13 @@ import com.vitorpamplona.amethyst.commons.resources.nest_unjoinable_body
 import com.vitorpamplona.amethyst.commons.resources.nest_unjoinable_title
 import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
 import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.lifecycle.AutoConnectAndTrackSpeakers
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.lifecycle.LeaveOnKick
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.lifecycle.LeaveOnRoomClosed
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.lifecycle.NestPresencePublisher
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.lifecycle.NestRoomEventCollectors
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.lifecycle.rememberNestViewModel
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.screen.NestFullScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.screen.NestPipScreen
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -63,42 +66,58 @@ import com.vitorpamplona.amethyst.commons.viewmodels.BroadcastUiState
 import com.vitorpamplona.amethyst.commons.viewmodels.ConnectionUiState
 import com.vitorpamplona.amethyst.commons.viewmodels.NestViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.buildParticipantGrid
-import com.vitorpamplona.amethyst.ui.call.KeepScreenOn
-import com.vitorpamplona.amethyst.ui.screen.loggedIn.nests.room.lifecycle.AutoConnectAndTrackSpeakers
-import com.vitorpamplona.amethyst.ui.screen.loggedIn.nests.room.lifecycle.LeaveOnKick
-import com.vitorpamplona.amethyst.ui.screen.loggedIn.nests.room.lifecycle.LeaveOnRoomClosed
-import com.vitorpamplona.amethyst.ui.screen.loggedIn.nests.room.lifecycle.NestForegroundServiceLifecycle
-import com.vitorpamplona.amethyst.ui.screen.loggedIn.nests.room.lifecycle.PipBridge
-import com.vitorpamplona.amethyst.ui.screen.loggedIn.nests.room.lifecycle.rememberNestViewModel
-import com.vitorpamplona.amethyst.ui.screen.loggedIn.nests.room.screen.NestFullScreen
 import com.vitorpamplona.nestsclient.NestsRoomConfig
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingSpaceEvent
-import kotlinx.coroutines.flow.SharedFlow
 
 /**
- * Top-level composable for [NestActivity]. Resolves the kind-30312
- * note from the address extra, then hands control to
- * [NestActivityBody].
+ * How a room's visible part is presented: Android draws it straight into the room's
+ * Activity (PiP included), iOS puts the full screen in a window-filling dialog and the
+ * minimized room in a small floating card. Only the visuals go through it; the room's
+ * effects (relay subscription, presence, audio) stay put while it switches.
+ */
+typealias NestRoomFrame = @Composable (isMinimized: Boolean, content: @Composable () -> Unit) -> Unit
+
+/** [NestRoomFrame] that draws the room where it is composed. */
+val InPlaceNestRoomFrame: NestRoomFrame = { _, content -> content() }
+
+/**
+ * An audio room, on every platform: resolves the kind-30312 note from
+ * [addressValue], then hands control to [NestRoomBody]. [host] answers
+ * what only the platform knows (the audio stack, PiP / the mini player,
+ * the foreground service, where a tap on a profile goes).
  */
 @Composable
-internal fun NestActivityContent(
+fun NestRoomScreen(
     addressValue: String,
     accountViewModel: AccountViewModel,
-    isInPipMode: Boolean,
-    isPipSupported: Boolean,
-    onMuteState: (Boolean) -> Unit,
-    onConnectedChange: (Boolean) -> Unit,
-    pipMuteSignal: SharedFlow<Unit>,
+    host: NestRoomHost,
+    isMinimized: Boolean,
     onLeave: () -> Unit,
     onMinimize: () -> Unit,
+    frame: NestRoomFrame = InPlaceNestRoomFrame,
+) {
+    CompositionLocalProvider(LocalNestRoomHost provides host) {
+        NestRoomAddress(addressValue, accountViewModel, host, isMinimized, onLeave, onMinimize, frame)
+    }
+}
+
+@Composable
+private fun NestRoomAddress(
+    addressValue: String,
+    accountViewModel: AccountViewModel,
+    host: NestRoomHost,
+    isMinimized: Boolean,
+    onLeave: () -> Unit,
+    onMinimize: () -> Unit,
+    frame: NestRoomFrame,
 ) {
     val parsedAddress = remember(addressValue) { Address.parse(addressValue) }
     if (parsedAddress == null) {
         // Malformed address — show the unjoinable state so the user
         // gets a clear path back instead of staring at a black screen
-        // while the Activity sits behind a useless extra.
-        UnjoinableRoomState(onLeave = onLeave)
+        // while the room sits behind a useless address.
+        frame(false) { UnjoinableRoomState(onLeave = onLeave) }
         return
     }
 
@@ -107,20 +126,20 @@ internal fun NestActivityContent(
             // Note hasn't resolved yet — relay subscription is in
             // flight. Render a centered spinner so the user sees that
             // we're working on it (audit Android #6).
-            LoadingRoomState()
+            frame(isMinimized) { LoadingRoomState() }
             return@LoadAddressableNote
         }
         val event by observeNoteEvent<MeetingSpaceEvent>(addressableNote, accountViewModel)
 
         val current = event
         if (current == null) {
-            LoadingRoomState()
+            frame(isMinimized) { LoadingRoomState() }
             return@LoadAddressableNote
         }
         val service = current.service()
         val endPoint = current.endpoint()
         if (service.isNullOrBlank() || endPoint.isNullOrBlank()) {
-            UnjoinableRoomState(onLeave = onLeave)
+            frame(false) { UnjoinableRoomState(onLeave = onLeave) }
             return@LoadAddressableNote
         }
         val viewModel =
@@ -133,20 +152,19 @@ internal fun NestActivityContent(
                     kind = current.kind,
                 ),
                 accountViewModel.account.signer,
+                host,
             )
 
-        NestActivityBody(
+        NestRoomBody(
             event = current,
             roomNote = addressableNote,
             viewModel = viewModel,
             accountViewModel = accountViewModel,
-            isInPipMode = isInPipMode,
-            isPipSupported = isPipSupported,
-            onMuteState = onMuteState,
-            onConnectedChange = onConnectedChange,
-            pipMuteSignal = pipMuteSignal,
+            host = host,
+            isMinimized = isMinimized,
             onLeave = onLeave,
             onMinimize = onMinimize,
+            frame = frame,
         )
     }
 }
@@ -180,7 +198,7 @@ private fun LoadingRoomState() {
  * Terminal state for rooms whose kind-30312 doesn't carry the
  * service/endpoint pair the audio plane needs (or whose address is
  * malformed). Renders a clear explanation + a Back button so the
- * user can leave instead of force-killing the activity.
+ * user can leave instead of force-killing the room.
  */
 @Composable
 private fun UnjoinableRoomState(onLeave: () -> Unit) {
@@ -215,7 +233,8 @@ private fun UnjoinableRoomState(onLeave: () -> Unit) {
  * Per-room orchestration. Wires the [NestViewModel] to:
  *   - the relay subscription that feeds LocalCache
  *   - LocalCache → VM event collectors (presence, chat, reactions, kicks)
- *   - the system bridges (PIP, foreground service)
+ *   - the platform's bridges ([NestRoomHost.SessionEffects]: Android's PIP
+ *     and foreground service)
  *   - the kind-10312 presence publisher
  *
  * Each concern is one named composable from a sibling file. This
@@ -223,18 +242,16 @@ private fun UnjoinableRoomState(onLeave: () -> Unit) {
  * room's lifecycle is readable end-to-end at a glance.
  */
 @Composable
-private fun NestActivityBody(
+private fun NestRoomBody(
     event: MeetingSpaceEvent,
     roomNote: AddressableNote,
     viewModel: NestViewModel,
     accountViewModel: AccountViewModel,
-    isInPipMode: Boolean,
-    isPipSupported: Boolean,
-    onMuteState: (Boolean) -> Unit,
-    onConnectedChange: (Boolean) -> Unit,
-    pipMuteSignal: SharedFlow<Unit>,
+    host: NestRoomHost,
+    isMinimized: Boolean,
     onLeave: () -> Unit,
     onMinimize: () -> Unit,
+    frame: NestRoomFrame,
 ) {
     val account = accountViewModel.account
     val localPubkey = account.signer.pubKey
@@ -316,36 +333,23 @@ private fun NestActivityBody(
     // (different VM hook per kind) plus the two eviction tickers.
     NestRoomEventCollectors(viewModel, event, roomATag, localPubkey)
 
-    // Kick → leave the activity.
+    // Kick → leave the room.
     LeaveOnKick(viewModel, onLeave)
 
-    // Host ended the room (status: CLOSED) → leave the activity.
+    // Host ended the room (status: CLOSED) → leave the room.
     // Same teardown path as kick — VM.onCleared() releases the
-    // listener + speaker when the activity finishes.
+    // listener + speaker when the room's ViewModel store clears.
     LeaveOnRoomClosed(event, onLeave)
 
     // Hold a screen-on lock while the user is actively in the room so the
     // device doesn't lock and interrupt the audio session UI.
     if (ui.connection is ConnectionUiState.Connected) {
-        KeepScreenOn()
+        host.KeepScreenOn()
     }
 
-    // System bridges: PIP overlay actions + foreground service.
-    PipBridge(ui, pipMuteSignal, viewModel, onMuteState, onConnectedChange)
-    NestForegroundServiceLifecycle(ui)
-
-    // Tell NestActivity how to tear the session down when the user
-    // closes PIP. Both close paths in PIP — the overlay's Leave
-    // action and a swipe-dismiss while in PIP — invoke this so the
-    // speaker handle close (releases AudioRecord and clears the
-    // system mic indicator) and the listener close run on
-    // cleanupScope (the application scope) before the activity destruction
-    // queue eats viewModelScope.
-    val activity = LocalActivity.current as? NestActivity
-    DisposableEffect(activity, viewModel) {
-        activity?.setPipCleanupAction { viewModel.leave() }
-        onDispose { activity?.setPipCleanupAction(null) }
-    }
+    // System bridges: Android's PIP overlay actions, foreground service
+    // and PIP-close teardown.
+    host.SessionEffects(viewModel, ui)
 
     // Hand-raise is screen-local UI state; presence-publish picks it
     // up via the heartbeat and emits onstage / muted / publishing
@@ -357,38 +361,41 @@ private fun NestActivityBody(
         ui = ui,
         handRaised = handRaised,
         // The leave event must outlive both this screen and the account (logout cancels its scope).
-        leaveScope = Amethyst.instance.applicationIOScope,
+        leaveScope = host.leaveScope,
     )
 
-    // Back gesture while connected = minimize to PIP rather than tearing
-    // down the audio session. When disconnected (lobby / Connecting /
-    // Failed) or PIP isn't supported, we let back fall through to the
-    // default Activity.finish() so the user can cancel out cleanly.
-    val canMinimize = isPipSupported && !isInPipMode && ui.connection is ConnectionUiState.Connected
+    // Back gesture while connected = minimize (PIP, the mini player)
+    // rather than tearing down the audio session. When disconnected
+    // (lobby / Connecting / Failed) or the host can't minimize, we let
+    // back fall through to the default (Android: Activity.finish()) so
+    // the user can cancel out cleanly.
+    val canMinimize = host.canMinimize && !isMinimized && ui.connection is ConnectionUiState.Connected
     PlatformBackHandler(enabled = canMinimize) { onMinimize() }
 
-    if (isInPipMode) {
-        NestPipScreen(
-            title = event.room(),
-            onStage = participantGrid.onStage,
-            ui = ui,
-            viewModel = viewModel,
-            handRaised = handRaised,
-            accountViewModel = accountViewModel,
-        )
-    } else {
-        NestFullScreen(
-            event = event,
-            roomNote = roomNote,
-            participantGrid = participantGrid,
-            viewModel = viewModel,
-            ui = ui,
-            accountViewModel = accountViewModel,
-            handRaised = handRaised,
-            onHandRaisedChange = { handRaised = it },
-            onLeave = onLeave,
-            onMinimize = onMinimize,
-            canMinimize = isPipSupported,
-        )
+    frame(isMinimized) {
+        if (isMinimized) {
+            NestPipScreen(
+                title = event.room(),
+                onStage = participantGrid.onStage,
+                ui = ui,
+                viewModel = viewModel,
+                handRaised = handRaised,
+                accountViewModel = accountViewModel,
+            )
+        } else {
+            NestFullScreen(
+                event = event,
+                roomNote = roomNote,
+                participantGrid = participantGrid,
+                viewModel = viewModel,
+                ui = ui,
+                accountViewModel = accountViewModel,
+                handRaised = handRaised,
+                onHandRaisedChange = { handRaised = it },
+                onLeave = onLeave,
+                onMinimize = onMinimize,
+                canMinimize = host.canMinimize,
+            )
+        }
     }
 }

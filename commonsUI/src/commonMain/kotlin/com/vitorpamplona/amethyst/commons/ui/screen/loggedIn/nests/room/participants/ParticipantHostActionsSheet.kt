@@ -18,10 +18,8 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.ui.screen.loggedIn.nests.room.participants
+package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.participants
 
-import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,9 +44,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
@@ -86,23 +82,24 @@ import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.components.toasts.multiline.UserBasedErrorMessage
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.note.ZapCustomDialog
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.participants.RoomParticipantActions
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.LocalNestRoomHost
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.NestRoomHost
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.wallet.payInvoice
+import com.vitorpamplona.amethyst.commons.ui.wallet.rememberWalletAppLauncher
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.NestViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.RoomSpeakerCatalog
-import com.vitorpamplona.amethyst.ui.MainActivity
-import com.vitorpamplona.amethyst.ui.note.payViaIntent
 import com.vitorpamplona.quartz.experimental.nests.admin.AdminCommandEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
-import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingSpaceEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.streaming.tags.ROLE
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.launch
 
 /**
@@ -262,7 +259,7 @@ private fun AudienceActions(
     onZapRequested: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val context = LocalContext.current
+    val roomHost = LocalNestRoomHost.current
     // Live state — read via collectAsState so the Follow / Mute labels
     // update if the kind-3 / mute-list publish lands while the sheet is
     // still on screen. Snapshotting `.flow.value` left stale labels:
@@ -279,16 +276,12 @@ private fun AudienceActions(
     val isSelf = target == accountViewModel.account.signer.pubKey
     val targetIsBroadcasting = nestPresences[target]?.publishing == true
 
-    // View Profile — NestActivity is a separate Android Activity
-    // without its own nav stack, so the deep-link path goes through
-    // MainActivity. Launching `nostr:npub1...` via ACTION_VIEW lets the
-    // existing MainActivity URI handler route to Route.Profile (matches
-    // the path an external app or clicked link inside the feed takes).
-    // NEW_TASK + REORDER_TO_FRONT brings the already-running MainActivity
-    // instance forward; the audio-room foreground service keeps audio
-    // alive while the user is on the profile screen.
+    // View Profile — the room has no nav stack of its own, so the host
+    // opens the profile in the app (Android: a `nostr:npub1...` deep link
+    // to MainActivity, with the foreground service keeping the audio
+    // alive; iOS: the app's nav behind the collapsed room).
     ActionRow(stringRes(Res.string.nest_participant_view_profile)) {
-        openProfileInMainActivity(context, target, accountViewModel, toasts.noAppMessage)
+        openProfile(roomHost, target, accountViewModel, toasts.noAppMessage)
         onDismiss()
     }
 
@@ -437,7 +430,7 @@ private fun ParticipantZapDialog(
     onClose: () -> Unit,
 ) {
     val noWalletFoundStr = stringRes(Res.string.no_wallet_found)
-    val context = LocalContext.current
+    val walletLauncher = rememberWalletAppLauncher()
     val targetMetadataNote =
         remember(target) {
             LocalCache.getOrCreateAddressableNote(MetadataEvent.createAddress(target))
@@ -455,7 +448,7 @@ private fun ParticipantZapDialog(
         onPayViaIntent = { payables ->
             if (payables.size == 1) {
                 val payable = payables.first()
-                payViaIntent(payable.invoice, context, noWalletFoundStr, { }) { error ->
+                walletLauncher.payInvoice(payable.invoice, noWalletFoundStr, { }) { error ->
                     accountViewModel.toastManager.toast(
                         Res.string.error_dialog_zap_error,
                         UserBasedErrorMessage(error, payable.info.user),
@@ -556,31 +549,20 @@ private fun broadcastWithDiagnostics(
         } catch (ce: CancellationException) {
             throw ce
         } catch (e: Throwable) {
-            val klass = e.javaClass.simpleName ?: "Throwable"
+            val klass = e::class.simpleName ?: "Throwable"
             val msg = e.message?.takeIf { it.isNotBlank() } ?: "no message"
             accountViewModel.toastManager.toast(failedTitle, "$klass: $msg")
         }
     }
 }
 
-private fun openProfileInMainActivity(
-    context: Context,
+private fun openProfile(
+    host: NestRoomHost,
     target: String,
     accountViewModel: AccountViewModel,
     noAppMessage: String,
 ) {
-    val npub = NPub.create(target)
-    val launched =
-        runCatching {
-            context.startActivity(
-                Intent(Intent.ACTION_VIEW).apply {
-                    data = "nostr:$npub".toUri()
-                    setClass(context, MainActivity::class.java)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-                },
-            )
-        }.isSuccess
-    if (!launched) {
+    if (!host.openProfile(target)) {
         accountViewModel.toastManager.toast(
             Res.string.nest_chat_send_failed_title,
             noAppMessage,

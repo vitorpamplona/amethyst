@@ -18,6 +18,8 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
+@file:OptIn(ExperimentalAtomicApi::class)
+
 package com.vitorpamplona.amethyst.commons.viewmodels
 
 import androidx.compose.runtime.Immutable
@@ -65,6 +67,10 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.concurrent.Volatile
+import kotlin.concurrent.atomics.AtomicLong
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -1352,9 +1358,7 @@ class NestViewModel(
                 // signal). Track the streak and surface it once per crossing so
                 // the next protocol regression shows up in `adb logcat | grep
                 // NestRx` rather than in a user bug report.
-                val consecutiveDecodeErrors =
-                    java.util.concurrent.atomic
-                        .AtomicLong(0L)
+                val consecutiveDecodeErrors = AtomicLong(0L)
                 roomPlayer.play(
                     instrumented,
                     onError = { err ->
@@ -1371,7 +1375,7 @@ class NestViewModel(
                             AudioException.Kind.DecoderError,
                             AudioException.Kind.EncoderError,
                             -> {
-                                val streak = consecutiveDecodeErrors.incrementAndGet()
+                                val streak = consecutiveDecodeErrors.incrementAndFetch()
                                 // 50 frames = 1 s of solid decode failures.
                                 // Anything past that is a structural bug, not
                                 // jitter. Log once per crossing (use exact
@@ -1408,7 +1412,7 @@ class NestViewModel(
                         // A successful decode resets the error streak.
                         // Sample-rate-fast (50 Hz) but cheap on the
                         // success path: Atomic.set with no allocation.
-                        consecutiveDecodeErrors.set(0L)
+                        consecutiveDecodeErrors.store(0L)
                         onAudioLevel(pubkey, lvl)
                     },
                 )

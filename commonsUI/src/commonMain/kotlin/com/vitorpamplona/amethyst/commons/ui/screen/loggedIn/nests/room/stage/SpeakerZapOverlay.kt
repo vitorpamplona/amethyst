@@ -50,6 +50,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.BitcoinOrange
 import com.vitorpamplona.amethyst.commons.util.showAmountInteger
 import com.vitorpamplona.amethyst.commons.viewmodels.REACTION_WINDOW_SEC
 import com.vitorpamplona.amethyst.commons.viewmodels.RoomZap
+import com.vitorpamplona.quartz.utils.BigDecimal
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.delay
 
@@ -133,7 +134,7 @@ private fun ZapChip(zap: RoomZap) {
         shadowElevation = 1.dp,
     ) {
         val amountText =
-            zap.amountSats?.let { showAmountInteger(it.toBigDecimal()) } ?: ""
+            zap.amountSats?.let { showAmountInteger(BigDecimal(it)) } ?: ""
         val label = if (amountText.isNotEmpty()) "⚡ $amountText" else "⚡"
         Text(
             text = label,

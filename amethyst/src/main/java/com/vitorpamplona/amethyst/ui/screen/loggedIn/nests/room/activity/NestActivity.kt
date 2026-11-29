@@ -35,12 +35,14 @@ import android.util.Rational
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import com.vitorpamplona.amethyst.R
 import com.vitorpamplona.amethyst.commons.nests.room.activity.NestBridge
 import com.vitorpamplona.amethyst.commons.relayClient.authCommand.compose.RelayAuthSubscription
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.AccountFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.components.toasts.DisplayErrorMessages
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.NestRoomScreen
 import com.vitorpamplona.amethyst.ui.screen.ManageRelayServices
 import com.vitorpamplona.amethyst.ui.screen.ManageWebOkHttp
 import com.vitorpamplona.amethyst.ui.stringRes
@@ -99,7 +101,7 @@ class NestActivity : AppCompatActivity() {
         }
 
     /**
-     * Wired by [NestActivityBody] via a DisposableEffect. Invokes
+     * Wired by [AndroidNestRoomHost.SessionEffects] via a DisposableEffect. Invokes
      * `viewModel.leave()` so the broadcast handle + listener close
      * route through `cleanupScope` (the application scope) and survive Activity
      * destruction. Called from PIP close paths (the overlay's Leave
@@ -176,19 +178,25 @@ class NestActivity : AppCompatActivity() {
                 // Loads account information + DMs and Notifications from Relays.
                 AccountFilterAssemblerSubscription(accountViewModel)
 
-                NestActivityContent(
+                val roomHost =
+                    remember {
+                        AndroidNestRoomHost(
+                            activity = this,
+                            canMinimize = pipSupported,
+                            onMuteState = { muted ->
+                                if (isMuted.value != muted) {
+                                    isMuted.value = muted
+                                    updatePipParams()
+                                }
+                            },
+                            onConnectedChange = { isConnected.value = it },
+                        )
+                    }
+                NestRoomScreen(
                     addressValue = addressValue,
                     accountViewModel = accountViewModel,
-                    isInPipMode = isInPipMode.value,
-                    isPipSupported = pipSupported,
-                    onMuteState = { muted ->
-                        if (isMuted.value != muted) {
-                            isMuted.value = muted
-                            updatePipParams()
-                        }
-                    },
-                    onConnectedChange = { isConnected.value = it },
-                    pipMuteSignal = toggleMuteSignal,
+                    host = roomHost,
+                    isMinimized = isInPipMode.value,
                     onLeave = { finish() },
                     onMinimize = { enterPip() },
                 )
@@ -239,7 +247,7 @@ class NestActivity : AppCompatActivity() {
      * Enter Picture-in-Picture if the audio session is live and the
      * system supports PIP. Called both by [onUserLeaveHint] (Home /
      * Recents gesture) and by user-driven entry points (back gesture,
-     * Minimize button in [com.vitorpamplona.amethyst.ui.screen.loggedIn.nests.room.screen.NestFullScreen]).
+     * Minimize button in [com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.screen.NestFullScreen]).
      *
      * Gated on `isConnected` so PIP from the lobby/Connecting state
      * doesn't freeze a half-rendered card in Recents.

@@ -79,6 +79,9 @@ kotlin {
                 // The headless half. `api` because every composable here takes
                 // or returns commons types (Note, User, ViewModels, states).
                 api(project(":commons"))
+                // The audio room's screen takes nestsClient's room config (NestRoomHost); commons
+                // has it as `api`, but the common metadata compile only sees a module's direct deps.
+                implementation(project(":nestsClient"))
                 api(libs.quartz)
                 implementation(libs.marmot)
                 // The cart player's screen and controls (CartPlayer).

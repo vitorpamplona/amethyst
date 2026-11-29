@@ -18,16 +18,8 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.ui.screen.loggedIn.nests.room.screen
+package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.screen
 
-import android.Manifest
-import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,9 +53,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
@@ -98,12 +88,13 @@ import com.vitorpamplona.amethyst.commons.ui.note.zapClick
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.reactions.RoomReactionPopup
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.navigateToReloadMint
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.wallet.payInvoice
+import com.vitorpamplona.amethyst.commons.ui.wallet.rememberWalletAppLauncher
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.BroadcastUiState
 import com.vitorpamplona.amethyst.commons.viewmodels.ConnectionUiState
 import com.vitorpamplona.amethyst.commons.viewmodels.NestUiState
 import com.vitorpamplona.amethyst.commons.viewmodels.NestViewModel
-import com.vitorpamplona.amethyst.ui.note.payViaIntent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlin.uuid.ExperimentalUuidApi
@@ -330,21 +321,20 @@ private fun OnStageIdleControls(
     viewModel: NestViewModel,
     speakerPubkeyHex: String,
 ) {
-    val context = LocalContext.current
+    val micPermission = rememberNestMicPermission()
     var permissionDenied by rememberSaveable { mutableStateOf(false) }
-    val permissionLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            permissionDenied = !granted
-            // Permission grant on a Talk-button tap should start a
-            // *muted* broadcast — auto-start semantics. The host
-            // taps Talk to claim the on-stage slot; unmute is a
-            // separate, deliberate action below.
-            if (granted) viewModel.startBroadcast(speakerPubkeyHex, initialMuted = true)
-        }
+    val onPermissionResult = { granted: Boolean ->
+        permissionDenied = !granted
+        // Permission grant on a Talk-button tap should start a
+        // *muted* broadcast — auto-start semantics. The host
+        // taps Talk to claim the on-stage slot; unmute is a
+        // separate, deliberate action below.
+        if (granted) viewModel.startBroadcast(speakerPubkeyHex, initialMuted = true)
+    }
     // The launcher callback never fires for Settings-deep-link grants, so
     // re-check on every recomposition to auto-clear the warning.
     val showDenialWarning =
-        permissionDenied && !context.hasMicPermission()
+        permissionDenied && !micPermission.isGranted()
 
     // Auto-start the muted broadcast as soon as the host (or any
     // on-stage speaker) lands on this composable WITH mic permission
@@ -363,17 +353,17 @@ private fun OnStageIdleControls(
     // for the mic the instant they enter the room. Tapping Talk is
     // the consent gesture that triggers `permissionLauncher`.
     LaunchedEffect(speakerPubkeyHex) {
-        if (context.hasMicPermission()) {
+        if (micPermission.isGranted()) {
             viewModel.startBroadcast(speakerPubkeyHex, initialMuted = true)
         }
     }
 
     TalkButton(
         onClick = {
-            if (context.hasMicPermission()) {
+            if (micPermission.isGranted()) {
                 viewModel.startBroadcast(speakerPubkeyHex, initialMuted = false)
             } else {
-                permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                micPermission.request(onPermissionResult)
             }
         },
         contentDescription = stringRes(Res.string.nest_talk),
@@ -382,7 +372,7 @@ private fun OnStageIdleControls(
     if (showDenialWarning) {
         // After "Don't ask again" the launcher silently returns false;
         // expose a Settings deep-link.
-        OutlinedButton(onClick = { context.openAppSettings() }) {
+        OutlinedButton(onClick = { micPermission.openSettings() }) {
             Text(stringRes(Res.string.nest_open_settings))
         }
     }
@@ -434,7 +424,7 @@ private fun EndCluster(
                     accountViewModel = accountViewModel,
                     onDismiss = { wantsToReact = false },
                     // No `Route.UpdateReactionType` from inside the
-                    // standalone NestActivity (no NavController). The
+                    // room (its own window, no app nav graph). The
                     // "change reactions" button still dismisses the
                     // popup; users edit their reaction set from the
                     // main app's settings.
@@ -459,8 +449,7 @@ private fun EndCluster(
  * multi-choice opens [ZapAmountChoicePopup]; an unconfigured account
  * opens [ZapCustomDialog]). Long-press routes to the
  * [Route.UpdateZapAmount] settings screen via the activity's
- * [BouncingIntentNav] (no-op when the route can't be expressed as a
- * `nostr:` URI — same fallback as the chat panel uses).
+ * room's nav ([com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.NestRoomHost.rememberRoomNav]).
  */
 @OptIn(ExperimentalUuidApi::class)
 @Composable
@@ -470,7 +459,7 @@ private fun NestZapButton(
     nav: INav,
 ) {
     val noWalletFoundStr = stringRes(Res.string.no_wallet_found)
-    val context = LocalContext.current
+    val walletLauncher = rememberWalletAppLauncher()
     val scope = rememberCoroutineScope()
 
     var wantsToZap by remember { mutableStateOf(false) }
@@ -509,7 +498,7 @@ private fun NestZapButton(
                         zappingProgress = 0f
                         if (it.size == 1) {
                             val payable = it.first()
-                            payViaIntent(payable.invoice, context, noWalletFoundStr, { }) { error ->
+                            walletLauncher.payInvoice(payable.invoice, noWalletFoundStr, { }) { error ->
                                 zappingProgress = 0f
                                 accountViewModel.toastManager.toast(
                                     Res.string.error_dialog_zap_error,
@@ -572,7 +561,7 @@ private fun NestZapButton(
                 zappingProgress = 0f
                 if (it.size == 1) {
                     val payable = it.first()
-                    payViaIntent(payable.invoice, context, noWalletFoundStr, { }) { error ->
+                    walletLauncher.payInvoice(payable.invoice, noWalletFoundStr, { }) { error ->
                         zappingProgress = 0f
                         accountViewModel.toastManager.toast(
                             Res.string.error_dialog_zap_error,
@@ -611,7 +600,7 @@ private fun NestZapButton(
                 zappingProgress = 0f
                 if (it.size == 1) {
                     val payable = it.first()
-                    payViaIntent(payable.invoice, context, noWalletFoundStr, { }) { error ->
+                    walletLauncher.payInvoice(payable.invoice, noWalletFoundStr, { }) { error ->
                         zappingProgress = 0f
                         accountViewModel.toastManager.toast(
                             Res.string.error_dialog_zap_error,
@@ -746,20 +735,3 @@ private fun connectingLabel(connection: ConnectionUiState.Connecting): String =
         ConnectionUiState.Step.OpeningTransport -> stringRes(Res.string.nest_connecting_transport)
         ConnectionUiState.Step.MoqHandshake -> stringRes(Res.string.nest_connecting_handshake)
     }
-
-// ── Permission helpers ──────────────────────────────────────────────────
-
-private fun Context.hasMicPermission(): Boolean =
-    ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
-        PackageManager.PERMISSION_GRANTED
-
-private fun Context.openAppSettings() {
-    runCatching {
-        startActivity(
-            Intent(
-                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.fromParts("package", packageName, null),
-            ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) },
-        )
-    }
-}
