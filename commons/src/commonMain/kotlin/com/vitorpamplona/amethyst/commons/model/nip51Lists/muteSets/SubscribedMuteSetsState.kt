@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets
 
-import com.vitorpamplona.amethyst.commons.actions.MuteSetActions
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.anyNotNullEvent
@@ -105,7 +104,7 @@ class SubscribedMuteSetsState(
                         ) {
                             val sets = subscriptions.map { it.entry to (it.note.event as? MuteSetEvent) }
                             sets.forEach { (_, set) -> set?.let(savedCopy::keepSet) }
-                            MuteSetActions.subscriptionRows(sets, remembered = subscriptions.filter { savedCopy.isRemembered(it.note) }.mapNotNullTo(HashSet()) { it.note.event?.id })
+                            SubscribedMuteSet.fromSubscriptions(sets, remembered = subscriptions.filter { savedCopy.isRemembered(it.note) }.mapNotNullTo(HashSet()) { it.note.event?.id })
                         },
                     )
                 }

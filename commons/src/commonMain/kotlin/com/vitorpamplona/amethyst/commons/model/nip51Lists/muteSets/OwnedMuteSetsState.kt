@@ -174,7 +174,7 @@ class OwnedMuteSetsState(
     /** A NIP-09 deletion of [identifier]: its address (`a`) and its latest version (`e`). */
     suspend fun delete(identifier: String): MuteSetEditResult<DeletionRequestEvent> {
         val current = getMuteSetEvent(identifier) ?: return MuteSetEditResult.NotFound
-        return MuteSetActions.delete(signer, current)
+        return MuteSetEditResult.Signed(MuteSetActions.delete(signer, current))
     }
 
     private fun List<MuteSetEvent>.toOwnedMuteSets() = map(OwnedMuteSet::of).sortedWith(OwnedMuteSet.LIST_ORDER)

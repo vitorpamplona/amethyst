@@ -23,7 +23,6 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
-import com.vitorpamplona.amethyst.cli.commands.MuteSetSupport.SetRef
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSet
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
@@ -130,7 +129,7 @@ object MuteSetCommands {
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val ref: SetRef = MuteSetSupport.resolve(ctx, setArg) ?: return MuteSetSupport.badSet(setArg)
+            val ref = MuteSetSupport.resolve(ctx, setArg) ?: return MuteSetSupport.badSet(setArg)
             val event = MuteSetSupport.fetchSet(ctx, ref, timeoutMs) ?: return MuteSetSupport.notFound(ref.address)
             val set = OwnedMuteSet.of(event)
             Output.emit(

@@ -23,11 +23,10 @@ package com.vitorpamplona.amethyst.commons.actions
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetEditResult
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordCheck
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordRules
-import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSet
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.MuteSetSubscriptionResult
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListDecryptionCache
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
@@ -97,11 +96,10 @@ object MuteSetActions {
         signer: NostrSigner,
         current: MuteSetEvent,
         word: String,
-    ): MuteSetEditResult<MuteSetEvent> =
-        when (val check = MuteSetWordRules.check(current.words(), word)) {
-            is MuteSetWordCheck.Accepted -> sign(signer, MuteSetEvent.addWord(current, check.word, TimeUtils.nextCreatedAt(current.createdAt)))
-            is MuteSetWordCheck.Refused -> MuteSetEditResult.WordRefused(check)
-        }
+    ): MuteSetEditResult<MuteSetEvent> {
+        val result = addWords(signer, current, listOf(word))
+        return result.event?.let { MuteSetEditResult.Signed(it) } ?: MuteSetEditResult.WordRefused(result.refused.single().second)
+    }
 
     /**
      * What [addWords] did, word by word, in the order asked. [event] is null when no word was
@@ -138,9 +136,7 @@ object MuteSetActions {
             }
         }
         if (added.isEmpty()) return AddWordsResult(null, added, refused)
-        val tags = current.tags + added.map(WordTag::assemble)
-        val event = signer.sign(EventTemplate<MuteSetEvent>(TimeUtils.nextCreatedAt(current.createdAt), MuteSetEvent.KIND, tags, current.content))
-        return AddWordsResult(event, added, refused)
+        return AddWordsResult(signNextVersion(signer, current, current.tags + added.map(WordTag::assemble)), added, refused)
     }
 
     /**
@@ -151,10 +147,7 @@ object MuteSetActions {
         signer: NostrSigner,
         current: MuteSetEvent,
         word: String,
-    ): MuteSetEditResult<MuteSetEvent> {
-        if (word !in current.words()) return MuteSetEditResult.Unchanged
-        return sign(signer, MuteSetEvent.removeWord(current, word, TimeUtils.nextCreatedAt(current.createdAt)))
-    }
+    ): MuteSetEditResult<MuteSetEvent> = removeWords(signer, current, listOf(word)).event?.let { MuteSetEditResult.Signed(it) } ?: MuteSetEditResult.Unchanged
 
     /** What [removeWords] did: [event] is null when the set held none of the words. */
     class RemoveWordsResult(
@@ -173,67 +166,63 @@ object MuteSetActions {
         val (removed, missing) = words.distinct().partition { it in held }
         if (removed.isEmpty()) return RemoveWordsResult(null, removed, missing)
         val toRemove = removed.toSet()
-        val tags = current.tags.remove { tag -> WordTag.parseId(tag) in toRemove }
-        val event = signer.sign(EventTemplate<MuteSetEvent>(TimeUtils.nextCreatedAt(current.createdAt), MuteSetEvent.KIND, tags, current.content))
-        return RemoveWordsResult(event, removed, missing)
+        return RemoveWordsResult(signNextVersion(signer, current, current.tags.remove { tag -> WordTag.parseId(tag) in toRemove }), removed, missing)
     }
 
     /** A NIP-09 deletion of [current]: its address (`a`) and that version (`e`). */
     suspend fun delete(
         signer: NostrSigner,
         current: MuteSetEvent,
-    ): MuteSetEditResult<DeletionRequestEvent> = sign(signer, DeletionRequestEvent.build(listOf(current)))
+    ): DeletionRequestEvent = signer.sign(DeletionRequestEvent.build(listOf(current)))
 
     /**
      * The next version of [list] with a private entry for [address], or a new list holding only
      * that entry when [list] is null. A null [list] must mean the account's relays answered without
      * one: a new list replaces whatever the account has.
      *
-     * [privateTags] are [list]'s, already decrypted; null decrypts them with [signer]. Already
-     * subscribed (publicly or privately) signs nothing. [onSigned] gets the next version with its
-     * private tags, so a decryption cache can keep them without asking the signer again. A signer
-     * that refuses or times out, decrypting or signing, gives [MuteSetSubscriptionResult.Failed].
+     * [list]'s private part is read through [decryption], and the next version's is kept there, so
+     * reading it back asks the signer nothing. Already subscribed (publicly or privately) signs
+     * nothing. A signer that refuses or times out, decrypting or signing, gives
+     * [MuteSetSubscriptionResult.Failed].
      */
     suspend fun subscribe(
         signer: NostrSigner,
+        decryption: SubscribedMuteSetsListDecryptionCache,
         list: SubscribedMuteSetsListEvent?,
         address: Address,
         relayHint: NormalizedRelayUrl?,
-        privateTags: TagArray? = null,
-        onSigned: (SubscribedMuteSetsListEvent, TagArray) -> Unit = { _, _ -> },
     ): MuteSetSubscriptionResult {
         require(address.kind == MuteSetEvent.KIND) { "Not a mute set: $address" }
         return signOrFail {
             val muteSet = AddressBookmark(address, relayHint)
             if (list == null) return@signOrFail MuteSetSubscriptionResult.Signed(SubscribedMuteSetsListEvent.create(muteSet, isPrivate = true, signer = signer))
 
-            val currentPrivateTags = privateTags ?: privateTagsOf(signer, list)
-            if (address in list.subscribedAddresses(currentPrivateTags)) return@signOrFail MuteSetSubscriptionResult.AlreadySubscribed
+            val privateTags = decryption.privateTagsOrThrow(list)
+            if (address in list.subscribedAddresses(privateTags)) return@signOrFail MuteSetSubscriptionResult.AlreadySubscribed
 
             // What SubscribedMuteSetsListEvent.add does, on the tags already decrypted: with a
             // remote signer each decryption is a round trip or a prompt.
-            val nextPrivateTags = currentPrivateTags.replaceAll(muteSet.toTagIdOnly(), muteSet.toTagArray())
+            val nextPrivateTags = privateTags.replaceAll(muteSet.toTagIdOnly(), muteSet.toTagArray())
             val next = SubscribedMuteSetsListEvent.resign(tags = list.tags, privateTags = nextPrivateTags, signer = signer, createdAt = TimeUtils.nextCreatedAt(list.createdAt))
-            onSigned(next, nextPrivateTags)
+            decryption.remember(next, nextPrivateTags)
             MuteSetSubscriptionResult.Signed(next)
         }
     }
 
     /**
      * The next version of [list] without any entry, public or private, for [address]. Not
-     * subscribed, or no list, signs nothing. [privateTags] and [onSigned] as in [subscribe].
+     * subscribed, or no list, signs nothing. [decryption] as in [subscribe].
      */
     suspend fun unsubscribe(
         signer: NostrSigner,
+        decryption: SubscribedMuteSetsListDecryptionCache,
         list: SubscribedMuteSetsListEvent?,
         address: Address,
-        privateTags: TagArray? = null,
-        onSigned: (SubscribedMuteSetsListEvent, TagArray) -> Unit = { _, _ -> },
     ): MuteSetSubscriptionResult =
         signOrFail {
             if (list == null) return@signOrFail MuteSetSubscriptionResult.NotSubscribed
-            val currentPrivateTags = privateTags ?: privateTagsOf(signer, list)
-            if (address !in list.subscribedAddresses(currentPrivateTags)) return@signOrFail MuteSetSubscriptionResult.NotSubscribed
+            val privateTags = decryption.privateTagsOrThrow(list)
+            if (address !in list.subscribedAddresses(privateTags)) return@signOrFail MuteSetSubscriptionResult.NotSubscribed
 
             // What SubscribedMuteSetsListEvent.remove does, on the tags already decrypted.
             val idOnly = AddressBookmark.assemble(address, null)
@@ -243,69 +232,23 @@ object MuteSetActions {
                 if (list.content.isBlank()) {
                     SubscribedMuteSetsListEvent.resign(content = list.content, tags = publicTags, signer = signer, createdAt = createdAt)
                 } else {
-                    val nextPrivateTags = currentPrivateTags.remove(idOnly)
-                    SubscribedMuteSetsListEvent.resign(tags = publicTags, privateTags = nextPrivateTags, signer = signer, createdAt = createdAt).also { onSigned(it, nextPrivateTags) }
+                    val nextPrivateTags = privateTags.remove(idOnly)
+                    SubscribedMuteSetsListEvent.resign(tags = publicTags, privateTags = nextPrivateTags, signer = signer, createdAt = createdAt).also { decryption.remember(it, nextPrivateTags) }
                 },
             )
         }
 
-    /** The private tags of [list]: none when it has no private part, else a decryption that throws what the signer threw. */
-    suspend fun privateTagsOf(
-        signer: NostrSigner,
-        list: SubscribedMuteSetsListEvent,
-    ): TagArray = if (list.content.isBlank()) emptyArray() else list.decrypt(signer)
+    private fun cleanTitle(title: String) = title.trim().ifEmpty { null }
 
     /**
-     * The rows for [sets], each subscription entry with the version of its set that was found
-     * (null when none). Walking in order, a set that would take the applied words past
-     * [MuteSetWordRules.MAX_SUBSCRIBED_WORDS_TOTAL] is over the limit, and so is every set
-     * after it, however small. A set with no version counts as zero and does not stop the walk.
-     * A set whose version is in [remembered] (event ids) and within the limit is
-     * [SubscribedMuteSet.State.Remembered].
+     * [current] with [tags] in place of its own, stamped after it, signed. What quartz's
+     * `MuteSetEvent.addWord` and `removeWord` build for one word; quartz has no builder for several.
      */
-    fun subscriptionRows(
-        sets: List<Pair<AddressBookmark, MuteSetEvent?>>,
-        remembered: Set<HexKey> = emptySet(),
-    ): List<SubscribedMuteSet> {
-        var total = 0
-        var limitReached = false
-        return sets.map { (entry, event) ->
-            if (event == null) {
-                SubscribedMuteSet(
-                    address = entry.address,
-                    relayHint = entry.relayHint,
-                    title = null,
-                    description = null,
-                    words = emptyList(),
-                    rawWordCount = 0,
-                    createdAt = null,
-                    state = SubscribedMuteSet.State.Unavailable,
-                )
-            } else {
-                val rawWords = event.words()
-                val words = MuteSetWordRules.wordsThatApply(rawWords)
-                limitReached = limitReached || total + words.size > MuteSetWordRules.MAX_SUBSCRIBED_WORDS_TOTAL
-                if (!limitReached) total += words.size
-                SubscribedMuteSet(
-                    address = entry.address,
-                    relayHint = entry.relayHint,
-                    title = event.title(),
-                    description = event.description(),
-                    words = words,
-                    rawWordCount = rawWords.size,
-                    createdAt = event.createdAt,
-                    state =
-                        when {
-                            limitReached -> SubscribedMuteSet.State.OverLimit
-                            event.id in remembered -> SubscribedMuteSet.State.Remembered
-                            else -> SubscribedMuteSet.State.Loaded
-                        },
-                )
-            }
-        }
-    }
-
-    private fun cleanTitle(title: String) = title.trim().ifEmpty { null }
+    private suspend fun signNextVersion(
+        signer: NostrSigner,
+        current: MuteSetEvent,
+        tags: TagArray,
+    ): MuteSetEvent = signer.sign(EventTemplate<MuteSetEvent>(TimeUtils.nextCreatedAt(current.createdAt), MuteSetEvent.KIND, tags, current.content))
 
     private suspend fun <T : Event> sign(
         signer: NostrSigner,

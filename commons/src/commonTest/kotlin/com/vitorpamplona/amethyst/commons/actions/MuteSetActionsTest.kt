@@ -23,11 +23,9 @@ package com.vitorpamplona.amethyst.commons.actions
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetEditResult
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordCheck
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordRules
-import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSet.State.Loaded
-import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSet.State.OverLimit
-import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSet.State.Unavailable
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.MuteSetSubscriptionResult
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.RefusingSigner
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListDecryptionCache
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -57,11 +55,6 @@ class MuteSetActionsTest {
         words: List<String> = emptyList(),
         dTag: String = "spam",
     ) = MuteSetActions.create(alice, "Spam", "Giveaways", words, dTag).signed()
-
-    private suspend fun bobSet(
-        dTag: String,
-        words: List<String>,
-    ) = bob.sign(MuteSetEvent.build("Set $dTag", null, words, dTag = dTag, createdAt = 1_000))
 
     /** [count] words, each long enough for the rules: "word-a-0", "word-a-1", … */
     private fun words(
@@ -181,7 +174,7 @@ class MuteSetActionsTest {
         runTest {
             val set = aliceSet()
 
-            val deletion = MuteSetActions.delete(alice, set).signed()
+            val deletion = MuteSetActions.delete(alice, set)
 
             assertTrue(deletion.deleteAddressesWithKind(MuteSetEvent.KIND))
             assertTrue(deletion.deletesAnyEventIn(setOf(set.id)))
@@ -193,7 +186,7 @@ class MuteSetActionsTest {
             val address = MuteSetEvent.createAddress(bob.pubKey, "spam")
             val hint = RelayUrlNormalizer.normalizeOrNull("wss://relay.example.com")
 
-            val list = MuteSetActions.subscribe(alice, null, address, hint).signed()
+            val list = MuteSetActions.subscribe(alice, SubscribedMuteSetsListDecryptionCache(alice), null, address, hint).signed()
 
             assertTrue(list.publicSubscribedMuteSets().isEmpty())
             val entry = assertNotNull(list.privateSubscribedMuteSets(alice)).single()
@@ -205,9 +198,9 @@ class MuteSetActionsTest {
     fun subscribeTwiceSignsNothingTheSecondTime() =
         runTest {
             val address = MuteSetEvent.createAddress(bob.pubKey, "spam")
-            val list = MuteSetActions.subscribe(alice, null, address, null).signed()
+            val list = MuteSetActions.subscribe(alice, SubscribedMuteSetsListDecryptionCache(alice), null, address, null).signed()
 
-            assertSame(MuteSetSubscriptionResult.AlreadySubscribed, MuteSetActions.subscribe(alice, list, address, null))
+            assertSame(MuteSetSubscriptionResult.AlreadySubscribed, MuteSetActions.subscribe(alice, SubscribedMuteSetsListDecryptionCache(alice), list, address, null))
         }
 
     @Test
@@ -217,13 +210,14 @@ class MuteSetActionsTest {
             val other = MuteSetEvent.createAddress(bob.pubKey, "other")
             val list = SubscribedMuteSetsListEvent.create(AddressBookmark(public), isPrivate = false, signer = alice)
 
-            assertSame(MuteSetSubscriptionResult.AlreadySubscribed, MuteSetActions.subscribe(alice, list, public, null))
+            assertSame(MuteSetSubscriptionResult.AlreadySubscribed, MuteSetActions.subscribe(alice, SubscribedMuteSetsListDecryptionCache(alice), list, public, null))
 
-            var remembered: Array<Array<String>>? = null
-            val next = MuteSetActions.subscribe(alice, list, other, null, onSigned = { _, tags -> remembered = tags }).signed()
+            val decryption = SubscribedMuteSetsListDecryptionCache(alice)
+            val next = MuteSetActions.subscribe(alice, decryption, list, other, null).signed()
             assertEquals(listOf(public), next.publicSubscribedMuteSets().map { it.address })
             assertEquals(listOf(other), assertNotNull(next.privateSubscribedMuteSets(alice)).map { it.address })
-            assertEquals(next.decrypt(alice).map { it.toList() }, assertNotNull(remembered).map { it.toList() })
+            // The next version's private part is kept: reading it asks the signer nothing.
+            assertEquals(listOf(public, other), assertNotNull(decryption.cachedIfReadInFull(next)).map { it.address })
             assertTrue(next.createdAt > list.createdAt)
         }
 
@@ -231,10 +225,10 @@ class MuteSetActionsTest {
     fun unsubscribeWhenNotSubscribedSignsNothing() =
         runTest {
             val address = MuteSetEvent.createAddress(bob.pubKey, "spam")
-            val list = MuteSetActions.subscribe(alice, null, MuteSetEvent.createAddress(bob.pubKey, "other"), null).signed()
+            val list = MuteSetActions.subscribe(alice, SubscribedMuteSetsListDecryptionCache(alice), null, MuteSetEvent.createAddress(bob.pubKey, "other"), null).signed()
 
-            assertSame(MuteSetSubscriptionResult.NotSubscribed, MuteSetActions.unsubscribe(alice, list, address))
-            assertSame(MuteSetSubscriptionResult.NotSubscribed, MuteSetActions.unsubscribe(alice, null, address))
+            assertSame(MuteSetSubscriptionResult.NotSubscribed, MuteSetActions.unsubscribe(alice, SubscribedMuteSetsListDecryptionCache(alice), list, address))
+            assertSame(MuteSetSubscriptionResult.NotSubscribed, MuteSetActions.unsubscribe(alice, SubscribedMuteSetsListDecryptionCache(alice), null, address))
         }
 
     @Test
@@ -243,7 +237,7 @@ class MuteSetActionsTest {
             val address = MuteSetEvent.createAddress(bob.pubKey, "spam")
             val list = SubscribedMuteSetsListEvent.create(listOf(AddressBookmark(address)), listOf(AddressBookmark(address)), alice)
 
-            val next = MuteSetActions.unsubscribe(alice, list, address).signed()
+            val next = MuteSetActions.unsubscribe(alice, SubscribedMuteSetsListDecryptionCache(alice), list, address).signed()
 
             assertTrue(next.publicSubscribedMuteSets().isEmpty())
             assertEquals(emptyList(), next.privateSubscribedMuteSets(alice))
@@ -252,36 +246,11 @@ class MuteSetActionsTest {
     @Test
     fun aRefusedDecryptionFailsAndSignsNothing() =
         runTest {
-            val list = MuteSetActions.subscribe(alice, null, MuteSetEvent.createAddress(bob.pubKey, "other"), null).signed()
+            val list = MuteSetActions.subscribe(alice, SubscribedMuteSetsListDecryptionCache(alice), null, MuteSetEvent.createAddress(bob.pubKey, "other"), null).signed()
             val refusing = RefusingSigner(alice, refuseDecrypt = true)
 
-            assertIs<MuteSetSubscriptionResult.Failed>(MuteSetActions.subscribe(refusing, list, MuteSetEvent.createAddress(bob.pubKey, "spam"), null))
-            assertIs<MuteSetSubscriptionResult.Failed>(MuteSetActions.unsubscribe(refusing, list, MuteSetEvent.createAddress(bob.pubKey, "other")))
+            assertIs<MuteSetSubscriptionResult.Failed>(MuteSetActions.subscribe(refusing, SubscribedMuteSetsListDecryptionCache(refusing), list, MuteSetEvent.createAddress(bob.pubKey, "spam"), null))
+            assertIs<MuteSetSubscriptionResult.Failed>(MuteSetActions.unsubscribe(refusing, SubscribedMuteSetsListDecryptionCache(refusing), list, MuteSetEvent.createAddress(bob.pubKey, "other")))
             assertEquals(0, refusing.signed)
-        }
-
-    @Test
-    fun theSetThatCrossesTheTotalAndEveryOneAfterItAreOverTheLimit() =
-        runTest {
-            val sets =
-                listOf(
-                    bobSet("a", words(1_000, "a")),
-                    bobSet("b", words(1_000, "b")),
-                    bobSet("c", words(1_000, "c")),
-                    bobSet("d", words(1_000, "d")),
-                    bobSet("e", words(999, "e")),
-                    bobSet("f", words(2, "f")),
-                    bobSet("g", words(1, "g")),
-                ).map { AddressBookmark(it.address()) to it }
-            val gone = AddressBookmark(MuteSetEvent.createAddress(bob.pubKey, "gone")) to null
-
-            val rows = MuteSetActions.subscriptionRows(listOf(gone) + sets)
-
-            assertEquals(listOf(Unavailable, Loaded, Loaded, Loaded, Loaded, Loaded, OverLimit, OverLimit), rows.map { it.state })
-            assertEquals(4_999, rows.sumOf { it.appliedWords.size })
-
-            // Without the first set, the ones after the limit apply.
-            val withoutFirst = MuteSetActions.subscriptionRows(listOf(gone) + sets.drop(1))
-            assertEquals(listOf(Unavailable, Loaded, Loaded, Loaded, Loaded, Loaded, Loaded), withoutFirst.map { it.state })
         }
 }

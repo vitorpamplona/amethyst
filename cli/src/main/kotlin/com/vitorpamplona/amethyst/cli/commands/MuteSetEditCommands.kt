@@ -23,7 +23,6 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
-import com.vitorpamplona.amethyst.cli.commands.MuteSetSupport.SetRef
 import com.vitorpamplona.amethyst.commons.actions.MuteSetActions
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetEditResult
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordCheck
@@ -52,26 +51,22 @@ internal object MuteSetEditCommands {
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val outbox = MuteSetSupport.requireOutbox(ctx) ?: return MuteSetSupport.noRelays()
+            val outbox = RawEventSupport.requireOutbox(ctx) ?: return RawEventSupport.noRelays()
             if (dTag != null) {
-                val ref = SetRef(MuteSetEvent.createAddress(ctx.identity.pubKeyHex, dTag), emptySet())
-                if (MuteSetSupport.fetchSet(ctx, ref, timeoutMs) != null) return Output.error("exists", "you already have a mute set with d tag '$dTag'")
+                if (MuteSetSupport.fetchSet(ctx, MuteSetSupport.own(MuteSetEvent.createAddress(ctx.identity.pubKeyHex, dTag)), timeoutMs) != null) return Output.error("exists", "you already have a mute set with d tag '$dTag'")
             }
             val event =
                 when (val result = MuteSetActions.create(ctx.signer, title, description, words, dTag)) {
                     is MuteSetEditResult.Signed -> result.event
                     else -> return refusal(result)
                 }
-            val fields = MuteSetSupport.summary(event) + mapOf("words" to event.words())
-            if (!subscribe) return MuteSetSupport.publish(ctx, event, outbox, fields)
-
-            val ack = ctx.publish(event, outbox)
-            RawEventSupport.publishGuard(ack, event.id)?.let { return it }
-            // Creating a set and subscribing to it are two writes: a failed second one leaves the
-            // set published, as the app does, and the output says why.
-            val subscription = MuteSetSubscriptionCommands.subscribeTo(ctx, SetRef(event.address(), emptySet()), relayHint = null, outbox, timeoutMs)
-            Output.emit(fields + RawEventSupport.ackFields(ack) + mapOf("subscription" to subscription))
-            return 0
+            val set = OwnedMuteSet.of(event)
+            return RawEventSupport.publishAndEmit(ctx, event, outbox, MuteSetSupport.summary(event, set) + mapOf("words" to set.words)) {
+                // Creating a set and subscribing to it are two writes: a failed second one leaves
+                // the set published, as the app does, and the output says why. The hint is where
+                // the set was just sent.
+                if (subscribe) mapOf("subscription" to MuteSetSubscriptionCommands.subscribeTo(ctx, MuteSetSupport.own(event.address()), outbox.firstOrNull(), outbox, timeoutMs)) else emptyMap()
+            }
         }
     }
 
@@ -91,7 +86,7 @@ internal object MuteSetEditCommands {
             val result = MuteSetActions.rename(ctx.signer, set, title ?: set.title().orEmpty(), description ?: set.description())
             val fields = mapOf("based_on" to set.id)
             when (result) {
-                is MuteSetEditResult.Signed -> MuteSetSupport.publish(ctx, result.event, outbox, MuteSetSupport.summary(result.event) + fields + mapOf("changed" to true))
+                is MuteSetEditResult.Signed -> RawEventSupport.publishAndEmit(ctx, result.event, outbox, MuteSetSupport.summary(result.event) + fields + mapOf("changed" to true))
                 MuteSetEditResult.Unchanged -> emit(MuteSetSupport.summary(set) + fields + mapOf("changed" to false))
                 else -> refusal(result)
             }
@@ -111,17 +106,7 @@ internal object MuteSetEditCommands {
 
         return withOwnSet(dataDir, setArg, timeoutMs) { ctx, set, outbox ->
             val result = MuteSetActions.addWords(ctx.signer, set, words)
-            val next = result.event
-            val fields =
-                mapOf(
-                    "d_tag" to set.dTag(),
-                    "changed" to (next != null),
-                    "added" to result.added,
-                    "refused" to result.refused.map { (word, reason) -> mapOf("word" to word, "reason" to reasonCode(reason)) },
-                    "word_count" to OwnedMuteSet.of(next ?: set).distinctWords.size,
-                    "based_on" to set.id,
-                )
-            if (next == null) emit(fields) else MuteSetSupport.publish(ctx, next, outbox, fields)
+            wordEdit(ctx, set, result.event, outbox, "added" to result.added, "refused" to result.refused.map { (word, reason) -> mapOf("word" to word, "reason" to reasonCode(reason)) })
         }
     }
 
@@ -138,17 +123,7 @@ internal object MuteSetEditCommands {
 
         return withOwnSet(dataDir, setArg, timeoutMs) { ctx, set, outbox ->
             val result = MuteSetActions.removeWords(ctx.signer, set, words)
-            val next = result.event
-            val fields =
-                mapOf(
-                    "d_tag" to set.dTag(),
-                    "changed" to (next != null),
-                    "removed" to result.removed,
-                    "missing" to result.missing,
-                    "word_count" to OwnedMuteSet.of(next ?: set).distinctWords.size,
-                    "based_on" to set.id,
-                )
-            if (next == null) emit(fields) else MuteSetSupport.publish(ctx, next, outbox, fields)
+            wordEdit(ctx, set, result.event, outbox, "removed" to result.removed, "missing" to result.missing)
         }
     }
 
@@ -162,10 +137,10 @@ internal object MuteSetEditCommands {
         args.rejectUnknown()
 
         return withOwnSet(dataDir, setArg, timeoutMs) { ctx, set, outbox ->
-            val deletion = (MuteSetActions.delete(ctx.signer, set) as MuteSetEditResult.Signed).event
+            val deletion = MuteSetActions.delete(ctx.signer, set)
             // Deleting only deletes: a subscription to the set stays, and the output says so.
             val stillSubscribed = MuteSetSubscriptionCommands.isSubscribed(ctx, set.address(), timeoutMs)
-            MuteSetSupport.publish(
+            RawEventSupport.publishAndEmit(
                 ctx,
                 deletion,
                 outbox,
@@ -186,12 +161,27 @@ internal object MuteSetEditCommands {
     ): Int {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val outbox = MuteSetSupport.requireOutbox(ctx) ?: return MuteSetSupport.noRelays()
+            val outbox = RawEventSupport.requireOutbox(ctx) ?: return RawEventSupport.noRelays()
             val ref = MuteSetSupport.resolve(ctx, setArg) ?: return MuteSetSupport.badSet(setArg)
             if (ref.address.pubKeyHex != ctx.identity.pubKeyHex) return Output.error("bad_args", "${ref.address.toValue()} is not your mute set")
             val set = MuteSetSupport.fetchSet(ctx, ref, timeoutMs) ?: return MuteSetSupport.notFound(ref.address)
             return block(ctx, set, outbox)
         }
+    }
+
+    /** The output of `add` and `remove`: [next] published, or nothing to publish when no word changed. */
+    private suspend fun wordEdit(
+        ctx: Context,
+        set: MuteSetEvent,
+        next: MuteSetEvent?,
+        outbox: Set<NormalizedRelayUrl>,
+        vararg outcome: Pair<String, Any?>,
+    ): Int {
+        val fields =
+            mapOf("d_tag" to set.dTag(), "changed" to (next != null)) +
+                outcome +
+                mapOf("word_count" to OwnedMuteSet.of(next ?: set).distinctWords.size, "based_on" to set.id)
+        return if (next == null) emit(fields) else RawEventSupport.publishAndEmit(ctx, next, outbox, fields)
     }
 
     private fun emit(fields: Map<String, Any?>): Int {

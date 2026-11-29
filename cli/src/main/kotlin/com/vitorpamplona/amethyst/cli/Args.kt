@@ -56,7 +56,6 @@ class Args(
         val f = mutableMapOf<String, String>()
         val b = mutableSetOf<String>()
         val p = mutableListOf<String>()
-        val seen = mutableSetOf<String>()
         val r = mutableSetOf<String>()
         var i = 0
         var flagsEnded = false
@@ -69,12 +68,12 @@ class Args(
                 val eq = a.indexOf('=')
                 if (eq >= 0) {
                     val key = a.substring(2, eq)
-                    if (!seen.add(key)) r.add(key)
+                    if (key in f || key in b) r.add(key)
                     f[key] = a.substring(eq + 1)
                     i++
                 } else {
                     val key = a.substring(2)
-                    if (!seen.add(key)) r.add(key)
+                    if (key in f || key in b) r.add(key)
                     val next = argv.getOrNull(i + 1)
                     if (next == null || next.startsWith("--") || key in booleanFlags) {
                         b.add(key)

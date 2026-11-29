@@ -181,16 +181,14 @@ class SubscribedMuteSetsListState(
     ): MuteSetSubscriptionResult {
         require(address.kind == MuteSetEvent.KIND) { "Not a mute set: $address" }
         return signOrFail {
-            val list = listToEdit()
-            MuteSetActions.subscribe(signer, list, address, relayHint, list?.let { decryptionCache.privateTagsOrThrow(it) }, decryptionCache::remember)
+            MuteSetActions.subscribe(signer, decryptionCache, listToEdit(), address, relayHint)
         }
     }
 
     /** The next version of the list without any entry for [address]. Not subscribed signs nothing. */
     suspend fun unsubscribe(address: Address): MuteSetSubscriptionResult =
         signOrFail {
-            val list = listToEdit() ?: return@signOrFail MuteSetSubscriptionResult.NotSubscribed
-            MuteSetActions.unsubscribe(signer, list, address, decryptionCache.privateTagsOrThrow(list), decryptionCache::remember)
+            MuteSetActions.unsubscribe(signer, decryptionCache, listToEdit(), address)
         }
 
     companion object {
@@ -203,9 +201,8 @@ class SubscribedMuteSetsListState(
 
     private fun List<AddressBookmark>.sameEntriesAs(other: List<AddressBookmark>) = size == other.size && indices.all { this[it].address == other[it].address && this[it].relayHint == other[it].relayHint }
 
-    // A refusal or a timeout from a NIP-46 or NIP-55 signer while decrypting the list, or a list no
-    // relay could be asked for, reaches the caller as a result: nothing was signed, so nothing is
-    // sent. MuteSetActions does the same for the signing itself.
+    // A list no relay could be asked for reaches the caller as a result, as MuteSetActions does for
+    // a refusal or a timeout from a NIP-46 or NIP-55 signer: nothing was signed, so nothing is sent.
     private suspend inline fun signOrFail(edit: () -> MuteSetSubscriptionResult): MuteSetSubscriptionResult = runCatchingCancellable(edit).getOrElse { MuteSetSubscriptionResult.Failed(it) }
 }
 

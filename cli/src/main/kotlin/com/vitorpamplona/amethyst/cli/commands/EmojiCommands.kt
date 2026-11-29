@@ -27,7 +27,6 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.EmojiPackActions
 import com.vitorpamplona.amethyst.commons.actions.EmojiPackActions.OnConflict
 import com.vitorpamplona.quartz.nip01Core.core.Address
-import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -180,7 +179,7 @@ object EmojiCommands {
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val outbox = requireOutbox(ctx) ?: return Output.error("no_relays", NO_RELAYS)
+            val outbox = RawEventSupport.requireOutbox(ctx) ?: return RawEventSupport.noRelays()
             if (dTag != null) {
                 val existing = fetchPack(ctx, Address(EmojiPackEvent.KIND, ctx.identity.pubKeyHex, dTag), timeoutMs)
                 if (existing != null) return Output.error("exists", "you already have a pack with d tag '$dTag'")
@@ -191,7 +190,7 @@ object EmojiCommands {
                 } else {
                     EmojiPackActions.create(ctx.signer, title, description, image)
                 }
-            return publish(ctx, event, outbox, packSummary(ctx, event))
+            return RawEventSupport.publishAndEmit(ctx, event, outbox, packSummary(ctx, event))
         }
     }
 
@@ -218,7 +217,7 @@ object EmojiCommands {
                     description ?: pack.description(),
                     image ?: pack.image(),
                 )
-            publish(ctx, event, outbox, packSummary(ctx, event) + mapOf("based_on" to pack.id))
+            RawEventSupport.publishAndEmit(ctx, event, outbox, packSummary(ctx, event) + mapOf("based_on" to pack.id))
         }
     }
 
@@ -233,7 +232,7 @@ object EmojiCommands {
 
         return withOwnPack(dataDir, packArg, timeoutMs) { ctx, pack, outbox ->
             val event = ctx.signer.sign(DeletionRequestEvent.build(listOf(pack)))
-            publish(ctx, event, outbox, mapOf("d_tag" to pack.dTag(), "deleted_event_id" to pack.id))
+            RawEventSupport.publishAndEmit(ctx, event, outbox, mapOf("d_tag" to pack.dTag(), "deleted_event_id" to pack.id))
         }
     }
 
@@ -289,7 +288,7 @@ object EmojiCommands {
                 Output.emit(fields)
                 0
             } else {
-                publish(ctx, event, outbox, fields)
+                RawEventSupport.publishAndEmit(ctx, event, outbox, fields)
             }
         }
     }
@@ -329,7 +328,7 @@ object EmojiCommands {
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val outbox = requireOutbox(ctx) ?: return Output.error("no_relays", NO_RELAYS)
+            val outbox = RawEventSupport.requireOutbox(ctx) ?: return RawEventSupport.noRelays()
             val address = resolvePack(ctx, packArg) ?: return badPack(packArg)
             val pack = fetchPack(ctx, address, timeoutMs) ?: return Output.error("not_found", "no emoji pack at ${address.toValue()}")
             val selection = fetchEmojiList(ctx, ctx.identity.pubKeyHex, timeoutMs)
@@ -346,13 +345,11 @@ object EmojiCommands {
                     selection == null -> ctx.signer.sign(EmojiListEvent.build(listOf(EventHintBundle(pack))))
                     else -> ctx.signer.sign(EmojiListEvent.add(selection, EventHintBundle(pack)))
                 }
-            return publish(ctx, event, outbox, fields + mapOf("changed" to true))
+            return RawEventSupport.publishAndEmit(ctx, event, outbox, fields + mapOf("changed" to true))
         }
     }
 
     // ---- shared helpers (also used by EmojiImportCommand) ----
-
-    const val NO_RELAYS = "no outbox relays configured; run `amy relay add` or `amy create`"
 
     /**
      * Opens a context, resolves [packArg] to one of the user's own packs at its freshest
@@ -366,7 +363,7 @@ object EmojiCommands {
     ): Int {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val outbox = requireOutbox(ctx) ?: return Output.error("no_relays", NO_RELAYS)
+            val outbox = RawEventSupport.requireOutbox(ctx) ?: return RawEventSupport.noRelays()
             val address = resolvePack(ctx, packArg) ?: return badPack(packArg)
             if (address.pubKeyHex != ctx.identity.pubKeyHex) return Output.error("bad_args", "${address.toValue()} is not your pack")
             val pack = fetchPack(ctx, address, timeoutMs) ?: return Output.error("not_found", "you have no emoji pack '${address.dTag}'")
@@ -398,22 +395,8 @@ object EmojiCommands {
             Output.emit(fields)
             return 0
         }
-        return publish(ctx, event, outbox, fields)
+        return RawEventSupport.publishAndEmit(ctx, event, outbox, fields)
     }
-
-    private suspend fun publish(
-        ctx: Context,
-        event: Event,
-        outbox: Set<NormalizedRelayUrl>,
-        fields: Map<String, Any?>,
-    ): Int {
-        val ack = ctx.publish(event, outbox)
-        RawEventSupport.publishGuard(ack, event.id)?.let { return it }
-        Output.emit(fields + mapOf("event_id" to event.id, "created_at" to event.createdAt) + RawEventSupport.ackFields(ack))
-        return 0
-    }
-
-    private suspend fun requireOutbox(ctx: Context): Set<NormalizedRelayUrl>? = ctx.outboxRelays().ifEmpty { null }
 
     private fun badPack(packArg: String) = Output.error("bad_args", "not a pack: '$packArg' (expected your pack's d tag, naddr1…, or 30030:<pubkey>:<d>)")
 
@@ -421,16 +404,7 @@ object EmojiCommands {
     private fun resolvePack(
         ctx: Context,
         input: String,
-    ): Address? {
-        val trimmed = input.trim().removePrefix("nostr:")
-        val address =
-            when {
-                trimmed.startsWith("naddr1") -> NAddress.parse(trimmed)?.let { Address(it.kind, it.author, it.dTag) }
-                trimmed.startsWith("${EmojiPackEvent.KIND}:") -> Address.parse(trimmed)
-                else -> Address(EmojiPackEvent.KIND, ctx.identity.pubKeyHex, trimmed)
-            }
-        return address?.takeIf { it.kind == EmojiPackEvent.KIND }
-    }
+    ): Address? = RawEventSupport.resolveAddress(input, EmojiPackEvent.KIND, ctx.identity.pubKeyHex)?.address
 
     /**
      * The freshest version of the pack at [address]: what the relays return merged with the

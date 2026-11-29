@@ -23,10 +23,10 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.commands.RawEventSupport.AddressRef
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSet
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListDecryptionCache
 import com.vitorpamplona.quartz.nip01Core.core.Address
-import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
@@ -37,9 +37,9 @@ import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMute
 
 /**
  * What the `amy muteset` verbs share: reading SET, fetching sets and the subscription list from
- * the relays, the `--json` shape of a set, and publishing. No rule of the feature is decided here:
- * edits go through commons `MuteSetActions`, sets are read through commons [OwnedMuteSet], the
- * subscription entries through commons [SubscribedMuteSetsListDecryptionCache].
+ * the relays, and the `--json` shape of a set. No rule of the feature is decided here: edits go
+ * through commons `MuteSetActions`, sets are read through commons [OwnedMuteSet], the subscription
+ * entries through commons [SubscribedMuteSetsListDecryptionCache].
  */
 internal object MuteSetSupport {
     /** [rest] parsed, refusing a repeated flag: several values go comma-separated in one. */
@@ -48,27 +48,13 @@ internal object MuteSetSupport {
     /** A comma-separated list, trimmed, without empty items. */
     fun commaList(raw: String): List<String> = raw.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
-    /** A mute set named on the command line, with the relays an `naddr1…` names. */
-    class SetRef(
-        val address: Address,
-        val relays: Set<NormalizedRelayUrl>,
-    )
-
     /** One of the user's sets by `d` tag, any set as `naddr1…` or `<kind>:<pubkey>:<d>`; null when [input] is none of those. */
     fun resolve(
         ctx: Context,
         input: String,
-    ): SetRef? {
-        val trimmed = input.trim().removePrefix("nostr:")
-        if (trimmed.isEmpty()) return null
-        val ref =
-            when {
-                trimmed.startsWith("naddr1") -> NAddress.parse(trimmed)?.let { SetRef(it.address(), it.relay.toSet()) }
-                trimmed.startsWith("${MuteSetEvent.KIND}:") -> Address.parse(trimmed)?.let { SetRef(it, emptySet()) }
-                else -> SetRef(MuteSetEvent.createAddress(ctx.identity.pubKeyHex, trimmed), emptySet())
-            }
-        return ref?.takeIf { it.address.kind == MuteSetEvent.KIND }
-    }
+    ): AddressRef? = RawEventSupport.resolveAddress(input, MuteSetEvent.KIND, ctx.identity.pubKeyHex)
+
+    fun own(address: Address) = AddressRef(address, emptySet())
 
     fun badSet(input: String) = Output.error("bad_args", "not a mute set: '$input' (expected your set's d tag, naddr1…, or ${MuteSetEvent.KIND}:<pubkey>:<d>)")
 
@@ -76,33 +62,35 @@ internal object MuteSetSupport {
 
     /**
      * The newest version of each set at [refs] that the relays and the local store hold, or null
-     * when there is none. Each author's deletions of those sets are fetched too, so a set deleted
+     * when there is none. The authors' deletions of those sets are fetched too, so a set deleted
      * since amy last saw it is dropped from the store rather than shown.
      */
     suspend fun fetchSets(
         ctx: Context,
-        refs: Collection<SetRef>,
+        refs: Collection<AddressRef>,
         timeoutMs: Long,
     ): Map<Address, MuteSetEvent?> {
-        val filters = HashMap<NormalizedRelayUrl, MutableList<Filter>>()
+        // One set filter and one deletion filter per relay, over every set that relay is asked for.
+        val byRelay = HashMap<NormalizedRelayUrl, MutableSet<Address>>()
         for ((author, authorRefs) in refs.groupBy { it.address.pubKeyHex }) {
-            val addresses = authorRefs.map { it.address }
-            val authorFilters =
-                listOf(
-                    Filter(kinds = listOf(MuteSetEvent.KIND), authors = listOf(author), tags = mapOf("d" to addresses.map { it.dTag })),
-                    Filter(kinds = listOf(DeletionRequestEvent.KIND), authors = listOf(author), tags = mapOf("a" to addresses.map { it.toValue() })),
-                )
-            for (relay in ctx.readRelaysOf(author) + authorRefs.flatMap { it.relays }) {
-                filters.getOrPut(relay) { mutableListOf() }.addAll(authorFilters)
-            }
+            val relays = ctx.readRelaysOf(author) + authorRefs.flatMap { it.relays }
+            for (relay in relays) byRelay.getOrPut(relay) { HashSet() }.addAll(authorRefs.map { it.address })
         }
+        val filters =
+            byRelay.mapValues { (_, addresses) ->
+                val authors = addresses.map { it.pubKeyHex }.distinct()
+                listOf(
+                    Filter(kinds = listOf(MuteSetEvent.KIND), authors = authors, tags = mapOf("d" to addresses.map { it.dTag }.distinct())),
+                    Filter(kinds = listOf(DeletionRequestEvent.KIND), authors = authors, tags = mapOf("a" to addresses.map { it.toValue() })),
+                )
+            }
         if (filters.isNotEmpty()) ctx.drain(filters, timeoutMs)
         return refs.associate { it.address to storedSet(ctx, it.address) }
     }
 
     suspend fun fetchSet(
         ctx: Context,
-        ref: SetRef,
+        ref: AddressRef,
         timeoutMs: Long,
     ): MuteSetEvent? = fetchSets(ctx, listOf(ref), timeoutMs)[ref.address]
 
@@ -116,28 +104,32 @@ internal object MuteSetSupport {
 
     /**
      * The account's subscription list as its relays and the local store hold it. [list] null with
-     * [answered] true means the account has none; with [answered] false nobody could say, and a
-     * write must not start a new list over one it could not see.
+     * [known] true means the account has none; with [known] false nobody could say, and a write
+     * must not start a new list over one it could not see.
      */
     class SubscriptionListRead(
         val list: SubscribedMuteSetsListEvent?,
-        val answered: Boolean,
-    ) {
-        val known: Boolean get() = list != null || answered
-    }
+        val known: Boolean,
+    )
 
+    const val LIST_NOT_KNOWN = "no relay of your relay list answered for your subscription list"
+
+    /**
+     * Reads the list from the account's own write relays ([Context.ownWriteRelays], which looks
+     * for the account's relay list first on a fresh machine). Not the outbox fallback: a default
+     * relay answering "none" says nothing about the relays the account writes to.
+     */
     suspend fun fetchSubscriptionList(
         ctx: Context,
         timeoutMs: Long,
     ): SubscriptionListRead {
         val self = ctx.identity.pubKeyHex
         val filter = Filter(kinds = listOf(SubscribedMuteSetsListEvent.KIND), authors = listOf(self), limit = 1)
-        val outbox = ctx.outboxRelays()
-        val answered = outbox.isNotEmpty() && ctx.drainResult(outbox.associateWith { listOf(filter) }, timeoutMs).anyRelayServed
-        return SubscriptionListRead(ctx.latestReplaceable(self, SubscribedMuteSetsListEvent.KIND) as? SubscribedMuteSetsListEvent, answered)
+        val relays = ctx.ownWriteRelays()
+        val answered = relays.isNotEmpty() && ctx.drainResult(relays.associateWith { listOf(filter) }, timeoutMs).anyRelayServed
+        val list = ctx.latestReplaceable(self, SubscribedMuteSetsListEvent.KIND) as? SubscribedMuteSetsListEvent
+        return SubscriptionListRead(list, known = list != null || answered)
     }
-
-    const val LIST_NOT_KNOWN = "no relay answered for your subscription list"
 
     /** The subscription entries in the app's order, or null when the private part cannot be decrypted. */
     suspend fun entries(
@@ -165,21 +157,4 @@ internal object MuteSetSupport {
             "event_id" to event.id,
             "created_at" to event.createdAt,
         )
-
-    suspend fun requireOutbox(ctx: Context): Set<NormalizedRelayUrl>? = ctx.outboxRelays().ifEmpty { null }
-
-    fun noRelays() = Output.error("no_relays", EmojiCommands.NO_RELAYS)
-
-    /** Publishes [event] to [relays] and emits [fields] with the publish result; a total rejection is the exit code. */
-    suspend fun publish(
-        ctx: Context,
-        event: Event,
-        relays: Set<NormalizedRelayUrl>,
-        fields: Map<String, Any?>,
-    ): Int {
-        val ack = ctx.publish(event, relays)
-        RawEventSupport.publishGuard(ack, event.id)?.let { return it }
-        Output.emit(fields + mapOf("event_id" to event.id, "created_at" to event.createdAt) + RawEventSupport.ackFields(ack))
-        return 0
-    }
 }
