@@ -341,8 +341,12 @@ class CashuWalletOps(
      * nobody used, and this quote is issued normally. A refusal that survives
      * that is the caller's to report; it is never read as "issued" here, since
      * an output signed before says nothing about a quote whose outputs were
-     * derived after the counter moved. Both mints check the quote before they
-     * look at the outputs, so an issued quote never comes back as one of those.
+     * derived after the counter moved. An issued quote can come back as one of
+     * those: when the answer to a mint request is lost, the HTTP client may send
+     * the same request again, and Nutshell then refuses its outputs, signed a
+     * moment ago for this very quote, before it looks at the quote. The retry on
+     * fresh slots then gets "quote already issued", and the recovery below runs
+     * (seen by cli/tests/cashu/cashu-mints-headless.sh, `faults-crashed-mint`).
      */
     suspend fun completeMintFromLightning(
         mintUrl: String,

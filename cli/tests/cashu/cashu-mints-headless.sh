@@ -22,11 +22,28 @@
 #   melt            alice4 pays an invoice of another mint (NUT-05, change by NUT-08)
 #   restore         alice5's "Recover from seed" finds the token alice4 never sent
 #
+# cdk-mintd runs twice: free, and with a 100 ppk input fee (`cdk-fees`).
+#
 # With a second mint to take invoices from, a payment the mint's Lightning leaves pending
-# or fails (Nutshell: a mint started that way; cdk: told by the invoice's description):
-#   pending         `send ln` ends `payment_unconfirmed`, and the sats in flight are not
+# or fails (Nutshell: a mint started that way; cdk: told by the invoice's description), both
+# after a swap-down (`preswap`, 64 sats for an 8-sat invoice) and with none (`exact`, the
+# wallet holds just what the melt takes):
+#   unconfirmed     `send ln` ends `payment_unconfirmed`, and the sats in flight are not
 #                   counted twice
 #   failed          `send ln` ends `payment_failed`, and every sat is back
+#
+# Nutshell behind fault-proxy.py (needs python3), for what goes wrong between amy and a mint:
+#   dropped-melt    the connection drops after the mint paid (with and without a swap-down),
+#                   or a proxy answers 502: never reported unpaid
+#   crashed-mint    the connection drops after the mint issued a mint quote: the proofs are
+#                   recovered once (NUT-09), not lost and not doubled
+#   settle-429      a rate-limited settle scan stays unsettled and runs at the next sync;
+#                   a rate-limited "Recover from seed" says so (`active_keyset_error`)
+#   no-restore      a mint without NUT-09: `mint_has_no_restore`
+#   trusted-counter a counter past 512 is trusted without a scan
+#
+# Nutzaps (NIP-61) on Nutshell and cdk: send and sweep, then a second install of the
+# recipient sweeping on a stale counter (refused, rescanned, redeemed).
 #
 # Usage: ./cashu-mints-headless.sh [--no-build] [--relay-port N]
 #          [--nutshell DIR] [--old-nutshell DIR] [--cdk BIN]
@@ -58,7 +75,7 @@ while [[ $# -gt 0 ]]; do
     --old-nutshell) OLD_NUTSHELL_BIN="$2"; shift ;;
     --cdk) CDK_BIN="$2"; shift ;;
     -h|--help)
-      sed -n '3,34p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'
+      sed -n '3,49p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'
       exit 0 ;;
     *) printf 'unknown flag: %s\n' "$1" >&2; exit 2 ;;
   esac
@@ -128,16 +145,16 @@ start_nutshell() {
   wait_for_mint "http://127.0.0.1:$port" "$dir/pid" "$dir/mint.log"
 }
 
-# start_cdk NAME PORT BIN — cdk-mintd on its fake wallet. cdk-mintd 0.18 keeps its
-# configuration in the database (`config init`), and takes the mnemonic only as a secret
-# reference.
+# start_cdk NAME PORT BIN [INPUT_FEE_PPK] — cdk-mintd on its fake wallet. cdk-mintd 0.18
+# keeps its configuration in the database (`config init`), and takes the mnemonic only as a
+# secret reference.
 start_cdk() {
-  local name="$1" port="$2" bin="$3" dir="$STATE_DIR/mints/$1"
+  local name="$1" port="$2" bin="$3" fee_ppk="${4:-0}" dir="$STATE_DIR/mints/$1"
   mkdir -p "$dir"
   port_in_use "$port" && { warn "port $port already in use"; return 1; }
   {
     printf '[info]\nurl = "http://127.0.0.1:%s/"\nlisten_host = "127.0.0.1"\nlisten_port = %s\n' "$port" "$port"
-    printf 'mnemonic = "env:CDK_MINTD_MNEMONIC"\n\n'
+    printf 'mnemonic = "env:CDK_MINTD_MNEMONIC"\ninput_fee_ppk = %s\n\n' "$fee_ppk"
     printf '[mint_info]\nname = "amy interop %s"\n\n' "$name"
     printf '[database]\nengine = "sqlite"\n\n'
     printf '[payment_backend]\nbackend = "fakewallet"\n\n'
@@ -326,19 +343,46 @@ mint_suite() {
   check "$L-restore" "$(amy_as "$S" alice5 cashu maintenance restore "$URL")" '.sats_recovered == 5'
 }
 
-# melt_outcome_suite LABEL URL INVOICE_URL STATE [DESCRIPTION] — a payment URL's Lightning
-# leaves in STATE (PENDING or FAILED), for an invoice of INVOICE_URL. A Nutshell mint is
-# started that way; cdk's fake wallet reads the invoice's DESCRIPTION.
+# popcount N — the proofs N splits into (one per set bit).
+popcount() {
+  local n="$1" c=0
+  while [[ $n -gt 0 ]]; do c=$((c + (n & 1))); n=$((n >> 1)); done
+  printf '%s' "$c"
+}
+
+# exact_target URL INVOICE — the balance that pays INVOICE at URL with no swap-down: the
+# quote's amount + fee reserve, plus the NUT-02 fee on the proofs that sum splits into. The
+# wallet's own target is the same sum, so a wallet holding exactly this melts its proofs as
+# they are. Empty when the fee on those proofs would differ (pick another amount).
+exact_target() {
+  local url="$1" invoice="$2" quote amount reserve ppk need fee total
+  quote="$(curl -s -m 10 -X POST -H 'Content-Type: application/json' "$url/v1/melt/quote/bolt11" \
+    -d "$(jq -nc --arg r "$invoice" '{request: $r, unit: "sat"}')")"
+  amount="$(jq -r '.amount // empty' <<<"$quote")"
+  reserve="$(jq -r '.fee_reserve // 0' <<<"$quote")"
+  [[ -n "$amount" ]] || return 1
+  ppk="$(curl -s -m 10 "$url/v1/keysets" | jq -r '[.keysets[] | select(.active and .unit == "sat")][0].input_fee_ppk // 0')"
+  need=$((amount + reserve))
+  fee=$(( ($(popcount "$need") * ppk + 999) / 1000 ))
+  total=$((need + fee))
+  [[ $(( ($(popcount "$total") * ppk + 999) / 1000 )) -eq $fee ]] || return 1
+  printf '%s' "$total"
+}
+
+# melt_outcome_suite LABEL URL INVOICE_URL STATE SHAPE [DESCRIPTION] — a payment URL's
+# Lightning leaves in STATE (PENDING or FAILED), for an 8-sat invoice of INVOICE_URL. SHAPE
+# `preswap` funds 64 sats, so the wallet swaps down first; `exact` funds just what the melt
+# takes, so its proofs go to the mint as they are. A Nutshell mint is started in STATE;
+# cdk's fake wallet reads the invoice's DESCRIPTION.
 melt_outcome_suite() {
-  local L="$1" URL="$2" INVOICE_URL="$3" STATE="$4" DESCRIPTION="${5:-}" S="$1"
-  banner "$L: a payment its Lightning leaves $STATE"
+  local L="$1" URL="$2" INVOICE_URL="$3" STATE="$4" SHAPE="$5" DESCRIPTION="${6:-}" S="$1"
+  banner "$L: a payment its Lightning leaves $STATE ($SHAPE)"
   INTEROP_COUNTERPART="$(counterpart_of "$L" "$URL")"
   new_account "$S" carol >/dev/null
   amy_as "$S" carol cashu wallet create --mint "$URL" >>"$LOG_FILE"
-  mint_and_complete "$S" carol 64 >>"$LOG_FILE"
   new_account "$S" dan >/dev/null
   amy_as "$S" dan cashu wallet create --mint "$INVOICE_URL" >>"$LOG_FILE"
-  local invoice rc balance
+  local invoice rc balance fund=64
   if [[ -n "$DESCRIPTION" ]]; then
     # amy's `receive ln` sets no description, so ask the invoice mint for the quote directly:
     # nobody redeems it, only its bolt11 matters.
@@ -347,25 +391,204 @@ melt_outcome_suite() {
   else
     invoice="$(amy_as "$S" dan cashu receive ln 8 | jq -r .invoice)"
   fi
+  if [[ "$SHAPE" == exact ]]; then
+    fund="$(exact_target "$URL" "$invoice")" || { record_result "$L-setup" fail "no exact funding for this quote"; return; }
+  fi
+  mint_and_complete "$S" carol "$fund" >>"$LOG_FILE"
   amy_as "$S" carol cashu send ln "$invoice" >>"$LOG_FILE"
   rc=$?
   balance="$(balance_of "$S" carol)"
   if [[ "$STATE" == PENDING ]]; then
     check_error "$L-unconfirmed" "$S" carol "$rc" payment_unconfirmed
-    # The pre-swap kept 64 - (8 + fee reserve) visible; the send side is at the mint, PENDING.
-    if [[ -n "$balance" && "$balance" -lt 64 && "$balance" -ge 50 ]]; then
+    if [[ "$SHAPE" == exact ]]; then
+      # No swap-down: the proofs at the mint are still the wallet's visible source event.
+      [[ "$balance" == "$fund" ]] && record_result "$L-unconfirmed-balance" pass "$balance sats, the source left as it was" \
+        || record_result "$L-unconfirmed-balance" fail "balance $balance, wanted $fund"
+    elif [[ -n "$balance" && "$balance" -lt 64 && "$balance" -ge 50 ]]; then
+      # The pre-swap kept 64 - (8 + fee reserve) visible; the send side is at the mint, PENDING.
       record_result "$L-unconfirmed-balance" pass "$balance sats visible, the rest in flight"
     else
       record_result "$L-unconfirmed-balance" fail "balance $balance"
     fi
   else
     check_error "$L-failed" "$S" carol "$rc" payment_failed
-    # Every sat but the pre-swap's input fee.
-    if [[ -n "$balance" && "$balance" -ge 63 ]]; then
-      record_result "$L-failed-balance" pass "$balance of 64 back"
+    # Every sat back, less the pre-swap's input fee when there was one.
+    if [[ -n "$balance" && "$balance" -ge $((fund - 1)) ]]; then
+      record_result "$L-failed-balance" pass "$balance of $fund back"
     else
-      record_result "$L-failed-balance" fail "balance $balance, wanted 63 or 64"
+      record_result "$L-failed-balance" fail "balance $balance, wanted $fund or $((fund - 1))"
     fi
+  fi
+}
+
+# --- faults between amy and a mint ---------------------------------------------
+
+PROXY_PID_FILE="$STATE_DIR/fault-proxy.pid"
+
+start_proxy() {
+  local upstream="$1" port="$2"
+  port_in_use "$port" && { warn "port $port already in use"; return 1; }
+  nohup python3 "$SCRIPT_DIR/fault-proxy.py" "$upstream" "$port" >"$STATE_DIR/fault-proxy.log" 2>&1 &
+  echo "$!" >"$PROXY_PID_FILE"
+  MINT_PIDS+=("$PROXY_PID_FILE")
+  wait_for_mint "http://127.0.0.1:$port" "$PROXY_PID_FILE" "$STATE_DIR/fault-proxy.log"
+}
+
+# arm PROXY PATH MODE [TIMES] — inject MODE into the next TIMES requests for PATH.
+arm() {
+  curl -s -m 5 -X POST "$1/__fault" -d "$(jq -nc --arg p "$2" --arg m "$3" --argjson t "${4:-1}" '{path: $p, mode: $m, times: $t}')" >/dev/null
+}
+disarm() { curl -s -m 5 -X POST "$1/__fault/clear" -d '{}' >/dev/null; }
+
+# check_not_unpaid TEST_ID SECTION WHO RC — a melt whose answer was lost may be reported
+# unconfirmed, or paid (an HTTP client that resent the request got the mint's answer), but
+# never "not paid": the invoice was paid.
+check_not_unpaid() {
+  local id="$1" section="$2" who="$3" rc="$4" got
+  got="$(last_error "$section" "$who")"
+  if [[ $rc -eq 0 ]]; then
+    record_result "$id" pass "reported paid (the request was resent and answered)"
+  elif [[ "$got" == payment_unconfirmed ]]; then
+    record_result "$id" pass "reported unconfirmed"
+  else
+    record_result "$id" fail "exit=$rc error=${got:-none}: the invoice was paid"
+  fi
+}
+
+# fault_suite URL INVOICE_URL — the same mint behind fault-proxy.py.
+fault_suite() {
+  local UP="$1" INVOICE_URL="$2" S=faults P="http://127.0.0.1:3371"
+  banner "faults between amy and $(counterpart_of mint "$UP")"
+  INTEROP_COUNTERPART="$(counterpart_of nutshell "$UP") via fault-proxy"
+  command -v python3 >/dev/null || { record_result faults-start skip "needs python3"; return; }
+  start_proxy "$UP" 3371 || { record_result faults-start fail "fault-proxy did not start"; return; }
+
+  new_account "$S" dan >/dev/null
+  amy_as "$S" dan cashu wallet create --mint "$INVOICE_URL" >>"$LOG_FILE"
+
+  # pay_with_fault WHO SHAPE MODE — fund WHO (exact, or 64 for a swap-down), arm MODE on the
+  # melt, pay an 8-sat invoice of dan's; sets RC and QUOTE.
+  pay_with_fault() {
+    local who="$1" shape="$2" mode="$3" invoice fund=64
+    new_account "$S" "$who" >/dev/null
+    amy_as "$S" "$who" cashu wallet create --mint "$P" >>"$LOG_FILE"
+    QUOTE="$(amy_as "$S" dan cashu receive ln 8)"
+    invoice="$(jq -r .invoice <<<"$QUOTE")"
+    [[ "$shape" == exact ]] && fund="$(exact_target "$P" "$invoice")"
+    mint_and_complete "$S" "$who" "$fund" >>"$LOG_FILE"
+    arm "$P" /v1/melt/bolt11 "$mode"
+    amy_as "$S" "$who" cashu send ln "$invoice" >>"$LOG_FILE"
+    RC=$?
+    disarm "$P"
+  }
+  # was_paid — whether dan's invoice settled: what the wallet must not have called unpaid.
+  was_paid() { [[ "$(amy_as "$S" dan cashu receive complete "$(jq -r .quote_id <<<"$QUOTE")" | jq -r .status)" == paid ]]; }
+
+  step "the connection drops after the mint took the melt (no swap-down)"
+  pay_with_fault frank exact drop
+  check_not_unpaid faults-dropped-melt "$S" frank "$RC"
+  was_paid && record_result faults-dropped-melt-paid pass "the mint did pay it" || record_result faults-dropped-melt-paid fail "the invoice never settled: the fault proved nothing"
+
+  step "the connection drops after the mint took the melt (after a swap-down)"
+  pay_with_fault george preswap drop
+  check_not_unpaid faults-dropped-melt-preswap "$S" george "$RC"
+  local balance
+  balance="$(balance_of "$S" george)"
+  [[ -n "$balance" && "$balance" -le 56 ]] && record_result faults-dropped-melt-preswap-balance pass "$balance sats: the paid send side is not back" \
+    || record_result faults-dropped-melt-preswap-balance fail "balance $balance: the paid send side came back"
+
+  step "a proxy answers 502 for a melt the mint paid"
+  pay_with_fault hank exact 502
+  check_not_unpaid faults-502-melt "$S" hank "$RC"
+
+  step "the connection drops after the mint issued a mint quote (a crashed mint)"
+  new_account "$S" ivy >/dev/null
+  amy_as "$S" ivy cashu wallet create --mint "$P" >>"$LOG_FILE"
+  local q id out tries=0
+  q="$(amy_as "$S" ivy cashu receive ln 21)"
+  id="$(jq -r .quote_id <<<"$q")"
+  sleep 1
+  arm "$P" /v1/mint/bolt11 drop
+  out="$(amy_as "$S" ivy cashu receive complete "$id")"
+  disarm "$P"
+  while [[ "$(jq -r '.status // empty' <<<"$out")" != paid && $tries -lt 5 ]]; do
+    out="$(amy_as "$S" ivy cashu receive complete "$id")"
+    tries=$((tries + 1))
+    sleep 1
+  done
+  check faults-crashed-mint "$out" '.status == "paid" and .amount_sats == 21' "after $tries retry(ies)"
+  check faults-crashed-mint-balance "$(amy_as "$S" ivy cashu balance)" '.balance_sats == 21' "the issued proofs recovered once"
+
+  step "the settle scan is rate-limited, then runs at the next sync"
+  local nsec
+  nsec="$(new_account "$S" jack | jq -r .nsec)"
+  amy_as "$S" jack cashu wallet create --mint "$P" >>"$LOG_FILE"
+  mint_and_complete "$S" jack 16 >>"$LOG_FILE"
+  new_account "$S" jack2 "$nsec" >/dev/null
+  arm "$P" /v1/restore 429 100
+  check faults-settle-429 "$(amy_as "$S" jack2 cashu sync)" ".counters_settled[\"$P\"] == null" "not marked settled"
+  disarm "$P"
+  check faults-settle-after-429 "$(amy_as "$S" jack2 cashu sync)" ".counters_settled[\"$P\"].status == \"settled\""
+
+  step "Recover from seed is rate-limited on the active keyset"
+  new_account "$S" jack3 "$nsec" >/dev/null
+  amy_as "$S" jack3 cashu balance --sync >>"$LOG_FILE"
+  arm "$P" /v1/restore 429 100
+  check faults-restore-429 "$(amy_as "$S" jack3 cashu maintenance restore "$P")" '.active_keyset_error != null'
+  disarm "$P"
+  check faults-settle-after-restore-429 "$(amy_as "$S" jack3 cashu sync)" ".counters_settled[\"$P\"].status == \"settled\"" \
+    "the failed restore left the keyset unsettled"
+
+  step "a mint without NUT-09"
+  new_account "$S" kate "$nsec" >/dev/null
+  arm "$P" /v1/restore 404 100
+  check faults-no-restore "$(amy_as "$S" kate cashu sync)" ".counters_settled[\"$P\"].status == \"mint_has_no_restore\""
+  disarm "$P"
+
+  step "a counter past 512 is this install's own"
+  new_account "$S" lee "$nsec" >/dev/null
+  local keyset
+  keyset="$(curl -s -m 5 "$P/v1/keysets" | jq -r '[.keysets[] | select(.active and .unit == "sat")][0].id')"
+  mkdir -p "$STATE_DIR/$S/lee/.amy/lee"
+  jq -nc --arg k "$keyset" '{keyset_counters: {($k): 600}}' >"$STATE_DIR/$S/lee/.amy/lee/cashu.json"
+  check faults-trusted-counter "$(amy_as "$S" lee cashu sync)" ".counters_settled[\"$P\"].status == \"counter_too_far_to_scan\""
+}
+
+# --- nutzaps -------------------------------------------------------------------
+
+# nutzap_suite LABEL URL — NIP-61 between two wallets at URL, then a second install of the
+# recipient sweeping on a stale counter.
+nutzap_suite() {
+  local L="$1" URL="$2" S="$1-nutzaps"
+  banner "$L: nutzaps"
+  INTEROP_COUNTERPART="$(counterpart_of "$L" "$URL")"
+  new_account "$S" alice >/dev/null
+  amy_as "$S" alice cashu wallet create --mint "$URL" >>"$LOG_FILE"
+  mint_and_complete "$S" alice 64 >>"$LOG_FILE"
+  local nsec bob
+  nsec="$(new_account "$S" bob | jq -r .nsec)"
+  amy_as "$S" bob cashu wallet create --mint "$URL" >>"$LOG_FILE"
+  bob="$(amy_as "$S" bob whoami | jq -r .hex)"
+
+  check "$L-nutzap-send" "$(amy_as "$S" alice cashu send nutzap "$bob" 5)" '.amount_sats == 5'
+  # The sweep reads the local store: pull the nutzap off the relay first.
+  amy_as "$S" bob cashu sync >>"$LOG_FILE"
+  check "$L-nutzap-sweep" "$(amy_as "$S" bob cashu receive nutzap-sweep)" '(.redeemed | length) == 1'
+
+  step "a second install of bob sweeps before its counter is aligned"
+  new_account "$S" bob2 "$nsec" >/dev/null
+  amy_as "$S" alice cashu send nutzap "$bob" 6 >>"$LOG_FILE"
+  # `balance --sync` pulls the nutzap without aligning the counter (`cashu sync` would).
+  amy_as "$S" bob2 cashu balance --sync >>"$LOG_FILE"
+  local out
+  out="$(amy_as "$S" bob2 cashu receive nutzap-sweep)"
+  if jq -e '(.redeemed | length) == 1' <<<"$out" >/dev/null 2>&1 \
+      && grep -q "refused outputs it signed before" "$STATE_DIR/$S/bob2.err"; then
+    record_result "$L-nutzap-stale-sweep" pass "refused once, rescanned, redeemed"
+  elif jq -e '(.redeemed | length) == 1' <<<"$out" >/dev/null 2>&1; then
+    record_result "$L-nutzap-stale-sweep" fail "redeemed, but the mint never refused bob's slots: the test proved nothing"
+  else
+    record_result "$L-nutzap-stale-sweep" fail "$(head -c 300 <<<"$out")"
   fi
 }
 
@@ -392,6 +615,9 @@ fi
 if [[ -n "$CDK_BIN" ]]; then
   start_cdk cdk 3365 "$CDK_BIN" && URLS[cdk]="http://127.0.0.1:3365" \
     || record_result cdk-start fail "cdk-mintd did not start"
+  # The same scenarios on a keyset that charges NUT-02 input fees.
+  start_cdk cdk-fees 3366 "$CDK_BIN" 100 && URLS[cdk-fees]="http://127.0.0.1:3366" \
+    || record_result cdk-fees-start fail "cdk-mintd (input fees) did not start"
 fi
 
 # invoice_mint_for LABEL — another running mint to take invoices from, else LABEL's own.
@@ -403,22 +629,31 @@ invoice_mint_for() {
   printf '%s' "${URLS[$1]}"
 }
 
-for label in nutshell nutshell-old cdk; do
+for label in nutshell nutshell-old cdk cdk-fees; do
   [[ -n "${URLS[$label]:-}" ]] && mint_suite "$label" "${URLS[$label]}" "$(invoice_mint_for "$label")"
 done
 
-if [[ -n "${URLS[nutshell-pending]:-}" ]]; then
-  melt_outcome_suite nutshell-pending "${URLS[nutshell-pending]}" "${URLS[nutshell]}" PENDING
+CDK_PENDING='{"pay_invoice_state":"PENDING","check_payment_state":"PENDING","pay_err":false,"check_err":false}'
+CDK_FAILED='{"pay_invoice_state":"FAILED","check_payment_state":"FAILED","pay_err":false,"check_err":false}'
+for shape in preswap exact; do
+  if [[ -n "${URLS[nutshell-pending]:-}" ]]; then
+    melt_outcome_suite "nutshell-pending-$shape" "${URLS[nutshell-pending]}" "${URLS[nutshell]}" PENDING "$shape"
+  fi
+  if [[ -n "${URLS[nutshell-failing]:-}" ]]; then
+    melt_outcome_suite "nutshell-failing-$shape" "${URLS[nutshell-failing]}" "${URLS[nutshell]}" FAILED "$shape"
+  fi
+  if [[ -n "${URLS[cdk]:-}" ]] && [[ "$(invoice_mint_for cdk)" != "${URLS[cdk]}" ]]; then
+    melt_outcome_suite "cdk-pending-$shape" "${URLS[cdk]}" "$(invoice_mint_for cdk)" PENDING "$shape" "$CDK_PENDING"
+    melt_outcome_suite "cdk-failing-$shape" "${URLS[cdk]}" "$(invoice_mint_for cdk)" FAILED "$shape" "$CDK_FAILED"
+  fi
+done
+
+if [[ -n "${URLS[nutshell]:-}" ]]; then
+  fault_suite "${URLS[nutshell]}" "$(invoice_mint_for nutshell)"
 fi
-if [[ -n "${URLS[nutshell-failing]:-}" ]]; then
-  melt_outcome_suite nutshell-failing "${URLS[nutshell-failing]}" "${URLS[nutshell]}" FAILED
-fi
-if [[ -n "${URLS[cdk]:-}" ]] && [[ "$(invoice_mint_for cdk)" != "${URLS[cdk]}" ]]; then
-  melt_outcome_suite cdk-pending "${URLS[cdk]}" "$(invoice_mint_for cdk)" PENDING \
-    '{"pay_invoice_state":"PENDING","check_payment_state":"PENDING","pay_err":false,"check_err":false}'
-  melt_outcome_suite cdk-failing "${URLS[cdk]}" "$(invoice_mint_for cdk)" FAILED \
-    '{"pay_invoice_state":"FAILED","check_payment_state":"FAILED","pay_err":false,"check_err":false}'
-fi
+for label in nutshell cdk; do
+  [[ -n "${URLS[$label]:-}" ]] && nutzap_suite "$label" "${URLS[$label]}"
+done
 
 [[ ${#URLS[@]} -gt 0 ]] || record_result mints skip "no mint given: pass --nutshell, --old-nutshell and/or --cdk"
 
