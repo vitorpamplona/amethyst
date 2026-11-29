@@ -4748,6 +4748,7 @@
     <string name="hidden_words_lists_edit_list">Edit list</string>
     <string name="hidden_words_lists_name">Name</string>
     <string name="hidden_words_lists_description_optional">Description (optional)</string>
+    <string name="hidden_words_lists_description_hint">Say what this list hides and how a word gets added to it.</string>
     <string name="hidden_words_lists_start_from_my_hidden_words">Start from my hidden words</string>
     <plurals name="hidden_words_lists_copies_your_hidden_words">
         <item quantity="one">Copies your %1$d hidden word into the list.</item>

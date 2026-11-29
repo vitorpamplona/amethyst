@@ -45,6 +45,7 @@ import com.vitorpamplona.amethyst.commons.muteSets.MuteSetMetadataViewModel
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.create
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_copies_your_hidden_words
+import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_description_hint
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_description_optional
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_edit_list
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_name
@@ -158,6 +159,7 @@ fun MuteSetForm(
                     value = description,
                     onValueChange = onDescriptionChange,
                     label = { Text(stringRes(Res.string.hidden_words_lists_description_optional)) },
+                    supportingText = { Text(stringRes(Res.string.hidden_words_lists_description_hint)) },
                     minLines = 2,
                     keyboardOptions = KeyboardOptions.Default.copy(capitalization = KeyboardCapitalization.Sentences),
                     textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),

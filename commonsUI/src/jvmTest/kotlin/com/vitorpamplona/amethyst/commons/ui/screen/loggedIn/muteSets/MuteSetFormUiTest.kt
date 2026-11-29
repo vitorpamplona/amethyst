@@ -56,14 +56,15 @@ class MuteSetFormUiTest {
     ) {
         compose.setContent {
             var name by remember { mutableStateOf(initialName) }
+            var description by remember { mutableStateOf("") }
             var startFromHiddenWords by remember { mutableStateOf(false) }
             AmethystPreviewTheme(dark = false) {
                 MuteSetForm(
                     isNewList = isNewList,
                     name = name,
                     onNameChange = { name = it },
-                    description = "",
-                    onDescriptionChange = {},
+                    description = description,
+                    onDescriptionChange = { description = it },
                     wordsToCopy = wordsToCopy,
                     startFromHiddenWords = startFromHiddenWords,
                     onStartFromHiddenWordsChange = { startFromHiddenWords = it },
@@ -123,10 +124,34 @@ class MuteSetFormUiTest {
     }
 
     @Test
+    fun theDescriptionAsksWhatTheListHidesOnANewList() {
+        show()
+        assertTrue(shown(DESCRIPTION_HINT))
+    }
+
+    @Test
+    fun theDescriptionAsksWhatTheListHidesOnARename() {
+        show(isNewList = false, initialName = "Crypto giveaway spam")
+        assertTrue(shown(DESCRIPTION_HINT))
+    }
+
+    @Test
+    fun theHintStaysOnceADescriptionIsTyped() {
+        show(initialName = "Crypto giveaway spam")
+        compose.onAllNodes(hasSetTextAction())[1].performTextInput("Fake airdrops and wallet drainers, added when three people report one.")
+        assertTrue(shown("Fake airdrops and wallet drainers"))
+        assertTrue(shown(DESCRIPTION_HINT))
+    }
+
+    @Test
     fun aReadOnlyAccountCannotCreate() {
         show(canSign = false, initialName = "Spam")
         compose.onNodeWithText("Create").performClick()
         assertEquals(0, saves)
         assertEquals(1, readOnlyNotices)
+    }
+
+    private companion object {
+        const val DESCRIPTION_HINT = "Say what this list hides and how a word gets added to it."
     }
 }
