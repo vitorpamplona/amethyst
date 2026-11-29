@@ -197,7 +197,7 @@ class SubscribedMuteSetsListState(
     private suspend inline fun orFailed(edit: (SubscribedMuteSetsListEvent?) -> MuteSetSubscriptionResult): MuteSetSubscriptionResult {
         val list =
             runCatchingCancellable { listToEdit() }.getOrElse {
-                if (it !is UserNoticeException) Log.w(MuteSetsLog.TAG, "Subscription list edit not signed: the list could not be looked up", it)
+                if (it !is UserNoticeException) MuteSetsLog.failure("Subscription list edit not signed: the list could not be looked up", it)
                 return MuteSetSubscriptionResult.Failed(it)
             }
         return edit(list)

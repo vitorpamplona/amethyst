@@ -33,13 +33,15 @@ import kotlinx.coroutines.awaitCancellation
  * NIP-55 app would: every NIP-44 decryption while [refuseDecrypt], the next [decryptRefusals]
  * ones, and every signature of a kind in [refuseSignKinds]. A refusal must not reach a sign at
  * all: with those signers every sign is a prompt or a round trip. A signature of a kind in
- * [hangSignKinds] never answers, until the caller is cancelled.
+ * [hangSignKinds] never answers, until the caller is cancelled. [signError] throws what it returns
+ * for a signature, as a signer app whose answer cannot be parsed or verified does.
  */
 internal class RefusingSigner(
     val inner: NostrSigner,
     var refuseDecrypt: Boolean = false,
     var refuseSignKinds: Set<Int> = emptySet(),
     var hangSignKinds: Set<Int> = emptySet(),
+    var signError: (kind: Int, tags: Array<Array<String>>, content: String) -> Exception? = { _, _, _ -> null },
     /** How many of the next NIP-44 decryptions to refuse before passing them on. */
     var decryptRefusals: Int = 0,
     /** What a refused decryption throws: a manual refusal unless a test says otherwise. */
@@ -66,6 +68,7 @@ internal class RefusingSigner(
         content: String,
     ): T {
         if (kind in refuseSignKinds) throw SignerExceptions.ManuallyUnauthorizedException("the user refused to sign kind $kind")
+        signError(kind, tags, content)?.let { throw it }
         if (kind in hangSignKinds) {
             hanging++
             awaitCancellation()
@@ -110,4 +113,24 @@ internal class RefusingSigner(
     override suspend fun signPsbt(psbtHex: String) = inner.signPsbt(psbtHex)
 
     override fun hasForegroundSupport() = foreground
+
+    companion object {
+        /**
+         * What quartz builds when a NIP-46 or NIP-55 signer's answer does not verify: an
+         * `IllegalStateException` whose message holds the event's JSON, here with [secrets] in it
+         * too. Only for the kinds in [kinds].
+         */
+        fun failsToVerify(
+            kinds: Set<Int>,
+            vararg secrets: String,
+        ): (Int, Array<Array<String>>, String) -> Exception? =
+            { kind, tags, content ->
+                if (kind !in kinds) {
+                    null
+                } else {
+                    val json = tags.joinToString(",", "[", "]") { tag -> tag.joinToString(",", "[", "]") { "\"$it\"" } }
+                    IllegalStateException("Could not sign: Failed to verify event: {\"kind\":$kind,\"tags\":$json,\"content\":\"$content\",\"note\":\"${secrets.joinToString(" ")}\"}")
+                }
+            }
+    }
 }

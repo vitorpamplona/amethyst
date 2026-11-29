@@ -263,7 +263,7 @@ object MuteSetActions {
     // nothing is sent. Cancellation is rethrown, never logged.
     private suspend inline fun signOrFail(edit: () -> MuteSetSubscriptionResult): MuteSetSubscriptionResult =
         runCatchingCancellable(edit).getOrElse {
-            MuteSetsLog.signerFailure("Subscription list edit not signed: the signer could not decrypt the list or sign the next version", it)
+            MuteSetsLog.failure("Subscription list edit not signed: the signer could not decrypt the list or sign the next version", it)
             MuteSetSubscriptionResult.Failed(it)
         }
 }

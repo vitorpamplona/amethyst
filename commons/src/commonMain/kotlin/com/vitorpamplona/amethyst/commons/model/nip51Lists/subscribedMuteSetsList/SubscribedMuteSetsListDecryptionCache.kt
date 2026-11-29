@@ -211,7 +211,7 @@ class SubscribedMuteSetsListDecryptionCache(
             Retry.InForeground -> Log.i(MuteSetsLog.TAG, "Subscription list $version: the signer app can only answer from the foreground; asking again once it can", error)
             else -> {
                 val why = if (error.isRefusal()) "the signer refused to decrypt it" else "the signer cannot decrypt it"
-                MuteSetsLog.signerFailure("Subscription list $version: $why; not asking again for this version", error)
+                MuteSetsLog.failure("Subscription list $version: $why; not asking again for this version", error)
             }
         }
     }

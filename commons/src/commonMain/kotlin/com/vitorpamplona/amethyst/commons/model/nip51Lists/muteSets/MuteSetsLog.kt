@@ -30,8 +30,12 @@ import com.vitorpamplona.quartz.utils.Log
  * Which sets an account subscribes to is encrypted on the relay, and a log is plain text that users
  * paste into bug reports. So a line never names a word of any set, a subscribed set's address, `d`
  * tag, title or curator, decrypted content, an event's JSON or a key. It may give counts, a list
- * version as [version], a relay URL, the signer's exception, and the `d` tag of a set the account
- * owns and does not subscribe to.
+ * version as [version], a relay URL, a [SignerExceptions] (fixed text, or the signer's own error
+ * text), and the `d` tag of a set the account owns and does not subscribe to.
+ *
+ * Any other exception is named by its class alone, through [failure]: its message can hold what a
+ * line must not, as the `IllegalStateException` quartz builds around an event's JSON when a NIP-46
+ * or NIP-55 signer's answer cannot be parsed or verified.
  *
  * Lines are written when something changes, never per note, match or feed pass.
  */
@@ -39,14 +43,20 @@ internal object MuteSetsLog {
     const val TAG = "MuteSets"
 
     /**
-     * A failed signer call: a refusal is the user's answer, at INFO; anything else (a timeout, a
-     * read-only account, a signer that cannot decrypt) at WARN. Both with the exception.
+     * A failed call, the one place that decides what of [e] prints. A refusal is the user's answer,
+     * at INFO; any other [SignerExceptions] (a timeout, a read-only account, a signer that cannot
+     * decrypt) at WARN; both with the exception. Anything else at WARN with its class name only: no
+     * message, no stack.
      */
-    fun signerFailure(
+    fun failure(
         message: String,
         e: Throwable,
     ) {
-        if (e.isRefusal()) Log.i(TAG, message, e) else Log.w(TAG, message, e)
+        when {
+            e !is SignerExceptions -> Log.w(TAG) { "$message (${e::class.simpleName})" }
+            e.isRefusal() -> Log.i(TAG, message, e)
+            else -> Log.w(TAG, message, e)
+        }
     }
 
     /** Whether [this] is the user, or the signer on the user's standing order, saying no. */

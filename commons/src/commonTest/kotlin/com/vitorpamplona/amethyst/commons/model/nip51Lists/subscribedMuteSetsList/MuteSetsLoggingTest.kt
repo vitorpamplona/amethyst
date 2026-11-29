@@ -185,6 +185,27 @@ class MuteSetsLoggingTest {
             }
         }
 
+    /** A signer app whose answer does not verify: quartz puts the event's JSON in the message, so the line names the class alone. */
+    @Test
+    fun aSubscribeWhoseSignatureDoesNotVerifyNamesOnlyTheExceptionsClass() =
+        runTest {
+            log.capture {
+                val signer = RefusingSigner(alice, signError = RefusingSigner.failsToVerify(setOf(SubscribedMuteSetsListEvent.KIND), "hwl-json-word"))
+                val harness = harness(signer)
+                pins.consume(harness.cache, privateList(setA))
+                runCurrent()
+
+                val cause = assertIs<IllegalStateException>(assertIs<MuteSetSubscriptionResult.Failed>(harness.state.subscribe(setB, null)).cause)
+
+                val line = editFailures().single()
+                assertEquals(LogLevel.WARN, line.level)
+                assertTrue(line.message.endsWith("(IllegalStateException)"), line.message)
+                assertEquals(null, line.throwable)
+                val json = cause.message.orEmpty().substringAfter("Failed to verify event: ")
+                assertEquals(emptyList(), log.lines.map { it.toString() }.filter { "hwl-json-word" in it || json in it })
+            }
+        }
+
     @Test
     fun anEditWithNoListAndNoRelayAnsweringSaysNoRelayAnswered() =
         runTest {
@@ -232,6 +253,7 @@ class MuteSetsLoggingTest {
             val setAEvent = bob.sign(MuteSetEvent.build("hwl-private-title-a", null, listOf("hwl-private-word-1", "hwl-private-word-2"), dTag = "hwl-private-dtag-a"))
             val setBEvent = bob.sign(MuteSetEvent.build("hwl-private-title-b", null, listOf("hwl-private-word-3"), dTag = "hwl-private-dtag-b"))
             val lists = mutableListOf<Event>()
+            var failedJson = ""
 
             log.capture {
                 // A subscribe and an unsubscribe, sent, then the sets resolved against them.
@@ -267,8 +289,14 @@ class MuteSetsLoggingTest {
                 advance(30.minutes)
                 lists += unreadable
 
-                // A subscribe the signer refuses.
+                // A subscribe the signer refuses, and one whose signature does not verify, its JSON in the exception.
                 assertIs<MuteSetSubscriptionResult.Failed>(harness(RefusingSigner(alice, refuseSignKinds = setOf(SubscribedMuteSetsListEvent.KIND))).state.subscribe(setA, null))
+                val unverified = RefusingSigner(alice, signError = RefusingSigner.failsToVerify(setOf(SubscribedMuteSetsListEvent.KIND), *setAEvent.words().toTypedArray(), setA.toValue()))
+                val failed = assertIs<MuteSetSubscriptionResult.Failed>(harness(unverified).state.subscribe(setA, null))
+                failedJson =
+                    failed.cause.message
+                        .orEmpty()
+                        .substringAfter("Failed to verify event: ")
             }
 
             val forbidden =
@@ -278,6 +306,7 @@ class MuteSetsLoggingTest {
                     addAll(listOf(setA.toValue(), setB.toValue(), bob.pubKey, alice.pubKey))
                     listOf(alice, bob).forEach { signer -> signer.keyPair.privKey?.let { add(it.toHexKey()) } }
                     lists.forEach { add(it.id) }
+                    add(failedJson)
                     lists.forEach { add(it.content) }
                     lists.forEach { list -> list.tags.forEach { tag -> add(tag.joinToString(",")) } }
                     add(alice.nip44Decrypt(lists.first().content, alice.pubKey))

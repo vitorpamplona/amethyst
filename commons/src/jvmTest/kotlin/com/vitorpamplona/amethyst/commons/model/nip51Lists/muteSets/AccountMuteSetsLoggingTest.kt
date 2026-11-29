@@ -68,8 +68,9 @@ class AccountMuteSetsLoggingTest {
             }
 
             val lines = log.muteSets.map { it.message }
-            val lookup = lines.single { it.startsWith("Own kind ${SubscribedMuteSetsListEvent.KIND} not looked up") }
-            assertTrue("relay list, kind ${AdvertisedRelayListEvent.KIND} (asked=" in lookup, lookup)
+            val lookup = log.lines.single { it.message.startsWith("Own kind ${SubscribedMuteSetsListEvent.KIND} not looked up") }
+            assertEquals("OwnEventLookup", lookup.tag)
+            assertTrue("relay list, kind ${AdvertisedRelayListEvent.KIND} (asked=" in lookup.message, lookup.message)
             assertEquals(1, lines.count { "no relay answered" in it && it.startsWith("Subscription list edit not signed") }, lines.joinToString("\n"))
             assertEquals(1, lines.count { it.startsWith("New own mute set published, but subscribing to it failed") }, lines.joinToString("\n"))
         }
@@ -87,6 +88,26 @@ class AccountMuteSetsLoggingTest {
             val line = log.muteSets.single { it.message == "Own mute set edit not signed" }
             assertEquals(LogLevel.INFO, line.level)
             assertIs<SignerExceptions.ManuallyUnauthorizedException>(line.throwable)
+        }
+
+    @Test
+    fun anOwnSetEditWhoseSignatureDoesNotVerifyNamesOnlyTheExceptionsClass() =
+        runTest {
+            val signer = RefusingSigner(NostrSignerInternal(keyPair), signError = RefusingSigner.failsToVerify(setOf(MuteSetEvent.KIND)))
+            val account = testAccount(AccountSettings(keyPair), signer, client, scope)
+
+            val thrown =
+                log.capture {
+                    assertFailsWith<IllegalStateException> { account.createMuteSet("Spam", null, listOf("hwl-json-word")) }
+                }
+
+            assertTrue("hwl-json-word" in thrown.message.orEmpty(), "the exception does carry the set's JSON")
+            val line = log.muteSets.single { it.message.startsWith("Own mute set edit not signed") }
+            assertEquals("Own mute set edit not signed (IllegalStateException)", line.message)
+            assertEquals(LogLevel.WARN, line.level)
+            assertEquals(null, line.throwable)
+            val json = thrown.message.orEmpty().substringAfter("Failed to verify event: ")
+            assertEquals(emptyList(), log.lines.map { it.toString() }.filter { "hwl-json-word" in it || json in it })
         }
 
     /** "My subscriptions went away": a version signed elsewhere that drops an entry is held back, logged once. */

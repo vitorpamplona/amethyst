@@ -461,6 +461,9 @@ private const val MARMOT_DEVICE_GROUP_TICK_MS = 60_000L
 /** How often to sweep the stock relays for Direct Invites while the account is loaded. */
 private const val DIRECT_INVITE_SWEEP_EVERY_MS = 15 * 60_000L
 
+/** The log tag of `Account.lookUpOwnReplaceable`, whichever kind it looks up. */
+private const val OWN_EVENT_LOOKUP_TAG = "OwnEventLookup"
+
 @OptIn(DelicateCoroutinesApi::class)
 @Stable
 class Account(
@@ -3802,11 +3805,11 @@ class Account(
         }
     }
 
-    // Under the mute sets' tag, though the emoji list's lookup writes it too.
+    // Under a tag of its own: the mute sets' and the emoji list's lookups both write it.
     private inline fun logNotLookedUp(
         kind: Int,
         why: () -> String,
-    ) = Log.w(MuteSetsLog.TAG) { "Own kind $kind not looked up: ${why()}" }
+    ) = Log.w(OWN_EVENT_LOOKUP_TAG) { "Own kind $kind not looked up: ${why()}" }
 
     private class OwnFetch(
         /** The newest version that verifies, and the relay that sent it. */
@@ -3918,7 +3921,7 @@ class Account(
 
     // An own set's edit throws what the signer threw up to the screen's launchSigner, which shows a
     // notice and, for a read-only key or a missing signer app, logs nothing. This is its line.
-    private suspend inline fun <R> logOwnSetFailure(edit: () -> R): R = runCatchingCancellable(edit).onFailure { MuteSetsLog.signerFailure("Own mute set edit not signed", it) }.getOrThrow()
+    private suspend inline fun <R> logOwnSetFailure(edit: () -> R): R = runCatchingCancellable(edit).onFailure { MuteSetsLog.failure("Own mute set edit not signed", it) }.getOrThrow()
 
     /**
      * Adds [address] to the subscription list, privately, and sends the list. The set's event does
