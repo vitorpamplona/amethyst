@@ -685,7 +685,8 @@ as a feed drops a hidden post; that rule is older than this feature.
   relaunch still applies the subscribed words; a boost of a hidden post names
   the list; a DM with a subscribed word is hidden. With an external signer
   installed, refusing the subscription prompt while creating a list leaves the
-  switch off.
+  switch off. How to run it, step by step, and where the first run differed from
+  this list: [2026-11-29-hidden-words-lists-integration-test.md](2026-11-29-hidden-words-lists-integration-test.md).
 
 ## How it gets built
 
