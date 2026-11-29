@@ -1415,6 +1415,22 @@
     <string name="remove_user_from_the_list">Удалить пользователя из списка</string>
     <string name="follow_list_item_label">Пакет подписок</string>
     <string name="members">Участники</string>
+    <string name="follow_pack_banner_title">Подписаться на этот пакет</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="one">Вы подписаны на %1$d из %2$d участника</item>
+        <item quantity="few">Вы подписаны на %1$d из %2$d участников</item>
+        <item quantity="many">Вы подписаны на %1$d из %2$d участников</item>
+        <item quantity="other">Вы подписаны на %1$d из %2$d участников</item>
+    </plurals>
+    <string name="follow_pack_banner_button">Подписаться ещё на %1$d</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="one">Подписаться на %1$d человека?</item>
+        <item quantity="few">Подписаться на %1$d человека?</item>
+        <item quantity="many">Подписаться на %1$d человек?</item>
+        <item quantity="other">Подписаться на %1$d человек?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">Все участники этого пакета, на которых вы ещё не подписаны, будут добавлены в ваши подписки. Больше ничего не изменится.</string>
+    <string name="follow_pack_confirm_button">Подписаться на %1$d</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">Список подписок, содержащий %1$d пользователя:</item>
         <item quantity="few">Список подписок, содержащий %1$d пользователя:</item>

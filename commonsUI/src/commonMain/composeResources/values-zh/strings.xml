@@ -1872,6 +1872,16 @@
     <string name="remove_user_from_the_list">从列表中删除用户</string>
     <string name="follow_list_item_label">关注包</string>
     <string name="members">成员</string>
+    <string name="follow_pack_banner_title">关注这个关注包</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="other">你已关注 %2$d 位成员中的 %1$d 位</item>
+    </plurals>
+    <string name="follow_pack_banner_button">关注其余 %1$d 人</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="other">关注这 %1$d 个人？</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">这个关注包中你尚未关注的人都会被加入你的关注列表，其他不会有任何变化。</string>
+    <string name="follow_pack_confirm_button">关注 %1$d 人</string>
     <plurals name="contact_list_containing_label">
         <item quantity="other">包含 %1$d 个用户的关注列表：</item>
     </plurals>

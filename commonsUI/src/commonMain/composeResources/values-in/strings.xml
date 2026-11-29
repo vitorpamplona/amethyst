@@ -1376,6 +1376,16 @@
     <string name="add_user_to_the_list">Tambah pengguna ke daftar</string>
     <string name="remove_user_from_the_list">Hapus pengguna dari daftar</string>
     <string name="members">Anggota</string>
+    <string name="follow_pack_banner_title">Ikuti pack ini</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="other">Anda mengikuti %1$d dari %2$d anggota</item>
+    </plurals>
+    <string name="follow_pack_banner_button">Ikuti %1$d lainnya</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="other">Ikuti %1$d orang?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">Semua orang di pack ini yang belum Anda ikuti akan ditambahkan ke yang Anda ikuti. Tidak ada yang berubah selain itu.</string>
+    <string name="follow_pack_confirm_button">Ikuti %1$d</string>
     <plurals name="contact_list_containing_label">
         <item quantity="other">Daftar ikutan berisi %1$d pengguna:</item>
     </plurals>

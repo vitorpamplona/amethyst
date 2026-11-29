@@ -1409,6 +1409,18 @@
     <string name="remove_user_from_the_list">Forigi uzanton el la listo</string>
     <string name="follow_list_item_label">Sekva Pako</string>
     <string name="members">Membroj</string>
+    <string name="follow_pack_banner_title">Sekvi ĉi tiun pakon</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="one">Vi sekvas %1$d el %2$d membro</item>
+        <item quantity="other">Vi sekvas %1$d el %2$d membroj</item>
+    </plurals>
+    <string name="follow_pack_banner_button">Sekvi la aliajn %1$d</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="one">Sekvi %1$d personon?</item>
+        <item quantity="other">Sekvi %1$d personojn?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">Ĉiuj en ĉi tiu pako, kiujn vi ankoraŭ ne sekvas, estos aldonitaj al viaj sekvatoj. Nenio alia ŝanĝiĝos.</string>
+    <string name="follow_pack_confirm_button">Sekvi %1$d</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">Sekvolisto enhavanta %1$d uzanton:</item>
         <item quantity="other">Sekvolisto enhavanta %1$d uzantojn:</item>

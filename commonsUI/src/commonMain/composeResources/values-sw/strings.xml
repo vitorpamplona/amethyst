@@ -1391,6 +1391,18 @@
     <string name="remove_user_from_the_list">Ondoa mtumiaji kutoka kwenye orodha</string>
     <string name="follow_list_item_label">Pakiti ya Kufuata</string>
     <string name="members">Wanachama</string>
+    <string name="follow_pack_banner_title">Fuata kifurushi hiki</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="one">Unafuata %1$d kati ya %2$d mwanachama</item>
+        <item quantity="other">Unafuata %1$d kati ya %2$d wanachama</item>
+    </plurals>
+    <string name="follow_pack_banner_button">Fuata wengine %1$d</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="one">Kufuata mtu %1$d?</item>
+        <item quantity="other">Kufuata watu %1$d?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">Kila mtu katika kifurushi hiki ambaye hujafuata bado ataongezwa kwa unaowafuata. Hakuna kitu kingine kinachobadilika.</string>
+    <string name="follow_pack_confirm_button">Fuata %1$d</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">Orodha ya kufuata ikiwa na mtumiaji %1$d:</item>
         <item quantity="other">Orodha ya kufuata ikiwa na watumiaji %1$d:</item>

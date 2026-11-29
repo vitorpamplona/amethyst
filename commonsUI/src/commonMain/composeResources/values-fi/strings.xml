@@ -1398,6 +1398,18 @@
     <string name="remove_user_from_the_list">Poista käyttäjä listalta</string>
     <string name="follow_list_item_label">Seuraamispaketti</string>
     <string name="members">Jäsenet</string>
+    <string name="follow_pack_banner_title">Seuraa tätä pakettia</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="one">Seuraat %1$d %2$d jäsenestä</item>
+        <item quantity="other">Seuraat %1$d %2$d jäsenestä</item>
+    </plurals>
+    <string name="follow_pack_banner_button">Seuraa loput %1$d</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="one">Seurataanko %1$d henkilö?</item>
+        <item quantity="other">Seurataanko %1$d henkilöä?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">Kaikki tämän paketin jäsenet, joita et vielä seuraa, lisätään seurattaviisi. Mikään muu ei muutu.</string>
+    <string name="follow_pack_confirm_button">Seuraa %1$d</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">Seurauslista, joka sisältää %1$d käyttäjän:</item>
         <item quantity="other">Seurauslista, joka sisältää %1$d käyttäjää:</item>

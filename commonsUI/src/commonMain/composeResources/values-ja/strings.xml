@@ -1394,6 +1394,16 @@
     <string name="remove_user_from_the_list">リストからユーザーを削除</string>
     <string name="follow_list_item_label">フォローパック</string>
     <string name="members">メンバー</string>
+    <string name="follow_pack_banner_title">このフォローパックをフォロー</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="other">%2$d 人中 %1$d 人をフォロー中</item>
+    </plurals>
+    <string name="follow_pack_banner_button">残り %1$d 人をフォロー</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="other">%1$d 人をフォローしますか？</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">このフォローパックのうち、まだフォローしていない全員をフォローに追加します。他は何も変わりません。</string>
+    <string name="follow_pack_confirm_button">%1$d 人をフォロー</string>
     <plurals name="contact_list_containing_label">
         <item quantity="other">%1$d 人のユーザーを含むフォローリスト:</item>
     </plurals>

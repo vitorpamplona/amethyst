@@ -1383,6 +1383,18 @@
     <string name="add_user_to_the_list">Προσθήκη χρήστη στη λίστα</string>
     <string name="remove_user_from_the_list">Αφαίρεση χρήστη από τη λίστα</string>
     <string name="members">Μέλη</string>
+    <string name="follow_pack_banner_title">Ακολουθήστε αυτό το πακέτο</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="one">Ακολουθείτε %1$d από %2$d μέλος</item>
+        <item quantity="other">Ακολουθείτε %1$d από %2$d μέλη</item>
+    </plurals>
+    <string name="follow_pack_banner_button">Ακολουθήστε τους άλλους %1$d</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="one">Ακολούθηση %1$d ατόμου;</item>
+        <item quantity="other">Ακολούθηση %1$d ατόμων;</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">Όλα τα μέλη αυτού του πακέτου που δεν ακολουθείτε ακόμα θα προστεθούν στις ακολουθήσεις σας. Τίποτα άλλο δεν αλλάζει.</string>
+    <string name="follow_pack_confirm_button">Ακολούθηση %1$d</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">Λίστα ακολουθίας που περιέχει %1$d χρήστη:</item>
         <item quantity="other">Λίστα ακολουθίας που περιέχει %1$d χρήστες:</item>

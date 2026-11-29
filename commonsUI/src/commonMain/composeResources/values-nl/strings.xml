@@ -2773,6 +2773,18 @@
     <string name="remove_user_from_the_list">Gebruiker uit de lijst verwijderen</string>
     <string name="follow_list_item_label">Volgpakket</string>
     <string name="members">Leden</string>
+    <string name="follow_pack_banner_title">Dit pakket volgen</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="one">Je volgt %1$d van %2$d lid</item>
+        <item quantity="other">Je volgt %1$d van %2$d leden</item>
+    </plurals>
+    <string name="follow_pack_banner_button">Volg de andere %1$d</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="one">%1$d persoon volgen?</item>
+        <item quantity="other">%1$d personen volgen?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">Iedereen in dit pakket die je nog niet volgt wordt toegevoegd aan wie je volgt. Verder verandert er niets.</string>
+    <string name="follow_pack_confirm_button">Volg %1$d</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">Volglijst met %1$d gebruiker:</item>
         <item quantity="other">Volglijst met %1$d gebruikers:</item>

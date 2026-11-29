@@ -2827,6 +2827,22 @@
     <string name="remove_user_from_the_list">Odstrani uporabnika iz seznama</string>
     <string name="follow_list_item_label">Paket sledenih</string>
     <string name="members">Člani</string>
+    <string name="follow_pack_banner_title">Sledi temu paketu</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="one">Slediš %1$d od %2$d člana</item>
+        <item quantity="two">Slediš %1$d od %2$d članov</item>
+        <item quantity="few">Slediš %1$d od %2$d članov</item>
+        <item quantity="other">Slediš %1$d od %2$d članov</item>
+    </plurals>
+    <string name="follow_pack_banner_button">Sledi še %1$d</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="one">Slediti %1$d osebi?</item>
+        <item quantity="two">Slediti %1$d osebama?</item>
+        <item quantity="few">Slediti %1$d osebam?</item>
+        <item quantity="other">Slediti %1$d osebam?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">Vsi v tem paketu, ki jim še ne slediš, bodo dodani med tvoje sledljene. Nič drugega se ne spremeni.</string>
+    <string name="follow_pack_confirm_button">Sledi %1$d</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">Seznam sledenja (%1$d uporabnik):</item>
         <item quantity="two">Seznam sledenja (%1$d uporabnika):</item>

@@ -2773,6 +2773,18 @@
     <string name="remove_user_from_the_list">सूची से प्रयोक्ता हटाएँ</string>
     <string name="follow_list_item_label">अनुचरण पोटली</string>
     <string name="members">सदस्य सूची</string>
+    <string name="follow_pack_banner_title">इस पोटली को अनुचरण करें</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="one">आप %2$d सदस्य में से %1$d को अनुचरण करते हैं</item>
+        <item quantity="other">आप %2$d सदस्यों में से %1$d को अनुचरण करते हैं</item>
+    </plurals>
+    <string name="follow_pack_banner_button">बाकी %1$d को अनुचरण करें</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="one">%1$d व्यक्ति को अनुचरण करें?</item>
+        <item quantity="other">%1$d लोगों को अनुचरण करें?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">इस पोटली के सभी सदस्य जिन्हें आप अभी तक अनुचरण नहीं करते, आपकी अनुचरण सूची में जोड़ दिए जाएँगे। और कुछ नहीं बदलेगा।</string>
+    <string name="follow_pack_confirm_button">%1$d को अनुचरण करें</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">अनुचरण सूची %1$d प्रयोक्ता युक्त :</item>
         <item quantity="other">अनुचरण सूची %1$d प्रयोक्ता युक्त :</item>

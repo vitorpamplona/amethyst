@@ -1399,6 +1399,18 @@
     <string name="remove_user_from_the_list">Eliminar usuario de la lista</string>
     <string name="follow_list_item_label">Pack de seguidos</string>
     <string name="members">Miembros</string>
+    <string name="follow_pack_banner_title">Seguir este pack</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="one">Sigues %1$d de %2$d miembro</item>
+        <item quantity="other">Sigues %1$d de %2$d miembros</item>
+    </plurals>
+    <string name="follow_pack_banner_button">Seguir a los otros %1$d</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="one">¿Seguir a %1$d persona?</item>
+        <item quantity="other">¿Seguir a %1$d personas?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">Todos los perfiles de este pack que aún no sigues se añadirán a tus seguidos. Nada más cambia.</string>
+    <string name="follow_pack_confirm_button">Seguir a %1$d</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">Lista de seguidos con %1$d usuario:</item>
         <item quantity="other">Lista de seguidos con %1$d usuarios:</item>

@@ -1413,6 +1413,20 @@
     <string name="remove_user_from_the_list">Noņemt lietotāju no saraksta</string>
     <string name="follow_list_item_label">Sekošanas pakotne</string>
     <string name="members">Dalībnieki</string>
+    <string name="follow_pack_banner_title">Sekot šai paketei</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="zero">Jūs sekojat %1$d no %2$d dalībniekiem</item>
+        <item quantity="one">Jūs sekojat %1$d no %2$d dalībnieka</item>
+        <item quantity="other">Jūs sekojat %1$d no %2$d dalībniekiem</item>
+    </plurals>
+    <string name="follow_pack_banner_button">Sekot pārējiem %1$d</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="zero">Sekot %1$d cilvēkiem?</item>
+        <item quantity="one">Sekot %1$d cilvēkam?</item>
+        <item quantity="other">Sekot %1$d cilvēkiem?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">Visi šīs paketes dalībnieki, kurus vēl nesekojat, tiks pievienoti jūsu sekojumiem. Nekas cits nemainīsies.</string>
+    <string name="follow_pack_confirm_button">Sekot %1$d</string>
     <plurals name="contact_list_containing_label">
         <item quantity="zero">Sekošanas saraksts, kurā ir %1$d lietotāji:</item>
         <item quantity="one">Sekošanas saraksts, kurā ir %1$d lietotājs:</item>

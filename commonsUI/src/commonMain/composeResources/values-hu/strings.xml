@@ -2773,6 +2773,18 @@
     <string name="remove_user_from_the_list">Felhasználó törlése a listáról</string>
     <string name="follow_list_item_label">Követési csomag</string>
     <string name="members">Tagok</string>
+    <string name="follow_pack_banner_title">Ezen csomag követése</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="one">Követett tagok: %1$d / %2$d</item>
+        <item quantity="other">Követett tagok: %1$d / %2$d</item>
+    </plurals>
+    <string name="follow_pack_banner_button">A többi %1$d követése</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="one">%1$d személy követése?</item>
+        <item quantity="other">%1$d személy követése?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">A csomag minden tagja, akit még nem követ, hozzáadódik a követettjeihez. Semmi más nem változik.</string>
+    <string name="follow_pack_confirm_button">%1$d követése</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">A követési lista %1$d felhasználót tartalmaz:</item>
         <item quantity="other">A követési lista %1$d felhasználót tartalmaz:</item>
