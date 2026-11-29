@@ -60,6 +60,15 @@ $L leaks /tmp/logcat-A.txt words.txt --tags MuteSets,OwnEventLookup   # exits 1 
 - Some buttons have no label in the dump (the extended floating action buttons). `dump` lists what
   is there; tap those with `tapxy`, from the bounds of the clickable node.
 - A swipe that ends on a note can be taken as a long press and open its menu.
+- Scrolling a feed down collapses the top bar, so the avatar and the feed filter are not in the
+  dump, and a tap aimed at them lands on a note. A scrolled feed also does not put new notes above
+  the reader, and a swipe down at the very top is a pull to refresh.
+- Pressing Back on Home leaves the app, and the next taps hit the launcher. `ui.py home` checks the
+  front activity before each step back; do the same before navigating by taps.
+- A note with a link is split into one node per word, so a match on its sentence fails. Give each
+  test note a distinct prefix and match on that, with prefixes that are not inside one another.
+- A signer prompt, a permission prompt or a first-use card can come up over the screen at any
+  moment, and `type` then types into nothing. Dump the screen after each step that publishes.
 - Matching a note by its text fails once the app has translated it: the case can change.
 - A feed drops a hidden or deleted note with no row, and a note that has not loaded looks the same.
   Judge "it is gone" against a later note from the same author that is on screen.
