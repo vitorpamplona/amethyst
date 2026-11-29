@@ -9905,4 +9905,6 @@
         <item quantity="other">%1$d 面</item>
     </plurals>
     <string name="poll_results_loaded_line">%1$s%2$s</string>
+    <string name="nest_mute">ミュート</string>
+    <string name="nest_unmute">ミュート解除</string>
 </resources>

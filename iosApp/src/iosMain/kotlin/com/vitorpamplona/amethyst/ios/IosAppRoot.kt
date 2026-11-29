@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.ui.tor.TorConnectionFailureDialog
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.ios.call.IosCallLayer
 import com.vitorpamplona.amethyst.ios.napplet.IosNostrAppScreen
+import com.vitorpamplona.amethyst.ios.nests.IosNestRoomLayer
 
 /**
  * iOS's answers to the shared app root. The window size picks the shell, as everywhere: the bottom
@@ -70,7 +71,10 @@ class IosAppRoot(
         TorConnectionFailureDialog(modules.torManager)
     }
 
-    /** The call screen over the app while a call is up, following the logged-in account's calls. */
+    /**
+     * The call screen over the app while a call is up, following the logged-in account's calls, and
+     * the audio room the user is in (full screen, or minimized over the app).
+     */
     @Composable
     override fun NavigationEffects(
         accountViewModel: AccountViewModel,
@@ -78,6 +82,7 @@ class IosAppRoot(
         sessionManager: AccountSessionManager,
     ) {
         IosCallLayer(modules.calls, accountViewModel)
+        IosNestRoomLayer(modules.nestRooms, accountViewModel, nav)
     }
 
     override fun registerDestinations(

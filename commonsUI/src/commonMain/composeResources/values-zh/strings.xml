@@ -9942,4 +9942,6 @@
         <item quantity="other">%1$d 个面</item>
     </plurals>
     <string name="poll_results_loaded_line">%1$s%2$s</string>
+    <string name="nest_mute">静音</string>
+    <string name="nest_unmute">取消静音</string>
 </resources>

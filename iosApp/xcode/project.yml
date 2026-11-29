@@ -37,11 +37,11 @@ targets:
         # Lets Compose draw at 120 Hz on ProMotion screens.
         CADisableMinimumFrameDurationOnPhone: true
         # Audio and video keep playing on the lock screen and in picture in picture.
-        # Also keeps a call's audio going while the app is in the background. No `voip` mode: there is
+        # Also keeps a call's audio, and an audio room, going while the app is in the background. No `voip` mode: there is
         # no PushKit (no VoIP push server yet), so calls ring only while the app runs.
         UIBackgroundModes: [audio]
         NSPhotoLibraryAddUsageDescription: Amethyst saves the videos you choose to your photo library.
-        NSMicrophoneUsageDescription: Amethyst uses the microphone for voice and video calls, and records the voice messages, voice notes and videos you choose to send.
+        NSMicrophoneUsageDescription: Amethyst uses the microphone for voice and video calls, to speak in audio rooms when you are on stage, and to record the voice messages, voice notes and videos you choose to send.
         # The privacy lock and the key-reveal checks ask for Face ID (IosDeviceOwner). Without this
         # text iOS ends the app the first time Face ID is asked for.
         NSFaceIDUsageDescription: Amethyst uses Face ID to unlock the app and before showing your secret key, when you turn that on.

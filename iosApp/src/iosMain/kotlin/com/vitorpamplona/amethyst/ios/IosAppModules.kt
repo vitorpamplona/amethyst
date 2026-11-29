@@ -93,11 +93,13 @@ import com.vitorpamplona.amethyst.commons.tor.TorSettings
 import com.vitorpamplona.amethyst.commons.tor.socksReplyMessage
 import com.vitorpamplona.amethyst.commons.tor.supportedOn
 import com.vitorpamplona.amethyst.commons.ui.components.animated.AnimatedImageFetcher
+import com.vitorpamplona.amethyst.commons.viewmodels.NestNetworkChangeBus
 import com.vitorpamplona.amethyst.ios.call.IosCallCoordinator
 import com.vitorpamplona.amethyst.ios.call.IosWebRtc
 import com.vitorpamplona.amethyst.ios.napplet.IosNappletHost
 import com.vitorpamplona.amethyst.ios.napplet.IosNappletStores
 import com.vitorpamplona.amethyst.ios.napplet.IosNappletWebEngine
+import com.vitorpamplona.amethyst.ios.nests.IosNestRoomCoordinator
 import com.vitorpamplona.amethyst.ios.playback.IosPlaybackPlatform
 import com.vitorpamplona.amethyst.ios.playback.NowPlaying
 import com.vitorpamplona.amethyst.ios.playback.cache.IosVideoCache
@@ -230,6 +232,9 @@ class IosAppModules(
                 .collect {
                     Log.i("IosAppModules") { "Network changed (id $it): re-initializing Tor" }
                     torManager.onNetworkChange()
+                    // An audio room's QUIC session sits on the old network's socket: recycle it now
+                    // rather than after its idle timeout, as Android's NestForegroundService does.
+                    NestNetworkChangeBus.publish()
                 }
         }
     }
@@ -342,6 +347,9 @@ class IosAppModules(
 
     /** Voice and video calls: WebRTC media and CallKit around each account's call manager. */
     val calls by lazy { IosCallCoordinator(IosWebRtc) }
+
+    /** The audio room the user is in (NIP-53 nests): its audio session and its screen over the app. */
+    val nestRooms by lazy { IosNestRoomCoordinator(roleBasedHttpClientBuilder, appAgent, applicationIOScope) }
 
     /** The shared player's iOS half. */
     val playbackPlatform by lazy {

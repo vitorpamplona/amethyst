@@ -10330,4 +10330,6 @@
         <item quantity="one">%1$d Fläche</item>
         <item quantity="other">%1$d Flächen</item>
     </plurals>
+    <string name="nest_mute">Stummschalten</string>
+    <string name="nest_unmute">Stummschaltung aufheben</string>
 </resources>

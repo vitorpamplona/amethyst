@@ -2978,4 +2978,6 @@
     <string name="browser_address_hint">Cari atau masukkan alamat</string>
     <string name="napplet_untitled">nApplet Tanpa Judul</string>
     <string name="event_sync_events_sent">Acara didistribusikan ulang · Baru: %1$d · Dikirim: %2$d · Diterima: %3$d</string>
+    <string name="nest_mute">Bisukan</string>
+    <string name="nest_unmute">Aktifkan suara</string>
 </resources>

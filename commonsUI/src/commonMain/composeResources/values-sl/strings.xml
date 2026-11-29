@@ -11059,4 +11059,6 @@
         <item quantity="few">%1$d ploskve</item>
         <item quantity="other">%1$d ploskev</item>
     </plurals>
+    <string name="nest_mute">Utišaj</string>
+    <string name="nest_unmute">Vklopi zvok</string>
 </resources>

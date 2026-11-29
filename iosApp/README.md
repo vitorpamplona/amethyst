@@ -84,6 +84,25 @@ alive. An offer that arrives once the app is suspended is never seen, and the ca
 out after 60 seconds, as it does for an Android phone that is off. The `voip` background mode is
 not declared.
 
+## Audio rooms (nests)
+
+NIP-53 audio rooms, as on Android: open one from the rooms list, the lobby, a room card or a live
+bubble; hear the speakers, raise a hand, speak when promoted (the microphone permission is asked on
+the first Talk), mute, chat, react and zap in the room, and leave. The room screen is the shared one
+(commonsUI `nests/room/NestRoomScreen`); `nestsClient` runs moq-lite over quic-kmp's WebTransport
+with AudioToolbox's Opus and AVAudioEngine.
+
+| Where | What |
+|---|---|
+| `src/iosMain/…/ios/nests/IosNestRoomCoordinator.kt` | The room the user is in (one at a time), its ViewModel store, the play-and-record audio session, interruptions (a phone call, Siri) as audio-focus losses, the room's ViewModel over the iOS stack |
+| `src/iosMain/…/ios/nests/IosNestRoomLayer.kt` | The room over the app: full screen in a window-filling dialog, or minimized to a card above the bottom bar (Android's Picture-in-Picture) with mute, open and leave |
+| nestsClient `src/iosMain/…/audio/` | `AVAudioEngineCapture`/`AVAudioEnginePlayer` (restart themselves after an interruption or a route change), `AudioToolboxOpus*`, `RoomAudioSession` |
+
+The `audio` background mode keeps a room playing with the screen off or the app in the background.
+A network change (NWPathMonitor) recycles the room's QUIC session, as Android's foreground service
+does. Not done yet: lock-screen controls (Now Playing), and a check on a device against nostrnests;
+nothing of this has run on an iPhone yet.
+
 ## What is not wired yet
 
 Each of these stays off on iOS, and names the plan step that fills it:
@@ -92,7 +111,6 @@ Each of these stays off on iOS, and names the plan step that fills it:
   catch-up. Needs the push server's APNs work, outside this repo.
 - **Links and sharing** (B7): the `nostr:` URL scheme, a share extension, and the share sheet
   (`ImageSharer`/`FileSharer`; sharing text copies it).
-- **Audio rooms** (B11): need the `nestsClient` iOS build wired into the app.
 - **Calls without the app running**: there is no PushKit (no VoIP push server yet), so a call
   rings only while the app runs (see "Calls" above), and screen sharing in a call needs a
   broadcast extension the app does not have (its button is hidden).

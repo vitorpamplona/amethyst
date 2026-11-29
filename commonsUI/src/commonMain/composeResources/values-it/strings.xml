@@ -2907,4 +2907,6 @@
     <!-- WalletScrutiny build verifications (kind 30301) -->
     <string name="post_noun">Post</string>
     <string name="event_sync_events_sent">Eventi ridistribuiti · Nuovi: %1$d · Inviati: %2$d · Ricevuti: %3$d</string>
+    <string name="nest_mute">Silenzia</string>
+    <string name="nest_unmute">Attiva audio</string>
 </resources>

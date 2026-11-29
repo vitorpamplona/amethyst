@@ -10291,4 +10291,6 @@
         <item quantity="one">%1$d face</item>
         <item quantity="other">%1$d faces</item>
     </plurals>
+    <string name="nest_mute">Silenciar</string>
+    <string name="nest_unmute">Ativar som</string>
 </resources>

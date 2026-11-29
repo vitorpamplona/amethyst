@@ -11059,4 +11059,6 @@
         <item quantity="many">%1$d граней</item>
         <item quantity="other">%1$d грани</item>
     </plurals>
+    <string name="nest_mute">Выключить микрофон</string>
+    <string name="nest_unmute">Включить микрофон</string>
 </resources>

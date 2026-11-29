@@ -10289,4 +10289,6 @@
         <item quantity="one">%1$d lap</item>
         <item quantity="other">%1$d lap</item>
     </plurals>
+    <string name="nest_mute">Némítás</string>
+    <string name="nest_unmute">Némítás megszüntetése</string>
 </resources>

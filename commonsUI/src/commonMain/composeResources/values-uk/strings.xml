@@ -3149,4 +3149,6 @@
     <string name="browser_address_hint">Пошук або введіть адресу</string>
     <string name="napplet_untitled">NApplet без назви</string>
     <string name="event_sync_events_sent">Перерозподілені події · Нові: %1$d · Надіслані: %2$d · Отримані: %3$d</string>
+    <string name="nest_mute">Вимкнути звук</string>
+    <string name="nest_unmute">Увімкнути звук</string>
 </resources>

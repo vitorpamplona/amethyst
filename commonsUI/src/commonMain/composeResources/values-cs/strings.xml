@@ -11061,4 +11061,6 @@
         <item quantity="many">%1$d stěny</item>
         <item quantity="other">%1$d stěn</item>
     </plurals>
+    <string name="nest_mute">Ztlumit</string>
+    <string name="nest_unmute">Zrušit ztlumení</string>
 </resources>

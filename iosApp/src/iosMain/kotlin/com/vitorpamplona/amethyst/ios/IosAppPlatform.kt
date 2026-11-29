@@ -186,6 +186,13 @@ class IosAppPlatform(
         return if (calls.callsAvailable) start else null
     }
 
+    /**
+     * An audio room (the lobby's Join, a room card, a live bubble): its screen over the app, drawn
+     * by IosAppRoot's room layer for the logged-in account. (NestBridge, which the callers also
+     * set, is how Android hands the account to its separate room Activity.)
+     */
+    override fun openNestRoom(addressValue: String) = modules.nestRooms.open(addressValue)
+
     override val hasGeocacheMap: Boolean get() = true
 
     @Composable

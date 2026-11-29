@@ -11059,4 +11059,6 @@
         <item quantity="many">%1$d ścian</item>
         <item quantity="other">%1$d ściany</item>
     </plurals>
+    <string name="nest_mute">Wycisz</string>
+    <string name="nest_unmute">Włącz dźwięk</string>
 </resources>

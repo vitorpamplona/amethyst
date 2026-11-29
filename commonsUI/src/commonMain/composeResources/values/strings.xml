@@ -10928,4 +10928,7 @@
     <string name="wiki_edit_tab">Write</string>
     <string name="wiki_body_placeholder">Write in Djot: _emphasis_, *strong*, `code`, and [Another topic][] to link to it.</string>
     <string name="wiki_preview_empty">Nothing to preview yet.</string>
+    <string name="nest_mute">Mute</string>
+    <string name="nest_unmute">Unmute</string>
+    <string name="nest_open_room">Open the room</string>
 </resources>

@@ -10289,4 +10289,6 @@
         <item quantity="one">%1$d vlak</item>
         <item quantity="other">%1$d vlakken</item>
     </plurals>
+    <string name="nest_mute">Dempen</string>
+    <string name="nest_unmute">Dempen opheffen</string>
 </resources>

@@ -10291,4 +10291,6 @@
         <item quantity="one">%1$d yta</item>
         <item quantity="other">%1$d ytor</item>
     </plurals>
+    <string name="nest_mute">Tysta</string>
+    <string name="nest_unmute">Slå på ljud</string>
 </resources>

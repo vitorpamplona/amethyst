@@ -2939,4 +2939,6 @@
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
     <string name="event_sync_events_sent">Matukio yaliyosambazwa upya · Mapya: %1$d · Yaliyotumwa: %2$d · Yaliyopokelewa: %3$d</string>
+    <string name="nest_mute">Zima sauti</string>
+    <string name="nest_unmute">Washa sauti</string>
 </resources>

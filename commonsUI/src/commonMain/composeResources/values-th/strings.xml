@@ -2978,4 +2978,6 @@
     <string name="browser_address_hint">ค้นหาหรือป้อนที่อยู่</string>
     <string name="napplet_untitled">nApplet ไม่มีชื่อ</string>
     <string name="event_sync_events_sent">Event ที่กระจายซ้ำ · ใหม่: %1$d · ส่งแล้ว: %2$d · ได้รับ: %3$d</string>
+    <string name="nest_mute">ปิดเสียง</string>
+    <string name="nest_unmute">เปิดเสียง</string>
 </resources>

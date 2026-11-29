@@ -10506,4 +10506,6 @@
     <string name="marmot_devices_rename_title">Renombrar dispositivo</string>
     <string name="marmot_devices_rename_label">Nombre</string>
     <string name="marmot_devices_rename_save">Guardar</string>
+    <string name="nest_mute">Silenciar</string>
+    <string name="nest_unmute">Reactivar</string>
 </resources>

@@ -2987,4 +2987,6 @@
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
     <string name="event_sync_events_sent">Redistribuirani događaji · Novi: %1$d · Poslato: %2$d · Primljeno: %3$d</string>
+    <string name="nest_mute">Utišaj</string>
+    <string name="nest_unmute">Uključi zvuk</string>
 </resources>
