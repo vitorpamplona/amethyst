@@ -19,7 +19,7 @@
 #      count; he can `use` it in his emoji list and `unuse` it again.
 #   5. `emoji remove`, `pack edit` and `pack delete` round-trip.
 #
-# Usage: ./emoji-headless.sh [--no-build] [--port N]
+# Usage: ./emoji-headless.sh [--no-build] [--host IP] [--port N]
 #
 set -uo pipefail
 
@@ -34,15 +34,19 @@ RESULTS_FILE="$STATE_DIR/results-$RUN_TS.tsv"
 
 AMY_BIN="$REPO_ROOT/cli/build/install/amy/bin/amy"
 NO_BUILD=0
-RELAY_HOST=127.0.0.2
+# No check reads another account's relay list (Bob reaches Alice's pack by its
+# naddr), so plain loopback is enough: macOS answers only 127.0.0.1 until an
+# alias is added. --host picks another address.
+RELAY_HOST=127.0.0.1
 RELAY_PORT=7797
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --no-build) NO_BUILD=1 ;;
+    --host) RELAY_HOST="$2"; shift ;;
     --port) RELAY_PORT="$2"; shift ;;
     -h|--help)
-      sed -n '3,21p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'
+      sed -n '3,22p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'
       exit 0 ;;
     *) printf 'unknown flag: %s\n' "$1" >&2; exit 2 ;;
   esac

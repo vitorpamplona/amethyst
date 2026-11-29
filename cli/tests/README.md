@@ -120,7 +120,8 @@ Suite notes:
   from a `.zip` (non-images and `__MACOSX/` ignored, the blob really on the
   server) and from a `shortcode url` list; the other account reads the pack
   without its private emojis, `use`s and `unuse`s it, and can't edit it; then
-  `remove`, `pack edit` and `pack delete`.
+  `remove`, `pack edit` and `pack delete`. It binds `127.0.0.1` (`--host IP`
+  to change it), so it needs no loopback alias on macOS.
 - **`notes/notes-headless.sh`** runs the core social loop between two
   accounts in separate `$HOME`s against `amy serve`: `notes post` (with `t`
   tagging) → `notes show` / `notes feed --hashtag` from the other account →
