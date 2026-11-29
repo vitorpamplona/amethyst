@@ -39,7 +39,7 @@ internal object MuteSetEditCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = MuteSetSupport.args(rest)
+        val args = MuteSetSupport.args(rest, positionals = 0)
         val title = args.requireFlag("title")
         val description = args.flag("description")
         val words = args.flag("words")?.let(MuteSetSupport::commaList).orEmpty()
@@ -53,19 +53,23 @@ internal object MuteSetEditCommands {
             ctx.prepare()
             val outbox = RawEventSupport.requireOutbox(ctx) ?: return RawEventSupport.noRelays()
             if (dTag != null) {
-                if (MuteSetSupport.fetchSet(ctx, MuteSetSupport.own(MuteSetEvent.createAddress(ctx.identity.pubKeyHex, dTag)), timeoutMs) != null) return Output.error("exists", "you already have a mute set with d tag '$dTag'")
+                val existing = MuteSetSupport.own(MuteSetEvent.createAddress(ctx.identity.pubKeyHex, dTag))
+                if (MuteSetSupport.fetchSet(ctx, existing, timeoutMs) != null) return Output.error("exists", "you already have a mute set with d tag '$dTag'")
             }
             val event =
                 when (val result = MuteSetActions.create(ctx.signer, title, description, words, dTag)) {
                     is MuteSetEditResult.Signed -> result.event
-                    else -> return refusal(result)
+                    MuteSetEditResult.BlankTitle -> return blankTitle()
+                    MuteSetEditResult.NotFound, MuteSetEditResult.Unchanged, is MuteSetEditResult.WordRefused -> error("create cannot return $result")
                 }
             val set = OwnedMuteSet.of(event)
             return RawEventSupport.publishAndEmit(ctx, event, outbox, MuteSetSupport.summary(event, set) + mapOf("words" to set.words)) {
                 // Creating a set and subscribing to it are two writes: a failed second one leaves
                 // the set published, as the app does, and the output says why. The hint is where
                 // the set was just sent.
-                if (subscribe) mapOf("subscription" to MuteSetSubscriptionCommands.subscribeTo(ctx, MuteSetSupport.own(event.address()), outbox.firstOrNull(), outbox, timeoutMs)) else emptyMap()
+                if (!subscribe) return@publishAndEmit emptyMap()
+                val subscription = MuteSetSubscriptionCommands.subscribeTo(ctx, MuteSetSupport.own(event.address()), outbox.firstOrNull(), outbox, timeoutMs)
+                mapOf("subscription" to subscription)
             }
         }
     }
@@ -74,7 +78,7 @@ internal object MuteSetEditCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = MuteSetSupport.args(rest)
+        val args = MuteSetSupport.args(rest, positionals = 1)
         val setArg = args.positional(0, "set")
         val title = args.flag("title")
         val description = args.flag("description")
@@ -83,12 +87,15 @@ internal object MuteSetEditCommands {
         if (title == null && description == null) return Output.error("bad_args", "muteset edit needs --title or --description")
 
         return withOwnSet(dataDir, setArg, timeoutMs) { ctx, set, outbox ->
-            val result = MuteSetActions.rename(ctx.signer, set, title ?: set.title().orEmpty(), description ?: set.description())
+            val currentTitle = set.title()
+            if (title == null && currentTitle == null) return@withOwnSet Output.error("bad_args", "this set has no title: give --title too")
+            val result = MuteSetActions.rename(ctx.signer, set, title ?: currentTitle.orEmpty(), description ?: set.description())
             val fields = mapOf("based_on" to set.id)
             when (result) {
                 is MuteSetEditResult.Signed -> RawEventSupport.publishAndEmit(ctx, result.event, outbox, MuteSetSupport.summary(result.event) + fields + mapOf("changed" to true))
                 MuteSetEditResult.Unchanged -> emit(MuteSetSupport.summary(set) + fields + mapOf("changed" to false))
-                else -> refusal(result)
+                MuteSetEditResult.BlankTitle -> blankTitle()
+                MuteSetEditResult.NotFound, is MuteSetEditResult.WordRefused -> error("rename cannot return $result")
             }
         }
     }
@@ -97,7 +104,7 @@ internal object MuteSetEditCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = MuteSetSupport.args(rest)
+        val args = MuteSetSupport.args(rest, positionals = 2)
         val setArg = args.positional(0, "set")
         val words = MuteSetSupport.commaList(args.positional(1, "word"))
         val timeoutMs = args.timeoutMs(8)
@@ -114,7 +121,7 @@ internal object MuteSetEditCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = MuteSetSupport.args(rest)
+        val args = MuteSetSupport.args(rest, positionals = 2)
         val setArg = args.positional(0, "set")
         val words = MuteSetSupport.commaList(args.positional(1, "word"))
         val timeoutMs = args.timeoutMs(8)
@@ -131,7 +138,7 @@ internal object MuteSetEditCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = MuteSetSupport.args(rest)
+        val args = MuteSetSupport.args(rest, positionals = 1)
         val setArg = args.positional(0, "set")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
@@ -189,11 +196,7 @@ internal object MuteSetEditCommands {
         return 0
     }
 
-    private fun refusal(result: MuteSetEditResult<*>): Int =
-        when (result) {
-            MuteSetEditResult.BlankTitle -> Output.error("bad_args", "a mute set needs a title: --title cannot be blank")
-            else -> Output.error("runtime", "unexpected result: $result")
-        }
+    private fun blankTitle() = Output.error("bad_args", "a mute set needs a title: --title cannot be blank")
 
     private fun reasonCode(reason: MuteSetWordCheck.Refused) =
         when (reason) {

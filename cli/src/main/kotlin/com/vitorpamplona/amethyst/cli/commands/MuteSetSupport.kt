@@ -42,8 +42,18 @@ import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMute
  * entries through commons [SubscribedMuteSetsListDecryptionCache].
  */
 internal object MuteSetSupport {
-    /** [rest] parsed, refusing a repeated flag: several values go comma-separated in one. */
-    fun args(rest: Array<String>): Args = Args(rest).also { it.rejectRepeated() }
+    /**
+     * [rest] parsed, refusing a repeated flag (several values go comma-separated in one) and more
+     * than [positionals] positionals. `--subscribe` takes no value.
+     */
+    fun args(
+        rest: Array<String>,
+        positionals: Int,
+    ): Args =
+        Args(rest, booleanFlags = setOf("subscribe")).also {
+            it.rejectRepeated()
+            it.rejectExtraPositionals(positionals)
+        }
 
     /** A comma-separated list, trimmed, without empty items. */
     fun commaList(raw: String): List<String> = raw.split(',').map { it.trim() }.filter { it.isNotEmpty() }
@@ -61,8 +71,8 @@ internal object MuteSetSupport {
     fun notFound(address: Address) = Output.error("not_found", "no mute set at ${address.toValue()}")
 
     /**
-     * The newest version of each set at [refs] that the relays and the local store hold, or null
-     * when there is none. The authors' deletions of those sets are fetched too, so a set deleted
+     * The newest version of each set at [refs] that the relays and the local store hold, null for
+     * a set they do not hold. The authors' deletions of those sets are fetched too, so a set deleted
      * since amy last saw it is dropped from the store rather than shown.
      */
     suspend fun fetchSets(
@@ -105,7 +115,9 @@ internal object MuteSetSupport {
     /**
      * The account's subscription list as its relays and the local store hold it. [list] null with
      * [known] true means the account has none; with [known] false nobody could say, and a write
-     * must not start a new list over one it could not see.
+     * must not start a new list over one it could not see. When no relay answers but the store
+     * holds a version from an earlier run, an edit builds on that one, as the app builds on its
+     * saved copy.
      */
     class SubscriptionListRead(
         val list: SubscribedMuteSetsListEvent?,

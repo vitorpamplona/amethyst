@@ -160,4 +160,12 @@ class ArgsTest {
         assertTrue(args.repeated.isEmpty())
         args.rejectRepeated()
     }
+
+    @Test
+    fun extraPositionalsAreRefusedWhenAsked() {
+        val args = Args(arrayOf("spam", "free", "btc"))
+        args.rejectExtraPositionals(3)
+        val e = assertFailsWith<IllegalArgumentException> { args.rejectExtraPositionals(2) }
+        assertTrue(e.message!!.contains("btc"), e.message)
+    }
 }

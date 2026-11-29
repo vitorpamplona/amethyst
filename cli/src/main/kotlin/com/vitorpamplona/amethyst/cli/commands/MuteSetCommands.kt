@@ -49,6 +49,7 @@ object MuteSetCommands {
         |  muteset edit SET [--title T] [--description D]
         |                                              an empty --description clears it
         |  muteset add SET WORD[,WORD…]               each word passes the app's rules or is refused
+        |                                              (reported per word; exit 0 even if all are)
         |  muteset remove SET WORD[,WORD…]
         |  muteset delete SET                         NIP-09 deletion request for your set
         |  muteset subscriptions                      the sets you subscribe to, in list order, and
@@ -89,7 +90,7 @@ object MuteSetCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = MuteSetSupport.args(rest)
+        val args = MuteSetSupport.args(rest, positionals = 1)
         val userArg = args.positionalOrNull(0)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
@@ -122,7 +123,7 @@ object MuteSetCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = MuteSetSupport.args(rest)
+        val args = MuteSetSupport.args(rest, positionals = 1)
         val setArg = args.positional(0, "set")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()

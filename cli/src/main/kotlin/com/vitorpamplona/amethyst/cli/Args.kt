@@ -179,6 +179,14 @@ class Args(
         }
     }
 
+    /**
+     * Fail with `bad_args` (exit 2) when more than [max] positionals were given: without it a
+     * stray word is dropped silently (`add SET free btc` would add only `free`). Opt-in per command.
+     */
+    fun rejectExtraPositionals(max: Int) {
+        require(positional.size <= max) { "unexpected argument${if (positional.size - max > 1) "s" else ""}: ${positional.drop(max).joinToString(" ")} (quote a value with spaces; give several values comma-separated)" }
+    }
+
     fun positional(
         index: Int,
         name: String,

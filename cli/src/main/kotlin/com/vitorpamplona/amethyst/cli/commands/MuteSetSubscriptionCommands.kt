@@ -44,7 +44,7 @@ internal object MuteSetSubscriptionCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = MuteSetSupport.args(rest)
+        val args = MuteSetSupport.args(rest, positionals = 0)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
 
@@ -75,7 +75,7 @@ internal object MuteSetSubscriptionCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = MuteSetSupport.args(rest)
+        val args = MuteSetSupport.args(rest, positionals = 1)
         val setArg = args.positional(0, "set")
         val relayFlag = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)
@@ -96,7 +96,7 @@ internal object MuteSetSubscriptionCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = MuteSetSupport.args(rest)
+        val args = MuteSetSupport.args(rest, positionals = 1)
         val setArg = args.positional(0, "set")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
@@ -175,7 +175,7 @@ internal object MuteSetSubscriptionCommands {
         edit: suspend (SubscribedMuteSetsListDecryptionCache, SubscribedMuteSetsListEvent?) -> MuteSetSubscriptionResult,
     ): Edit {
         val read = MuteSetSupport.fetchSubscriptionList(ctx, timeoutMs)
-        if (!read.known) return Edit.Failed("no_relay_served", "${MuteSetSupport.LIST_NOT_KNOWN}; nothing was signed, so a list amy could not see is not replaced")
+        if (!read.known) return Edit.Failed("no_relay_served", "${MuteSetSupport.LIST_NOT_KNOWN} and the local store holds none; nothing was signed, so a list amy could not see is not replaced")
         val basedOn = read.list?.id
         return when (val result = edit(SubscribedMuteSetsListDecryptionCache(ctx.signer), read.list)) {
             is MuteSetSubscriptionResult.Signed -> Edit.Signed(result.event, basedOn)

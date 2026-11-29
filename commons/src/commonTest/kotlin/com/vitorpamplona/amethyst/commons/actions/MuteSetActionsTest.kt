@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordR
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.MuteSetSubscriptionResult
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.RefusingSigner
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListDecryptionCache
+import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -37,6 +38,7 @@ import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMute
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -252,5 +254,36 @@ class MuteSetActionsTest {
             assertIs<MuteSetSubscriptionResult.Failed>(MuteSetActions.subscribe(refusing, SubscribedMuteSetsListDecryptionCache(refusing), list, MuteSetEvent.createAddress(bob.pubKey, "spam"), null))
             assertIs<MuteSetSubscriptionResult.Failed>(MuteSetActions.unsubscribe(refusing, SubscribedMuteSetsListDecryptionCache(refusing), list, MuteSetEvent.createAddress(bob.pubKey, "other")))
             assertEquals(0, refusing.signed)
+        }
+
+    @Test
+    fun removeWordMatchesTheCaseTheSetHolds() =
+        runTest {
+            val set = bob.sign(MuteSetEvent.build("Set", null, listOf("Airdrop"), dTag = "x", createdAt = 1_000))
+
+            assertSame(MuteSetEditResult.Unchanged, MuteSetActions.removeWord(bob, set, "airdrop"))
+            assertEquals(emptyList(), MuteSetActions.removeWord(bob, set, "Airdrop").signed().words())
+        }
+
+    @Test
+    fun unsubscribeFromAPublicOnlyListKeepsItPublic() =
+        runTest {
+            val address = MuteSetEvent.createAddress(bob.pubKey, "spam")
+            val other = MuteSetEvent.createAddress(bob.pubKey, "other")
+            val list = alice.sign(SubscribedMuteSetsListEvent.build(listOf(AddressBookmark(address), AddressBookmark(other)), signer = alice))
+            val publicOnly = SubscribedMuteSetsListEvent.resign(content = "", tags = list.tags, signer = alice, createdAt = list.createdAt)
+
+            val next = MuteSetActions.unsubscribe(alice, SubscribedMuteSetsListDecryptionCache(alice), publicOnly, address).signed()
+
+            assertEquals(listOf(other), next.publicSubscribedMuteSets().map { it.address })
+            assertEquals("", next.content)
+        }
+
+    @Test
+    fun subscribingToAnotherKindIsRefused() =
+        runTest {
+            assertFailsWith<IllegalArgumentException> {
+                MuteSetActions.subscribe(alice, SubscribedMuteSetsListDecryptionCache(alice), null, Address(30_030, bob.pubKey, "pack"), null)
+            }
         }
 }

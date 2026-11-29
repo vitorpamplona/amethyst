@@ -48,6 +48,11 @@ class MuteSetVerbsTest {
             arrayOf("muteset", "unsubscribe"),
             arrayOf("muteset", "list", "--timeout", "soon"),
             arrayOf("muteset", "subscriptions", "--limt", "5"),
+            // A stray word is refused, not dropped: `add spam free btc` would add only `free`.
+            arrayOf("muteset", "add", "spam", "free", "btc"),
+            arrayOf("muteset", "show", "spam", "extra"),
+            arrayOf("muteset", "subscriptions", "extra"),
+            arrayOf("muteset", "create", "--title", "T", "--subscribe=yes"),
         )) {
             val r = amy(*argv)
             assertEquals(2, r.exit, "amy ${argv.joinToString(" ")} → ${r.stderr}")
