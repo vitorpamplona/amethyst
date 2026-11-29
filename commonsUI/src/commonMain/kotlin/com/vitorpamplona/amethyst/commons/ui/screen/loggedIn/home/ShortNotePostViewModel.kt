@@ -58,6 +58,7 @@ import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState.EmojiMedia
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestionState
+import com.vitorpamplona.amethyst.commons.notices.ActionFailed
 import com.vitorpamplona.amethyst.commons.notices.PostNotSent
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.error
@@ -208,6 +209,10 @@ private const val AI_STATUS_RECHECK_SECONDS = 30
 
 /** A poll needs two answers to choose between. */
 private const val MIN_POLL_OPTIONS = 2
+
+// Marks a draft of a private note, so it reopens private instead of as a public post. Only
+// the draft carries it (a NIP-37 wrap encrypted to the author): the sent note never does.
+private const val PRIVATE_NOTE_DRAFT_TAG = "amethyst_private_note"
 
 /** A new poll stays open for a day after it is sent. */
 private val DEFAULT_POLL_DEADLINE = PollDeadline.After(TimeUtils.ONE_DAY.toLong())
@@ -939,7 +944,7 @@ open class ShortNotePostViewModel :
         // rumor's id is inside the draft's e-tags, and posting it publicly
         // would leak that id.
         privateNoteLocked = originalNote?.isPrivateRumor() == true
-        wantsPrivateNote = privateNoteLocked
+        wantsPrivateNote = privateNoteLocked || draftEvent.tags.any { it.isNotEmpty() && it[0] == PRIVATE_NOTE_DRAFT_TAG }
 
         // A muted thread member is simply absent from the draft's p tags, so
         // rebuild the full chip list and mark whoever the draft dropped as muted.
@@ -1251,7 +1256,7 @@ open class ShortNotePostViewModel :
         if (accountViewModel.settings.automaticallyCreateDrafts() && accountViewModel.account.powDifficultyFor(minedKind, chosenPow) != null) {
             draftNote = account.getOrCreateDraftNote(draftTag.current)
             // the same template sendDraftSync() would rebuild; reuse it.
-            accountViewModel.account.createAndSendDraftIgnoreErrors(draftTag.current, template)
+            accountViewModel.account.createAndSendDraftIgnoreErrors(draftTag.current, draftTemplate(template))
         }
 
         val draftToDelete = draftNote
@@ -1259,6 +1264,14 @@ open class ShortNotePostViewModel :
         val scheduledFor = scheduledForSec
         val privately = wantsPrivateNote
         val threadTarget = groupThreadTarget
+
+        // Only a kind 1 outside a group thread can be gift-wrapped. Anything else that the user
+        // asked to send privately must not reach the public paths below: keep it in the composer.
+        if (privately && (template.kind != TextNoteEvent.KIND || threadTarget != null)) {
+            Log.e("ShortNotePostViewModel") { "Private note not sent: kind ${template.kind} can't be sent privately" }
+            accountViewModel.notices.notify(ActionFailed(IllegalStateException("This note can't be sent privately")))
+            return false
+        }
 
         // When the post is not mined, the signer signs inside sendTemplate, and one that times out
         // or refuses throws out of it before sendPostSync clears the composer.
@@ -1430,30 +1443,41 @@ open class ShortNotePostViewModel :
             accountViewModel.account.deleteDraftIgnoreErrors(draftNote)
         } else if (accountViewModel.settings.automaticallyCreateDrafts()) {
             val template = createTemplate() ?: return
-            accountViewModel.account.createAndSendDraftIgnoreErrors(draftTag.current, template)
+            accountViewModel.account.createAndSendDraftIgnoreErrors(draftTag.current, draftTemplate(template))
         }
     }
+
+    private fun draftTemplate(template: EventTemplate<out Event>): EventTemplate<out Event> =
+        if (wantsPrivateNote && template.kind == TextNoteEvent.KIND) {
+            EventTemplate<Event>(template.createdAt, template.kind, template.tags + arrayOf(PRIVATE_NOTE_DRAFT_TAG), template.content)
+        } else {
+            template
+        }
 
     private suspend fun createTemplate(): EventTemplate<out Event>? {
         // Check if this is a voice message
         voiceMetadata?.let { audioMeta ->
-            // Only create voice reply if original note is also a voice message
-            val originalVoiceHint = originalNote?.toEventHint<BaseVoiceEvent>()
-            if (originalVoiceHint != null) {
-                // Create voice reply event (KIND 1244)
-                return VoiceReplyEvent.build(
-                    voiceMessage = audioMeta,
-                    replyingTo = originalVoiceHint,
-                )
+            // A private note is gift-wrapped as a kind 1, so the voice kinds
+            // (which sendTemplate would publish) are only built for public posts.
+            if (!wantsPrivateNote) {
+                // Only create voice reply if original note is also a voice message
+                val originalVoiceHint = originalNote?.toEventHint<BaseVoiceEvent>()
+                if (originalVoiceHint != null) {
+                    // Create voice reply event (KIND 1244)
+                    return VoiceReplyEvent.build(
+                        voiceMessage = audioMeta,
+                        replyingTo = originalVoiceHint,
+                    )
+                }
+                // If no original note, create a standalone voice event (KIND 1222)
+                if (originalNote == null) {
+                    return VoiceEvent.build(
+                        voiceMessage = audioMeta,
+                    )
+                }
             }
-            // If no original note, create a standalone voice event (KIND 1222)
-            if (originalNote == null) {
-                return VoiceEvent.build(
-                    voiceMessage = audioMeta,
-                )
-            }
-            // Otherwise, original note exists but is not a voice message
-            // Create a TextNoteEvent (KIND 1) with audio as IMeta attachment
+            // Otherwise (a private note, or the original note is not a voice message)
+            // create a TextNoteEvent (KIND 1) with audio as IMeta attachment
             return TextNoteEvent.build(audioMeta.url) {
                 val replyingTo = originalNote?.toEventHint<TextNoteEvent>()
                 if (replyingTo != null) {
@@ -1576,7 +1600,10 @@ open class ShortNotePostViewModel :
                 emojis(pollEmojis(emojis, options))
                 imetas(usedAttachments)
             }
-        } else if (shouldReplyAsComment()) {
+        } else if (!wantsPrivateNote && shouldReplyAsComment()) {
+            // A private reply stays a kind 1: only a kind 1 is gift-wrapped (sendTemplate), and
+            // a private parent (an Amethyst root rumor carries the client tag) would otherwise
+            // turn the reply into a public comment.
             // NIP-22: replies to a brand-new Amethyst kind-1 thread root are sent as
             // kind 1111 Comments instead of kind 1 replies.
             val eventHint = originalNote?.toEventHint<Event>() ?: return null
