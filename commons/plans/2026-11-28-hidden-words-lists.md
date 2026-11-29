@@ -1,9 +1,9 @@
 # Hidden Words Lists: shareable, subscribable word lists
 
-_2026-11-28. In progress, locally: build steps 1 to 9 and the multi-pattern
-matcher are done; the card and detail screen, the placeholder wording and the
-`amy` verbs are not. Tracked as the epic `dkamy-jh2`. Built and tested locally
-first; see "How it gets built"._
+_2026-11-28, updated 2026-11-29. Built, locally: every build step (1 to 12),
+the multi-pattern matcher and three state fixes are merged on
+`feat/hidden-words-lists`. Local integration (step 13) is next; nothing has
+left the machine. Tracked as the epic `dkamy-jh2`. See "How it gets built"._
 
 ## Summary
 
@@ -55,6 +55,9 @@ Each is a separate bead under the epic, to be picked up later.
 | Where the feature lives | Its own row and screen in Security Filters, below Hidden Words. |
 | Name in the UI | "Hidden Words Lists". |
 | Direct messages | Subscribed words hide DMs wherever hidden words hide them today. |
+| What Share hands out | `nostr:naddr1…`, with nothing copied to the share relay. The app's usual web link would open a page that cannot show the kind. Revisit when a site can. |
+| What is kept on the device | The subscription list as signed (its private part stays encrypted) and the subscribed and own sets, which are public. The decrypted entries are not saved: a cold start asks the signer, as it does for private mutes. |
+| Languages | English in the first version. Czech and Swedish follow later. |
 
 ## NIP research
 
@@ -464,9 +467,12 @@ bump in `gradle/libs.versions.toml` come in the going-upstream phase.
 
 ### `cli`
 
-`amy` verbs over the same `commons` code: create a set, add and remove words,
-show a set, subscribe and unsubscribe. They let interop tests drive the feature
-without a UI.
+`amy muteset` over the same `commons` code: `list`, `show`, `create`, `edit`,
+`add`, `remove`, `delete`, `subscriptions`, `subscribe`, `unsubscribe`. The
+edits are `commons/…/actions/MuteSetActions`, which the app's state classes
+call too, so `cli/` decides nothing. They let interop tests drive the feature
+without a UI, and give the local integration run its second client. Harness:
+`cli/tests/muteset/muteset-headless.sh`.
 
 ## Data flow
 
@@ -593,6 +599,11 @@ Matched: claim-airdrop.xyz
 
 The matched word is plain text, never a link. For any other hiding reason the
 placeholder is unchanged.
+
+Where it is seen: on a quoted or boosted note, and in a thread on a hidden
+reply that a visible reply answers or that is the note the reader opened. A
+hidden reply nobody visible answered is dropped from the thread with no row,
+as a feed drops a hidden post; that rule is older than this feature.
 
 ## Edge cases
 
@@ -732,7 +743,8 @@ unblocks 9 and 10. Step 6 unblocks 11.
 ### Going upstream
 
 14. The NIP-51 proposal, and the two kind numbers agreed with the maintainer.
-15. Czech and Swedish strings (local work, any time after the screens exist).
+15. Czech and Swedish strings: not part of the first version, which ships in
+    English (decided 2026-11-29). They follow later.
 16. The agreed numbers into quartz; the quartz pull request and release; the
     version bump here; the local run once more with the real kind; then the
     branch and a test plan handed over for the pull request.
