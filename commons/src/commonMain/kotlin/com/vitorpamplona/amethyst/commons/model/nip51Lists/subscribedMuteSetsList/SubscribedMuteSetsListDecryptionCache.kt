@@ -66,7 +66,7 @@ class SubscribedMuteSetsListDecryptionCache(
         /** Whether the version was read in full (true) or only its public part (false); null before any line. */
         var read: Boolean? = null
 
-        /** The last [retry] outcome logged. */
+        /** The last failed [retry] outcome logged. */
         var retry: Retry? = null
     }
 
@@ -101,15 +101,14 @@ class SubscribedMuteSetsListDecryptionCache(
         val logged = logged[event] ?: return
         if (logged.read == read) return
         logged.read = read
-        val version = MuteSetsLog.version(event)
         if (read) {
-            Log.i(MuteSetsLog.TAG) { "Subscription list $version read: entries=$entries" }
-        } else {
-            val mayRetry = mayRetry(event)
-            val message = "Subscription list $version: could not read its private part (publicEntries=$entries, mayRetry=$mayRetry, waitsForForeground=${waitsForForeground(event)})"
-            // Asked again: the retry's own line says why, at the level the signer's answer deserves.
-            if (mayRetry) Log.i(MuteSetsLog.TAG, message) else Log.w(MuteSetsLog.TAG, message)
+            Log.i(MuteSetsLog.TAG) { "Subscription list ${MuteSetsLog.version(event)} read: entries=$entries" }
+            return
         }
+        val mayRetry = mayRetry(event)
+        val message = { "Subscription list ${MuteSetsLog.version(event)}: could not read its private part (publicEntries=$entries, mayRetry=$mayRetry, waitsForForeground=${waitsForForeground(event)})" }
+        // Asked again: the retry's own line says why, at the level the signer's answer deserves.
+        if (mayRetry) Log.i(MuteSetsLog.TAG, message) else Log.w(MuteSetsLog.TAG, message)
     }
 
     /**
@@ -168,14 +167,17 @@ class SubscribedMuteSetsListDecryptionCache(
     suspend fun retry(event: SubscribedMuteSetsListEvent): Retry {
         val decryption = decryptions[event] ?: return Retry.Stop
         if (decryption.cached() != null) return Retry.Read
-        val result = runCatchingCancellable { event.decrypt(signer) }
-        result.getOrNull()?.let {
-            decryption.preload(it)
-            logged[event]?.retry = Retry.Read
-            logRead(event, read = true, entries(event, it).size)
-            return Retry.Read
-        }
-        val error = result.exceptionOrNull()
+        // A read is logged by the subscribedMuteSets call that follows it.
+        val privateTags = runCatchingCancellable { event.decrypt(signer) }.getOrElse { error -> return retryFailed(event, decryption, error) }
+        decryption.preload(privateTags)
+        return Retry.Read
+    }
+
+    private fun retryFailed(
+        event: SubscribedMuteSetsListEvent,
+        decryption: PrivateTagArrayEventDecryptCache<SubscribedMuteSetsListEvent>,
+        error: Throwable,
+    ): Retry {
         val outcome =
             when (error) {
                 is SignerExceptions.TimedOutException -> Retry.Later
@@ -185,7 +187,7 @@ class SubscribedMuteSetsListDecryptionCache(
                     Retry.Stop
                 }
             }
-        error?.let { logRetryFailure(event, outcome, it) }
+        logRetryFailure(event, outcome, error)
         return outcome
     }
 

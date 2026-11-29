@@ -23,9 +23,9 @@ package com.vitorpamplona.amethyst.commons.actions
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetEditResult
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordCheck
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordRules
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetsLog
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.MuteSetSubscriptionResult
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListDecryptionCache
-import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.signOrFail
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.TagArray
@@ -41,6 +41,7 @@ import com.vitorpamplona.quartz.nip51Lists.replaceAll
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.subscribedMuteSetsSet
 import com.vitorpamplona.quartz.utils.TimeUtils
+import com.vitorpamplona.quartz.utils.runCatchingCancellable
 
 /**
  * Mute sets ([MuteSetEvent.KIND]) and the subscription list ([SubscribedMuteSetsListEvent.KIND]):
@@ -256,4 +257,13 @@ object MuteSetActions {
     ) = MuteSetEditResult.Signed(signer.sign(template))
 
     private fun SubscribedMuteSetsListEvent.subscribedAddresses(privateTags: TagArray): Set<Address> = tags.subscribedMuteSetsSet() + privateTags.subscribedMuteSetsSet()
+
+    // A refusal or a timeout from a NIP-46 or NIP-55 signer, while decrypting the list or signing
+    // the next version, reaches the caller as a result, logged here once: nothing was signed, so
+    // nothing is sent. Cancellation is rethrown, never logged.
+    private suspend inline fun signOrFail(edit: () -> MuteSetSubscriptionResult): MuteSetSubscriptionResult =
+        runCatchingCancellable(edit).getOrElse {
+            MuteSetsLog.signerFailure("Subscription list edit not signed: the signer could not decrypt the list or sign the next version", it)
+            MuteSetSubscriptionResult.Failed(it)
+        }
 }

@@ -95,7 +95,10 @@ class SubscribedMuteSetsListState(
      */
     private suspend fun listToEdit(): SubscribedMuteSetsListEvent? {
         knownList()?.let { return it }
-        if (!finder.findIntoCache()) throw UserNoticeException(MuteSetSubscriptionNotice.ListNotLoaded)
+        if (!finder.findIntoCache()) {
+            Log.w(MuteSetsLog.TAG, "Subscription list edit not signed: this device has no copy of the list and no relay answered")
+            throw UserNoticeException(MuteSetSubscriptionNotice.ListNotLoaded)
+        }
         return getSubscribedMuteSetsList()
     }
 
@@ -182,16 +185,23 @@ class SubscribedMuteSetsListState(
         relayHint: NormalizedRelayUrl?,
     ): MuteSetSubscriptionResult {
         require(address.kind == MuteSetEvent.KIND) { "Not a mute set: $address" }
-        return signOrFail {
-            MuteSetActions.subscribe(signer, decryptionCache, listToEdit(), address, relayHint)
-        }
+        return orFailed { MuteSetActions.subscribe(signer, decryptionCache, it, address, relayHint) }
     }
 
     /** The next version of the list without any entry for [address]. Not subscribed signs nothing. */
-    suspend fun unsubscribe(address: Address): MuteSetSubscriptionResult =
-        signOrFail {
-            MuteSetActions.unsubscribe(signer, decryptionCache, listToEdit(), address)
-        }
+    suspend fun unsubscribe(address: Address): MuteSetSubscriptionResult = orFailed { MuteSetActions.unsubscribe(signer, decryptionCache, it, address) }
+
+    // A list no relay could be asked for reaches the caller as a result, as MuteSetActions does for
+    // a refusal or a timeout from a NIP-46 or NIP-55 signer: nothing was signed, so nothing is sent.
+    // listToEdit logged "no relay answered"; the edit logs its own failures.
+    private suspend inline fun orFailed(edit: (SubscribedMuteSetsListEvent?) -> MuteSetSubscriptionResult): MuteSetSubscriptionResult {
+        val list =
+            runCatchingCancellable { listToEdit() }.getOrElse {
+                if (it !is UserNoticeException) Log.w(MuteSetsLog.TAG, "Subscription list edit not signed: the list could not be looked up", it)
+                return MuteSetSubscriptionResult.Failed(it)
+            }
+        return edit(list)
+    }
 
     companion object {
         /** Near the ten seconds the decryption cache waits after a refusal or a timeout. */
@@ -202,28 +212,6 @@ class SubscribedMuteSetsListState(
     }
 
     private fun List<AddressBookmark>.sameEntriesAs(other: List<AddressBookmark>) = size == other.size && indices.all { this[it].address == other[it].address && this[it].relayHint == other[it].relayHint }
-}
-
-/**
- * Runs an edit of the subscription list, turning what it throws into [MuteSetSubscriptionResult.Failed]
- * and logging it once: a refusal or a timeout from a NIP-46 or NIP-55 signer, while decrypting the
- * list or signing the next version, or a list no relay could be asked for. Nothing was signed, so
- * nothing is sent. [MuteSetActions] and [SubscribedMuteSetsListState] share it, so an edit that
- * fails inside the one called by the other is logged by the inner one alone: the outer one sees a
- * result, not an exception. Cancellation is rethrown, never logged.
- */
-internal suspend inline fun signOrFail(edit: () -> MuteSetSubscriptionResult): MuteSetSubscriptionResult =
-    runCatchingCancellable(edit).getOrElse {
-        logFailedEdit(it)
-        MuteSetSubscriptionResult.Failed(it)
-    }
-
-internal fun logFailedEdit(e: Throwable) {
-    if (e is UserNoticeException && e.notice == MuteSetSubscriptionNotice.ListNotLoaded) {
-        Log.w(MuteSetsLog.TAG, "Subscription list edit not signed: this device has no copy of the list and no relay answered", e)
-    } else {
-        MuteSetsLog.signerFailure("Subscription list edit not signed: the signer could not decrypt the list or sign the next version", e)
-    }
 }
 
 /** What an edit of the subscription list produced. */

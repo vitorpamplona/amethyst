@@ -26,17 +26,20 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip57Zaps.PrivateZapEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
+import kotlinx.coroutines.awaitCancellation
 
 /**
  * Passes everything to [inner], counting what reaches [sign], and refuses as a NIP-46 bunker or a
  * NIP-55 app would: every NIP-44 decryption while [refuseDecrypt], the next [decryptRefusals]
  * ones, and every signature of a kind in [refuseSignKinds]. A refusal must not reach a sign at
- * all: with those signers every sign is a prompt or a round trip.
+ * all: with those signers every sign is a prompt or a round trip. A signature of a kind in
+ * [hangSignKinds] never answers, until the caller is cancelled.
  */
 internal class RefusingSigner(
     val inner: NostrSigner,
     var refuseDecrypt: Boolean = false,
     var refuseSignKinds: Set<Int> = emptySet(),
+    var hangSignKinds: Set<Int> = emptySet(),
     /** How many of the next NIP-44 decryptions to refuse before passing them on. */
     var decryptRefusals: Int = 0,
     /** What a refused decryption throws: a manual refusal unless a test says otherwise. */
@@ -60,6 +63,7 @@ internal class RefusingSigner(
         content: String,
     ): T {
         if (kind in refuseSignKinds) throw SignerExceptions.ManuallyUnauthorizedException("the user refused to sign kind $kind")
+        if (kind in hangSignKinds) awaitCancellation()
         signed++
         return inner.sign(createdAt, kind, tags, content)
     }

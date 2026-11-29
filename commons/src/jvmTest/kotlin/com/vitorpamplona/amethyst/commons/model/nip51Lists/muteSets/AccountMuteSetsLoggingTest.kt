@@ -25,9 +25,11 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsLis
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.RefusingSigner
 import com.vitorpamplona.amethyst.commons.muteSets.MuteSetScreenHarness
 import com.vitorpamplona.amethyst.commons.muteSets.testAccount
+import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
+import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
@@ -86,5 +88,29 @@ class AccountMuteSetsLoggingTest {
             assertEquals("Own mute set edit not signed", line.message)
             assertEquals(LogLevel.INFO, line.level)
             assertIs<SignerExceptions.ManuallyUnauthorizedException>(line.throwable)
+        }
+
+    /** "My subscriptions went away": a version signed elsewhere that drops an entry is held back, logged once. */
+    @Test
+    fun aListTheBackupGuardHoldsBackIsLoggedOnce() =
+        runTest {
+            val signer = NostrSignerInternal(keyPair)
+            val curator = KeyPair().pubKey.toHexKey()
+            val (setA, setB) = listOf("a", "b").map { AddressBookmark(MuteSetEvent.createAddress(curator, it)) }
+            val settings = AccountSettings(keyPair)
+            val saved = SubscribedMuteSetsListEvent.create(publicMuteSets = listOf(setA, setB), signer = signer, createdAt = 1_000)
+            val dropsOne = SubscribedMuteSetsListEvent.create(publicMuteSets = listOf(setA), signer = signer, createdAt = 2_000)
+
+            log.capture {
+                settings.updateSubscribedMuteSetsListTo(saved)
+                settings.updateSubscribedMuteSetsListTo(dropsOne)
+                settings.updateSubscribedMuteSetsListTo(dropsOne)
+            }
+
+            assertEquals(saved.id, settings.subscribedMuteSetsList()?.id, "the saved one stays")
+            val lines = log.muteSets.map { it.message }
+            assertEquals(1, lines.count { it.startsWith("Saved subscription list is now ${saved.id.take(8)}") }, lines.joinToString("\n"))
+            assertEquals(1, lines.count { it.startsWith("Subscription list ${dropsOne.id.take(8)}") && "held back" in it }, lines.joinToString("\n"))
+            assertTrue(lines.none { curator in it })
         }
 }

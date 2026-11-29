@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupRepos
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupViewMode
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcBackupPayload
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcWalletEntryNorm
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetsLog
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSetsRepository
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSetsSavedCopy
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSetsRepository
@@ -95,6 +96,7 @@ import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.TrustProviderListEvent
 import com.vitorpamplona.quartz.nipA3PaymentTargets.PaymentTargetsEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.offer.Bolt12OfferListEvent
+import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.channels.BufferOverflow
@@ -1795,11 +1797,21 @@ class AccountSettings(
         // NOT an empty list: guard only on null.
         if (newList == null) return
 
+        val wasHeldBack = isHeldBack(newList)
         if (backupGuard.accept(backupSubscribedMuteSetsList, newList) { updateSubscribedMuteSetsListTo(newList) }) {
             backupSubscribedMuteSetsList = newList
             saveAccountSettings()
+            Log.i(MuteSetsLog.TAG) { "Saved subscription list is now ${MuteSetsLog.version(newList)}" }
+        } else if (!wasHeldBack && isHeldBack(newList)) {
+            // "My subscriptions came back / went away": a version signed elsewhere dropped entries.
+            Log.i(MuteSetsLog.TAG) { "Subscription list ${MuteSetsLog.version(newList)}, signed elsewhere, held back: it drops entries the saved one has, which stays until the user decides" }
         }
     }
+
+    // Whether an open backup conflict is about [incoming]: the guard holds it back until the user decides.
+    private fun isHeldBack(incoming: Event) =
+        backupGuard.conflicts.value.values
+            .any { it.incoming.id == incoming.id }
 
     override fun subscribedMuteSets() = backupSubscribedMuteSets
 

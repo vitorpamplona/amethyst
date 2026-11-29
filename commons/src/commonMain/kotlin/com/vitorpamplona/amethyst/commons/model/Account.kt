@@ -3762,7 +3762,7 @@ class Account(
         val found = fetchNewestOwn(kind, outbox)
         val (relay, newest) =
             found.newest ?: run {
-                if (!found.anyRelayAnswered) Log.w(MuteSetsLog.TAG) { "Own kind $kind not looked up: no outbox relay answered (asked=${outbox.size})" }
+                if (!found.anyRelayAnswered) logNotLookedUp(kind) { "no outbox relay answered (asked=${outbox.size})" }
                 return found.anyRelayAnswered
             }
         consume(relay, newest)
@@ -3785,22 +3785,28 @@ class Account(
             val newest = found.newest
             if (newest == null) {
                 if (!found.anyRelayAnswered) {
-                    Log.w(MuteSetsLog.TAG) { "Own kind $forKind not looked up: no relay answered for the relay list, kind ${AdvertisedRelayListEvent.KIND} (asked=${relays.size})" }
+                    logNotLookedUp(forKind) { "no relay answered for the relay list, kind ${AdvertisedRelayListEvent.KIND} (asked=${relays.size})" }
                     return null
                 }
             } else {
                 cache.justConsume(newest.second, newest.first, wasVerified = true)
                 if (!nip65RelayList.isOwnListKnown()) {
-                    Log.w(MuteSetsLog.TAG) { "Own kind $forKind not looked up: the relay list found on ${newest.first.url} did not take" }
+                    logNotLookedUp(forKind) { "the relay list found on ${newest.first.url} did not take" }
                     return null
                 }
             }
         }
         return outboxRelays.current().ifEmpty {
-            Log.w(MuteSetsLog.TAG) { "Own kind $forKind not looked up: the account has no outbox relay" }
+            logNotLookedUp(forKind) { "the account has no outbox relay" }
             null
         }
     }
+
+    // Under the mute sets' tag, though the emoji list's lookup writes it too.
+    private inline fun logNotLookedUp(
+        kind: Int,
+        why: () -> String,
+    ) = Log.w(MuteSetsLog.TAG) { "Own kind $kind not looked up: ${why()}" }
 
     private class OwnFetch(
         /** The newest version that verifies, and the relay that sent it. */
@@ -3912,15 +3918,7 @@ class Account(
 
     // An own set's edit throws what the signer threw up to the screen's launchSigner, which shows a
     // notice and, for a read-only key or a missing signer app, logs nothing. This is its line.
-    private suspend inline fun <R> logOwnSetFailure(edit: () -> R): R =
-        try {
-            edit()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            MuteSetsLog.signerFailure("Own mute set edit not signed", e)
-            throw e
-        }
+    private suspend inline fun <R> logOwnSetFailure(edit: () -> R): R = runCatchingCancellable(edit).onFailure { MuteSetsLog.signerFailure("Own mute set edit not signed", it) }.getOrThrow()
 
     /**
      * Adds [address] to the subscription list, privately, and sends the list. The set's event does

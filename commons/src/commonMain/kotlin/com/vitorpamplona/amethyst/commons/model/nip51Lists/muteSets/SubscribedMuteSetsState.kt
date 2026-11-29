@@ -119,34 +119,19 @@ class SubscribedMuteSetsState(
         // start, the line that says what a bug report needs to know. Counts only, no set named.
         scope.launch(Dispatchers.IO) {
             flow
-                .map(ResolvedCounts::of)
-                .dropWhile { it.sets == 0 }
+                .dropWhile { it.isEmpty() }
+                .map(::countsLine)
                 .distinctUntilChanged()
                 .collect { Log.i(MuteSetsLog.TAG) { "Subscribed mute sets resolved: $it" } }
         }
     }
 
-    private data class ResolvedCounts(
-        val sets: Int,
-        val loaded: Int,
-        val remembered: Int,
-        val unavailable: Int,
-        val overLimit: Int,
-        val wordsApplied: Int,
-    ) {
-        override fun toString() = "sets=$sets, loaded=$loaded, remembered=$remembered, unavailable=$unavailable, overLimit=$overLimit, wordsApplied=$wordsApplied"
+    private fun countsLine(rows: List<SubscribedMuteSet>): String {
+        val byState = rows.groupingBy { it.state }.eachCount()
 
-        companion object {
-            fun of(rows: List<SubscribedMuteSet>) =
-                ResolvedCounts(
-                    sets = rows.size,
-                    loaded = rows.count { it.state == SubscribedMuteSet.State.Loaded },
-                    remembered = rows.count { it.state == SubscribedMuteSet.State.Remembered },
-                    unavailable = rows.count { it.state == SubscribedMuteSet.State.Unavailable },
-                    overLimit = rows.count { it.state == SubscribedMuteSet.State.OverLimit },
-                    wordsApplied = rows.sumOf { it.appliedWords.size },
-                )
-        }
+        fun count(state: SubscribedMuteSet.State) = byState[state] ?: 0
+        return "sets=${rows.size}, loaded=${count(SubscribedMuteSet.State.Loaded)}, remembered=${count(SubscribedMuteSet.State.Remembered)}, " +
+            "unavailable=${count(SubscribedMuteSet.State.Unavailable)}, overLimit=${count(SubscribedMuteSet.State.OverLimit)}, wordsApplied=${rows.sumOf { it.appliedWords.size }}"
     }
 
     private fun resolveAgainIfMoved(notes: Set<Note>) {

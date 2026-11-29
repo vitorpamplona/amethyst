@@ -27,7 +27,6 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMu
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSetsState
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
@@ -36,13 +35,10 @@ import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
-import com.vitorpamplona.quartz.nip57Zaps.PrivateZapEvent
-import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
 import com.vitorpamplona.quartz.utils.LogLevel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -208,7 +204,7 @@ class MuteSetsLoggingTest {
     fun aCancelledEditWritesNothing() =
         runTest {
             log.capture {
-                val harness = harness(HangingSigner(alice))
+                val harness = harness(RefusingSigner(alice, hangSignKinds = setOf(SubscribedMuteSetsListEvent.KIND)))
                 runCurrent()
 
                 val edit = launch { harness.state.subscribe(setA, null) }
@@ -291,47 +287,5 @@ class MuteSetsLoggingTest {
     private suspend fun awaitLine(predicate: (LogCapture.Line) -> Boolean) {
         val found = withContext(Dispatchers.Default) { withTimeoutOrNull(5_000) { while (log.muteSets.none(predicate)) delay(10) } }
         assertNotNull(found, "no such line among:\n" + log.muteSets.joinToString("\n"))
-    }
-
-    /** Passes everything to [inner] but never answers a signature, until cancelled. */
-    private class HangingSigner(
-        val inner: NostrSigner,
-    ) : NostrSigner(inner.pubKey) {
-        override fun isWriteable() = true
-
-        override suspend fun <T : Event> sign(
-            createdAt: Long,
-            kind: Int,
-            tags: Array<Array<String>>,
-            content: String,
-        ): T = awaitCancellation()
-
-        override suspend fun nip04Encrypt(
-            plaintext: String,
-            toPublicKey: HexKey,
-        ) = inner.nip04Encrypt(plaintext, toPublicKey)
-
-        override suspend fun nip04Decrypt(
-            ciphertext: String,
-            fromPublicKey: HexKey,
-        ) = inner.nip04Decrypt(ciphertext, fromPublicKey)
-
-        override suspend fun nip44Encrypt(
-            plaintext: String,
-            toPublicKey: HexKey,
-        ) = inner.nip44Encrypt(plaintext, toPublicKey)
-
-        override suspend fun nip44Decrypt(
-            ciphertext: String,
-            fromPublicKey: HexKey,
-        ) = inner.nip44Decrypt(ciphertext, fromPublicKey)
-
-        override suspend fun decryptZapEvent(event: ZapRequestEvent): PrivateZapEvent = inner.decryptZapEvent(event)
-
-        override suspend fun deriveKey(nonce: HexKey) = inner.deriveKey(nonce)
-
-        override suspend fun signPsbt(psbtHex: String) = inner.signPsbt(psbtHex)
-
-        override fun hasForegroundSupport() = true
     }
 }
