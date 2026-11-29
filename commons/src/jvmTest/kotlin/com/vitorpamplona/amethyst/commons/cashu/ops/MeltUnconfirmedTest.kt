@@ -113,9 +113,24 @@ class MeltUnconfirmedTest {
             val error = meltFailure(FakeMint(keysetId, meltStall = FakeMint.MeltStall.PENDING), source)
 
             assertTrue(error.toString(), error is MeltUnconfirmedException)
-            // The keep side (41) is published; the 23 sats the mint holds as PENDING are not.
+            // The keep side (41) is published; the 23 sats the mint holds as PENDING are not,
+            // and the notice says "Recover from seed" brings them back if the melt fails.
             val tokens = published.filterIsInstance<CashuTokenEvent>().map { it.tokenContent(me)!!.totalAmount() }
             assertEquals(listOf(41L), tokens)
+            assertEquals(23L, (error as MeltUnconfirmedException).failure.unrecordedSats)
+        }
+    }
+
+    /** 20005 "quote is pending" and 20006 "invoice already paid" are 400s that say the payment is under way or done. */
+    @Test
+    fun `a 4xx that says the payment is under way is unconfirmed`() {
+        runBlocking {
+            for (code in listOf(11002, 11004, 20005, 20006)) {
+                published.clear()
+                val error = meltFailure(FakeMint(keysetId, refuseMelt = true, meltRefusalCode = code), tokenEntry(23))
+
+                assertTrue("$code: $error", error is MeltUnconfirmedException)
+            }
         }
     }
 

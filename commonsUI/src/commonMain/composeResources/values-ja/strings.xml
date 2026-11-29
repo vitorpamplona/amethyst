@@ -1046,6 +1046,8 @@
     <string name="cashu_melt_aborted">署名が拒否されたため、何も支払われていません。</string>
     <string name="cashu_melt_paid_unrecorded">インボイスは支払われました（%1$s）が、ウォレットへの記録に失敗しました。再度支払わないでください。</string>
     <string name="payment_paid_but_not_recorded">支払いましたが、ウォレットに記録できませんでした</string>
+    <string name="cashu_melt_unconfirmed">ミントはインボイスを支払ったかどうかをまだ確認していません（%1$s）。支払いがウォレットの履歴に表示されるか、satsが戻るまで、再度支払わないでください。</string>
+    <string name="payment_not_confirmed">支払いが確認されていません</string>
     <string name="cashu_recover_from_seed_hint">記録できなかった%1$sを取り戻すには、Cashuウォレット設定の「シードから復元」を使ってください。</string>
     <string name="nutzap_sent_unrecorded">nutzap（%1$s）は送信されましたが、ウォレットへの記録に失敗しました。</string>
     <string name="nutzap_not_sent_denied">nutzapは送信されませんでした：署名または公開が拒否されました。</string>

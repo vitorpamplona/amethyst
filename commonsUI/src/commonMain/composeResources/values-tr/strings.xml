@@ -1055,6 +1055,8 @@
     <string name="cashu_melt_aborted">İmzalama reddedildi, bu nedenle hiçbir ödeme yapılmadı.</string>
     <string name="cashu_melt_paid_unrecorded">Fatura ödendi (%1$s) ancak cüzdana kaydedilemedi. Tekrar ödemeyin.</string>
     <string name="payment_paid_but_not_recorded">Ödendi, ancak cüzdana kaydedilemedi</string>
+    <string name="cashu_melt_unconfirmed">Darphane faturayı ödeyip ödemediğini henüz onaylamadı (%1$s). Ödeme cüzdan geçmişinde görünene veya sat'lar geri gelene kadar tekrar ödemeyin.</string>
+    <string name="payment_not_confirmed">Ödeme onaylanmadı</string>
     <string name="cashu_recover_from_seed_hint">Kaydedilemeyen %1$s tutarını geri almak için Cashu cüzdanı ayarlarında “Kurtarma ifadesinden kurtar” seçeneğini kullanın.</string>
     <string name="nutzap_sent_unrecorded">Nutzap (%1$s) gönderildi ancak cüzdana kaydedilemedi.</string>
     <string name="nutzap_not_sent_denied">Nutzap gönderilmedi: imzalama veya yayınlama reddedildi.</string>

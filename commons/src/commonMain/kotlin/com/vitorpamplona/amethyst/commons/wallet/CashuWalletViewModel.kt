@@ -514,6 +514,9 @@ class CashuWalletViewModel : ViewModel() {
                             if (outcome != null) {
                                 totalSats += outcome.amountRecoveredSats
                                 totalProofs += outcome.proofsRecovered
+                                // The active keyset is where recent change lives: a scan that
+                                // could not walk it has not checked this mint.
+                                outcome.activeKeysetError?.let { failures[mint] = RestoreFailure.Failed(it) }
                             } else {
                                 failures[mint] = RestoreFailure.NoSeed
                             }

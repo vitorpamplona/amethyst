@@ -1048,6 +1048,8 @@
     <string name="cashu_melt_aborted">Allekirjoitus estettiin, joten mitään ei maksettu.</string>
     <string name="cashu_melt_paid_unrecorded">Lasku maksettiin (%1$s), mutta sen tallentaminen lompakkoon epäonnistui. Älä maksa sitä uudelleen.</string>
     <string name="payment_paid_but_not_recorded">Maksettu, mutta ei tallennettu lompakkoon</string>
+    <string name="cashu_melt_unconfirmed">Rahapaja ei ole vielä vahvistanut, maksoiko se laskun (%1$s). Älä maksa sitä uudelleen ennen kuin maksu näkyy lompakon historiassa tai satsit ovat palanneet.</string>
+    <string name="payment_not_confirmed">Maksua ei vahvistettu</string>
     <string name="cashu_recover_from_seed_hint">Palauta tallentamattomat %1$s Cashu-lompakon asetuksien toiminnolla ”Palauta siemenestä”.</string>
     <string name="nutzap_sent_unrecorded">Nutzap (%1$s) lähetettiin, mutta sen tallentaminen lompakkoon epäonnistui.</string>
     <string name="nutzap_not_sent_denied">Nutzapia ei lähetetty: allekirjoitus tai julkaisu estettiin.</string>

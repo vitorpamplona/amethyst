@@ -1038,6 +1038,8 @@
     <string name="cashu_melt_aborted">Việc ký bị từ chối nên chưa thanh toán gì cả.</string>
     <string name="cashu_melt_paid_unrecorded">Hóa đơn đã được thanh toán (%1$s), nhưng ghi vào ví không thành công. Đừng thanh toán lại.</string>
     <string name="payment_paid_but_not_recorded">Đã thanh toán, nhưng không ghi được vào ví</string>
+    <string name="cashu_melt_unconfirmed">Mint chưa xác nhận đã thanh toán hóa đơn hay chưa (%1$s). Đừng thanh toán lại cho đến khi khoản thanh toán xuất hiện trong lịch sử ví hoặc sats được hoàn lại.</string>
+    <string name="payment_not_confirmed">Thanh toán chưa được xác nhận</string>
     <string name="cashu_recover_from_seed_hint">Dùng “Khôi phục từ seed” trong cài đặt ví Cashu để lấy lại %1$s không ghi được.</string>
     <string name="nutzap_sent_unrecorded">Đã gửi nutzap (%1$s), nhưng ghi vào ví không thành công.</string>
     <string name="nutzap_not_sent_denied">Không gửi được nutzap: việc ký hoặc đăng bị từ chối.</string>

@@ -1051,6 +1051,8 @@
     <string name="cashu_melt_aborted">கையொப்பம் மறுக்கப்பட்டது, எனவே எதுவும் செலுத்தப்படவில்லை.</string>
     <string name="cashu_melt_paid_unrecorded">விலைப்பட்டியல் செலுத்தப்பட்டது (%1$s), ஆனால் பணப்பையில் பதிவு செய்ய முடியவில்லை. மீண்டும் செலுத்த வேண்டாம்.</string>
     <string name="payment_paid_but_not_recorded">செலுத்தப்பட்டது, ஆனால் பணப்பையில் பதிவு செய்யப்படவில்லை</string>
+    <string name="cashu_melt_unconfirmed">மின்ட் இன்வாய்ஸைச் செலுத்தியதா என்பதை இன்னும் உறுதிப்படுத்தவில்லை (%1$s). பணப்பை வரலாற்றில் கட்டணம் தோன்றும் வரை அல்லது சாட்கள் திரும்பும் வரை மீண்டும் செலுத்த வேண்டாம்.</string>
+    <string name="payment_not_confirmed">கட்டணம் உறுதிப்படுத்தப்படவில்லை</string>
     <string name="cashu_recover_from_seed_hint">பதிவு செய்ய முடியாத %1$s ஐ மீட்க Cashu பணப்பை அமைப்புகளில் “விதையிலிருந்து மீட்டெடுக்கவும்” ஐப் பயன்படுத்துங்கள்.</string>
     <string name="nutzap_sent_unrecorded">nutzap (%1$s) அனுப்பப்பட்டது, ஆனால் பணப்பையில் பதிவு செய்ய முடியவில்லை.</string>
     <string name="nutzap_not_sent_denied">nutzap அனுப்பப்படவில்லை: கையொப்பம் அல்லது வெளியீடு மறுக்கப்பட்டது.</string>

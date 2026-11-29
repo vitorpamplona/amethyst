@@ -2154,6 +2154,8 @@
     <string name="cashu_melt_aborted">Signering nekades, så ingenting betalades.</string>
     <string name="cashu_melt_paid_unrecorded">Fakturan betalades (%1$s), men det gick inte att registrera den i plånboken. Betala inte den igen.</string>
     <string name="payment_paid_but_not_recorded">Betalt, men inte registrerat i plånboken</string>
+    <string name="cashu_melt_unconfirmed">Myntverket har ännu inte bekräftat om fakturan har betalats (%1$s). Betala den inte igen förrän betalningen syns i plånbokens historik eller satsen är tillbaka.</string>
+    <string name="payment_not_confirmed">Betalningen är inte bekräftad</string>
     <string name="cashu_recover_from_seed_hint">Använd ”Återställ från seed” i Cashu-plånbokens inställningar för att få tillbaka de %1$s som inte gick att registrera.</string>
     <string name="nutzap_sent_unrecorded">Nutzapen (%1$s) skickades, men det gick inte att registrera den i plånboken.</string>
     <string name="nutzap_not_sent_denied">Nutzapen skickades inte: signering eller publicering nekades.</string>

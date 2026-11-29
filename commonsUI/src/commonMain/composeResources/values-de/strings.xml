@@ -2154,6 +2154,8 @@
     <string name="cashu_melt_aborted">Das Signieren wurde abgelehnt, daher wurde nichts bezahlt.</string>
     <string name="cashu_melt_paid_unrecorded">Die Rechnung wurde bezahlt (%1$s), aber das Aufzeichnen in der Wallet ist fehlgeschlagen. Nicht erneut bezahlen.</string>
     <string name="payment_paid_but_not_recorded">Bezahlt, aber nicht in der Wallet aufgezeichnet</string>
+    <string name="cashu_melt_unconfirmed">Die Mint hat noch nicht bestätigt, ob sie die Rechnung bezahlt hat (%1$s). Nicht erneut bezahlen, bis die Zahlung im Wallet-Verlauf erscheint oder die Sats zurück sind.</string>
+    <string name="payment_not_confirmed">Zahlung nicht bestätigt</string>
     <string name="cashu_recover_from_seed_hint">Nutze „Aus Seed wiederherstellen“ in den Cashu-Wallet-Einstellungen, um die %1$s zurückzuholen, die nicht aufgezeichnet werden konnten.</string>
     <string name="nutzap_sent_unrecorded">Der Nutzap (%1$s) wurde gesendet, aber das Aufzeichnen in der Wallet ist fehlgeschlagen.</string>
     <string name="nutzap_not_sent_denied">Der Nutzap wurde nicht gesendet: Signieren oder Veröffentlichen wurde abgelehnt.</string>

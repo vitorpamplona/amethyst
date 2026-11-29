@@ -1086,6 +1086,8 @@
     <string name="cashu_melt_aborted">تم رفض التوقيع، لذا لم يتم دفع أي شيء.</string>
     <string name="cashu_melt_paid_unrecorded">تم دفع الفاتورة (%1$s)، لكن فشل تسجيلها في المحفظة. لا تدفعها مرة أخرى.</string>
     <string name="payment_paid_but_not_recorded">تم الدفع، لكن لم يُسجَّل في المحفظة</string>
+    <string name="cashu_melt_unconfirmed">لم تؤكد دار السك بعد ما إذا كانت قد دفعت الفاتورة (%1$s). لا تدفعها مرة أخرى حتى يظهر الدفع في سجل المحفظة أو تعود الساتوشيات.</string>
+    <string name="payment_not_confirmed">لم يتم تأكيد الدفع</string>
     <string name="cashu_recover_from_seed_hint">استخدم «الاسترداد من البذرة» في إعدادات محفظة Cashu لاستعادة %1$s التي تعذّر تسجيلها.</string>
     <string name="nutzap_sent_unrecorded">تم إرسال nutzap (%1$s)، لكن فشل تسجيله في المحفظة.</string>
     <string name="nutzap_not_sent_denied">لم يتم إرسال nutzap: تم رفض التوقيع أو النشر.</string>

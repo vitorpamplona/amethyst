@@ -1048,6 +1048,8 @@
     <string name="cashu_melt_aborted">স্বাক্ষর প্রত্যাখ্যাত হয়েছে, তাই কিছুই পরিশোধ করা হয়নি।</string>
     <string name="cashu_melt_paid_unrecorded">ইনভয়েস পরিশোধ করা হয়েছে (%1$s), কিন্তু ওয়ালেটে সংরক্ষণ করা যায়নি। আবার পরিশোধ করবেন না।</string>
     <string name="payment_paid_but_not_recorded">পরিশোধ হয়েছে, কিন্তু ওয়ালেটে সংরক্ষণ হয়নি</string>
+    <string name="cashu_melt_unconfirmed">মিন্ট এখনও নিশ্চিত করেনি যে এটি ইনভয়েসটি পরিশোধ করেছে কি না (%1$s)। ওয়ালেটের ইতিহাসে পেমেন্টটি না দেখা পর্যন্ত বা স্যাটগুলো ফেরত না আসা পর্যন্ত আবার পরিশোধ করবেন না।</string>
+    <string name="payment_not_confirmed">পেমেন্ট নিশ্চিত হয়নি</string>
     <string name="cashu_recover_from_seed_hint">সংরক্ষণ করা যায়নি এমন %1$s ফেরাতে Cashu ওয়ালেট সেটিংসে «সিড থেকে পুনরুদ্ধার করুন» ব্যবহার করুন।</string>
     <string name="nutzap_sent_unrecorded">nutzap (%1$s) পাঠানো হয়েছে, কিন্তু ওয়ালেটে সংরক্ষণ করা যায়নি।</string>
     <string name="nutzap_not_sent_denied">nutzap পাঠানো হয়নি: স্বাক্ষর বা প্রকাশ প্রত্যাখ্যাত হয়েছে।</string>

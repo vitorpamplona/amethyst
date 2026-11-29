@@ -573,6 +573,7 @@ fun CashuMeltNotice.txt(): NoticeTxt =
             when (this) {
                 is CashuMeltNotice.Aborted -> recoverFromSeedHint(recoverableFromSeedSats)
                 is CashuMeltNotice.PaidUnrecorded -> recoverFromSeedHint(recoverableFromSeedSats)
+                is CashuMeltNotice.Unconfirmed -> recoverFromSeedHint(unrecordedSats)
                 else -> null
             },
         ),

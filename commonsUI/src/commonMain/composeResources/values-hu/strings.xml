@@ -2157,6 +2157,8 @@
     <string name="cashu_melt_aborted">Az aláírás megtagadva, így semmi sem lett kifizetve.</string>
     <string name="cashu_melt_paid_unrecorded">A számla ki lett fizetve (%1$s), de a pénztárcába való rögzítése nem sikerült. Ne fizesse ki újra.</string>
     <string name="payment_paid_but_not_recorded">Kifizetve, de nem sikerült rögzíteni a pénztárcában</string>
+    <string name="cashu_melt_unconfirmed">A pénzverde még nem erősítette meg, hogy kifizette-e a számlát (%1$s). Ne fizesse ki újra, amíg a fizetés meg nem jelenik a tárca előzményeiben, vagy a satok vissza nem kerülnek.</string>
+    <string name="payment_not_confirmed">A fizetés nincs megerősítve</string>
     <string name="cashu_recover_from_seed_hint">A rögzíthetetlen %1$s visszaszerzéséhez használja a „Helyrehozás seed-ből” lehetőséget a Cashu pénztárca beállításaiban.</string>
     <string name="nutzap_sent_unrecorded">A nutzap (%1$s) el lett küldve, de a pénztárcába való rögzítése nem sikerült.</string>
     <string name="nutzap_not_sent_denied">A nutzap nem lett elküldve: az aláírás vagy a közzététel megtagadva.</string>

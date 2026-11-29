@@ -28,7 +28,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.actions.ConcordPinOutcome
 import com.vitorpamplona.amethyst.commons.audio.VisualizerStyle
-import com.vitorpamplona.amethyst.commons.cashu.ops.describeMintError
+import com.vitorpamplona.amethyst.commons.cashu.ops.toNutzapNotice
 import com.vitorpamplona.amethyst.commons.chats.rooms.markRoomNoteAsRead
 import com.vitorpamplona.amethyst.commons.chats.rooms.rowHasUnread
 import com.vitorpamplona.amethyst.commons.feeds.CardFeedState
@@ -1440,7 +1440,7 @@ open class BaseAccountViewModel(
         } catch (e: Exception) {
             // A cancelled send (the screen left, the scope closed) is not a mint failure.
             if (e is CancellationException) throw e
-            onError.report(noticeResolver, NutzapNotice.MintFailed(describeMintError(e)), baseNote.author)
+            onError.report(noticeResolver, e.toNutzapNotice(), baseNote.author)
         }
     }
 
@@ -1468,7 +1468,7 @@ open class BaseAccountViewModel(
             onSuccess()
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            onError.report(noticeResolver, NutzapNotice.MintFailed(describeMintError(e)), getUserIfExists(recipientPubKey))
+            onError.report(noticeResolver, e.toNutzapNotice(), getUserIfExists(recipientPubKey))
         }
     }
 

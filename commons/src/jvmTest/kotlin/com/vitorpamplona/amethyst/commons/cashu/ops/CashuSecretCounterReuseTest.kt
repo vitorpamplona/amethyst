@@ -96,6 +96,9 @@ class CashuSecretCounterReuseTest {
         companion object {
             val DUPLICATE_OUTPUTS = Refusal(11008, "Duplicate outputs")
             val ALREADY_SIGNED = Refusal(11003, "Blinded Message is already signed")
+
+            /** Nutshell before the NUT-00 renumbering. */
+            val OLD_NUTSHELL = Refusal(10002, "outputs have already been signed before.")
         }
     }
 
@@ -400,6 +403,55 @@ class CashuSecretCounterReuseTest {
                 assertEquals("Duplicate outputs", e.detail)
             }
             assertEquals("one retry, not a loop", 2, mint.swapRequests)
+        }
+
+    /**
+     * Old Nutshell answers a reused output with 10002, a code other mints use for a quote
+     * issued already. Read as the quote, the reinstall would hand back the first install's
+     * proofs and delete a quote the user paid for, instead of retrying on fresh slots.
+     */
+    @Test
+    fun anOldNutshellRefusalOnAMintRetriesInsteadOfRecoveringTheQuote() =
+        runBlocking {
+            val mint = FakeMint().apply { refusal = Refusal.OLD_NUTSHELL }
+            val held = mintWith(Install(), mint, 256)
+            val second = Install()
+            val ops = second.ops(mint)
+            val started = ops.startMintFromLightning(mintUrl, 21)
+
+            val completed = ops.completeMintFromLightning(mintUrl, started.quoteEvent, 21)
+
+            assertEquals(listOf("outputs have already been signed before."), mint.refused)
+            assertEquals(21L, completed.mintedAmount)
+            val mintedSecrets = requireNotNull(completed.tokenEvent.tokenContent(second.signer)).proofs.map { it.secret }
+            assertTrue("not the first install's proof", mintedSecrets.none { it in held.map { proof -> proof.secret } })
+        }
+
+    @Test
+    fun anOldNutshellRefusalOnASwapIsRetried() =
+        runBlocking {
+            val mint = FakeMint().apply { refusal = Refusal.OLD_NUTSHELL }
+            val held = mintWith(Install(), mint, 64)
+            val second = Install().apply { seedWarm = true }
+
+            val sent = second.ops(mint).sendAsToken(mintUrl, 21, second.holds(held))
+
+            assertEquals(21L, sent.amount)
+            assertEquals(listOf("outputs have already been signed before."), mint.refused)
+        }
+
+    /** "Recover from seed" whose walk of the active keyset failed has not aligned its counter. */
+    @Test
+    fun aRestoreThatCouldNotScanTheActiveKeysetSaysSo() =
+        runBlocking {
+            val mint = FakeMint().apply { restoreStatus = 429 }
+            val install = Install()
+
+            val outcome = install.ops(mint).restoreFromMintAdvancingCounter(mintUrl, seed)
+
+            assertEquals(keysetId, outcome.keysetId)
+            assertTrue(outcome.activeKeysetError is MintHttpException)
+            assertEquals(0L, install.counters[keysetId] ?: 0L)
         }
 
     @Test

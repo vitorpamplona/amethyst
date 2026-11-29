@@ -1441,6 +1441,8 @@
     <string name="cashu_melt_aborted">签名被拒绝，因此未支付任何金额。</string>
     <string name="cashu_melt_paid_unrecorded">发票已支付（%1$s），但在钱包中记录失败。请勿再次支付。</string>
     <string name="payment_paid_but_not_recorded">已支付，但未能在钱包中记录</string>
+    <string name="cashu_melt_unconfirmed">铸币厂尚未确认是否已支付发票（%1$s）。在付款出现在钱包记录中或 sats 退回之前，请勿再次付款。</string>
+    <string name="payment_not_confirmed">付款未确认</string>
     <string name="cashu_recover_from_seed_hint">请在 Cashu 钱包设置中使用“从种子恢复”来找回无法记录的 %1$s。</string>
     <string name="nutzap_sent_unrecorded">nutzap（%1$s）已发送，但在钱包中记录失败。</string>
     <string name="nutzap_not_sent_denied">nutzap 未发送：签名或发布被拒绝。</string>

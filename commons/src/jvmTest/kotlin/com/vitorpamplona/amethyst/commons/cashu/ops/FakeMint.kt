@@ -58,6 +58,8 @@ internal class FakeMint(
      * those inputs after a NUT-07 check confirms them unspent.
      */
     private val refuseMelt: Boolean = false,
+    /** The NUT-00 code [refuseMelt] answers with: 20000 by default, a Lightning failure. */
+    private val meltRefusalCode: Int = 20000,
     /**
      * When set, /v1/melt/bolt11 takes the inputs and leaves them PENDING, the way a mint does
      * while its Lightning backend is still routing: [MeltStall.PENDING] answers 200 with
@@ -98,7 +100,7 @@ internal class FakeMint(
 
     private fun handleMelt(body: String): MintHttpResponse {
         if (refuseMelt) {
-            return MintHttpResponse(400, """{"code":20000,"detail":"Lightning payment failed"}""")
+            return MintHttpResponse(400, """{"code":$meltRefusalCode,"detail":"Lightning payment failed"}""")
         }
         val request = json.decodeFromString<MeltBolt11RequestDto>(body)
         if (meltStall != null) {

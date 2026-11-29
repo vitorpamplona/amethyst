@@ -1038,6 +1038,8 @@
     <string name="cashu_melt_aborted">서명이 거부되어 아무것도 지불되지 않았습니다.</string>
     <string name="cashu_melt_paid_unrecorded">인보이스가 지불되었습니다(%1$s). 하지만 지갑에 기록하지 못했습니다. 다시 지불하지 마세요.</string>
     <string name="payment_paid_but_not_recorded">지불되었지만 지갑에 기록하지 못했습니다</string>
+    <string name="cashu_melt_unconfirmed">민트가 인보이스를 지불했는지 아직 확인하지 않았습니다(%1$s). 지갑 기록에 결제가 표시되거나 사토시가 돌아올 때까지 다시 지불하지 마세요.</string>
+    <string name="payment_not_confirmed">결제가 확인되지 않음</string>
     <string name="cashu_recover_from_seed_hint">기록하지 못한 %1$s을(를) 되찾으려면 Cashu 지갑 설정의 “시드에서 복구”을(를) 사용하세요.</string>
     <string name="nutzap_sent_unrecorded">nutzap(%1$s)이(가) 전송되었지만 지갑에 기록하지 못했습니다.</string>
     <string name="nutzap_not_sent_denied">nutzap이(가) 전송되지 않았습니다: 서명 또는 게시가 거부되었습니다.</string>

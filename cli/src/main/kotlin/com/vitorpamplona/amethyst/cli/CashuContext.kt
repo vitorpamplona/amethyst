@@ -235,8 +235,9 @@ class CashuContext(
                 .mapTo(HashSet()) { it.secret }
         val outcome =
             ops().restoreFromMintAdvancingCounter(mintUrl = mintUrl, seed = seed, startCounter = 0L, existingSecrets = existingSecrets)
-        // The scan walked the active keyset from 0, which is what settling it does.
-        counters.markSettled(outcome.keysetId)
+        // The scan walked the active keyset from 0, which is what settling it does,
+        // unless that walk failed: then the next sync has to try.
+        if (outcome.activeKeysetError == null) counters.markSettled(outcome.keysetId)
         return outcome
     }
 }

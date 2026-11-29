@@ -1048,6 +1048,8 @@
     <string name="cashu_melt_aborted">Imzo rad etildi, shuning uchun hech narsa to‘lanmadi.</string>
     <string name="cashu_melt_paid_unrecorded">Hisob-varag‘ to‘landi (%1$s), lekin uni hamyonga yozib bo‘lmadi. Qayta to‘lamang.</string>
     <string name="payment_paid_but_not_recorded">To‘landi, lekin hamyonga yozilmadi</string>
+    <string name="cashu_melt_unconfirmed">Zarbxona hisob-fakturani to'laganini hali tasdiqlamadi (%1$s). To'lov hamyon tarixida ko'rinmaguncha yoki satlar qaytmaguncha uni qayta to'lamang.</string>
+    <string name="payment_not_confirmed">To'lov tasdiqlanmadi</string>
     <string name="cashu_recover_from_seed_hint">Yozib bo‘lmagan %1$s ni qaytarish uchun Cashu hamyon sozlamalarida “Urug'dan tiklash” dan foydalaning.</string>
     <string name="nutzap_sent_unrecorded">Nutzap (%1$s) yuborildi, lekin uni hamyonga yozib bo‘lmadi.</string>
     <string name="nutzap_not_sent_denied">Nutzap yuborilmadi: imzo yoki nashr etish rad etildi.</string>

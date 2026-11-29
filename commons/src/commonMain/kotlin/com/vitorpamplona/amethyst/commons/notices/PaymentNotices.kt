@@ -213,10 +213,12 @@ sealed interface CashuMeltNotice : UserNotice {
     /**
      * The mint has not said whether it paid the invoice: it reported the melt PENDING, failed
      * with a server error, or never answered ([detail]). The payment may still go out, so it
-     * must not be retried through another rail.
+     * must not be retried through another rail. [unrecordedSats] were set aside for the melt
+     * and are in no wallet event: if it ends unpaid, "Recover from seed" brings them back.
      */
     data class Unconfirmed(
         val detail: String,
+        val unrecordedSats: Long = 0L,
     ) : CashuMeltNotice
 
     /** Anything else that stopped a melt; [detail] is the technical error text. */
