@@ -2229,6 +2229,9 @@
     <string name="cashu_settings_restore_subtitle">Ponownie wygeneruj wszystkie dotychczasowe klucze tajne i poproś każdego minta o zwrot wszelkich niewidocznych podpisów, które nadal znajdują się w archiwum. Przydatne po utracie urządzenia lub usunięciu zdarzeń związanych z tokenem przez nieautoryzowany transmiter.</string>
     <string name="cashu_settings_restore_running">Skanowanie Mintów…</string>
     <string name="cashu_settings_restore_nothing_found">Nie znaleziono odzyskiwalnych dowodów.</string>
+    <string name="cashu_settings_restore_failed">Nie udało się sprawdzić %1$s: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">mint jest niedostępny. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="cashu_settings_restore_no_seed">kopia zapasowa portfela wciąż się ładuje, więc nie ma frazy odzyskiwania, którą można przeskanować. Spróbuj ponownie za chwilę.</string>
     <string name="cashu_settings_stop_nutzaps">Zatrzymaj otrzymywanie nutzapów</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">Wycofaj swój „kind:10019”, aby inni nie mogli już wysyłać Ci „nutzapów”. Twój portfel i saldo pozostaną bez zmian.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Zatrzymaj otrzymywanie nutzapów?</string>

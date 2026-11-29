@@ -1461,6 +1461,9 @@
     <string name="cashu_settings_restore_subtitle">重新获取过去的每个 secret 并要求每个铸币厂返回仍然在文件中的任何盲签名。 在发生设备丢失或流氓中继删除令牌事件后有用。</string>
     <string name="cashu_settings_restore_running">正在扫描铸币厂…</string>
     <string name="cashu_settings_restore_nothing_found">未找到可恢复的证明。</string>
+    <string name="cashu_settings_restore_failed">无法检查 %1$s：%2$s</string>
+    <string name="cashu_settings_restore_unreachable">无法连接到该 mint。请检查网络连接后重试。</string>
+    <string name="cashu_settings_restore_no_seed">钱包备份仍在加载，暂时没有可用于扫描的种子。请稍后重试。</string>
     <string name="cashu_settings_stop_nutzaps">停止接收 nutzaps</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">撤回您的 kind:10019，这样其他人无法再向您发送 nutzaps 了。您的钱包和余额保持不变。</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">停止接收 nutzaps？</string>

@@ -2235,6 +2235,9 @@
     <string name="cashu_settings_restore_subtitle">Znovu odvoďte každé minulé tajemství a požádejte každý mint o vrácení všech slepých podpisů, které stále eviduje. Užitečné po ztrátě zařízení nebo smazání vašich token událostí podvodným relayem.</string>
     <string name="cashu_settings_restore_running">Prohledávám minty…</string>
     <string name="cashu_settings_restore_nothing_found">Nenalezeny žádné obnovitelné proofy.</string>
+    <string name="cashu_settings_restore_failed">Nepodařilo se zkontrolovat %1$s: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">mint není dostupný. Zkontrolujte připojení a zkuste to znovu.</string>
+    <string name="cashu_settings_restore_no_seed">záloha peněženky se stále načítá, takže není dostupný žádný seed, kterým by se dalo skenovat. Zkuste to za chvíli znovu.</string>
     <string name="cashu_settings_stop_nutzaps">Přestat přijímat nutzapy</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">Stáhnout váš kind:10019, aby vám ostatní nemohli posílat nutzapy. Vaše peněženka a zůstatek zůstanou nedotčeny.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Přestat přijímat nutzapy?</string>

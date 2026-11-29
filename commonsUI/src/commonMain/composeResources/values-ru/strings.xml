@@ -1097,6 +1097,9 @@
     <string name="cashu_settings_restore_subtitle">Повторно вычислить все прошлые секреты и запросить у каждого mint'а возврат слепых подписей, ещё хранящихся в файле. Полезно после потери устройства или ошибочного удаления токен-событий relay'ем.</string>
     <string name="cashu_settings_restore_running">Сканирование mint'ов…</string>
     <string name="cashu_settings_restore_nothing_found">Восстанавливаемых доказательств не найдено.</string>
+    <string name="cashu_settings_restore_failed">Не удалось проверить %1$s: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">mint недоступен. Проверьте соединение и попробуйте снова.</string>
+    <string name="cashu_settings_restore_no_seed">резервная копия кошелька ещё загружается, поэтому нет seed для сканирования. Попробуйте через минуту.</string>
     <string name="cashu_settings_stop_nutzaps">Прекратить получение nutzap'ов</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">Отзовите ваш kind:10019, чтобы другие больше не могли отправлять вам nutzap'ы. Ваш кошелёк и баланс останутся на месте.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Прекратить получение nutzap'ов?</string>

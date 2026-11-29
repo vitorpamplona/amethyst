@@ -1078,6 +1078,9 @@
     <string name="cashu_settings_restore_subtitle">Geçmişteki her sırrı yeniden türetin ve her mint'ten hâlâ kayıtlı olan kör imzaları iade etmesini isteyin. Cihaz kaybı veya sahte relay'in token olaylarınızı silmesi durumunda kullanışlıdır.</string>
     <string name="cashu_settings_restore_running">Mint'ler taranıyor…</string>
     <string name="cashu_settings_restore_nothing_found">Kurtarılabilir kanıt bulunamadı.</string>
+    <string name="cashu_settings_restore_failed">%1$s kontrol edilemedi: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">mint'e ulaşılamadı. Bağlantıyı kontrol edip tekrar deneyin.</string>
+    <string name="cashu_settings_restore_no_seed">cüzdan yedeği hâlâ yükleniyor, bu nedenle tarama için kullanılacak kurtarma ifadesi yok. Biraz sonra tekrar deneyin.</string>
     <string name="cashu_settings_stop_nutzaps">Nutzap almayı durdur</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">kind:10019'unuzu geri çekerek başkalarının artık size nutzap gönderememesini sağlayın. Cüzdanınız ve bakiyeniz olduğu yerde kalır.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Nutzap almak durdurulsun mu?</string>

@@ -1077,6 +1077,9 @@
     <string name="cashu_settings_restore_subtitle">Ponovo izvucite sve prošle tajne i zamolite svaku kovnicu da vrati sve slepe potpise koji su još uvek na fajlu. Korisno nakon gubitka uređaja ili brisanja vaših token događaja od strane nepouzdanog relay-a.</string>
     <string name="cashu_settings_restore_running">Skeniranje kovnica…</string>
     <string name="cashu_settings_restore_nothing_found">Nisu pronađeni oporavljivi dokazi.</string>
+    <string name="cashu_settings_restore_failed">Nije moguće proveriti %1$s: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">kovnica nije dostupna. Proverite vezu i pokušajte ponovo.</string>
+    <string name="cashu_settings_restore_no_seed">rezervna kopija novčanika se još učitava, pa nema semena za skeniranje. Pokušajte ponovo za trenutak.</string>
     <string name="cashu_settings_stop_nutzaps">Prestani primati nutzaps</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">Povucite vaš kind:10019 tako da drugi više ne mogu da vam šalju nutzaps. Vaš novčanik i stanje ostaju netaknuti.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Prestati primati nutzaps?</string>

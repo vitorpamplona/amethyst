@@ -1071,6 +1071,9 @@
     <string name="cashu_settings_restore_subtitle">প্রতিটি পুরানো সিক্রেট পুনরায় তৈরি করুন এবং প্রতিটি mint-কে ফাইলে থাকা যেকোনো ব্লাইন্ড সিগনেচার ফেরত দিতে বলুন। ডিভাইস হারানোর পরে বা আপনার টোকেন ইভেন্টগুলির রোগ-relay মুছে ফেলার পরে কার্যকর।</string>
     <string name="cashu_settings_restore_running">Mints স্ক্যান করা হচ্ছে…</string>
     <string name="cashu_settings_restore_nothing_found">কোনো পুনরুদ্ধারযোগ্য প্রমাণ পাওয়া যায়নি।</string>
+    <string name="cashu_settings_restore_failed">%1$s পরীক্ষা করা যায়নি: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">mint-এ পৌঁছানো যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</string>
+    <string name="cashu_settings_restore_no_seed">ওয়ালেট ব্যাকআপ এখনও লোড হচ্ছে, তাই স্ক্যান করার জন্য কোনো সিড নেই। একটু পরে আবার চেষ্টা করুন।</string>
     <string name="cashu_settings_stop_nutzaps">nutzap গ্রহণ বন্ধ করুন</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">আপনার kind:10019 প্রত্যাহার করুন যাতে অন্যরা আর আপনাকে nutzap পাঠাতে না পারে। আপনার ওয়ালেট এবং ব্যালেন্স অপরিবর্তিত থাকবে।</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">nutzap গ্রহণ বন্ধ করবেন?</string>

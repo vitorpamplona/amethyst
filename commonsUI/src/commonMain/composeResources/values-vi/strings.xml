@@ -1058,6 +1058,9 @@
     <string name="cashu_settings_restore_subtitle">Tái tạo mọi bí mật cũ và yêu cầu từng mint trả lại bất kỳ chữ ký mù nào vẫn còn lưu trữ. Hữu ích sau khi mất thiết bị hoặc relay xóa nhầm các sự kiện token của bạn.</string>
     <string name="cashu_settings_restore_running">Đang quét các mint…</string>
     <string name="cashu_settings_restore_nothing_found">Không tìm thấy bằng chứng nào có thể khôi phục.</string>
+    <string name="cashu_settings_restore_failed">Không thể kiểm tra %1$s: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">không thể kết nối tới mint. Hãy kiểm tra kết nối rồi thử lại.</string>
+    <string name="cashu_settings_restore_no_seed">bản sao lưu ví vẫn đang tải, nên chưa có seed để quét. Hãy thử lại sau một lát.</string>
     <string name="cashu_settings_stop_nutzaps">Dừng nhận nutzap</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">Rút lại kind:10019 của bạn để người khác không còn có thể gửi nutzap cho bạn. Ví và số dư của bạn vẫn giữ nguyên.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Dừng nhận nutzap?</string>

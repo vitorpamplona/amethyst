@@ -2177,6 +2177,9 @@
     <string name="cashu_settings_restore_subtitle">Härled varje tidigare hemlighet på nytt och be varje mint att returnera alla blinda signaturer som fortfarande finns sparade. Användbart efter en förlorad enhet eller en oseriös relays radering av dina token-händelser.</string>
     <string name="cashu_settings_restore_running">Skannar mints…</string>
     <string name="cashu_settings_restore_nothing_found">Inga återvinningsbara proofs hittades.</string>
+    <string name="cashu_settings_restore_failed">Det gick inte att kontrollera %1$s: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">minten kan inte nås. Kontrollera anslutningen och försök igen.</string>
+    <string name="cashu_settings_restore_no_seed">plånbokens säkerhetskopia läses fortfarande in, så det finns inget seed att skanna med. Försök igen om en stund.</string>
     <string name="cashu_settings_stop_nutzaps">Sluta ta emot nutzaps</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">Återkalla din kind:10019 så att andra inte längre kan skicka nutzaps till dig. Din plånbok och ditt saldo förblir oförändrade.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Sluta ta emot nutzaps?</string>

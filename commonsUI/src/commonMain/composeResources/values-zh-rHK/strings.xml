@@ -1048,6 +1048,9 @@
     <string name="cashu_settings_restore_subtitle">重新推導過去所有的秘密，並請每個 mint 返回仍在存檔中的盲簽名。在裝置遺失或惡意 relay 刪除您的代幣事件後很有用。</string>
     <string name="cashu_settings_restore_running">正在掃描 mints…</string>
     <string name="cashu_settings_restore_nothing_found">未找到可恢復的憑證。</string>
+    <string name="cashu_settings_restore_failed">無法檢查 %1$s：%2$s</string>
+    <string name="cashu_settings_restore_unreachable">無法連線至該 mint。請檢查網路連線後重試。</string>
+    <string name="cashu_settings_restore_no_seed">錢包備份仍在載入中，暫時沒有用於掃描的種子。請稍後重試。</string>
     <string name="cashu_settings_stop_nutzaps">停止接收 nutzap</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">撤回您的 kind:10019，讓其他人無法再向您發送 nutzap。您的錢包和餘額不受影響。</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">停止接收 nutzap？</string>

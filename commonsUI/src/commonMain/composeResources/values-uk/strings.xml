@@ -1096,6 +1096,9 @@
     <string name="cashu_settings_restore_subtitle">Повторно отримати всі минулі секрети та запросити у кожного mint повернення сліпих підписів, що залишилися. Корисно після втрати пристрою або видалення ваших token-подій недобросовісним relay.</string>
     <string name="cashu_settings_restore_running">Сканування mints…</string>
     <string name="cashu_settings_restore_nothing_found">Відновлюваних підтверджень не знайдено.</string>
+    <string name="cashu_settings_restore_failed">Не вдалося перевірити %1$s: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">mint недоступний. Перевірте з'єднання й спробуйте ще раз.</string>
+    <string name="cashu_settings_restore_no_seed">резервна копія гаманця ще завантажується, тому немає seed для сканування. Спробуйте за мить.</string>
     <string name="cashu_settings_stop_nutzaps">Зупинити отримання nutzap</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">Відкликати ваш kind:10019, щоб інші більше не могли надсилати вам nutzap. Ваш гаманець та баланс залишаться.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Зупинити отримання nutzap?</string>

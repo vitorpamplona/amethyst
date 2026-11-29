@@ -1071,6 +1071,9 @@
     <string name="cashu_settings_restore_subtitle">Johda uudelleen kaikki aiemmat salaisuudet ja pyydä kutakin minttiä palauttamaan mahdolliset sokeat allekirjoitukset. Hyödyllinen laitteen katoamisen tai relayhyökkäyksen jälkeen.</string>
     <string name="cashu_settings_restore_running">Skannataan minttejä…</string>
     <string name="cashu_settings_restore_nothing_found">Palautettavia todisteita ei löydy.</string>
+    <string name="cashu_settings_restore_failed">Minttiä %1$s ei voitu tarkistaa: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">minttiin ei saada yhteyttä. Tarkista yhteys ja yritä uudelleen.</string>
+    <string name="cashu_settings_restore_no_seed">lompakon varmuuskopio latautuu yhä, joten skannattavaa siementä ei ole. Yritä hetken päästä uudelleen.</string>
     <string name="cashu_settings_stop_nutzaps">Lopeta nutzapien vastaanottaminen</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">Peruuta kind:10019-tapahtumasi, jotta muut eivät enää voi lähettää sinulle nutzapeja. Lompakkosi ja saldosi säilyvät.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Lopeta nutzapien vastaanottaminen?</string>

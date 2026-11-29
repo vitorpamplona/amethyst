@@ -1086,6 +1086,9 @@
     <string name="cashu_settings_restore_subtitle">Atkārtoti iegūt katru pagātnes noslēpumu un lūgt katram mint atgriezt jebkuras aklās parakstu kopijas, kas joprojām ir saglabātas. Noderīgi pēc ierīces zuduma vai ļaunprātīga relay dzēšanas no jūsu žetonu notikumiem.</string>
     <string name="cashu_settings_restore_running">Skenē mints…</string>
     <string name="cashu_settings_restore_nothing_found">Nav atrasti atjaunojami pierādījumi.</string>
+    <string name="cashu_settings_restore_failed">Neizdevās pārbaudīt %1$s: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">mint nav sasniedzams. Pārbaudiet savienojumu un mēģiniet vēlreiz.</string>
+    <string name="cashu_settings_restore_no_seed">maka dublējums vēl tiek ielādēts, tāpēc nav sēklas, ar ko skenēt. Mēģiniet vēlreiz pēc brīža.</string>
     <string name="cashu_settings_stop_nutzaps">Pārtraukt nutzap saņemšanu</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">Atsaukt jūsu kind:10019, lai citi vairs nevarētu jums sūtīt nutzap. Jūsu maks un bilance paliek nemainīgi.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Pārtraukt nutzap saņemšanu?</string>

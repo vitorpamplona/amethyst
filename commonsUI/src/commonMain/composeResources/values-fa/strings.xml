@@ -1082,6 +1082,9 @@
     <string name="cashu_settings_restore_subtitle">هر رمز گذشته را دوباره استخراج کنید و از هر mint بخواهید امضاهای کور موجود را بازگرداند. پس از گم شدن دستگاه یا حذف توسط relay های ناخواسته مفید است.</string>
     <string name="cashu_settings_restore_running">در حال اسکن mint ها…</string>
     <string name="cashu_settings_restore_nothing_found">هیچ اثبات قابل بازیابی‌ای یافت نشد.</string>
+    <string name="cashu_settings_restore_failed">بررسی %1$s ممکن نبود: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">به mint دسترسی نیست. اتصال را بررسی کنید و دوباره تلاش کنید.</string>
+    <string name="cashu_settings_restore_no_seed">پشتیبان کیف پول هنوز در حال بارگذاری است، بنابراین seed برای اسکن وجود ندارد. کمی بعد دوباره تلاش کنید.</string>
     <string name="cashu_settings_stop_nutzaps">توقف دریافت nutzap</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">kind:10019 خود را پس بگیرید تا دیگران نتوانند برای شما nutzap ارسال کنند. کیف پول و موجودی شما دست‌نخورده باقی می‌ماند.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">دریافت nutzap متوقف شود؟</string>

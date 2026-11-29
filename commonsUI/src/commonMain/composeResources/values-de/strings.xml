@@ -2177,6 +2177,9 @@
     <string name="cashu_settings_restore_subtitle">Leite jedes frühere Geheimnis neu ab und bitte jeden Mint, alle noch gespeicherten blinden Signaturen zurückzugeben. Nützlich nach Geräteverlust oder dem Löschen deiner Token-Events durch ein bösartiges Relay.</string>
     <string name="cashu_settings_restore_running">Durchsuche Mints…</string>
     <string name="cashu_settings_restore_nothing_found">Keine wiederherstellbaren Proofs gefunden.</string>
+    <string name="cashu_settings_restore_failed">%1$s konnte nicht geprüft werden: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">der Mint ist nicht erreichbar. Prüfe die Verbindung und versuche es erneut.</string>
+    <string name="cashu_settings_restore_no_seed">die Sicherung der Wallet wird noch geladen, daher gibt es keinen Seed zum Scannen. Versuche es gleich noch einmal.</string>
     <string name="cashu_settings_stop_nutzaps">nutzaps nicht mehr empfangen</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">Ziehe dein kind:10019 Event zurück, damit andere dir keine nutzaps mehr senden können. Dein Wallet und dein Guthaben bleiben erhalten.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">nutzaps nicht mehr empfangen?</string>

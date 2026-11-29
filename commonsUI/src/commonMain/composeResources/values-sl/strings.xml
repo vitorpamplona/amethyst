@@ -2238,6 +2238,9 @@
     <string name="cashu_settings_restore_subtitle">Ponovno ustvari vse pretekle skrivnosti in od kovnic zahtevaj oslepljene podpise, ki so še na voljo. Funkcija je koristna, če izgubiš napravo ali če releji izbrišejo podatke o vaših žetonih.</string>
     <string name="cashu_settings_restore_running">Preverjanje kovnic…</string>
     <string name="cashu_settings_restore_nothing_found">Ni najdenih dokazil za obnovo.</string>
+    <string name="cashu_settings_restore_failed">%1$s ni bilo mogoče preveriti: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">kovnica ni dosegljiva. Preveri povezavo in poskusi znova.</string>
+    <string name="cashu_settings_restore_no_seed">varnostna kopija denarnice se še nalaga, zato ni seed gesla za preverjanje. Poskusi znova čez trenutek.</string>
     <string name="cashu_settings_stop_nutzaps">Ustavi prejemanje nutzapov</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">Umakni svojo objavo vrste 10019, da vam drugi ne morejo več pošiljati nutzapov. Tvoja denarnica in stanje ostaneta nespremenjena.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Ustavim prejemanje nutzapov?</string>

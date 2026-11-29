@@ -1121,6 +1121,9 @@
     <string name="cashu_settings_restore_subtitle">إعادة اشتقاق كل سر سابق وطلب من كل mint إعادة أي توقيعات عمياء لا تزال موجودة. مفيد بعد فقدان الجهاز أو حذف رمز روغ-relay.</string>
     <string name="cashu_settings_restore_running">جارٍ فحص الـ mints…</string>
     <string name="cashu_settings_restore_nothing_found">لم يتم العثور على أدلة قابلة للاسترداد.</string>
+    <string name="cashu_settings_restore_failed">تعذّر التحقق من %1$s: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">تعذّر الوصول إلى الـ mint. تحقّق من الاتصال وحاول مجددًا.</string>
+    <string name="cashu_settings_restore_no_seed">لا تزال النسخة الاحتياطية من المحفظة قيد التحميل، لذا لا توجد بذرة للمسح بها. حاول مجددًا بعد قليل.</string>
     <string name="cashu_settings_stop_nutzaps">إيقاف استلام nutzaps</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">سحب kind:10019 الخاص بك حتى لا يتمكن الآخرون من إرسال nutzaps إليك. تبقى محفظتك ورصيدك سليمَين.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">إيقاف استلام nutzaps؟</string>

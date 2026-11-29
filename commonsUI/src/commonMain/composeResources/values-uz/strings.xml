@@ -1071,6 +1071,9 @@
     <string name="cashu_settings_restore_subtitle">Har bir o'tgan sirni qayta chiqarib oling va har bir mintdan hali mavjud ko'r imzolarini qaytarishini so'rang. Qurilma yo'qolgandan yoki relay tokenlar voqealarini o'chirganidan keyin foydali.</string>
     <string name="cashu_settings_restore_running">Mintlar skanerlanmoqda…</string>
     <string name="cashu_settings_restore_nothing_found">Tiklanadigan isbotlar topilmadi.</string>
+    <string name="cashu_settings_restore_failed">%1$s ni tekshirib bo'lmadi: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">mintga ulanib bo'lmadi. Ulanishni tekshirib qayta urinib ko'ring.</string>
+    <string name="cashu_settings_restore_no_seed">hamyonning zaxira nusxasi hali yuklanmoqda, shuning uchun skanerlash uchun urug' yo'q. Bir ozdan so'ng qayta urinib ko'ring.</string>
     <string name="cashu_settings_stop_nutzaps">Nutzap qabul qilishni to'xtatish</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">kind:10019 ni olib tashlang, shunda boshqalar sizga nutzap yubora olmaydi. Hamyoningiz va balansingiz o'z joyida qoladi.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Nutzap qabul qilishni to'xtatishni istaysizmi?</string>

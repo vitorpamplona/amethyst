@@ -1050,6 +1050,9 @@
     <string name="cashu_settings_restore_subtitle">Turunkan ulang setiap rahasia masa lalu dan tanyakan kepada setiap mint untuk mengembalikan tanda tangan buta yang masih tersimpan. Berguna setelah kehilangan perangkat atau penghapusan token oleh relay yang tidak bertanggung jawab.</string>
     <string name="cashu_settings_restore_running">Memindai mints…</string>
     <string name="cashu_settings_restore_nothing_found">Tidak ada bukti yang dapat dipulihkan.</string>
+    <string name="cashu_settings_restore_failed">Tidak dapat memeriksa %1$s: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">mint tidak dapat dijangkau. Periksa koneksi dan coba lagi.</string>
+    <string name="cashu_settings_restore_no_seed">cadangan dompet masih dimuat, jadi tidak ada seed untuk dipindai. Coba lagi sebentar lagi.</string>
     <string name="cashu_settings_stop_nutzaps">Berhenti menerima nutzap</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">Tarik kind:10019 Anda agar orang lain tidak lagi dapat mengirim nutzap kepada Anda. Dompet dan saldo Anda tetap tidak berubah.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Berhenti menerima nutzap?</string>

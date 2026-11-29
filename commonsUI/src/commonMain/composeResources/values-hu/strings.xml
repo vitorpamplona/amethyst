@@ -2180,6 +2180,9 @@
     <string name="cashu_settings_restore_subtitle">Minden korábbi titok újralevezetése, és minden mint megkérdezése, hogy visszaadja-e a még nyilvántartásban lévő vak aláírásokat. Hasznos eszközvesztés vagy egy megbízhatatlan átjátszó általi token-esemény törlése esetén.</string>
     <string name="cashu_settings_restore_running">Pénzverdék vizsgálata…</string>
     <string name="cashu_settings_restore_nothing_found">Nem található helyreállítható bizonyíték.</string>
+    <string name="cashu_settings_restore_failed">%1$s ellenőrzése nem sikerült: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">a pénzverde nem érhető el. Ellenőrizze a kapcsolatot, és próbálja újra.</string>
+    <string name="cashu_settings_restore_no_seed">a pénztárca biztonsági mentése még betöltődik, így nincs seed, amivel lehetne vizsgálni. Próbálja újra egy pillanat múlva.</string>
     <string name="cashu_settings_stop_nutzaps">Nutzapok fogadásának leállítása</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">Vonja vissza a kind:10019 eseményét, hogy mások ne küldhessenek Önnek több nutzapot. Az Ön pénztárcája és egyenlege változatlan marad.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Leállítja a nutzapok fogadását?</string>

@@ -1066,6 +1066,9 @@
     <string name="cashu_settings_restore_subtitle">Επαναδημιουργήστε κάθε παλιό μυστικό και ζητήστε από κάθε mint να επιστρέψει τυχόν τυφλές υπογραφές που έχει ακόμα. Χρήσιμο μετά από απώλεια συσκευής ή διαγραφή token από αδίστακτο relay.</string>
     <string name="cashu_settings_restore_running">Σάρωση mint…</string>
     <string name="cashu_settings_restore_nothing_found">Δεν βρέθηκαν ανακτήσιμες αποδείξεις.</string>
+    <string name="cashu_settings_restore_failed">Δεν ήταν δυνατή η εξέταση του %1$s: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">το mint δεν είναι προσβάσιμο. Ελέγξτε τη σύνδεση και δοκιμάστε ξανά.</string>
+    <string name="cashu_settings_restore_no_seed">το αντίγραφο ασφαλείας του πορτοφολιού φορτώνεται ακόμα, οπότε δεν υπάρχει seed για σάρωση. Δοκιμάστε ξανά σε λίγο.</string>
     <string name="cashu_settings_stop_nutzaps">Διακοπή λήψης nutzap</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">Αποσύρετε το kind:10019 σας ώστε οι άλλοι να μην μπορούν πλέον να σας στέλνουν nutzap. Το πορτοφόλι και το υπόλοιπό σας παραμένουν αναλλοίωτα.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Διακοπή λήψης nutzap;</string>

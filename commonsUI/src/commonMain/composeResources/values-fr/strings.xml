@@ -1165,6 +1165,9 @@
     <string name="cashu_settings_restore_subtitle">Redériver chaque secret passé et demander à chaque mint de restituer les signatures aveugles encore en attente. Utile après une perte d'appareil ou une suppression de vos événements de token par un relais indélicat.</string>
     <string name="cashu_settings_restore_running">Analyse des mints…</string>
     <string name="cashu_settings_restore_nothing_found">Aucune preuve récupérable trouvée.</string>
+    <string name="cashu_settings_restore_failed">Impossible de vérifier %1$s: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">le mint est injoignable. Vérifiez la connexion et réessayez.</string>
+    <string name="cashu_settings_restore_no_seed">la sauvegarde du portefeuille est encore en cours de chargement, donc aucune graine n'est disponible pour l'analyse. Réessayez dans un instant.</string>
     <string name="cashu_settings_stop_nutzaps">Arrêter de recevoir des nutzaps</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">Retirez votre kind:10019 afin que les autres ne puissent plus vous envoyer des nutzaps. Votre portefeuille et votre solde restent en place.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Arrêter de recevoir des nutzaps ?</string>

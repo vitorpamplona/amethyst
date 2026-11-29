@@ -1074,6 +1074,9 @@
     <string name="cashu_settings_restore_subtitle">கடந்த கால ரகசியங்களை மீண்டும் உருவாக்கி, இன்னும் கோப்பில் உள்ள குருட்டு கையொப்பங்களை திரும்பப் பெற ஒவ்வொரு mint-ஐயும் கேட்கவும். சாதன இழப்பு அல்லது தவறான-relay நீக்கத்திற்குப் பிறகு பயனுள்ளது.</string>
     <string name="cashu_settings_restore_running">Mints-ஐ ஸ்கேன் செய்கிறது…</string>
     <string name="cashu_settings_restore_nothing_found">மீட்டெடுக்கக்கூடிய ஆதாரங்கள் எதுவும் கிடைக்கவில்லை.</string>
+    <string name="cashu_settings_restore_failed">%1$s ஐச் சரிபார்க்க முடியவில்லை: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">mint ஐ அணுக முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.</string>
+    <string name="cashu_settings_restore_no_seed">பணப்பை காப்புப்பிரதி இன்னும் ஏற்றப்பட்டு வருகிறது, எனவே ஸ்கேன் செய்ய விதை இல்லை. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.</string>
     <string name="cashu_settings_stop_nutzaps">nutzap-கள் பெறுவதை நிறுத்தவும்</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">உங்கள் kind:10019-ஐ திரும்பப் பெறவும், இதனால் மற்றவர்கள் இனி உங்களுக்கு nutzap-கள் அனுப்ப முடியாது. உங்கள் பணப்பை மற்றும் இருப்பு அப்படியே இருக்கும்.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">nutzap-கள் பெறுவதை நிறுத்தவா?</string>

@@ -1058,6 +1058,9 @@
     <string name="cashu_settings_restore_subtitle">ดึง secret ในอดีตทุกรายการและขอให้แต่ละ mint คืน blind signature ที่ยังมีอยู่ในระบบ มีประโยชน์หลังจากสูญเสียอุปกรณ์หรือ relay ลบโทเค็นของคุณ</string>
     <string name="cashu_settings_restore_running">กำลังสแกน mints…</string>
     <string name="cashu_settings_restore_nothing_found">ไม่พบ proof ที่สามารถกู้คืนได้</string>
+    <string name="cashu_settings_restore_failed">ไม่สามารถตรวจสอบ %1$s ได้: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">ไม่สามารถเชื่อมต่อถึง mint ได้ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
+    <string name="cashu_settings_restore_no_seed">ข้อมูลสำรองของกระเป๋าเงินกำลังโหลดอยู่ จึงยังไม่มี seed สำหรับสแกน โปรดลองอีกครั้งในอีกสักครู่</string>
     <string name="cashu_settings_stop_nutzaps">หยุดรับ nutzap</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">ถอน kind:10019 ของคุณเพื่อไม่ให้ผู้อื่นส่ง nutzap ให้คุณได้อีก กระเป๋าเงินและยอดคงเหลือของคุณจะยังคงอยู่</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">หยุดรับ nutzap ใช่หรือไม่?</string>

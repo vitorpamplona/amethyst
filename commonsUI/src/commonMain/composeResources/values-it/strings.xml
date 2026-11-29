@@ -1056,6 +1056,9 @@
     <string name="cashu_settings_restore_subtitle">Ri-deriva ogni segreto passato e chiede a ciascun mint di restituire eventuali firme cieche ancora archiviate. Utile dopo la perdita di un dispositivo o l'eliminazione di eventi da un relay non affidabile.</string>
     <string name="cashu_settings_restore_running">Scansione mint in corso…</string>
     <string name="cashu_settings_restore_nothing_found">Nessuna prova recuperabile trovata.</string>
+    <string name="cashu_settings_restore_failed">Impossibile verificare %1$s: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">il mint non è raggiungibile. Controlla la connessione e riprova.</string>
+    <string name="cashu_settings_restore_no_seed">il backup del portafoglio sta ancora caricando, quindi non c'è alcun seed con cui eseguire la scansione. Riprova tra poco.</string>
     <string name="cashu_settings_stop_nutzaps">Smetti di ricevere nutzap</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">Ritira il tuo kind:10019 in modo che altri non possano più inviarti nutzap. Il tuo portafoglio e il saldo rimangono invariati.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Smettere di ricevere nutzap?</string>

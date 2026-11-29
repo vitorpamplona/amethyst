@@ -1082,6 +1082,9 @@
     <string name="cashu_settings_restore_subtitle">Re-derivi ĉiun pasintan sekreton kaj peti ĉiun monfarejOn redoni ajnajn blindajn subskribojn ankoraŭ en dosiero. Utila post aparatperdo aŭ friponema relay-forigo de viaj ĵetoneventoj.</string>
     <string name="cashu_settings_restore_running">Skanado de monfarejoj…</string>
     <string name="cashu_settings_restore_nothing_found">Neniaj reakireblaj pruvoj trovitaj.</string>
+    <string name="cashu_settings_restore_failed">Ne eblis kontroli %1$s: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">la monfarejo ne estas atingebla. Kontrolu la konekton kaj reprovu.</string>
+    <string name="cashu_settings_restore_no_seed">la sekurkopio de la monujo ankoraŭ ŝargiĝas, do ne estas semo por skani. Reprovu post momento.</string>
     <string name="cashu_settings_stop_nutzaps">Ĉesi ricevi nutzap-ojn</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">Retiru vian kind:10019 por ke aliaj ne plu povu sendi al vi nutzap-ojn. Via monujo kaj saldo restas.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Ĉesi ricevi nutzap-ojn?</string>

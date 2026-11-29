@@ -2180,6 +2180,9 @@
     <string name="cashu_settings_restore_subtitle">प्रत्येक पूर्व रहस्य की पुनःव्युत्पत्ति करें तथा प्रत्येक टकसाल को अनुरोध करें कि जो भी अन्धा हस्ताक्षर अब भी अभिलेख में हों लौटा दें। यन्त्र खो देना अथवा दुष्ट पुनःप्रसारक द्वारा आपके अक्षरराशि घटनाओं को मिटाने के पश्चात उपयोगी।</string>
     <string name="cashu_settings_restore_running">टकसालों की जाँच चालू…</string>
     <string name="cashu_settings_restore_nothing_found">कोई पुनःप्राप्य प्रमाण प्राप्त नहीं।</string>
+    <string name="cashu_settings_restore_failed">%1$s की जाँच नहीं हो सकी: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">mint तक पहुँचा नहीं जा सका। कनेक्शन जाँचें और फिर से कोशिश करें।</string>
+    <string name="cashu_settings_restore_no_seed">कोश का बैकअप अभी तैयार नहीं हुआ है, इसलिए स्कैन करने के लिए कोई बीज नहीं है। थोड़ी देर में फिर से कोशिश करें।</string>
     <string name="cashu_settings_stop_nutzaps">नटज्साप प्राप्त करना रोक दें</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">आपका प्रकार १००१९ हटा दें जिससे कि अन्य लोग आपको नटज्साप नहीं भेज पाएँगे। आपका धनकोष तथा शेष वैसे ही रहेंगे।</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">क्या नटज्साप प्राप्त करना रोक दें।</string>

@@ -1058,6 +1058,9 @@
     <string name="cashu_settings_restore_subtitle">과거의 모든 시크릿을 재파생하고 각 mint에 파일에 남아 있는 블라인드 서명을 반환하도록 요청합니다. 기기 분실 또는 rogue relay에 의한 토큰 이벤트 삭제 후 유용합니다.</string>
     <string name="cashu_settings_restore_running">Mint 검색 중…</string>
     <string name="cashu_settings_restore_nothing_found">복구 가능한 증명이 없습니다.</string>
+    <string name="cashu_settings_restore_failed">%1$s을(를) 확인할 수 없음: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">Mint에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.</string>
+    <string name="cashu_settings_restore_no_seed">지갑 백업을 아직 불러오는 중이라 검사할 시드가 없습니다. 잠시 후 다시 시도하세요.</string>
     <string name="cashu_settings_stop_nutzaps">nutzap 수신 중단</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">kind:10019를 철회하여 다른 사람이 더 이상 nutzap을 보낼 수 없도록 합니다. 지갑과 잔액은 유지됩니다.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">nutzap 수신을 중단하시겠습니까?</string>

@@ -1067,6 +1067,9 @@
     <string name="cashu_settings_restore_subtitle">Vuelve a derivar cada secreto pasado y pregunta a cada mint si tiene firmas ciegas archivadas. Útil tras perder un dispositivo o ante una eliminación de tus eventos de tokens por parte de un relay.</string>
     <string name="cashu_settings_restore_running">Analizando mints…</string>
     <string name="cashu_settings_restore_nothing_found">No se encontraron pruebas recuperables.</string>
+    <string name="cashu_settings_restore_failed">No se pudo comprobar %1$s: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">no se pudo conectar con el mint. Comprueba la conexión e inténtalo de nuevo.</string>
+    <string name="cashu_settings_restore_no_seed">la copia de seguridad del monedero todavía se está cargando, así que no hay ninguna semilla con la que buscar. Inténtalo de nuevo en un momento.</string>
     <string name="cashu_settings_stop_nutzaps">Dejar de recibir nutzaps</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">Retira tu kind:10019 para que otros ya no puedan enviarte nutzaps. Tu monedero y saldo permanecen intactos.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">¿Dejar de recibir nutzaps?</string>

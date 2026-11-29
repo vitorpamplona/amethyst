@@ -2180,6 +2180,9 @@
     <string name="cashu_settings_restore_subtitle">Leid elk oud geheim opnieuw af en vraag elke mint om eventuele blinde handtekeningen die nog op file staan terug te geven. Nuttig na verlies van een apparaat of het verwijderen van je token-events door een malafide relay.</string>
     <string name="cashu_settings_restore_running">Mints scannen…</string>
     <string name="cashu_settings_restore_nothing_found">Geen herstelbare proofs gevonden.</string>
+    <string name="cashu_settings_restore_failed">%1$s kon niet worden gecontroleerd: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">de mint is niet bereikbaar. Controleer de verbinding en probeer het opnieuw.</string>
+    <string name="cashu_settings_restore_no_seed">de back-up van je wallet wordt nog geladen, dus er is geen seed om mee te scannen. Probeer het zo opnieuw.</string>
     <string name="cashu_settings_stop_nutzaps">Stoppen met het ontvangen van nutzaps</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">Verwijder je kind:10019 zodat anderen je geen nutzaps meer kunnen sturen. Je wallet en saldo blijven behouden.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Stoppen met het ontvangen van nutzaps?</string>

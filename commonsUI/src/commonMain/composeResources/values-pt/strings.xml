@@ -2177,6 +2177,9 @@
     <string name="cashu_settings_restore_subtitle">Rederive cada segredo antigo e peça a cada mint que retorne quaisquer assinaturas cegas ainda registradas. Útil após a perda de um dispositivo ou a exclusão dos seus eventos de token por um relay malicioso.</string>
     <string name="cashu_settings_restore_running">Escaneando mints…</string>
     <string name="cashu_settings_restore_nothing_found">Nenhuma prova recuperável encontrada.</string>
+    <string name="cashu_settings_restore_failed">Não foi possível verificar %1$s: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">não foi possível conectar ao mint. Verifique a conexão e tente novamente.</string>
+    <string name="cashu_settings_restore_no_seed">o backup da carteira ainda está carregando, por isso não há nenhuma seed para escanear. Tente novamente dentro de um momento.</string>
     <string name="cashu_settings_stop_nutzaps">Parar de receber nutzaps</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">Retire seu kind:10019 para que outros não possam mais enviar nutzaps para você. Sua carteira e saldo permanecem intactos.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Parar de receber nutzaps?</string>
