@@ -89,7 +89,7 @@ class ChessReplayTest {
     }
 
     @Test
-    fun `an illegal pawn move is refused, not played`() {
+    fun `an illegal pawn move is refused and not played`() {
         // chesslib parses "e4" for Black after 1. e4 as the e7 pawn jumping to e4 and taking.
         val engine = ChessEngine()
         engine.reset()

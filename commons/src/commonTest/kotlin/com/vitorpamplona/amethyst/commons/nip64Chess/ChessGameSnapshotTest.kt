@@ -81,7 +81,7 @@ class ChessGameSnapshotTest {
     }
 
     @Test
-    fun `the earliest joiner of an open challenge wins the seat, whatever order relays deliver`() {
+    fun `the earliest joiner of an open challenge wins the seat whatever order relays deliver`() {
         val e4 = move("m1", alice, START, listOf("e4"), createdAt = 2000)
         val late = move("m2late", carol, "m1", listOf("e4", "e5"), createdAt = 2010)
         val early = move("m2early", bob, "m1", listOf("e4", "c5"), createdAt = 2005)
@@ -105,7 +105,7 @@ class ChessGameSnapshotTest {
     }
 
     @Test
-    fun `a mate is a win for the mating side, a loss for the other, and neither for a spectator`() {
+    fun `a mate is a win for the mating side and a loss for the other and neither for a spectator`() {
         val events = JesterGameEvents(start(alice, Color.WHITE), line(listOf("f3", "e5", "g4", "Qh4#")))
 
         val black = ChessGameSnapshot.build(events, bob)!!.outcome!!
@@ -123,7 +123,7 @@ class ChessGameSnapshotTest {
     }
 
     @Test
-    fun `a resignation ends the game for the opponent, by resignation`() {
+    fun `a resignation ends the game for the opponent by resignation`() {
         val moves = line(listOf("e4", "e5"))
         val beforeResigning = ChessGameSnapshot.build(JesterGameEvents(start(alice, Color.WHITE), moves), bob)!!
         val template = beforeResigning.resignTemplate()!!

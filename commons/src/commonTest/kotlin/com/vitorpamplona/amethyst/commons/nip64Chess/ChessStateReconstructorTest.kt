@@ -449,7 +449,7 @@ class ChessStateReconstructorTest {
     }
 
     @Test
-    fun `reconstruct as spectator - white perspective, no turn`() {
+    fun `reconstruct as spectator - white perspective and no turn`() {
         val events = createBasicGameEvents()
 
         val result = ChessStateReconstructor.reconstruct(events, spectatorPubkey)

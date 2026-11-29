@@ -116,14 +116,14 @@ class ChessInteropBugTest {
     }
 
     @Test
-    fun `engine handles move with annotation !`() {
+    fun `engine handles move with a good-move annotation`() {
         val engine = ChessEngine()
         val result = engine.makeMove("e4!")
         assertTrue(result.success, "e4! should be accepted after stripping annotation")
     }
 
     @Test
-    fun `engine handles move with annotation !!`() {
+    fun `engine handles move with a brilliant-move annotation`() {
         val engine = ChessEngine()
         val result = engine.makeMove("e4")
         assertTrue(result.success)
@@ -161,7 +161,7 @@ class ChessInteropBugTest {
     }
 
     @Test
-    fun `engine handles Qxf7# checkmate notation`() {
+    fun `engine handles Qxf7 with the checkmate suffix`() {
         val engine = ChessEngine()
         val setup = listOf("e4", "e5", "Qh5", "Nc6", "Bc4", "Nf6")
         for (move in setup) {
