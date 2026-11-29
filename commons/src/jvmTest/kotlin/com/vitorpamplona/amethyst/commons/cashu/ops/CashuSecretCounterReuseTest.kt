@@ -99,6 +99,9 @@ class CashuSecretCounterReuseTest {
 
             /** Nutshell before the NUT-00 renumbering. */
             val OLD_NUTSHELL = Refusal(10002, "outputs have already been signed before.")
+
+            /** cdk-mintd 0.18 on `/v1/mint`: its unique key on signatures failed, reported as the invoice. */
+            val CDK_MINT = Refusal(20006, "Invoice already paid or pending")
         }
     }
 
@@ -425,6 +428,22 @@ class CashuSecretCounterReuseTest {
             assertEquals(21L, completed.mintedAmount)
             val mintedSecrets = requireNotNull(completed.tokenEvent.tokenContent(second.signer)).proofs.map { it.secret }
             assertTrue("not the first install's proof", mintedSecrets.none { it in held.map { proof -> proof.secret } })
+        }
+
+    /** Seen against cdk-mintd 0.18.3 by cli/tests/cashu/cashu-mints-headless.sh. */
+    @Test
+    fun aCdkMintRefusalOnAMintIsRetried() =
+        runBlocking {
+            val mint = FakeMint().apply { refusal = Refusal.CDK_MINT }
+            mintWith(Install(), mint, 256)
+            val second = Install()
+            val ops = second.ops(mint)
+            val started = ops.startMintFromLightning(mintUrl, 21)
+
+            val completed = ops.completeMintFromLightning(mintUrl, started.quoteEvent, 21)
+
+            assertEquals(listOf("Invoice already paid or pending"), mint.refused)
+            assertEquals(21L, completed.mintedAmount)
         }
 
     @Test

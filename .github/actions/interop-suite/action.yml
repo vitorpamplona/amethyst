@@ -15,7 +15,7 @@ inputs:
     description: pinned or latest
     required: true
   toolchains:
-    description: Space-separated toolchains the suite needs (node rust docker protoc psql)
+    description: Space-separated toolchains the suite needs (node python rust docker protoc psql)
     default: ''
   timeout:
     description: Minutes the run step may take
@@ -56,6 +56,12 @@ runs:
         [[ " $TOOLCHAINS " == *" psql "* ]] && pkgs+=(postgresql-client)
         sudo apt-get update -q
         sudo apt-get install -y -q "${pkgs[@]}"
+
+    - name: Set up Python 3.11
+      if: contains(inputs.toolchains, 'python')
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
 
     - name: Set up Node 22
       if: contains(inputs.toolchains, 'node')

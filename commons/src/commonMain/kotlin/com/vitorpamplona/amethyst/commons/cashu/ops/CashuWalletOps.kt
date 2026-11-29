@@ -359,7 +359,7 @@ class CashuWalletOps(
         val decryptedQuote = quoteEvent.decrypt(signer)
         val tokenContent =
             try {
-                withFreshOutputs(mintUrl) {
+                withFreshOutputs(mintUrl, alsoRefusesOutputs = { it.isCdkMintOutputRefusal() }) {
                     it.mintProofs(
                         quote = decryptedQuote.quoteId,
                         amountSats = amountSats,
@@ -520,6 +520,8 @@ class CashuWalletOps(
      */
     private suspend fun <T> withFreshOutputs(
         mintUrl: String,
+        /** Another answer that, at this endpoint, can only be the mint refusing the outputs. */
+        alsoRefusesOutputs: (MintHttpException) -> Boolean = { false },
         request: suspend (CashuMintOperations) -> T,
     ): T {
         // Before the request: once the mint signs, the outputs exist only there until they
@@ -532,7 +534,7 @@ class CashuWalletOps(
             try {
                 return request(mintOps)
             } catch (e: MintHttpException) {
-                if (!e.refusesSignedOutputs()) throw e
+                if (!e.refusesSignedOutputs() && !alsoRefusesOutputs(e)) throw e
                 e
             }
         Log.w("CashuWalletOps", "Mint $mintUrl refused outputs it signed before; moving the NUT-13 counter past them and retrying once", refusal)
@@ -2305,6 +2307,14 @@ private fun MintHttpException.refusesSignedOutputs(): Boolean {
 }
 
 /**
+ * cdk-mintd 0.18 answers a mint request whose outputs it signed before with 20006 "Invoice
+ * already paid or pending": the unique key on its signatures table fails, and it reports every
+ * duplicate row of that request that way. Its swap and melt answer "Duplicate outputs". A mint
+ * quote that really was issued is 20002, so on `/v1/mint` this answer is the outputs.
+ */
+private fun MintHttpException.isCdkMintOutputRefusal(): Boolean = code == 20006 && detail?.contains("already paid or pending") == true
+
+/**
  * Whether the mint gives [CashuWalletOps.settleCounter] no NUT-09 restore to scan with: the
  * route is missing (404, 405, 501), or the mint declined it as not allowed (Nutshell's 10000
  * for a nut that is switched off). Not a rate limit (429): that passes, and the next start
@@ -2484,6 +2494,9 @@ private fun Throwable.isMeltDeclined(): Boolean =
                 detail?.lowercase()?.let { "pending" in it || "already paid" in it } != true
         // CashuMintOperations.meltProofs: "Melt not completed (state=...)".
         is MintProtocolException -> message?.contains("state=UNPAID") == true
+        // meltProofs' own check that the inputs cover the quote ("Inputs total X < required
+        // Y"), made before anything is sent.
+        is IllegalArgumentException -> true
         else -> false
     }
 
