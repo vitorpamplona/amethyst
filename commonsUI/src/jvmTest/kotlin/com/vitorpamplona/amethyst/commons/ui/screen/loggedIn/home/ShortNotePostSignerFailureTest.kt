@@ -25,11 +25,13 @@ import com.vitorpamplona.amethyst.commons.model.AMETHYST_CLIENT_TAG_NAME
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.InMemoryGeohashIdentityStore
+import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.UiSettingsFlow
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
+import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
 import com.vitorpamplona.amethyst.commons.notices.PostNotSent
 import com.vitorpamplona.amethyst.commons.notices.SignerNotice
 import com.vitorpamplona.amethyst.commons.relayClient.assemblers.CashuMintDirectoryFilterAssembler
@@ -52,6 +54,7 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModelHost
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.EmptyNostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.RelayOfflineTracker
@@ -69,11 +72,13 @@ import com.vitorpamplona.quartz.nip03Timestamp.EmptyOtsResolverBuilder
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.EmptyNip05Client
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip17Dm.NIP17Factory
+import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
+import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
 import com.vitorpamplona.quartz.nip57Zaps.PrivateZapEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
-import com.vitorpamplona.quartz.nip59Giftwrap.seals.SealedRumorEvent
+import com.vitorpamplona.quartz.nip59Giftwrap.seals.SealEvent
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
 import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.NostrSignerWithClientTag
 import kotlinx.collections.immutable.PersistentMap
@@ -98,6 +103,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -298,13 +304,7 @@ class ShortNotePostSignerFailureTest {
         runTest {
             // A friend's private root note, as Amethyst sends it: the rumor carries the client tag,
             // which is what makes a public reply to it a NIP-22 comment.
-            val friend = NostrSignerWithClientTag(inner = NostrSignerInternal(KeyPair()), clientName = AMETHYST_CLIENT_TAG_NAME)
-            val root = TextNoteEvent.build("for your eyes only") { pTags(listOf(PTag(bunker.pubKey, null))) }
-            val wrap = NIP17Factory().createNoteNIP17(root, friend).wraps.first { it.recipientPubKey() == bunker.pubKey }
-            val rumor = assertNotNull(wrap.unwrapAndUnsealOrNull(bunker))
-            val parent = LocalCache.getOrCreateNote(rumor.id)
-            parent.loadEvent(rumor, LocalCache.getOrCreateUser(rumor.pubKey), emptyList())
-            assertTrue(parent.isPrivateRumor())
+            val parent = receivedPrivateRoot()
 
             postViewModel.load(replyingTo = parent, quote = null, fork = null, version = null, draft = null)
             assertTrue(postViewModel.wantsPrivateNote && postViewModel.privateNoteLocked)
@@ -315,8 +315,61 @@ class ShortNotePostSignerFailureTest {
 
             assertFalse(CommentEvent.KIND in bunker.signedKinds, "the private reply was signed as a public comment")
             assertTrue(TextNoteEvent.KIND in bunker.signedKinds)
-            assertTrue(SealedRumorEvent.KIND in bunker.signedKinds, "the reply must be sealed to its audience")
+            assertTrue(SealEvent.KIND in bunker.signedKinds, "the reply must be sealed to its audience")
         }
+
+    @Test
+    fun aPrivateNoteIsWrappedOnlyToItsChips() =
+        runTest {
+            val carol = LocalCache.getOrCreateUser(KeyPair().pubKey.toHexKey())
+            val dave = KeyPair().pubKey.toHexKey()
+            postViewModel.togglePrivateNote()
+            postViewModel.pTags = listOf(carol)
+            // Dave is only named in the text: he must not become a recipient nobody sees.
+            postViewModel.message.setTextAndPlaceCursorAtEnd("ask nostr:${NPub.create(dave)} later")
+
+            assertTrue(postViewModel.tryStartPosting())
+            assertTrue(postViewModel.sendPostSync())
+
+            assertEquals(2, bunker.signedCount(SealEvent.KIND), "one seal for Carol and one for the self-copy")
+        }
+
+    @Test
+    fun aPublicNoteCitingAPrivateNoteIsRefusedAndKept() =
+        runTest {
+            val parent = receivedPrivateRoot()
+            postViewModel.message.setTextAndPlaceCursorAtEnd("look at nostr:${NNote.create(parent.idHex)}")
+
+            assertTrue(postViewModel.tryStartPosting())
+            assertFalse(postViewModel.sendPostSync(), "a public note must not cite a private one")
+
+            assertEquals(0, bunker.signedCount(TextNoteEvent.KIND))
+            assertTrue(postViewModel.message.text.startsWith("look at"), "the text stays")
+            val toast = assertIs<NoticeToastMsg>(accountViewModel.toastManager.toasts.value, "the user must be told")
+            assertEquals(NoteActionNotice.CitesPrivateNote, toast.notice)
+        }
+
+    @Test
+    fun aParentOnlyPrivateNotesCiteIsNotFetched() =
+        runTest {
+            val parent = receivedPrivateRoot()
+            val missing = LocalCache.getOrCreateNote(KeyPair().pubKey.toHexKey())
+            missing.addReply(parent)
+            assertTrue(missing.isKnownOnlyPrivately(), "only a private note cites it")
+            assertTrue(parent.isKnownOnlyPrivately())
+        }
+
+    /** A friend's private root note addressed to us, as Amethyst sends it, unwrapped into the cache. */
+    private suspend fun receivedPrivateRoot(): Note {
+        val friend = NostrSignerWithClientTag(inner = NostrSignerInternal(KeyPair()), clientName = AMETHYST_CLIENT_TAG_NAME)
+        val root = TextNoteEvent.build("for your eyes only") { pTags(listOf(PTag(bunker.pubKey, null))) }
+        val wrap = NIP17Factory().createNoteNIP17(root, friend).wraps.first { it.recipientPubKey() == bunker.pubKey }
+        val rumor = assertNotNull(wrap.unwrapAndUnsealOrNull(bunker))
+        val parent = LocalCache.getOrCreateNote(rumor.id)
+        parent.loadEvent(rumor, LocalCache.getOrCreateUser(rumor.pubKey), emptyList())
+        assertTrue(parent.isPrivateRumor())
+        return parent
+    }
 
     @Test
     fun aDraftOfAPrivateNoteReopensPrivate() =
@@ -357,6 +410,9 @@ private class FlakyBunker(
     @Volatile var signedNotes = 0
 
     val signedKinds: MutableSet<Int> = ConcurrentHashMap.newKeySet()
+    private val signedPerKind = ConcurrentHashMap<Int, AtomicInteger>()
+
+    fun signedCount(kind: Int) = signedPerKind[kind]?.get() ?: 0
 
     private fun answer(kind: Int? = null) {
         val only = onlyKind
@@ -374,6 +430,7 @@ private class FlakyBunker(
     ): T {
         answer(kind)
         signedKinds.add(kind)
+        signedPerKind.getOrPut(kind) { AtomicInteger() }.incrementAndGet()
         return inner.sign<T>(createdAt, kind, tags, content).also { if (kind == TextNoteEvent.KIND) signedNotes++ }
     }
 

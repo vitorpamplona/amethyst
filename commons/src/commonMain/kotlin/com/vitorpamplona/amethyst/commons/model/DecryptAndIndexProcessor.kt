@@ -570,7 +570,15 @@ class SealEventHandler(
             // broadcast can republish the wrap after a cache rebuild.
             // publicNote is the outermost event of this unwrap chain — the
             // kind-1059 wrap normally, the seal itself when it arrived bare.
-            publicNote.event?.let { envelope -> cache.getOrCreateNote(rumorId).recordRumorHost(envelope) }
+            // The seal of a wrap that was just opened also comes back on its own (justConsume emits
+            // it in a later batch, with itself as publicNote): it must not replace that wrap as the
+            // host, or broadcast, pruning and nevents look for a kind 13 that no relay serves.
+            publicNote.event?.let { envelope ->
+                val rumorNote = cache.getOrCreateNote(rumorId)
+                if (envelope !is SealEvent || rumorNote.rumorHost?.kind != GiftWrapEvent.KIND) {
+                    rumorNote.recordRumorHost(envelope)
+                }
+            }
             processExistingSeal(rumorId, publicNote)
         }
     }

@@ -135,6 +135,9 @@ import com.vitorpamplona.amethyst.commons.resources.post_not_sent_title
 import com.vitorpamplona.amethyst.commons.resources.pow_publish_failed
 import com.vitorpamplona.amethyst.commons.resources.pow_publish_failed_retry
 import com.vitorpamplona.amethyst.commons.resources.pow_settings_title
+import com.vitorpamplona.amethyst.commons.resources.private_note_cannot_send_privately
+import com.vitorpamplona.amethyst.commons.resources.private_note_cited_publicly
+import com.vitorpamplona.amethyst.commons.resources.private_rumor_info_title
 import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.resources.relay_group_create_not_followed
 import com.vitorpamplona.amethyst.commons.resources.relay_group_create_not_followed_title
@@ -267,6 +270,8 @@ fun UserNotice.text(): NoticeText =
 
         NoteActionNotice.CannotQuoteDraft -> text(Res.string.draft_note, Res.string.it_s_not_possible_to_quote_to_a_draft_note)
         NoteActionNotice.ReadOnlyCannotBoost -> text(Res.string.read_only_user, Res.string.login_with_a_private_key_to_be_able_to_boost_posts)
+        NoteActionNotice.CitesPrivateNote -> text(Res.string.private_rumor_info_title, Res.string.private_note_cited_publicly)
+        NoteActionNotice.CannotSendPrivately -> text(Res.string.private_rumor_info_title, Res.string.private_note_cannot_send_privately)
 
         is UploadNotice.VideoCompressionFailed ->
             NoticeText(

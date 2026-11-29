@@ -24,6 +24,8 @@ import androidx.collection.LruCache
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.filter
+import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
 import com.vitorpamplona.amethyst.commons.util.ShareSite
@@ -271,10 +273,32 @@ class EventBroadcaster(
         return event
     }
 
+    /**
+     * Throws [UserNoticeException] ([NoteActionNotice.CitesPrivateNote]) when [tags] cite, by
+     * `e`, `E` or `q`, a note this device only knows privately (see [Note.isKnownOnlyPrivately]).
+     * Every public publish path calls it before signing: a private note's id must never land on
+     * a public relay, whichever composer or action forgot to check, and a refusal that says why
+     * beats a silent leak.
+     */
+    fun refuseIfCitesPrivateNote(tags: Array<Array<String>>) {
+        val cited =
+            tags.any { tag ->
+                tag.size > 1 &&
+                    (tag[0] == "e" || tag[0] == "E" || tag[0] == "q") &&
+                    tag[1].length == 64 &&
+                    account.cache.getNoteIfExists(tag[1])?.isKnownOnlyPrivately() == true
+            }
+        if (cited) {
+            Log.e("EventBroadcaster") { "Refused a public event that cites a private note" }
+            throw UserNoticeException(NoteActionNotice.CitesPrivateNote)
+        }
+    }
+
     suspend fun <T : Event> signAndSendPrivatelyOrBroadcast(
         template: EventTemplate<T>,
         relayList: (T) -> List<NormalizedRelayUrl>?,
     ): T {
+        refuseIfCitesPrivateNote(template.tags)
         val event = account.signer.sign(template)
         account.cache.justConsumeMyOwnEvent(event)
         val relays = relayList(event)
@@ -293,6 +317,7 @@ class EventBroadcaster(
         template: EventTemplate<T>,
         broadcast: List<Event> = emptyList(),
     ): T {
+        refuseIfCitesPrivateNote(template.tags)
         val event = account.signer.sign(template)
         account.cache.justConsumeMyOwnEvent(event)
         val note =
@@ -316,6 +341,7 @@ class EventBroadcaster(
         broadcast: List<Event> = emptyList(),
         anonymousSigner: NostrSigner = NostrSignerInternal(KeyPair()),
     ): T {
+        refuseIfCitesPrivateNote(template.tags)
         val event = anonymousSigner.sign(template)
 
         account.cache.justConsumeMyOwnEvent(event)

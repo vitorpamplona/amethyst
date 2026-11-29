@@ -38,14 +38,15 @@ fun filterMissingEventsForThread(
 ): List<RelayBasedFilter> {
     val missingEvents =
         mapOfSet {
-            if (threadInfo.root.event == null && threadInfo.root !is AddressableNote) {
+            // Notes only private rumors cite are not asked for (see Note.isKnownOnlyPrivately).
+            if (threadInfo.root.event == null && threadInfo.root !is AddressableNote && !threadInfo.root.isKnownOnlyPrivately()) {
                 potentialRelaysToFindEvent(cache, threadInfo.root).ifEmpty { defaultRelays }.forEach { relayUrl ->
                     add(relayUrl, threadInfo.root.idHex)
                 }
             }
 
             threadInfo.allNotes.forEach {
-                if (it !is AddressableNote && it.event == null) {
+                if (it !is AddressableNote && it.event == null && !it.isKnownOnlyPrivately()) {
                     potentialRelaysToFindEvent(cache, it).ifEmpty { defaultRelays }.forEach { relayUrl ->
                         add(relayUrl, it.idHex)
                     }

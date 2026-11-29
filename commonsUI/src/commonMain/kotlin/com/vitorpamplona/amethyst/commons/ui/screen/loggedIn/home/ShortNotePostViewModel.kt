@@ -58,8 +58,9 @@ import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState.EmojiMedia
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestionState
-import com.vitorpamplona.amethyst.commons.notices.ActionFailed
+import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
 import com.vitorpamplona.amethyst.commons.notices.PostNotSent
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.error
 import com.vitorpamplona.amethyst.commons.resources.upload_error_title
@@ -418,6 +419,19 @@ open class ShortNotePostViewModel :
     fun togglePrivateNote() {
         if (privateNoteLocked) return
         wantsPrivateNote = !wantsPrivateNote
+        if (wantsPrivateNote) clearModesPrivateCannotHonor()
+        // The draft records the private mode, so it must be saved again either way.
+        draftTag.newVersion()
+    }
+
+    /**
+     * A private note is wrapped and sent at once with the real key, so the anonymous and scheduled
+     * modes would only show a promise it does not keep: an anonymous note sent as the user, a
+     * scheduled one sent now. They are cleared when private turns on (the UI hides their buttons).
+     */
+    private fun clearModesPrivateCannotHonor() {
+        wantsAnonymousPost = false
+        scheduledForSec = null
     }
 
     // Notify / Visible-to editor: lets the user p-tag people who aren't
@@ -943,8 +957,13 @@ open class ShortNotePostViewModel :
         // A drafted private reply must come back locked private: the parent
         // rumor's id is inside the draft's e-tags, and posting it publicly
         // would leak that id.
-        privateNoteLocked = originalNote?.isPrivateRumor() == true
-        wantsPrivateNote = privateNoteLocked || draftEvent.tags.any { it.isNotEmpty() && it[0] == PRIVATE_NOTE_DRAFT_TAG }
+        val draftWasPrivate = draftEvent.tags.any { it.isNotEmpty() && it[0] == PRIVATE_NOTE_DRAFT_TAG }
+        // A private reply stays locked even while its parent is not back in the cache yet (a cold
+        // start decrypts drafts before gift wraps): an empty note does not say it is a rumor, and
+        // unlocked, the reply could be posted publicly with the private audience p-tagged.
+        privateNoteLocked = originalNote?.isPrivateRumor() == true || (draftWasPrivate && originalNote != null)
+        wantsPrivateNote = privateNoteLocked || draftWasPrivate
+        if (wantsPrivateNote) clearModesPrivateCannotHonor()
 
         // A muted thread member is simply absent from the draft's p tags, so
         // rebuild the full chip list and mark whoever the draft dropped as muted.
@@ -1187,6 +1206,9 @@ open class ShortNotePostViewModel :
         } catch (e: SignerExceptions) {
             Log.w("ShortNotePostViewModel", "Post not sent: the signer did not sign it", e)
             accountViewModel.notices.notify(e.ownNotice() ?: PostNotSent.of(e))
+        } catch (e: UserNoticeException) {
+            // A refusal that says why (a public post citing a private note): the text stays.
+            accountViewModel.notices.notify(e.notice)
         } finally {
             withContext(NonCancellable) {
                 onUiThread {
@@ -1241,7 +1263,8 @@ open class ShortNotePostViewModel :
             }
         }
 
-        val template = createTemplate() ?: return false
+        val built = createTemplate() ?: return false
+        val template = if (wantsPrivateNote) onlyToAudience(built) else built
 
         // captured before cancel() resets the chip
         val chosenPow = powOverride
@@ -1269,7 +1292,7 @@ open class ShortNotePostViewModel :
         // asked to send privately must not reach the public paths below: keep it in the composer.
         if (privately && (template.kind != TextNoteEvent.KIND || threadTarget != null)) {
             Log.e("ShortNotePostViewModel") { "Private note not sent: kind ${template.kind} can't be sent privately" }
-            accountViewModel.notices.notify(ActionFailed(IllegalStateException("This note can't be sent privately")))
+            accountViewModel.notices.notify(NoteActionNotice.CannotSendPrivately)
             return false
         }
 
@@ -1445,6 +1468,18 @@ open class ShortNotePostViewModel :
             val template = createTemplate() ?: return
             accountViewModel.account.createAndSendDraftIgnoreErrors(draftTag.current, draftTemplate(template))
         }
+    }
+
+    /**
+     * The p tags of a private note are its recipients. The text also p-tags whoever it names
+     * (`nostr:npub`, the tagger and the quote tags) and the author of every quoted note, which
+     * would wrap the note to people the user never picked, a muted chip included. Recipients are
+     * only the chips on screen.
+     */
+    private fun onlyToAudience(template: EventTemplate<out Event>): EventTemplate<out Event> {
+        val audience = activeAudience().orEmpty().mapTo(HashSet()) { it.pubkeyHex }
+        val tags = template.tags.filter { it.size < 2 || it[0] != "p" || it[1] in audience }.toTypedArray()
+        return if (tags.size == template.tags.size) template else EventTemplate<Event>(template.createdAt, template.kind, tags, template.content)
     }
 
     private fun draftTemplate(template: EventTemplate<out Event>): EventTemplate<out Event> =

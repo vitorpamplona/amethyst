@@ -761,7 +761,8 @@ private fun ReplyReactionWithDialog(
     voiceRecordingState: MutableState<Boolean>? = null,
 ) {
     // Without a recorder (no RecordAudioBox on this platform) a voice note gets the text reply.
-    if (baseNote.event is BaseVoiceEvent && LocalNotePlatform.current.canRecordAudio) {
+    // A voice reply is a public kind 1244: a private voice note gets the (private) text reply.
+    if (baseNote.event is BaseVoiceEvent && !baseNote.isPrivateRumor() && LocalNotePlatform.current.canRecordAudio) {
         ReplyViaVoiceReaction(
             baseNote,
             grayTint,

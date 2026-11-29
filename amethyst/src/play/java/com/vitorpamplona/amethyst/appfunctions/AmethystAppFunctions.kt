@@ -304,6 +304,8 @@ class AmethystAppFunctions {
                 .feed()
                 .asSequence()
                 .mapNotNull { it.event }
+                // Private notes (unsigned rumors) stay out of what the OS assistant reads.
+                .filter { it.sig.isNotEmpty() }
                 .filter { it.createdAt >= sinceSecs }
                 .toList()
 
@@ -1588,6 +1590,11 @@ class AmethystAppFunctions {
                 ?: throw AppFunctionInvalidArgumentException(
                     "Event $eventId is referenced locally but its content hasn't been observed yet.",
                 )
+        // A public zap request e-tags the note and its receipt is published: a private note's id
+        // and author would reach public relays.
+        if (note.isPrivateRumor()) {
+            throw AppFunctionInvalidArgumentException("Event $eventId is a private note and can't be zapped publicly.")
+        }
 
         val client = Amethyst.instance.client.taggedAs(SubPurpose.PROFILE_METADATA, ASSISTANT)
         val totalMsats = ZapActions.satsToMillisats(cappedSats)

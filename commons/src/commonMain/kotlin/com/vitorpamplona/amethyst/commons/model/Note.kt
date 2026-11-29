@@ -472,6 +472,15 @@ open class Note(
      */
     fun isPrivateRumor() = event?.sig?.isEmpty() == true
 
+    /**
+     * True when relays must not be asked about this note: it is a private rumor, or it is a note
+     * we don't have that only private rumors point at (the root of a private thread whose wrap
+     * never reached us). Fetching it by id, or asking for whatever cites it, would hand those
+     * relays the id of a private thread. A placeholder that any signed event also cites is fair
+     * game: its id is public already.
+     */
+    fun isKnownOnlyPrivately(): Boolean = isPrivateRumor() || (event == null && replies.isNotEmpty() && replies.all { it.isPrivateRumor() })
+
     fun loadEvent(
         event: Event,
         author: User,

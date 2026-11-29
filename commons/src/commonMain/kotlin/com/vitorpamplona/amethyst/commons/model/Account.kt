@@ -2913,6 +2913,11 @@ class Account(
     ) {
         val pollNote = cache.getOrCreateNote(event.id)
         if (refusesRoomNote(pollNote, "vote on")) return
+        // A vote is a public kind 1018 that e-tags the poll: never on a private one.
+        if (pollNote.isPrivateRumor()) {
+            Log.e("Account") { "Refused to vote on ${pollNote.idHex} publicly: it is a private note" }
+            return
+        }
         val poll = pollNote.toEventHint<PollEvent>()
 
         if (poll != null) {
@@ -3110,6 +3115,7 @@ class Account(
         template: EventTemplate<T>,
         extraNotesToBroadcast: List<Event> = emptyList(),
     ): Triple<T, Set<NormalizedRelayUrl>, List<Event>> {
+        broadcaster.refuseIfCitesPrivateNote(template.tags)
         val event = signer.sign(template)
 
         // Use event-based relay computation (not note-based, since note is empty)

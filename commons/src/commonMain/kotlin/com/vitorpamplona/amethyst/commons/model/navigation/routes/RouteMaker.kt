@@ -435,6 +435,12 @@ fun routeReplyTo(
     }
 
     val noteEvent = note.event
+
+    // A reply to a private note must stay private, and only the kind-1 composer sends privately
+    // (it locks private for a rumor parent); a DM rumor replies in its room. Any other kind would
+    // open a public composer that e-tags the private note, so there is no reply for it.
+    if (note.isPrivateRumor() && noteEvent !is TextNoteEvent && noteEvent !is ChatroomKeyable) return null
+
     return when (noteEvent) {
         is ChannelMessageEvent -> {
             noteEvent.channelId()?.let { channelId ->
