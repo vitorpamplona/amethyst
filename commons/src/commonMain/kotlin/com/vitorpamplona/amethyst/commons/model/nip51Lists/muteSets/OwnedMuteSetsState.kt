@@ -190,16 +190,7 @@ class OwnedMuteSetsState(
 
     private suspend fun <T : Event> sign(template: EventTemplate<T>) = MuteSetEditResult.Signed(signer.sign(template))
 
-    private fun List<MuteSetEvent>.toOwnedMuteSets() =
-        map {
-            OwnedMuteSet(
-                address = it.address(),
-                title = it.title(),
-                description = it.description(),
-                words = it.words(),
-                createdAt = it.createdAt,
-            )
-        }.sortedWith(compareBy(nullsLast(String.CASE_INSENSITIVE_ORDER)) { it: OwnedMuteSet -> it.title }.thenBy { it.identifier })
+    private fun List<MuteSetEvent>.toOwnedMuteSets() = map(OwnedMuteSet::of).sortedWith(compareBy(nullsLast(String.CASE_INSENSITIVE_ORDER)) { it: OwnedMuteSet -> it.title }.thenBy { it.identifier })
 }
 
 /** What an edit of an owned mute set produced. */
