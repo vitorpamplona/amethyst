@@ -343,7 +343,8 @@ internal fun rememberHiddenWordSource(
 ): HiddenWordSource? {
     val source = remember(note) { mutableStateOf<HiddenWordSource?>(null) }
     LaunchedEffect(note, choices, subscribedSets) {
-        source.value = withContext(Dispatchers.Default) { find(note, choices, subscribedSets) }
+        // With no list subscribed, no list can be named: no trip to a background thread.
+        source.value = if (choices.listWords.isEmpty()) null else withContext(Dispatchers.Default) { find(note, choices, subscribedSets) }
     }
     return source.value
 }
@@ -378,14 +379,7 @@ fun HiddenNoteByMe(
                         textAlign = TextAlign.Center,
                     )
 
-                    FilledTonalButton(
-                        modifier = Modifier.padding(top = 10.dp),
-                        onClick = onClick,
-                        shape = ButtonBorder,
-                        contentPadding = ButtonPadding,
-                    ) {
-                        Text(text = stringRes(Res.string.show_anyway))
-                    }
+                    ShowAnywayButton(onClick, Modifier.padding(top = 10.dp))
                 } else {
                     Text(
                         text = stringRes(Res.string.hidden_words_lists_hidden_by_list, muteSetTitle(hiddenBy.set.title)),
@@ -409,13 +403,7 @@ fun HiddenNoteByMe(
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        FilledTonalButton(
-                            onClick = onClick,
-                            shape = ButtonBorder,
-                            contentPadding = ButtonPadding,
-                        ) {
-                            Text(text = stringRes(Res.string.show_anyway))
-                        }
+                        ShowAnywayButton(onClick)
                         FilledTonalButton(
                             onClick = { onViewList(hiddenBy.set) },
                             shape = ButtonBorder,
@@ -427,5 +415,20 @@ fun HiddenNoteByMe(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ShowAnywayButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FilledTonalButton(
+        modifier = modifier,
+        onClick = onClick,
+        shape = ButtonBorder,
+        contentPadding = ButtonPadding,
+    ) {
+        Text(text = stringRes(Res.string.show_anyway))
     }
 }

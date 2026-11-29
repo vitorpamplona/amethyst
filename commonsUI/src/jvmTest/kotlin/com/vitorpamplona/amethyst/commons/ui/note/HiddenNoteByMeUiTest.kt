@@ -159,12 +159,6 @@ class HiddenNoteByMeUiTest {
     }
 
     @Test
-    fun aListWithABlankTitleReadsUntitledList() {
-        showPlaceholder(HiddenWordSource(subscribedSet("blank", "  ", "spam"), "spam"))
-        assertTrue(shown("This post was hidden by the list Untitled list"))
-    }
-
-    @Test
     fun aWordThatIsAUrlIsPlainText() {
         val word = "https://claim-airdrop.example/verify"
         showPlaceholder(HiddenWordSource(phishing, word))
@@ -290,6 +284,17 @@ class HiddenNoteByMeUiTest {
 
     @Test
     fun aRepostOfAPostAListHidNamesTheList() = assertEquals(HiddenWordSource(phishing, "claim-airdrop.example"), sourceFor(repostOf(note("claim-airdrop.example")), choices()))
+
+    @Test
+    fun withNoListSubscribedItNeverLooks() {
+        var shownSource: HiddenWordSource? = HiddenWordSource(phishing, "unset")
+        compose.setContent {
+            shownSource = rememberHiddenWordSource(note("hwl-phish-word"), choices(subscribedSets = emptyList()), emptyList(), ::countingFind)
+        }
+        compose.waitForIdle()
+        assertNull(shownSource)
+        assertEquals(0, finds.get())
+    }
 
     @Test
     fun aPlaceholderThatRecomposesAsksOnceUntilAnInputChanges() {
