@@ -547,15 +547,11 @@ class CashuSecretCounterReuseTest {
             assertEquals("the first install's slot", 1L, (settlement as CounterSettlement.Settled).slotsSkipped)
             assertEquals(1L, second.counters.getValue(keysetId))
             assertTrue(keysetId in second.settled)
-            // The proof on that slot is the wallet's, and this install didn't hold it.
-            assertEquals(
-                held.map { it.secret }.toSet(),
-                second.published
-                    .filterIsInstance<CashuTokenEvent>()
-                    .flatMap { requireNotNull(it.tokenContent(second.signer)).proofs }
-                    .map { it.secret }
-                    .toSet(),
-            )
+            // The proof on that slot is unspent and this install didn't hold it: counted for the
+            // report, never published. Only "Recover from seed" claims it.
+            assertEquals(held.size, settlement.unheldProofs)
+            assertEquals(256L, settlement.unheldSats)
+            assertFalse(second.published.any { it is CashuTokenEvent })
 
             val postsBefore = mint.restores
             val again = second.ops(mint).settleCounter(mintUrl)
@@ -573,7 +569,7 @@ class CashuSecretCounterReuseTest {
 
             val settlement = second.ops(mint).settleCounter(mintUrl, existingSecrets = held.map { it.secret }.toSet())
 
-            assertEquals(0, (settlement as CounterSettlement.Settled).proofsRecovered)
+            assertEquals(0, (settlement as CounterSettlement.Settled).unheldProofs)
             assertEquals(1L, second.counters.getValue(keysetId))
             assertFalse(second.published.any { it is CashuTokenEvent })
         }
@@ -623,16 +619,46 @@ class CashuSecretCounterReuseTest {
             assertTrue(keysetId in install.settled)
         }
 
+    /** A rate limit passes: latching on it would leave the counter unaligned for good. */
     @Test
-    fun aRateLimitedScanIsNotRepeatedAtEveryStart() =
+    fun aRateLimitedScanIsTriedAgainAtTheNextStart() =
         runBlocking {
             val mint = FakeMint().apply { restoreStatus = 429 }
             val install = Install()
 
-            val settlement = install.ops(mint).settleCounter(mintUrl)
+            try {
+                install.ops(mint).settleCounter(mintUrl)
+                fail("the scan was rate-limited")
+            } catch (e: MintHttpException) {
+                assertEquals(429, e.httpStatus)
+            }
+            assertFalse(keysetId in install.settled)
 
-            assertTrue(settlement.toString(), settlement is CounterSettlement.Unsupported)
-            assertTrue(install.ops(mint).settleCounter(mintUrl) is CounterSettlement.AlreadySettled)
+            mint.restoreStatus = null
+            assertTrue(install.ops(mint).settleCounter(mintUrl) is CounterSettlement.Settled)
+        }
+
+    /**
+     * A token the user shared and nobody redeemed yet is unspent ecash on the wallet's own
+     * slots. Settling on another device (or on this one, after the upgrade) must not take it
+     * back: the recipient's redeem would fail, or the wallet would count sats it gave away.
+     */
+    @Test
+    fun settlingDoesNotTakeBackATokenTheUserSent() =
+        runBlocking {
+            val mint = FakeMint()
+            val first = Install()
+            val held = mintWith(first, mint, 64)
+            val sent = first.ops(mint).sendAsToken(mintUrl, 21, first.holds(held))
+            val stillHeld = requireNotNull(requireNotNull(sent.keepEvent).tokenContent(first.signer)).proofs
+            val second = Install()
+
+            val settlement = second.ops(mint).settleCounter(mintUrl, existingSecrets = stillHeld.map { it.secret }.toSet())
+
+            assertTrue(settlement.toString(), settlement is CounterSettlement.Settled)
+            assertFalse("the shared token is not claimed", second.published.any { it is CashuTokenEvent })
+            assertEquals("the shared token is what the scan saw unheld", 21L, (settlement as CounterSettlement.Settled).unheldSats)
+            assertEquals("past every slot the first install used", first.counters.getValue(keysetId), second.counters.getValue(keysetId))
         }
 
     @Test

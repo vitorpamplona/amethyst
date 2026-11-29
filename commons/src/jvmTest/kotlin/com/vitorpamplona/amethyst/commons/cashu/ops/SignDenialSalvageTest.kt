@@ -324,6 +324,40 @@ class SignDenialSalvageTest {
         }
     }
 
+    /**
+     * A denied spend whose salvage is denied too leaves its change only at the mint. "Recover
+     * from seed" can only find it there if the mint is on the wallet's list, and the wallet
+     * may hold nothing there any more, so the mint is recorded before it signs anything.
+     */
+    @Test
+    fun `a mint is remembered before it signs, even when the spend is then denied`() {
+        runBlocking {
+            val mint = FakeMint(keysetId)
+            val source = tokenEntry(64)
+            val remembered = mutableListOf<String>()
+            val denyEverything = DenyingSigner(me) { _, _ -> true }
+            val ops =
+                CashuWalletOps(
+                    signer = denyEverything,
+                    publish = { published += it },
+                    mintTransport = mint.Transport(),
+                    rememberMint = { remembered += it },
+                )
+
+            runCatching { sendNutzap(ops, source) }
+
+            assertTrue(
+                mint.isSpent(
+                    source.content.proofs
+                        .single()
+                        .secret,
+                ),
+            )
+            assertTrue(published.isEmpty())
+            assertEquals(mintUrl, remembered.distinct().single())
+        }
+    }
+
     /** Signs with [inner] but throws a NIP-46-style denial whenever [deny] says so. */
     private class DenyingSigner(
         private val inner: NostrSignerInternal,

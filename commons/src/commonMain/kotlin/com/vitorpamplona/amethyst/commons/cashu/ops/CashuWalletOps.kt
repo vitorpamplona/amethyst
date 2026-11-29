@@ -151,6 +151,13 @@ class CashuWalletOps(
      */
     private val isCashuCounterSettled: suspend (keysetId: String) -> Boolean = { false },
     private val markCashuCounterSettled: suspend (keysetId: String) -> Unit = {},
+    /**
+     * Records that this wallet asked [mintUrl] to sign outputs: called before every swap, melt,
+     * mint and redeem. "Recover from seed" asks every mint recorded here, and a spend whose
+     * change could not be published leaves proofs only at the mint, where the wallet then
+     * holds nothing. The host makes repeats cheap; the default records nothing.
+     */
+    private val rememberMint: suspend (mintUrl: String) -> Unit = {},
 ) {
     private val opsCache = ConcurrentMap<String, CashuMintOperations>()
 
@@ -515,6 +522,9 @@ class CashuWalletOps(
         mintUrl: String,
         request: suspend (CashuMintOperations) -> T,
     ): T {
+        // Before the request: once the mint signs, the outputs exist only there until they
+        // are published, and recovering them needs the mint on the list.
+        rememberMint(mintUrl)
         val mintOps = ops(mintUrl)
         val refusal =
             try {
@@ -523,7 +533,7 @@ class CashuWalletOps(
                 if (!e.refusesSignedOutputs()) throw e
                 e
             }
-        Log.w("CashuWalletOps") { "Mint $mintUrl refused outputs it signed before (${refusal.message}); moving the NUT-13 counter past them and retrying once" }
+        Log.w("CashuWalletOps", "Mint $mintUrl refused outputs it signed before; moving the NUT-13 counter past them and retrying once", refusal)
         if (!skipSignedSlots(mintUrl, mintOps)) throw refusal
         return request(mintOps)
     }
@@ -550,7 +560,7 @@ class CashuWalletOps(
         val startCounter = (peekCashuCounter(keysetId) - REUSED_OUTPUT_SCAN_BACK).coerceAtLeast(0L)
         val scanned =
             runCatchingCancellable { mintOps.restore(seed = seed, keysetId = keysetId, startCounter = startCounter) }
-                .onFailure { Log.w("CashuWalletOps") { "NUT-09 scan of keyset $keysetId at $mintUrl failed: ${describeMintError(it)}" } }
+                .onFailure { Log.w("CashuWalletOps", "NUT-09 scan of keyset $keysetId at $mintUrl failed", it) }
                 .getOrNull() ?: return false
         val counterBefore = peekCashuCounter(keysetId)
         advanceCounterTo(keysetId, scanned.nextCounterAfterScan)
@@ -749,15 +759,19 @@ class CashuWalletOps(
 
     /**
      * What a [CashuMintOperations.meltProofs] failure means for the wallet, as the exception
-     * to rethrow:
-     *  - No pre-swap ran: nothing was spent, so a [MeltNotPaidException] — the caller may
-     *    retry the payment through another rail.
-     *  - The pre-swap ran and NUT-07 confirms every input unspent: the send-side proofs are
-     *    re-published through [salvageAbortedSpend] (the keep event's `del` already hid the
-     *    sources), then a [MeltNotPaidException] — intact and retryable as well.
-     *  - The pre-swap ran and NUT-07 is inconclusive (an input spent or pending, or the
-     *    check itself failed): the invoice may still settle server-side, so [cause] is
-     *    returned untouched and the caller must NOT retry elsewhere.
+     * to rethrow. Only the mint saying no ([isMeltDeclined]) proves the invoice was not paid:
+     * a melt it reports PENDING, a 5xx, a timeout or a dropped connection say nothing about a
+     * payment that may still be going out.
+     *  - The mint declined and no pre-swap ran: nothing was spent, so a [MeltNotPaidException]
+     *    — the caller may retry the payment through another rail.
+     *  - The mint declined after the pre-swap and NUT-07 confirms every input unspent: the
+     *    send-side proofs are re-published through [salvageAbortedSpend] (the keep event's
+     *    `del` already hid the sources), then a [MeltNotPaidException] — intact and retryable
+     *    as well.
+     *  - Anything else is a [MeltUnconfirmedException], and the caller must NOT pay elsewhere.
+     *    Without a pre-swap the sources are still the wallet's visible proofs. After one, the
+     *    send side is re-published when NUT-07 calls it unspent, so it is not stranded: should
+     *    the melt land after all, the mint marks it spent and the NUT-07 scrub drops it.
      */
     private suspend fun meltRefusalOutcome(
         mintUrl: String,
@@ -769,23 +783,25 @@ class CashuWalletOps(
         prePaidChangeAmount: Long,
         cause: Exception,
     ): Exception {
+        val declined = cause.isMeltDeclined()
+        val unconfirmed = MeltUnconfirmedException(CashuMeltNotice.Unconfirmed(describeMintError(cause)), cause)
         if (!spentViaPreSwap) {
-            return MeltNotPaidException(CashuMeltNotice.Refused(describeMintError(cause)), cause)
+            return if (declined) MeltNotPaidException(CashuMeltNotice.Refused(describeMintError(cause)), cause) else unconfirmed
         }
 
         val states =
             runCatchingCancellable { ops.checkStates(inputs) }
                 .onFailure {
-                    Log.w("CashuWalletOps", "NUT-07 check after a refused melt failed; treating the melt as inconclusive", it)
+                    Log.w("CashuWalletOps", "NUT-07 check after a failed melt failed; treating the melt as unconfirmed", it)
                 }.getOrNull()
-                ?: return cause
+                ?: return unconfirmed
         val unspent = inputs.filter { states[it.secret] == ProofState.UNSPENT }
         if (unspent.size != inputs.size) {
             Log.w("CashuWalletOps") {
-                "Refused melt left ${inputs.size - unspent.size} of ${inputs.size} input(s) spent or pending at the mint; " +
+                "Failed melt left ${inputs.size - unspent.size} of ${inputs.size} input(s) spent or pending at the mint; " +
                     "not re-publishing them — run Recover from seed if the invoice never settled"
             }
-            return cause
+            return unconfirmed
         }
 
         salvageAbortedSpend(
@@ -798,8 +814,9 @@ class CashuWalletOps(
             historyAmount = null,
         )
         Log.i("CashuWalletOps") {
-            "Melt refused after the pre-swap; re-published ${unspent.sumOf { it.amount }} sats of send-side proofs into the wallet"
+            "Melt failed after the pre-swap; re-published ${unspent.sumOf { it.amount }} sats of send-side proofs into the wallet"
         }
+        if (!declined) return unconfirmed
         return MeltNotPaidException(CashuMeltNotice.Refunded(unspent.sumOf { it.amount }, describeMintError(cause)), cause)
     }
 
@@ -810,7 +827,7 @@ class CashuWalletOps(
     private fun abortedNotice(salvaged: SalvageOutcome): CashuMeltNotice.Aborted =
         CashuMeltNotice.Aborted(
             returnedSats = salvaged.recoveredSats,
-            recoverableFromSeedSats = if (salvaged.changeRecovered) 0L else salvaged.pendingSats,
+            recoverableFromSeedSats = if (salvaged.changeRecovered) 0L else salvaged.pendingChangeSats,
         )
 
     /**
@@ -875,7 +892,7 @@ class CashuWalletOps(
         return SalvageOutcome(
             changeRecovered = changeRecovered,
             recoveredSats = recoveredSats,
-            pendingSats = pendingChange.sumOf { it.amount },
+            pendingChangeSats = pendingChange.sumOf { it.amount },
         )
     }
 
@@ -1141,8 +1158,8 @@ class CashuWalletOps(
                         sent = nutzapOut,
                         amountSats = amountSats,
                         returnedSats = salvaged.recoveredSats,
-                        unrecoverableSats = if (nutzapOut) 0L else totalSelected - salvaged.pendingSats,
-                        recoverableFromSeedSats = if (salvaged.changeRecovered) 0L else salvaged.pendingSats,
+                        unrecoverableSats = if (nutzapOut) 0L else totalSelected - salvaged.pendingChangeSats,
+                        recoverableFromSeedSats = if (salvaged.changeRecovered) 0L else salvaged.pendingChangeSats,
                     ),
                 cause = e,
             )
@@ -1884,9 +1901,15 @@ class CashuWalletOps(
      * device, starts the counter at 0 and derives the outputs the mint signed for the first,
      * so its first swap, melt or mint is refused. Instead of waiting for that, a NUT-09 scan
      * of the keyset from counter 0 moves the counter past every slot the mint has signed for
-     * this seed, and the unspent proofs it finds that this wallet doesn't hold yet are
-     * published, like any other restore. [isCashuCounterSettled] then spares every later start
-     * the scan.
+     * this seed. [isCashuCounterSettled] then spares every later start the scan.
+     *
+     * The scan publishes nothing. An unspent proof on a signed slot that this wallet does not
+     * hold is as likely to be one it gave away as one it lost: the send side of a token shared
+     * in a chat and not redeemed yet comes from the same seed. Claiming those on every start
+     * would take back what the user sent, and would count twice any proof the wallet holds
+     * but has not decrypted or loaded yet, or is writing at this moment. They are counted in
+     * [CounterSettlement.Settled.unheldProofs] instead, and "Recover from seed", which the user
+     * runs knowing what it does, is what publishes them.
      *
      * Only the active keyset is scanned: it is the only one that ever receives new outputs.
      *
@@ -1896,9 +1919,9 @@ class CashuWalletOps(
      * is marked settled all the same, and [withFreshOutputs] is what protects it.
      *
      * Returns null while the wallet has no seed; the keyset stays unsettled. A mint without
-     * NUT-09, or one rate-limiting the scan, is marked settled all the same, since asking again
-     * would learn nothing and [withFreshOutputs] is what reports the refusal there. Any other
-     * failure is thrown, and the keyset stays unsettled for the next start.
+     * NUT-09 is marked settled all the same, since asking again would learn nothing and
+     * [withFreshOutputs] is what reports the refusal there. Any other failure is thrown,
+     * a rate limit included, and the keyset stays unsettled for the next start.
      */
     suspend fun settleCounter(
         mintUrl: String,
@@ -1919,26 +1942,36 @@ class CashuWalletOps(
             } catch (e: MintHttpException) {
                 if (!e.isRestoreUnavailable()) throw e
                 markCashuCounterSettled(keysetId)
-                Log.i("CashuWalletOps") { "NUT-09 scan of $mintUrl unavailable (${describeMintError(e)}): the NUT-13 counter for $keysetId stays this install's own" }
+                Log.i("CashuWalletOps", "NUT-09 scan of $mintUrl unavailable: the NUT-13 counter for $keysetId stays this install's own", e)
                 return CounterSettlement.Unsupported(keysetId)
             }
         val counterBefore = peekCashuCounter(keysetId)
-        val unspent =
-            if (scanned.proofs.isEmpty()) {
-                emptyMap()
-            } else {
-                mintOps.checkStates(scanned.proofs.map { it.proof })
-            }
-        val recovered =
-            scanned.proofs
-                .filter {
-                    unspent[it.proof.secret] == ProofState.UNSPENT && it.proof.secret !in existingSecrets
-                }.map { it.proof }
-        val published = publishRecoveredProofs(RecoverableProofs(mintUrl, keysetId, recovered, scanned.nextCounterAfterScan))
         advanceCounterTo(keysetId, scanned.nextCounterAfterScan)
         markCashuCounterSettled(keysetId)
-        Log.i("CashuWalletOps") { "Settled the NUT-13 counter for $keysetId at $mintUrl: $counterBefore -> ${peekCashuCounter(keysetId)}, ${published.proofsRecovered} proof(s) recovered" }
-        return CounterSettlement.Settled(keysetId, peekCashuCounter(keysetId) - counterBefore, published.proofsRecovered, published.amountRecoveredSats)
+
+        // Only a count for the report: what "Recover from seed" would find here. Best-effort,
+        // since the counter is already where it has to be.
+        val unheld = scanned.proofs.map { it.proof }.filter { it.secret !in existingSecrets }
+        val unheldUnspent =
+            if (unheld.isEmpty()) {
+                emptyList()
+            } else {
+                runCatchingCancellable { mintOps.checkStates(unheld) }
+                    .onFailure { Log.w("CashuWalletOps", "NUT-07 count after settling $keysetId at $mintUrl failed", it) }
+                    .getOrNull()
+                    ?.let { states -> unheld.filter { states[it.secret] == ProofState.UNSPENT } }
+                    .orEmpty()
+            }
+        Log.i("CashuWalletOps") {
+            "Settled the NUT-13 counter for $keysetId at $mintUrl: $counterBefore -> ${peekCashuCounter(keysetId)}, " +
+                "${unheldUnspent.size} unspent proof(s) on signed slots this wallet does not hold"
+        }
+        return CounterSettlement.Settled(
+            keysetId = keysetId,
+            slotsSkipped = peekCashuCounter(keysetId) - counterBefore,
+            unheldProofs = unheldUnspent.size,
+            unheldSats = unheldUnspent.sumOf { it.amount },
+        )
     }
 
     companion object {
@@ -2044,15 +2077,16 @@ sealed class CounterSettlement {
     ) : CounterSettlement()
 
     /**
-     * Aligned now: the counter skipped [slotsSkipped] slots the mint had signed, and of the
-     * proofs on them, [proofsRecovered] unspent ones this wallet did not hold, worth
-     * [amountRecoveredSats], were published.
+     * Aligned now: the counter skipped [slotsSkipped] slots the mint had signed. Of the proofs
+     * on them, [unheldProofs] are unspent and not in this wallet, worth [unheldSats]: lost
+     * change, or ecash the user sent and nobody redeemed yet. Nothing was published; "Recover
+     * from seed" claims them.
      */
     class Settled(
         override val keysetId: String,
         val slotsSkipped: Long,
-        val proofsRecovered: Int,
-        val amountRecoveredSats: Long,
+        val unheldProofs: Int,
+        val unheldSats: Long,
     ) : CounterSettlement()
 }
 
@@ -2257,11 +2291,11 @@ private fun MintHttpException.refusesSignedOutputs(): Boolean {
 
 /**
  * Whether the mint gives [CashuWalletOps.settleCounter] no NUT-09 restore to scan with: the
- * route is missing (404, 405, 501), the mint declined it as not allowed (Nutshell's 10000 for a
- * nut that is switched off), or it is rate-limiting (429), which the next start would only
- * repeat.
+ * route is missing (404, 405, 501), or the mint declined it as not allowed (Nutshell's 10000
+ * for a nut that is switched off). Not a rate limit (429): that passes, and the next start
+ * scans again.
  */
-private fun MintHttpException.isRestoreUnavailable(): Boolean = httpStatus == 404 || httpStatus == 405 || httpStatus == 501 || httpStatus == 429 || code == 10000
+private fun MintHttpException.isRestoreUnavailable(): Boolean = httpStatus == 404 || httpStatus == 405 || httpStatus == 501 || code == 10000
 
 /** A nutzap that passed [CashuWalletOps.prepareNutzap]: its mint and its parsed, P2PK-locked proofs. */
 class PreparedNutzap(
@@ -2337,8 +2371,12 @@ private class SalvageOutcome(
     val changeRecovered: Boolean,
     /** Sats held by change events the wallet can see once the salvage finished. */
     val recoveredSats: Long,
-    /** Sats of change that could NOT be published — recoverable only via NUT-09 seed restore. */
-    val pendingSats: Long,
+    /**
+     * Sats of change the salvage set out to publish, whether or not it managed: what the spend
+     * still held when it was aborted. When [changeRecovered] is false, these come back only
+     * via NUT-09 "Recover from seed".
+     */
+    val pendingChangeSats: Long,
 )
 
 /** A nutzap whose mint swap succeeded but whose Nostr events could not be signed or published. */
@@ -2395,6 +2433,30 @@ class MeltAbortedException(
     cause: Throwable?,
 ) : Exception(failure.describe(), cause)
 
+/**
+ * A melt whose outcome the wallet could not learn: the mint reported it PENDING, answered with
+ * a server error, or never answered. The invoice may still be paid, so callers must not pay it
+ * through another rail; the wallet's proofs are left visible, and the NUT-07 scrub settles them
+ * once the mint decides.
+ */
+class MeltUnconfirmedException(
+    val failure: CashuMeltNotice.Unconfirmed,
+    cause: Throwable?,
+) : Exception(failure.describe(), cause)
+
+/**
+ * Whether this melt failure is the mint saying no: a 4xx answer, or a melt it reports UNPAID.
+ * A PENDING melt, a 5xx (a proxy timing out on a mint that is still paying) and anything that
+ * is not an answer from the mint (a timeout, a dropped connection) are not.
+ */
+private fun Throwable.isMeltDeclined(): Boolean =
+    when (this) {
+        is MintHttpException -> httpStatus in 400..499
+        // CashuMintOperations.meltProofs: "Melt not completed (state=...)".
+        is MintProtocolException -> message?.contains("state=UNPAID") == true
+        else -> false
+    }
+
 /** The [CashuMeltNotice] a melt exception carries, or null for any other exception. */
 val Throwable.cashuMeltNotice: CashuMeltNotice?
     get() =
@@ -2402,6 +2464,7 @@ val Throwable.cashuMeltNotice: CashuMeltNotice?
             is MeltNotPaidException -> failure
             is MeltAbortedException -> failure
             is MeltRecordAbortedException -> failure
+            is MeltUnconfirmedException -> failure
             else -> null
         }
 
@@ -2411,12 +2474,14 @@ fun Throwable.toCashuMeltNotice(): CashuMeltNotice = cashuMeltNotice ?: CashuMel
 /**
  * How a melt that failed with this exception ended for a payment screen: an invoice the
  * mint settled before the wallet's recording failed is [CashuMeltOutcome.PaidUnrecorded]
- * — paying again would pay the recipient twice — and anything else is
+ * — paying again would pay the recipient twice —, one whose outcome the mint never
+ * confirmed is [CashuMeltOutcome.Unconfirmed], and anything else is
  * [CashuMeltOutcome.NotPaid]. A cancellation is not a failure; callers rethrow it first.
  */
 fun Throwable.toCashuMeltOutcome(): CashuMeltOutcome =
     when (this) {
         is MeltRecordAbortedException -> CashuMeltOutcome.PaidUnrecorded(failure)
+        is MeltUnconfirmedException -> CashuMeltOutcome.Unconfirmed(failure)
         else -> CashuMeltOutcome.NotPaid(toCashuMeltNotice())
     }
 
@@ -2449,6 +2514,7 @@ fun CashuMeltNotice.describe(): String =
                 "The Lightning invoice was NOT paid: signing or publishing was denied and the wallet's recovery " +
                     "events were denied too" + salvageLog(recoverableFromSeedSats)
             }
+        is CashuMeltNotice.Unconfirmed -> "The mint has not confirmed whether the invoice was paid ($detail); do not pay it again until it does"
         is CashuMeltNotice.PaidUnrecorded -> "The Lightning invoice was paid ($paidSats sats), but recording it in the wallet failed" + salvageLog(recoverableFromSeedSats)
         is CashuMeltNotice.Failed -> detail
     }

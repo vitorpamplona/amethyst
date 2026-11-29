@@ -33,6 +33,7 @@ import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpTransport
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.SwapRequestDto
 import com.vitorpamplona.quartz.utils.secp256k1.Secp256k1
 import kotlinx.serialization.json.Json
+import java.io.IOException
 
 /**
  * A fee-free mint that really signs with one private key for every amount. Answers the
@@ -57,11 +58,20 @@ internal class FakeMint(
      * those inputs after a NUT-07 check confirms them unspent.
      */
     private val refuseMelt: Boolean = false,
+    /**
+     * When set, /v1/melt/bolt11 takes the inputs and leaves them PENDING, the way a mint does
+     * while its Lightning backend is still routing: [MeltStall.PENDING] answers 200 with
+     * `state: PENDING`, [MeltStall.DROPPED] never answers (the connection drops).
+     */
+    private val meltStall: MeltStall? = null,
 ) {
+    enum class MeltStall { PENDING, DROPPED }
+
     private val json = Json { ignoreUnknownKeys = true }
     private val privKey = RandomInstance.bytes(32)
     private val pubKeyHex = Secp256k1.pubKeyCompress(Secp256k1.pubkeyCreate(privKey)).toHexKey()
     private val spent = HashSet<String>()
+    private val pending = HashSet<String>()
 
     /** Total amount of proofs handed to the melt (the swap-down's send side). */
     var meltedTotal = 0L
@@ -91,6 +101,11 @@ internal class FakeMint(
             return MintHttpResponse(400, """{"code":20000,"detail":"Lightning payment failed"}""")
         }
         val request = json.decodeFromString<MeltBolt11RequestDto>(body)
+        if (meltStall != null) {
+            request.inputs.forEach { pending += it.secret }
+            if (meltStall == MeltStall.DROPPED) throw IOException("unexpected end of stream")
+            return MintHttpResponse(200, """{"state":"PENDING","paid":false}""")
+        }
         request.inputs.forEach {
             spent += it.secret
             meltedTotal += it.amount
@@ -106,13 +121,19 @@ internal class FakeMint(
         return MintHttpResponse(200, "{\"state\":\"PAID\",\"paid\":true,\"payment_preimage\":\"aabb\",\"change\":[$changeJson]}")
     }
 
-    /** NUT-07: reports the spent secrets (by their Y = hash-to-curve) as SPENT, the rest UNSPENT. */
+    /** NUT-07: reports the spent secrets (by their Y = hash-to-curve) as SPENT, a stalled melt's inputs as PENDING, the rest UNSPENT. */
     private fun handleCheckState(body: String): MintHttpResponse {
         val request = json.decodeFromString<CheckStateRequestDto>(body)
         val spentYs = spent.map { Bdhke.hashToCurveCompressed(it.encodeToByteArray()).toHexKey() }.toSet()
+        val pendingYs = pending.map { Bdhke.hashToCurveCompressed(it.encodeToByteArray()).toHexKey() }.toSet()
         val states =
             request.ys.joinToString(",") { y ->
-                val state = if (y in spentYs) "SPENT" else "UNSPENT"
+                val state =
+                    when (y) {
+                        in spentYs -> "SPENT"
+                        in pendingYs -> "PENDING"
+                        else -> "UNSPENT"
+                    }
                 """{"Y":"$y","state":"$state"}"""
             }
         return MintHttpResponse(200, """{"states":[$states]}""")

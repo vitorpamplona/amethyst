@@ -159,7 +159,15 @@ class CashuWalletState(
             reserveCashuCounters = { keysetId, count -> settings.reserveCashuCounters(keysetId, count) },
             isCashuCounterSettled = { keysetId -> settings.isCashuCounterSettled(keysetId) },
             markCashuCounterSettled = { keysetId -> settings.markCashuCounterSettled(keysetId) },
+            rememberMint = ::rememberMint,
         )
+
+    /** Mints recorded this session, so a spend costs no store read for a mint already on the list. */
+    private val rememberedMints = ConcurrentMap<String, Boolean>()
+
+    private suspend fun rememberMint(mintUrl: String) {
+        if (rememberedMints.putIfAbsent(mintUrl, true) == null) settings.rememberCashuMint(mintUrl)
+    }
 
     // ============================================================
     // Raw indexes — keyed by event id, mutated only on the cache thread.
@@ -575,7 +583,7 @@ class CashuWalletState(
      * or on a second device isn't refused for re-deriving outputs the mint signed already.
      *
      * Runs after the proof backfill, which is what tells which mints this wallet holds
-     * tokens at and which proofs it already holds, so a scan recovers nothing twice, and
+     * tokens at and which proofs it already holds (the scan only counts the others), and
      * again from [com.vitorpamplona.amethyst.commons.wallet.CashuWalletViewModel.refresh]:
      * the scan needs the seed, which needs the kind:17375 decrypted, and an external signer
      * can only do that with an activity in front, which a cold start may not have yet.
@@ -593,17 +601,21 @@ class CashuWalletState(
                 .flatMap { it.content.proofs }
                 .mapTo(HashSet()) { it.secret }
         for (mint in mints) {
-            settings.rememberCashuMint(mint)
+            rememberMint(mint)
             runCatchingCancellable { ops.settleCounter(mint, existingSecrets) }
                 .onSuccess { settlement ->
                     when (settlement) {
-                        is CounterSettlement.Settled -> Log.i("CashuWallet") { "Counter at $mint settled: ${settlement.slotsSkipped} slot(s) skipped, ${settlement.proofsRecovered} proof(s) recovered" }
+                        is CounterSettlement.Settled ->
+                            Log.i("CashuWallet") {
+                                "Counter at $mint settled: ${settlement.slotsSkipped} slot(s) skipped, " +
+                                    "${settlement.unheldSats} sats unspent on signed slots and not held (Recover from seed claims them)"
+                            }
                         // Nothing to scan with: the kind:17375 could not be decrypted. The
                         // refresh retries it with an activity in front.
                         null -> Log.i("CashuWallet") { "Counter at $mint not settled yet: no wallet seed" }
                         else -> Unit
                     }
-                }.onFailure { Log.w("CashuWallet") { "Could not settle the NUT-13 counter at $mint: ${describeMintError(it)}" } }
+                }.onFailure { Log.w("CashuWallet", "Could not settle the NUT-13 counter at $mint", it) }
         }
     }
 
