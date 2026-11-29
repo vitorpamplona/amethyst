@@ -1411,6 +1411,8 @@ object GlobalMediaPlayer {
         val url = engineUrls[player] ?: return
         if (isHlsMedia(url, null)) return
         scope.launch {
+            // Shutdown disposes engines at once: none may be read after.
+            if (shutDown) return@launch
             val millis = clock.read(player)?.let { (it.currentTime * 1000.0).toLong() } ?: return@launch
             if (millis > 1L) VideoViewedPositionCache.add(url, millis)
         }

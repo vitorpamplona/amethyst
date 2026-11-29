@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.desktop.service.media
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -78,6 +80,17 @@ class EngineClockTest {
             repeat(5) { assertNull(clock.read(engine)) }
             // One thread stays blocked in the first read; none more were sent after it.
             assertEquals(1, engine.asked.get())
+        }
+
+    @Test
+    fun callersWhileAReadIsOutShareIt() =
+        runBlocking {
+            val engine = Engine(hangs = true)
+            val answers = List(5) { async { clock.read(engine) } }.awaitAll()
+            assertTrue(answers.all { it == null })
+            // Five callers, one blocked thread.
+            assertEquals(1, engine.asked.get())
+            assertTrue(clock.isStuck(engine))
         }
 
     @Test

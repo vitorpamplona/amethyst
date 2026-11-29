@@ -23,12 +23,14 @@ package com.vitorpamplona.amethyst.desktop.service.media
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Collections
 import java.util.WeakHashMap
+import java.util.concurrent.Executors
 
 /** Where a video engine is in its video and how long that video is, in seconds, as the engine reports them. */
 data class EngineTime(
@@ -46,16 +48,20 @@ data class EngineTime(
  * (`gst_element_query_position`) inside `runBlocking`, with no timeout. Once a pipeline has failed
  * ("Internal data stream error") that query can wait forever: read from the UI thread, it froze the
  * whole window for good (issue 4931). So every read runs on [dispatcher], and the caller waits at
- * most [timeoutMs] for it. A read that misses the deadline marks its engine stuck: it is never asked
- * again, so a stuck pipeline holds one thread rather than one more per poll.
+ * most [timeoutMs] for it. Callers that ask an engine while a read of it is still out share that
+ * read. A read that misses the deadline marks its engine stuck: it is never asked again, so a stuck
+ * pipeline holds one thread for good, not one more per caller or per poll.
  */
 class EngineClock<E : Any>(
     private val timeoutMs: Long,
-    dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    dispatcher: CoroutineDispatcher = clockThreads,
     private val readEngine: (E) -> EngineTime,
 ) {
     // Not a child of the reader's coroutine: a timed-out read must not keep its caller waiting.
     private val readers = CoroutineScope(SupervisorJob() + dispatcher)
+
+    // The read out for each engine, so concurrent callers share it. Weak, as below; guarded by itself.
+    private val inFlight = WeakHashMap<E, Deferred<EngineTime?>>()
 
     // Weak: a disposed engine needs no verdict.
     private val stuck: MutableSet<E> = Collections.synchronizedSet(Collections.newSetFromMap(WeakHashMap()))
@@ -66,16 +72,29 @@ class EngineClock<E : Any>(
     /** [engine]'s clock, or null when it failed, missed the deadline, or the engine is [isStuck]. */
     suspend fun read(engine: E): EngineTime? {
         if (engine in stuck) return null
-        val pending = readers.async { runCatching { readEngine(engine) }.getOrNull() }
-        val time = withTimeoutOrNull(timeoutMs) { pending.await() }
-        if (time == null && !pending.isCompleted) {
-            stuck += engine
-            Log.w(TAG) { "Video engine clock did not answer in $timeoutMs ms; no longer asking it" }
-        }
-        return time
+        val pending =
+            synchronized(inFlight) {
+                inFlight[engine]?.takeIf { it.isActive }
+                    ?: readers.async { runCatching { readEngine(engine) }.getOrNull() }.also { inFlight[engine] = it }
+            }
+        withTimeoutOrNull(timeoutMs) { pending.await() }?.let { return it }
+        // Failed (null), or answered just as the deadline passed.
+        if (pending.isCompleted) return pending.await()
+        stuck += engine
+        Log.w(TAG) { "Video engine clock did not answer in $timeoutMs ms; no longer asking it" }
+        return null
     }
 
     private companion object {
         const val TAG = "EngineClock"
+
+        // Its own threads, not Dispatchers.IO: a read queued behind 64 busy downloads would miss its
+        // deadline and condemn a healthy engine, and a stuck read would hold one of IO's threads for
+        // good. Unbounded, since each stuck engine keeps one; idle ones end after a minute. Daemon,
+        // so a read that never returns does not keep the app from exiting.
+        val clockThreads: CoroutineDispatcher =
+            Executors
+                .newCachedThreadPool { task -> Thread(task, "video-engine-clock").apply { isDaemon = true } }
+                .asCoroutineDispatcher()
     }
 }
