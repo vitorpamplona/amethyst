@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -47,7 +48,10 @@ import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import org.junit.Rule
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -114,8 +118,9 @@ class HiddenNoteByMeUiTest {
 
     private fun layoutOf(text: String): TextLayoutResult {
         val node = compose.onNodeWithText(text, substring = true).fetchSemanticsNode()
+        val getLayout = checkNotNull(node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action) { "no text layout for \"$text\"" }
         val results = mutableListOf<TextLayoutResult>()
-        node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(results)
+        getLayout(results)
         return results.single()
     }
 
@@ -235,6 +240,9 @@ class HiddenNoteByMeUiTest {
 
     @Volatile private var lastFound: HiddenWordSource? = null
 
+    /** What the helper returned in the latest composition: written by the composition, read by the test. */
+    private val composed = AtomicReference<HiddenWordSource?>()
+
     private fun countingFind(
         note: Note,
         choices: LiveHiddenUsers,
@@ -252,13 +260,12 @@ class HiddenNoteByMeUiTest {
         note: Note,
         choices: LiveHiddenUsers,
     ): HiddenWordSource? {
-        var shownSource: HiddenWordSource? = null
         compose.setContent {
-            shownSource = rememberHiddenWordSource(note, choices, sets, ::countingFind)
+            composed.set(rememberHiddenWordSource(note, choices, sets, ::countingFind))
         }
-        compose.waitUntil(WAIT_MILLIS) { finds.get() == 1 && shownSource == lastFound }
+        compose.waitUntil(WAIT_MILLIS) { finds.get() == 1 && composed.get() == lastFound }
         compose.waitForIdle()
-        return shownSource
+        return composed.get()
     }
 
     @Test
@@ -287,12 +294,12 @@ class HiddenNoteByMeUiTest {
 
     @Test
     fun withNoListSubscribedItNeverLooks() {
-        var shownSource: HiddenWordSource? = HiddenWordSource(phishing, "unset")
+        composed.set(HiddenWordSource(phishing, "unset"))
         compose.setContent {
-            shownSource = rememberHiddenWordSource(note("hwl-phish-word"), choices(subscribedSets = emptyList()), emptyList(), ::countingFind)
+            composed.set(rememberHiddenWordSource(note("hwl-phish-word"), choices(subscribedSets = emptyList()), emptyList(), ::countingFind))
         }
         compose.waitForIdle()
-        assertNull(shownSource)
+        assertNull(composed.get())
         assertEquals(0, finds.get())
     }
 
@@ -301,16 +308,15 @@ class HiddenNoteByMeUiTest {
         val hidden = note("hwl-phish-word")
         var recompositions by mutableIntStateOf(0)
         var currentChoices by mutableStateOf(choices())
-        var shownSource: HiddenWordSource? = null
         var composedTimes = 0
 
         compose.setContent {
             // Read so that changing it recomposes this scope with the same inputs.
             recompositions.let { composedTimes++ }
-            shownSource = rememberHiddenWordSource(hidden, currentChoices, sets, ::countingFind)
+            composed.set(rememberHiddenWordSource(hidden, currentChoices, sets, ::countingFind))
         }
-        compose.waitUntil(WAIT_MILLIS) { shownSource != null }
-        assertEquals(HiddenWordSource(phishing, "hwl-phish-word"), shownSource)
+        compose.waitUntil(WAIT_MILLIS) { composed.get() != null }
+        assertEquals(HiddenWordSource(phishing, "hwl-phish-word"), composed.get())
 
         repeat(5) {
             recompositions++
@@ -321,8 +327,38 @@ class HiddenNoteByMeUiTest {
 
         // The account adds the word to its own hidden words: asked again, and the list is no longer named.
         currentChoices = choices(ownWords = setOf("hwl-phish-word"))
-        compose.waitUntil(WAIT_MILLIS) { finds.get() == 2 && shownSource == null }
-        assertNull(shownSource)
+        compose.waitUntil(WAIT_MILLIS) { finds.get() == 2 && composed.get() == null }
+        assertNull(composed.get())
+    }
+
+    @Test
+    fun anotherNoteDropsTheFirstNotesListAtOnce() {
+        val first = note("hwl-phish-word")
+        val second = note("claim-airdrop.example")
+        val secondMayAnswer = CountDownLatch(1)
+        val choices = choices()
+        var current by mutableStateOf(first)
+
+        compose.setContent {
+            composed.set(
+                rememberHiddenWordSource(current, choices, sets) { note, choices, subscribedSets ->
+                    if (note == second) secondMayAnswer.await(WAIT_MILLIS, TimeUnit.MILLISECONDS)
+                    countingFind(note, choices, subscribedSets)
+                },
+            )
+        }
+        compose.waitUntil(WAIT_MILLIS) { composed.get() != null }
+        assertEquals(HiddenWordSource(phishing, "hwl-phish-word"), composed.get())
+
+        // While the second note's find is still running, the first note's list is not shown for it.
+        current = second
+        compose.waitForIdle()
+        assertNull(composed.get())
+
+        secondMayAnswer.countDown()
+        compose.waitUntil(WAIT_MILLIS) { composed.get() != null }
+        assertEquals(HiddenWordSource(phishing, "claim-airdrop.example"), composed.get())
+        assertEquals(2, finds.get())
     }
 
     private companion object {
