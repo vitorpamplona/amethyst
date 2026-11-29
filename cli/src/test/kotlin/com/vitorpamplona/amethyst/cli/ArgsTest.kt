@@ -144,4 +144,20 @@ class ArgsTest {
         assertEquals("https://m", args.flag("mint"))
         args.rejectUnknown()
     }
+
+    @Test
+    fun aRepeatedFlagKeepsTheLastValueUnlessRefused() {
+        val args = Args(arrayOf("--kind", "1", "--kind=7", "--private", "--private", "--title", "T"))
+        assertEquals("7", args.flag("kind"))
+        assertEquals(setOf("kind", "private"), args.repeated)
+        val e = assertFailsWith<IllegalArgumentException> { args.rejectRepeated() }
+        assertTrue(e.message!!.contains("--kind") && e.message!!.contains("--private"), e.message)
+    }
+
+    @Test
+    fun noRepeatedFlagPassesRejectRepeated() {
+        val args = Args(arrayOf("--words", "a,b", "--title", "T", "--", "--title"))
+        assertTrue(args.repeated.isEmpty())
+        args.rejectRepeated()
+    }
 }

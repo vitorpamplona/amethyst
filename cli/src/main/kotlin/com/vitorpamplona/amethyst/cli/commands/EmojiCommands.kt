@@ -26,7 +26,6 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.EmojiPackActions
 import com.vitorpamplona.amethyst.commons.actions.EmojiPackActions.OnConflict
-import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -126,7 +125,7 @@ object EmojiCommands {
             ctx.prepare()
             val author = userArg?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
             val filter = Filter(kinds = listOf(EmojiPackEvent.KIND), authors = listOf(author))
-            ctx.drain(readRelays(ctx, author).associateWith { listOf(filter) }, timeoutMs)
+            ctx.drain(ctx.readRelaysOf(author).associateWith { listOf(filter) }, timeoutMs)
             val packs =
                 ctx.store
                     .query<EmojiPackEvent>(filter)
@@ -434,21 +433,6 @@ object EmojiCommands {
     }
 
     /**
-     * Where [author]'s events are found: our outbox, plus for someone else their NIP-65 outbox
-     * and the index relays. Ours stays in for them too: their list may name only relays amy
-     * drops from other people's lists (loopback, private ranges).
-     */
-    private suspend fun readRelays(
-        ctx: Context,
-        author: HexKey,
-    ): Set<NormalizedRelayUrl> =
-        if (author == ctx.identity.pubKeyHex) {
-            ctx.outboxRelays()
-        } else {
-            ctx.outboxRelays() + ctx.relaysOf(author)?.dialableWriteRelays().orEmpty() + ctx.indexRelays()
-        }
-
-    /**
      * The freshest version of the pack at [address]: what the relays return merged with the
      * local store (which holds what amy last published), so a stale relay read can't roll an
      * edit back.
@@ -459,7 +443,7 @@ object EmojiCommands {
         timeoutMs: Long,
     ): EmojiPackEvent? {
         val filter = Filter(kinds = listOf(address.kind), authors = listOf(address.pubKeyHex), tags = mapOf("d" to listOf(address.dTag)), limit = 1)
-        ctx.drain(readRelays(ctx, address.pubKeyHex).associateWith { listOf(filter) }, timeoutMs)
+        ctx.drain(ctx.readRelaysOf(address.pubKeyHex).associateWith { listOf(filter) }, timeoutMs)
         return ctx.store.query<EmojiPackEvent>(filter).maxByOrNull { it.createdAt }
     }
 

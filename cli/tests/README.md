@@ -51,6 +51,8 @@ cli/tests/
 │   └── armada-interop.sh   #   amy vs Armada (ARMADA_DIR), both on one loopback geode
 ├── emoji/                 # NIP-30 emoji packs: create/add/import (folder, zip,
 │   └── emoji-headless.sh  #   list) vs embedded `amy serve` + a throwaway Blossom server
+├── muteset/               # mute sets: create/add/remove/edit/delete, subscribe and the
+│   └── muteset-headless.sh #   5,000-word limit (curator + subscriber) vs embedded `amy serve`
 ├── notes/                 # social loop (post/show/feed/reply/react/repost/quote/
 │   └── notes-headless.sh  #   thread/notifications/delete) vs embedded `amy serve`
 ├── nests/                 # Audio-rooms interop (Amethyst ↔ nostrnests.com)
@@ -125,6 +127,19 @@ Suite notes:
   without its private emojis, `use`s and `unuse`s it, and can't edit it; then
   `remove`, `pack edit` and `pack delete`. It binds `127.0.0.1` (`--host IP`
   to change it), so it needs no loopback alias on macOS.
+- **`muteset/muteset-headless.sh`** drives `amy muteset` between a curator and
+  a subscriber against `amy serve`: `create` (words cleaned by the app's rules,
+  `exists` on a reused `d` tag), `list`, `show`; `add` and its refusals
+  (`already_there`, `too_short`, `list_full` on a 1,000-word set, the set
+  unchanged); the subscriber `show`s the set by `naddr`, `subscribe`s (a private
+  entry: the raw list on the relay carries no `a` tag), sees a new word, and a
+  second `subscribe` signs nothing; an account whose relays never answer signs
+  nothing (`no_relay_served`); more sets take the subscriber past 5,000 words
+  (the crossing set and every one after it `over_limit`, back to `applied` after
+  an `unsubscribe`); `edit`, `remove`, `delete` (then `show` is `not_found` and
+  the subscription `unavailable`); `create --subscribe`; repeated flags and bad
+  arguments exit 2; every verb's `--json` keys. Loopback is enough (`--host` to
+  change it): no check reads another account's relay list.
 - **`notes/notes-headless.sh`** runs the core social loop between two
   accounts in separate `$HOME`s against `amy serve`: `notes post` (with `t`
   tagging) → `notes show` / `notes feed --hashtag` from the other account →

@@ -465,6 +465,36 @@ verbs and `use`/`unuse` any pack as `naddr1…` or `30030:<pubkey>:<d>`.
 | `amy emoji list` | The packs (and loose emojis) in your kind:10030 emoji list. |
 | `amy emoji use PACK` / `amy emoji unuse PACK` | Add / remove a pack, yours or anyone's, to / from your emoji list. |
 
+### Mute sets (NIP-51)
+
+Named public lists of words to hide that anyone can subscribe to, and your
+subscription list: the sets whose words you apply on top of your own. Built by the
+same commons `MuteSetActions` the app's Hidden Words Lists screens use, so the word
+rules are the app's: a word is trimmed and lowercased, shorter than 3 characters is
+refused, a set holds at most 1,000 words, and the sets you subscribe to apply at most
+5,000 words together, in list order. Every edit fetches the newest version from your
+relays first; amy keeps no saved copy. SET is your set's `d` tag, or any set as
+`naddr1…` or `<kind>:<pubkey>:<d>`. Every verb takes `--timeout SECS` (default 8)
+and refuses a flag given twice: several values go comma-separated in one.
+
+| Command | What it does |
+|---|---|
+| `amy muteset list [USER]` | A user's sets (default: yours), in the app's order. `{pubkey, count, sets: [{d_tag, address, naddr, author, title, description, word_count, event_id, created_at}]}`. |
+| `amy muteset show SET` | One set: its summary plus `mine`, `subscribed` (null when your list could not be read) and `words`. A set the relays do not hold is `not_found`. |
+| `amy muteset create --title T [--description D] [--words W[,W…]] [--d DTAG] [--subscribe]` | Publish a new set (`exists` if you already have that `d` tag). Words are cleaned by the rules; the output repeats them under `words`. `--subscribe` subscribes too: its result is under `subscription` (`{changed, based_on, event_id, published_to, rejected_by}`, or `{changed: false, error, detail}`). A failed subscription leaves the set published. |
+| `amy muteset edit SET [--title T] [--description D]` | Rename; an empty `--description` clears it. `changed: false` when nothing would change. |
+| `amy muteset add SET WORD[,WORD…]` | Add words in one new version: `{d_tag, changed, added, refused: [{word, reason}], word_count, based_on}`, `reason` one of `too_short`, `already_there`, `list_full`. Exits 0 when the set was edited or every word was refused: a refusal is the rules' answer, not an error. |
+| `amy muteset remove SET WORD[,WORD…]` | Remove words, matched exactly as the set holds them: `{d_tag, changed, removed, missing, word_count, based_on}`. |
+| `amy muteset delete SET` | NIP-09 deletion request for your set: `{d_tag, address, deleted_event_id, still_subscribed}`. It only deletes; `still_subscribed` says you still subscribe to it. |
+| `amy muteset subscriptions` | Your subscriptions in list order (public entries, then private ones decrypted): `{pubkey, event_id, count, applied_word_count, word_limit, subscriptions: [{address, naddr, curator, d_tag, relay_hint, private, title, word_count, raw_word_count, state, created_at}]}`. `state` is `applied`, `over_limit` (the set that would pass the limit and every one after it) or `unavailable` (not on the relays). |
+| `amy muteset subscribe SET [--relay URL]` | Add a private entry, encrypted to yourself (`--relay` is the hint; an `naddr`'s relay otherwise): `{address, naddr, title, found, changed, based_on}`. Already subscribed is `changed: false`. |
+| `amy muteset unsubscribe SET` | Remove every entry for the set, public or private: `{address, naddr, changed, based_on}`. |
+
+Writes add `event_id`, `created_at`, `published_to` and `rejected_by`. Subscribing
+and unsubscribing need your list's current version: when no relay answers and the
+local store has none, nothing is signed and the verb fails with `no_relay_served`
+(exit 1), so a list amy could not see is never replaced by a new one.
+
 ### Cashu wallet (NIP-60 / NIP-61)
 
 A NIP-60 ecash wallet + NIP-61 nutzaps, driven by the **same** shared
