@@ -23,21 +23,15 @@ package com.vitorpamplona.amethyst.napplet
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
 import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.amethyst.commons.browser.BrowserSitePermission
 import com.vitorpamplona.amethyst.commons.browser.BrowserSitePermission.Decision
+import com.vitorpamplona.amethyst.commons.browser.BrowserSitePermissionRegistry
 import com.vitorpamplona.amethyst.commons.browser.BrowserSitePermissionStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 /**
  * The per-site permission file, on the app-wide holder rather than a `Context` delegate (the same
@@ -47,7 +41,7 @@ import kotlinx.coroutines.launch
  * these answers through the broker.
  */
 private val webSitePermissionDataStore: DataStore<Preferences>
-    get() = Amethyst.instance.appStores.getDataStore("web_site_permissions")
+    get() = Amethyst.instance.appStores.getDataStore(BrowserSitePermissionRegistry.FILE_NAME)
 
 /**
  * The user's answers to web sites' camera / microphone / location requests, per **origin**
@@ -62,55 +56,24 @@ private val webSitePermissionDataStore: DataStore<Preferences>
  * DataStore stored under `"<origin>|<permission>"` keys.
  */
 object WebSitePermissionRegistry : BrowserSitePermissionStore {
-    private val _decisions = MutableStateFlow<Map<String, Map<BrowserSitePermission, Decision>>>(emptyMap())
+    // The shared registry (commons), on this process's DataStore once [init] attaches it.
+    private val registry = BrowserSitePermissionRegistry(CoroutineScope(SupervisorJob() + Dispatchers.IO))
 
     /** origin → permission → decision (only answered permissions appear). */
-    override val decisions: StateFlow<Map<String, Map<BrowserSitePermission, Decision>>> = _decisions.asStateFlow()
-
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
-    @Volatile private var appContext: Context? = null
+    override val decisions: StateFlow<Map<String, Map<BrowserSitePermission, Decision>>> get() = registry.decisions
 
     fun init(context: Context) {
-        if (appContext != null) return
-        val ctx = context.applicationContext
-        appContext = ctx
-        scope.launch {
-            val loaded = mutableMapOf<String, MutableMap<BrowserSitePermission, Decision>>()
-            webSitePermissionDataStore.data.first().asMap().forEach { (key, value) ->
-                val origin = key.name.substringBeforeLast('|')
-                val permission = BrowserSitePermission.fromKey(key.name.substringAfterLast('|')) ?: return@forEach
-                val decision = runCatching { Decision.valueOf(value.toString()) }.getOrNull() ?: return@forEach
-                loaded.getOrPut(origin) { mutableMapOf() }[permission] = decision
-            }
-            // Answers given this session (before hydration finished) win over the disk copy.
-            _decisions.update { current ->
-                (loaded.keys + current.keys).associateWith { origin -> loaded[origin].orEmpty() + current[origin].orEmpty() }
-            }
-        }
+        registry.attach(webSitePermissionDataStore)
     }
 
     fun decision(
         origin: String,
         permission: BrowserSitePermission,
-    ): Decision = _decisions.value[origin]?.get(permission) ?: Decision.ASK
+    ): Decision = registry.decision(origin, permission)
 
     override fun set(
         origin: String,
         permission: BrowserSitePermission,
         decision: Decision,
-    ) {
-        _decisions.update { current ->
-            val forOrigin = current[origin].orEmpty().toMutableMap()
-            if (decision == Decision.ASK) forOrigin.remove(permission) else forOrigin[permission] = decision
-            if (forOrigin.isEmpty()) current - origin else current + (origin to forOrigin)
-        }
-        if (appContext == null) return
-        scope.launch {
-            webSitePermissionDataStore.edit { prefs ->
-                val key = stringPreferencesKey("$origin|${permission.key}")
-                if (decision == Decision.ASK) prefs.remove(key) else prefs[key] = decision.name
-            }
-        }
-    }
+    ) = registry.set(origin, permission, decision)
 }

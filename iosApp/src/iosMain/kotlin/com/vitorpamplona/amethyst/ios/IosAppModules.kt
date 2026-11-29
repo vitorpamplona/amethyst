@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.commons.account.EncryptedFileAccountStores
 import com.vitorpamplona.amethyst.commons.account.StoreAccountSessionStore
 import com.vitorpamplona.amethyst.commons.browser.BrowserHistoryRegistry
 import com.vitorpamplona.amethyst.commons.browser.BrowserIconRegistry
+import com.vitorpamplona.amethyst.commons.browser.BrowserSitePermissionRegistry
 import com.vitorpamplona.amethyst.commons.cashu.DataStoreCashuCounterStore
 import com.vitorpamplona.amethyst.commons.connectedApps.DataStoreNostrSignerPermissionStore
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.DataStoreNip46ClientStore
@@ -483,9 +484,14 @@ class IosAppModules(
 
     val favoriteApps by lazy { FavoriteAppsRegistry(appStores.getDataStore(FavoriteAppsRegistry.FILE_NAME), applicationIOScope).also { it.init() } }
 
-    val browserHistory by lazy { BrowserHistoryRegistry(appStores.getDataStore(BrowserHistoryRegistry.FILE_NAME), applicationIOScope) }
+    val browserHistory by lazy { BrowserHistoryRegistry(appStores.getDataStore(BrowserHistoryRegistry.FILE_NAME), applicationIOScope).also { it.init() } }
 
-    val browserIcons by lazy { BrowserIconRegistry({ filesPath / BrowserIconRegistry.DIR }, applicationIOScope) }
+    val browserIcons by lazy { BrowserIconRegistry({ filesPath / BrowserIconRegistry.DIR }, applicationIOScope).also { it.init() } }
+
+    /** The in-app browser's camera / microphone answers per origin (shown on the Connected Apps screen). */
+    val browserSitePermissions by lazy {
+        BrowserSitePermissionRegistry(applicationIOScope).also { it.attach(appStores.getDataStore(BrowserSitePermissionRegistry.FILE_NAME)) }
+    }
 
     val nappletPermissionLedger by lazy {
         val accountScope = { sessionManager.loggedInAccount()?.pubKey ?: "" }

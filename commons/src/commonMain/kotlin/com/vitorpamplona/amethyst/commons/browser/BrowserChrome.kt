@@ -109,6 +109,8 @@ object BrowserChrome {
         val hasFind: Boolean = true,
         /** Whether this surface can resize its text. */
         val hasTextSize: Boolean = true,
+        /** Whether the platform can pin a page to the home screen (Android can; iOS gives apps no way to). */
+        val hasAddToHomeScreen: Boolean = true,
     ) {
         val isSandbox: Boolean get() = surface != Surface.WEB
     }
@@ -151,7 +153,7 @@ object BrowserChrome {
                 if (state.hasFind) add(Action.FIND_IN_PAGE)
                 if (state.hasTextSize) add(Action.TEXT_SIZE)
                 if (web) add(Action.DESKTOP_SITE)
-                if (web) add(Action.ADD_TO_HOME_SCREEN)
+                if (web && state.hasAddToHomeScreen) add(Action.ADD_TO_HOME_SCREEN)
                 if (web) add(Action.OPEN_IN_BROWSER_APP)
                 if (state.presentation == Presentation.EMBEDDED) add(Action.OPEN_FULL_SCREEN)
             }

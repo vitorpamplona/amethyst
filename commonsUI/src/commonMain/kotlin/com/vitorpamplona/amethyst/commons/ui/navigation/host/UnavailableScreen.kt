@@ -27,10 +27,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -52,10 +50,9 @@ import com.vitorpamplona.quartz.nip01Core.core.Address
  *
  * - a route about an addressable event (a software app) opens that event's note,
  *   the same thread view a plain `naddr` link opens;
- * - a web page or web app opens in the system browser, unless it asked for Tor, which the system
- *   browser would not use;
  * - anything else says the screen is not here, without naming another platform (App Store
- *   guideline 2.3.10).
+ *   guideline 2.3.10). Web pages and web apps are not among them: every front end registers its
+ *   in-app browser for those routes.
  */
 @Composable
 fun UnavailableScreen(
@@ -66,16 +63,6 @@ fun UnavailableScreen(
     val address = addressOf(route)
     if (address != null) {
         ThreadScreen(address.toValue(), accountViewModel, nav)
-        return
-    }
-
-    val url = externalUrlOf(route)
-    if (url != null) {
-        val uri = LocalUriHandler.current
-        LaunchedEffect(route) {
-            runCatching { uri.openUri(url) }
-            nav.popBack()
-        }
         return
     }
 
@@ -102,12 +89,5 @@ fun UnavailableScreen(nav: INav) {
 private fun addressOf(route: Route): Address? =
     when (route) {
         is Route.SoftwareAppDetail -> Address(route.kind, route.pubKeyHex, route.dTag)
-        else -> null
-    }
-
-private fun externalUrlOf(route: Route): String? =
-    when (route) {
-        is Route.WebPage -> route.url.takeUnless { route.preferTor }
-        is Route.WebApp -> route.url
         else -> null
     }

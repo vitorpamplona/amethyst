@@ -59,6 +59,7 @@ import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
 import com.vitorpamplona.amethyst.commons.browser.BrowserChrome
+import com.vitorpamplona.amethyst.commons.browser.BrowserFaviconCapture
 import com.vitorpamplona.amethyst.commons.browser.BrowserSitePermission
 import com.vitorpamplona.amethyst.commons.browser.DownloadCooldown
 import com.vitorpamplona.amethyst.commons.browser.OmniboxInput
@@ -1162,7 +1163,7 @@ class NappletBrowserService : Service() {
         // A page on plain http could have had its script put there by anyone on the path, and a grant is kept
         // per origin: only an origin whose transport can't be tampered with gets window.nostr.
         if (!BrowserOriginPolicy.offersNostr(origin)) {
-            tab.bridge.failRequest(msg, "This page isn't secure (http): use its https address to sign in.")
+            tab.bridge.failRequest(msg, BrowserOriginPolicy.INSECURE_PAGE)
             return
         }
 
@@ -1471,12 +1472,12 @@ class NappletBrowserService : Service() {
 
     private companion object {
         private const val TAG = "NappletBrowserService"
-        private const val NOT_SIGNED_IN = "Sign in to Amethyst to use this site's Nostr features."
+        private const val NOT_SIGNED_IN = BrowserOriginPolicy.NOT_SIGNED_IN
         private const val MINT_TIMED_OUT = "Amethyst didn't answer. Reload the page to try again."
         private const val ABOUT_BLANK = "about:blank"
 
         /** Max favicon edge (px) before sending over IPC — keeps the PNG tiny, well under the Binder limit. */
-        private const val ICON_MAX_PX = 96
+        private const val ICON_MAX_PX = BrowserFaviconCapture.ICON_MAX_PX
 
         /** Grace period after page-finish before the declared-icon sniff runs, so `onReceivedIcon` wins first. */
         private const val FAVICON_SNIFF_DELAY_MS = 1_200L

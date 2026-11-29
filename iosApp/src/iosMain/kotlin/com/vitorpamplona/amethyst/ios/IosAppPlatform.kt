@@ -24,6 +24,8 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -31,6 +33,8 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vitorpamplona.amethyst.commons.account.ui.legal.StoreTermsGate
 import com.vitorpamplona.amethyst.commons.account.ui.legal.storeLegalSettingsCategory
+import com.vitorpamplona.amethyst.commons.browser.BrowserSitePermissionStore
+import com.vitorpamplona.amethyst.commons.browser.OmniboxInput
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteApp
 import com.vitorpamplona.amethyst.commons.favorites.favoriteCoordinateOf
 import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
@@ -56,6 +60,8 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.ScanOutcome
 import com.vitorpamplona.amethyst.commons.ui.settings.SettingsCategory
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.amethyst.ios.browser.IosBrowserFiles
+import com.vitorpamplona.amethyst.ios.browser.IosBrowserHost
 import com.vitorpamplona.amethyst.ios.call.rememberIosCallWithPermission
 import com.vitorpamplona.amethyst.ios.napplet.IosHeldNappletPane
 import com.vitorpamplona.amethyst.ios.napplet.IosHeldPaperSession
@@ -135,6 +141,25 @@ class IosAppPlatform(
     ) = StoreTermsGate(checked, onCheckedChange, showError)
 
     override fun legalSettingsCategory(uriHandler: UriHandler): SettingsCategory? = storeLegalSettingsCategory(uriHandler)
+
+    // The in-app browser's camera and microphone answers, shown and reset on the Connected Apps screen.
+    override val browserSitePermissions: BrowserSitePermissionStore get() = modules.browserSitePermissions
+
+    // The in-app browser's page screens and pinned web apps (IosWebPageScreen): the page's own title.
+    @Composable
+    override fun platformScreenTitle(route: Route): String? {
+        val pageId =
+            when (route) {
+                is Route.WebPage -> route.id
+                is Route.WebApp -> IosAppRoot.PINNED_WEB_APP + route.url
+                else -> return null
+            }
+        val pages by modules.nappletHost.browser.pages
+            .collectAsState()
+        val page = pages.lastOrNull { it.routeId == pageId } ?: return null
+        val info by page.page.collectAsState()
+        return info.title
+    }
 
     /** Where the shared app's toasts show: a snackbar over the bottom of the screen (MainViewController). */
     val snackbarHostState = SnackbarHostState()
@@ -234,7 +259,7 @@ class IosAppPlatform(
         // A webxdc card sits deep in a note, with no screen's nav at hand: its app opens on the window's.
         val appNav = LocalAppNav.current
         return remember(toaster, nappletFailed, siteFailed, webxdcFailed, appNav) {
-            IosAppLauncher({ modules.nappletHost }, toaster, nappletFailed, siteFailed, webxdcFailed, appNav)
+            IosAppLauncher({ modules.nappletHost }, { modules.nappletHost.browser }, toaster, nappletFailed, siteFailed, webxdcFailed, appNav)
         }
     }
 
@@ -294,11 +319,12 @@ class IosAppPlatform(
 }
 
 /**
- * NIP-5D napplets, NIP-5A nSites and webxdc apps open as [Route.NostrApp] screens, which the
- * navigation layout places, as on the desktop. Web links keep the platform's default (nothing yet).
+ * NIP-5D napplets, NIP-5A nSites and webxdc apps open as [Route.NostrApp] screens, and web pages as
+ * [Route.WebPage] screens of the in-app browser, which the navigation layout places, as on the desktop.
  */
 private class IosAppLauncher(
     private val napplets: () -> IosNappletHost,
+    private val browser: () -> IosBrowserHost,
     private val toaster: Toaster,
     private val nappletFailed: String,
     private val siteFailed: String,
@@ -323,11 +349,28 @@ private class IosAppLauncher(
         }
     }
 
+    /**
+     * A web page opens in the in-app browser, as a [Route.WebPage] screen on [nav] (or the window's):
+     * WKWebView with the shared chrome, NIP-07 and Tor. Without anyone logged in, or for a link the
+     * browser doesn't load, the system opens it.
+     */
     override fun launchUrl(
         url: String,
         preferTor: Boolean,
         nav: INav?,
-    ) {}
+    ) {
+        val target = nav ?: appNav
+        if (target != null && browser().canBrowse(url)) {
+            target.nav(Route.WebPage(url, preferTor, IosBrowserHost.newPageId()))
+            return
+        }
+        // A Tor page never goes to a browser that would not use Tor.
+        if (preferTor || OmniboxInput.isOnion(url)) {
+            Log.w(TAG) { "Not opening a Tor page outside the app" }
+            return
+        }
+        if (url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)) IosBrowserFiles.openInSystemBrowser(url)
+    }
 
     override val opensNapplets: Boolean get() = true
 

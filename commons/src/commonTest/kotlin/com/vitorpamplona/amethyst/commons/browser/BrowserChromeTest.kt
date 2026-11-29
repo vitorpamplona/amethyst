@@ -47,6 +47,13 @@ class BrowserChromeTest {
     }
 
     @Test
+    fun noHomeScreenTileWhereThePlatformCannotPin() {
+        val page = BrowserChrome.sections(web().copy(hasAddToHomeScreen = false)).first { it.kind == SectionKind.PAGE }.actions
+        assertFalse(Action.ADD_TO_HOME_SCREEN in page)
+        assertTrue(Action.ADD_TO_HOME_SCREEN in BrowserChrome.sections(web()).first { it.kind == SectionKind.PAGE }.actions)
+    }
+
+    @Test
     fun reloadBecomesStopWhileLoading() {
         assertEquals(Action.STOP, BrowserChrome.iconRow(web(isLoading = true))[2])
     }

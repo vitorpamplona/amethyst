@@ -38,11 +38,11 @@ import com.vitorpamplona.amethyst.commons.browser.BrowserSitePermission
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermissionLedger
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteApp
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.napplet.BrowserOriginPolicy
 import com.vitorpamplona.amethyst.commons.napplet.DataStoreNappletStorage
 import com.vitorpamplona.amethyst.commons.napplet.NappletAttendance
 import com.vitorpamplona.amethyst.commons.napplet.NappletBroker
 import com.vitorpamplona.amethyst.commons.napplet.NappletCapability
-import com.vitorpamplona.amethyst.commons.napplet.NappletIdentity
 import com.vitorpamplona.amethyst.commons.napplet.NappletIdentityWatch
 import com.vitorpamplona.amethyst.commons.napplet.NappletIncBus
 import com.vitorpamplona.amethyst.commons.napplet.NappletIntentCatalog
@@ -497,7 +497,7 @@ class NappletBrokerService : Service() {
             val data = msg.data ?: return true
             val replyTo = msg.replyTo ?: return true
             val origin = data.getString(NappletIpc.KEY_BROWSER_ORIGIN)?.takeIf { it.isNotBlank() } ?: return true
-            val identity = NappletIdentity(authorPubKey = BROWSER_IDENTITY_AUTHOR, identifier = origin)
+            val identity = BrowserOriginPolicy.identityOf(origin)
             // Bind to the account active at mint time: a browser token minted for one account must
             // never sign as another if the user switches while the page is still open.
             val mintAccount = Amethyst.instance.sessionManager.loggedInAccount()
@@ -732,14 +732,6 @@ class NappletBrokerService : Service() {
         private fun dropCachedBroker() {
             synchronized(brokerLock) { cachedBroker = null }
         }
-
-        /**
-         * Sentinel "author" for a browser-mode per-origin identity. The real key is the visited origin,
-         * carried in the identity's identifier (which the consent dialog shows); this constant only fills
-         * the coordinate's author slot so each origin keys the permission ledger separately as
-         * `browser:<origin>`. It is never treated as a real pubkey.
-         */
-        private const val BROWSER_IDENTITY_AUTHOR = "browser"
 
         /**
          * How long a foreground lease stays valid without a renewing heartbeat. A live host re-reports

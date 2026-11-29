@@ -89,7 +89,7 @@ Privacy policy URL: `metadata/en-US/privacy_url.txt` (PRIVACY.md, which covers t
 Answer the questionnaire for what users can post, since the app shows content from anyone:
 
 - User-generated content: **Yes**. Messaging and chat: **Yes**. Unrestricted web access: **Yes**
-  (the in-app browser, nSites and links). Advertising: **No**. Contests, gambling and loot boxes: **No**.
+  (the in-app browser, where web links open, nSites and napplets). Advertising: **No**. Contests, gambling and loot boxes: **No**.
 - For the content categories (profanity, mature or suggestive themes, violence, alcohol, tobacco,
   drugs, medical, horror), answer **Infrequent/Mild**. Nudity and sexual content: **Infrequent**.
   They are user posts, hidden behind a content warning when marked sensitive.
@@ -152,7 +152,9 @@ committed).
 | Guideline | Where |
 |---|---|
 | 1.2 User-generated content: terms, filter, report, block, contact | `StoreTermsGate` shows the terms before the first sign-in (commonsUI `account/ui/legal/TermsGate.kt`); report and block on every post and profile; Security Filters; sensitive posts behind a warning by default (`showSensitiveContent = null`); contact in PRIVACY.md and the notes |
-| 2.1 Completeness | Screens iOS lacks are left out of menus (`canOpen`); a link to one opens the note it is about, or the system browser for a web page (`UnavailableScreen`) |
+| 2.1 Completeness | Screens iOS lacks are left out of menus (`canOpen`); a link to one opens the note it is about (`UnavailableScreen`) |
+| 2.5.6 Browsing the web | The in-app browser (the Browser tab, links in notes, pinned web apps) is `WKWebView` (`ios/browser/IosBrowserPage.kt`); no other engine is bundled |
+| ATS (2.5.1 / App Store Connect's ATS question) | `NSAllowsArbitraryLoadsInWebContent` only: the browser opens any address the user types or taps, and plain `http://` sites are part of the web (shown "Not secure" in the pill). The app's own connections stay under ATS; the `.onion` exception covers Tor relays and sites. Justification for review: "Amethyst includes a general web browser; this key applies only to WKWebView content the user navigates to." |
 | 2.3.10 No other platforms | Neither the listing nor the iOS screens mention Android: the fallback notice and the camera-permission text have iOS wording |
 | 3.1.1 In-app purchase | Nothing is sold and nothing is unlocked. Zaps are gifts between users, paid from the user's own wallet (3.2.1(vii)); the developer donation card is off on iOS (`releaseNotesId` is null) |
 | 3.1.5(i) Wallets | The wallets that hold funds are off unless the build is for an organization (`offersInAppWallets`) |
@@ -161,7 +163,7 @@ committed).
 | 5.1.1(i) Privacy policy | Linked in the listing and in Settings > Legal (`storeLegalSettingsCategory`) |
 | 5.1.1(v) Account deletion | Settings > Danger Zone > Request to Vanish (NIP-62); a settings search for "delete account" finds it |
 | 5.1.2 Data use | Data Not Collected; privacy manifest with the required-reason APIs |
-| Permissions | Each usage string in `xcode/project.yml` says when the app asks; location is approximate and while in use |
+| Permissions | Each usage string in `xcode/project.yml` says when the app asks, websites in the in-app browser included (camera, microphone, location, each per site and asked first); location is approximate and while in use |
 | 2.5.4 Background modes | `audio` only, for playback on the lock screen and in picture in picture, and for a call's audio while the app is in the background. No `voip` mode and no PushKit: calls ring only while the app runs |
 | 5 China (CallKit) | CallKit is off on the China storefront (`CallKitAvailability`): calls there use the in-app call screen only. See "Availability" |
 

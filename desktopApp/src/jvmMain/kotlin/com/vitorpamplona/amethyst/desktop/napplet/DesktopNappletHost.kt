@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.desktop.napplet
 
 import com.vitorpamplona.amethyst.commons.account.AccountState
 import com.vitorpamplona.amethyst.commons.browser.BrowserChrome
+import com.vitorpamplona.amethyst.commons.browser.BrowserNavigation
 import com.vitorpamplona.amethyst.commons.browser.OmniboxInput
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermissionLedger
 import com.vitorpamplona.amethyst.commons.model.Account
@@ -254,7 +255,7 @@ class DesktopNappletHost(
     fun canBrowse(url: String): Boolean =
         modules.sessionManager.loggedInAccount() != null &&
             BrowserChrome.originOf(url) != null &&
-            CefBrowserSession.navigationOf(url, isMainFrame = true) == CefBrowserSession.Navigation.LOAD
+            CefBrowserSession.navigationOf(url, isMainFrame = true) == BrowserNavigation.Kind.LOAD
 
     /**
      * Starts the page of the [route] screen, with NIP-07 for the logged-in account. It goes through
