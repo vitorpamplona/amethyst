@@ -534,12 +534,23 @@ open class ChannelNewMessageViewModel :
 
             uploadState.mediaUploadTracker.startUpload(myMultiOrchestrator.hasNonMedia())
 
+            // In a geohash cell the message is signed with the cell's anonymous key, so the
+            // upload's server authorization must be too: the account's key would name who posted.
+            val currentChannel = channel
+            val uploadSigner =
+                if (currentChannel is GeohashChatChannel && !geohashPostAsSelf) {
+                    NostrSignerInternal(account.geohashIdentity.keyPair(currentChannel.geohash))
+                } else {
+                    null
+                }
+
             val results =
                 myMultiOrchestrator.uploadOwnOptions(
                     uploadState.selectedServer,
                     account,
                     uploader,
                     onStrippingFailed = strippingFailureConfirmation::awaitConfirmation,
+                    forcedSigner = uploadSigner,
                     altFallback = uploadState.caption,
                     contentWarningFallback = uploadState.contentWarningReason,
                 )

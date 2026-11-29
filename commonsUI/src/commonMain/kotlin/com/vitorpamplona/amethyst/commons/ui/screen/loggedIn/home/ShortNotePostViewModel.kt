@@ -215,6 +215,9 @@ private const val MIN_POLL_OPTIONS = 2
 // the draft carries it (a NIP-37 wrap encrypted to the author): the sent note never does.
 private const val PRIVATE_NOTE_DRAFT_TAG = "amethyst_private_note"
 
+// Marks a draft of an anonymous post, so it reopens anonymous instead of under the account's key.
+private const val ANONYMOUS_POST_DRAFT_TAG = "amethyst_anonymous_post"
+
 /** A new poll stays open for a day after it is sent. */
 private val DEFAULT_POLL_DEADLINE = PollDeadline.After(TimeUtils.ONE_DAY.toLong())
 
@@ -408,6 +411,18 @@ open class ShortNotePostViewModel :
 
     // Anonymous Reply
     var wantsAnonymousPost by mutableStateOf(false)
+
+    /**
+     * Posts with a throwaway key. A private note is wrapped with the real key (its recipients
+     * must know who is talking) and a group thread is sent as the account to the group's host,
+     * so neither honors it; a scheduled post would go out at once, so the schedule is dropped.
+     */
+    fun turnOnAnonymous() {
+        if (wantsPrivateNote || groupThreadTarget != null) return
+        wantsAnonymousPost = true
+        scheduledForSec = null
+        draftTag.newVersion()
+    }
 
     // Private (gift-wrapped) note: instead of publishing, the kind-1 is
     // wrapped to every p-tagged user plus a self-copy and sent to their DM
@@ -964,6 +979,7 @@ open class ShortNotePostViewModel :
         privateNoteLocked = originalNote?.isPrivateRumor() == true || (draftWasPrivate && originalNote != null)
         wantsPrivateNote = privateNoteLocked || draftWasPrivate
         if (wantsPrivateNote) clearModesPrivateCannotHonor()
+        wantsAnonymousPost = !wantsPrivateNote && draftEvent.tags.any { it.isNotEmpty() && it[0] == ANONYMOUS_POST_DRAFT_TAG }
 
         // A muted thread member is simply absent from the draft's p tags, so
         // rebuild the full chip list and mark whoever the draft dropped as muted.
@@ -1482,12 +1498,15 @@ open class ShortNotePostViewModel :
         return if (tags.size == template.tags.size) template else EventTemplate<Event>(template.createdAt, template.kind, tags, template.content)
     }
 
-    private fun draftTemplate(template: EventTemplate<out Event>): EventTemplate<out Event> =
-        if (wantsPrivateNote && template.kind == TextNoteEvent.KIND) {
-            EventTemplate<Event>(template.createdAt, template.kind, template.tags + arrayOf(PRIVATE_NOTE_DRAFT_TAG), template.content)
-        } else {
-            template
-        }
+    private fun draftTemplate(template: EventTemplate<out Event>): EventTemplate<out Event> {
+        val marker =
+            when {
+                wantsPrivateNote && template.kind == TextNoteEvent.KIND -> PRIVATE_NOTE_DRAFT_TAG
+                wantsAnonymousPost -> ANONYMOUS_POST_DRAFT_TAG
+                else -> return template
+            }
+        return EventTemplate<Event>(template.createdAt, template.kind, template.tags + arrayOf(marker), template.content)
+    }
 
     private suspend fun createTemplate(): EventTemplate<out Event>? {
         // Check if this is a voice message
