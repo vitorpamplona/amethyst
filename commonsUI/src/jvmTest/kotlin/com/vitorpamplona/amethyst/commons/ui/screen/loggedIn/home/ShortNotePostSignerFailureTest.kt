@@ -350,6 +350,21 @@ class ShortNotePostSignerFailureTest {
         }
 
     @Test
+    fun aPublicNoteCitingAPrivateNotesGiftWrapIsRefused() =
+        runTest {
+            // "Copy note ID" on a private note gives its gift wrap's id.
+            val friend = NostrSignerInternal(KeyPair())
+            val root = TextNoteEvent.build("for your eyes only") { pTags(listOf(PTag(bunker.pubKey, null))) }
+            val wrap = NIP17Factory().createNoteNIP17(root, friend).wraps.first { it.recipientPubKey() == bunker.pubKey }
+            LocalCache.getOrCreateNote(wrap.id).loadEvent(wrap, LocalCache.getOrCreateUser(wrap.pubKey), emptyList())
+            postViewModel.message.setTextAndPlaceCursorAtEnd("see nostr:${NNote.create(wrap.id)}")
+
+            assertTrue(postViewModel.tryStartPosting())
+            assertFalse(postViewModel.sendPostSync())
+            assertEquals(0, bunker.signedCount(TextNoteEvent.KIND))
+        }
+
+    @Test
     fun aParentOnlyPrivateNotesCiteIsNotFetched() =
         runTest {
             val parent = receivedPrivateRoot()

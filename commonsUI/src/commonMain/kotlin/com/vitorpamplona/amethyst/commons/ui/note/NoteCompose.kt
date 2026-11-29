@@ -1589,7 +1589,8 @@ private fun RenderApprovalIfNeeded(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
-    if (baseNote.isNewThread()) {
+    // An approval publishes the whole post: a private note gets none (Account refuses it too).
+    if (baseNote.isNewThread() && !baseNote.isPrivateRumor()) {
         val communityAddress =
             remember(baseNote) {
                 baseNote.event?.communityAddress()

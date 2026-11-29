@@ -1060,6 +1060,9 @@ class AmethystAppFunctions {
         if (relays.isEmpty()) throw AppFunctionInvalidArgumentException("account has no outbox relays configured")
 
         val template = TextNoteEvent.build(body)
+        if (account.broadcaster.citesPrivateNote(template.tags, template.content)) {
+            throw AppFunctionInvalidArgumentException("The text cites a private note; posting it publicly would reveal it.")
+        }
         val signed = account.signer.sign(template)
         // Mirror the foreground UI: cache the freshly-signed event so
         // subsequent reads see it without waiting for a relay echo.

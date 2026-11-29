@@ -349,6 +349,7 @@ import com.vitorpamplona.quartz.nip58Badges.definition.BadgeDefinitionEvent
 import com.vitorpamplona.quartz.nip58Badges.definition.tags.ThumbTag
 import com.vitorpamplona.quartz.nip58Badges.profile.ProfileBadgesEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
+import com.vitorpamplona.quartz.nip59Giftwrap.seals.SealEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.EphemeralGiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapTemplateConversion
@@ -2085,6 +2086,22 @@ class Account(
         return true
     }
 
+    /**
+     * True, after logging it, when [note] must not be named by a public event: a room's message
+     * ([refusesRoomNote]) or a private note, a rumor or a note only rumors cite
+     * ([Note.isKnownOnlyPrivately]). Every public action about a note asks this first, so one
+     * whose button a new screen forgot to hide fails instead of leaking.
+     */
+    fun refusesPrivateNote(
+        note: Note,
+        action: String,
+    ): Boolean {
+        if (refusesRoomNote(note, action)) return true
+        if (!note.isKnownOnlyPrivately()) return false
+        Log.e("Account") { "Refused to $action ${note.idHex} on a public path: it is a private note" }
+        return true
+    }
+
     suspend fun reactTo(
         note: Note,
         reaction: String,
@@ -2172,6 +2189,7 @@ class Account(
         note: Note,
         hashtag: String,
     ) {
+        if (refusesPrivateNote(note, "label")) return
         createLabelHashtagEvent(note, hashtag)?.let { (event, relays) ->
             cache.justConsumeMyOwnEvent(event)
             client.publish(event, relays)
@@ -2552,6 +2570,8 @@ class Account(
         tagger.run()
         val mentions = tagger.pTags?.mapNotNull { it.pubkeyHex.takeIf { pk -> pk != rootEvent.pubKey } }.orEmpty()
         val finalText = appendMediaUrls(tagger.message, imetas)
+        // Both replies below are public: neither may cite a private note.
+        if (refusesPrivateNote(rootNote, "reply to") || broadcaster.citesPrivateNote(emptyArray(), finalText)) return false
 
         gatherers?.firstNotNullOfOrNull { it as? PublicChatChannel }?.let { chat ->
             val relays = chat.relays()
@@ -2657,6 +2677,8 @@ class Account(
         post: Note,
         community: AddressableNote,
     ) {
+        // The approval carries the whole post as its content.
+        if (refusesPrivateNote(post, "approve")) return
         val commEvent = community.event as? CommunityDefinitionEvent ?: return
         val postHint = post.toEventHint<Event>() ?: return
         val communityHint = community.toEventHint<CommunityDefinitionEvent>() ?: return
@@ -2912,12 +2934,8 @@ class Account(
         responses: Set<String>,
     ) {
         val pollNote = cache.getOrCreateNote(event.id)
-        if (refusesRoomNote(pollNote, "vote on")) return
-        // A vote is a public kind 1018 that e-tags the poll: never on a private one.
-        if (pollNote.isPrivateRumor()) {
-            Log.e("Account") { "Refused to vote on ${pollNote.idHex} publicly: it is a private note" }
-            return
-        }
+        // A vote is a public kind 1018 that e-tags the poll.
+        if (refusesPrivateNote(pollNote, "vote on")) return
         val poll = pollNote.toEventHint<PollEvent>()
 
         if (poll != null) {
@@ -3115,7 +3133,7 @@ class Account(
         template: EventTemplate<T>,
         extraNotesToBroadcast: List<Event> = emptyList(),
     ): Triple<T, Set<NormalizedRelayUrl>, List<Event>> {
-        broadcaster.refuseIfCitesPrivateNote(template.tags)
+        broadcaster.refuseIfCitesPrivateNote(template.tags, template.content)
         val event = signer.sign(template)
 
         // Use event-based relay computation (not note-based, since note is empty)
@@ -3374,6 +3392,8 @@ class Account(
         bounty: Note,
     ) {
         if (!isWriteable()) return
+        // The add-value event e-tags the bounty, and the bounty itself is republished below.
+        if (refusesPrivateNote(bounty, "add a bounty to")) return
 
         val bountyEvent = bounty.event as? TextNoteEvent ?: return
         val bountyAuthor = bounty.author ?: return
@@ -3391,7 +3411,9 @@ class Account(
         cache.justConsumeMyOwnEvent(newEvent)
 
         client.publish(newEvent, relayList = relays)
-        client.publish(bountyEvent, relayList = relays)
+        // Only a signed event is republished: an unsigned one is a rumor, and its JSON is the
+        // private note itself.
+        if (bountyEvent.sig.isNotEmpty()) client.publish(bountyEvent, relayList = relays)
     }
 
     suspend fun sendEdit(
@@ -3401,6 +3423,8 @@ class Account(
         summary: String? = null,
     ) {
         if (!isWriteable()) return
+        // An edit (kind 1010) e-tags the original and carries its new text in public.
+        if (refusesPrivateNote(originalNote, "edit")) return
 
         val idHex = originalNote.event?.id ?: return
 
@@ -3754,6 +3778,9 @@ class Account(
         thumbhash: String? = null,
         image: String? = null,
     ) {
+        // A public kind 1163 that e-tags the note and copies the media's url, hash and size.
+        val source = cache.getNoteIfExists(idHex)
+        if (source != null && (refusesPrivateNote(source, "add to the gallery") || source.event is GiftWrapEvent || source.event is SealEvent)) return
         val template =
             ProfileGalleryEntryEvent.build(url) {
                 fromEvent(idHex, relay)
@@ -3788,6 +3815,8 @@ class Account(
         isPrivate: Boolean,
     ) {
         if (!isWriteable() || note.isDraft()) return
+        // A private bookmark is encrypted into the list; a public one names the note in its tags.
+        if (!isPrivate && refusesPrivateNote(note, "bookmark publicly")) return
 
         sendMyPublicAndPrivateOutbox(bookmarkState.addBookmark(note, isPrivate))
     }
@@ -3916,6 +3945,7 @@ class Account(
 
     suspend fun addPin(note: Note) {
         if (!isWriteable() || note.isDraft()) return
+        if (refusesPrivateNote(note, "pin")) return
 
         sendMyPublicAndPrivateOutbox(pinState.addPin(note))
     }
