@@ -58,13 +58,18 @@ class BrowserSitePermissionRegistryTest {
             first.set("https://b.example", BrowserSitePermission.LOCATION, Decision.ASK)
             assertEquals(Decision.ALLOW, first.decision("https://a.example", BrowserSitePermission.CAMERA))
             assertEquals(Decision.ASK, first.decision("https://b.example", BrowserSitePermission.LOCATION))
-            // Written through: wait until the store holds both answers.
+            // Written through: wait until the store holds exactly a's two answers and none of b's. The
+            // writes land in order, so waiting only for two entries can stop after the third write
+            // (b's ALLOW) and before the fourth removes it, as on Windows' slower file system.
             withTimeout(5_000) {
-                while (dataStore.data
-                        .first()
-                        .asMap()
-                        .size < 2
-                ) {
+                while (true) {
+                    val keys =
+                        dataStore.data
+                            .first()
+                            .asMap()
+                            .keys
+                            .map { it.name }
+                    if (keys.size == 2 && keys.none { it.startsWith("https://b.example") }) break
                     delay(20)
                 }
             }
