@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -138,7 +139,7 @@ class MuteSetFormUiTest {
     @Test
     fun theHintStaysOnceADescriptionIsTyped() {
         show(initialName = "Crypto giveaway spam")
-        compose.onAllNodes(hasSetTextAction())[1].performTextInput("Fake airdrops and wallet drainers, added when three people report one.")
+        compose.onNode(hasSetTextAction() and hasText("Description (optional)")).performTextInput("Fake airdrops and wallet drainers, added when three people report one.")
         assertTrue(shown("Fake airdrops and wallet drainers"))
         assertTrue(shown(DESCRIPTION_HINT))
     }
