@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets
 
+import com.vitorpamplona.amethyst.commons.actions.MuteSetActions
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
@@ -27,11 +28,9 @@ import com.vitorpamplona.amethyst.commons.model.cache.filter
 import com.vitorpamplona.amethyst.commons.model.eventIdSet
 import com.vitorpamplona.amethyst.commons.model.updateFlow
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
-import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -89,7 +88,7 @@ class OwnedMuteSetsState(
             .flowOn(Dispatchers.IO)
             .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
-    /** The account's own sets, by title (case-insensitive), untitled ones last, then by identifier so the order holds still. */
+    /** The account's own sets, in [OwnedMuteSet.LIST_ORDER]. */
     val flow: StateFlow<List<OwnedMuteSet>> =
         latestMuteSets
             .map { it.toOwnedMuteSets() }
@@ -134,10 +133,7 @@ class OwnedMuteSetsState(
         title: String,
         description: String?,
         initialWords: List<String> = emptyList(),
-    ): MuteSetEditResult<MuteSetEvent> {
-        val cleanTitle = cleanTitle(title) ?: return MuteSetEditResult.BlankTitle
-        return sign(MuteSetEvent.build(cleanTitle, description?.trim(), MuteSetWordRules.sanitize(initialWords)))
-    }
+    ): MuteSetEditResult<MuteSetEvent> = MuteSetActions.create(signer, title, description, initialWords)
 
     /**
      * A new version of [identifier] with this title and description. A null or blank description
@@ -148,11 +144,10 @@ class OwnedMuteSetsState(
         title: String,
         description: String?,
     ): MuteSetEditResult<MuteSetEvent> {
-        val cleanTitle = cleanTitle(title) ?: return MuteSetEditResult.BlankTitle
-        val cleanDescription = description?.trim()?.ifEmpty { null }
+        // Checked before the lookup, so a blank title is reported even for a set that is gone.
+        if (title.isBlank()) return MuteSetEditResult.BlankTitle
         val current = getMuteSetEvent(identifier) ?: return MuteSetEditResult.NotFound
-        if (current.title() == cleanTitle && current.description() == cleanDescription) return MuteSetEditResult.Unchanged
-        return sign(MuteSetEvent.updateMetadata(current, cleanTitle, cleanDescription, TimeUtils.nextCreatedAt(current.createdAt)))
+        return MuteSetActions.rename(signer, current, title, description)
     }
 
     /** A new version of [identifier] with [word] appended, if [MuteSetWordRules.check] accepts it. A refusal signs nothing. */
@@ -161,10 +156,7 @@ class OwnedMuteSetsState(
         word: String,
     ): MuteSetEditResult<MuteSetEvent> {
         val current = getMuteSetEvent(identifier) ?: return MuteSetEditResult.NotFound
-        return when (val check = MuteSetWordRules.check(current.words(), word)) {
-            is MuteSetWordCheck.Accepted -> sign(MuteSetEvent.addWord(current, check.word, TimeUtils.nextCreatedAt(current.createdAt)))
-            is MuteSetWordCheck.Refused -> MuteSetEditResult.WordRefused(check)
-        }
+        return MuteSetActions.addWord(signer, current, word)
     }
 
     /**
@@ -176,21 +168,16 @@ class OwnedMuteSetsState(
         word: String,
     ): MuteSetEditResult<MuteSetEvent> {
         val current = getMuteSetEvent(identifier) ?: return MuteSetEditResult.NotFound
-        if (word !in current.words()) return MuteSetEditResult.Unchanged
-        return sign(MuteSetEvent.removeWord(current, word, TimeUtils.nextCreatedAt(current.createdAt)))
+        return MuteSetActions.removeWord(signer, current, word)
     }
 
     /** A NIP-09 deletion of [identifier]: its address (`a`) and its latest version (`e`). */
     suspend fun delete(identifier: String): MuteSetEditResult<DeletionRequestEvent> {
         val current = getMuteSetEvent(identifier) ?: return MuteSetEditResult.NotFound
-        return sign(DeletionRequestEvent.build(listOf(current)))
+        return MuteSetActions.delete(signer, current)
     }
 
-    private fun cleanTitle(title: String) = title.trim().ifEmpty { null }
-
-    private suspend fun <T : Event> sign(template: EventTemplate<T>) = MuteSetEditResult.Signed(signer.sign(template))
-
-    private fun List<MuteSetEvent>.toOwnedMuteSets() = map(OwnedMuteSet::of).sortedWith(compareBy(nullsLast(String.CASE_INSENSITIVE_ORDER)) { it: OwnedMuteSet -> it.title }.thenBy { it.identifier })
+    private fun List<MuteSetEvent>.toOwnedMuteSets() = map(OwnedMuteSet::of).sortedWith(OwnedMuteSet.LIST_ORDER)
 }
 
 /** What an edit of an owned mute set produced. */

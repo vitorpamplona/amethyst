@@ -20,11 +20,11 @@
  */
 package com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets
 
+import com.vitorpamplona.amethyst.commons.actions.MuteSetActions
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.anyNotNullEvent
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
-import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
@@ -105,7 +105,7 @@ class SubscribedMuteSetsState(
                         ) {
                             val sets = subscriptions.map { it.entry to (it.note.event as? MuteSetEvent) }
                             sets.forEach { (_, set) -> set?.let(savedCopy::keepSet) }
-                            toRows(sets, remembered = subscriptions.filter { savedCopy.isRemembered(it.note) }.mapNotNullTo(HashSet()) { it.note.event?.id })
+                            MuteSetActions.subscriptionRows(sets, remembered = subscriptions.filter { savedCopy.isRemembered(it.note) }.mapNotNullTo(HashSet()) { it.note.event?.id })
                         },
                     )
                 }
@@ -130,56 +130,4 @@ class SubscribedMuteSetsState(
     fun newNotes(newNotes: Set<Note>) = resolveAgainIfMoved(newNotes)
 
     fun deletedNotes(deletedNotes: Set<Note>) = resolveAgainIfMoved(deletedNotes)
-
-    companion object {
-        /**
-         * The rows for [sets], each subscription entry with the version of its set the cache has
-         * (null when none). Walking in order, a set that would take the applied words past
-         * [MuteSetWordRules.MAX_SUBSCRIBED_WORDS_TOTAL] is over the limit, and so is every set
-         * after it, however small. A set with no version counts as zero and does not stop the walk.
-         * A set whose version is in [remembered] (event ids) and within the limit is
-         * [SubscribedMuteSet.State.Remembered].
-         */
-        fun toRows(
-            sets: List<Pair<AddressBookmark, MuteSetEvent?>>,
-            remembered: Set<HexKey> = emptySet(),
-        ): List<SubscribedMuteSet> {
-            var total = 0
-            var limitReached = false
-            return sets.map { (entry, event) ->
-                if (event == null) {
-                    SubscribedMuteSet(
-                        address = entry.address,
-                        relayHint = entry.relayHint,
-                        title = null,
-                        description = null,
-                        words = emptyList(),
-                        rawWordCount = 0,
-                        createdAt = null,
-                        state = SubscribedMuteSet.State.Unavailable,
-                    )
-                } else {
-                    val rawWords = event.words()
-                    val words = MuteSetWordRules.wordsThatApply(rawWords)
-                    limitReached = limitReached || total + words.size > MuteSetWordRules.MAX_SUBSCRIBED_WORDS_TOTAL
-                    if (!limitReached) total += words.size
-                    SubscribedMuteSet(
-                        address = entry.address,
-                        relayHint = entry.relayHint,
-                        title = event.title(),
-                        description = event.description(),
-                        words = words,
-                        rawWordCount = rawWords.size,
-                        createdAt = event.createdAt,
-                        state =
-                            when {
-                                limitReached -> SubscribedMuteSet.State.OverLimit
-                                event.id in remembered -> SubscribedMuteSet.State.Remembered
-                                else -> SubscribedMuteSet.State.Loaded
-                            },
-                    )
-                }
-            }
-        }
-    }
 }

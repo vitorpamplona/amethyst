@@ -20,22 +20,18 @@
  */
 package com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList
 
+import com.vitorpamplona.amethyst.commons.actions.MuteSetActions
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSetsSavedCopy
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListDecryptionCache.Retry
 import com.vitorpamplona.amethyst.commons.notices.MuteSetSubscriptionNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.quartz.nip01Core.core.Address
-import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
-import com.vitorpamplona.quartz.nip51Lists.remove
-import com.vitorpamplona.quartz.nip51Lists.replaceAll
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
-import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.subscribedMuteSetsSet
-import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -186,19 +182,7 @@ class SubscribedMuteSetsListState(
         require(address.kind == MuteSetEvent.KIND) { "Not a mute set: $address" }
         return signOrFail {
             val list = listToEdit()
-            val muteSet = AddressBookmark(address, relayHint)
-            if (list == null) return@signOrFail MuteSetSubscriptionResult.Signed(SubscribedMuteSetsListEvent.create(muteSet, isPrivate = true, signer = signer))
-
-            val privateTags = decryptionCache.privateTagsOrThrow(list)
-            if (address in list.subscribedAddresses(privateTags)) return@signOrFail MuteSetSubscriptionResult.AlreadySubscribed
-
-            // What SubscribedMuteSetsListEvent.add does, on the tags already decrypted: with a
-            // remote signer each decryption is a round trip or a prompt.
-            val nextPrivateTags = privateTags.replaceAll(muteSet.toTagIdOnly(), muteSet.toTagArray())
-            val next = SubscribedMuteSetsListEvent.resign(tags = list.tags, privateTags = nextPrivateTags, signer = signer, createdAt = TimeUtils.nextCreatedAt(list.createdAt))
-            // Its private part is what was just encrypted: reading it back asks the signer nothing.
-            decryptionCache.remember(next, nextPrivateTags)
-            MuteSetSubscriptionResult.Signed(next)
+            MuteSetActions.subscribe(signer, list, address, relayHint, list?.let { decryptionCache.privateTagsOrThrow(it) }, decryptionCache::remember)
         }
     }
 
@@ -206,21 +190,7 @@ class SubscribedMuteSetsListState(
     suspend fun unsubscribe(address: Address): MuteSetSubscriptionResult =
         signOrFail {
             val list = listToEdit() ?: return@signOrFail MuteSetSubscriptionResult.NotSubscribed
-            val privateTags = decryptionCache.privateTagsOrThrow(list)
-            if (address !in list.subscribedAddresses(privateTags)) return@signOrFail MuteSetSubscriptionResult.NotSubscribed
-
-            // What SubscribedMuteSetsListEvent.remove does, on the tags already decrypted.
-            val idOnly = AddressBookmark.assemble(address, null)
-            val publicTags = list.tags.remove(idOnly)
-            val createdAt = TimeUtils.nextCreatedAt(list.createdAt)
-            MuteSetSubscriptionResult.Signed(
-                if (list.content.isBlank()) {
-                    SubscribedMuteSetsListEvent.resign(content = list.content, tags = publicTags, signer = signer, createdAt = createdAt)
-                } else {
-                    val nextPrivateTags = privateTags.remove(idOnly)
-                    SubscribedMuteSetsListEvent.resign(tags = publicTags, privateTags = nextPrivateTags, signer = signer, createdAt = createdAt).also { decryptionCache.remember(it, nextPrivateTags) }
-                },
-            )
+            MuteSetActions.unsubscribe(signer, list, address, decryptionCache.privateTagsOrThrow(list), decryptionCache::remember)
         }
 
     companion object {
@@ -233,11 +203,9 @@ class SubscribedMuteSetsListState(
 
     private fun List<AddressBookmark>.sameEntriesAs(other: List<AddressBookmark>) = size == other.size && indices.all { this[it].address == other[it].address && this[it].relayHint == other[it].relayHint }
 
-    private fun SubscribedMuteSetsListEvent.subscribedAddresses(privateTags: TagArray): Set<Address> = tags.subscribedMuteSetsSet() + privateTags.subscribedMuteSetsSet()
-
-    // A refusal or a timeout from a NIP-46 or NIP-55 signer, while decrypting the list or signing
-    // the next version, or a list no relay could be asked for, reaches the caller as a result:
-    // nothing was signed, so nothing is sent.
+    // A refusal or a timeout from a NIP-46 or NIP-55 signer while decrypting the list, or a list no
+    // relay could be asked for, reaches the caller as a result: nothing was signed, so nothing is
+    // sent. MuteSetActions does the same for the signing itself.
     private suspend inline fun signOrFail(edit: () -> MuteSetSubscriptionResult): MuteSetSubscriptionResult = runCatchingCancellable(edit).getOrElse { MuteSetSubscriptionResult.Failed(it) }
 }
 

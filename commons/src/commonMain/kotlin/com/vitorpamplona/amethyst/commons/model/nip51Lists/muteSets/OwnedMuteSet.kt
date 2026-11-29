@@ -50,6 +50,9 @@ data class OwnedMuteSet(
     val distinctWords: List<String> by lazy(LazyThreadSafetyMode.PUBLICATION) { words.distinct() }
 
     companion object {
+        /** The order sets are listed in: by title (case-insensitive), untitled ones last, then by identifier so the order holds still. */
+        val LIST_ORDER: Comparator<OwnedMuteSet> = compareBy<OwnedMuteSet, String?>(nullsLast(String.CASE_INSENSITIVE_ORDER)) { it.title }.thenBy { it.identifier }
+
         /** The set [event] holds, whoever wrote it. */
         fun of(event: MuteSetEvent) =
             OwnedMuteSet(

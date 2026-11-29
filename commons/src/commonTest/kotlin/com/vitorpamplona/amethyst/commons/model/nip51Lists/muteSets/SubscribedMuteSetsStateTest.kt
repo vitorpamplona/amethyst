@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets
 
+import com.vitorpamplona.amethyst.commons.actions.MuteSetActions
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.amethyst.commons.model.cache.NotePins
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSet.State.Loaded
@@ -187,7 +188,7 @@ class SubscribedMuteSetsStateTest {
             val gone = AddressBookmark(MuteSetEvent.createAddress(bob.pubKey, "gone"))
             val last = bobSet("last", words(10, "l"))
 
-            val rows = SubscribedMuteSetsState.toRows(listOf(AddressBookmark(first.address()) to first, gone to null, AddressBookmark(last.address()) to last))
+            val rows = MuteSetActions.subscriptionRows(listOf(AddressBookmark(first.address()) to first, gone to null, AddressBookmark(last.address()) to last))
 
             assertEquals(listOf(Loaded, Unavailable, Loaded), rows.map { it.state })
         }
@@ -197,7 +198,7 @@ class SubscribedMuteSetsStateTest {
         runTest {
             val sets = (1..5).map { AddressBookmark(MuteSetEvent.createAddress(bob.pubKey, "s$it")) to bobSet("s$it", words(1_000, "s${it}x")) }
 
-            val rows = SubscribedMuteSetsState.toRows(sets)
+            val rows = MuteSetActions.subscriptionRows(sets)
 
             assertTrue(rows.all { it.state == Loaded })
             assertEquals(MuteSetWordRules.MAX_SUBSCRIBED_WORDS_TOTAL, rows.sumOf { it.appliedWords.size })
