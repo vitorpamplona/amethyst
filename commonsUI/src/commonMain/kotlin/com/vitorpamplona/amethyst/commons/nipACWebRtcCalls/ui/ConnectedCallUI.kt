@@ -18,7 +18,7 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.ui.call
+package com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.AudioRoute
+import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallControls
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallState
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.call_add_participant
@@ -78,21 +80,21 @@ import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowU
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.UserSuggestionState
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import com.vitorpamplona.amethyst.service.call.AudioRoute
-import com.vitorpamplona.amethyst.ui.call.session.CallSession
+import com.vitorpamplona.quartz.nipACWebRtcCalls.tags.CallType
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.delay
-import org.webrtc.VideoTrack
+import kotlinx.coroutines.flow.MutableStateFlow
 
 @Composable
 fun ConnectedCallUI(
     state: CallState.Connected,
-    callSession: CallSession?,
+    controls: CallControls?,
+    video: CallVideoSlots,
     accountViewModel: AccountViewModel,
     onHangup: () -> Unit,
     onToggleMute: () -> Unit,
     onToggleVideo: () -> Unit,
-    onStartScreenShare: () -> Unit,
+    onStartScreenShare: (() -> Unit)?,
     onStopScreenShare: () -> Unit,
     onCycleAudioRoute: () -> Unit,
     onInvitePeer: (String) -> Unit = {},
@@ -106,24 +108,21 @@ fun ConnectedCallUI(
         }
     }
 
-    val emptyVideoFlow = remember { kotlinx.coroutines.flow.MutableStateFlow<VideoTrack?>(null) }
-    val emptyTracksFlow = remember { kotlinx.coroutines.flow.MutableStateFlow<Map<String, VideoTrack>>(emptyMap()) }
-    val emptySetFlow = remember { kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet()) }
-    val remoteVideoTracks by (callSession?.remoteVideoTracks ?: emptyTracksFlow).collectAsState()
-    val activePeerVideos by (callSession?.activePeerVideos ?: emptySetFlow).collectAsState()
-    val localVideoTrack by (callSession?.localVideoTrack ?: emptyVideoFlow).collectAsState()
-    val defaultFalse = remember { kotlinx.coroutines.flow.MutableStateFlow(false) }
-    val defaultTrue = remember { kotlinx.coroutines.flow.MutableStateFlow(true) }
-    val isAudioMuted by (callSession?.isAudioMuted ?: defaultFalse).collectAsState()
-    val isVideoEnabled by (callSession?.isVideoEnabled ?: defaultTrue).collectAsState()
-    val isScreenSharing by (callSession?.isScreenSharing ?: defaultFalse).collectAsState()
-    val isFrontCamera by (callSession?.isFrontCamera ?: defaultTrue).collectAsState()
-    val currentAudioRoute by (callSession?.audioRoute ?: remember { kotlinx.coroutines.flow.MutableStateFlow(AudioRoute.EARPIECE) }).collectAsState()
+    val emptySetFlow = remember { MutableStateFlow<Set<String>>(emptySet()) }
+    val remoteVideoPeers by (controls?.remoteVideoPeers ?: emptySetFlow).collectAsState()
+    val activePeerVideos by (controls?.activePeerVideos ?: emptySetFlow).collectAsState()
+    val defaultFalse = remember { MutableStateFlow(false) }
+    val defaultTrue = remember { MutableStateFlow(true) }
+    val isAudioMuted by (controls?.isAudioMuted ?: defaultFalse).collectAsState()
+    val isVideoEnabled by (controls?.isVideoEnabled ?: defaultTrue).collectAsState()
+    val isScreenSharing by (controls?.isScreenSharing ?: defaultFalse).collectAsState()
+    val isFrontCamera by (controls?.isFrontCamera ?: defaultTrue).collectAsState()
+    val currentAudioRoute by (controls?.audioRoute ?: remember { MutableStateFlow(AudioRoute.EARPIECE) }).collectAsState()
     val hasActiveVideo =
-        state.callType == com.vitorpamplona.quartz.nipACWebRtcCalls.tags.CallType.VIDEO ||
+        state.callType == CallType.VIDEO ||
             isVideoEnabled ||
             isScreenSharing ||
-            remoteVideoTracks.isNotEmpty()
+            remoteVideoPeers.isNotEmpty()
 
     var showAddParticipant by remember { mutableStateOf(false) }
 
@@ -154,28 +153,23 @@ fun ConnectedCallUI(
             PeerVideoGrid(
                 peerPubKeys = otherMembers,
                 pendingPeerPubKeys = state.pendingPeerPubKeys,
-                remoteVideoTracks = remoteVideoTracks,
+                remoteVideoPeers = remoteVideoPeers,
                 activePeerVideos = activePeerVideos,
-                eglBase = callSession?.getEglBase(),
+                video = video,
                 accountViewModel = accountViewModel,
                 modifier = Modifier.fillMaxSize(),
             )
 
             if (isVideoEnabled && !isScreenSharing) {
-                localVideoTrack?.let { track ->
-                    VideoRenderer(
-                        videoTrack = track,
-                        eglBase = callSession?.getEglBase(),
-                        modifier =
-                            Modifier
-                                .size(120.dp, 160.dp)
-                                .align(Alignment.TopEnd)
-                                .windowInsetsPadding(WindowInsets.statusBars)
-                                .padding(16.dp),
-                        mirror = isFrontCamera,
-                        zOrderMediaOverlay = true,
-                    )
-                }
+                video.LocalVideo(
+                    modifier =
+                        Modifier
+                            .size(120.dp, 160.dp)
+                            .align(Alignment.TopEnd)
+                            .windowInsetsPadding(WindowInsets.statusBars)
+                            .padding(16.dp),
+                    mirror = isFrontCamera,
+                )
             }
 
             Column(
@@ -204,8 +198,7 @@ fun ConnectedCallUI(
             // callee shows their individual "Calling…" status rather than a
             // single shared banner. Tracks and active-video sets are empty
             // here, so every cell falls through to PeerAvatarCell.
-            val emptyTracks = remember { emptyMap<String, VideoTrack>() }
-            val emptyActive = remember { emptySet<String>() }
+            val emptyPeers = remember { emptySet<String>() }
 
             Column(
                 modifier = Modifier.fillMaxSize(),
@@ -215,9 +208,9 @@ fun ConnectedCallUI(
                 PeerVideoGrid(
                     peerPubKeys = otherMembers,
                     pendingPeerPubKeys = state.pendingPeerPubKeys,
-                    remoteVideoTracks = emptyTracks,
-                    activePeerVideos = emptyActive,
-                    eglBase = null,
+                    remoteVideoPeers = emptyPeers,
+                    activePeerVideos = emptyPeers,
+                    video = NoCallVideo,
                     accountViewModel = accountViewModel,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
@@ -242,7 +235,7 @@ fun ConnectedCallUI(
             onToggleVideo = onToggleVideo,
             onStartScreenShare = onStartScreenShare,
             onStopScreenShare = onStopScreenShare,
-            onSwitchCamera = { callSession?.switchCamera() },
+            onSwitchCamera = { controls?.switchCamera() },
             onCycleAudioRoute = onCycleAudioRoute,
             onAddParticipant = { showAddParticipant = true },
             onHangup = onHangup,
@@ -264,7 +257,7 @@ private fun CallControls(
     currentAudioRoute: AudioRoute,
     onToggleMute: () -> Unit,
     onToggleVideo: () -> Unit,
-    onStartScreenShare: () -> Unit,
+    onStartScreenShare: (() -> Unit)?,
     onStopScreenShare: () -> Unit,
     onSwitchCamera: () -> Unit,
     onCycleAudioRoute: () -> Unit,
@@ -305,19 +298,22 @@ private fun CallControls(
                     modifier = Modifier.size(28.dp),
                 )
             }
-            IconButton(
-                onClick = if (isScreenSharing) onStopScreenShare else onStartScreenShare,
-                modifier = Modifier.size(56.dp),
-            ) {
-                Icon(
-                    symbol = MaterialSymbols.Cast,
-                    contentDescription =
-                        stringRes(
-                            if (isScreenSharing) Res.string.call_screen_share_stop else Res.string.call_screen_share_start,
-                        ),
-                    tint = if (isScreenSharing) Color.Cyan else Color.White,
-                    modifier = Modifier.size(28.dp),
-                )
+            // Null where the platform cannot share the screen (iOS needs a broadcast extension).
+            if (onStartScreenShare != null || isScreenSharing) {
+                IconButton(
+                    onClick = if (isScreenSharing || onStartScreenShare == null) onStopScreenShare else onStartScreenShare,
+                    modifier = Modifier.size(56.dp),
+                ) {
+                    Icon(
+                        symbol = MaterialSymbols.Cast,
+                        contentDescription =
+                            stringRes(
+                                if (isScreenSharing) Res.string.call_screen_share_stop else Res.string.call_screen_share_start,
+                            ),
+                        tint = if (isScreenSharing) Color.Cyan else Color.White,
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
             }
             if (isVideoEnabled && !isScreenSharing) {
                 IconButton(onClick = onSwitchCamera, modifier = Modifier.size(56.dp)) {

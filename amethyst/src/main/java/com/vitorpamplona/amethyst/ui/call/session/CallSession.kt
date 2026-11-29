@@ -28,6 +28,8 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import androidx.compose.runtime.Stable
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.AnswerRouteAction
+import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.AudioRoute
+import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallControls
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallManager
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallState
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.IceCandidateData
@@ -39,7 +41,6 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.call_screen_sharing
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.util.logSignerErrors
-import com.vitorpamplona.amethyst.service.call.AudioRoute
 import com.vitorpamplona.amethyst.service.call.CallAudioManager
 import com.vitorpamplona.amethyst.service.call.CallForegroundService
 import com.vitorpamplona.amethyst.service.call.CallMediaManager
@@ -60,8 +61,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.webrtc.EglBase
@@ -90,7 +94,8 @@ class CallSession(
     private val signerProvider: suspend () -> com.vitorpamplona.quartz.nip01Core.signers.NostrSigner,
     localPubKey: HexKey,
     private val settingsProvider: () -> com.vitorpamplona.amethyst.commons.model.AccountSettings,
-) : AutoCloseable {
+) : CallControls,
+    AutoCloseable {
     private var peerSessionMgr = PeerSessionManager(localPubKey)
 
     private fun webRtcSession(peerPubKey: HexKey): WebRtcCallSession? = (peerSessionMgr.getSession(peerPubKey)?.session as? WebRtcPeerSessionAdapter)?.webRtcSession
@@ -107,18 +112,20 @@ class CallSession(
     val remoteVideoTracks: StateFlow<Map<HexKey, VideoTrack>> = videoMonitor.remoteVideoTracks
 
     private val _errorMessage = MutableStateFlow<String?>(null)
-    val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+    override val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
     val isRemoteVideoActive: StateFlow<Boolean> = videoMonitor.isRemoteVideoActive
     val remoteVideoAspectRatio: StateFlow<Float?> = videoMonitor.remoteVideoAspectRatio
-    val activePeerVideos: StateFlow<Set<HexKey>> = videoMonitor.activePeerVideos
+    override val activePeerVideos: StateFlow<Set<HexKey>> = videoMonitor.activePeerVideos
+    override val remoteVideoPeers: StateFlow<Set<HexKey>> =
+        videoMonitor.remoteVideoTracks.map { it.keys }.stateIn(scope, SharingStarted.Eagerly, emptySet())
 
     private val _isAudioMuted = MutableStateFlow(false)
-    val isAudioMuted: StateFlow<Boolean> = _isAudioMuted.asStateFlow()
-    val isVideoEnabled: StateFlow<Boolean> = mediaManager.isVideoEnabled
-    val isScreenSharing: StateFlow<Boolean> = mediaManager.isScreenSharing
-    val isFrontCamera: StateFlow<Boolean> = mediaManager.isFrontCamera
-    val audioRoute: StateFlow<AudioRoute> = audioManager.audioRoute
+    override val isAudioMuted: StateFlow<Boolean> = _isAudioMuted.asStateFlow()
+    override val isVideoEnabled: StateFlow<Boolean> = mediaManager.isVideoEnabled
+    override val isScreenSharing: StateFlow<Boolean> = mediaManager.isScreenSharing
+    override val isFrontCamera: StateFlow<Boolean> = mediaManager.isFrontCamera
+    override val audioRoute: StateFlow<AudioRoute> = audioManager.audioRoute
     val isBluetoothAvailable: StateFlow<Boolean> = audioManager.isBluetoothAvailable
 
     @Volatile private var videoPausedByProximity = false
@@ -313,7 +320,7 @@ class CallSession(
 
     // ---- Accept incoming call (callee side) ----
 
-    fun accept(sdpOffer: String) {
+    override fun accept(sdpOffer: String) {
         val state = callManager.state.value
         if (state !is CallState.IncomingCall) return
 
@@ -586,7 +593,7 @@ class CallSession(
         }
     }
 
-    fun stopScreenShare() {
+    override fun stopScreenShare() {
         scope.launch { stopScreenShareNow() }
     }
 
@@ -629,13 +636,13 @@ class CallSession(
         }
     }
 
-    fun toggleMute() {
+    override fun toggleMute() {
         val muted = !_isAudioMuted.value
         _isAudioMuted.value = muted
         mediaManager.setAudioMuted(muted)
     }
 
-    fun toggleVideo() {
+    override fun toggleVideo() {
         if (mediaManager.isScreenSharing.value) return
         val enabling = !mediaManager.isVideoEnabled.value
         if (enabling) {
@@ -668,18 +675,18 @@ class CallSession(
         }
     }
 
-    fun switchCamera() {
+    override fun switchCamera() {
         if (mediaManager.isScreenSharing.value) return
         mediaManager.switchCamera()
     }
 
-    fun cycleAudioRoute() {
+    override fun cycleAudioRoute() {
         audioManager.cycleAudioRoute()
     }
 
     fun getEglBase(): EglBase? = mediaManager.sharedEglBase
 
-    fun invitePeer(peerPubKey: String) {
+    override fun invitePeer(peerPubKey: HexKey) {
         scope.launch {
             if (mediaManager.peerConnectionFactory == null) return@launch
             val webRtcSession =
@@ -698,11 +705,11 @@ class CallSession(
         }
     }
 
-    fun hangup() {
+    override fun hangup() {
         scope.launch { callManager.hangup() }
     }
 
-    fun clearError() {
+    override fun clearError() {
         _errorMessage.value = null
     }
 

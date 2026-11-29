@@ -18,7 +18,7 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.ui.call
+package com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -42,12 +42,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallControls
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallState
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import com.vitorpamplona.amethyst.ui.call.session.CallSession
+import com.vitorpamplona.quartz.nipACWebRtcCalls.tags.CallType
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.delay
-import org.webrtc.VideoTrack
+import kotlinx.coroutines.flow.MutableStateFlow
 
 @Composable
 fun PipCallUI(
@@ -84,7 +85,8 @@ fun PipCallUI(
 @Composable
 fun PipConnectedCallUI(
     state: CallState.Connected,
-    callSession: CallSession?,
+    controls: CallControls?,
+    video: CallVideoSlots,
     accountViewModel: AccountViewModel,
 ) {
     var elapsed by remember { mutableLongStateOf(0L) }
@@ -96,16 +98,15 @@ fun PipConnectedCallUI(
         }
     }
 
-    val emptyTracksFlow = remember { kotlinx.coroutines.flow.MutableStateFlow<Map<String, VideoTrack>>(emptyMap()) }
-    val emptySetFlow = remember { kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet()) }
-    val remoteVideoTracks by (callSession?.remoteVideoTracks ?: emptyTracksFlow).collectAsState()
-    val activePeerVideos by (callSession?.activePeerVideos ?: emptySetFlow).collectAsState()
-    val defaultFalse = remember { kotlinx.coroutines.flow.MutableStateFlow(false) }
-    val isVideoEnabled by (callSession?.isVideoEnabled ?: defaultFalse).collectAsState()
+    val emptySetFlow = remember { MutableStateFlow<Set<String>>(emptySet()) }
+    val remoteVideoPeers by (controls?.remoteVideoPeers ?: emptySetFlow).collectAsState()
+    val activePeerVideos by (controls?.activePeerVideos ?: emptySetFlow).collectAsState()
+    val defaultFalse = remember { MutableStateFlow(false) }
+    val isVideoEnabled by (controls?.isVideoEnabled ?: defaultFalse).collectAsState()
     val hasActiveVideo =
-        state.callType == com.vitorpamplona.quartz.nipACWebRtcCalls.tags.CallType.VIDEO ||
+        state.callType == CallType.VIDEO ||
             isVideoEnabled ||
-            remoteVideoTracks.isNotEmpty()
+            remoteVideoPeers.isNotEmpty()
 
     val otherMembers =
         remember(state.allPeerPubKeys) {
@@ -119,15 +120,9 @@ fun PipConnectedCallUI(
                 .background(Color.Black),
     ) {
         if (hasActiveVideo) {
-            val firstActivePeer = otherMembers.firstOrNull { it in activePeerVideos }
-            val activeTrack = firstActivePeer?.let { remoteVideoTracks[it] }
-            if (activeTrack != null) {
-                VideoRenderer(
-                    videoTrack = activeTrack,
-                    eglBase = callSession?.getEglBase(),
-                    modifier = Modifier.fillMaxSize(),
-                    mirror = false,
-                )
+            val firstActivePeer = otherMembers.firstOrNull { it in activePeerVideos && it in remoteVideoPeers }
+            if (firstActivePeer != null) {
+                video.RemoteVideo(firstActivePeer, Modifier.fillMaxSize())
             } else {
                 Column(
                     modifier = Modifier.fillMaxSize(),

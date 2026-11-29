@@ -1,0 +1,63 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.nipACWebRtcCalls
+
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * What the shared call screen reads and drives on a platform's media session: Android's
+ * `CallSession` and the iOS one ([com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.media.MediaCallSession])
+ * both implement it. Video itself is drawn by the platform (see `CallVideoSlots` in commonsUI);
+ * this only says which peers have a video track.
+ */
+interface CallControls {
+    val errorMessage: StateFlow<String?>
+    val isAudioMuted: StateFlow<Boolean>
+    val isVideoEnabled: StateFlow<Boolean>
+    val isScreenSharing: StateFlow<Boolean>
+    val isFrontCamera: StateFlow<Boolean>
+    val audioRoute: StateFlow<AudioRoute>
+
+    /** The peers a remote video track arrived from. */
+    val remoteVideoPeers: StateFlow<Set<HexKey>>
+
+    /** The peers whose video frames are still arriving. */
+    val activePeerVideos: StateFlow<Set<HexKey>>
+
+    fun accept(sdpOffer: String)
+
+    fun toggleMute()
+
+    fun toggleVideo()
+
+    fun switchCamera()
+
+    fun cycleAudioRoute()
+
+    fun stopScreenShare()
+
+    fun invitePeer(peerPubKey: HexKey)
+
+    fun hangup()
+
+    fun clearError()
+}
