@@ -7,6 +7,7 @@ text, tap it, type, screenshot, and mark the step in the device's log.
     python3 tools/device-run/ui.py has   <device> <text>...      for each text: is a node with it on screen
     python3 tools/device-run/ui.py tap   <device> <text> [n]     tap the n-th (0-based) node with the text
     python3 tools/device-run/ui.py tapxy <device> <x> <y>
+    python3 tools/device-run/ui.py swipe <device> <x1> <y1> <x2> <y2> [ms]   scroll; 300 ms by default
     python3 tools/device-run/ui.py wait  <device> <text> [present|absent] [seconds]
     python3 tools/device-run/ui.py type  <device> <text>         into the focused field
     python3 tools/device-run/ui.py key   <device> <keycode>      e.g. KEYCODE_BACK
@@ -164,6 +165,9 @@ def main():
         tap(device, rest[0], int(rest[1]) if len(rest) > 1 else 0, dry_run)
     elif command == "tapxy":
         adb(device, "shell", "input", "tap", rest[0], rest[1])
+    elif command == "swipe":
+        # Slow enough not to fling. A swipe that ends on a note can be read as a long press.
+        adb(device, "shell", "input", "swipe", *rest[:4], rest[4] if len(rest) > 4 else "300")
     elif command == "wait":
         wait(device, rest[0], (rest[1] if len(rest) > 1 else "present") == "present", int(rest[2]) if len(rest) > 2 else 90)
     elif command == "type":

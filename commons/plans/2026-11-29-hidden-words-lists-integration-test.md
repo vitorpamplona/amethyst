@@ -147,13 +147,13 @@ adb -s emulator-5556 logcat -v threadtime > logcat-B.txt &
 Never read these files whole. `tools/device-run/logs.py` cuts them by the step marks:
 
 ```bash
-L="python3 tools/device-run/logs.py"
-$L count logcat-A.txt baseline_start baseline_end     # the app's lines per tag in a window
-$L lines logcat-A.txt --tags MuteSets,OwnEventLookup 1.7 1.8
-$L bad   logcat-A.txt --tags MuteSets,OwnEventLookup \
+L() { python3 tools/device-run/logs.py "$@"; }
+L count logcat-A.txt baseline_start baseline_end     # the app's lines per tag in a window
+L lines logcat-A.txt --tags MuteSets,OwnEventLookup 1.7 1.8
+L bad   logcat-A.txt --tags MuteSets,OwnEventLookup \
    --names 'MuteSet|SubscribedMuteSets|HiddenWords|muteSets|nip51Lists' --relay 'localhost:3366'
-$L leaks logcat-A.txt words.txt --tags MuteSets,OwnEventLookup   # must print total 0
-$L leaks logcat-A.txt words.txt                                  # the whole file, by tag
+L leaks logcat-A.txt words.txt --tags MuteSets,OwnEventLookup   # must print total 0
+L leaks logcat-A.txt words.txt                                  # the whole file, by tag
 ```
 
 Take a baseline first: both apps idle on Home for two minutes between two marks.

@@ -8,7 +8,7 @@ A run that used them end to end, with two emulators and a local relay:
 
 | Script | What it does |
 |---|---|
-| `ui.py` | Finds a node on screen by its text, taps it, types, takes a screenshot, writes a step mark to the device's log, goes back to Home |
+| `ui.py` | Finds a node on screen by its text, taps it, types, swipes, waits for a text, takes a screenshot, writes a step mark to the device's log, goes back to Home |
 | `logs.py` | Reads a whole-device logcat capture by those step marks: a feature's lines, the lines that should not be there, the app's lines per tag between two marks, and whether any line names a word it must not |
 | `listen.py` | Listens on a local port and prints each connection, to show whether the app dials an address |
 
@@ -17,21 +17,23 @@ Each prints its usage when run without arguments.
 ## A step, start to finish
 
 ```bash
-U="python3 tools/device-run/ui.py"
-L="python3 tools/device-run/logs.py"
+U() { python3 tools/device-run/ui.py "$@"; }     # a function, not a variable: zsh does not split one
+L() { python3 tools/device-run/logs.py "$@"; }
 
 # Once, for the whole run: capture each device whole. The app's pid changes at every force-stop.
 adb -s emulator-5554 logcat -v threadtime > /tmp/logcat-A.txt &
 
-$U mark A "1.4 start"                    # tie what follows to a step
-$U tap  A "Subscribe"                    # the first node whose text or description contains it
-$U wait A "Subscribed" present 30        # watch the screen until it is there
-$U shot A 1.4-subscribed                 # /tmp/amethyst-device-run/1.4-subscribed.png
-$U has  A "=Unsubscribe" "hiding 1 word" # YES / no for each; "=" matches the whole label
+U mark A "1.4 start"                    # tie what follows to a step
+U tap  A "Subscribe"                    # the first node whose text or description contains it
+U wait A "Subscribed" present 30        # watch the screen until it is there
+U shot A 1.4-subscribed                 # /tmp/amethyst-device-run/1.4-subscribed.png
+U has  A "=Unsubscribe" "hiding 1 word" # YES / no for each; "=" matches the whole label
+U swipe A 540 1900 540 600              # scroll, slowly enough not to fling
+U home A                                # back to the Home tab without leaving the app
 
-$L lines /tmp/logcat-A.txt --tags MuteSets,OwnEventLookup 1.4 1.5
-$L bad   /tmp/logcat-A.txt --tags MuteSets,OwnEventLookup --names 'MuteSet|HiddenWords' --relay 'localhost:3366'
-$L leaks /tmp/logcat-A.txt words.txt --tags MuteSets,OwnEventLookup   # exits 1 on any hit
+L lines /tmp/logcat-A.txt --tags MuteSets,OwnEventLookup 1.4 1.5
+L bad   /tmp/logcat-A.txt --tags MuteSets,OwnEventLookup --names 'MuteSet|HiddenWords' --relay 'localhost:3366'
+L leaks /tmp/logcat-A.txt words.txt --tags MuteSets,OwnEventLookup   # exits 1 on any hit
 ```
 
 `A` and `B` are aliases for `emulator-5554` and `emulator-5556`; a serial works too, and
