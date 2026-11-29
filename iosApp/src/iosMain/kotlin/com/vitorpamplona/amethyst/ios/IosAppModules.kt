@@ -93,6 +93,8 @@ import com.vitorpamplona.amethyst.commons.tor.TorSettings
 import com.vitorpamplona.amethyst.commons.tor.socksReplyMessage
 import com.vitorpamplona.amethyst.commons.tor.supportedOn
 import com.vitorpamplona.amethyst.commons.ui.components.animated.AnimatedImageFetcher
+import com.vitorpamplona.amethyst.ios.call.IosCallCoordinator
+import com.vitorpamplona.amethyst.ios.call.IosWebRtc
 import com.vitorpamplona.amethyst.ios.napplet.IosNappletHost
 import com.vitorpamplona.amethyst.ios.napplet.IosNappletStores
 import com.vitorpamplona.amethyst.ios.napplet.IosNappletWebEngine
@@ -337,6 +339,9 @@ class IosAppModules(
 
     /** A video's or its captions' bytes over the video role: encrypted and saved videos, captions. */
     suspend fun downloadVideoBytes(url: String): ByteArray? = downloadBytes(url, roleBasedHttpClientBuilder.ktorClientForVideo(url))
+
+    /** Voice and video calls: WebRTC media and CallKit around each account's call manager. */
+    val calls by lazy { IosCallCoordinator(IosWebRtc) }
 
     /** The shared player's iOS half. */
     val playbackPlatform by lazy {

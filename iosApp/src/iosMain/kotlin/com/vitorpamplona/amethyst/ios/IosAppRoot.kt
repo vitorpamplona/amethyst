@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.ios
 
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.ui.app.AppRoot
@@ -29,8 +30,10 @@ import com.vitorpamplona.amethyst.commons.ui.app.RedialRelaysOnReturn
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.NavDestinations
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.UnavailableScreen
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.composableFromEndArgs
+import com.vitorpamplona.amethyst.commons.ui.navigation.navs.Nav
 import com.vitorpamplona.amethyst.commons.ui.tor.TorConnectionFailureDialog
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.amethyst.ios.call.IosCallLayer
 import com.vitorpamplona.amethyst.ios.napplet.IosNostrAppScreen
 
 /**
@@ -65,6 +68,16 @@ class IosAppRoot(
         modules.httpClients.torRoute.collectAsStateWithLifecycle()
 
         TorConnectionFailureDialog(modules.torManager)
+    }
+
+    /** The call screen over the app while a call is up, following the logged-in account's calls. */
+    @Composable
+    override fun NavigationEffects(
+        accountViewModel: AccountViewModel,
+        nav: Nav,
+        sessionManager: AccountSessionManager,
+    ) {
+        IosCallLayer(modules.calls, accountViewModel)
     }
 
     override fun registerDestinations(

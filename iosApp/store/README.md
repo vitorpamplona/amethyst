@@ -102,6 +102,18 @@ Answer the questionnaire for what users can post, since the app shows content fr
 rights?" **Yes**: the app shows what users publish to relays, under the terms of use, and hosts
 none of it.
 
+### Availability
+
+Every storefront, **China included**. Apple removes apps that use CallKit from the China App Store
+(China's MIIT rules), so the app switches CallKit off there instead of leaving China out: when the
+App Store storefront of the signed-in Apple ID is China (StoreKit's `SKPaymentQueue.storefront`
+country code `CHN`), `CallKitAvailability.isCallKitAllowed()` is false, no `CXProvider` is made,
+and voice and video calls run on the app's own call screen only (an incoming call vibrates
+instead of showing the system ringing screen). Everywhere else calls use CallKit. The switch is
+`iosApp/src/iosMain/.../ios/call/CallKitAvailability.kt`; the call layer reads it each time a
+call starts or rings. If the review notes for the China storefront are asked about calls, the
+answer is that the build makes no CallKit calls there.
+
 ### Export compliance
 
 `ITSAppUsesNonExemptEncryption` is `true` in the Info.plist, because the app implements standard
@@ -150,7 +162,8 @@ committed).
 | 5.1.1(v) Account deletion | Settings > Danger Zone > Request to Vanish (NIP-62); a settings search for "delete account" finds it |
 | 5.1.2 Data use | Data Not Collected; privacy manifest with the required-reason APIs |
 | Permissions | Each usage string in `xcode/project.yml` says when the app asks; location is approximate and while in use |
-| 2.5.4 Background modes | `audio` only, for playback on the lock screen and in picture in picture |
+| 2.5.4 Background modes | `audio` only, for playback on the lock screen and in picture in picture, and for a call's audio while the app is in the background. No `voip` mode and no PushKit: calls ring only while the app runs |
+| 5 China (CallKit) | CallKit is off on the China storefront (`CallKitAvailability`): calls there use the in-app call screen only. See "Availability" |
 
 ## What may still come back from review
 

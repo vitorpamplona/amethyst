@@ -397,7 +397,8 @@ jobs:
   build-ios-app:
     # The iOS app shell (:iosApp, plans/2026-10-09-ios-app.md B0): links the AmethystKit framework
     # for the simulator, the step no Linux host can run, then generates the Xcode project from
-    # iosApp/xcode/project.yml and builds it unsigned, Arti (built from Rust source) linked in. It
+    # iosApp/xcode/project.yml and builds it unsigned, Arti (built from Rust source) and the prebuilt
+    # WebRTC framework (the calls, whose cinterop only runs on a Mac) linked in. It
     # compiles :commons and :commonsUI for iOS again on its own runner, so it gets more time than
     # the test jobs.
     runs-on: macos-latest
@@ -453,6 +454,19 @@ jobs:
           key: arti-ios-${{ runner.os }}-${{ hashFiles('tools/arti-build/**') }}
           restore-keys: |
             arti-ios-${{ runner.os }}-
+
+      # Google's WebRTC for iOS (the calls), prebuilt: tools/webrtc-ios pins the release and its
+      # SHA-256, and the webrtc cinterop, the Xcode link and the embed take it from
+      # tools/webrtc-ios/out. Cached on the script, which holds the pin; the script checks the hash
+      # either way.
+      - name: Cache WebRTC for iOS
+        uses: actions/cache@v6
+        with:
+          path: tools/webrtc-ios/out
+          key: webrtc-ios-${{ hashFiles('tools/webrtc-ios/fetch-webrtc-ios.sh') }}
+
+      - name: Fetch WebRTC for iOS
+        run: tools/webrtc-ios/fetch-webrtc-ios.sh
 
       - name: Link AmethystKit for the simulator
         run: |

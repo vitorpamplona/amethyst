@@ -120,6 +120,11 @@ jobs:
 
       # Linked here with the daemon heap capped to what the runner has; the Xcode pre-build step's
       # embedAndSignAppleFrameworkForXcode then finds it up to date and only copies it.
+      # Google's WebRTC for iOS (the calls), pinned with its SHA-256 in tools/webrtc-ios.
+      - name: Fetch WebRTC for iOS
+        if: steps.secrets.outputs.ready == 'true'
+        run: tools/webrtc-ios/fetch-webrtc-ios.sh
+
       - name: Link AmethystKit for devices (release)
         if: steps.secrets.outputs.ready == 'true'
         run: |

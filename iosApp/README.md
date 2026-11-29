@@ -53,6 +53,40 @@ xcrun simctl boot <udid>                                         # HTTPS needs a
 ./gradlew :iosApp:iosSimulatorArm64Test -Pamethyst.arti.network=true -Pamethyst.ios.testSimulator=<udid>
 ```
 
+## Calls (WebRTC, CallKit)
+
+Voice and video calls, one-to-one and group (NIP-AC), with the behaviour Android has: start one
+from a DM (the chat's call buttons), ring, accept or decline, mute, speaker/Bluetooth, camera on and
+off and switch, add a participant, hang up. Plan: [`commons/plans/2026-11-29-ios-calls.md`](../commons/plans/2026-11-29-ios-calls.md).
+
+| Where | What |
+|---|---|
+| commons `nipACWebRtcCalls/` | The signaling state machine (`CallManager`) and, in `media/`, the media orchestration iOS runs (`MediaCallSession` over a `CallMediaEngine` port) |
+| commonsUI `nipACWebRtcCalls/ui/` | The call screen Android and iOS both show (`CallScreen`), video drawn through `CallVideoSlots` |
+| `src/iosMain/…/ios/call/` | `IosCallCoordinator` (opens a call's media, follows its state), `IosCallKit` (the CXProvider), `CallKitAvailability` (the China switch), the audio route, permissions, and `IosCallLayer` (the screen over the app) |
+| `src/iosWebRtcMain/…/ios/call/` | The WebRTC binding: `RTCPeerConnection` per peer, camera capture, `RTCMTLVideoView` in Compose, `RTCAudioSession` under CallKit. Mac builds only; `src/iosNoWebRtcMain` stands in elsewhere and offers no calls |
+
+**WebRTC** is Google's WebRTC prebuilt for iOS by [stasel/WebRTC](https://github.com/stasel/WebRTC)
+(157.0.0, BSD-3-Clause), downloaded at build time and checked against its pinned SHA-256 by
+`tools/webrtc-ios/fetch-webrtc-ios.sh` into `tools/webrtc-ios/out/` (git ignores it). Gradle's
+cinterop task and XcodeGen's `preGenCommand` both run it, so `xcodegen` then Run is all it takes;
+Xcode links and embeds `WebRTC.xcframework` (`xcode/project.yml`).
+
+**CallKit** shows the system's ringing screen, the lock-screen call UI and the call pill; the app's
+buttons go through it (answer, mute, end), it puts the call on hold for a phone call, and it owns
+the audio session (`RTCAudioSession.useManualAudio`, enabled in `provider(_:didActivate:)`).
+**CallKit is off in China**: on the China App Store storefront (`SKPaymentQueue.storefront`
+country code `CHN`), `CallKitAvailability.isCallKitAllowed()` is false and no `CXProvider` is ever
+made, because Apple removes apps using CallKit from that storefront. Calls there run on the app's
+own call screen only, and an incoming call vibrates. The same fallback covers a call iOS refuses to
+ring (Do Not Disturb, Focus).
+
+**No PushKit**: there is no VoIP push server yet, so a call rings only while the app runs and its
+relays are connected: in the foreground, or shortly after leaving it while iOS keeps the app
+alive. An offer that arrives once the app is suspended is never seen, and the caller's call times
+out after 60 seconds, as it does for an Android phone that is off. The `voip` background mode is
+not declared.
+
 ## What is not wired yet
 
 Each of these stays off on iOS, and names the plan step that fills it:
@@ -61,8 +95,10 @@ Each of these stays off on iOS, and names the plan step that fills it:
   catch-up. Needs the push server's APNs work, outside this repo.
 - **Links and sharing** (B7): the `nostr:` URL scheme, a share extension, and the share sheet
   (`ImageSharer`/`FileSharer`; sharing text copies it).
-- **Calls** (B10, WebRTC) and **audio rooms** (B11): need a WebRTC framework, and quic-kmp and
-  `nestsClient` iOS builds.
+- **Audio rooms** (B11): need the `nestsClient` iOS build wired into the app.
+- **Calls without the app running**: there is no PushKit (no VoIP push server yet), so a call
+  rings only while the app runs (see "Calls" above), and screen sharing in a call needs a
+  broadcast extension the app does not have (its button is hidden).
 - **Screens still in `jvmAndroid`** (A4): the in-app browser,
   scan QR from a shared image, My Fitness, Now Playing settings, Resource usage, the HLS composer.
 - **On-device AI and media extras** (B13): translation, the writing assistant, alt-text

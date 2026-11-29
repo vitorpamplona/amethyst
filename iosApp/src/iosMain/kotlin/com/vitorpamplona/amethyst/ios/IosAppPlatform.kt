@@ -56,6 +56,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.ScanOutcome
 import com.vitorpamplona.amethyst.commons.ui.settings.SettingsCategory
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.amethyst.ios.call.rememberIosCallWithPermission
 import com.vitorpamplona.amethyst.ios.napplet.IosHeldNappletPane
 import com.vitorpamplona.amethyst.ios.napplet.IosHeldPaperSession
 import com.vitorpamplona.amethyst.ios.napplet.IosInlineNappletPane
@@ -67,6 +68,7 @@ import com.vitorpamplona.quartz.nip5aStaticWebsites.NamedSiteEvent
 import com.vitorpamplona.quartz.nip5aStaticWebsites.RootSiteEvent
 import com.vitorpamplona.quartz.nip5aStaticWebsites.tags.PathTag
 import com.vitorpamplona.quartz.nip5dNapplets.NappletManifest
+import com.vitorpamplona.quartz.nipACWebRtcCalls.tags.CallType
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.launch
@@ -168,6 +170,21 @@ class IosAppPlatform(
         onConfirm: (String) -> Unit,
         modifier: Modifier,
     ) = TileGeohashLocationPickerContent(initialGeohash, confirmLabel, onConfirm, modifier)
+
+    /**
+     * The chat's call buttons: shown where this build has WebRTC (a Mac build), and the account's
+     * call settings allow calls (ChatroomScreen checks those). Asks for the microphone, and the
+     * camera for video, first.
+     */
+    @Composable
+    override fun rememberCallStarter(
+        peers: Set<HexKey>,
+        callType: CallType,
+    ): (() -> Unit)? {
+        val calls = modules.calls
+        val start = rememberIosCallWithPermission(isVideo = callType == CallType.VIDEO) { calls.startCall(peers, callType) }
+        return if (calls.callsAvailable) start else null
+    }
 
     override val hasGeocacheMap: Boolean get() = true
 

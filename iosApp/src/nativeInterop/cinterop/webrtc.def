@@ -1,0 +1,7 @@
+# Google's WebRTC for iOS (tools/webrtc-ios: stasel/WebRTC's prebuilt WebRTC.xcframework,
+# BSD-3-Clause), bound for the call media in src/iosWebRtcMain. iosApp/build.gradle.kts adds the
+# framework search path of the slice each target builds for (-F), so only a Mac runs this.
+language = Objective-C
+modules = WebRTC
+compilerOpts = -framework WebRTC -fmodules
+linkerOpts = -framework WebRTC

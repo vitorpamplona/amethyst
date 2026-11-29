@@ -67,6 +67,25 @@ val buildArtiIos =
         targets.forEach { outputs.file(artiIosOut.file("$it/libarti.a")) }
     }
 
+// WebRTC for the calls (plans: commons/plans/2026-11-29-ios-calls.md): Google's WebRTC prebuilt for
+// iOS, stasel/WebRTC's WebRTC.xcframework (BSD-3-Clause), downloaded and checked against its pinned
+// SHA-256 by tools/webrtc-ios/fetch-webrtc-ios.sh into tools/webrtc-ios/out, which git ignores. Its
+// cinterop needs the Apple SDK, so as with Arti the binding (src/iosWebRtcMain) is set up on a Mac
+// only, and src/iosNoWebRtcMain stands in elsewhere (calls unavailable). Xcode links and embeds the
+// framework (xcode/project.yml); the test executables link it themselves.
+val withWebRtc = HostManager.hostIsMac
+val webRtcDir = rootProject.layout.projectDirectory.dir("tools/webrtc-ios")
+val webRtcXcframework = webRtcDir.dir("out/WebRTC.xcframework")
+val fetchWebRtcIos =
+    tasks.register<Exec>("fetchWebRtcIos") {
+        group = "build"
+        description = "Downloads the pinned WebRTC.xcframework for iOS (tools/webrtc-ios/fetch-webrtc-ios.sh)."
+        workingDir(webRtcDir)
+        commandLine("./fetch-webrtc-ios.sh")
+        inputs.file(webRtcDir.file("fetch-webrtc-ios.sh"))
+        outputs.dir(webRtcXcframework)
+    }
+
 // The app: AmethystKit is a static framework, so Kotlin/Native leaves its `_arti_*` references
 // for Xcode's link of the app, which takes the archive from tools/arti-build/out/ios/<triple>
 // (LIBRARY_SEARCH_PATHS and -larti -liconv in xcode/project.yml). Xcode's pre-build step runs
@@ -86,6 +105,22 @@ kotlin {
         target.binaries.framework {
             baseName = "AmethystKit"
             isStatic = true
+        }
+
+        if (withWebRtc) {
+            // The slice of the xcframework this target builds for.
+            val slice = webRtcXcframework.dir(if (target.name == "iosArm64") "ios-arm64" else "ios-x86_64_arm64-simulator").asFile.absolutePath
+            val webrtc =
+                target.compilations.getByName("main").cinterops.create("webrtc") {
+                    definitionFile.set(project.file("src/nativeInterop/cinterop/webrtc.def"))
+                    compilerOpts("-F$slice")
+                    packageName = "com.vitorpamplona.amethyst.ios.webrtc.cinterop"
+                }
+            tasks.matching { it.name == webrtc.interopProcessingTaskName }.configureEach { dependsOn(fetchWebRtcIos) }
+            // WebRTC.framework is dynamic: the test executables find it where it was unpacked.
+            target.binaries.withType<TestExecutable>().configureEach {
+                linkerOpts("-F$slice", "-framework", "WebRTC", "-rpath", slice)
+            }
         }
 
         if (!withArti) return@forEach
@@ -139,6 +174,7 @@ kotlin {
         getByName("iosArm64Main").dependsOn(iosMain)
         getByName("iosSimulatorArm64Main").dependsOn(iosMain)
         iosMain.kotlin.srcDir(if (withArti) "src/iosArtiMain/kotlin" else "src/iosNoArtiMain/kotlin")
+        iosMain.kotlin.srcDir(if (withWebRtc) "src/iosWebRtcMain/kotlin" else "src/iosNoWebRtcMain/kotlin")
 
         // Simulator-only: the Arti spike tests (B12a) run on the simulator, never on a device.
         getByName("iosSimulatorArm64Test") {
