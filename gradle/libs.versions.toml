@@ -88,7 +88,7 @@ cordnKmp = "1.7.0"
 cryptoKmp = "2.1.2"
 # The fantasy-console cart runtime behind the note cart player (vitorpamplona/kiko-kmp): kiko runs a
 # cart, kiko-player plays it in real time (commons), kiko-compose shows it (commonsUI).
-kikoKmp = "0.2.5"
+kikoKmp = "0.2.6"
 # The Djot parser (vitorpamplona/djot-kmp), for NIP-54 wiki pages. Only the parser: Amethyst draws the
 # AST itself, so djot-html is not needed.
 djotKmp = "0.1.0"
