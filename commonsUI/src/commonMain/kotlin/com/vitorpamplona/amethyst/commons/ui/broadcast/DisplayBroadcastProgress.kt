@@ -44,6 +44,7 @@ import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.service.broadcast.BroadcastEvent
 import com.vitorpamplona.amethyst.commons.service.broadcast.canAutoDismiss
 import com.vitorpamplona.amethyst.commons.service.pow.PoWJobState
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.layouts.NavigationStyle
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -194,6 +195,7 @@ fun DisplaySnack(
                 Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
+                    .imePaddingSafe()
                     .padding(start = 12.dp, end = 12.dp, bottom = clearance)
                     // Capped first, then a share of what is left: the other order never caps.
                     .widthIn(max = 560.dp)
