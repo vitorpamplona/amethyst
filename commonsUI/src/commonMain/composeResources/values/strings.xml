@@ -3158,6 +3158,18 @@
     <string name="remove_user_from_the_list">Remove user from the list</string>
     <string name="follow_list_item_label">Follow Pack</string>
     <string name="members">Members</string>
+    <string name="follow_pack_banner_title">Follow this pack</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="one">You follow %1$d of %2$d member</item>
+        <item quantity="other">You follow %1$d of %2$d members</item>
+    </plurals>
+    <string name="follow_pack_banner_button">Follow the other %1$d</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="one">Follow %1$d person?</item>
+        <item quantity="other">Follow %1$d people?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">Everyone in this pack you don't follow yet will be added to your follows. Nothing else changes.</string>
+    <string name="follow_pack_confirm_button">Follow %1$d</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">Follow list containing %1$d user:</item>
         <item quantity="other">Follow list containing %1$d users:</item>

@@ -1401,6 +1401,16 @@
     <string name="add_user_to_the_list">เพิ่มผู้ใช้ลงในรายการ</string>
     <string name="remove_user_from_the_list">ลบผู้ใช้ออกจากรายการ</string>
     <string name="members">สมาชิก</string>
+    <string name="follow_pack_banner_title">ติดตาม Pack นี้</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="other">คุณติดตามแล้ว %1$d จาก %2$d สมาชิก</item>
+    </plurals>
+    <string name="follow_pack_banner_button">ติดตามอีก %1$d คน</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="other">ติดตาม %1$d คนหรือไม่</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">ทุกคนใน Pack นี้ที่คุณยังไม่ได้ติดตามจะถูกเพิ่มในรายการที่คุณติดตาม ไม่มีอะไรเปลี่ยนแปลงอื่น</string>
+    <string name="follow_pack_confirm_button">ติดตาม %1$d คน</string>
     <plurals name="contact_list_containing_label">
         <item quantity="other">รายการติดตามที่มีผู้ใช้ %1$d คน:</item>
     </plurals>

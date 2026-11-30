@@ -1450,6 +1450,22 @@
     <string name="add_user_to_the_list">Додати користувача до списку</string>
     <string name="remove_user_from_the_list">Видалити користувача зі списку</string>
     <string name="members">Учасники</string>
+    <string name="follow_pack_banner_title">Підписатися на цей пакет</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="one">Ви підписані на %1$d із %2$d учасника</item>
+        <item quantity="few">Ви підписані на %1$d із %2$d учасників</item>
+        <item quantity="many">Ви підписані на %1$d із %2$d учасників</item>
+        <item quantity="other">Ви підписані на %1$d із %2$d учасників</item>
+    </plurals>
+    <string name="follow_pack_banner_button">Підписатися ще на %1$d</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="one">Підписатися на %1$d користувача?</item>
+        <item quantity="few">Підписатися на %1$d користувачів?</item>
+        <item quantity="many">Підписатися на %1$d користувачів?</item>
+        <item quantity="other">Підписатися на %1$d користувачів?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">Усі учасники цього пакету, на яких ви ще не підписані, будуть додані до ваших підписок. Більше нічого не зміниться.</string>
+    <string name="follow_pack_confirm_button">Підписатися на %1$d</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">Список підписок, що містить %1$d користувача:</item>
         <item quantity="few">Список підписок, що містить %1$d користувачі:</item>

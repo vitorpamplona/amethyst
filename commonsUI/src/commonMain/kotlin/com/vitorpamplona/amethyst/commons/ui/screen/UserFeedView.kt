@@ -60,6 +60,18 @@ fun UserFeedView(
     viewModel: UserFeedViewModel,
     accountViewModel: AccountViewModel,
     nav: INav,
+) = UserFeedView(viewModel, accountViewModel, nav, header = null)
+
+/**
+ * [header], when set, is the first row of the list: it scrolls away with the users and returns at
+ * the top. It shows with the users only ([UserFeedState.Loaded]).
+ */
+@Composable
+fun UserFeedView(
+    viewModel: UserFeedViewModel,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+    header: (@Composable () -> Unit)?,
 ) {
     val feedState by viewModel.feedContent.collectAsStateWithLifecycle()
 
@@ -74,7 +86,7 @@ fun UserFeedView(
             }
 
             is UserFeedState.Loaded -> {
-                FeedLoaded(state, accountViewModel, nav)
+                FeedLoaded(state, accountViewModel, nav, header)
             }
 
             is UserFeedState.Loading -> {
@@ -89,6 +101,7 @@ private fun FeedLoaded(
     state: UserFeedState.Loaded,
     accountViewModel: AccountViewModel,
     nav: INav,
+    header: (@Composable () -> Unit)?,
 ) {
     val items by state.feed.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
@@ -100,6 +113,9 @@ private fun FeedLoaded(
         contentPadding = rememberFeedContentPadding(FeedPadding),
         state = listState,
     ) {
+        if (header != null) {
+            item(key = USER_FEED_VIEW_HEADER_KEY, contentType = "header") { header() }
+        }
         itemsIndexed(items, key = { _, item -> item.pubkeyHex }) { _, item ->
             UserCompose(item, accountViewModel = accountViewModel, nav = nav)
             HorizontalDivider(
@@ -108,3 +124,6 @@ private fun FeedLoaded(
         }
     }
 }
+
+/** The one header row [UserFeedView] can place above its users. */
+private const val USER_FEED_VIEW_HEADER_KEY = "UserFeedViewHeader"

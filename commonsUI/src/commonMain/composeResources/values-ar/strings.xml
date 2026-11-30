@@ -1472,6 +1472,26 @@
     <string name="remove_user_from_the_list">إزالة مستخدم من القائمة</string>
     <string name="follow_list_item_label">حزمة متابعة</string>
     <string name="members">الأعضاء</string>
+    <string name="follow_pack_banner_title">تابِع هذه الحزمة</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="zero">أنت تتابع %1$d من %2$d أعضاء</item>
+        <item quantity="one">أنت تتابع %1$d من %2$d عضو</item>
+        <item quantity="two">أنت تتابع %1$d من %2$d عضوَين</item>
+        <item quantity="few">أنت تتابع %1$d من %2$d أعضاء</item>
+        <item quantity="many">أنت تتابع %1$d من %2$d عضوًا</item>
+        <item quantity="other">أنت تتابع %1$d من %2$d عضو</item>
+    </plurals>
+    <string name="follow_pack_banner_button">تابع الـ %1$d الآخرين</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="zero">متابعة %1$d أشخاص؟</item>
+        <item quantity="one">متابعة %1$d شخص؟</item>
+        <item quantity="two">متابعة %1$d شخصين؟</item>
+        <item quantity="few">متابعة %1$d أشخاص؟</item>
+        <item quantity="many">متابعة %1$d شخصًا؟</item>
+        <item quantity="other">متابعة %1$d شخص؟</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">سيُضاف كل من لا تتابعهم بعد في هذه الحزمة إلى قائمة متابعاتك. لن يتغيّر أي شيء آخر.</string>
+    <string name="follow_pack_confirm_button">تابِع %1$d</string>
     <plurals name="contact_list_containing_label">
         <item quantity="zero">قائمة متابعة تحتوي على %1$d مستخدم:</item>
         <item quantity="one">قائمة متابعة تحتوي على %1$d مستخدم:</item>

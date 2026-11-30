@@ -2800,6 +2800,18 @@
     <string name="remove_user_from_the_list">Benutzer aus der Liste entfernen</string>
     <string name="follow_list_item_label">Folge Paket</string>
     <string name="members">Mitglieder</string>
+    <string name="follow_pack_banner_title">Diesem Paket folgen</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="one">Du folgst %1$d von %2$d Mitglied</item>
+        <item quantity="other">Du folgst %1$d von %2$d Mitgliedern</item>
+    </plurals>
+    <string name="follow_pack_banner_button">Die anderen %1$d folgen</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="one">%1$d Person folgen?</item>
+        <item quantity="other">%1$d Personen folgen?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">Alle in diesem Paket, denen du noch nicht folgst, werden zu deinen Abonnements hinzugefügt. Sonst ändert sich nichts.</string>
+    <string name="follow_pack_confirm_button">%1$d folgen</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">Folgenliste (%1$d Nutzer):</item>
         <item quantity="other">Folgenliste (%1$d Nutzer):</item>

@@ -1426,6 +1426,18 @@
     <string name="remove_user_from_the_list">তালিকা থেকে ব্যবহারকারী সরান</string>
     <string name="follow_list_item_label">ফলো প্যাক</string>
     <string name="members">সদস্য</string>
+    <string name="follow_pack_banner_title">এই প্যাক অনুসরণ করুন</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="one">আপনি %2$d জন সদস্যের মধ্যে %1$d জনকে অনুসরণ করছেন</item>
+        <item quantity="other">আপনি %2$d জন সদস্যের মধ্যে %1$d জনকে অনুসরণ করছেন</item>
+    </plurals>
+    <string name="follow_pack_banner_button">বাকি %1$d জনকে অনুসরণ করুন</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="one">%1$d জনকে অনুসরণ করবেন?</item>
+        <item quantity="other">%1$d জনকে অনুসরণ করবেন?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">এই প্যাকের যাদের আপনি এখনও অনুসরণ করেন না, তাদের সবাইকে আপনার অনুসরণ তালিকায় যোগ করা হবে। অন্য কিছুই বদলাবে না।</string>
+    <string name="follow_pack_confirm_button">%1$d জনকে অনুসরণ করুন</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">%1$d জন ব্যবহারকারী সম্বলিত ফলো তালিকা:</item>
         <item quantity="other">%1$d জন ব্যবহারকারী সম্বলিত ফলো তালিকা:</item>

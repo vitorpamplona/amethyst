@@ -2800,6 +2800,18 @@
     <string name="remove_user_from_the_list">Ta bort användare från listan</string>
     <string name="follow_list_item_label">Följpaket</string>
     <string name="members">Medlemmar</string>
+    <string name="follow_pack_banner_title">Följ det här paketet</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="one">Du följer %1$d av %2$d medlem</item>
+        <item quantity="other">Du följer %1$d av %2$d medlemmar</item>
+    </plurals>
+    <string name="follow_pack_banner_button">Följ de andra %1$d</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="one">Följa %1$d person?</item>
+        <item quantity="other">Följa %1$d personer?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">Alla i det här paketet som du inte följer än läggs till i de du följer. Inget annat ändras.</string>
+    <string name="follow_pack_confirm_button">Följ %1$d</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">Följlista som innehåller %1$d användare:</item>
         <item quantity="other">Följlista som innehåller %1$d användare:</item>

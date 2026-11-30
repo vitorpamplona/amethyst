@@ -2860,6 +2860,22 @@
     <string name="remove_user_from_the_list">Odebrat uživatele ze seznamu</string>
     <string name="follow_list_item_label">Balíček Sledování</string>
     <string name="members">Členové</string>
+    <string name="follow_pack_banner_title">Sledovat tento balíček</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="one">Sledujete %1$d z %2$d člena</item>
+        <item quantity="few">Sledujete %1$d z %2$d členů</item>
+        <item quantity="many">Sledujete %1$d z %2$d členů</item>
+        <item quantity="other">Sledujete %1$d z %2$d členů</item>
+    </plurals>
+    <string name="follow_pack_banner_button">Sledovat dalších %1$d</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="one">Sledovat %1$d osobu?</item>
+        <item quantity="few">Sledovat %1$d osoby?</item>
+        <item quantity="many">Sledovat %1$d osob?</item>
+        <item quantity="other">Sledovat %1$d osob?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">Všichni v tomto balíčku, které ještě nesledujete, budou přidáni do vašich sledovaných. Nic jiného se nezmění.</string>
+    <string name="follow_pack_confirm_button">Sledovat %1$d</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">Seznam sledování obsahující %1$d uživatele:</item>
         <item quantity="few">Seznam sledování obsahující %1$d uživatele:</item>

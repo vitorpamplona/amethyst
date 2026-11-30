@@ -1549,6 +1549,18 @@
     <string name="remove_user_from_the_list">Supprimer l'utilisateur de la liste</string>
     <string name="follow_list_item_label">Pack de suivi</string>
     <string name="members">Membres</string>
+    <string name="follow_pack_banner_title">Suivre ce pack</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="one">Vous suivez %1$d membre sur %2$d</item>
+        <item quantity="other">Vous suivez %1$d membres sur %2$d</item>
+    </plurals>
+    <string name="follow_pack_banner_button">Suivre les %1$d autres</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="one">Suivre %1$d personne ?</item>
+        <item quantity="other">Suivre %1$d personnes ?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">Toutes les personnes de ce pack que vous ne suivez pas encore seront ajoutées à vos abonnements. Rien d'autre ne change.</string>
+    <string name="follow_pack_confirm_button">Suivre %1$d</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">Liste de suivi contenant %1$d utilisateur :</item>
         <item quantity="other">Liste de suivi contenant %1$d utilisateurs :</item>
