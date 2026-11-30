@@ -528,7 +528,9 @@ class CashuSecretCounterReuseTest {
                 assertEquals("Duplicate outputs", e.detail)
             }
             assertEquals("the refused outputs are not sent again", 1, mint.swapRequests)
-            assertEquals(1, mint.restores)
+            // Quartz first asks whether this request's own outputs were signed (its lost-answer
+            // check, since 2.32.1), then the wallet's NUT-09 scan tries to move the counter.
+            assertEquals(2, mint.restores)
         }
 
     @Test
