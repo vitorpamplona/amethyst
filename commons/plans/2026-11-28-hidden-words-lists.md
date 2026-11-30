@@ -42,6 +42,8 @@ Each is a separate bead under the epic, to be picked up later.
   says so; the subscriber finds out from a placeholder in a thread or by
   reading the list. The 3-character minimum does not prevent this.
 - A list image in the UI.
+- Hiding NIP-17 direct messages by words, own or subscribed. Main matches words
+  against a legacy NIP-04 message only (see "Matching"), and this version keeps that.
 
 ## Decisions
 
@@ -54,7 +56,7 @@ Each is a separate bead under the epic, to be picked up later.
 | What a subscriber is told | The hidden-post placeholder names the list and the matched word. Feeds drop hidden posts silently, as now. |
 | Where the feature lives | Its own row and screen in Security Filters, below Hidden Words. |
 | Name in the UI | "Hidden Words Lists". |
-| Direct messages | Subscribed words hide DMs wherever hidden words hide them today. |
+| Direct messages | Subscribed words hide a DM exactly where own hidden words do. Today that is a legacy NIP-04 message only: its bubble becomes a tap-to-show row and it is left out of Notifications. A NIP-17 message, which is what the app sends, is not matched by words of either kind (seen on two devices on 2026-11-29). Hiding those by words would change main for own hidden words too, so it is not part of the first version. |
 | What Share hands out | `nostr:naddr1…`, with nothing copied to the share relay. The app's usual web link would open a page that cannot show the kind. Revisit when a site can. |
 | What is kept on the device | The subscription list as signed (its private part stays encrypted) and the subscribed and own sets, which are public. The decrypted entries are not saved: a cold start asks the signer, as it does for private mutes. |
 | Languages | English in the first version. Czech and Swedish follow later. |
@@ -491,7 +493,7 @@ subscription list (decrypted) ───────► subscribed addresses
                                                         │                │
                                                         ▼                ▼
                                   LiveHiddenUsers ──► Note.isHiddenFor   Note.hiddenWordSource
-                                                      (feeds, DMs)       (placeholder only)
+                                                      (feeds, old DMs)   (placeholder only)
 ```
 
 A new version of a set updates its addressable note, the flow emits, and
@@ -683,7 +685,8 @@ as a feed drops a hidden post; that rule is older than this feature.
   a thread and unsubscribes from "View list"; the curator deletes the list and
   the subscriber's row turns to "Unavailable"; with the relay stopped, a
   relaunch still applies the subscribed words; a boost of a hidden post names
-  the list; a DM with a subscribed word is hidden. With an external signer
+  the list; a NIP-17 DM with a subscribed word is shown, as one with an own
+  hidden word is (words reach only legacy NIP-04 messages). With an external signer
   installed, refusing the subscription prompt while creating a list leaves the
   switch off. How to run it, step by step, and where the first run differed from
   this list: [2026-11-29-hidden-words-lists-integration-test.md](2026-11-29-hidden-words-lists-integration-test.md).
