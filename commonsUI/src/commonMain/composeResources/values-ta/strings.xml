@@ -1427,6 +1427,18 @@
     <string name="add_user_to_the_list">பயனரை பட்டியலில் சேர்க்கவும்</string>
     <string name="remove_user_from_the_list">பட்டியலிலிருந்து பயனரை அகற்று</string>
     <string name="members">உறுப்பினர்கள்</string>
+    <string name="follow_pack_banner_title">இந்த Pack-ஐப் பின்தொடர்</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="one">நீங்கள் %2$d உறுப்பினர்களில் %1$d பேரைப் பின்தொடர்கிறீர்கள்</item>
+        <item quantity="other">நீங்கள் %2$d உறுப்பினர்களில் %1$d பேரைப் பின்தொடர்கிறீர்கள்</item>
+    </plurals>
+    <string name="follow_pack_banner_button">மீதமுள்ள %1$d பேரைப் பின்தொடர்</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="one">%1$d நபரைப் பின்தொடரவா?</item>
+        <item quantity="other">%1$d நபர்களைப் பின்தொடரவா?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">இந்த Pack-இல் நீங்கள் இன்னும் பின்தொடராத அனைவரும் உங்கள் பின்தொடர்வுகளில் சேர்க்கப்படுவர். வேறு எதுவும் மாறாது.</string>
+    <string name="follow_pack_confirm_button">%1$d பேரைப் பின்தொடர்</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">%1$d பயனரைக் கொண்டுள்ள follow பட்டியல்:</item>
         <item quantity="other">%1$d பயனர்களைக் கொண்டுள்ள follow பட்டியல்:</item>

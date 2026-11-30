@@ -2854,6 +2854,22 @@
     <string name="remove_user_from_the_list">Usuń użytkownika z listy</string>
     <string name="follow_list_item_label">Kategoria profili</string>
     <string name="members">Uczestnicy</string>
+    <string name="follow_pack_banner_title">Obserwuj ten pakiet</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="one">Obserwujesz %1$d z %2$d uczestnika</item>
+        <item quantity="few">Obserwujesz %1$d z %2$d uczestników</item>
+        <item quantity="many">Obserwujesz %1$d z %2$d uczestników</item>
+        <item quantity="other">Obserwujesz %1$d z %2$d uczestnika</item>
+    </plurals>
+    <string name="follow_pack_banner_button">Obserwuj jeszcze %1$d</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="one">Obserwować %1$d osobę?</item>
+        <item quantity="few">Obserwować %1$d osoby?</item>
+        <item quantity="many">Obserwować %1$d osób?</item>
+        <item quantity="other">Obserwować %1$d osób?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">Wszyscy z tego pakietu, których jeszcze nie obserwujesz, zostaną dodani do obserwowanych. Nic więcej się nie zmieni.</string>
+    <string name="follow_pack_confirm_button">Obserwuj %1$d</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">Lista obserwowanych zawiera %1$d użytkownika:</item>
         <item quantity="few">Lista obserwowanych zawiera %1$d użytkowników:</item>

@@ -1434,6 +1434,18 @@
     <string name="remove_user_from_the_list">Kullanıcıyı listeden kaldır</string>
     <string name="follow_list_item_label">Takip Paketi</string>
     <string name="members">Üyeler</string>
+    <string name="follow_pack_banner_title">Bu paketi takip et</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="one">%2$d üyeden %1$d tanesini takip ediyorsun</item>
+        <item quantity="other">%2$d üyeden %1$d tanesini takip ediyorsun</item>
+    </plurals>
+    <string name="follow_pack_banner_button">Diğer %1$d kişiyi takip et</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="one">%1$d kişi takip edilsin mi?</item>
+        <item quantity="other">%1$d kişi takip edilsin mi?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">Bu pakette henüz takip etmediğin herkes takip edilenlerine eklenecek. Başka bir şey değişmeyecek.</string>
+    <string name="follow_pack_confirm_button">%1$d kişiyi takip et</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">%1$d kullanıcı içeren takip listesi:</item>
         <item quantity="other">%1$d kullanıcı içeren takip listesi:</item>

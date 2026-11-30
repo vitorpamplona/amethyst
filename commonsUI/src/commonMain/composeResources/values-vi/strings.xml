@@ -1408,6 +1408,16 @@
     <string name="add_user_to_the_list">Thêm người dùng vào danh sách</string>
     <string name="remove_user_from_the_list">Xóa người dùng khỏi danh sách</string>
     <string name="members">Thành viên</string>
+    <string name="follow_pack_banner_title">Theo dõi gói này</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="other">Bạn đang theo dõi %1$d trên %2$d thành viên</item>
+    </plurals>
+    <string name="follow_pack_banner_button">Theo dõi %1$d người còn lại</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="other">Theo dõi %1$d người?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">Mọi người trong gói này mà bạn chưa theo dõi sẽ được thêm vào danh sách theo dõi. Không có gì khác thay đổi.</string>
+    <string name="follow_pack_confirm_button">Theo dõi %1$d</string>
     <plurals name="contact_list_containing_label">
         <item quantity="other">Danh sách theo dõi có %1$d người dùng:</item>
     </plurals>

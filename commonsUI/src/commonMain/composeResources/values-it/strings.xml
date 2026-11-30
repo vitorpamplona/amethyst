@@ -1408,6 +1408,18 @@
     <string name="add_user_to_the_list">Aggiungi utente alla lista</string>
     <string name="remove_user_from_the_list">Rimuovi utente dalla lista</string>
     <string name="members">Membri</string>
+    <string name="follow_pack_banner_title">Segui questo pack</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="one">Segui %1$d membro su %2$d</item>
+        <item quantity="other">Segui %1$d membri su %2$d</item>
+    </plurals>
+    <string name="follow_pack_banner_button">Segui gli altri %1$d</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="one">Seguire %1$d persona?</item>
+        <item quantity="other">Seguire %1$d persone?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">Tutti i profili di questo pack che non segui ancora verranno aggiunti ai tuoi seguiti. Non cambia nient'altro.</string>
+    <string name="follow_pack_confirm_button">Segui %1$d</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">Lista dei seguiti contenente %1$d utente:</item>
         <item quantity="other">Lista dei seguiti contenente %1$d utenti:</item>

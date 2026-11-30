@@ -1441,6 +1441,18 @@
     <string name="remove_user_from_the_list">حذف کاربر از لیست</string>
     <string name="follow_list_item_label">بسته دنبال‌کردن</string>
     <string name="members">اعضا</string>
+    <string name="follow_pack_banner_title">دنبال کردن این بسته</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="one">شما %1$d از %2$d عضو را دنبال می‌کنید</item>
+        <item quantity="other">شما %1$d از %2$d عضو را دنبال می‌کنید</item>
+    </plurals>
+    <string name="follow_pack_banner_button">دنبال کردن %1$d نفر دیگر</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="one">%1$d نفر دنبال شوند؟</item>
+        <item quantity="other">%1$d نفر دنبال شوند؟</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">همه افرادی در این بسته که هنوز دنبال نمی‌کنید به دنبال‌شده‌های شما اضافه می‌شوند. هیچ چیز دیگری تغییر نمی‌کند.</string>
+    <string name="follow_pack_confirm_button">دنبال کردن %1$d نفر</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">لیست دنبال‌کردن شامل %1$d کاربر:</item>
         <item quantity="other">لیست دنبال‌کردن شامل %1$d کاربر:</item>

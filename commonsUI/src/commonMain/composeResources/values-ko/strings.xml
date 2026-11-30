@@ -1411,6 +1411,16 @@
     <string name="add_user_to_the_list">목록에 사용자 추가</string>
     <string name="remove_user_from_the_list">목록에서 사용자 제거</string>
     <string name="members">멤버</string>
+    <string name="follow_pack_banner_title">이 팔로우 팩 팔로우</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="other">%2$d명 중 %1$d명 팔로우 중</item>
+    </plurals>
+    <string name="follow_pack_banner_button">나머지 %1$d명 팔로우</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="other">%1$d명을 팔로우할까요?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">이 팔로우 팩에서 아직 팔로우하지 않은 사람을 모두 팔로우에 추가합니다. 다른 것은 바뀌지 않습니다.</string>
+    <string name="follow_pack_confirm_button">%1$d명 팔로우</string>
     <plurals name="contact_list_containing_label">
         <item quantity="other">%1$d명의 사용자를 포함한 팔로우 목록:</item>
     </plurals>

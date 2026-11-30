@@ -1423,6 +1423,16 @@
     <string name="remove_user_from_the_list">從清單中移除用戶</string>
     <string name="follow_list_item_label">追蹤包</string>
     <string name="members">成員</string>
+    <string name="follow_pack_banner_title">追蹤這個追蹤包</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="other">你已追蹤 %2$d 位成員中的 %1$d 位</item>
+    </plurals>
+    <string name="follow_pack_banner_button">追蹤其餘 %1$d 人</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="other">追蹤這 %1$d 個人？</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">這個追蹤包中你尚未追蹤的人都會加入你的追蹤名單，其他不會有任何變更。</string>
+    <string name="follow_pack_confirm_button">追蹤 %1$d 人</string>
     <plurals name="contact_list_containing_label">
         <item quantity="other">包含 %1$d 位用戶的追蹤清單：</item>
     </plurals>

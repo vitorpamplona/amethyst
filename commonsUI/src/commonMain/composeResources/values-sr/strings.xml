@@ -1432,6 +1432,20 @@
     <string name="add_user_to_the_list">Dodaj korisnika na listu</string>
     <string name="remove_user_from_the_list">Ukloni korisnika sa liste</string>
     <string name="members">Чланови</string>
+    <string name="follow_pack_banner_title">Prati ovaj paket</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="one">Pratiš %1$d od %2$d člana</item>
+        <item quantity="few">Pratiš %1$d od %2$d članova</item>
+        <item quantity="other">Pratiš %1$d od %2$d članova</item>
+    </plurals>
+    <string name="follow_pack_banner_button">Prati još %1$d</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="one">Pratiti %1$d osobu?</item>
+        <item quantity="few">Pratiti %1$d osobe?</item>
+        <item quantity="other">Pratiti %1$d osoba?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">Svi iz ovog paketa koje još ne pratiš biće dodati među one koje pratiš. Ništa drugo se ne menja.</string>
+    <string name="follow_pack_confirm_button">Prati %1$d</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">Lista praćenja koja sadrži %1$d korisnika:</item>
         <item quantity="few">Lista praćenja koja sadrži %1$d korisnika:</item>

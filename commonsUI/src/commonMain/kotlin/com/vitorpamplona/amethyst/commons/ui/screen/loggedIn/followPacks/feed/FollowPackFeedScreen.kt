@@ -201,10 +201,16 @@ fun FollowPackFeedScreen(
                 }
 
                 2 -> {
+                    val members = rememberPackMembersToFollow(note, accountViewModel)
                     UserFeedView(
                         membersFeedViewModel,
                         accountViewModel,
                         nav,
+                        // "Follow this pack" is the list's first row: it scrolls away with the members.
+                        header =
+                            members.toFollow.takeIf { it.isNotEmpty() }?.let { toFollow ->
+                                { FollowPackFollowAllBanner(toFollow, members.memberCount, accountViewModel) }
+                            },
                     )
                 }
             }

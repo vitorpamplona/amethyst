@@ -1425,6 +1425,18 @@
     <string name="remove_user_from_the_list">Foydalanuvchini ro'yxatdan olib tashlash</string>
     <string name="follow_list_item_label">Kuzatish To'plami</string>
     <string name="members">A'zolar</string>
+    <string name="follow_pack_banner_title">Bu to'plamni kuzatish</string>
+    <plurals name="follow_pack_banner_progress">
+        <item quantity="one">Siz %2$d a'zodan %1$d tasini kuzatyapsiz</item>
+        <item quantity="other">Siz %2$d a'zodan %1$d tasini kuzatyapsiz</item>
+    </plurals>
+    <string name="follow_pack_banner_button">Qolgan %1$d tasini kuzatish</string>
+    <plurals name="follow_pack_confirm_title">
+        <item quantity="one">%1$d kishini kuzatishmi?</item>
+        <item quantity="other">%1$d kishini kuzatishmi?</item>
+    </plurals>
+    <string name="follow_pack_confirm_text">Bu to'plamdagi hali kuzatmayotgan hamma kishilar kuzatuvlaringizga qo'shiladi. Boshqa hech narsa o'zgarmaydi.</string>
+    <string name="follow_pack_confirm_button">%1$d kishini kuzatish</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">%1$d foydalanuvchini o'z ichiga olgan kuzatish ro'yxati:</item>
         <item quantity="other">%1$d foydalanuvchini o'z ichiga olgan kuzatish ro'yxati:</item>
