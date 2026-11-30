@@ -345,8 +345,13 @@ jobs:
     # Skiko and the resource pipeline all go through the native compiler), so
     # it has a job to itself: together with :commons it ran 35 to 37 minutes
     # against the 45-minute limit on back-to-back runs.
+    #
+    # The simulator tests and the device test compile run as two Gradle invocations, one after the
+    # other: in one invocation Gradle compiles :commons for the device beside :commonsUI for the
+    # simulator, two Kotlin/Native compiles in the same 4 GB daemon, and a cold-cache run ran out of
+    # heap that way (PR #4938, 2026-11-30). One at a time is slower, so the limit is higher.
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -375,7 +380,13 @@ jobs:
         run: |
           ./gradlew \
             -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" \
-            :commonsUI:iosSimulatorArm64Test \
+            :commonsUI:iosSimulatorArm64Test
+
+      # After the simulator tests, so its native compiles never share the daemon with theirs.
+      - name: Compile CommonsUI tests for iOS devices
+        run: |
+          ./gradlew \
+            -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" \
             :commonsUI:compileTestKotlinIosArm64
 
       - name: CommonsUI iOS Test Report
