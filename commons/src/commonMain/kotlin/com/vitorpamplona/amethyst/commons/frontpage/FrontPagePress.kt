@@ -336,7 +336,7 @@ class FrontPagePress(
                 }
             } catch (e: WriterException) {
                 if (!planFailureFallsBack(e.failure)) throw e
-                Log.w(TAG) { "No plan: ${e.failure} ${e.status ?: ""}" }
+                Log.w(TAG) { "No plan: ${e.failure} ${e.status ?: ""} ${e.providerSaid}" }
                 null
             }
         return Planned(written?.let { parsePlan(it.text) }, written?.usage)

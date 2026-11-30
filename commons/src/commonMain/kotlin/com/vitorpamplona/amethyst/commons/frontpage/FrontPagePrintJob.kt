@@ -84,6 +84,10 @@ sealed interface PrintJobEnd {
         val status: Int? = null,
         /** For [WriterFailure.LOW_BALANCE]: the sats a Routstr key is short, when the node said. */
         val shortfallSats: Long? = null,
+        /** For [WriterFailure.SPEND_LIMIT]: when the provider said the key works again, unix seconds. */
+        val resumesAt: Long? = null,
+        /** What the provider said, trimmed; added to the sentence for [WriterFailure.HTTP]. */
+        val providerSaid: String = "",
     ) : PrintJobEnd
 
     /** The reader's rankings aren't ready yet. */
@@ -122,7 +126,7 @@ fun endOf(
     headline: String?,
 ): PrintJobEnd? =
     when (run) {
-        is FrontPageRun.Failed -> PrintJobEnd.Failed(run.failure, run.status, run.shortfallSats)
+        is FrontPageRun.Failed -> PrintJobEnd.Failed(run.failure, run.status, run.shortfallSats, run.resumesAt, run.providerSaid)
         is FrontPageRun.Done ->
             when (run.result) {
                 is PrintResult.Printed -> day?.let { PrintJobEnd.Ready(it, headline) }

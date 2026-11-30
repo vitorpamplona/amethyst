@@ -2079,7 +2079,7 @@ private fun Progress(
 }
 
 @Composable
-private fun failureText(run: FrontPageRun.Failed): String = writerFailureSentence(run.failure, run.status, run.shortfallSats)
+private fun failureText(run: FrontPageRun.Failed): String = writerFailureSentence(run.failure, run.status, run.shortfallSats, run.resumesAt, run.providerSaid)
 
 /** "Your Routstr balance may not cover the next paper", with Top up. */
 @Composable

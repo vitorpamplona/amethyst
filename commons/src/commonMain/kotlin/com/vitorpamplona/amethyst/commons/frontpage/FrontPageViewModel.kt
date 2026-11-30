@@ -126,6 +126,8 @@ sealed interface FrontPageRun {
         val providerSaid: String = "",
         /** For [WriterFailure.LOW_BALANCE]: the sats a Routstr key is short, when the node said. */
         val shortfallSats: Long? = null,
+        /** For [WriterFailure.SPEND_LIMIT]: when the provider said the key works again, unix seconds. */
+        val resumesAt: Long? = null,
     ) : FrontPageRun
 }
 
