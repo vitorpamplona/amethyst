@@ -645,6 +645,53 @@ class ClaudeCodeServiceTest {
         }
 
     @Test
+    fun openingAPullRequestRunsTheRepositorysHooksThenPushesAndRecordsIt() =
+        runBlocking {
+            val ws = service.agentWorkspaces.create(listOf(remote("opens")), "Opens", branch = "agent/o", agentId = "claude")
+            val repo = File(ws.dir, "opens")
+            // The repository's agent hook: refuses while a BLOCK file is in the branch.
+            File(repo, ".claude").mkdirs()
+            File(repo, ".claude/settings.json").writeText(
+                "{\"hooks\":{\"PreToolUse\":[{\"matcher\":\"Bash\",\"hooks\":[{\"type\":\"command\",\"command\":\"test ! -f BLOCK || { echo 'BLOCKED: remove BLOCK' >&2; exit 2; }\"}]}]}}",
+            )
+            File(repo, "BLOCK").writeText("x\n")
+            git(repo, "add", ".")
+            git(repo, "commit", "--quiet", "-m", "work")
+            service.refresh()
+            val workspace = assertNotNull(service.workspaceAt(ws.dir))
+            val wsRepo = workspace.repos.single()
+            service.recordPublishRequest(ws.id, "opens", PublishRequest("Earlier ask"))
+
+            val blocked = service.openPullRequest(workspace, wsRepo, PublishRequest("Ship it"), gh = File("gh"))
+            assertTrue(blocked is PublishOutcome.Blocked && blocked.reason.contains("remove BLOCK"), blocked.toString())
+            // Nothing left the machine.
+            assertFalse(GitWorkspace.git(File(work, "opens.git"), "branch", "--list", "agent/o").orEmpty().contains("agent/o"))
+
+            git(repo, "rm", "--quiet", "BLOCK")
+            git(repo, "commit", "--quiet", "-m", "unblock")
+            val calls = mutableListOf<List<String>>()
+            val real = GitHubPullRequests.runGh
+            GitHubPullRequests.runGh = { _, command, _ ->
+                calls.add(command.drop(1))
+                GitWorkspace.Result(0, "https://github.com/o/opens/pull/3\n")
+            }
+            val opened =
+                try {
+                    service.openPullRequest(workspace, wsRepo, PublishRequest("Ship it", "Body"), gh = File("gh"))
+                } finally {
+                    GitHubPullRequests.runGh = real
+                }
+            assertEquals(PublishOutcome.Opened("https://github.com/o/opens/pull/3"), opened)
+            assertTrue(GitWorkspace.git(File(work, "opens.git"), "branch", "--list", "agent/o").orEmpty().contains("agent/o"))
+            val create = calls.single { it.take(2) == listOf("pr", "create") }
+            assertFalse(create.contains("--draft"))
+            // Recorded, and the earlier request is answered.
+            val saved = service.agentWorkspaces.list().single()
+            assertEquals("https://github.com/o/opens/pull/3", saved.pullRequests["opens"]?.url)
+            assertTrue(saved.publishRequests.isEmpty())
+        }
+
+    @Test
     fun anAgentsRequestToPublishIsSavedAndTellsTheUser() =
         runBlocking {
             val ws = service.agentWorkspaces.create(listOf(remote("tells")), "Tells", branch = "agent/t", agentId = "claude")

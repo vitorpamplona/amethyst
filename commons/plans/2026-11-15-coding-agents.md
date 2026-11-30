@@ -114,6 +114,13 @@ with clones of its own (see "Workstreams" below for how one starts).
   title and description from its commits, "Push and open pull request" (the user's git push and
   their `gh` login), then the PR's state and link. "Delete workspace" removes the clones; the
   mirrors stay.
+- Asked in the chat to open a pull request, the agent calls `open_pull_request`
+  (`PublishToolServer.OPEN`): the app runs the clone's own agent push hooks (its
+  `.claude/settings.json` `PreToolUse` hooks on `Bash`, else `.codex/hooks.json`, fed a `git push`
+  of the branch; `RepoAgentHooks`), since an agent working above the clones never loads them,
+  then the build gate, then the same push and `gh pr create` as the screen's button, and hands
+  the agent the link. A ready pull request unless the user asked for a draft. Whatever blocks it
+  goes back to the agent to fix. `request_publish` stays for "let me review it first".
 - Checked in the app with local bare repositories standing in for GitHub: the workspace cloned
   both, the agent committed and was refused the push, the user's push reached the remote, `gh`'s
   refusal (not a GitHub remote here) showed in its own words, and deleting left the mirrors.

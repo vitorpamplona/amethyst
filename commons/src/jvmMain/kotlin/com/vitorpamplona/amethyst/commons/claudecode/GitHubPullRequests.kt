@@ -53,9 +53,10 @@ data class PullRequestInfo(
 }
 
 /**
- * GitHub pull requests through the user's own `gh` (GitHub CLI), signed in as them. Only the
- * user's click runs these. An agent may push its branch and open a pull request itself, but
- * never merge one ([ClaudeChat.NO_MERGING]).
+ * GitHub pull requests through the user's own `gh` (GitHub CLI), signed in as them: run on the
+ * user's click, or for a workstream's agent the user asked to open one ([PublishToolServer.OPEN]).
+ * An agent may push its branch and open a pull request itself, but never merge one
+ * ([ClaudeChat.NO_MERGING]).
  */
 object GitHubPullRequests {
     sealed interface Result {

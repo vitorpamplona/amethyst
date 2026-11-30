@@ -1,0 +1,111 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.claudecode
+
+import kotlinx.coroutines.runBlocking
+import java.io.File
+import java.nio.file.Files
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class RepoAgentHooksTest {
+    private lateinit var root: File
+
+    @BeforeTest
+    fun setUp() {
+        root = Files.createTempDirectory("repo-hooks").toFile()
+    }
+
+    @AfterTest
+    fun tearDown() {
+        root.deleteRecursively()
+    }
+
+    private fun claudeSettings(vararg groups: Pair<String?, List<String>>) {
+        val body =
+            groups.joinToString(",") { (matcher, commands) ->
+                val m = matcher?.let { "\"matcher\":\"$it\"," }.orEmpty()
+                val hooks = commands.joinToString(",") { "{\"type\":\"command\",\"command\":\"$it\",\"timeout\":30}" }
+                "{$m\"hooks\":[$hooks]}"
+            }
+        File(root, ".claude").mkdirs()
+        File(root, ".claude/settings.json").writeText("{\"hooks\":{\"PreToolUse\":[$body],\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"exit 2\"}]}]}}")
+    }
+
+    @Test
+    fun onlyTheShellsPreToolUseCommandHooksAreRun() {
+        claudeSettings(
+            "Bash|mcp__github__create_pull_request" to listOf("a.sh"),
+            "Edit|Write" to listOf("never.sh"),
+            null to listOf("all.sh"),
+            "*" to listOf("star.sh"),
+        )
+        assertEquals(listOf("a.sh", "all.sh", "star.sh"), RepoAgentHooks.prePushHooks(root).map { it.command })
+        assertEquals(30L, RepoAgentHooks.prePushHooks(root).first().timeoutSeconds)
+    }
+
+    @Test
+    fun codexHooksStandInWhenClaudeHasNone() {
+        File(root, ".codex").mkdirs()
+        File(root, ".codex/hooks.json").writeText("{\"hooks\":{\"PreToolUse\":[{\"matcher\":\"^Bash$\",\"hooks\":[{\"type\":\"command\",\"command\":\"codex.sh\"}]}]}}")
+        assertEquals(listOf("codex.sh"), RepoAgentHooks.prePushHooks(root).map { it.command })
+        claudeSettings("Bash" to listOf("claude.sh"))
+        // Shared checks: run once, from Claude's settings.
+        assertEquals(listOf("claude.sh"), RepoAgentHooks.prePushHooks(root).map { it.command })
+    }
+
+    @Test
+    fun aHookSeesAGitPushOfTheBranchInTheRepository() =
+        runBlocking {
+            val hooks = listOf(RepoAgentHooks.Hook("cat > seen.json; echo \"\$CLAUDE_PROJECT_DIR\" > dir.txt", 30))
+            val outcome = RepoAgentHooks.runBeforePush(root, "origin", "agent/x", hooks)
+            assertNull(outcome.blocked)
+            val seen = File(root, "seen.json").readText()
+            assertTrue(seen.contains("\"tool_name\":\"Bash\""), seen)
+            assertTrue(seen.contains("git push --set-upstream origin agent/x"), seen)
+            assertEquals(root.canonicalPath, File(File(root, "dir.txt").readText().trim()).canonicalPath)
+        }
+
+    @Test
+    fun exitTwoOrADenyBlocksAndContextIsPassedOn() =
+        runBlocking {
+            val context = "echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"maybe a plural\"}}'"
+            val fails = "echo oops >&2; exit 1"
+            val blocks = "echo 'BLOCKED: format first' >&2; exit 2"
+            val after = "touch ran-after"
+            val outcome = RepoAgentHooks.runBeforePush(root, "origin", "b", listOf(context, fails, blocks, after).map { RepoAgentHooks.Hook(it, 30) })
+            assertEquals("BLOCKED: format first", outcome.blocked)
+            assertEquals("maybe a plural", outcome.notes[0])
+            assertTrue(outcome.notes[1].contains("oops"), outcome.notes[1])
+            // The first block stops the rest.
+            assertTrue(!File(root, "ran-after").exists())
+
+            val deny = "echo '{\"hookSpecificOutput\":{\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"no secrets\"}}'"
+            assertEquals("no secrets", RepoAgentHooks.runBeforePush(root, "origin", "b", listOf(RepoAgentHooks.Hook(deny, 30))).blocked)
+            assertNotNull(RepoAgentHooks.runBeforePush(root, "origin", "b", listOf(RepoAgentHooks.Hook("exit 2", 30))).blocked)
+            Unit
+        }
+}

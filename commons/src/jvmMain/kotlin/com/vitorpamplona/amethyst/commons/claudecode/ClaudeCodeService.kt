@@ -46,6 +46,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -869,7 +870,7 @@ class ClaudeCodeService(
             } else {
                 null
             }
-        val preApproved = listOfNotNull(publish?.qualifiedName(PublishToolServer.REQUEST)) + device?.let { DeviceToolServer.PRE_APPROVED.map(it::qualifiedName) }.orEmpty()
+        val preApproved = listOfNotNull(publish?.qualifiedName(PublishToolServer.REQUEST), publish?.qualifiedName(PublishToolServer.OPEN)) + device?.let { DeviceToolServer.PRE_APPROVED.map(it::qualifiedName) }.orEmpty()
         val chat =
             ClaudeChat(
                 key,
@@ -888,7 +889,7 @@ class ClaudeCodeService(
                     if (preApproved.isEmpty()) {
                         launchOptions
                     } else {
-                        // Publishing only asks: the user decides on the Pull requests screen, so the agent needn't ask to ask.
+                        // Publishing runs only when the user asked for it in the chat (the brief says so): asking again adds nothing.
                         // The device's looking and touching need no asking either: the user gave the chat that device.
                         { options -> launchOptions(options).let { it.copy(preApprovedTools = it.preApprovedTools + preApproved) } }
                     },
@@ -976,7 +977,48 @@ class ClaudeCodeService(
             val chat = chats.value[key]
             _attention.tryEmit(ChatAttention(key, chat?.state?.value?.let(::titleOf) ?: workspace.title, ChatAttention.Kind.REQUESTS_PUBLISH, chat?.backend?.shortName ?: "Claude"))
         },
+        open = { workspace, repo, request -> openPullRequest(workspace, repo, request) },
     )
+
+    /**
+     * Opens [repo]'s pull request for the agent, as the user's click on the Pull requests screen
+     * would, once the user asked the agent to: the repository's agent hooks ([RepoAgentHooks]) and
+     * pre-push checks ([BuildGate]) first, then the user's push and `gh`. The pull request is
+     * recorded, and answers any request the agent made before.
+     */
+    internal suspend fun openPullRequest(
+        workspace: AgentWorkspace,
+        repo: WorkspaceRepo,
+        request: PublishRequest,
+        gh: File? = GitHubPullRequests.find(),
+    ): PublishOutcome {
+        val dir = File(workspace.dir, repo.name)
+        if (!dir.isDirectory) return PublishOutcome.Blocked("the workstream", "${repo.name} has no clone here: the workstream was freed.")
+        val hooks = RepoAgentHooks.runBeforePush(dir, "origin", repo.branch)
+        hooks.blocked?.let { return PublishOutcome.Blocked("the repository's agent hooks", it) }
+        // The same pre-push checks the screen waits for: a pass on this work counts, else they run now.
+        val gate = buildGateAt(dir)
+        gate.recheck()
+        if (!gate.stateNow().allowsPublishing) {
+            gate.start()
+            while (gate.stateNow() is GateState.Running) delay(GATE_POLL_MS)
+            when (val state = gate.stateNow()) {
+                is GateState.Failed -> return PublishOutcome.Blocked("the pre-push checks (.git-hooks/pre-push)", state.tail.trim().takeLast(GATE_TAIL_CHARS))
+                is GateState.Cancelled -> return PublishOutcome.Blocked("the pre-push checks", "The user stopped them.")
+                else -> if (!state.allowsPublishing) return PublishOutcome.Blocked("the pre-push checks", "The work changed while they ran: commit everything and call it again.")
+            }
+        }
+        val upstream = GitHubPullRequests.gitHubRepo(repo.url)
+        return when (val result = GitHubPullRequests.open(dir, repo.baseBranch, repo.branch, request.title, request.body, request.draft, upstream = upstream, gh = gh)) {
+            is GitHubPullRequests.Result.Failed -> PublishOutcome.Blocked(if (result.pushed) "gh pr create" else "the push", result.reason, result.pushed)
+            is GitHubPullRequests.Result.Opened -> {
+                // The new one is the branch's now, over any merged or closed before it, and answers any request.
+                recordPullRequest(workspace.id, repo.name, PullRequestInfo(result.url, "OPEN", request.draft, System.currentTimeMillis()))
+                recordPublishRequest(workspace.id, repo.name, null)
+                PublishOutcome.Opened(result.url, result.fork, hooks.notes)
+            }
+        }
+    }
 
     private fun recountNeedsYou() {
         _needsYou.value = chats.value.values.count { it.state.value.needsUser }
@@ -1492,6 +1534,8 @@ class ClaudeCodeService(
         const val LAST_GROUP = "Last used"
         private const val WORKTREES_SUFFIX = "-worktrees"
         private const val PR_CHECK_MS = 10 * 60_000L
+        private const val GATE_POLL_MS = 1_000L
+        private const val GATE_TAIL_CHARS = 4_000
         private const val SIZE_CHECK_MS = 10 * 60_000L
         private const val AUTO_CLEANUP_EVERY_MS = 60 * 60_000L
 

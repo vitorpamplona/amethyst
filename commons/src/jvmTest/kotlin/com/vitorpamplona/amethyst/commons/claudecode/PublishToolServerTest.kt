@@ -38,6 +38,8 @@ class PublishToolServerTest {
     private lateinit var tmp: File
     private lateinit var workspaces: AgentWorkspaces
     private val asked = mutableListOf<Pair<String, PublishRequest>>()
+    private val opened = mutableListOf<Pair<String, PublishRequest>>()
+    private var outcome: PublishOutcome = PublishOutcome.Opened("https://github.com/o/app/pull/7")
 
     private fun git(
         dir: File,
@@ -66,6 +68,10 @@ class PublishToolServerTest {
             workspaceOf = { workspaces.of(it) },
             status = { workspaces.status(it) },
             request = { _, repo, request -> asked.add(repo.name to request) },
+            open = { _, repo, request ->
+                opened.add(repo.name to request)
+                outcome
+            },
         )
 
     private fun args(vararg pairs: Pair<String, Any>) =
@@ -104,10 +110,58 @@ class PublishToolServerTest {
 
             val done = publish.call(PublishToolServer.REQUEST, args("title" to "Fix the relay list", "body" to "Why and how", "draft" to true))
             assertFalse(done.isError, done.text)
-            assertTrue(done.text.contains("don't push"))
+            assertTrue(done.text.contains("Pull requests screen"))
+            assertTrue(opened.isEmpty())
             val (repo, request) = asked.single()
             assertEquals("app", repo)
             assertEquals(Triple("Fix the relay list", "Why and how", true), Triple(request.title, request.body, request.draft))
+        }
+
+    @Test
+    fun openingChecksTheWorkThenOpensAndGivesTheAgentTheLink() =
+        runBlocking {
+            val ws = workspaces.create(listOf(remote("app")), null, branch = "agent/n")
+            val app = File(ws.dir, "app")
+            val publish = tool(File(ws.dir))
+
+            // The same checks as a request: nothing to open, then work not committed.
+            assertTrue(publish.call(PublishToolServer.OPEN, args("title" to "Fix")).isError)
+            File(app, "fix.txt").writeText("fixed\n")
+            assertTrue(publish.call(PublishToolServer.OPEN, args("title" to "Fix")).text.contains("not committed"))
+            assertTrue(opened.isEmpty())
+            git(app, "add", ".")
+            git(app, "commit", "--quiet", "-m", "fix")
+
+            outcome = PublishOutcome.Opened("https://github.com/o/app/pull/7", notes = listOf("Consider a plural for wallet_count"))
+            val done = publish.call(PublishToolServer.OPEN, args("title" to "Fix it", "body" to "Why"))
+            assertFalse(done.isError, done.text)
+            assertTrue(done.text.contains("https://github.com/o/app/pull/7"), done.text)
+            assertTrue(done.text.contains("wallet_count"), done.text)
+            // Not a draft unless asked, and nothing left waiting for the user.
+            val (repo, request) = opened.single()
+            assertEquals("app", repo)
+            assertEquals(Triple("Fix it", "Why", false), Triple(request.title, request.body, request.draft))
+            assertTrue(asked.isEmpty())
+        }
+
+    @Test
+    fun aBlockedOpeningTellsTheAgentWhatToFix() =
+        runBlocking {
+            val ws = workspaces.create(listOf(remote("app")), null, branch = "agent/b")
+            val app = File(ws.dir, "app")
+            File(app, "fix.txt").writeText("fixed\n")
+            git(app, "add", ".")
+            git(app, "commit", "--quiet", "-m", "fix")
+            outcome = PublishOutcome.Blocked("the repository's agent hooks", "BLOCKED: spotlessApply reformatted Kotlin files")
+            val blocked = tool(File(ws.dir)).call(PublishToolServer.OPEN, args("title" to "Fix"))
+            assertTrue(blocked.isError)
+            assertTrue(blocked.text.contains("spotlessApply reformatted"), blocked.text)
+            assertTrue(blocked.text.contains(PublishToolServer.OPEN), blocked.text)
+
+            outcome = PublishOutcome.Blocked("gh pr create", "a pull request for branch agent/b already exists", pushed = true)
+            val pushed = tool(File(ws.dir)).call(PublishToolServer.OPEN, args("title" to "Fix"))
+            assertTrue(pushed.isError)
+            assertTrue(pushed.text.startsWith("Pushed agent/b"), pushed.text)
         }
 
     @Test
