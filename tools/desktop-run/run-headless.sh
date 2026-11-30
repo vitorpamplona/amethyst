@@ -2,6 +2,8 @@
 #
 # Runs the desktop app (the same shared UI Android renders) on a virtual X display, so an agent in a
 # headless container can launch it, look at it and click through it. See README.md next to this file.
+# On macOS there is no Xvfb: the app opens on the real screen, and shots and clicks go there (Java
+# needs the Screen Recording and Accessibility permissions of whatever runs this script).
 #
 #   tools/desktop-run/run-headless.sh start [options]   # build + launch, wait for the first paint
 #   tools/desktop-run/run-headless.sh shot [file.png]   # screenshot (default: $RUN_DIR/shot.png)
@@ -21,7 +23,7 @@
 #                       AMETHYST_LOCAL_RELAYS (which it then requires) instead of the public defaults
 #
 # Env: AMETHYST_DISPLAY (default :99), AMETHYST_SCREEN (default 1600x1000x24),
-#      AMETHYST_RUN_DIR (default /tmp/amethyst-desktop-run: log, profile, screenshots),
+#      AMETHYST_RUN_DIR (default /tmp/amethyst-desktop-run: log, profile, agent workstreams, screenshots),
 #      AMETHYST_START_TIMEOUT seconds (default 900: a cold Gradle build is slow),
 #      AMETHYST_RUN_ARGS extra Gradle arguments, e.g. "-Damethyst.update.devCheck=true",
 #      AMETHYST_LOGIN / AMETHYST_SIGNUP, which the app reads itself: what --login and --signup set.
@@ -36,12 +38,23 @@ RUN_DIR="${AMETHYST_RUN_DIR:-/tmp/amethyst-desktop-run}"
 TIMEOUT="${AMETHYST_START_TIMEOUT:-900}"
 LOG="$RUN_DIR/app.log"
 DATA_DIR="$RUN_DIR/profile"
+# The coding-agent workstreams too: never the user's own (~/.amethyst/agents), which their app runs.
+AGENTS_DIR="$RUN_DIR/agents"
 PID_FILE="$RUN_DIR/gradle.pid"
+MAC=false
+[ "$(uname -s)" = "Darwin" ] && MAC=true
+# On macOS the window goes where this says (x y width height, in screen points), and shots show only
+# it: the rest of the real screen is the user's. Click at window coordinates + x, y.
+MAC_BOUNDS="${AMETHYST_MAC_BOUNDS:-80 80 1380 900}"
+SHOT_REGION=""
+$MAC && SHOT_REGION="$MAC_BOUNDS"
 
 mkdir -p "$RUN_DIR"
-export DISPLAY="$DISPLAY_NUM"
-# Xvfb has no GL: start on the software renderer instead of failing over from OpenGL.
-export SKIKO_RENDER_API="${SKIKO_RENDER_API:-SOFTWARE}"
+if ! $MAC; then
+  export DISPLAY="$DISPLAY_NUM"
+  # Xvfb has no GL: start on the software renderer instead of failing over from OpenGL.
+  export SKIKO_RENDER_API="${SKIKO_RENDER_API:-SOFTWARE}"
+fi
 # Anchored on the java binary so pgrep/pkill never match a shell whose command line mentions the class,
 # and on this run's profile so `stop` and `start` leave alone an app another run dir started (two
 # agents, or a benchmark beside a manual session, each on its own AMETHYST_DISPLAY/AMETHYST_RUN_DIR).
@@ -52,6 +65,7 @@ drive() { java "$DRIVE" "$@" 2>&1 | grep -v '^Picked up JAVA_TOOL_OPTIONS'; }
 app_running() { pgrep -f "$APP_PATTERN" > /dev/null; }
 
 ensure_xvfb() {
+  $MAC && return
   if xdpy_alive; then return; fi
   command -v Xvfb > /dev/null || { echo "Xvfb is not installed (apt-get install xvfb)" >&2; exit 1; }
   Xvfb "$DISPLAY_NUM" -screen 0 "$SCREEN" -nolisten tcp > "$RUN_DIR/xvfb.log" 2>&1 &
@@ -136,6 +150,11 @@ case "${1:-}" in
     $fresh && rm -rf "$DATA_DIR"
     # The window sizes itself to the screen only when no bounds were saved; keep it reproducible.
     rm -f "$DATA_DIR/window-bounds.properties"
+    if $MAC; then
+      read -r bx by bw bh <<< "$MAC_BOUNDS"
+      mkdir -p "$DATA_DIR"
+      printf 'x=%s\ny=%s\nwidth=%s\nheight=%s\nmaximized=false\n' "$bx" "$by" "$bw" "$bh" > "$DATA_DIR/window-bounds.properties"
+    fi
     stop_app
     ensure_xvfb
     : > "$LOG"
@@ -167,9 +186,10 @@ case "${1:-}" in
       run_args="$run_args --offline"
     fi
     (cd "$REPO_ROOT" && exec nohup ./gradlew :desktopApp:run --console=plain \
-      "-Damethyst.dataDir=$DATA_DIR" -Damethyst.debug=true $run_args) >> "$LOG" 2>&1 < /dev/null &
+      "-Damethyst.dataDir=$DATA_DIR" "-Damethyst.agentsDir=$AGENTS_DIR" -Damethyst.debug=true $run_args) >> "$LOG" 2>&1 < /dev/null &
     echo $! > "$PID_FILE"
-    echo "Building and launching (log: $LOG, profile: $DATA_DIR, DISPLAY=$DISPLAY_NUM)..."
+    if $MAC; then where="the screen"; else where="DISPLAY=$DISPLAY_NUM"; fi
+    echo "Building and launching (log: $LOG, profile: $DATA_DIR, $where)..."
     deadline=$((SECONDS + TIMEOUT))
     until app_running; do
       if ! kill -0 "$(cat "$PID_FILE")" 2> /dev/null; then
@@ -180,7 +200,9 @@ case "${1:-}" in
       [ $SECONDS -ge $deadline ] && { echo "Timed out waiting for the app JVM" >&2; tail -20 "$LOG" >&2; exit 1; }
       sleep 2
     done
-    if ! drive waitpaint 120000; then
+    if $MAC; then
+      sleep 15 # the real screen is never blank: no paint to wait for, only the window to come up
+    elif ! drive waitpaint 120000; then
       echo "The app JVM started but never painted a window:" >&2
       print_errors >&2
       exit 1
@@ -191,11 +213,15 @@ case "${1:-}" in
       print_errors >&2
       exit 1
     fi
-    drive shot "$RUN_DIR/shot.png"
-    echo "Running. Look at $RUN_DIR/shot.png; drive it with: DISPLAY=$DISPLAY_NUM java $DRIVE <cmd>"
+    drive shot "$RUN_DIR/shot.png" $SHOT_REGION
+    if $MAC; then
+      echo "Running. Look at $RUN_DIR/shot.png (the window only, at $MAC_BOUNDS); drive it with: java $DRIVE <cmd>, in screen points"
+    else
+      echo "Running. Look at $RUN_DIR/shot.png; drive it with: DISPLAY=$DISPLAY_NUM java $DRIVE <cmd>"
+    fi
     ;;
   shot)
-    drive shot "${2:-$RUN_DIR/shot.png}"
+    drive shot "${2:-$RUN_DIR/shot.png}" $SHOT_REGION
     ;;
   logs)
     app_running && echo "app: running" || echo "app: NOT running"

@@ -88,6 +88,9 @@ class ClaudeBackend(
     companion object {
         const val ID = "claude"
 
+        /** Makes Claude Code load the CLAUDE.md files of `--add-dir` folders, which it otherwise skips. */
+        const val ADDED_DIRS_INSTRUCTIONS = "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD"
+
         /** The flags for [options]: Claude Code takes them all on its command line. */
         fun claudeOptions(options: AgentStartOptions) =
             ClaudeCodeOptions(
@@ -97,10 +100,15 @@ class ClaudeBackend(
                 resumeSessionAt = options.forkAt,
                 model = options.model,
                 permissionMode = options.permissionMode,
+                addDirs = options.additionalDirectories,
                 disallowedTools = options.blockedCommands.map { "Bash($it:*)" },
                 commandGuard = options.commandGuard,
                 // The full question form: previews, text and number questions, "ask me more".
-                environment = ClaudeQuestions.HOST_ENVIRONMENT + options.environment,
+                // An added folder's CLAUDE.md (and what it imports) loads like the working folder's; its skills load anyway.
+                environment =
+                    ClaudeQuestions.HOST_ENVIRONMENT +
+                        (if (options.additionalDirectories.isNotEmpty()) mapOf(ADDED_DIRS_INSTRUCTIONS to "1") else emptyMap()) +
+                        options.environment,
                 pathFirst = options.pathFirst,
                 sdkMcpServers = options.hostTools,
                 strictMcpConfig = options.onlyHostTools,

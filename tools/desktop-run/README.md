@@ -36,6 +36,19 @@ tools/desktop-run/run-headless.sh stop   # ALWAYS before rebuilding (see Traps)
 `start` without `--fresh` keeps the profile in `/tmp/amethyst-desktop-run/profile`, including the
 logged-in account, so a restart after a code change lands directly on the feed.
 
+## macOS
+
+There is no Xvfb on a Mac, so `run-headless.sh` opens the app on the real screen. It places the
+window at `AMETHYST_MAC_BOUNDS` (default `80 80 1380 900`: x, y, width and height in screen points),
+and `start` and `shot` capture only that region, because the rest of the screen is the user's. Click
+at window coordinates plus x and y. Raise the window first if another one covers it:
+`osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is <pid>) to true'`.
+
+Screenshots need the Screen Recording permission. Clicks and typing need the Accessibility
+permission, granted to the program that runs `java Drive.java`. Without it, macOS drops the
+synthetic events and nothing happens, with no error. On every platform the app's coding-agent
+workstreams go to `$RUN_DIR/agents` (`-Damethyst.agentsDir`), never the user's `~/.amethyst/agents`.
+
 ## Drive.java commands
 
 Join steps with a quoted `";"` to run them in one JVM (each JVM start costs about 1 s):

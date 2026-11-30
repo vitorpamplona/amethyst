@@ -89,6 +89,44 @@ class RepoAgentHooksTest {
             assertEquals(root.canonicalPath, File(File(root, "dir.txt").readText().trim()).canonicalPath)
         }
 
+    /** Runs [script] as git runs a config hook: `sh -c '<script> "$@"' <script> <remote> <url>`, in [dir]. */
+    private fun runAsGitHook(
+        script: String,
+        dir: File,
+    ) = GitWorkspace.run(dir, listOf("sh", "-c", "$script \"\$@\"", script, "origin", "https://example.invalid/r.git"), input = "")
+
+    @Test
+    fun theGitHookRunsTheHooksOfTheRepositoryThatPushes() {
+        val app = File(root, "app").apply { mkdirs() }
+        val lib = File(root, "lib").apply { mkdirs() }
+        val plain = File(root, "plain").apply { mkdirs() }
+        listOf(app, lib, plain).forEach { GitWorkspace.run(it, listOf("git", "init", "--quiet")) }
+        // app's hook refuses while a BLOCK file is there and says what it saw; lib's passes and leaves a mark.
+        File(app, ".claude").mkdirs()
+        File(app, ".claude/settings.json").writeText(
+            "{\"hooks\":{\"PreToolUse\":[{\"matcher\":\"Bash\",\"hooks\":[{\"type\":\"command\",\"command\":\"cat > seen.json; test ! -f BLOCK || { echo \\\"it's blocked\\\" >&2; exit 2; }\"}]}]}}",
+        )
+        File(lib, ".codex").mkdirs()
+        File(lib, ".codex/hooks.json").writeText("{\"hooks\":{\"PreToolUse\":[{\"matcher\":\"^Bash$\",\"hooks\":[{\"type\":\"command\",\"command\":\"touch ran\"}]}]}}")
+        assertNull(RepoAgentHooks.gitHookScript(listOf(plain)))
+        val script = assertNotNull(RepoAgentHooks.gitHookScript(listOf(app, lib, plain)))
+
+        File(app, "BLOCK").writeText("x")
+        val blocked = runAsGitHook(script, app)
+        assertEquals(1, blocked.code, blocked.output)
+        assertTrue(blocked.output.contains("it's blocked"), blocked.output)
+        val seen = File(app, "seen.json").readText()
+        assertTrue(seen.contains("\"command\":\"git push origin\""), seen)
+        assertTrue(seen.contains("\"tool_name\":\"Bash\""), seen)
+
+        File(app, "BLOCK").delete()
+        assertEquals(0, runAsGitHook(script, app).code)
+        // Each repository its own hooks: lib's ran in lib, and a repository without any pushes untouched.
+        assertEquals(0, runAsGitHook(script, lib).code)
+        assertTrue(File(lib, "ran").exists())
+        assertEquals(0, runAsGitHook(script, plain).code)
+    }
+
     @Test
     fun exitTwoOrADenyBlocksAndContextIsPassedOn() =
         runBlocking {

@@ -201,7 +201,7 @@ class ClaudeChat internal constructor(
     /** The push scope each session first started with, kept across app restarts. */
     private val pushScopes: PushScopeStore = PushScopeStore.NONE,
     /** The push rules a guarded session starts with, for its repositories and its scope; tests replace it. */
-    private val pushRulesFor: (repos: List<File>, scope: PushScope) -> PushGuard.PushRules = { repos, scope -> PushGuard.environment(repos = repos, scope = scope) },
+    private val pushRulesFor: (repos: List<File>, scope: PushScope) -> PushGuard.PushRules = { repos, scope -> PushGuard.environment(repos = repos, scope = scope, repoHooks = RepoAgentHooks.gitHookScript(repos)) },
     /** What to tell the agent about the folder it works in (a workstream's clones), if anything. */
     private val folderBrief: (File) -> String? = { null },
     /** Starts as a copy of [resumeSessionId]: its history, and a session of its own from the first message. */
@@ -676,6 +676,9 @@ class ClaudeChat internal constructor(
                     environment = AndroidSdk.environment() + pushRules?.environment.orEmpty(),
                     // The git the guard was checked with, ahead of an older one the agent's PATH may find first.
                     pathFirst = pushRules?.pathFirst.orEmpty(),
+                    // A workstream's chat runs above its clones, where the agent would never load their own
+                    // instructions and skills: each clone is added as a folder of the session's own.
+                    additionalDirectories = if (workstream != null) repos(workDir).filter { it != workDir } else emptyList(),
                     hostTools = mcpServers,
                     instructions = listOfNotNull(folderBrief(workDir), pushRules?.note).joinToString("\n\n").ifEmpty { null },
                 ).let(launchOptions)

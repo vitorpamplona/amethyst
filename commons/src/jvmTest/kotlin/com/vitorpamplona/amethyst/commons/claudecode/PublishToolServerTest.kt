@@ -162,6 +162,28 @@ class PublishToolServerTest {
             val pushed = tool(File(ws.dir)).call(PublishToolServer.OPEN, args("title" to "Fix"))
             assertTrue(pushed.isError)
             assertTrue(pushed.text.startsWith("Pushed agent/b"), pushed.text)
+
+            outcome = PublishOutcome.Blocked("the push", "amethyst: not pushed: main: the default branch only moves by the user's hand")
+            val guarded = tool(File(ws.dir)).call(PublishToolServer.OPEN, args("title" to "Fix"))
+            assertTrue(guarded.text.contains("don't work around it"), guarded.text)
+        }
+
+    @Test
+    fun theBriefPointsAtEachClonesInstructionsTheAgentWontLoadItself() =
+        runBlocking {
+            val ws = workspaces.create(listOf(remote("app"), remote("lib"), remote("bare")), null, branch = "agent/i")
+            File(ws.dir, "app/.claude").mkdirs()
+            File(ws.dir, "app/.claude/CLAUDE.md").writeText("@../AGENTS.md\n")
+            File(ws.dir, "app/AGENTS.md").writeText("rules\n")
+            File(ws.dir, "lib/AGENTS.md").writeText("rules\n")
+            // Claude Code loads app's CLAUDE.md (and the AGENTS.md it imports), not lib's lone AGENTS.md.
+            assertEquals(
+                "Each repository has its own instructions for agents, and they apply to your work there. Read them before you plan or change anything in that repository: lib/AGENTS.md.",
+                ws.instructionsBrief(loadsClaudeMd = true),
+            )
+            // An agent that loads neither reads both.
+            assertTrue(ws.instructionsBrief(loadsClaudeMd = false).orEmpty().contains("app/AGENTS.md, lib/AGENTS.md"))
+            assertTrue(ws.brief.endsWith(AgentWorkspace.VERIFY))
         }
 
     @Test

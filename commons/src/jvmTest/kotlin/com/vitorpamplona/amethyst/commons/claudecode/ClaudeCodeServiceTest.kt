@@ -484,6 +484,8 @@ class ClaudeCodeServiceTest {
                     agentWorkspaces = AgentWorkspaces(File(config, "agents")),
                 )
             val ws = recording.agentWorkspaces.create(listOf(remote("asks")), "Asks", agentId = "claude")
+            // The clone's own instructions for agents: an AGENTS.md only, which Claude Code doesn't load from an added folder.
+            File(ws.dir, "asks/AGENTS.md").writeText("Run the app before calling it done.\n")
             recording.refresh()
             recording.newChat(File(ws.dir), PermissionMode.AUTO).send("go")
             waitFor { synchronized(started) { started.size == 1 } }
@@ -492,11 +494,19 @@ class ClaudeCodeServiceTest {
             assertTrue(started[0].sdkMcpServers.any { it.name == PublishToolServer.NAME })
             assertTrue(tool in started[0].allowedTools)
             assertTrue(started[0].appendSystemPrompt.orEmpty().contains(PublishToolServer.REQUEST))
+            assertTrue("mcp__${PublishToolServer.NAME}__${PublishToolServer.OPEN}" in started[0].allowedTools)
+            // The clones are folders of the session, with their CLAUDE.md files loaded; the AGENTS.md is pointed at, and checking the work is asked for.
+            assertEquals(listOf(File(ws.dir, "asks").canonicalPath), started[0].addDirs.map { it.canonicalPath })
+            assertEquals("1", started[0].environment[ClaudeBackend.ADDED_DIRS_INSTRUCTIONS])
+            assertTrue(started[0].appendSystemPrompt.orEmpty().contains("asks/AGENTS.md"), started[0].appendSystemPrompt)
+            assertTrue(started[0].appendSystemPrompt.orEmpty().contains(AgentWorkspace.VERIFY))
 
             recording.newChat(work).send("elsewhere")
             waitFor { synchronized(started) { started.size == 2 } }
             assertTrue(started[1].sdkMcpServers.none { it.name == PublishToolServer.NAME })
             assertFalse(tool in started[1].allowedTools)
+            assertTrue(started[1].addDirs.isEmpty())
+            assertEquals(null, started[1].environment[ClaudeBackend.ADDED_DIRS_INSTRUCTIONS])
         }
 
     @Test

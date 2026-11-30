@@ -33,6 +33,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import java.io.File
+import java.io.IOException
 
 /**
  * The checks a repository gives its coding agents before code leaves the machine: the
@@ -152,6 +153,50 @@ object RepoAgentHooks {
         }
         return Outcome(null, notes)
     }
+
+    /**
+     * A git `pre-push` hook (run by git as `sh -c '<script> "$@"' <script> <remote> <url>`, like
+     * [PushGuard.script]) that runs the agent push hooks of whichever of [repos] is pushing, as
+     * [runBeforePush] does: so an agent's own `git push` from a clone it never loaded the settings
+     * of meets the same checks. The hooks are read now, when the session starts, and written into
+     * the script. Null when none of [repos] has any.
+     */
+    fun gitHookScript(repos: List<File>): String? {
+        val withHooks = repos.map { canonical(it) to prePushHooks(it) }.filter { it.second.isNotEmpty() }
+        if (withHooks.isEmpty()) return null
+        val cases =
+            withHooks.joinToString("\n") { (path, hooks) ->
+                shellWord(path) + ")" + hooks.joinToString("") { " run " + shellWord(it.command) + ";" } + " ;;"
+            }
+        return """
+            |# Amethyst: the repository's own agent push hooks (RepoAgentHooks), as Claude Code would run them before a git push.
+            |top=${'$'}(git rev-parse --show-toplevel 2>/dev/null)
+            |payload=${'$'}(printf '{"hook_event_name":"PreToolUse","cwd":"%s","tool_name":"$SHELL_TOOL","tool_input":{"command":"git push %s"}}' "${'$'}top" "${'$'}1")
+            |run() {
+            |    out=${'$'}(printf '%s' "${'$'}payload" | (cd "${'$'}top" && CLAUDE_PROJECT_DIR="${'$'}top" bash -c "${'$'}1") 2>&1)
+            |    rc=${'$'}?
+            |    [ -n "${'$'}out" ] && printf '%s\n' "${'$'}out" >&2
+            |    if [ "${'$'}rc" -eq 2 ] || printf '%s' "${'$'}out" | grep -Eq '"permissionDecision" *: *"deny"'; then
+            |        echo "amethyst: not pushed: the repository's agent hook above refused it. Fix what it says, commit, and push again." >&2
+            |        exit 1
+            |    fi
+            |}
+            |case "${'$'}top" in
+            |$cases
+            |esac
+            |exit 0
+            |#
+            """.trimMargin()
+    }
+
+    private fun canonical(dir: File): String =
+        try {
+            dir.canonicalPath
+        } catch (e: IOException) {
+            dir.absolutePath
+        }
+
+    private fun shellWord(value: String) = "'" + value.replace("'", "'\\''") + "'"
 
     /** The JSON object a hook printed, if it printed one. */
     private fun answerIn(output: String): JsonObject? {

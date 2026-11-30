@@ -168,7 +168,10 @@ class PublishToolServer(
                 )
             is PublishOutcome.Blocked ->
                 HostToolResult(
-                    if (outcome.pushed) {
+                    if (outcome.reason.contains(GUARD_REFUSAL)) {
+                        "Did not open the pull request: Amethyst's push guard refused the push.\n\n${outcome.reason}\n\n" +
+                            "That is the user's to decide; don't work around it. Tell them what it said."
+                    } else if (outcome.pushed) {
                         "Pushed ${repo.branch}, but ${outcome.step} did not open the pull request: ${outcome.reason}\n\n" +
                             "If it says one already exists, give the user its link; otherwise fix what it says and call $OPEN again."
                     } else {
@@ -199,6 +202,9 @@ class PublishToolServer(
         const val NAME = "amethyst-publish"
         const val REQUEST = "request_publish"
         const val OPEN = "open_pull_request"
+
+        /** How [PushGuard]'s refusals start. */
+        private const val GUARD_REFUSAL = "amethyst: not pushed:"
 
         /**
          * Added to the workstream's brief when the agent has the tools. Only on the user's word: an

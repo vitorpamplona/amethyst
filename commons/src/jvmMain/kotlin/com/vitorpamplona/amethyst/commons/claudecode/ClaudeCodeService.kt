@@ -899,7 +899,15 @@ class ClaudeCodeService(
                 pushScopes = pushScopeStore,
                 restoreFolder = ::restoreBeforeStart,
                 folderBrief = { dir ->
-                    val workspace = agentWorkspaces.of(dir)?.brief?.let { if (publish != null) it + "\n" + PublishToolServer.BRIEF else it }
+                    val workspace =
+                        agentWorkspaces.of(dir)?.let { ws ->
+                            listOfNotNull(
+                                ws.brief,
+                                // Claude Code loads a clone's CLAUDE.md, the clones being folders of its session ([ClaudeChat]).
+                                ws.instructionsBrief(loadsClaudeMd = agent.id == ClaudeBackend.ID),
+                                publish?.let { PublishToolServer.BRIEF },
+                            ).joinToString("\n")
+                        }
                     listOfNotNull(workspace, device?.let { DeviceToolServer.BRIEF }).joinToString("\n").ifEmpty { null }
                 },
                 folderKnown = folderKnown,
