@@ -290,26 +290,32 @@ class Context(
         secrets: List<ByteArray>,
     ) = concordAuth.register(relays, secrets)
 
+    /** The bunker account's AUTH answers; null for a local key. See [BunkerRelayAuth]. */
+    private val bunkerAuth: BunkerRelayAuth? =
+        (signer as? NostrSignerRemote)?.let { remote ->
+            BunkerRelayAuth(timeoutMs = REMOTE_AUTH_TIMEOUT_MS) { template -> remote.sign(template) }
+                .also { client.addConnectionListener(it) }
+        }
+
     /**
      * NIP-42 responder: answers a relay's AUTH challenge by signing with the
      * account key, so auth-gated relays serve our reads instead of CLOSing the
      * subscription. Constructing it registers its own listener on [client].
-     * Only a local key auto-signs — a remote bunker signer is skipped, since a
-     * per-relay remote round-trip during a crawl would stall it (and signing an
-     * auth event with any key still unlocks relays that just want *some* auth).
-     * Any Concord stream keys registered via [registerConcordStreamKeys] for the
-     * challenging relay are signed alongside the account AUTH.
+     * A local key signs every challenge. A NIP-46 bunker account goes through
+     * [bunkerAuth], which signs only for relays that refused us until we sign
+     * in, and at most once per challenge: paid inboxes such as inbox.nostr.wine
+     * serve only the account that AUTHs, but each bunker signature is a round
+     * trip and maybe a prompt. Any Concord stream keys registered via
+     * [registerConcordStreamKeys] for the challenging relay are signed alongside
+     * the account AUTH.
      */
     private val relayAuth: RelayAuthenticator =
         RelayAuthenticator(
             client = client,
-            signWithAllLoggedInUsers = { relay, template, _ ->
+            signWithAllLoggedInUsers = { relay, template, interactive ->
                 val accountAuth =
-                    if (signer is NostrSignerInternal) {
-                        runCatching { listOf(signer.sign(template)) }.getOrElse { emptyList() }
-                    } else {
-                        emptyList()
-                    }
+                    bunkerAuth?.answer(relay, template, interactive)
+                        ?: runCatching { listOf(signer.sign(template)) }.getOrElse { emptyList() }
                 accountAuth + concordAuth.signAuths(relay, template)
             },
         )
@@ -738,7 +744,7 @@ class Context(
         // refuses our AUTH `blocked:` (a banned key) answers with that at once.
         return client.publishAwaitingOkThroughAuth(event, allowed, timeoutSecs) { needAuth ->
             val warmFilter = listOf(Filter(kinds = listOf(event.kind), limit = 1))
-            drain(needAuth.associateWith { warmFilter }, idleTimeoutMs = 8_000, pendingOnAuthRequired = true)
+            drain(needAuth.associateWith { warmFilter }, idleTimeoutMs = if (bunkerAuth != null) REMOTE_AUTH_TIMEOUT_MS else 8_000, pendingOnAuthRequired = true)
         } + refusedResults
     }
 
@@ -1174,6 +1180,12 @@ class Context(
 
         /** How long that one question may hold up a command. */
         private const val SWITCH_RELAYS_TIMEOUT_MS = 10_000L
+
+        /**
+         * How long one AUTH waits on the bunker, long enough for a tap on the phone. A read waits
+         * for it within its own idle window (`fetch --timeout`); the publish retry waits this long.
+         */
+        private const val REMOTE_AUTH_TIMEOUT_MS = 60_000L
 
         /** FDs reserved for everything that isn't a relay socket (store, jars, pipes, DNS). */
         private const val FD_RESERVE = 256L
