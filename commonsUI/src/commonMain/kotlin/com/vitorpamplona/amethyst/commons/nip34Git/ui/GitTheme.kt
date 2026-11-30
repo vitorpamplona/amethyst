@@ -121,7 +121,8 @@ fun gitStateSymbol(
     forIssue: Boolean,
 ): MaterialSymbol =
     when (kind) {
-        StatusKind.OPEN -> MaterialSymbols.RadioButtonChecked
+        // An open PR branches off; an open issue is a ring, as forges tell them apart at a glance.
+        StatusKind.OPEN -> if (forIssue) MaterialSymbols.RadioButtonChecked else MaterialSymbols.AltRoute
         StatusKind.DRAFT -> MaterialSymbols.EditNote
         StatusKind.APPLIED -> if (forIssue) MaterialSymbols.CheckCircle else MaterialSymbols.CallMerge
         StatusKind.CLOSED -> MaterialSymbols.Cancel

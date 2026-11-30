@@ -8773,7 +8773,6 @@
     <string name="git_filter_repositories">Tárolók szűrése</string>
     <string name="git_show_more">Több megjelenítése</string>
     <string name="git_show_less">Kevesebb megjelenítése</string>
-    <string name="git_inbox_involved">Érintett</string>
     <string name="git_inbox_action_opened">megnyitotta</string>
     <string name="git_inbox_action_commented">hozzászólt</string>
     <string name="git_inbox_action_reopened">újranyitotta</string>

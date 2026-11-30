@@ -9091,7 +9091,6 @@
     <string name="git_filter_repositories">Filtrera repositoryn</string>
     <string name="git_show_more">Visa mer</string>
     <string name="git_show_less">Visa mindre</string>
-    <string name="git_inbox_involved">Involverad</string>
     <string name="git_inbox_action_opened">öppnade det</string>
     <string name="git_inbox_action_commented">kommenterade</string>
     <string name="git_inbox_action_reopened">öppnade det igen</string>

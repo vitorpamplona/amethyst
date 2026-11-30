@@ -9401,7 +9401,6 @@
     <string name="git_filter_repositories">Filtriraj repozitorije</string>
     <string name="git_show_more">Prikaži več</string>
     <string name="git_show_less">Prikaži manj</string>
-    <string name="git_inbox_involved">Sodelujem</string>
     <string name="git_inbox_action_opened">je odprl</string>
     <string name="git_inbox_action_commented">je komentiral</string>
     <string name="git_inbox_action_reopened">je znova odprl</string>

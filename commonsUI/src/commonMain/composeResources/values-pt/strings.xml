@@ -9092,7 +9092,6 @@
     <string name="git_filter_repositories">Filtrar repositórios</string>
     <string name="git_show_more">Mostrar mais</string>
     <string name="git_show_less">Mostrar menos</string>
-    <string name="git_inbox_involved">Envolvido</string>
     <string name="git_inbox_action_opened">abriu</string>
     <string name="git_inbox_action_commented">comentou</string>
     <string name="git_inbox_action_reopened">reabriu</string>

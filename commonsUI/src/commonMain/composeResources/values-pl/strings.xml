@@ -8975,7 +8975,6 @@
     <string name="git_filter_repositories">Filtruj repozytoria</string>
     <string name="git_show_more">Pokaż więcej</string>
     <string name="git_show_less">Pokaż mniej</string>
-    <string name="git_inbox_involved">Z Twoim udziałem</string>
     <string name="git_inbox_action_opened">otworzył</string>
     <string name="git_inbox_action_commented">skomentował</string>
     <string name="git_inbox_action_reopened">otworzył ponownie</string>

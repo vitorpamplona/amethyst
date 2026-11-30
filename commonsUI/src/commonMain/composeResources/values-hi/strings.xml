@@ -8667,7 +8667,6 @@
     <string name="git_filter_repositories">क्रमलेखकोश छाँटें</string>
     <string name="git_show_more">अधिक दिखाएँ</string>
     <string name="git_show_less">कम दिखाएँ</string>
-    <string name="git_inbox_involved">सम्बद्ध</string>
     <string name="git_inbox_action_opened">ने इसे खोला</string>
     <string name="git_inbox_action_commented">ने टिप्पणी की</string>
     <string name="git_inbox_action_reopened">ने इसे पुनःखोला</string>

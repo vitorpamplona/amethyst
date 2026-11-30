@@ -4363,7 +4363,6 @@
     <string name="git_filter_repositories">リポジトリを絞り込む</string>
     <string name="git_show_more">もっと見る</string>
     <string name="git_show_less">表示を減らす</string>
-    <string name="git_inbox_involved">関与</string>
     <string name="git_inbox_action_opened">が作成しました</string>
     <string name="git_inbox_action_commented">がコメントしました</string>
     <string name="git_inbox_action_reopened">が再オープンしました</string>
