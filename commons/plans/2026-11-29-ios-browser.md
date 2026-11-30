@@ -56,9 +56,10 @@ shared commonsUI chrome.
 | WebRTC guard on Tor | Yes: `NappletWebContract.WEBRTC_GUARD_JS` in every frame while the page is on Tor |
 | Page errors (not found, offline, timeout, TLS, cleartext, onion needs Tor, proxy down, redirect loop) | Yes, from NSURLError codes |
 | Renderer crash → reload | Yes (web content process terminated) |
-| JS alert / confirm / prompt, "block this page's dialogs" | Yes, shared `PageDialogCard`. `beforeunload` has no WebKit delegate: not asked |
+| JS alert / confirm / prompt, "block this page's dialogs" | Yes, shared `PageDialogCard` |
+| `beforeunload` ("Leave page?") | For what the user starts from the chrome (back, forward, reload, an address, back to app, close): WebKit has no delegate, so `confirmLeave` dispatches a synthetic `beforeunload` (`BEFORE_UNLOAD_JS`, after sticky activation) and shows the shared card when the page asks to stay. A navigation the page starts itself is not asked, and a confirmed leave runs the page's handlers a second time on the real unload |
 | Camera / microphone per site (remembered) | Yes, `requestMediaCapturePermission` + shared site settings; iOS asks for the device permission itself |
-| Location per site | WebKit's own per-site prompt (no public delegate); not stored in the shared site settings |
+| Location per site | Yes: `GEOLOCATION_JS` stands in for `navigator.geolocation` in every frame (on the prototype), so the requesting frame's origin goes through the shared site settings and `PermissionPromptCard` like the camera, then `IosBrowserGeolocation` (Core Location, when in use, approximate unless the user picks precise; stopped while the page is out of sight). `maximumAge`, `timeout` and watches work; `enableHighAccuracy` is not honoured beyond what iOS gives |
 | Motion sensors | WebKit's own prompt |
 | File chooser (`<input type=file>`) | WebKit's own picker (photos, camera, files) |
 | Downloads with consent, risky-name warning, cooldown | Yes: `WKDownload` (blob: and data: too), shared `DownloadPromptCard`, then Save to Files; progress row under the page |
@@ -67,7 +68,7 @@ shared commonsUI chrome.
 | NIP-07 `window.nostr`, per-origin grants, https/onion/localhost only, held while away, per-document isolation | Yes, the shared shim, broker, consent cards and routing as `browser:<origin>` |
 | Site settings → Connected Apps detail | Yes (`Route.ConnectedAppDetail("browser:<origin>")`), which now also lists the camera/mic answers on iOS |
 | Clear site data / all site data | Yes, `WKWebsiteDataStore` records of the site, or all of the account's store |
-| Page info: connection, route, permissions | Yes; certificate details: no public iOS API for issuer/expiry, so not shown |
+| Page info: connection, route, permissions, certificate | Yes. The certificate's issued-to, issuer and expiry are read from the leaf's DER bytes (`SecTrustCopyCertificateChain`, `SecCertificateCopyData`) by the shared `X509Summary`, since iOS 17 has no issuer or expiry call |
 | Console | Yes, an injected hook (console.*, uncaught errors, unhandled rejections) plus load and HTTP errors |
 | History, favicons | Yes: `BrowserHistoryRegistry` through `BrowserVisitTracker`, and the shared in-page favicon capture (the page fetches its own icon, on its route, without cookies), stored as a small PNG (SVG as is) |
 | Theme colour tints the system bars | Yes: `WKWebView.themeColor` under the status bar |
@@ -75,7 +76,7 @@ shared commonsUI chrome.
 | User agent | Safari's exact tokens (`Version/<iOS> Mobile/15E148 Safari/604.1`) |
 | Context menu on links and images | WebKit's own |
 | Per-account storage jar | Yes, the account's `WKWebsiteDataStore(forIdentifier:)`, shared with its nSites |
-| Links in notes | Open in the in-app browser (Android hands them to the default browser, which can be Amethyst) |
+| Links in notes, napplets and nSites | Open in the in-app browser (Android hands them to the default browser, which can be Amethyst); a link from a site on Tor opens on Tor |
 | Each site its own task in Recents | No equivalent: pages are screens in the navigation layout (as on the desktop) |
 
 ## App Store
@@ -103,6 +104,17 @@ need a Mac. A device or simulator test should cover:
 10. Errors: airplane mode, a bad host, an expired certificate, a redirect loop.
 11. Pin a site to the bottom bar: it opens as a tab with the bar; Open full screen.
 12. History and favicons in the Browser tab after visits, kept across restarts.
+13. Location (added 2026-11-30): a page calling `getCurrentPosition` and `watchPosition` (a top page and
+    a cross-origin frame): the shared card names the requesting site; allow once, allow, block; the
+    answer shows in page info and Connected Apps; iOS's own question the first time; a watch stops
+    while another screen covers the page; `timeout` and `maximumAge`.
+14. `beforeunload`: a page with an unsaved form (a handler that sets `returnValue`), after typing in
+    it: back, reload, an address and the close button each ask "Leave page?"; Stay keeps the page;
+    a page that was never tapped is not asked.
+15. Page info on an https site: issued to, issued by and the expiry date, in the device's language.
+16. A link inside an nSite opens a browser screen (on Tor for a site on Tor); a napplet's pill:
+    reload, star (then the app in the bottom bar, as a tab with the bar), text size, Tor for a site,
+    access info, site settings, Report or block.
 
 ## Duplication left (each front end still has its own copy)
 
@@ -122,6 +134,11 @@ and the desktop. These stay separate:
 
 ## Remaining
 
-- Location through the shared site settings (would need a `navigator.geolocation` shim over Core Location).
-- Certificate details in page info (`SecTrust` gives the subject only before iOS 18).
-- `beforeunload` (no WebKit delegate).
+What iOS gives apps no way to do:
+
+- **Add to home screen.** No API puts a web clip on the home screen from an app; the row stays hidden.
+  The nearest thing, a quick action on the app icon (`UIApplicationShortcutItem`), is a different
+  feature and needs Swift scene-delegate code.
+- **A Recents entry per site.** iOS has no per-task Recents; pages are screens, as on the desktop.
+- **`beforeunload` for page-started navigations.** Covered only for leaves the chrome starts (above).
+- **Service workers in nSites** (`2026-11-26-ios-napplets.md`, O4).

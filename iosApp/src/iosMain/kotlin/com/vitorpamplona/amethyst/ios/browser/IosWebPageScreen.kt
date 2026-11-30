@@ -259,7 +259,7 @@ private fun WebPage(
 
     fun navigate(text: String) {
         val resolved = OmniboxInput.resolve(text, SearchEngines.byId(searchEngineId).queryPrefix) ?: return
-        page.navigate(resolved.url, resolved.forceTor)
+        page.confirmLeave { page.navigate(resolved.url, resolved.forceTor) }
     }
 
     fun toggleFavorite() {
@@ -278,13 +278,14 @@ private fun WebPage(
 
     fun onAction(action: BrowserChrome.Action) {
         when (action) {
-            BrowserChrome.Action.BACK -> page.goBack()
-            BrowserChrome.Action.FORWARD -> page.goForward()
-            BrowserChrome.Action.RELOAD -> page.reload()
+            // What leaves the page asks it first (its beforeunload), as a browser does.
+            BrowserChrome.Action.BACK -> page.confirmLeave { page.goBack() }
+            BrowserChrome.Action.FORWARD -> page.confirmLeave { page.goForward() }
+            BrowserChrome.Action.RELOAD -> page.confirmLeave { page.reload() }
             BrowserChrome.Action.STOP -> page.stop()
             BrowserChrome.Action.FAVORITE -> toggleFavorite()
             BrowserChrome.Action.SHARE -> IosBrowserFiles.share(page.currentUrl(), info.title)
-            BrowserChrome.Action.BACK_TO_APP -> page.backToScope()
+            BrowserChrome.Action.BACK_TO_APP -> page.confirmLeave { page.backToScope() }
             BrowserChrome.Action.COPY_LINK -> copyLink()
             BrowserChrome.Action.FIND_IN_PAGE -> {
                 consoleShowing = false
@@ -314,7 +315,7 @@ private fun WebPage(
                 page.clearFind()
             }
             consoleShowing -> consoleShowing = false
-            else -> page.goBack()
+            else -> page.confirmLeave { page.goBack() }
         }
     }
 
@@ -391,7 +392,7 @@ private fun WebPage(
                     is BrowserPillEvent.TextZoom -> page.setTextZoom(event.percent)
                     BrowserPillEvent.CopyOrigin -> copyLink()
                     BrowserPillEvent.PageInfo -> pageInfoOpen = true
-                    BrowserPillEvent.Close -> nav.popBack()
+                    BrowserPillEvent.Close -> page.confirmLeave { nav.popBack() }
                 }
             },
             showClose = presentation == BrowserChrome.Presentation.FULL_SCREEN,
@@ -508,8 +509,8 @@ private fun PageCards(
             Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                 PageInfoSheet(
                     ui = ui,
-                    // iOS gives apps no public way to read a certificate's issuer and expiry.
-                    certificate = null,
+                    // Read when page info opens, from the trust WebKit kept for the page on screen.
+                    certificate = remember(ui.chrome.url) { page.certificate() },
                     onPermissionChange = { permission, decision -> origin?.let { host.sitePermissions.set(it, permission, decision) } },
                     onClearSiteData = {
                         onPageInfoDismiss()

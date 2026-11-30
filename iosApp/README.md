@@ -122,6 +122,17 @@ router, so a page on Tor goes through Arti and, with Tor down, loads nothing (th
 WebRTC is taken away from a page on Tor. `NSAllowsArbitraryLoadsInWebContent` lets plain `http://`
 sites load in the browser only.
 
+A link the user follows inside a napplet or nSite opens here too (on Tor when the site is). A site's
+location request goes through the shared site settings (the same per-site answers as the camera),
+then Core Location; page info reads the certificate's issuer and expiry from its DER bytes; and a
+leave the user starts (back, reload, an address, closing) asks the page's `beforeunload` first.
+
+Napplets, nSites and webxdc apps open as `Route.NostrApp` screens under the same pull-down pill as
+Android's (reload, the star, text size, Tor for a site, what it can access, site settings, Block /
+Report), and pinned to the bottom bar as tabs with the bar under them. What iOS can't do: add a page
+to the home screen, a Recents entry per site, service workers in nSites (WKWebView has them only for
+App-Bound Domains, which would take the bridges away), and find or the console inside a napplet.
+
 ## What is not wired yet
 
 Each of these stays off on iOS, and names the plan step that fills it:

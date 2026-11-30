@@ -31,6 +31,7 @@ import com.vitorpamplona.amethyst.commons.browser.BrowserVisitTracker
 import com.vitorpamplona.amethyst.commons.browser.OmniboxInput
 import com.vitorpamplona.amethyst.commons.browser.PageDialogGate
 import com.vitorpamplona.amethyst.commons.browser.PageLoadFailure
+import com.vitorpamplona.amethyst.commons.browser.ui.pill.CertificateInfo
 import com.vitorpamplona.amethyst.commons.browser.ui.pill.ConsoleLine
 import com.vitorpamplona.amethyst.commons.browser.ui.pill.PageDialogType
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -315,6 +316,9 @@ class IosBrowserPage internal constructor(
     // Chrome scopes "block this page's dialogs" to the page: a new main-frame load lifts it.
     private val dialogGate = PageDialogGate()
 
+    // The page's location requests, from Core Location once the site may have it.
+    private val geolocation = IosBrowserGeolocation()
+
     // An app link the page opened on its own (no click): at most one in this window.
     private var lastExternalOpen: TimeSource.Monotonic.ValueTimeMark? = null
     private var firstLoadDone = false
@@ -409,6 +413,7 @@ class IosBrowserPage internal constructor(
                     installScripts(this, shim)
                     addScriptMessageHandler(handler, WKContentWorld.pageWorld, BRIDGE_HANDLER)
                     addScriptMessageHandler(handler, WKContentWorld.pageWorld, CONSOLE_HANDLER)
+                    addScriptMessageHandler(handler, WKContentWorld.pageWorld, GEOLOCATION_HANDLER)
                 }
         }
 
@@ -425,6 +430,7 @@ class IosBrowserPage internal constructor(
         controller.removeAllUserScripts()
         if (useTor) controller.addUserScript(WKUserScript(NappletWebContract.WEBRTC_GUARD_JS, WKUserScriptInjectionTime.WKUserScriptInjectionTimeAtDocumentStart, false, WKContentWorld.pageWorld))
         controller.addUserScript(WKUserScript(CONSOLE_HOOK_JS, WKUserScriptInjectionTime.WKUserScriptInjectionTimeAtDocumentStart, false, WKContentWorld.pageWorld))
+        controller.addUserScript(WKUserScript(GEOLOCATION_JS, WKUserScriptInjectionTime.WKUserScriptInjectionTimeAtDocumentStart, false, WKContentWorld.pageWorld))
         controller.addUserScript(WKUserScript(shim, WKUserScriptInjectionTime.WKUserScriptInjectionTimeAtDocumentStart, true, WKContentWorld.pageWorld))
     }
 
@@ -454,6 +460,7 @@ class IosBrowserPage internal constructor(
         if (closed) return
         closed = true
         closeDocument()
+        geolocation.stopAll()
         ticker?.cancel()
         mutableDialog.value?.answer?.invoke(false, null, false)
         mutableDialog.value = null
@@ -490,6 +497,7 @@ class IosBrowserPage internal constructor(
         if (attended == isAttended) return
         attended = isAttended
         document?.setAttended(isAttended)
+        geolocation.setActive(isAttended)
     }
 
     // ---- what the chrome asks ----
@@ -666,6 +674,15 @@ class IosBrowserPage internal constructor(
         view.findString(query, config) { result -> done(result?.matchFound == true) }
     }
 
+    // ---- page info ----
+
+    /** The page's certificate for page info: none over plain http, or before WebKit has one. */
+    fun certificate(): CertificateInfo? {
+        val view = mutableWebView.value ?: return null
+        if (view.URL?.scheme?.lowercase() != "https") return null
+        return IosCertificates.infoOf(view.serverTrust)
+    }
+
     // ---- site data ----
 
     /** Deletes the site's cookies, storage and caches, in this account's store, then reloads. */
@@ -824,6 +841,107 @@ class IosBrowserPage internal constructor(
         when (message.name) {
             CONSOLE_HANDLER -> onConsoleMessage(message)
             BRIDGE_HANDLER -> onBridgeMessage(message)
+            GEOLOCATION_HANDLER -> onGeolocationMessage(message)
+        }
+    }
+
+    // ---- location ----
+
+    /**
+     * A frame's `navigator.geolocation` call ([GEOLOCATION_JS] stands in for WebKit's, which asks with a
+     * prompt of its own and keeps no answer the app can show): the requesting frame's origin is decided as
+     * a camera request is, with the user's remembered answer or the shared permission card, then Core
+     * Location answers it.
+     */
+    private fun onGeolocationMessage(message: WKScriptMessage) {
+        val body = message.body as? Map<*, *> ?: return
+        val id = (body["id"] as? String)?.take(MAX_GEOLOCATION_ID) ?: return
+        val frame = message.frameInfo
+        when (body["op"] as? String) {
+            "clear" -> geolocation.stop(id)
+            "get", "watch" -> {
+                val watch = body["op"] == "watch"
+                val maxAgeMs = (body["maxAge"] as? Number)?.toLong()?.coerceAtLeast(0) ?: 0
+                requestLocation(frame, id, watch, maxAgeMs)
+            }
+        }
+    }
+
+    private fun requestLocation(
+        frame: WKFrameInfo,
+        id: String,
+        watch: Boolean,
+        maxAgeMs: Long,
+    ) {
+        val denied = IosBrowserGeolocation.Fix.Error(IosBrowserGeolocation.PERMISSION_DENIED, "User denied Geolocation")
+        val siteOrigin = BrowserChrome.originOf(originOf(frame.securityOrigin))
+        if (siteOrigin == null || closed || !attended) {
+            replyLocation(frame, id, denied)
+            return
+        }
+
+        fun start() = geolocation.request(id, watch, maxAgeMs) { fix -> replyLocation(frame, id, fix) }
+        val resolution = BrowserSitePermissionPolicy.resolve(setOf(BrowserSitePermission.LOCATION)) { host.sitePermissions.decision(siteOrigin, it) }
+        when {
+            resolution.blocked.isNotEmpty() -> replyLocation(frame, id, denied)
+            resolution.ask.isEmpty() -> start()
+            mutablePermission.value != null -> replyLocation(frame, id, denied)
+            else ->
+                mutablePermission.value =
+                    PendingPermission(siteOrigin, resolution.ask) { allow, remember ->
+                        mutablePermission.value = null
+                        if (remember) host.sitePermissions.set(siteOrigin, BrowserSitePermission.LOCATION, BrowserSitePermissionPolicy.remembered(allow))
+                        if (allow && !closed) start() else replyLocation(frame, id, denied)
+                    }
+        }
+    }
+
+    private fun replyLocation(
+        frame: WKFrameInfo,
+        id: String,
+        fix: IosBrowserGeolocation.Fix,
+    ) {
+        val view = mutableWebView.value ?: return
+        val payload =
+            when (fix) {
+                is IosBrowserGeolocation.Fix.Position -> "true,{lat:${fix.latitude},lon:${fix.longitude},acc:${fix.accuracyM},ts:${fix.timestampMs}}"
+                is IosBrowserGeolocation.Fix.Error -> "false,{code:${fix.code},message:${JsonPrimitive(fix.message)}}"
+            }
+        view.evaluateJavaScript("window.__amethystGeoReply&&window.__amethystGeoReply(${JsonPrimitive(id)},$payload)", frame, WKContentWorld.pageWorld, null)
+    }
+
+    // ---- leaving the page ----
+
+    /**
+     * Runs [leave] unless the page wants to keep the user on it. WebKit has no `beforeunload` delegate (and
+     * shows no prompt of its own), so a leave the user starts from the chrome (back, forward, reload, an
+     * address, closing) first dispatches `beforeunload` to the page: a handler that cancels it or sets
+     * `returnValue`, on a page the user has interacted with, brings up the shared "Leave page?" card, as
+     * Android's `onJsBeforeUnload` does. A navigation the page starts itself is not asked.
+     */
+    fun confirmLeave(leave: () -> Unit) {
+        val view = mutableWebView.value
+        if (view == null || closed || !attended || dialogGate.blocked || mutableDialog.value != null || mutableState.value != State.Showing) {
+            leave()
+            return
+        }
+        view.evaluateJavaScript(BEFORE_UNLOAD_JS, null, WKContentWorld.pageWorld) { result, _ ->
+            if ((result as? Number)?.toInt() != 1 || closed || mutableDialog.value != null) {
+                leave()
+                return@evaluateJavaScript
+            }
+            mutableDialog.value =
+                PendingDialog(
+                    type = PageDialogType.BEFORE_UNLOAD,
+                    host = BrowserChrome.displayHost(currentUrl()),
+                    message = "",
+                    defaultValue = "",
+                    offerBlock = dialogGate.showing(),
+                ) { confirmed, _, block ->
+                    mutableDialog.value = null
+                    if (block) dialogGate.block()
+                    if (confirmed) leave()
+                }
         }
     }
 
@@ -1014,6 +1132,7 @@ class IosBrowserPage internal constructor(
         // A new document: whatever the old one had open with the broker goes with it.
         closeDocument()
         dialogGate.reset()
+        geolocation.stopAll()
         mutableLoadError.value = null
         clearFind()
         sync(view)
@@ -1452,6 +1571,71 @@ class IosBrowserPage internal constructor(
 
         const val BRIDGE_HANDLER = "amethystNostr"
         const val CONSOLE_HANDLER = "amethystConsole"
+        const val GEOLOCATION_HANDLER = "amethystGeo"
+        private const val MAX_GEOLOCATION_ID = 64
+
+        /**
+         * Asks the page whether it wants to keep the user (1) or not (0): a synthetic `beforeunload`, which
+         * its handlers answer as they would a real one, counted only after the user interacted with the
+         * page (sticky activation), as browsers require before they ask.
+         */
+        val BEFORE_UNLOAD_JS: String =
+            """
+            (function(){
+              try {
+                if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return 0;
+                var e = document.createEvent('BeforeUnloadEvent');
+                e.initEvent('beforeunload', false, true);
+                window.dispatchEvent(e);
+                return (e.defaultPrevented || (typeof e.returnValue === 'string' && e.returnValue !== '') || e.returnValue === false) ? 1 : 0;
+              } catch (_) { return 0; }
+            })();
+            """.trimIndent()
+
+        /**
+         * `navigator.geolocation` in every frame, over [GEOLOCATION_HANDLER], so a site's location request goes
+         * through the shared site settings instead of WebKit's own prompt. Replies come back through
+         * `__amethystGeoReply`, which a frame can call only for its own requests. Installed on the prototype,
+         * so every way to reach the methods lands here.
+         */
+        val GEOLOCATION_JS: String =
+            """
+            (function(){
+              var hs = window.webkit && window.webkit.messageHandlers, h = hs && hs.$GEOLOCATION_HANDLER;
+              if (!h || typeof Geolocation === 'undefined' || window.__amethystGeoReply) return;
+              var post = h.postMessage.bind(h);
+              var token = Math.random().toString(36).slice(2), seq = 0, calls = {}, watches = {}, nextWatch = 0;
+              function errorOf(code, message) { return { code: code, message: message, PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 }; }
+              function positionOf(p) {
+                return { coords: { latitude: p.lat, longitude: p.lon, accuracy: p.acc, altitude: null, altitudeAccuracy: null, heading: null, speed: null }, timestamp: p.ts };
+              }
+              Object.defineProperty(window, '__amethystGeoReply', { configurable: false, enumerable: false, writable: false, value: function(id, ok, p) {
+                var c = calls[id]; if (!c) return;
+                if (!c.watch) delete calls[id];
+                if (c.timer) { clearTimeout(c.timer); c.timer = null; }
+                try { if (ok) c.success(positionOf(p)); else if (c.error) c.error(errorOf(p.code, p.message)); } catch (e) { setTimeout(function(){ throw e; }); }
+              }});
+              function start(op, success, error, options) {
+                if (typeof success !== 'function') throw new TypeError("Failed to execute '" + op + "' on 'Geolocation': parameter 1 is not of type 'Function'.");
+                var id = token + ':' + (++seq), watch = op === 'watchPosition';
+                var c = calls[id] = { success: success, error: typeof error === 'function' ? error : null, watch: watch, timer: null };
+                var timeout = options && typeof options.timeout === 'number' && isFinite(options.timeout) && options.timeout >= 0 ? options.timeout : null;
+                if (timeout !== null && !watch) c.timer = setTimeout(function(){
+                  if (!calls[id]) return; delete calls[id]; post({ op: 'clear', id: id });
+                  if (c.error) c.error(errorOf(3, 'Timeout expired'));
+                }, timeout);
+                var maxAge = options && typeof options.maximumAge === 'number' && isFinite(options.maximumAge) ? Math.max(0, options.maximumAge) : 0;
+                post({ op: watch ? 'watch' : 'get', id: id, maxAge: maxAge });
+                return id;
+              }
+              var proto = Geolocation.prototype;
+              Object.defineProperty(proto, 'getCurrentPosition', { configurable: false, writable: false, value: function(s, e, o) { start('getCurrentPosition', s, e, o); } });
+              Object.defineProperty(proto, 'watchPosition', { configurable: false, writable: false, value: function(s, e, o) { var n = ++nextWatch; watches[n] = start('watchPosition', s, e, o); return n; } });
+              Object.defineProperty(proto, 'clearWatch', { configurable: false, writable: false, value: function(n) {
+                var id = watches[n]; if (!id) return; delete watches[n]; delete calls[id]; post({ op: 'clear', id: id });
+              } });
+            })();
+            """.trimIndent()
 
         private const val POPUP_QUEUE = 8
         private const val LINK_QUEUE = 4
