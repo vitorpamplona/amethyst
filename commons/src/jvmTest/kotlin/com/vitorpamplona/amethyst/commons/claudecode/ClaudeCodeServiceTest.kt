@@ -33,13 +33,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
@@ -99,7 +100,9 @@ class ClaudeCodeServiceTest {
 
     @AfterTest
     fun tearDown() {
-        scope.cancel()
+        // A resumed chat loads its history on Dispatchers.IO, which cancel() doesn't stop: wait for it,
+        // or it reads a folder deleted below and its failure lands in whichever test runs next.
+        runBlocking { withTimeout(10_000) { scope.coroutineContext.job.cancelAndJoin() } }
         config.deleteRecursively()
         work.deleteRecursively()
     }

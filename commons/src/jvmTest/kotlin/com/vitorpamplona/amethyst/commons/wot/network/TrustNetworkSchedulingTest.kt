@@ -37,20 +37,17 @@ import com.vitorpamplona.quartz.utils.Hex
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.job
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.withTimeoutOrNull
 import okio.FileSystem
 import okio.Path
 import okio.Path.Companion.toPath
@@ -69,6 +66,10 @@ import kotlin.test.assertTrue
 /**
  * When syncs start, which kind runs, and how each ends, against a fake relay
  * ([FakeSource]). The relay protocol itself is covered in quartz's TrustNetworkSyncTest.
+ *
+ * Everything runs on [dispatcher], on the test's thread and on virtual time: the scheduler, the
+ * syncs and their file work. On the real pools a stalled CI runner (Windows) let a 500 ms unwind
+ * outlast a 5 s wait, and cleanup deleted the directory under a sync still writing its temp file.
  */
 class TrustNetworkSchedulingTest {
     private val random = Random(5)
@@ -77,7 +78,8 @@ class TrustNetworkSchedulingTest {
     private val providerB = ServiceProviderTag(ProviderTypes.rank, hex(), relay)
     private val dir: Path = (System.getProperty("java.io.tmpdir") + "/wot-sched-" + System.nanoTime()).toPath()
     private val store = TrustNetworkStore(dir)
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val dispatcher = StandardTestDispatcher()
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val now = 1_800_000_000L
 
     private fun hex() = Hex.encode(random.nextBytes(32))
@@ -200,13 +202,16 @@ class TrustNetworkSchedulingTest {
         canDownloadLarge = { !isMetered() },
         clock = { now },
         meteredCheckMs = 20,
+        ioDispatcher = dispatcher,
+        controlDispatcher = dispatcher,
     )
 
     @AfterTest
     fun cleanup() {
-        // Wait for the scope's IO work to stop before deleting: a sync still writing into [dir]
-        // after a bare cancel() makes deleteRecursively fail on the file it just created.
-        runBlocking { withTimeoutOrNull(5_000) { scope.coroutineContext.job.cancelAndJoin() } }
+        // The scope's work runs on [dispatcher]: once its cancellation has run to the end here,
+        // nothing is left that could still be writing into [dir].
+        scope.cancel()
+        dispatcher.scheduler.advanceUntilIdle()
         FileSystem.SYSTEM.deleteRecursively(dir)
     }
 
@@ -227,7 +232,7 @@ class TrustNetworkSchedulingTest {
 
     @Test
     fun aDownloadStopsWhenThePhoneMovesToMobileData() =
-        runBlocking {
+        runTest(dispatcher) {
             var metered = false
             val source = FakeSource().apply { downloadGate = CompletableDeferred() }
             val wot = state(MutableStateFlow(ResolvedProvider(providerA)), source, isMetered = { metered })
@@ -245,7 +250,7 @@ class TrustNetworkSchedulingTest {
 
     @Test
     fun theListChangingElsewhereKeepsTheRunningDownloadOnScreen() =
-        runBlocking {
+        runTest(dispatcher) {
             // Another row of the 10040 changes mid-download: the same rank provider resolves again.
             val source = FakeSource().apply { downloadGate = CompletableDeferred() }
             val rankProvider = MutableStateFlow<ResolvedProvider?>(ResolvedProvider(providerA))
@@ -265,7 +270,7 @@ class TrustNetworkSchedulingTest {
 
     @Test
     fun aListThatCannotBeDecryptedForAMomentKeepsTheDownload() =
-        runBlocking {
+        runTest(dispatcher) {
             // A newer 10040 arrives while an external signer cannot decrypt it: the resolved
             // provider reads null ("not known yet") while the download finishes.
             val source = FakeSource().apply { downloadGate = CompletableDeferred() }
@@ -282,7 +287,7 @@ class TrustNetworkSchedulingTest {
 
     @Test
     fun switchingAwayAndBackStillDownloads() =
-        runBlocking {
+        runTest(dispatcher) {
             val source =
                 FakeSource().apply {
                     downloadGate = CompletableDeferred()
@@ -306,7 +311,7 @@ class TrustNetworkSchedulingTest {
 
     @Test
     fun aSyncKilledByAnErrorEndsInAProblemInsteadOfRunningForever() =
-        runBlocking {
+        runTest(dispatcher) {
             // Not an Exception: an OutOfMemoryError used to skip the status reset, so the screen
             // said "Downloading" for good, with no Retry, while nothing ran.
             val source = FakeSource().apply { downloadError = OutOfMemoryError("Java heap space") }
@@ -327,7 +332,7 @@ class TrustNetworkSchedulingTest {
 
     @Test
     fun nothingSyncsBeforeTheProviderListIsRead() =
-        runBlocking {
+        runTest(dispatcher) {
             writeIndex(providerA)
             val source = FakeSource()
             val wot = state(MutableStateFlow(null), source)
@@ -340,7 +345,7 @@ class TrustNetworkSchedulingTest {
 
     @Test
     fun nothingNewAnswersFromTheReqAlone() =
-        runBlocking {
+        runTest(dispatcher) {
             writeIndex(providerA)
             val before = store.readIndex()!!.index
             val source = FakeSource()
@@ -362,7 +367,7 @@ class TrustNetworkSchedulingTest {
 
     @Test
     fun aCatchUpThatBringsCardsReadsTheIds() =
-        runBlocking {
+        runTest(dispatcher) {
             writeIndex(providerA)
             val source = FakeSource().apply { news = TrustNetworkNews(cards = true) }
             val wot = state(MutableStateFlow(ResolvedProvider(providerA)), source)
@@ -374,7 +379,7 @@ class TrustNetworkSchedulingTest {
 
     @Test
     fun aFullCheckThatAgreesWritesOnlyItsTimes() =
-        runBlocking {
+        runTest(dispatcher) {
             writeIndex(providerA, fullCheckAgo = TrustNetworkState.FULL_CHECK_EVERY_SECS)
             val indexBytes = FileSystem.SYSTEM.read(dir / TrustNetworkStore.INDEX_FILE) { readByteArray() }
             val source = FakeSource().apply { reconcileAgrees = true }
@@ -395,7 +400,7 @@ class TrustNetworkSchedulingTest {
 
     @Test
     fun aCutOffDownloadResumesFromWhatItGot() =
-        runBlocking {
+        runTest(dispatcher) {
             // The first download (started on load) stops short: what it got is saved, not used.
             val source =
                 FakeSource().apply {
@@ -423,7 +428,7 @@ class TrustNetworkSchedulingTest {
 
     @Test
     fun theHourlyCatchUpWaitsForAnUnmeteredNetwork() =
-        runBlocking {
+        runTest(dispatcher) {
             writeIndex(providerA, updatedAgo = TrustNetworkState.UPDATE_EVERY_SECS)
             val source = FakeSource().apply { news = TrustNetworkNews(cards = true) }
             var metered = true
@@ -447,7 +452,7 @@ class TrustNetworkSchedulingTest {
 
     @Test
     fun anUpdateAskedForRunsOnMobileData() =
-        runBlocking {
+        runTest(dispatcher) {
             writeIndex(providerA, updatedAgo = 60)
             val source = FakeSource().apply { news = TrustNetworkNews(cards = true) }
             val wot = state(MutableStateFlow(ResolvedProvider(providerA)), source, metered = true)
@@ -459,7 +464,7 @@ class TrustNetworkSchedulingTest {
 
     @Test
     fun aFallbackDownloadWaitsForAnUnmeteredNetwork() =
-        runBlocking {
+        runTest(dispatcher) {
             // The ids file is gone, so an update would have to download everything.
             writeIndex(providerA, updatedAgo = TrustNetworkState.UPDATE_EVERY_SECS, withIds = false)
             val source = FakeSource().apply { news = TrustNetworkNews(cards = true) }
@@ -476,7 +481,7 @@ class TrustNetworkSchedulingTest {
 
     @Test
     fun anUpdateThatFindsNothingKeepsItsTimeAcrossARestart() =
-        runBlocking {
+        runTest(dispatcher) {
             writeIndex(providerA, updatedAgo = TrustNetworkState.UPDATE_EVERY_SECS)
             val first = FakeSource()
             val wot = state(MutableStateFlow(ResolvedProvider(providerA)), first)
@@ -496,7 +501,7 @@ class TrustNetworkSchedulingTest {
 
     @Test
     fun aProviderChangeDuringASyncStartsTheNewProvidersDownload() =
-        runBlocking {
+        runTest(dispatcher) {
             val gate = CompletableDeferred<Unit>()
             val source = FakeSource().apply { downloadGate = gate }
             val rankProvider = MutableStateFlow<ResolvedProvider?>(ResolvedProvider(providerA))
@@ -515,7 +520,7 @@ class TrustNetworkSchedulingTest {
 
     @Test
     fun awaitIdleWaitsForTheSyncAProviderSwitchStartsOnceTheOldOneUnwinds() =
-        runBlocking {
+        runTest(dispatcher) {
             // A's cancelled download still unwinds when B is applied, so B's download only starts
             // from A's completion: idle means after that one too.
             val source =
@@ -536,7 +541,7 @@ class TrustNetworkSchedulingTest {
 
     @Test
     fun awaitIdleReturnsOnceTheScopeIsCancelled() =
-        runBlocking {
+        runTest(dispatcher) {
             // A cancelled scope never runs the completion that clears the finished sync: waiting
             // for "no sync" must still end (an account logged out mid-download).
             val source = FakeSource().apply { downloadGate = CompletableDeferred() }
@@ -549,7 +554,7 @@ class TrustNetworkSchedulingTest {
 
     @Test
     fun filteringStaysOffUntilTheWholeSetIsDownloaded() =
-        runBlocking {
+        runTest(dispatcher) {
             val source = FakeSource().apply { downloadGate = CompletableDeferred() }
             val wot = state(MutableStateFlow(ResolvedProvider(providerA)), source)
             wot.awaitReady()
@@ -566,7 +571,7 @@ class TrustNetworkSchedulingTest {
 
     @Test
     fun aPartialDownloadNeverTurnsFilteringOn() =
-        runBlocking {
+        runTest(dispatcher) {
             val source = FakeSource().apply { downloadComplete = false }
             val wot = state(MutableStateFlow(ResolvedProvider(providerA)), source)
             wot.awaitReady()
@@ -580,7 +585,7 @@ class TrustNetworkSchedulingTest {
 
     @Test
     fun aProviderWithNoScoresYetIsReportedNotApplied() =
-        runBlocking {
+        runTest(dispatcher) {
             val source = FakeSource().apply { downloadSize = 0 }
             val wot = state(MutableStateFlow(ResolvedProvider(providerA)), source)
             wot.awaitReady()
@@ -591,7 +596,7 @@ class TrustNetworkSchedulingTest {
 
     @Test
     fun aNewProvidersFirstDownloadMayUseMobileData() =
-        runBlocking {
+        runTest(dispatcher) {
             val source = FakeSource()
             val rankProvider = MutableStateFlow<ResolvedProvider?>(ResolvedProvider(null))
             val wot = state(rankProvider, source, metered = true)
@@ -605,7 +610,7 @@ class TrustNetworkSchedulingTest {
 
     @Test
     fun aProviderRemovedDuringACheckStaysRemoved() =
-        runBlocking {
+        runTest(dispatcher) {
             writeIndex(providerA)
             val gate = CompletableDeferred<Unit>()
             val source = FakeSource().apply { newsGate = gate }
@@ -629,7 +634,7 @@ class TrustNetworkSchedulingTest {
 
     @Test
     fun aFullCheckThatCannotReconcileUpdatesAndRetries() =
-        runBlocking {
+        runTest(dispatcher) {
             writeIndex(providerA)
             val source = FakeSource()
             val wot = state(MutableStateFlow(ResolvedProvider(providerA)), source)
@@ -643,7 +648,7 @@ class TrustNetworkSchedulingTest {
 
     @Test
     fun anIndexIsNeverPairedWithAnotherSavesIds() =
-        runBlocking {
+        runTest(dispatcher) {
             val (index, ids) = network(providerA)
             val header = TrustNetworkHeader(providerA.pubkey, relay.url, 1000, now, now)
             val first = store.write(header, index, ids)

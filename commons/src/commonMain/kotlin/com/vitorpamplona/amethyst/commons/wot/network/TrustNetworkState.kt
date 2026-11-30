@@ -34,6 +34,7 @@ import com.vitorpamplona.quartz.utils.Hex
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -98,6 +99,10 @@ class TrustNetworkState(
     private val clock: () -> Long = { TimeUtils.now() },
     /** How often a download that may not use mobile data checks it still has Wi-Fi. */
     private val meteredCheckMs: Long = METERED_CHECK_MS,
+    /** Where syncs and the blocking file work run. Tests pass their test dispatcher, for virtual time. */
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    /** What the scheduling runs on, one task at a time (see [control]). */
+    controlDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
     private val _network = MutableStateFlow<TrustNetwork?>(null)
 
@@ -129,7 +134,7 @@ class TrustNetworkState(
     private val handled = MutableStateFlow<ResolvedProvider?>(null)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val control = Dispatchers.Default.limitedParallelism(1)
+    private val control = controlDispatcher.limitedParallelism(1)
 
     // Only touched on [control].
     private var running: Deferred<TrustNetworkRun>? = null
@@ -147,7 +152,7 @@ class TrustNetworkState(
     private var failedFullChecks = 0
 
     init {
-        scope.launch(Dispatchers.IO) {
+        scope.launch(ioDispatcher) {
             // Load whatever is on disk right away: the provider list may take a moment to
             // resolve, and a push must not wait on that.
             _network.value = store?.readIndex()
@@ -306,7 +311,7 @@ class TrustNetworkState(
         if (provider == null) {
             // The list says there is no provider (removed here or on another device): drop the
             // files too, or the next cold start would filter with them until the list is read.
-            withContext(Dispatchers.IO) { store?.delete() }
+            withContext(ioDispatcher) { store?.delete() }
             _network.value = null
             _overlay.value = emptyMap()
         } else {
@@ -318,7 +323,7 @@ class TrustNetworkState(
                 _network.value = null
                 _overlay.value = emptyMap()
                 _network.value =
-                    withContext(Dispatchers.IO) {
+                    withContext(ioDispatcher) {
                         val onDisk = store?.readIndex()
                         // Another provider's files are no longer the user's network: a cold start
                         // (a push) would filter with them until the list is read, for as long as
@@ -426,7 +431,7 @@ class TrustNetworkState(
             forceDownloadUntil = 0
         }
 
-        val run = scope.async(Dispatchers.IO) { runSync(store, source, provider, current.takeUnless { kind == TrustNetworkSyncStatus.Kind.DOWNLOAD }, kind, allowMetered) }
+        val run = scope.async(ioDispatcher) { runSync(store, source, provider, current.takeUnless { kind == TrustNetworkSyncStatus.Kind.DOWNLOAD }, kind, allowMetered) }
         running = run
         runningFor = provider
         run.invokeOnCompletion {
@@ -524,7 +529,7 @@ class TrustNetworkState(
                 TrustNetworkSyncStatus.Kind.DOWNLOAD -> {
                     // A download cut off earlier (the process killed, the relay gone) resumes from
                     // its last checkpoint: at a phone's pace, the whole download is minutes.
-                    val partial = withContext(Dispatchers.IO) { store.readPartial(provider.pubkey) }
+                    val partial = withContext(ioDispatcher) { store.readPartial(provider.pubkey) }
                     if (partial != null) Log.d(TAG) { "Resuming the download from ${partial.cards} cards" }
                     val download = suspend { relay.download(provider, progress, checkpoint = { savePartial(store, it) }, resumeFrom = partial) }
                     if (allowMetered) download() else unlessMetered(download) ?: return TrustNetworkRun(kind, TrustNetworkOutcome.WaitingForUnmetered)
@@ -543,7 +548,7 @@ class TrustNetworkState(
         if (!result.complete) {
             // Keep what the download got, so the next try only fetches the rest.
             if (kind == TrustNetworkSyncStatus.Kind.DOWNLOAD && currentProvider == provider && result.index.size + result.ids.tombstones > 0) {
-                withContext(Dispatchers.IO) { savePartial(store, TrustNetworkPartial(result.header, result.index, result.ids)) }
+                withContext(ioDispatcher) { savePartial(store, TrustNetworkPartial(result.header, result.index, result.ids)) }
             }
             return TrustNetworkRun(kind, TrustNetworkOutcome.Incomplete(result.detail), result)
         }
@@ -552,7 +557,7 @@ class TrustNetworkState(
         // network would leave only follows as "known", so never apply one, whichever sync
         // produced it (a full check that fell back to a download included).
         if (result.index.size == 0) {
-            if (kind == TrustNetworkSyncStatus.Kind.DOWNLOAD) withContext(Dispatchers.IO) { store.deletePartial() }
+            if (kind == TrustNetworkSyncStatus.Kind.DOWNLOAD) withContext(ioDispatcher) { store.deletePartial() }
             return TrustNetworkRun(kind, TrustNetworkOutcome.NoScoresYet, result)
         }
 
@@ -561,7 +566,7 @@ class TrustNetworkState(
         return commitLock.withLock {
             if (currentProvider != provider) return@withLock TrustNetworkRun(kind, TrustNetworkOutcome.ProviderChanged, result)
             val header =
-                withContext(Dispatchers.IO) {
+                withContext(ioDispatcher) {
                     store.write(result.header, result.index, result.ids).also { store.deletePartial() }
                 }
             // The sync fetched everything up to its cursor; only cards seen after it still add.
@@ -641,7 +646,7 @@ class TrustNetworkState(
     private suspend fun readIds(
         store: TrustNetworkStore,
         current: TrustNetwork,
-    ): TrustNetworkIds? = withContext(Dispatchers.IO) { store.readIds(current.header) }?.takeIf { it.size == current.index.size }
+    ): TrustNetworkIds? = withContext(ioDispatcher) { store.readIds(current.header) }?.takeIf { it.size == current.index.size }
 
     /** The catch-up needed the id column and it was gone: the sync downloads instead. */
     private class IdsMissing : Exception()
@@ -649,7 +654,7 @@ class TrustNetworkState(
     /** Losing these only costs a sync the next process start runs again. */
     private suspend fun saveTimes(header: TrustNetworkHeader) {
         try {
-            withContext(Dispatchers.IO) { store?.writeTimes(header) }
+            withContext(ioDispatcher) { store?.writeTimes(header) }
         } catch (e: Exception) {
             Log.w(TAG, "Could not save the trust network's sync times", e)
         }

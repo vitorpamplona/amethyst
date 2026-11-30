@@ -44,13 +44,7 @@ class HostileInputTest {
     private class Format(
         val name: String,
         val parse: (String) -> Document,
-    ) {
-        /** What one character of ordinary text costs this parser, measured once per format. */
-        val perChar: Duration by lazy {
-            parse(ORDINARY)
-            (0 until 3).minOf { timed { parse(ORDINARY) } } / ORDINARY.length
-        }
-    }
+    )
 
     /** How deep [document] nests, blocks and inlines together, walked with a stack. */
     private fun depth(document: Document): Int {
@@ -80,12 +74,29 @@ class HostileInputTest {
         mustKeep: String,
     ) {
         FORMATS.forEach { format ->
-            val budget = maxOf(FLOOR, format.perChar * input.length * SLOWER_THAN_ORDINARY)
-            lateinit var document: Document
-            val took = timed { document = format.parse(input) }
-            assertTrue(took < budget, "${format.name}, $name: took $took, budget $budget (${format.perChar} a character on ordinary text)")
+            // Untimed: these warm the JIT up on both sides' paths, and the first is the document
+            // the shape checks look at.
+            val document = format.parse(input)
+            repeat(3) { format.parse(ORDINARY) }
             assertTrue(depth(document) <= Document.MAX_DEPTH * 3, "${format.name}, $name: nests ${depth(document)} deep")
             assertTrue(PlainText.of(document).contains(mustKeep), "${format.name}, $name: lost '$mustKeep'")
+
+            // One sample of each side let a single GC pause, a cold JIT or a descheduled thread
+            // on a busy CI box decide the comparison (Windows: markdown blank runs took 765 ms
+            // against a 748 ms budget, when the same parse takes a ratio of 1.5 warm). Noise only
+            // ever adds time, so each side keeps its best, and the two alternate so that a slow
+            // stretch of the machine lands on both. A parse that fits its budget ends the loop, so
+            // only a failing input pays for all [ROUNDS]; a blow-up fails every one of them.
+            var ordinary = Duration.INFINITE
+            var took = Duration.INFINITE
+            var budget = Duration.INFINITE
+            var round = 0
+            while (round++ < ROUNDS && took >= budget) {
+                ordinary = minOf(ordinary, timed { format.parse(ORDINARY) })
+                took = minOf(took, timed { format.parse(input) })
+                budget = maxOf(FLOOR, ordinary / ORDINARY.length * input.length * SLOWER_THAN_ORDINARY)
+            }
+            assertTrue(took < budget, "${format.name}, $name: took $took, budget $budget (best of $ROUNDS; ordinary text took $ordinary)")
         }
     }
 
@@ -116,8 +127,17 @@ class HostileInputTest {
         /** How many times ordinary text's cost a hostile input may take; the worst measured, on the JVM and on iOS, is about 4. */
         const val SLOWER_THAN_ORDINARY = 10
 
-        /** Below this, the timer measures noise (a cold JIT, a GC pause), not the input's shape. */
-        val FLOOR = 500.milliseconds
+        /** At most this many timed runs of each side, after an untimed warm-up; each side keeps its fastest. */
+        const val ROUNDS = 5
+
+        /**
+         * Below this, the timer measures the scheduler, not the input's shape: the emphasis inputs
+         * parse in 15-25 ms on the JVM, and with every core busy their best of five still reached
+         * 70 ms, against an ordinary-text budget that slow work on a busy box does not inflate as
+         * much. Kept under what a tenfold slowdown of the costlier inputs takes on the JVM
+         * (blank runs: 25 ms warm, so 250 ms), so that the floor doesn't hide one.
+         */
+        val FLOOR = 100.milliseconds
 
         val FORMATS =
             listOf(
