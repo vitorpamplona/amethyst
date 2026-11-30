@@ -1067,6 +1067,8 @@
     <string name="cashu_melt_aborted">Підписання відхилено, нічого не сплачено.</string>
     <string name="cashu_melt_paid_unrecorded">Інвойс оплачено (%1$s), але записати його в гаманець не вдалося. Не оплачуйте його повторно.</string>
     <string name="payment_paid_but_not_recorded">Оплачено, але не записано в гаманець</string>
+    <string name="cashu_melt_unconfirmed">Монетний двір ще не підтвердив, чи оплатив він рахунок (%1$s). Не оплачуйте його повторно, доки платіж не з'явиться в історії гаманця або сати не повернуться.</string>
+    <string name="payment_not_confirmed">Платіж не підтверджено</string>
     <string name="cashu_recover_from_seed_hint">Використайте «Відновлення із seed» у налаштуваннях гаманця Cashu, щоб повернути %1$s, які не вдалося записати.</string>
     <string name="nutzap_sent_unrecorded">Nutzap (%1$s) надіслано, але записати його в гаманець не вдалося.</string>
     <string name="nutzap_not_sent_denied">Nutzap не надіслано: підписання або публікацію відхилено.</string>

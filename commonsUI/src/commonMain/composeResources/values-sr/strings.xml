@@ -1051,6 +1051,8 @@
     <string name="cashu_melt_aborted">Potpis je odbijen, pa ništa nije plaćeno.</string>
     <string name="cashu_melt_paid_unrecorded">Faktura je plaćena (%1$s), ali njeno evidentiranje u novčaniku nije uspelo. Ne plaćajte je ponovo.</string>
     <string name="payment_paid_but_not_recorded">Plaćeno, ali nije evidentirano u novčaniku</string>
+    <string name="cashu_melt_unconfirmed">Ковница још није потврдила да ли је платила рачун (%1$s). Не плаћајте га поново док се плаћање не појави у историји новчаника или се сатови не врате.</string>
+    <string name="payment_not_confirmed">Плаћање није потврђено</string>
     <string name="cashu_recover_from_seed_hint">Koristite „Oporavak iz semena” u podešavanjima Cashu novčanika da povratite %1$s koje nije bilo moguće evidentirati.</string>
     <string name="nutzap_sent_unrecorded">Nutzap (%1$s) je poslat, ali njegovo evidentiranje u novčaniku nije uspelo.</string>
     <string name="nutzap_not_sent_denied">Nutzap nije poslat: potpis ili objavljivanje je odbijeno.</string>

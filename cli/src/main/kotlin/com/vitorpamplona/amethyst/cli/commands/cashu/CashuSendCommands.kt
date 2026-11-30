@@ -25,6 +25,9 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.commands.route
+import com.vitorpamplona.amethyst.commons.cashu.ops.MeltNotPaidException
+import com.vitorpamplona.amethyst.commons.cashu.ops.MeltRecordAbortedException
+import com.vitorpamplona.amethyst.commons.cashu.ops.MeltUnconfirmedException
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -102,7 +105,13 @@ object CashuSendCommands {
                 )
                 0
             } catch (e: Exception) {
-                Output.error("mint_unreachable", describe(e))
+                // An agent retries a failure: only `payment_failed` says that is safe.
+                when (e) {
+                    is MeltRecordAbortedException -> Output.error("paid_unrecorded", describe(e))
+                    is MeltUnconfirmedException -> Output.error("payment_unconfirmed", describe(e))
+                    is MeltNotPaidException -> Output.error("payment_failed", describe(e))
+                    else -> Output.error("mint_unreachable", describe(e))
+                }
             }
         }
     }

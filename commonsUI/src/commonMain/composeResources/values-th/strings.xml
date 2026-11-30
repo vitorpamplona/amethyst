@@ -1038,6 +1038,8 @@
     <string name="cashu_melt_aborted">การลงนามถูกปฏิเสธ จึงไม่มีการชำระเงิน</string>
     <string name="cashu_melt_paid_unrecorded">ชำระใบแจ้งหนี้แล้ว (%1$s) แต่บันทึกลงกระเป๋าเงินไม่สำเร็จ อย่าชำระซ้ำอีก</string>
     <string name="payment_paid_but_not_recorded">ชำระแล้ว แต่ไม่ได้บันทึกลงกระเป๋าเงิน</string>
+    <string name="cashu_melt_unconfirmed">มินต์ยังไม่ยืนยันว่าได้ชำระใบแจ้งหนี้แล้วหรือไม่ (%1$s) อย่าชำระซ้ำจนกว่าการชำระเงินจะปรากฏในประวัติกระเป๋าเงินหรือ sats จะกลับมา</string>
+    <string name="payment_not_confirmed">ยังไม่ยืนยันการชำระเงิน</string>
     <string name="cashu_recover_from_seed_hint">ใช้ “กู้คืนจาก seed” ในการตั้งค่ากระเป๋าเงิน Cashu เพื่อกู้คืน %1$s ที่บันทึกไม่สำเร็จ</string>
     <string name="nutzap_sent_unrecorded">ส่ง nutzap (%1$s) แล้ว แต่บันทึกลงกระเป๋าเงินไม่สำเร็จ</string>
     <string name="nutzap_not_sent_denied">ไม่ได้ส่ง nutzap: การลงนามหรือการเผยแพร่ถูกปฏิเสธ</string>

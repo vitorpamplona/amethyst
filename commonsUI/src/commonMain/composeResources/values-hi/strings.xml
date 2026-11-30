@@ -2157,6 +2157,8 @@
     <string name="cashu_melt_aborted">हस्ताक्षर अस्वीकृत हुआ, इसलिए कुछ भी भुगतान नहीं हुआ।</string>
     <string name="cashu_melt_paid_unrecorded">इनवॉइस का भुगतान हो गया (%1$s), लेकिन उसे धनकोष में दर्ज नहीं किया जा सका। इसे दोबारा भुगतान न करें।</string>
     <string name="payment_paid_but_not_recorded">भुगतान हो गया, लेकिन धनकोष में दर्ज नहीं हो सका</string>
+    <string name="cashu_melt_unconfirmed">मिंट ने अभी तक पुष्टि नहीं की है कि उसने इनवॉइस का भुगतान किया या नहीं (%1$s)। जब तक भुगतान वॉलेट के इतिहास में न दिखे या सैट्स वापस न आ जाएँ, दोबारा भुगतान न करें।</string>
+    <string name="payment_not_confirmed">भुगतान की पुष्टि नहीं हुई</string>
     <string name="cashu_recover_from_seed_hint">जो %1$s दर्ज नहीं हो सके, उन्हें वापस पाने के लिए Cashu धनकोष की सेटिंग में “बीज से पुनःप्राप्त करें” का उपयोग करें।</string>
     <string name="nutzap_sent_unrecorded">nutzap (%1$s) भेजा गया, लेकिन उसे धनकोष में दर्ज नहीं किया जा सका।</string>
     <string name="nutzap_not_sent_denied">nutzap नहीं भेजा गया: हस्ताक्षर या प्रकाशन अस्वीकृत हुआ।</string>

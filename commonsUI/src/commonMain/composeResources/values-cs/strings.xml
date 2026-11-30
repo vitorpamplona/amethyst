@@ -2206,6 +2206,8 @@
     <string name="cashu_melt_aborted">Podpis byl odepřen, nic proto nebylo zaplaceno.</string>
     <string name="cashu_melt_paid_unrecorded">Faktura byla zaplacena (%1$s), ale její uložení do peněženky se nezdařilo. Neplaťte ji znovu.</string>
     <string name="payment_paid_but_not_recorded">Zaplaceno, ale nezaznamenáno v peněžence</string>
+    <string name="cashu_melt_unconfirmed">Mincovna zatím nepotvrdila, zda fakturu zaplatila (%1$s). Neplaťte ji znovu, dokud se platba neobjeví v historii peněženky nebo se saty nevrátí.</string>
+    <string name="payment_not_confirmed">Platba nepotvrzena</string>
     <string name="cashu_recover_from_seed_hint">Pomocí „Obnovit ze seedu“ v nastavení peněženky Cashu získáte zpět %1$s, které se nepodařilo uložit.</string>
     <string name="nutzap_sent_unrecorded">Nutzap (%1$s) byl odeslán, ale jeho uložení do peněženky se nezdařilo.</string>
     <string name="nutzap_not_sent_denied">Nutzap nebyl odeslán: podpis nebo zveřejnění bylo odepřeno.</string>

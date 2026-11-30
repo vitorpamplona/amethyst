@@ -25,7 +25,6 @@ import com.vitorpamplona.amethyst.commons.cashu.CashuWalletReader
 import com.vitorpamplona.amethyst.commons.cashu.ops.CashuWalletOps
 import com.vitorpamplona.amethyst.commons.cashu.ops.CounterSettlement
 import com.vitorpamplona.amethyst.commons.cashu.ops.RestoreOutcome
-import com.vitorpamplona.amethyst.commons.cashu.ops.describeMintError
 import com.vitorpamplona.amethyst.commons.relayClient.assemblers.cashuInboundNutzapBackfillFilters
 import com.vitorpamplona.amethyst.commons.relayClient.assemblers.cashuOwnEventBackfillFilters
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -99,6 +98,7 @@ class CashuContext(
             reserveCashuCounters = { keysetId, count -> counters.reserve(keysetId, count) },
             isCashuCounterSettled = { keysetId -> counters.isSettled(keysetId) },
             markCashuCounterSettled = { keysetId -> counters.markSettled(keysetId) },
+            rememberMint = { mintUrl -> counters.rememberMint(mintUrl) },
         )
 
     /**
@@ -171,7 +171,7 @@ class CashuContext(
             counters.rememberMint(mint)
             runCatchingCancellable { ops.settleCounter(mint, existingSecrets) }
                 .onSuccess { settlement -> settlement?.let { outcome[mint] = it } }
-                .onFailure { Log.w("CashuContext") { "Could not settle the NUT-13 counter at $mint: ${describeMintError(it)}" } }
+                .onFailure { Log.w("CashuContext", "Could not settle the NUT-13 counter at $mint", it) }
         }
         return outcome
     }
@@ -235,8 +235,9 @@ class CashuContext(
                 .mapTo(HashSet()) { it.secret }
         val outcome =
             ops().restoreFromMintAdvancingCounter(mintUrl = mintUrl, seed = seed, startCounter = 0L, existingSecrets = existingSecrets)
-        // The scan walked the active keyset from 0, which is what settling it does.
-        counters.markSettled(outcome.keysetId)
+        // The scan walked the active keyset from 0, which is what settling it does,
+        // unless that walk failed: then the next sync has to try.
+        if (outcome.activeKeysetError == null) counters.markSettled(outcome.keysetId)
         return outcome
     }
 }

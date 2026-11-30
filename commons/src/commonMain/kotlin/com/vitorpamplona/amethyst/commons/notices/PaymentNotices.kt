@@ -151,8 +151,8 @@ data class ClinkDebitFailed(
  * A cashu melt — paying a BOLT-11 with ecash — that did not go through, or went through but
  * could not be recorded. Only facts travel here: the melt exceptions carry one of these and
  * `UserNoticeText` words it, so no English sentence reaches the screen. Every case but
- * [PaidUnrecorded] leaves the wallet whole — nothing was spent, or the sats set aside for the
- * melt are back — so the payment may be retried through another rail.
+ * [PaidUnrecorded] and [Unconfirmed] leaves the wallet whole — nothing was spent, or the sats
+ * set aside for the melt are back — so the payment may be retried through another rail.
  */
 sealed interface CashuMeltNotice : UserNotice {
     /** No mint can fund the invoice with room for its fees. [heldSats] is null when nothing looked it up. */
@@ -210,6 +210,17 @@ sealed interface CashuMeltNotice : UserNotice {
         val recoverableFromSeedSats: Long = 0L,
     ) : CashuMeltNotice
 
+    /**
+     * The mint has not said whether it paid the invoice: it reported the melt PENDING, failed
+     * with a server error, or never answered ([detail]). The payment may still go out, so it
+     * must not be retried through another rail. [unrecordedSats] were set aside for the melt
+     * and are in no wallet event: if it ends unpaid, "Recover from seed" brings them back.
+     */
+    data class Unconfirmed(
+        val detail: String,
+        val unrecordedSats: Long = 0L,
+    ) : CashuMeltNotice
+
     /** Anything else that stopped a melt; [detail] is the technical error text. */
     data class Failed(
         val detail: String,
@@ -232,6 +243,14 @@ sealed interface CashuMeltOutcome {
      */
     data class PaidUnrecorded(
         val failure: CashuMeltNotice.PaidUnrecorded,
+    ) : CashuMeltOutcome
+
+    /**
+     * The mint has not confirmed whether the invoice was paid ([failure]). Never a reason to
+     * pay through another rail: the first payment may still settle.
+     */
+    data class Unconfirmed(
+        val failure: CashuMeltNotice.Unconfirmed,
     ) : CashuMeltOutcome
 
     data class NotPaid(

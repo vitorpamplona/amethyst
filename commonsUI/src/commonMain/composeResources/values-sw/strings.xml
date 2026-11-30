@@ -1045,6 +1045,8 @@
     <string name="cashu_melt_aborted">Usaini haukubaliwa, kwa hivyo hakuna kilicholipwa.</string>
     <string name="cashu_melt_paid_unrecorded">Ankawa imelipwa (%1$s), lakini kuiandika kwenye mkoba hakufanikiwa. Usilipe tena.</string>
     <string name="payment_paid_but_not_recorded">Imelipwa, lakini haikuandikwa kwenye mkoba</string>
+    <string name="cashu_melt_unconfirmed">Mint bado haijathibitisha kama imelipa ankara (%1$s). Usiilipe tena hadi malipo yaonekane kwenye historia ya pochi au sats zirudi.</string>
+    <string name="payment_not_confirmed">Malipo hayajathibitishwa</string>
     <string name="cashu_recover_from_seed_hint">Tumia “Rejesha kutoka kwa mbegu” kwenye mipangilio ya mkoba wa Cashu kupata rudishi %1$s ambazo zikuweza kuandikwa.</string>
     <string name="nutzap_sent_unrecorded">Nutzap (%1$s) imetumwa, lakini kuiandika kwenye mkoba hakufanikiwa.</string>
     <string name="nutzap_not_sent_denied">Nutzap haijatumwa: usaini au kuchapisha hakukubaliwa.</string>

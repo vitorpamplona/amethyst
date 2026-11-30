@@ -1033,6 +1033,8 @@
     <string name="cashu_melt_aborted">La firma è stata negata, quindi non è stato pagato nulla.</string>
     <string name="cashu_melt_paid_unrecorded">La fattura è stata pagata (%1$s), ma la registrazione nel portafoglio non è riuscita. Non pagarla di nuovo.</string>
     <string name="payment_paid_but_not_recorded">Pagato, ma non registrato nel portafoglio</string>
+    <string name="cashu_melt_unconfirmed">La zecca non ha ancora confermato se ha pagato la fattura (%1$s). Non pagarla di nuovo finché il pagamento non compare nella cronologia del portafoglio o i sats non sono tornati.</string>
+    <string name="payment_not_confirmed">Pagamento non confermato</string>
     <string name="cashu_recover_from_seed_hint">Usa "Recupera dal seed" nelle impostazioni del portafoglio Cashu per recuperare i %1$s che non è stato possibile registrare.</string>
     <string name="nutzap_sent_unrecorded">Il nutzap (%1$s) è stato inviato, ma la registrazione nel portafoglio non è riuscita.</string>
     <string name="nutzap_not_sent_denied">Il nutzap non è stato inviato: la firma o la pubblicazione è stata negata.</string>

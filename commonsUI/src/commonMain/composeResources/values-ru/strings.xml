@@ -1068,6 +1068,8 @@
     <string name="cashu_melt_aborted">Подпись отклонена, ничего не оплачено.</string>
     <string name="cashu_melt_paid_unrecorded">Инвойс оплачен (%1$s), но записать его в кошелёк не удалось. Не оплачивайте его повторно.</string>
     <string name="payment_paid_but_not_recorded">Оплачено, но не записано в кошелёк</string>
+    <string name="cashu_melt_unconfirmed">Монетный двор ещё не подтвердил, оплатил ли он счёт (%1$s). Не оплачивайте его повторно, пока платёж не появится в истории кошелька или саты не вернутся.</string>
+    <string name="payment_not_confirmed">Платёж не подтверждён</string>
     <string name="cashu_recover_from_seed_hint">Используйте «Восстановить из seed-фразы» в настройках кошелька Cashu, чтобы вернуть %1$s, которые не удалось записать.</string>
     <string name="nutzap_sent_unrecorded">Nutzap (%1$s) отправлен, но записать его в кошелёк не удалось.</string>
     <string name="nutzap_not_sent_denied">Nutzap не отправлен: подписание или публикация отклонены.</string>

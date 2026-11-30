@@ -1059,6 +1059,8 @@
     <string name="cashu_melt_aborted">امضا رد شد، بنابراین چیزی پرداخت نشد.</string>
     <string name="cashu_melt_paid_unrecorded">فاکتور پرداخت شد (%1$s)، اما ثبت آن در کیف پول ناموفق بود. دوباره پرداخت نکنید.</string>
     <string name="payment_paid_but_not_recorded">پرداخت شد، اما در کیف پول ثبت نشد</string>
+    <string name="cashu_melt_unconfirmed">ضرابخانه هنوز تأیید نکرده است که فاکتور را پرداخت کرده یا نه (%1$s). تا زمانی که پرداخت در تاریخچه کیف پول نشان داده نشود یا ساتوشی‌ها برنگردند، دوباره پرداخت نکنید.</string>
+    <string name="payment_not_confirmed">پرداخت تأیید نشد</string>
     <string name="cashu_recover_from_seed_hint">برای بازپس‌گیری %1$s که ثبت نشد، از «بازیابی از seed» در تنظیمات کیف پول Cashu استفاده کنید.</string>
     <string name="nutzap_sent_unrecorded">nutzap (%1$s) ارسال شد، اما ثبت آن در کیف پول ناموفق بود.</string>
     <string name="nutzap_not_sent_denied">nutzap ارسال نشد: امضا یا انتشار رد شد.</string>

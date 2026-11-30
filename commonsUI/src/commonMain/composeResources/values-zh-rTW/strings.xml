@@ -1047,6 +1047,8 @@
     <string name="cashu_melt_aborted">簽名遭拒，因此未支付任何金額。</string>
     <string name="cashu_melt_paid_unrecorded">發票已支付（%1$s），但在錢包中記錄失敗。請勿再次支付。</string>
     <string name="payment_paid_but_not_recorded">已支付，但未能在錢包中記錄</string>
+    <string name="cashu_melt_unconfirmed">鑄幣廠尚未確認是否已支付發票（%1$s）。在付款出現在錢包紀錄中或 sats 退回之前，請勿再次付款。</string>
+    <string name="payment_not_confirmed">付款未確認</string>
     <string name="cashu_recover_from_seed_hint">請在 Cashu 錢包設定中使用「從種子恢復」找回無法記錄的 %1$s。</string>
     <string name="nutzap_sent_unrecorded">nutzap（%1$s）已寄出，但在錢包中記錄失敗。</string>
     <string name="nutzap_not_sent_denied">nutzap 未寄出：簽名或發佈遭拒。</string>

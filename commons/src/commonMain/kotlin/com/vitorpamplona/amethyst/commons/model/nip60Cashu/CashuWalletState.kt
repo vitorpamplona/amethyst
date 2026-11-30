@@ -25,6 +25,8 @@ import com.vitorpamplona.amethyst.commons.cashu.ops.CashuWalletOps
 import com.vitorpamplona.amethyst.commons.cashu.ops.CounterSettlement
 import com.vitorpamplona.amethyst.commons.cashu.ops.MeltCompleted
 import com.vitorpamplona.amethyst.commons.cashu.ops.MeltNotPaidException
+import com.vitorpamplona.amethyst.commons.cashu.ops.MeltRecordAbortedException
+import com.vitorpamplona.amethyst.commons.cashu.ops.MeltUnconfirmedException
 import com.vitorpamplona.amethyst.commons.cashu.ops.NutzapSent
 import com.vitorpamplona.amethyst.commons.cashu.ops.RestoreOutcome
 import com.vitorpamplona.amethyst.commons.cashu.ops.SendTokenCompleted
@@ -68,6 +70,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -80,7 +83,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.Volatile
 
@@ -159,7 +164,18 @@ class CashuWalletState(
             reserveCashuCounters = { keysetId, count -> settings.reserveCashuCounters(keysetId, count) },
             isCashuCounterSettled = { keysetId -> settings.isCashuCounterSettled(keysetId) },
             markCashuCounterSettled = { keysetId -> settings.markCashuCounterSettled(keysetId) },
+            rememberMint = ::rememberMint,
         )
+
+    /** Mints recorded this session, so a spend costs no store read for a mint already on the list. */
+    private val rememberedMints = ConcurrentMap<String, Boolean>()
+
+    /** Set only once the store took it: a failed write is tried again by the next spend. */
+    private suspend fun rememberMint(mintUrl: String) {
+        if (rememberedMints[mintUrl] != null) return
+        settings.rememberCashuMint(mintUrl)
+        rememberedMints[mintUrl] = true
+    }
 
     // ============================================================
     // Raw indexes — keyed by event id, mutated only on the cache thread.
@@ -562,8 +578,8 @@ class CashuWalletState(
                     Log.d("CashuWallet") { "No wallet + outbox relays within ${BACKFILL_READY_WAIT_MS}ms; skipping proof backfill" }
                 } else {
                     resyncProofsFromRelays()
-                    // Only once the whole proof set is in: a scan before it would publish
-                    // proofs that are still to come off the relays, and count them twice.
+                    // Only once the whole proof set is in, which is what tells the scan which
+                    // mints to ask and which proofs it counts as held.
                     if (proofBackfillDone) settleCounters()
                 }
             }
@@ -575,36 +591,55 @@ class CashuWalletState(
      * or on a second device isn't refused for re-deriving outputs the mint signed already.
      *
      * Runs after the proof backfill, which is what tells which mints this wallet holds
-     * tokens at and which proofs it already holds, so a scan recovers nothing twice, and
+     * tokens at and which proofs it already holds (the scan only counts the others), and
      * again from [com.vitorpamplona.amethyst.commons.wallet.CashuWalletViewModel.refresh]:
      * the scan needs the seed, which needs the kind:17375 decrypted, and an external signer
      * can only do that with an activity in front, which a cold start may not have yet.
      * Best-effort per mint: one unreachable mint leaves its keyset unsettled, to be tried
      * at the next start, and costs the others nothing. A keyset settled by an earlier
-     * start costs one `/v1/keys` and no scan.
+     * start costs one `/v1/keys` and no scan, once per session: a mint settled in this
+     * session is not asked again by a refresh. The mints are settled a few at a time
+     * ([SETTLE_CONCURRENCY]), so a fresh install's scans don't queue behind each other.
      */
     suspend fun settleCounters() {
         // displayMints is derived off the main thread and may lag the backfill by a dispatch;
         // the configured list is set where the wallet event lands.
-        val mints = (_mints.value + displayMints.value).distinct()
+        val mints = (_mints.value + displayMints.value).distinct().filter { settledThisSession[it] == null }
         if (mints.isEmpty()) return
         val existingSecrets =
             _tokenEntries.value
                 .flatMap { it.content.proofs }
                 .mapTo(HashSet()) { it.secret }
-        for (mint in mints) {
-            settings.rememberCashuMint(mint)
-            runCatchingCancellable { ops.settleCounter(mint, existingSecrets) }
-                .onSuccess { settlement ->
-                    when (settlement) {
-                        is CounterSettlement.Settled -> Log.i("CashuWallet") { "Counter at $mint settled: ${settlement.slotsSkipped} slot(s) skipped, ${settlement.proofsRecovered} proof(s) recovered" }
-                        // Nothing to scan with: the kind:17375 could not be decrypted. The
-                        // refresh retries it with an activity in front.
-                        null -> Log.i("CashuWallet") { "Counter at $mint not settled yet: no wallet seed" }
-                        else -> Unit
-                    }
-                }.onFailure { Log.w("CashuWallet") { "Could not settle the NUT-13 counter at $mint: ${describeMintError(it)}" } }
+        val permits = Semaphore(SETTLE_CONCURRENCY)
+        coroutineScope {
+            mints.forEach { mint -> launch { permits.withPermit { settleCounter(mint, existingSecrets) } } }
         }
+    }
+
+    /** Mints whose active keyset is settled, as this session found: a refresh skips them. */
+    private val settledThisSession = ConcurrentMap<String, Boolean>()
+
+    private suspend fun settleCounter(
+        mint: String,
+        existingSecrets: Set<String>,
+    ) {
+        runCatchingCancellable { rememberMint(mint) }
+            .onFailure { Log.w("CashuWallet", "Could not record $mint among the mints this wallet used", it) }
+        runCatchingCancellable { ops.settleCounter(mint, existingSecrets) }
+            .onSuccess { settlement ->
+                if (settlement != null) settledThisSession[mint] = true
+                when (settlement) {
+                    is CounterSettlement.Settled ->
+                        Log.i("CashuWallet") {
+                            "Counter at $mint settled: ${settlement.slotsSkipped} slot(s) skipped, " +
+                                "${settlement.unheldSats} sats unspent on signed slots and not held (Recover from seed claims them)"
+                        }
+                    // Nothing to scan with: the kind:17375 could not be decrypted. The
+                    // refresh retries it with an activity in front.
+                    null -> Log.i("CashuWallet") { "Counter at $mint not settled yet: no wallet seed" }
+                    else -> Unit
+                }
+            }.onFailure { Log.w("CashuWallet", "Could not settle the NUT-13 counter at $mint", it) }
     }
 
     /**
@@ -1317,8 +1352,10 @@ class CashuWalletState(
         val delta = (outcome.nextCounterAfterScan - current).coerceAtLeast(0L)
         if (delta > 0) settings.reserveCashuCounters(outcome.keysetId, delta.toInt())
         // The scan walked the active keyset from 0, which is what settling it
-        // does: a later start must not ask the mint for it again.
-        settings.markCashuCounterSettled(outcome.keysetId)
+        // does: a later start must not ask the mint for it again. Unless that
+        // walk failed (a rate limit, a timeout): then the counter learned
+        // nothing, and the next start has to try.
+        if (outcome.activeKeysetError == null) settings.markCashuCounterSettled(outcome.keysetId)
         return outcome
     }
 
@@ -1827,7 +1864,18 @@ class CashuWalletState(
         //    scrubbed sourceMintUrl above for the coverage check, so skip the
         //    redundant second scrub inside meltToLightning.
         onProgress?.invoke(0.5f)
-        meltToLightning(sourceMintUrl, meltQuote, skipScrub = true)
+        try {
+            meltToLightning(sourceMintUrl, meltQuote, skipScrub = true)
+        } catch (e: MeltRecordAbortedException) {
+            // The destination invoice IS paid; only the source's records failed (the
+            // exception already salvaged what it could). Carry on and issue at the target.
+            Log.w("CashuWallet", "Rebalance melt paid $targetMintUrl but its records at $sourceMintUrl failed", e)
+        } catch (e: MeltUnconfirmedException) {
+            // May still pay. Never melt again on a retry: the kind:7374 lets the pending-quote
+            // banner finish the mint if it lands.
+            onFundsMoved()
+            throw e
+        }
         // Funds have now LEFT the source. Signal the caller immediately so a
         // failure in the steps below (slow confirmation, completeMint error)
         // never causes a retry to melt a second time — the destination quote is
@@ -1883,6 +1931,13 @@ class CashuWalletState(
     }
 
     private companion object {
+        /**
+         * Mints [settleCounters] asks at once. Each one's first scan is a few dozen
+         * `/v1/restore` round trips; a handful in flight cuts a multi-mint wallet's wait
+         * without hammering any one mint, since each mint gets one scan.
+         */
+        const val SETTLE_CONCURRENCY = 3
+
         /**
          * How long to remain in the "discovering" state before falling back
          * to the empty-wallet CTA. Long enough that a typical relay round-

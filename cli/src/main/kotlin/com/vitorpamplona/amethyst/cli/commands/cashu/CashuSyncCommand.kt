@@ -83,8 +83,10 @@ object CashuSyncCommand {
                     "keyset_id" to keysetId,
                     "status" to "settled",
                     "slots_skipped" to slotsSkipped,
-                    "proofs_recovered" to proofsRecovered,
-                    "sats_recovered" to amountRecoveredSats,
+                    // Unspent ecash on this wallet's slots that it does not hold: lost change, or
+                    // a token sent and not redeemed yet. Not claimed; `amy cashu maintenance restore` does.
+                    "unheld_proofs" to unheldProofs,
+                    "unheld_sats" to unheldSats,
                 )
         }
 }

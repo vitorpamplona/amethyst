@@ -15,7 +15,7 @@
     "                and every relay on 127.0.0.1",
     "  addresses     extra addresses for the namespace's lo (a non-private one lets amy resolve",
     "                another account's relay list to the local relay)",
-    "  toolchains    which setup steps the job runs: node, rust, docker, protoc, psql",
+    "  toolchains    which setup steps the job runs: node, python, rust, docker, protoc, psql",
     "  timeout       minutes for the run step",
     "  cache         paths the job caches, keyed by suite, channel and the resolved counterpart commit",
     "  logs          paths uploaded with the results",
@@ -203,6 +203,35 @@
       "parties": {"amy": "amy"},
       "default_direction": null,
       "rules": []
+    },
+    {
+      "id": "cashu-mints",
+      "name": "Cashu mints (NIP-60 wallet)",
+      "counterpart": "Nutshell + cdk-mintd",
+      "enabled": true,
+      "channels": ["pinned"],
+      "isolation": "netns",
+      "addresses": [],
+      "toolchains": ["python", "rust", "protoc"],
+      "timeout": 60,
+      "cache": ["~/.cache/amethyst-interop/cashu-mints/bin"],
+      "logs": ["cli/tests/cashu/state-cashu-mints/logs", "cli/tests/cashu/state-cashu-mints/mints", "cli/tests/cashu/state-cashu-mints/relay/logs", "cli/tests/cashu/state-cashu-mints/fault-proxy.log", "cli/tests/cashu/state-cashu-mints/nutshell-proxy.log", "cli/tests/cashu/state-cashu-mints/cdk-proxy.log"],
+      "parties": {"amy": "amy"},
+      "default_direction": "both",
+      "rules": [
+        ["-dropped-swap", "NUT-03 swap with a lost answer (NUT-09 recovery)", null],
+        ["-nutzap-", "NIP-61 nutzaps", null],
+        ["^faults-(dropped-melt|502-melt)", "NUT-05 melt with a lost answer", null],
+        ["^faults-crashed-mint", "NUT-04 mint with a lost answer (NUT-09 recovery)", null],
+        ["^faults-(settle|restore|no-restore|trusted)", "NUT-13 counter settle and NUT-09 restore faults", null],
+        ["-(mint|stale-mint|stale-mint-balance|second-install)$", "NUT-04 mint and NUT-13 reused outputs", null],
+        ["-settle", "NUT-13 counter settle (NUT-09 scan)", null],
+        ["-token-redeem$", "NUT-03 token send and redeem", null],
+        ["-(melt|melt-change|melt-recipient|unconfirmed|unconfirmed-balance|failed|failed-balance)$", "NUT-05 melt outcomes", null],
+        ["-restore$", "NUT-09 restore", null],
+        ["-(start|setup)$", "Harness", null],
+        ["^harness", "Harness", null]
+      ]
     }
   ]
 }

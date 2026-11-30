@@ -1044,6 +1044,8 @@
     <string name="cashu_melt_aborted">Se denegó la firma, así que no se pagó nada.</string>
     <string name="cashu_melt_paid_unrecorded">La factura se pagó (%1$s), pero falló registrarla en la billetera. No la vuelvas a pagar.</string>
     <string name="payment_paid_but_not_recorded">Pagado, pero no se registró en la billetera</string>
+    <string name="cashu_melt_unconfirmed">La casa de moneda aún no ha confirmado si pagó la factura (%1$s). No la vuelvas a pagar hasta que el pago aparezca en el historial de la billetera o los sats regresen.</string>
+    <string name="payment_not_confirmed">Pago no confirmado</string>
     <string name="cashu_recover_from_seed_hint">Usa «Recuperar desde semilla» en los ajustes de la billetera Cashu para recuperar los %1$s que no se pudieron registrar.</string>
     <string name="nutzap_sent_unrecorded">El nutzap (%1$s) se envió, pero falló registrarlo en la billetera.</string>
     <string name="nutzap_not_sent_denied">El nutzap no se envió: se denegó la firma o la publicación.</string>

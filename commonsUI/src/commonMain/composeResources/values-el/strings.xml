@@ -1043,6 +1043,8 @@
     <string name="cashu_melt_aborted">Η υπογραφή απορρίφθηκε, οπότε δεν πληρώθηκε τίποτα.</string>
     <string name="cashu_melt_paid_unrecorded">Το τιμόλογιο πληρώθηκε (%1$s), αλλά η καταγραφή του στο πορτοφόλι απέτυχε. Μην το πληρώσετε ξανά.</string>
     <string name="payment_paid_but_not_recorded">Πληρώθηκε, αλλά δεν καταγράφηκε στο πορτοφόλι</string>
+    <string name="cashu_melt_unconfirmed">Το νομισματοκοπείο δεν έχει επιβεβαιώσει αν πλήρωσε το τιμολόγιο (%1$s). Μην το πληρώσετε ξανά μέχρι η πληρωμή να εμφανιστεί στο ιστορικό του πορτοφολιού ή να επιστρέψουν τα sats.</string>
+    <string name="payment_not_confirmed">Η πληρωμή δεν επιβεβαιώθηκε</string>
     <string name="cashu_recover_from_seed_hint">Χρησιμοποιήστε «Ανάκτηση από seed» στις ρυθμίσεις του πορτοφολιού Cashu για να ανακτήσετε τα %1$s που δεν καταγράφηκαν.</string>
     <string name="nutzap_sent_unrecorded">Το nutzap (%1$s) στάλθηκε, αλλά η καταγραφή του στο πορτοφόλι απέτυχε.</string>
     <string name="nutzap_not_sent_denied">Το nutzap δεν στάλθηκε: η υπογραφή ή η δημοσίευση απορρίφθηκε.</string>

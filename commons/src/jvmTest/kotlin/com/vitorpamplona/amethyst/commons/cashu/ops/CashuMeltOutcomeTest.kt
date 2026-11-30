@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.cashu.ops
 
 import com.vitorpamplona.amethyst.commons.notices.CashuMeltNotice
 import com.vitorpamplona.amethyst.commons.notices.CashuMeltOutcome
+import com.vitorpamplona.amethyst.commons.notices.NutzapNotice
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -32,6 +33,13 @@ class CashuMeltOutcomeTest {
         val failure = CashuMeltNotice.PaidUnrecorded(paidSats = 21)
 
         assertEquals(CashuMeltOutcome.PaidUnrecorded(failure), MeltRecordAbortedException(failure, cause = null).toCashuMeltOutcome())
+    }
+
+    @Test
+    fun `an aborted nutzap keeps its own notice, anything else is a mint failure`() {
+        val notice = NutzapNotice.SendAborted(sent = true, amountSats = 21, returnedSats = 0, unrecoverableSats = 0, recoverableFromSeedSats = 0)
+        assertEquals(notice, NutzapSendAbortedException(notice, IllegalStateException("denied")).toNutzapNotice())
+        assertEquals(NutzapNotice.MintFailed("boom"), IllegalStateException("boom").toNutzapNotice())
     }
 
     @Test

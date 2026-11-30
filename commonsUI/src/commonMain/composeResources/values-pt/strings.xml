@@ -2154,6 +2154,8 @@
     <string name="cashu_melt_aborted">A assinatura foi recusada, por isso nada foi pago.</string>
     <string name="cashu_melt_paid_unrecorded">A fatura foi paga (%1$s), mas o registo na carteira falhou. Não a pague novamente.</string>
     <string name="payment_paid_but_not_recorded">Pago, mas o registo na carteira falhou</string>
+    <string name="cashu_melt_unconfirmed">A casa da moeda ainda não confirmou se pagou a fatura (%1$s). Não pague novamente até que o pagamento apareça no histórico da carteira ou os sats voltem.</string>
+    <string name="payment_not_confirmed">Pagamento não confirmado</string>
     <string name="cashu_recover_from_seed_hint">Usa «Recuperar a partir da seed» nas configurações da carteira Cashu para recuperar os %1$s que não foi possível registar.</string>
     <string name="nutzap_sent_unrecorded">O nutzap (%1$s) foi enviado, mas o registo na carteira falhou.</string>
     <string name="nutzap_not_sent_denied">O nutzap não foi enviado: a assinatura ou a publicação foi recusada.</string>

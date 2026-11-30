@@ -1059,6 +1059,8 @@
     <string name="cashu_melt_aborted">Subskribo estis rifuzita, do nenio estis pagita.</string>
     <string name="cashu_melt_paid_unrecorded">La fakturo estis pagita (%1$s), sed ĝia registrado en la monujo malsukcesis. Ne pagu ĝin denove.</string>
     <string name="payment_paid_but_not_recorded">Pagita, sed ne registrita en la monujo</string>
+    <string name="cashu_melt_unconfirmed">La monfarejo ankoraŭ ne konfirmis, ĉu ĝi pagis la fakturon (%1$s). Ne pagu ĝin denove, ĝis la pago aperos en la historio de la monujo aŭ la satoj revenos.</string>
+    <string name="payment_not_confirmed">Pago ne konfirmita</string>
     <string name="cashu_recover_from_seed_hint">Uzu «Restarigi el semo» en la agordoj de la Cashu-monujo por regajni la %1$s, kiuj ne povis esti registritaj.</string>
     <string name="nutzap_sent_unrecorded">La nutzap (%1$s) estis sendita, sed ĝia registrado en la monujo malsukcesis.</string>
     <string name="nutzap_not_sent_denied">La nutzap ne estis sendita: subskribo aŭ publikigo estis rifuzita.</string>

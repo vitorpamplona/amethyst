@@ -96,6 +96,12 @@ class CashuSecretCounterReuseTest {
         companion object {
             val DUPLICATE_OUTPUTS = Refusal(11008, "Duplicate outputs")
             val ALREADY_SIGNED = Refusal(11003, "Blinded Message is already signed")
+
+            /** Nutshell before the NUT-00 renumbering. */
+            val OLD_NUTSHELL = Refusal(10002, "outputs have already been signed before.")
+
+            /** cdk-mintd 0.18 on `/v1/mint`: its unique key on signatures failed, reported as the invoice. */
+            val CDK_MINT = Refusal(20006, "Invoice already paid or pending")
         }
     }
 
@@ -402,6 +408,71 @@ class CashuSecretCounterReuseTest {
             assertEquals("one retry, not a loop", 2, mint.swapRequests)
         }
 
+    /**
+     * Old Nutshell answers a reused output with 10002, a code other mints use for a quote
+     * issued already. Read as the quote, the reinstall would hand back the first install's
+     * proofs and delete a quote the user paid for, instead of retrying on fresh slots.
+     */
+    @Test
+    fun anOldNutshellRefusalOnAMintRetriesInsteadOfRecoveringTheQuote() =
+        runBlocking {
+            val mint = FakeMint().apply { refusal = Refusal.OLD_NUTSHELL }
+            val held = mintWith(Install(), mint, 256)
+            val second = Install()
+            val ops = second.ops(mint)
+            val started = ops.startMintFromLightning(mintUrl, 21)
+
+            val completed = ops.completeMintFromLightning(mintUrl, started.quoteEvent, 21)
+
+            assertEquals(listOf("outputs have already been signed before."), mint.refused)
+            assertEquals(21L, completed.mintedAmount)
+            val mintedSecrets = requireNotNull(completed.tokenEvent.tokenContent(second.signer)).proofs.map { it.secret }
+            assertTrue("not the first install's proof", mintedSecrets.none { it in held.map { proof -> proof.secret } })
+        }
+
+    /** Seen against cdk-mintd 0.18.3 by cli/tests/cashu/cashu-mints-headless.sh. */
+    @Test
+    fun aCdkMintRefusalOnAMintIsRetried() =
+        runBlocking {
+            val mint = FakeMint().apply { refusal = Refusal.CDK_MINT }
+            mintWith(Install(), mint, 256)
+            val second = Install()
+            val ops = second.ops(mint)
+            val started = ops.startMintFromLightning(mintUrl, 21)
+
+            val completed = ops.completeMintFromLightning(mintUrl, started.quoteEvent, 21)
+
+            assertEquals(listOf("Invoice already paid or pending"), mint.refused)
+            assertEquals(21L, completed.mintedAmount)
+        }
+
+    @Test
+    fun anOldNutshellRefusalOnASwapIsRetried() =
+        runBlocking {
+            val mint = FakeMint().apply { refusal = Refusal.OLD_NUTSHELL }
+            val held = mintWith(Install(), mint, 64)
+            val second = Install().apply { seedWarm = true }
+
+            val sent = second.ops(mint).sendAsToken(mintUrl, 21, second.holds(held))
+
+            assertEquals(21L, sent.amount)
+            assertEquals(listOf("outputs have already been signed before."), mint.refused)
+        }
+
+    /** "Recover from seed" whose walk of the active keyset failed has not aligned its counter. */
+    @Test
+    fun aRestoreThatCouldNotScanTheActiveKeysetSaysSo() =
+        runBlocking {
+            val mint = FakeMint().apply { restoreStatus = 429 }
+            val install = Install()
+
+            val outcome = install.ops(mint).restoreFromMintAdvancingCounter(mintUrl, seed)
+
+            assertEquals(keysetId, outcome.keysetId)
+            assertTrue(outcome.activeKeysetError is MintHttpException)
+            assertEquals(0L, install.counters[keysetId] ?: 0L)
+        }
+
     @Test
     fun aMintOnAFreshInstallRetriesWithFreshCounters() =
         runBlocking {
@@ -457,7 +528,9 @@ class CashuSecretCounterReuseTest {
                 assertEquals("Duplicate outputs", e.detail)
             }
             assertEquals("the refused outputs are not sent again", 1, mint.swapRequests)
-            assertEquals(1, mint.restores)
+            // Quartz first asks whether this request's own outputs were signed (its lost-answer
+            // check, since 2.32.1), then the wallet's NUT-09 scan tries to move the counter.
+            assertEquals(2, mint.restores)
         }
 
     @Test
@@ -547,15 +620,11 @@ class CashuSecretCounterReuseTest {
             assertEquals("the first install's slot", 1L, (settlement as CounterSettlement.Settled).slotsSkipped)
             assertEquals(1L, second.counters.getValue(keysetId))
             assertTrue(keysetId in second.settled)
-            // The proof on that slot is the wallet's, and this install didn't hold it.
-            assertEquals(
-                held.map { it.secret }.toSet(),
-                second.published
-                    .filterIsInstance<CashuTokenEvent>()
-                    .flatMap { requireNotNull(it.tokenContent(second.signer)).proofs }
-                    .map { it.secret }
-                    .toSet(),
-            )
+            // The proof on that slot is unspent and this install didn't hold it: counted for the
+            // report, never published. Only "Recover from seed" claims it.
+            assertEquals(held.size, settlement.unheldProofs)
+            assertEquals(256L, settlement.unheldSats)
+            assertFalse(second.published.any { it is CashuTokenEvent })
 
             val postsBefore = mint.restores
             val again = second.ops(mint).settleCounter(mintUrl)
@@ -573,7 +642,7 @@ class CashuSecretCounterReuseTest {
 
             val settlement = second.ops(mint).settleCounter(mintUrl, existingSecrets = held.map { it.secret }.toSet())
 
-            assertEquals(0, (settlement as CounterSettlement.Settled).proofsRecovered)
+            assertEquals(0, (settlement as CounterSettlement.Settled).unheldProofs)
             assertEquals(1L, second.counters.getValue(keysetId))
             assertFalse(second.published.any { it is CashuTokenEvent })
         }
@@ -623,16 +692,46 @@ class CashuSecretCounterReuseTest {
             assertTrue(keysetId in install.settled)
         }
 
+    /** A rate limit passes: latching on it would leave the counter unaligned for good. */
     @Test
-    fun aRateLimitedScanIsNotRepeatedAtEveryStart() =
+    fun aRateLimitedScanIsTriedAgainAtTheNextStart() =
         runBlocking {
             val mint = FakeMint().apply { restoreStatus = 429 }
             val install = Install()
 
-            val settlement = install.ops(mint).settleCounter(mintUrl)
+            try {
+                install.ops(mint).settleCounter(mintUrl)
+                fail("the scan was rate-limited")
+            } catch (e: MintHttpException) {
+                assertEquals(429, e.httpStatus)
+            }
+            assertFalse(keysetId in install.settled)
 
-            assertTrue(settlement.toString(), settlement is CounterSettlement.Unsupported)
-            assertTrue(install.ops(mint).settleCounter(mintUrl) is CounterSettlement.AlreadySettled)
+            mint.restoreStatus = null
+            assertTrue(install.ops(mint).settleCounter(mintUrl) is CounterSettlement.Settled)
+        }
+
+    /**
+     * A token the user shared and nobody redeemed yet is unspent ecash on the wallet's own
+     * slots. Settling on another device (or on this one, after the upgrade) must not take it
+     * back: the recipient's redeem would fail, or the wallet would count sats it gave away.
+     */
+    @Test
+    fun settlingDoesNotTakeBackATokenTheUserSent() =
+        runBlocking {
+            val mint = FakeMint()
+            val first = Install()
+            val held = mintWith(first, mint, 64)
+            val sent = first.ops(mint).sendAsToken(mintUrl, 21, first.holds(held))
+            val stillHeld = requireNotNull(requireNotNull(sent.keepEvent).tokenContent(first.signer)).proofs
+            val second = Install()
+
+            val settlement = second.ops(mint).settleCounter(mintUrl, existingSecrets = stillHeld.map { it.secret }.toSet())
+
+            assertTrue(settlement.toString(), settlement is CounterSettlement.Settled)
+            assertFalse("the shared token is not claimed", second.published.any { it is CashuTokenEvent })
+            assertEquals("the shared token is what the scan saw unheld", 21L, (settlement as CounterSettlement.Settled).unheldSats)
+            assertEquals("past every slot the first install used", first.counters.getValue(keysetId), second.counters.getValue(keysetId))
         }
 
     @Test

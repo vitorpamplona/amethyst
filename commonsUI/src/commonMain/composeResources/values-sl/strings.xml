@@ -2209,6 +2209,8 @@
     <string name="cashu_melt_aborted">Podpis je bil zavrnjen, zato ničesar ni bilo plačano.</string>
     <string name="cashu_melt_paid_unrecorded">Račun je bil plačan (%1$s), vendar beleženje v denarnico ni uspelo. Ne plačajte ga znova.</string>
     <string name="payment_paid_but_not_recorded">Plačano, vendar ni zabeleženo v denarnici</string>
+    <string name="cashu_melt_unconfirmed">Kovnica še ni potrdila, ali je plačala račun (%1$s). Ne plačajte ga znova, dokler se plačilo ne pojavi v zgodovini denarnice ali se sati ne vrnejo.</string>
+    <string name="payment_not_confirmed">Plačilo ni potrjeno</string>
     <string name="cashu_recover_from_seed_hint">Z »Obnovi s seed geslom« v nastavitvah Cashu denarnice vrnite %1$s, ki jih ni bilo mogoče zabeležiti.</string>
     <string name="nutzap_sent_unrecorded">Nutzap (%1$s) je bil poslan, vendar beleženje v denarnico ni uspelo.</string>
     <string name="nutzap_not_sent_denied">Nutzap ni bil poslan: podpis ali objava je bila zavrnjena.</string>

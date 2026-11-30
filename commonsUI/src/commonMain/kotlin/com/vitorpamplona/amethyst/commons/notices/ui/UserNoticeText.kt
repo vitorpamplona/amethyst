@@ -69,6 +69,7 @@ import com.vitorpamplona.amethyst.commons.resources.cashu_melt_insufficient
 import com.vitorpamplona.amethyst.commons.resources.cashu_melt_no_quote
 import com.vitorpamplona.amethyst.commons.resources.cashu_melt_paid_unrecorded
 import com.vitorpamplona.amethyst.commons.resources.cashu_melt_refused
+import com.vitorpamplona.amethyst.commons.resources.cashu_melt_unconfirmed
 import com.vitorpamplona.amethyst.commons.resources.cashu_melt_wrong_quote
 import com.vitorpamplona.amethyst.commons.resources.cashu_recover_from_seed_hint
 import com.vitorpamplona.amethyst.commons.resources.cashu_sats
@@ -139,6 +140,7 @@ import com.vitorpamplona.amethyst.commons.resources.nutzap_failed_private_note
 import com.vitorpamplona.amethyst.commons.resources.nutzap_failed_title
 import com.vitorpamplona.amethyst.commons.resources.nutzap_not_sent_denied
 import com.vitorpamplona.amethyst.commons.resources.nutzap_sent_unrecorded
+import com.vitorpamplona.amethyst.commons.resources.payment_not_confirmed
 import com.vitorpamplona.amethyst.commons.resources.payment_paid_but_not_recorded
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_error_title
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_keysend_not_supported
@@ -520,8 +522,16 @@ fun NoticeTxt.renderText(): String =
  */
 private val PAID_BUT_NOT_RECORDED: StringResource = Res.string.payment_paid_but_not_recorded
 
-/** [failedTitle], unless the melt did pay the invoice — then [PAID_BUT_NOT_RECORDED]. */
-private fun CashuMeltNotice.failureTitle(failedTitle: StringResource): StringResource = if (this is CashuMeltNotice.PaidUnrecorded) PAID_BUT_NOT_RECORDED else failedTitle
+/**
+ * [failedTitle], unless the melt did pay the invoice — then [PAID_BUT_NOT_RECORDED] — or may
+ * still pay it, which a "failed" title would invite paying again as well.
+ */
+private fun CashuMeltNotice.failureTitle(failedTitle: StringResource): StringResource =
+    when (this) {
+        is CashuMeltNotice.PaidUnrecorded -> PAID_BUT_NOT_RECORDED
+        is CashuMeltNotice.Unconfirmed -> Res.string.payment_not_confirmed
+        else -> failedTitle
+    }
 
 /** An amount of sats. A plural, so the noun agrees with its number in every language. */
 private fun sats(amount: Long): NoticeTxt = amount.txt(Res.plurals.cashu_sats)
@@ -557,6 +567,7 @@ fun CashuMeltNotice.txt(): NoticeTxt =
                 is CashuMeltNotice.Refunded -> str(Res.string.cashu_melt_refused, raw(detail))
                 is CashuMeltNotice.Aborted -> str(Res.string.cashu_melt_aborted)
                 is CashuMeltNotice.PaidUnrecorded -> str(Res.string.cashu_melt_paid_unrecorded, sats(paidSats))
+                is CashuMeltNotice.Unconfirmed -> str(Res.string.cashu_melt_unconfirmed, raw(detail))
                 is CashuMeltNotice.Failed -> str(Res.string.zap_cashu_melt_failed, raw(detail))
             },
             when (this) {
@@ -567,6 +578,7 @@ fun CashuMeltNotice.txt(): NoticeTxt =
             when (this) {
                 is CashuMeltNotice.Aborted -> recoverFromSeedHint(recoverableFromSeedSats)
                 is CashuMeltNotice.PaidUnrecorded -> recoverFromSeedHint(recoverableFromSeedSats)
+                is CashuMeltNotice.Unconfirmed -> recoverFromSeedHint(unrecordedSats)
                 else -> null
             },
         ),

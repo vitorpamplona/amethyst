@@ -1030,6 +1030,8 @@
     <string name="cashu_melt_aborted">Penandatanganan ditolak, jadi tidak ada yang dibayar.</string>
     <string name="cashu_melt_paid_unrecorded">Invoice telah dibayar (%1$s), tetapi pencatatannya di dompet gagal. Jangan bayar lagi.</string>
     <string name="payment_paid_but_not_recorded">Dibayar, tetapi tidak tercatat di dompet</string>
+    <string name="cashu_melt_unconfirmed">Mint belum mengonfirmasi apakah tagihan sudah dibayar (%1$s). Jangan bayar lagi sampai pembayaran muncul di riwayat dompet atau sats kembali.</string>
+    <string name="payment_not_confirmed">Pembayaran belum dikonfirmasi</string>
     <string name="cashu_recover_from_seed_hint">Gunakan “Pulihkan dari seed” di pengaturan dompet Cashu untuk mendapatkan kembali %1$s yang tidak dapat dicatat.</string>
     <string name="nutzap_sent_unrecorded">Nutzap (%1$s) telah dikirim, tetapi pencatatannya di dompet gagal.</string>
     <string name="nutzap_not_sent_denied">Nutzap tidak terkirim: penandatanganan atau publikasi ditolak.</string>
