@@ -45,8 +45,9 @@ import kotlin.test.assertTrue
  *   publish it, so it is the number the viewer's off-thread raster and its
  *   512px cap exist to survive.
  *
- * The assertion is deliberately loose — a hundredfold over the measured cost —
- * so it catches an order-of-magnitude regression without flaking on a busy CI box.
+ * The frame assertions keep the fastest of many frames, which noise cannot
+ * inflate, and sit about eight times over that on an M-series laptop: an
+ * order-of-magnitude regression trips them, a slower or busy CI box does not.
  */
 class SnoRasterBenchmark {
     private val real =
@@ -90,17 +91,39 @@ class SnoRasterBenchmark {
         return (System.nanoTime() - start) / 1e6 / 5
     }
 
+    /**
+     * The fastest single frame of each shape, over [TRIALS] rounds of [RUNS] frames that alternate
+     * between the shapes. The assertions below are about what drawing costs, and a GC pause, a JIT
+     * recompile or a descheduled thread on a busy CI box only ever adds to a frame: an average of
+     * twenty frames once read 79 ms for a frame that takes under 1 ms (Windows CI). A slower
+     * rasterizer slows every frame, the fastest included, so the minimum still shows it.
+     */
+    private fun fastestFrames(vararg sizes: Int): DoubleArray {
+        sizes.forEach { size -> repeat(WARMUP) { SnoRasterizer.render(real, size, size) } }
+        val best = DoubleArray(sizes.size) { Double.MAX_VALUE }
+        repeat(TRIALS) {
+            sizes.forEachIndexed { i, size ->
+                repeat(RUNS) {
+                    val start = System.nanoTime()
+                    SnoRasterizer.render(real, size, size)
+                    best[i] = minOf(best[i], (System.nanoTime() - start) / 1e6)
+                }
+            }
+        }
+        return best
+    }
+
     @Test
     fun aRealObjectIsCheapToDraw() {
-        val thumbnail = millisPerFrame(real, THUMBNAIL_PX)
-        val viewer = millisPerFrame(real, VIEWER_PX)
+        val (thumbnail, viewer) = fastestFrames(THUMBNAIL_PX, VIEWER_PX)
         val full = millisPerFrame(real, 1080)
         val adversarialFull = millisPerFrame(adversarial, 1080)
-        println("real (118v/94f): ${THUMBNAIL_PX}px ${fmt(thumbnail)} ms, ${VIEWER_PX}px ${fmt(viewer)} ms, 1080px ${fmt(full)} ms")
-        println("adversarial at 1080px: ${fmt(adversarialFull)} ms")
+        println("real (118v/94f), fastest frame: ${THUMBNAIL_PX}px ${fmt(thumbnail)} ms, ${VIEWER_PX}px ${fmt(viewer)} ms")
+        println("real (118v/94f), mean frame: 1080px ${fmt(full)} ms; adversarial at 1080px: ${fmt(adversarialFull)} ms")
 
-        assertTrue(thumbnail < 5.0, "a feed thumbnail of a real object should be far under a frame, was ${fmt(thumbnail)} ms")
-        assertTrue(viewer < 50.0, "a viewer frame of a real object should be well under a drag's budget, was ${fmt(viewer)} ms")
+        // Measured 0.03 ms and 0.68 ms (M-series, JVM), so a tenfold regression trips both.
+        assertTrue(thumbnail < 0.25, "a feed thumbnail of a real object should be far under a frame, was ${fmt(thumbnail)} ms")
+        assertTrue(viewer < 6.0, "a viewer frame of a real object should be well under a drag's budget, was ${fmt(viewer)} ms")
     }
 
     @Test
