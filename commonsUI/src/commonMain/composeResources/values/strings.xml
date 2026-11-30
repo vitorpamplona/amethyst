@@ -5856,6 +5856,8 @@
     <string name="private_message">Private Message</string>
     <string name="private_note">Make private: gift-wrap the note to the notified users only</string>
     <string name="private_note_locked">Replies to a private note always stay private</string>
+    <string name="private_note_cited_publicly">Not posted: it cites a private note, and posting it publicly would reveal that note.</string>
+    <string name="private_note_cannot_send_privately">Not sent: this kind of note can't be sent privately.</string>
     <string name="private_note_visible_to">Visible to</string>
     <string name="private_outbox_section">Private Home Relays</string>
     <string name="private_outbox_section_explainer">Insert between 1–3 relays to store events no one else can see, like your Drafts and/or app settings. Ideally, these relays are either local or require authentication before downloading each user's content.</string>

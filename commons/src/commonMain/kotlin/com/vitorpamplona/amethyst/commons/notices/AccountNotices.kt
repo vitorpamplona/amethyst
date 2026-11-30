@@ -93,6 +93,12 @@ sealed interface NoteActionNotice : UserNotice {
     data object CannotQuoteDraft : NoteActionNotice
 
     data object ReadOnlyCannotBoost : NoteActionNotice
+
+    /** A public event that cites a private note (an unsigned rumor) was refused: it would reveal it. */
+    data object CitesPrivateNote : NoteActionNotice
+
+    /** The composer was asked to send privately something that can't be gift-wrapped. */
+    data object CannotSendPrivately : NoteActionNotice
 }
 
 /** A proof-of-work mined post that failed to sign or broadcast after the composer closed. */

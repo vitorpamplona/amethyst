@@ -158,6 +158,7 @@ fun filterRepliesAndReactionsToNotes(
             events.forEach { note ->
                 val event = note.event
                 if (event !is GitIssueEvent && event !is GitPatchEvent && event !is GitPullRequestEvent) return@forEach
+                if (note.isPrivateRumor() || note.isInRoom()) return@forEach
                 note.relayUrlsForReactions().forEach { relay -> add(relay, note.idHex) }
             }
         }

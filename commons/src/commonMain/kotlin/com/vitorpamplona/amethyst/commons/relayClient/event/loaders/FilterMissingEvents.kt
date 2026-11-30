@@ -110,7 +110,9 @@ fun filterMissingEvents(
             keys.forEach { key ->
                 val default = key.account.followPlusAllMineWithSearchRelays()
 
-                if (key.note !is AddressableNote && key.note.event == null) {
+                // A note only private rumors cite is not asked for: its id is private (see
+                // Note.isKnownOnlyPrivately).
+                if (key.note !is AddressableNote && key.note.event == null && !key.note.isKnownOnlyPrivately()) {
                     potentialRelaysToFindEvent(cache, key.note).ifEmpty { default }.forEach { relayUrl ->
                         add(relayUrl, key.note.idHex)
                     }
@@ -122,7 +124,7 @@ fun filterMissingEvents(
 
                 // loads threading that is event-based
                 key.note.replyTo?.forEach { note ->
-                    if (note !is AddressableNote && note.event == null) {
+                    if (note !is AddressableNote && note.event == null && !note.isKnownOnlyPrivately()) {
                         potentialRelaysToFindEvent(cache, note).ifEmpty { default }.forEach { relayUrl ->
                             add(relayUrl, note.idHex)
                         }

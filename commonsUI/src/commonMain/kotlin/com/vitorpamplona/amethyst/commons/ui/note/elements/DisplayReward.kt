@@ -87,7 +87,8 @@ fun DisplayReward(
 ) {
     var popupExpanded by remember { mutableStateOf(false) }
 
-    RenderPledgeAmount(baseNote, baseReward, accountViewModel) { popupExpanded = true }
+    // Adding to a bounty publishes an event that e-tags it: not for a private note.
+    RenderPledgeAmount(baseNote, baseReward, accountViewModel) { if (!baseNote.isPrivateRumor()) popupExpanded = true }
 
     if (popupExpanded) {
         AddBountyAmountDialog(baseNote, accountViewModel) { popupExpanded = false }

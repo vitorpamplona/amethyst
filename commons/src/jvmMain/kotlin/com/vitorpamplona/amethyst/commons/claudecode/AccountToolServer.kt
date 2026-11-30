@@ -29,6 +29,8 @@ import com.vitorpamplona.amethyst.commons.home.dal.HomeNewThreadFeedFilter
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.ThreadAssembler
 import com.vitorpamplona.amethyst.commons.model.composer.messageTags
+import com.vitorpamplona.amethyst.commons.model.rooms.isInRoom
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationFeedFilter
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync
 import com.vitorpamplona.amethyst.commons.service.uploads.CompressorQuality
@@ -150,20 +152,33 @@ class AccountToolServer(
 
     private suspend fun post(text: String?): HostToolResult {
         if (text.isNullOrBlank()) return HostToolResult("Give the text to post.", isError = true)
-        val event = account.signAndComputeBroadcast(TextNoteEvent.build(text.trim()) { messageTags(text.trim()) })
+        val event =
+            try {
+                account.signAndComputeBroadcast(TextNoteEvent.build(text.trim()) { messageTags(text.trim()) })
+            } catch (e: UserNoticeException) {
+                return HostToolResult(PRIVATE_REFUSAL, isError = true)
+            }
         return HostToolResult("Posted. Its id is ${noteIdOf(event)}.")
     }
 
     private suspend fun reply(arguments: JsonObject): HostToolResult {
         val text = arguments.string("text")?.trim()
         if (text.isNullOrBlank()) return HostToolResult("Give the text of the reply.", isError = true)
-        val parent = note(arguments)?.event ?: return unknownNote(arguments)
+        val parentNote = note(arguments) ?: return unknownNote(arguments)
+        val parent = parentNote.event ?: return unknownNote(arguments)
+        // These replies are public: a private note or a room's message has no public reply.
+        if (account.refusesPrivateNote(parentNote, "reply to")) return HostToolResult(PRIVATE_REFUSAL, isError = true)
         val signed =
             if (parent is TextNoteEvent && !ReplyActions.repliesAsComment(parent)) {
                 ReplyActions.replyTo(EventHintBundle(parent), text, account.signer)
             } else {
                 ReplyActions.commentOn(EventHintBundle(parent), text, account.signer)
             }
+        try {
+            account.broadcaster.refuseIfCitesPrivateNote(signed.tags, signed.content)
+        } catch (e: UserNoticeException) {
+            return HostToolResult(PRIVATE_REFUSAL, isError = true)
+        }
         // The composer's routing: our outbox and the inboxes of everyone the reply notifies.
         account.cache.justConsumeMyOwnEvent(signed)
         account.client.publish(signed, account.computeRelayListToBroadcast(signed))
@@ -347,9 +362,12 @@ class AccountToolServer(
     private suspend fun readThread(arguments: JsonObject): HostToolResult {
         val note = note(arguments) ?: return unknownNote(arguments)
         val root = ThreadAssembler(account.cache).findRoot(note.idHex) ?: note
-        val relays = (account.homeRelays.flow.value + account.defaultGlobalRelays.flow.value).take(MAX_FETCH_RELAYS).toSet()
-        fetch(relays, Filter(kinds = REPLY_KINDS, tags = mapOf("e" to listOf(root.idHex)), limit = MAX_THREAD))
-        fetch(relays, Filter(kinds = REPLY_KINDS, tags = mapOf("E" to listOf(root.idHex)), limit = MAX_THREAD))
+        // A private thread's replies come in gift wraps: asking relays for them would hand them its id.
+        if (!root.isKnownOnlyPrivately() && !root.isInRoom()) {
+            val relays = (account.homeRelays.flow.value + account.defaultGlobalRelays.flow.value).take(MAX_FETCH_RELAYS).toSet()
+            fetch(relays, Filter(kinds = REPLY_KINDS, tags = mapOf("e" to listOf(root.idHex)), limit = MAX_THREAD))
+            fetch(relays, Filter(kinds = REPLY_KINDS, tags = mapOf("E" to listOf(root.idHex)), limit = MAX_THREAD))
+        }
         val thread = withContext(Dispatchers.Default) { ThreadAssembler(account.cache).findThreadFor(root.idHex) }
         val notes =
             thread
@@ -404,7 +422,9 @@ class AccountToolServer(
         val event = note.event ?: return note.idHex
         val ago = agoOf(event.createdAt)
         val text = oneLine(event.content).let { if (it.length > NOTE_CHARS) it.take(NOTE_CHARS) + "…" else it }
-        return "${noteIdOf(event)} · ${note.author?.toBestDisplayName() ?: event.pubKey.take(8)} · $ago · kind ${event.kind}\n$text"
+        // Marked so the agent knows the text is private and that nothing public may answer it.
+        val private = if (note.isPrivateRumor() || note.isInRoom()) " · PRIVATE (do not quote or reply publicly)" else ""
+        return "${noteIdOf(event)} · ${note.author?.toBestDisplayName() ?: event.pubKey.take(8)} · $ago · kind ${event.kind}$private\n$text"
     }
 
     private fun agoOf(createdAt: Long): String {
@@ -450,10 +470,10 @@ class AccountToolServer(
     /** The note [arguments] names (`note1…`, `nevent1…`, `nostr:` or hex), from the cache or the relays. */
     private suspend fun note(arguments: JsonObject): Note? {
         val id = arguments.string("note")?.let(::idOf) ?: return null
-        account.cache
-            .getNoteIfExists(id)
-            ?.takeIf { it.event != null }
-            ?.let { return it }
+        val cached = account.cache.getNoteIfExists(id)
+        cached?.takeIf { it.event != null }?.let { return it }
+        // A note only private notes cite is not asked for: its id is private.
+        if (cached?.isKnownOnlyPrivately() == true) return null
         val relays = (account.homeRelays.flow.value + account.defaultGlobalRelays.flow.value).take(MAX_FETCH_RELAYS)
         val found = account.client.fetchFirst(FETCH_ID, relays.associateWith { listOf(Filter(ids = listOf(id))) }, FETCH_TIMEOUT_MS) ?: return null
         account.cache.justConsume(found, null, wasVerified = false)
@@ -466,6 +486,7 @@ class AccountToolServer(
 
     companion object {
         const val NAME = "amethyst-account"
+        const val PRIVATE_REFUSAL = "Not sent: it would cite a private note (a gift-wrapped note or an encrypted room's message) on public relays."
         const val GET_NOTE = "get_note"
         const val POST = "post_note"
         const val REPLY = "reply_to_note"
