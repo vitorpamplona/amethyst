@@ -173,4 +173,20 @@ object PoWPolicy {
         if (categoryOf(kind) !in enabledCategories) return null
         return difficulty.coerceAtMost(MAX_DIFFICULTY)
     }
+
+    /**
+     * Difficulty for an anonymous composer post. Anonymous posts deliberately
+     * do not inherit the identified account's difficulty: a matching NIP-13
+     * target is a stable fingerprint that can link the throwaway key to the
+     * profile. Only an explicit per-post override opts into mining.
+     */
+    fun anonymousDifficulty(
+        kind: Int,
+        overrideDifficulty: Int?,
+    ): Int? =
+        when {
+            overrideDifficulty == null || overrideDifficulty <= 0 -> null
+            neverMine(kind) -> null
+            else -> overrideDifficulty
+        }
 }

@@ -47,6 +47,7 @@ import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestionState
+import com.vitorpamplona.amethyst.commons.service.pow.PoWPolicy
 import com.vitorpamplona.amethyst.commons.service.pow.PoWReplay
 import com.vitorpamplona.amethyst.commons.service.upload.MediaUploadTracker
 import com.vitorpamplona.amethyst.commons.service.upload.SuspendableConfirmation
@@ -288,17 +289,20 @@ open class CommentPostViewModel :
 
     var wantsAnonymousPost by mutableStateOf(false)
 
-    // NIP-13 per-post override from the composer chip: null = follow account
-    // settings, 0 = don't mine this post, >0 = mine at that difficulty.
+    // NIP-13 per-post override from the composer chip: null = follow the
+    // appropriate default (account settings when identified, off when anonymous),
+    // 0 = don't mine this post, >0 = mine at that difficulty.
     var powOverride by mutableStateOf<Int?>(null)
 
     fun effectivePowDifficulty(): Int? {
         if (!::accountViewModel.isInitialized) return null
+        if (wantsAnonymousPost) return PoWPolicy.anonymousDifficulty(CommentEvent.KIND, powOverride)
         return accountViewModel.account.powDifficultyFor(CommentEvent.KIND, powOverride)
     }
 
     fun defaultPowDifficulty(): Int? {
         if (!::accountViewModel.isInitialized) return null
+        if (wantsAnonymousPost) return null
         return accountViewModel.account.powDifficultyFor(CommentEvent.KIND)
     }
 
@@ -605,20 +609,26 @@ open class CommentPostViewModel :
     private suspend fun publishPostSync() {
         val template = createTemplate() ?: return
 
-        // captured before cancel() resets the chip
+        // captured before cancel() resets the composer
         val chosenPow = powOverride
+        val anonymous = wantsAnonymousPost
+        val powDifficulty =
+            if (anonymous) {
+                PoWPolicy.anonymousDifficulty(template.kind, chosenPow)
+            } else {
+                accountViewModel.account.powDifficultyFor(template.kind, chosenPow)
+            }
 
         // A mined post leaves the phone minutes after this returns — much later if the
         // app is backgrounded and frozen — and the draft is its only user-visible copy
         // until then. The auto-save is debounced and cancel() below drops the pending
         // save, so the last second of typing would never reach it: flush it now.
-        if (accountViewModel.account.powDifficultyFor(template.kind, chosenPow) != null) {
+        if (powDifficulty != null) {
             draftNote = account.getOrCreateDraftNote(draftTag.current)
             sendDraftSync()
         }
 
         val draftToDelete = draftNote
-        val anonymous = wantsAnonymousPost
         onUiThread { cancel() }
 
         // Draft deletion lives INSIDE each publish continuation: when the post
@@ -648,7 +658,6 @@ open class CommentPostViewModel :
             // mined as-is against the throwaway pubkey — and never checkpointed
             // to disk, so the key and content can't outlive the process.
             val anonSigner = anonymousSigner()
-            val powDifficulty = accountViewModel.account.powDifficultyFor(template.kind, chosenPow)
             val enqueued =
                 powDifficulty != null &&
                     accountViewModel.account.mineInBackground(template.kind, powDifficulty) { isActive ->
