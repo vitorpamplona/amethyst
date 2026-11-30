@@ -4619,7 +4619,6 @@
     <string name="git_filter_repositories">Фильтр репозиториев</string>
     <string name="git_show_more">Показать больше</string>
     <string name="git_show_less">Показать меньше</string>
-    <string name="git_inbox_involved">С вашим участием</string>
     <string name="git_inbox_action_opened">открыл(а)</string>
     <string name="git_inbox_action_commented">прокомментировал(а)</string>
     <string name="git_inbox_action_reopened">открыл(а) заново</string>

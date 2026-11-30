@@ -2810,7 +2810,9 @@
     <string name="git_filter_repositories">Filter repositories</string>
     <string name="git_show_more">Show more</string>
     <string name="git_show_less">Show less</string>
-    <string name="git_inbox_involved">Involved</string>
+    <string name="git_inbox_needs_you">Needs you</string>
+    <string name="git_inbox_nothing_waiting">Nothing is waiting on you.</string>
+    <string name="git_inbox_see_all">See all activity</string>
     <string name="git_inbox_today">Today</string>
     <string name="git_inbox_this_week">This week</string>
     <string name="git_inbox_earlier">Earlier</string>

@@ -75,11 +75,13 @@ class GitInboxEntry(
     val lastActivity: Long,
     val unread: Int,
     val involvement: GitInvolvement,
-    /** When the reader last authored or commented on it; 0 when never. */
+    /** When the reader last did anything to it (opened, commented, pushed, set its status); 0 when never. */
     val myLastActivity: Long,
     /** The item itself, or the newest event about it: who acted last, shown with [latestAction]. */
     val latest: Note,
     val latestAction: GitInboxAction,
+    /** It is open and the next move is the reader's: see [GitDashboard.inbox]. */
+    val needsYou: Boolean = false,
 ) {
     /** The reader opened it, took part or was named: the inbox's "Involved" filter. */
     val isInvolved: Boolean get() = involvement != GitInvolvement.WATCHING
@@ -124,7 +126,14 @@ object GitDashboard {
     /**
      * The issues, patches and PRs the reader should hear about, one row each, most recently active
      * first: everything filed in [watched] repositories, and anywhere else what they wrote, took part
-     * in or were tagged on. [lastRead] gives when the reader last opened an item.
+     * in or were tagged on. [lastRead] gives when the reader last opened an item; anything the reader
+     * did to it reads it too, so only what others did after that is unread.
+     *
+     * An entry [GitInboxEntry.needsYou] when it is open (not closed, merged or a draft) and it is the
+     * reader's turn: someone else opened it, commented or pushed after the reader last acted on it,
+     * and the reader wrote it, took part in it, was tagged on it, or maintains one of [maintained]
+     * where it is filed. In a maintained repository, a co-maintainer answering someone else's item
+     * takes the turn for the team.
      */
     fun inbox(
         me: HexKey,
@@ -132,8 +141,10 @@ object GitDashboard {
         cache: EventCache,
         lastRead: (Note) -> Long,
         limit: Int = 100,
+        maintained: Collection<Address> = emptyList(),
     ): List<GitInboxEntry> {
         val coordinates = watched.flatMapTo(HashSet()) { repositoryCoordinateSet(it, cache.gitAuthority) }
+        val maintainedCoordinates = maintained.flatMapTo(HashSet()) { repositoryCoordinateSet(it, cache.gitAuthority) }
         val entries = HashMap<HexKey, GitInboxEntry>()
 
         cache.gitRepositories.forEach { _, repository ->
@@ -153,7 +164,8 @@ object GitDashboard {
                         else -> null
                     } ?: return@forEach
 
-                entries[item.idHex] = entryOf(item, me, involvement, lastRead(item))
+                val maintains = maintainedCoordinates.isNotEmpty() && isFiledUnder(event, maintainedCoordinates)
+                entries[item.idHex] = entryOf(item, me, involvement, lastRead(item), maintains, cache)
             }
         }
 
@@ -165,28 +177,70 @@ object GitDashboard {
         me: HexKey,
         involvement: GitInvolvement,
         readAt: Long,
+        maintains: Boolean,
+        cache: EventCache,
     ): GitInboxEntry {
+        val itemEvent = item.event
+        val author = item.author?.pubkeyHex
         val created = item.createdAt() ?: 0L
+        val isIssue = itemEvent is GitIssueEvent
+
+        // First pass: when the reader last did anything to it. That reads everything before it.
+        var mine = if (author == me) created else 0L
+        item.replies.forEach { reply ->
+            val at = reply.createdAt() ?: return@forEach
+            if (reply.author?.pubkeyHex == me && actionOf(reply.event, isIssue) != null && at > mine) mine = at
+        }
+        val seen = maxOf(readAt, mine)
+
         var last = created
         var latest = item
         var latestAction = GitInboxAction.OPENED
-        var unread = if (created > readAt && item.author?.pubkeyHex != me) 1 else 0
-        var mine = if (item.author?.pubkeyHex == me) created else 0L
-        val isIssue = item.event is GitIssueEvent
+        var unread = if (created > seen && author != me) 1 else 0
+        // Who took the last turn: opened it, commented, pushed or reopened it.
+        var turnAt = created
+        var turnBy = author
         item.replies.forEach { reply ->
             val at = reply.createdAt() ?: return@forEach
             val action = actionOf(reply.event, isIssue) ?: return@forEach
+            val by = reply.author?.pubkeyHex
             if (at > last) {
                 last = at
                 latest = reply
                 latestAction = action
             }
-            val byMe = reply.author?.pubkeyHex == me
-            if (byMe && isConversation(reply) && at > mine) mine = at
-            if (!byMe && at > readAt) unread++
+            if (by != me && at > seen) unread++
+            if (action in TURN_ACTIONS && at >= turnAt) {
+                turnAt = at
+                turnBy = by
+            }
         }
-        return GitInboxEntry(item, last, unread, involvement, mine, latest, latestAction)
+
+        val needsYou =
+            itemEvent != null &&
+                isOpen(item, cache) &&
+                turnBy != null &&
+                turnBy != me &&
+                turnAt > mine &&
+                // In a repository the reader keeps, items tag them as a maintainer; elsewhere a tag is a mention.
+                (maintains || involvement != GitInvolvement.WATCHING || itemEvent.isTaggedUser(me)) &&
+                // A co-maintainer answering someone else's item in a repository the reader keeps.
+                !(maintains && author != me && turnBy != author && cache.gitAuthority.isMemberAt(turnBy, itemEvent, turnAt))
+
+        return GitInboxEntry(item, last, unread, involvement, mine, latest, latestAction, needsYou)
     }
+
+    /** Open: no status, or a reopen. Closed, merged and draft items wait on no one. */
+    private fun isOpen(
+        item: Note,
+        cache: EventCache,
+    ): Boolean {
+        val status = GitStatuses.latest(item, cache.gitAuthority)
+        return !GitStatuses.isClosedOrResolved(status) && status !is GitStatusDraftEvent
+    }
+
+    /** What hands the next move to someone else: a new item, a comment, new commits, a reopen. */
+    private val TURN_ACTIONS = setOf(GitInboxAction.OPENED, GitInboxAction.COMMENTED, GitInboxAction.PUSHED, GitInboxAction.REOPENED)
 
     /** What [event] did to the item, or null for what the inbox doesn't report (a reaction, a zap). */
     private fun actionOf(
@@ -208,8 +262,6 @@ object GitDashboard {
 
     /** Issues, PRs and series-root patches: the items a repository lists. */
     private fun isListedItem(event: Event): Boolean = event is GitIssueEvent || event is GitPullRequestEvent || (event is GitPatchEvent && event.isSeriesRoot())
-
-    private fun isConversation(reply: Note): Boolean = reply.event is CommentEvent || reply.event is GitReplyEvent
 
     private fun summaryOf(
         note: AddressableNote,

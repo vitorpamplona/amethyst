@@ -4451,7 +4451,6 @@
     <string name="git_filter_repositories">Filtrar repositorios</string>
     <string name="git_show_more">Mostrar más</string>
     <string name="git_show_less">Mostrar menos</string>
-    <string name="git_inbox_involved">Participas</string>
     <string name="git_inbox_action_opened">la abrió</string>
     <string name="git_inbox_action_commented">comentó</string>
     <string name="git_inbox_action_reopened">la reabrió</string>

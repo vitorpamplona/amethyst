@@ -4877,7 +4877,6 @@
     <string name="git_filter_repositories">筛选仓库</string>
     <string name="git_show_more">显示更多</string>
     <string name="git_show_less">显示更少</string>
-    <string name="git_inbox_involved">参与的</string>
     <string name="git_inbox_action_opened">创建了它</string>
     <string name="git_inbox_action_commented">发表了评论</string>
     <string name="git_inbox_action_reopened">重新打开了它</string>

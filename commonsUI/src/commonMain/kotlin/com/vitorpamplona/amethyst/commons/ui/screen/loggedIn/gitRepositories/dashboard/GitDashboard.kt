@@ -115,11 +115,13 @@ import com.vitorpamplona.amethyst.commons.resources.git_inbox_all_read
 import com.vitorpamplona.amethyst.commons.resources.git_inbox_author
 import com.vitorpamplona.amethyst.commons.resources.git_inbox_earlier
 import com.vitorpamplona.amethyst.commons.resources.git_inbox_empty
-import com.vitorpamplona.amethyst.commons.resources.git_inbox_involved
 import com.vitorpamplona.amethyst.commons.resources.git_inbox_mark_all_read
 import com.vitorpamplona.amethyst.commons.resources.git_inbox_mark_read
 import com.vitorpamplona.amethyst.commons.resources.git_inbox_mentioned
+import com.vitorpamplona.amethyst.commons.resources.git_inbox_needs_you
 import com.vitorpamplona.amethyst.commons.resources.git_inbox_new_count
+import com.vitorpamplona.amethyst.commons.resources.git_inbox_nothing_waiting
+import com.vitorpamplona.amethyst.commons.resources.git_inbox_see_all
 import com.vitorpamplona.amethyst.commons.resources.git_inbox_this_week
 import com.vitorpamplona.amethyst.commons.resources.git_inbox_today
 import com.vitorpamplona.amethyst.commons.resources.git_inbox_unread
@@ -176,8 +178,8 @@ private const val WATCHED_SUBSCRIPTIONS = 20
 /** How long an empty panel says "Loading" before it says it is empty: relays answer in seconds. */
 private const val SETTLE_MS = 4000L
 
-/** The inbox's three views. */
-private enum class InboxFilter { ALL, UNREAD, INVOLVED }
+/** The inbox's three views; what waits on the reader comes first. */
+private enum class InboxFilter { NEEDS_YOU, UNREAD, ALL }
 
 /**
  * The git dashboard: the inbox of issues and PRs that need the reader, first at every width, and
@@ -288,13 +290,13 @@ private fun InboxPanel(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
-    var filter by rememberSaveable { mutableStateOf(InboxFilter.ALL) }
+    var filter by rememberSaveable { mutableStateOf(InboxFilter.NEEDS_YOU) }
     var expanded by rememberSaveable { mutableStateOf(false) }
     val entries =
         when (filter) {
-            InboxFilter.ALL -> state.inbox
+            InboxFilter.NEEDS_YOU -> state.inbox.filter { it.needsYou }
             InboxFilter.UNREAD -> state.inbox.filter { it.unread > 0 }
-            InboxFilter.INVOLVED -> state.inbox.filter { it.isInvolved }
+            InboxFilter.ALL -> state.inbox
         }
     val shown = if (expanded) entries.take(50) else entries.take(rows)
 
@@ -305,13 +307,17 @@ private fun InboxPanel(
             }
         }
         Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FilterPill(stringRes(Res.string.git_inbox_all), filter == InboxFilter.ALL) { filter = InboxFilter.ALL }
+            FilterPill(stringRes(Res.string.git_inbox_needs_you), filter == InboxFilter.NEEDS_YOU, count = state.needsYouCount) { filter = InboxFilter.NEEDS_YOU }
             FilterPill(stringRes(Res.string.git_inbox_unread), filter == InboxFilter.UNREAD, count = state.unreadCount) { filter = InboxFilter.UNREAD }
-            FilterPill(stringRes(Res.string.git_inbox_involved), filter == InboxFilter.INVOLVED) { filter = InboxFilter.INVOLVED }
+            FilterPill(stringRes(Res.string.git_inbox_all), filter == InboxFilter.ALL) { filter = InboxFilter.ALL }
         }
         when {
             state.inbox.isEmpty() && !settled -> EmptyPanel(stringRes(Res.string.loading_feed))
             state.inbox.isEmpty() -> EmptyPanel(stringRes(Res.string.git_inbox_empty))
+            entries.isEmpty() && filter == InboxFilter.NEEDS_YOU -> {
+                EmptyPanel(stringRes(Res.string.git_inbox_nothing_waiting))
+                TextAction(stringRes(Res.string.git_inbox_see_all), MaterialSymbols.AutoMirrored.ArrowForward) { filter = InboxFilter.ALL }
+            }
             entries.isEmpty() -> EmptyPanel(stringRes(Res.string.git_inbox_all_read))
             else -> {
                 // One repository in the whole list: its name on every row says nothing.

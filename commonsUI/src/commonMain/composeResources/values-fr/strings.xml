@@ -4522,7 +4522,6 @@
     <string name="git_filter_repositories">Filtrer les dépôts</string>
     <string name="git_show_more">Afficher plus</string>
     <string name="git_show_less">Afficher moins</string>
-    <string name="git_inbox_involved">Impliqué</string>
     <string name="git_inbox_action_opened">l'a ouvert</string>
     <string name="git_inbox_action_commented">a commenté</string>
     <string name="git_inbox_action_reopened">l'a rouvert</string>

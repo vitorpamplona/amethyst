@@ -63,6 +63,9 @@ class GitDashboardState(
     val inbox: List<GitInboxEntry>,
 ) {
     val unreadCount: Int get() = inbox.count { it.unread > 0 }
+
+    /** How many items wait on the reader: the dashboard's default view. */
+    val needsYouCount: Int get() = inbox.count { it.needsYou }
 }
 
 /**
@@ -116,7 +119,14 @@ class GitDashboardViewModel(
         val watched = (mine + followed).map { it.note.address }
         // A reader new to the inbox starts with the last week unread, not every item ever filed.
         val cutoff = account.loadLastRead(INBOX_ROUTE).takeIf { it > 0 } ?: (TimeUtils.now() - FIRST_RUN_WINDOW).also { account.markAsRead(INBOX_ROUTE, it) }
-        val inbox = GitDashboard.inbox(me, watched, LocalCache, lastRead = { maxOf(cutoff, account.loadLastRead(itemReadRoute(it))) })
+        val inbox =
+            GitDashboard.inbox(
+                me = me,
+                watched = watched,
+                cache = LocalCache,
+                lastRead = { maxOf(cutoff, account.loadLastRead(itemReadRoute(it))) },
+                maintained = mine.map { it.note.address },
+            )
         return GitDashboardState(
             myRepositories = mine,
             followedRepositories = followed.filter { f -> mine.none { it.note.address == f.note.address } },

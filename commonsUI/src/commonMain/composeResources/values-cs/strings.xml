@@ -9745,7 +9745,6 @@
     <string name="git_filter_repositories">Filtrovat repozitáře</string>
     <string name="git_show_more">Zobrazit více</string>
     <string name="git_show_less">Zobrazit méně</string>
-    <string name="git_inbox_involved">Účastníte se</string>
     <string name="git_inbox_action_opened">otevřel</string>
     <string name="git_inbox_action_commented">okomentoval</string>
     <string name="git_inbox_action_reopened">znovu otevřel</string>
