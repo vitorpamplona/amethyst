@@ -36,6 +36,8 @@ import com.vitorpamplona.amethyst.commons.resources.front_page_fail_model
 import com.vitorpamplona.amethyst.commons.resources.front_page_fail_rate
 import com.vitorpamplona.amethyst.commons.resources.front_page_fail_rejected
 import com.vitorpamplona.amethyst.commons.resources.front_page_fail_settlement
+import com.vitorpamplona.amethyst.commons.resources.front_page_fail_spend_limit
+import com.vitorpamplona.amethyst.commons.resources.front_page_fail_spend_limit_until
 import com.vitorpamplona.amethyst.commons.resources.front_page_fail_unreachable
 import com.vitorpamplona.amethyst.commons.resources.front_page_fail_upstream_down
 import com.vitorpamplona.amethyst.commons.resources.front_page_not_ready
@@ -52,6 +54,7 @@ import com.vitorpamplona.amethyst.commons.resources.front_page_reason_rate
 import com.vitorpamplona.amethyst.commons.resources.front_page_reason_refused
 import com.vitorpamplona.amethyst.commons.resources.front_page_reason_rejected
 import com.vitorpamplona.amethyst.commons.resources.front_page_reason_settlement
+import com.vitorpamplona.amethyst.commons.resources.front_page_reason_spend_limit
 import com.vitorpamplona.amethyst.commons.resources.front_page_reason_unreachable
 import com.vitorpamplona.amethyst.commons.resources.front_page_reason_unsupported
 import com.vitorpamplona.amethyst.commons.resources.front_page_reason_upstream_down
@@ -59,6 +62,8 @@ import com.vitorpamplona.amethyst.commons.resources.front_page_refused_title
 import com.vitorpamplona.amethyst.commons.resources.front_page_unsupported
 import com.vitorpamplona.amethyst.commons.ui.loadPluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
+import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
+import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.util.formatGrouped
@@ -85,6 +90,7 @@ fun WriterFailure.sentenceRes(): StringResource =
         WriterFailure.KEY_NOT_ON_NODE -> Res.string.front_page_fail_key_not_on_node
         WriterFailure.UPSTREAM_DOWN -> Res.string.front_page_fail_upstream_down
         WriterFailure.SETTLEMENT_FAILED -> Res.string.front_page_fail_settlement
+        WriterFailure.SPEND_LIMIT -> Res.string.front_page_fail_spend_limit
     }
 
 private fun WriterFailure.shortRes(): StringResource =
@@ -103,6 +109,7 @@ private fun WriterFailure.shortRes(): StringResource =
         WriterFailure.KEY_NOT_ON_NODE -> Res.string.front_page_reason_key_not_on_node
         WriterFailure.UPSTREAM_DOWN -> Res.string.front_page_reason_upstream_down
         WriterFailure.SETTLEMENT_FAILED -> Res.string.front_page_reason_settlement
+        WriterFailure.SPEND_LIMIT -> Res.string.front_page_reason_spend_limit
     }
 
 private fun PrintJobEnd.sentence(): Pair<StringResource, Int?>? =
@@ -123,10 +130,14 @@ private fun PrintJobEnd.short(): Pair<StringResource, Int?>? =
 
 /** Why a print gave no paper, as a sentence, outside composition (a notification); null for a paper. */
 suspend fun loadPrintEndSentence(end: PrintJobEnd): String? {
-    val shortfall = (end as? PrintJobEnd.Failed)?.takeIf { it.failure == WriterFailure.LOW_BALANCE }?.shortfallSats
+    val failed = end as? PrintJobEnd.Failed
+    val shortfall = failed?.takeIf { it.failure == WriterFailure.LOW_BALANCE }?.shortfallSats
     if (shortfall != null) return loadPluralStringRes(Res.plurals.front_page_fail_low_balance_sats, shortfall.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), formatGrouped(shortfall))
+    val resumesAt = failed?.takeIf { it.failure == WriterFailure.SPEND_LIMIT }?.resumesAt
+    if (resumesAt != null) return loadStringRes(Res.string.front_page_fail_spend_limit_until, formatResumesAt(resumesAt))
     val (res, status) = end.sentence() ?: return null
-    return if (res == Res.string.front_page_fail_http) loadStringRes(res, status ?: 0) else loadStringRes(res)
+    if (res != Res.string.front_page_fail_http) return loadStringRes(res)
+    return withProviderSaid(loadStringRes(res, status ?: 0), failed?.providerSaid.orEmpty())
 }
 
 /** Why a print failed, as the screen says it: with the sats to top up when a Routstr node said. */
@@ -135,13 +146,26 @@ fun writerFailureSentence(
     failure: WriterFailure,
     status: Int?,
     shortfallSats: Long?,
+    resumesAt: Long? = null,
+    providerSaid: String = "",
 ): String =
     when {
         failure == WriterFailure.LOW_BALANCE && shortfallSats != null ->
             pluralStringRes(Res.plurals.front_page_fail_low_balance_sats, shortfallSats.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), formatGrouped(shortfallSats))
-        failure == WriterFailure.HTTP -> stringRes(failure.sentenceRes(), status ?: 0)
+        failure == WriterFailure.SPEND_LIMIT && resumesAt != null ->
+            stringRes(Res.string.front_page_fail_spend_limit_until, formatResumesAt(resumesAt))
+        failure == WriterFailure.HTTP -> withProviderSaid(stringRes(failure.sentenceRes(), status ?: 0), providerSaid)
         else -> stringRes(failure.sentenceRes())
     }
+
+/** An error we have no words of our own for: the provider's own, under ours, say why. */
+private fun withProviderSaid(
+    sentence: String,
+    providerSaid: String,
+): String = if (providerSaid.isBlank()) sentence else "$sentence\n$providerSaid"
+
+/** When a spend limit resets, in the reader's zone: "Dec 1, 2026, 7:00 PM". */
+private fun formatResumesAt(epochSeconds: Long): String = formatDateTime(epochSeconds * 1000, DateTimeStyle.MEDIUM, DateTimeStyle.SHORT)
 
 /** "The provider rejected the key.": why a print gave no paper, a short sentence for the popup; null for a paper. */
 @Composable

@@ -10544,6 +10544,9 @@
     <string name="front_page_reason_low_balance">The Routstr balance is too low.</string>
     <string name="front_page_reason_key_not_on_node">The key isn't on that node.</string>
     <string name="front_page_reason_upstream_down">The node's provider is down.</string>
+    <string name="front_page_fail_spend_limit">Your AI provider account reached the spending limit set on it. Raise the limit in your provider's console, or wait for it to reset.</string>
+    <string name="front_page_fail_spend_limit_until">Your AI provider account reached the spending limit set on it. It resets on %1$s, or you can raise the limit in your provider's console.</string>
+    <string name="front_page_reason_spend_limit">The provider account reached its spending limit.</string>
     <string name="front_page_reason_settlement">The node charged and withheld the answer.</string>
 
     <!-- NIPs: the reader, the event-kind page and the NIPs tab -->

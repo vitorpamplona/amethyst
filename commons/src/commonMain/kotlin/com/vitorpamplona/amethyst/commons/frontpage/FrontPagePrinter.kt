@@ -735,8 +735,9 @@ class FrontPagePrinter(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: WriterException) {
+                    Log.w(TAG) { "Printing failed: ${e.failure} ${e.status ?: ""} ${e.providerSaid}" }
                     logBook.add(PrintLogKind.FAILED, e.failure.name, listOfNotNull(e.status))
-                    FrontPageRun.Failed(e.failure, e.status, e.providerSaid, e.shortfallSats)
+                    FrontPageRun.Failed(e.failure, e.status, e.providerSaid, e.shortfallSats, e.resumesAt)
                 } catch (e: Exception) {
                     Log.w(TAG, "Printing failed", e)
                     logBook.add(PrintLogKind.FAILED, WriterFailure.UNREACHABLE.name)
