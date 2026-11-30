@@ -30,8 +30,10 @@ import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
@@ -65,7 +67,9 @@ class SettingsAssistantSessionTest {
 
     @AfterTest
     fun tearDown() {
-        scope.cancel()
+        // A resumed chat loads its history on Dispatchers.IO, which cancel() doesn't stop: wait for it,
+        // or it reads a folder deleted below and its failure lands in whichever test runs next.
+        runBlocking { withTimeout(10_000) { scope.coroutineContext.job.cancelAndJoin() } }
         config.deleteRecursively()
     }
 
