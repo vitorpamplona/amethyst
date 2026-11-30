@@ -1,9 +1,10 @@
 # Hidden Words Lists: shareable, subscribable word lists
 
-_2026-11-28, updated 2026-11-29. Built, locally: every build step (1 to 12),
-the multi-pattern matcher and three state fixes are merged on
-`feat/hidden-words-lists`. Local integration (step 13) is next; nothing has
-left the machine. Tracked as the epic `dkamy-jh2`. See "How it gets built"._
+_2026-11-28, updated 2026-11-30. Built and integration-tested: every build
+step (1 to 12), the multi-pattern matcher and three state fixes are on
+`feat/hidden-words-lists`, and local integration (step 13) passed on
+2026-11-30. The two kind numbers are proposed, not agreed (step 14). See "How
+it gets built"._
 
 ## Summary
 
@@ -32,7 +33,7 @@ list. The mute list (kind 10000) is not touched. The UI calls the feature
 
 ## Not in this version
 
-Each is a separate bead under the epic, to be picked up later.
+Each is left for later.
 
 - Browsing lists written by people you follow.
 - List entries other than words (`p`, `t`, `e`).
@@ -498,7 +499,8 @@ subscription list (decrypted) ───────► subscribed addresses
 
 A new version of a set updates its addressable note, the flow emits, and
 `HiddenUsersState` recomputes. Feeds that already react to hidden-word changes
-pick it up. The Notifications feed has a known gap here (`dkamy-byz.7`).
+pick it up. The Notifications feed has a known gap here: it is not refiltered
+when the hidden words change.
 
 ## Screens
 
