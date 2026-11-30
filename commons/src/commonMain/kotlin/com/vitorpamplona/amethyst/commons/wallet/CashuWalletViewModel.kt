@@ -25,11 +25,13 @@ import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.cashu.ops.CashuWalletOps
 import com.vitorpamplona.amethyst.commons.cashu.ops.MintQuoteStarted
 import com.vitorpamplona.amethyst.commons.cashu.ops.TokenEntry
+import com.vitorpamplona.amethyst.commons.cashu.ops.cashuMeltNotice
 import com.vitorpamplona.amethyst.commons.cashu.ops.describeMintError
 import com.vitorpamplona.amethyst.commons.cashu.ops.describeRedeemError
 import com.vitorpamplona.amethyst.commons.cashu.ops.requireP2pkRedeemable
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.nip60Cashu.CashuWalletState
+import com.vitorpamplona.amethyst.commons.notices.CashuMeltNotice
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.MeltQuoteBolt11ResponseDto
@@ -110,8 +112,10 @@ sealed class CashuMeltFlowState {
         val preimage: String?,
     ) : CashuMeltFlowState()
 
+    /** [failure] is set when the mint's own words aren't the whole story: the screen words it. */
     data class Error(
         val message: String,
+        val failure: CashuMeltNotice? = null,
     ) : CashuMeltFlowState()
 }
 
@@ -217,7 +221,7 @@ class CashuWalletViewModel : ViewModel() {
     }
 
     /**
-     * Bring the wallet's view of its own money up to date, in the two ways it
+     * Bring the wallet's view of its own money up to date, in the three ways it
      * can be behind.
      *
      * First re-page the proof set off the relays: the live subscription takes
@@ -232,6 +236,9 @@ class CashuWalletViewModel : ViewModel() {
      * auto-redeemed from a mint we never configured (e.g. a nutzap on a mint
      * not in our kind:10019) still gets its stale proofs swept. Safe to call
      * repeatedly; no-ops when nothing is stale or the wallet hasn't started.
+     *
+     * Lastly settle this install's NUT-13 counters ([CashuWalletState.settleCounters]), which
+     * the startup pass can have missed for want of a decrypted wallet.
      */
     fun refresh() {
         val vm = accountViewModel ?: return
@@ -245,6 +252,15 @@ class CashuWalletViewModel : ViewModel() {
                 state.syncAllMints()
             } catch (e: Exception) {
                 Log.w("CashuWallet", "wallet refresh sync failed", e)
+            }
+            // And bring this install's NUT-13 counters level with the mints, for a keyset the
+            // startup pass could not settle: that needs the wallet seed, and with an external
+            // signer the kind:17375 decrypt only works with an activity in front. A keyset
+            // already settled costs one /v1/keys.
+            try {
+                state.settleCounters()
+            } catch (e: Exception) {
+                Log.w("CashuWallet", "wallet refresh could not settle the NUT-13 counters", e)
             }
         }
     }
@@ -431,6 +447,17 @@ class CashuWalletViewModel : ViewModel() {
 
     // -------- NUT-09 restore --------
 
+    /** Why one mint's scan in [restoreFromAllMints] stopped before it could report a recovery. */
+    sealed interface RestoreFailure {
+        /** The kind:17375 is not decrypted (yet), so there was no seed to scan with. */
+        data object NoSeed : RestoreFailure
+
+        /** The scan or the publish threw: a mint that could not be reached, a signer that refused, ... */
+        data class Failed(
+            val error: Throwable,
+        ) : RestoreFailure
+    }
+
     sealed class RestoreFlowState {
         data object Idle : RestoreFlowState()
 
@@ -440,6 +467,8 @@ class CashuWalletViewModel : ViewModel() {
             val totalSatsRecovered: Long,
             val proofsRecovered: Int,
             val mintsScanned: Int,
+            /** Mint URL to why its scan stopped, for the mints that did. */
+            val failures: Map<String, RestoreFailure> = emptyMap(),
         ) : RestoreFlowState()
 
         data class Error(
@@ -456,15 +485,15 @@ class CashuWalletViewModel : ViewModel() {
      * Recovered unspent proofs are republished as fresh kind:7375 + kind:7376
      * IN history rows.
      *
-     * Scans [CashuWalletState.displayMints] (configured kind:17375 mints plus
-     * any mint we currently hold tokens at), not just the configured list —
-     * so a mint dropped from the wallet config while it still holds tokens,
-     * or one a nutzap was auto-redeemed on, is still recovered rather than
-     * silently skipped.
+     * Scans [CashuWalletState.mintsToRecover]: the configured kind:17375 mints,
+     * any mint we currently hold tokens at, and every mint this install has
+     * ever used. The last group is what a spend leaves behind when its change
+     * could not be recorded: those proofs exist only at the mint.
      *
-     * Best-effort across mints: a failure on one mint logs and moves to
-     * the next. The total reported in [RestoreFlowState.Completed]
-     * aggregates across all mints scanned.
+     * Best-effort across mints: a failure on one mint does not stop the next.
+     * A mint that failed, or had no seed to scan with, is reported in
+     * [RestoreFlowState.Completed.failures]; the total recovered aggregates
+     * across all mints scanned.
      */
     fun restoreFromAllMints() {
         val vm = accountViewModel ?: return
@@ -472,18 +501,25 @@ class CashuWalletViewModel : ViewModel() {
         _restoreState.value = RestoreFlowState.Running
         vm.launchSigner {
             try {
-                val mintsToScan = state.displayMints.value
+                val mintsToScan = state.mintsToRecover()
                 var totalSats = 0L
                 var totalProofs = 0
+                // A mint that could not be checked is not a mint with nothing to recover.
+                // "No recoverable proofs found" sent a user hunting for a loss that a refused
+                // network path had only hidden.
+                val failures = LinkedHashMap<String, RestoreFailure>()
                 for (mint in mintsToScan) {
                     runCatching { state.restoreFromMint(mint) }
                         .onSuccess { outcome ->
                             if (outcome != null) {
                                 totalSats += outcome.amountRecoveredSats
                                 totalProofs += outcome.proofsRecovered
+                            } else {
+                                failures[mint] = RestoreFailure.NoSeed
                             }
                         }.onFailure {
                             Log.w("CashuWallet", "restoreFromMint($mint) failed: ${describeMintError(it)}", it)
+                            failures[mint] = RestoreFailure.Failed(it)
                         }
                 }
                 _restoreState.value =
@@ -491,6 +527,7 @@ class CashuWalletViewModel : ViewModel() {
                         totalSatsRecovered = totalSats,
                         proofsRecovered = totalProofs,
                         mintsScanned = mintsToScan.size,
+                        failures = failures,
                     )
             } catch (e: Exception) {
                 _restoreState.value = RestoreFlowState.Error(describeMintError(e))
@@ -787,6 +824,7 @@ class CashuWalletViewModel : ViewModel() {
                     _meltState.value =
                         CashuMeltFlowState.Error(
                             "Need ${quote.amount + quote.feeReserve} sat (incl. fees) but only have $balance",
+                            CashuMeltNotice.CannotFund(heldSats = balance, neededSats = quote.amount + quote.feeReserve),
                         )
                     return@launchSigner
                 }
@@ -808,7 +846,7 @@ class CashuWalletViewModel : ViewModel() {
                 val result = state.meltToLightning(quoted.mintUrl, quoted.quote)
                 _meltState.value = CashuMeltFlowState.Completed(result.paidAmount, result.fees, result.preimage)
             } catch (e: Exception) {
-                _meltState.value = CashuMeltFlowState.Error(describeMintError(e))
+                _meltState.value = CashuMeltFlowState.Error(describeMintError(e), e.cashuMeltNotice)
             }
         }
     }
