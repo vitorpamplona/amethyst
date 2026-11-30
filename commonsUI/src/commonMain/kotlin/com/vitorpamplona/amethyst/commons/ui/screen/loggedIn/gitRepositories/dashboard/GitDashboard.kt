@@ -320,8 +320,6 @@ private fun InboxPanel(
             }
             entries.isEmpty() -> EmptyPanel(stringRes(Res.string.git_inbox_all_read))
             else -> {
-                // One repository in the whole list: its name on every row says nothing.
-                val showRepository = remember(entries) { entries.mapNotNullTo(HashSet()) { it.item.event?.let(::gitRepositoryNameOf) }.size > 1 }
                 val groups = remember(shown) { groupByAge(shown, TimeUtils.now()) }
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     groups.forEach { (age, section) ->
@@ -337,7 +335,7 @@ private fun InboxPanel(
                                 section.forEachIndexed { index, entry ->
                                     if (index > 0) HorizontalDivider(thickness = DividerThickness, color = MaterialTheme.colorScheme.subtleBorder)
                                     key(entry.item.idHex) {
-                                        InboxRow(entry, showRepository, onMarkRead = { viewModel.markRead(entry.item) }, accountViewModel, nav)
+                                        InboxRow(entry, onMarkRead = { viewModel.markRead(entry.item) }, accountViewModel, nav)
                                     }
                                 }
                             }
@@ -374,15 +372,15 @@ private fun groupByAge(
         }.toList()
 
 /**
- * One issue or PR, as an inbox lists a thread: an unread dot, its state and title, then the face
- * and name of who did the last thing to it and what ("greenart7c3 commented"), and when. A read
+ * One issue or PR, as an inbox lists a thread: an unread dot, its state and title, then its
+ * repository, the face and name of who did the last thing to it and what
+ * ("ngit · greenart7c3 commented"), and when. A read
  * row steps back to regular weight. Hovering an unread row offers to mark it read in place;
  * tapping it opens the thread, which marks it read too.
  */
 @Composable
 private fun InboxRow(
     entry: GitInboxEntry,
-    showRepository: Boolean,
     onMarkRead: () -> Unit,
     accountViewModel: AccountViewModel,
     nav: INav,
@@ -424,6 +422,18 @@ private fun InboxRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                // The project first, on every row: scanning the inbox is scanning by repository.
+                repository?.let {
+                    Text(
+                        text = it,
+                        style = gitMetaStyle(),
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 160.dp),
+                    )
+                    Text(text = "·", style = gitMetaStyle())
+                }
                 entry.latest.author?.let { UserPicture(user = it, size = 16.dp, accountViewModel = accountViewModel, nav = nav) }
                 ProvideTextStyle(gitMetaStyle()) {
                     NoteUsernameDisplay(entry.latest, Modifier.weight(1f, fill = false).widthIn(max = 180.dp), textColor = MaterialTheme.colorScheme.grayText, accountViewModel = accountViewModel)
@@ -435,7 +445,7 @@ private fun InboxRow(
                         else -> null
                     }
                 Text(
-                    text = stringRes(actionLabel(entry.latestAction)) + listOfNotNull(repository?.takeIf { showRepository }, involvement).joinToString("") { " · $it" },
+                    text = stringRes(actionLabel(entry.latestAction)) + listOfNotNull(involvement).joinToString("") { " · $it" },
                     style = gitMetaStyle(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
