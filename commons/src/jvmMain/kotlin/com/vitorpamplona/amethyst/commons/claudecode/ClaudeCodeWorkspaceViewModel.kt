@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -296,23 +297,42 @@ class ClaudeCodeWorkspaceViewModel(
             try {
                 // A freed workstream pushes from its clones: they come back first.
                 if (!ensureClones()) return@launch
-                // Only work the checks passed on goes out. The buttons wait for a pass already;
-                // this looks again, for a commit since. The gate's card says what is missing.
-                val gate = gateOf(repo)
-                gate?.recheck()
-                if (gate != null && !gate.stateNow().allowsPublishing) return@launch
-                when (val result = GitHubPullRequests.open(File(ws.dir, repo), row.status.repo.baseBranch, row.status.repo.branch, title.trim(), body.trim(), draft, upstream = row.gitHub)) {
-                    is GitHubPullRequests.Result.Failed -> {
-                        _errors.update { it + (repo to PullRequestError(result.reason, result.pushed)) }
-                        // gh may have failed because the pull request already exists: it shows.
-                        if (result.pushed) refresh()
+                val dir = File(ws.dir, repo)
+                // One publish at a time per clone: the agent may be opening it ([PublishToolServer.OPEN]).
+                service.publishLock(dir).withLock {
+                    // The repository's agent push hooks, the same the agent's publish meets.
+                    RepoAgentHooks.runBeforePush(dir, "origin", row.status.repo.branch).blocked?.let { reason ->
+                        _errors.update { it + (repo to PullRequestError(reason, pushed = false)) }
+                        return@launch
                     }
-                    is GitHubPullRequests.Result.Opened -> {
-                        // The new one is the branch's now, over any merged or closed before it.
-                        service.recordPullRequest(ws.id, repo, PullRequestInfo(result.url, "OPEN", draft, System.currentTimeMillis()))
-                        // Answered: the agent's request, if any, is done.
-                        service.recordPublishRequest(ws.id, repo, null)
+                    // Only work the checks passed on goes out. The buttons wait for a pass already;
+                    // this looks again, for a commit since. The gate's card says what is missing.
+                    val gate = gateOf(repo)
+                    gate?.recheck()
+                    if (gate != null && !gate.stateNow().allowsPublishing) return@launch
+                    // The agent may have opened it meanwhile: its card shows it, and there is no second one to open.
+                    if (service
+                            .workspaceAt(ws.dir)
+                            ?.pullRequests
+                            ?.get(repo)
+                            ?.isOpen == true
+                    ) {
                         refresh()
+                        return@launch
+                    }
+                    when (val result = GitHubPullRequests.open(dir, row.status.repo.baseBranch, row.status.repo.branch, title.trim(), body.trim(), draft, upstream = row.gitHub)) {
+                        is GitHubPullRequests.Result.Failed -> {
+                            _errors.update { it + (repo to PullRequestError(result.reason, result.pushed)) }
+                            // gh may have failed because the pull request already exists: it shows.
+                            if (result.pushed) refresh()
+                        }
+                        is GitHubPullRequests.Result.Opened -> {
+                            // The new one is the branch's now, over any merged or closed before it.
+                            service.recordPullRequest(ws.id, repo, PullRequestInfo(result.url, "OPEN", draft, System.currentTimeMillis()))
+                            // Answered: the agent's request, if any, is done.
+                            service.recordPublishRequest(ws.id, repo, null)
+                            refresh()
+                        }
                     }
                 }
             } finally {

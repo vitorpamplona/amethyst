@@ -59,6 +59,9 @@ data class PullRequestInfo(
  * ([ClaudeChat.NO_MERGING]).
  */
 object GitHubPullRequests {
+    /** How [open] says the fork it needed couldn't be made. */
+    const val FORK_FAILED = "Could not fork"
+
     sealed interface Result {
         data class Opened(
             val url: String,
@@ -104,7 +107,7 @@ object GitHubPullRequests {
             gh ?: return@withContext Result.Failed("The GitHub CLI (gh) is not installed")
             val fork =
                 if (upstream != null && needsFork(permission(dir, upstream, gh))) {
-                    fork(dir, upstream, gh) ?: return@withContext Result.Failed("Could not fork $upstream")
+                    fork(dir, upstream, gh) ?: return@withContext Result.Failed("$FORK_FAILED $upstream")
                 } else {
                     null
                 }

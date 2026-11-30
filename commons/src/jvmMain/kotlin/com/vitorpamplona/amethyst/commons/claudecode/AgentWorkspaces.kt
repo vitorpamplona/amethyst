@@ -115,17 +115,17 @@ data class AgentWorkspace(
      */
     fun instructionsBrief(loadsClaudeMd: Boolean): String? {
         val unread =
-            repos.mapNotNull { repo ->
-                val clone = File(dir, repo.name)
-                val claudeMd = listOf("CLAUDE.md", ".claude/CLAUDE.md").firstOrNull { File(clone, it).isFile }
-                val agentsMd = listOf("AGENTS.md", ".claude/AGENTS.md").firstOrNull { File(clone, it).isFile }
-                when {
-                    loadsClaudeMd && claudeMd != null -> null
-                    agentsMd != null -> "${repo.name}/$agentsMd"
-                    claudeMd != null -> "${repo.name}/$claudeMd"
-                    else -> null
-                }
-            }
+            repos
+                .mapNotNull { repo ->
+                    val clone = File(dir, repo.name)
+                    val claudeMd = listOf("CLAUDE.md", ".claude/CLAUDE.md").firstOrNull { File(clone, it).isFile }
+                    val agentsMd = listOf("AGENTS.md", ".claude/AGENTS.md").firstOrNull { File(clone, it).isFile }
+                    when {
+                        loadsClaudeMd && claudeMd != null -> null
+                        loadsClaudeMd -> agentsMd?.let { listOf("${repo.name}/$it") }
+                        else -> listOfNotNull(agentsMd, claudeMd).map { "${repo.name}/$it" }.ifEmpty { null }
+                    }
+                }.flatten()
         if (unread.isEmpty()) return null
         return "Each repository has its own instructions for agents, and they apply to your work there. Read them before you plan or change anything in that repository: " +
             unread.joinToString(", ") + "."

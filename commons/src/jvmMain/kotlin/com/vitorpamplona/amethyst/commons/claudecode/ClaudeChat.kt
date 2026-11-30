@@ -201,7 +201,9 @@ class ClaudeChat internal constructor(
     /** The push scope each session first started with, kept across app restarts. */
     private val pushScopes: PushScopeStore = PushScopeStore.NONE,
     /** The push rules a guarded session starts with, for its repositories and its scope; tests replace it. */
-    private val pushRulesFor: (repos: List<File>, scope: PushScope) -> PushGuard.PushRules = { repos, scope -> PushGuard.environment(repos = repos, scope = scope, repoHooks = RepoAgentHooks.gitHookScript(repos)) },
+    private val pushRulesFor: (repos: List<File>, scope: PushScope, hooksOf: List<File>) -> PushGuard.PushRules = { repos, scope, hooksOf ->
+        PushGuard.environment(repos = repos, scope = scope, repoHooks = RepoAgentHooks.gitHookScript(hooksOf))
+    },
     /** What to tell the agent about the folder it works in (a workstream's clones), if anything. */
     private val folderBrief: (File) -> String? = { null },
     /** Starts as a copy of [resumeSessionId]: its history, and a session of its own from the first message. */
@@ -648,13 +650,18 @@ class ClaudeChat internal constructor(
             val workstream = workstreamOf(workDir)
             val known = pushScope ?: current.sessionId?.let { id -> withContext(Dispatchers.IO) { pushScopes.load(id) } }
             val nostrCheckout = known != null || workstream != null || (current.git ?: inspectGit(workDir))?.repo != null
+            // Clones below the folder the agent starts in: Claude Code loads neither their instructions nor their hooks itself.
+            // Listed with the push rules, the only sessions that have any (a workstream is always guarded).
+            var clones = emptyList<File>()
             val pushRules =
                 if (nostrCheckout) {
                     withContext(Dispatchers.IO) {
                         val repos = repos(workDir)
+                        clones = repos.filter { it != workDir }
                         val scope = PushGuard.scopeFor(known, current.sessionId, pushScopes) { PushGuard.capture(repos, workstream) }
                         pushScope = scope
-                        pushRulesFor(repos, scope)
+                        // The folder's own hooks Claude Code already runs before the push: only the clones' run from git.
+                        pushRulesFor(repos, scope, clones)
                     }
                 } else {
                     null
@@ -678,7 +685,7 @@ class ClaudeChat internal constructor(
                     pathFirst = pushRules?.pathFirst.orEmpty(),
                     // A workstream's chat runs above its clones, where the agent would never load their own
                     // instructions and skills: each clone is added as a folder of the session's own.
-                    additionalDirectories = if (workstream != null) repos(workDir).filter { it != workDir } else emptyList(),
+                    additionalDirectories = if (workstream != null) clones else emptyList(),
                     hostTools = mcpServers,
                     instructions = listOfNotNull(folderBrief(workDir), pushRules?.note).joinToString("\n\n").ifEmpty { null },
                 ).let(launchOptions)

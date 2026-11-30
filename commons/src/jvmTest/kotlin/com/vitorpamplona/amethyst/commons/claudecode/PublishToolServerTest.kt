@@ -39,6 +39,7 @@ class PublishToolServerTest {
     private lateinit var workspaces: AgentWorkspaces
     private val asked = mutableListOf<Pair<String, PublishRequest>>()
     private val opened = mutableListOf<Pair<String, PublishRequest>>()
+    private val updated = mutableListOf<Pair<String, String>>()
     private var outcome: PublishOutcome = PublishOutcome.Opened("https://github.com/o/app/pull/7")
 
     private fun git(
@@ -71,6 +72,10 @@ class PublishToolServerTest {
             open = { _, repo, request ->
                 opened.add(repo.name to request)
                 outcome
+            },
+            update = { _, repo, url ->
+                updated.add(repo.name to url)
+                PublishOutcome.Opened(url, updated = true)
             },
         )
 
@@ -163,9 +168,10 @@ class PublishToolServerTest {
             assertTrue(pushed.isError)
             assertTrue(pushed.text.startsWith("Pushed agent/b"), pushed.text)
 
-            outcome = PublishOutcome.Blocked("the push", "amethyst: not pushed: main: the default branch only moves by the user's hand")
-            val guarded = tool(File(ws.dir)).call(PublishToolServer.OPEN, args("title" to "Fix"))
-            assertTrue(guarded.text.contains("don't work around it"), guarded.text)
+            outcome = PublishOutcome.Blocked("gh", "The GitHub CLI (gh) is not installed on this computer", forUser = true)
+            val forUser = tool(File(ws.dir)).call(PublishToolServer.OPEN, args("title" to "Fix"))
+            assertTrue(forUser.isError)
+            assertTrue(forUser.text.contains("for the user to sort out"), forUser.text)
         }
 
     @Test
@@ -182,7 +188,7 @@ class PublishToolServerTest {
                 ws.instructionsBrief(loadsClaudeMd = true),
             )
             // An agent that loads neither reads both.
-            assertTrue(ws.instructionsBrief(loadsClaudeMd = false).orEmpty().contains("app/AGENTS.md, lib/AGENTS.md"))
+            assertTrue(ws.instructionsBrief(loadsClaudeMd = false).orEmpty().contains("app/AGENTS.md, app/.claude/CLAUDE.md, lib/AGENTS.md"))
             assertTrue(ws.brief.endsWith(AgentWorkspace.VERIFY))
         }
 
@@ -244,6 +250,12 @@ class PublishToolServerTest {
             assertTrue(refused.isError)
             assertTrue(refused.text.contains("https://github.com/o/app/pull/4"), refused.text)
             assertTrue(asked.isEmpty())
+            // Asked to open it, the agent's new commits go to the open one instead, pushed by the app (a fork the agent can't reach included).
+            val pushed = tool(File(ws.dir)).call(PublishToolServer.OPEN, args("title" to "More"))
+            assertFalse(pushed.isError, pushed.text)
+            assertTrue(pushed.text.startsWith("Pushed agent/o to its open pull request https://github.com/o/app/pull/4"), pushed.text)
+            assertEquals(listOf("app" to "https://github.com/o/app/pull/4"), updated)
+            assertTrue(opened.isEmpty())
             // Merged since: new work needs a new pull request, and the agent may ask for it.
             workspaces.recordPullRequest(ws.id, "app", PullRequestInfo("https://github.com/o/app/pull/4", "MERGED", isDraft = false))
             assertFalse(tool(File(ws.dir)).call(PublishToolServer.REQUEST, args("title" to "More")).isError)

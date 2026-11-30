@@ -166,17 +166,20 @@ object RepoAgentHooks {
         if (withHooks.isEmpty()) return null
         val cases =
             withHooks.joinToString("\n") { (path, hooks) ->
-                shellWord(path) + ")" + hooks.joinToString("") { " run " + shellWord(it.command) + ";" } + " ;;"
+                shellWord(path) + ")" + hooks.joinToString("") { " run ${it.timeoutSeconds} " + shellWord(it.command) + ";" } + " ;;"
             }
         return """
             |# Amethyst: the repository's own agent push hooks (RepoAgentHooks), as Claude Code would run them before a git push.
             |top=${'$'}(git rev-parse --show-toplevel 2>/dev/null)
             |payload=${'$'}(printf '{"hook_event_name":"PreToolUse","cwd":"%s","tool_name":"$SHELL_TOOL","tool_input":{"command":"git push %s"}}' "${'$'}top" "${'$'}1")
+            |limit=
+            |command -v timeout > /dev/null 2>&1 && limit=timeout
             |run() {
-            |    out=${'$'}(printf '%s' "${'$'}payload" | (cd "${'$'}top" && CLAUDE_PROJECT_DIR="${'$'}top" bash -c "${'$'}1") 2>&1)
+            |    # As Claude Code: past its timeout a hook is stopped, and that doesn't block.
+            |    out=${'$'}(printf '%s' "${'$'}payload" | (cd "${'$'}top" && CLAUDE_PROJECT_DIR="${'$'}top" ${'$'}{limit:+${'$'}limit "${'$'}1"} bash -c "${'$'}2") 2>&1)
             |    rc=${'$'}?
             |    [ -n "${'$'}out" ] && printf '%s\n' "${'$'}out" >&2
-            |    if [ "${'$'}rc" -eq 2 ] || printf '%s' "${'$'}out" | grep -Eq '"permissionDecision" *: *"deny"'; then
+            |    if [ "${'$'}rc" -eq 2 ] || printf '%s' "${'$'}out" | grep -Eq '"permissionDecision" *: *"deny"|"decision" *: *"block"'; then
             |        echo "amethyst: not pushed: the repository's agent hook above refused it. Fix what it says, commit, and push again." >&2
             |        exit 1
             |    fi

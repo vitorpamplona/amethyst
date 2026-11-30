@@ -38,6 +38,8 @@ sealed interface PublishOutcome {
         val fork: String? = null,
         /** What the repository's hooks asked to pass on. */
         val notes: List<String> = emptyList(),
+        /** New commits pushed to a pull request already open, rather than a new one. */
+        val updated: Boolean = false,
     ) : PublishOutcome
 
     data class Blocked(
@@ -46,6 +48,8 @@ sealed interface PublishOutcome {
         val reason: String,
         /** The branch reached the remote before the pull request failed. */
         val pushed: Boolean = false,
+        /** Nothing the agent can fix (no `gh`, a fork that couldn't be made): the user's to sort out. */
+        val forUser: Boolean = false,
     ) : PublishOutcome
 }
 
@@ -71,6 +75,8 @@ class PublishToolServer(
     private val request: (AgentWorkspace, WorkspaceRepo, PublishRequest) -> Unit,
     /** Checks, pushes and opens the pull request, and records it with the workstream. */
     private val open: suspend (AgentWorkspace, WorkspaceRepo, PublishRequest) -> PublishOutcome,
+    /** Checks and pushes new commits to the pull request already open at the URL given. */
+    private val update: suspend (AgentWorkspace, WorkspaceRepo, String) -> PublishOutcome,
 ) : HostToolServer {
     override val name = NAME
 
@@ -92,8 +98,8 @@ class PublishToolServer(
                 "Opens a pull request with your work in this workstream: the app runs the repository's own push checks (its agent hooks " +
                     "and pre-push checks), pushes your branch with the user's git and opens the pull request with their gh, then gives " +
                     "you its link. Commit everything first. Call it when the user asks you to open, create, send or ship a pull request, " +
-                    "once per repository. It can take as long as the checks do. If a check blocks it, fix what it says, commit, and call " +
-                    "it again; tell the user the link once it is open. Finishing a task is not a request: when unsure, ask.",
+                    "once per repository; with a pull request already open, it pushes your new commits to it instead. It can take as " +
+                    "long as the checks do. If a check blocks it, fix what it says, commit, and call it again; tell the user the link once it is open. Finishing a task is not a request: when unsure, ask.",
                 schema,
             ),
             HostTool(
@@ -134,13 +140,17 @@ class PublishToolServer(
             return HostToolResult("${repo.branch} has no commits beyond ${repo.baseBranch} in ${repo.name}: there is nothing to publish yet.", isError = true)
         }
         // An open pull request takes new commits once the branch is pushed: no second one to open.
-        // One merged or closed is done: new work needs a new pull request.
+        // Pushed by the app, which can reach the user's fork the agent's own push can't. One merged
+        // or closed is done: new work needs a new pull request.
         workspace.pullRequests[repo.name]?.takeIf { it.isOpen }?.let { open ->
-            return HostToolResult(
-                "${repo.name} already has an open pull request from ${repo.branch}: ${open.url}. Push the branch to add your new commits to it " +
-                    "(git push); don't open another.",
-                isError = true,
-            )
+            if (tool == REQUEST) {
+                return HostToolResult(
+                    "${repo.name} already has an open pull request from ${repo.branch}: ${open.url}. Don't ask for another; " +
+                        "when the user wants your new commits in it, call $OPEN, which pushes them.",
+                    isError = true,
+                )
+            }
+            return result(update(workspace, repo, open.url), repo, now.ahead, "pull request")
         }
         val draft = (arguments["draft"] as? JsonPrimitive)?.booleanOrNull ?: false
         val wish = PublishRequest(title, arguments.string("body")?.trim().orEmpty(), draft, System.currentTimeMillis())
@@ -153,11 +163,24 @@ class PublishToolServer(
                     "Tell them it is waiting there.",
             )
         }
-        return when (val outcome = open(workspace, repo, wish)) {
+        return result(open(workspace, repo, wish), repo, now.ahead, kind)
+    }
+
+    private fun result(
+        outcome: PublishOutcome,
+        repo: WorkspaceRepo,
+        ahead: Int,
+        kind: String,
+    ): HostToolResult =
+        when (outcome) {
             is PublishOutcome.Opened ->
                 HostToolResult(
                     buildString {
-                        append("Opened the $kind ${outcome.url} from ${repo.branch} into ${repo.baseBranch} for ${repo.name} (${now.ahead} commits)")
+                        if (outcome.updated) {
+                            append("Pushed ${repo.branch} to its open pull request ${outcome.url} (${repo.name}, $ahead commits beyond ${repo.baseBranch})")
+                        } else {
+                            append("Opened the $kind ${outcome.url} from ${repo.branch} into ${repo.baseBranch} for ${repo.name} ($ahead commits)")
+                        }
                         outcome.fork?.let { append(", from the user's fork $it, since they can't push to the repository") }
                         append(". Give the user the link.")
                         if (outcome.notes.isNotEmpty()) {
@@ -168,9 +191,9 @@ class PublishToolServer(
                 )
             is PublishOutcome.Blocked ->
                 HostToolResult(
-                    if (outcome.reason.contains(GUARD_REFUSAL)) {
-                        "Did not open the pull request: Amethyst's push guard refused the push.\n\n${outcome.reason}\n\n" +
-                            "That is the user's to decide; don't work around it. Tell them what it said."
+                    if (outcome.forUser) {
+                        "Did not publish: ${outcome.step} stopped it.\n\n${outcome.reason}\n\n" +
+                            "That is for the user to sort out, not something to fix or work around here: tell them what it said."
                     } else if (outcome.pushed) {
                         "Pushed ${repo.branch}, but ${outcome.step} did not open the pull request: ${outcome.reason}\n\n" +
                             "If it says one already exists, give the user its link; otherwise fix what it says and call $OPEN again."
@@ -182,7 +205,6 @@ class PublishToolServer(
                     isError = true,
                 )
         }
-    }
 
     override fun describe(
         tool: String,
@@ -202,9 +224,6 @@ class PublishToolServer(
         const val NAME = "amethyst-publish"
         const val REQUEST = "request_publish"
         const val OPEN = "open_pull_request"
-
-        /** How [PushGuard]'s refusals start. */
-        private const val GUARD_REFUSAL = "amethyst: not pushed:"
 
         /**
          * Added to the workstream's brief when the agent has the tools. Only on the user's word: an

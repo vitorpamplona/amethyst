@@ -986,13 +986,60 @@ class ClaudeCodeService(
             _attention.tryEmit(ChatAttention(key, chat?.state?.value?.let(::titleOf) ?: workspace.title, ChatAttention.Kind.REQUESTS_PUBLISH, chat?.backend?.shortName ?: "Claude"))
         },
         open = { workspace, repo, request -> openPullRequest(workspace, repo, request) },
+        update = { workspace, repo, url -> updatePullRequest(workspace, repo, url) },
+    )
+
+    /** One publish at a time per clone, whoever starts it: the agent's tool or the Pull requests screen. */
+    private val publishLocks = ConcurrentHashMap<String, Mutex>()
+
+    internal fun publishLock(dir: File): Mutex =
+        publishLocks.computeIfAbsent(
+            try {
+                dir.canonicalPath
+            } catch (_: IOException) {
+                dir.absolutePath
+            },
+        ) { Mutex() }
+
+    /** What the repository's own checks said before its branch leaves: what blocked it, or what to pass on. */
+    internal class Checked(
+        val blocked: PublishOutcome.Blocked?,
+        val notes: List<String> = emptyList(),
     )
 
     /**
+     * The repository's own checks on [dir]'s work before [branch] is pushed: its agent hooks
+     * ([RepoAgentHooks]), then its pre-push checks ([BuildGate]), the ones the screen waits for.
+     * A pass on this work counts; a run already going on older work (started from the screen) is
+     * waited for, then the checks run again on this work.
+     */
+    internal suspend fun checksBeforePush(
+        dir: File,
+        branch: String,
+    ): Checked {
+        val hooks = RepoAgentHooks.runBeforePush(dir, "origin", branch)
+        hooks.blocked?.let { return Checked(PublishOutcome.Blocked("the repository's agent hooks", it)) }
+        val gate = buildGateAt(dir)
+        repeat(GATE_RUNS) {
+            gate.recheck()
+            if (gate.stateNow().allowsPublishing) return Checked(null, hooks.notes)
+            gate.start()
+            while (gate.stateNow() is GateState.Running) delay(GATE_POLL_MS)
+            when (val state = gate.stateNow()) {
+                is GateState.Failed -> return Checked(PublishOutcome.Blocked("the pre-push checks (.git-hooks/pre-push)", state.tail.trim().takeLast(GATE_TAIL_CHARS)))
+                is GateState.Cancelled -> return Checked(PublishOutcome.Blocked("the pre-push checks", "The user stopped them.", forUser = true))
+                // Passed, or Outdated: the run checked other work, and the next one checks this.
+                else -> if (state.allowsPublishing) return Checked(null, hooks.notes)
+            }
+        }
+        return Checked(PublishOutcome.Blocked("the pre-push checks", "The work kept changing while they ran: commit everything, leave it be, and call again."))
+    }
+
+    /**
      * Opens [repo]'s pull request for the agent, as the user's click on the Pull requests screen
-     * would, once the user asked the agent to: the repository's agent hooks ([RepoAgentHooks]) and
-     * pre-push checks ([BuildGate]) first, then the user's push and `gh`. The pull request is
-     * recorded, and answers any request the agent made before.
+     * would, once the user asked the agent to: the repository's checks ([checksBeforePush]) first,
+     * then the user's push and `gh`. The pull request is recorded, and answers any request the
+     * agent made before.
      */
     internal suspend fun openPullRequest(
         workspace: AgentWorkspace,
@@ -1001,30 +1048,52 @@ class ClaudeCodeService(
         gh: File? = GitHubPullRequests.find(),
     ): PublishOutcome {
         val dir = File(workspace.dir, repo.name)
-        if (!dir.isDirectory) return PublishOutcome.Blocked("the workstream", "${repo.name} has no clone here: the workstream was freed.")
-        val hooks = RepoAgentHooks.runBeforePush(dir, "origin", repo.branch)
-        hooks.blocked?.let { return PublishOutcome.Blocked("the repository's agent hooks", it) }
-        // The same pre-push checks the screen waits for: a pass on this work counts, else they run now.
-        val gate = buildGateAt(dir)
-        gate.recheck()
-        if (!gate.stateNow().allowsPublishing) {
-            gate.start()
-            while (gate.stateNow() is GateState.Running) delay(GATE_POLL_MS)
-            when (val state = gate.stateNow()) {
-                is GateState.Failed -> return PublishOutcome.Blocked("the pre-push checks (.git-hooks/pre-push)", state.tail.trim().takeLast(GATE_TAIL_CHARS))
-                is GateState.Cancelled -> return PublishOutcome.Blocked("the pre-push checks", "The user stopped them.")
-                else -> if (!state.allowsPublishing) return PublishOutcome.Blocked("the pre-push checks", "The work changed while they ran: commit everything and call it again.")
+        if (!dir.isDirectory) return PublishOutcome.Blocked("the workstream", "${repo.name} has no clone here: the workstream was freed.", forUser = true)
+        gh ?: return PublishOutcome.Blocked("gh", "The GitHub CLI (gh) is not installed on this computer, so no pull request can be opened from here.", forUser = true)
+        return publishLock(dir).withLock {
+            val checked = checksBeforePush(dir, repo.branch)
+            checked.blocked?.let { return@withLock it }
+            val upstream = GitHubPullRequests.gitHubRepo(repo.url)
+            when (val result = GitHubPullRequests.open(dir, repo.baseBranch, repo.branch, request.title, request.body, request.draft, upstream = upstream, gh = gh)) {
+                is GitHubPullRequests.Result.Failed ->
+                    when {
+                        result.pushed -> PublishOutcome.Blocked("gh pr create", result.reason, pushed = true)
+                        // Forking is done on the user's GitHub account: nothing the agent can mend.
+                        result.reason.startsWith(GitHubPullRequests.FORK_FAILED) -> PublishOutcome.Blocked("forking the repository", result.reason, forUser = true)
+                        else -> PublishOutcome.Blocked("the push", result.reason)
+                    }
+                is GitHubPullRequests.Result.Opened -> {
+                    // The new one is the branch's now, over any merged or closed before it, and answers any request.
+                    recordPullRequest(workspace.id, repo.name, PullRequestInfo(result.url, "OPEN", request.draft, System.currentTimeMillis()))
+                    recordPublishRequest(workspace.id, repo.name, null)
+                    PublishOutcome.Opened(result.url, result.fork, checked.notes)
+                }
             }
         }
-        val upstream = GitHubPullRequests.gitHubRepo(repo.url)
-        return when (val result = GitHubPullRequests.open(dir, repo.baseBranch, repo.branch, request.title, request.body, request.draft, upstream = upstream, gh = gh)) {
-            is GitHubPullRequests.Result.Failed -> PublishOutcome.Blocked(if (result.pushed) "gh pr create" else "the push", result.reason, result.pushed)
-            is GitHubPullRequests.Result.Opened -> {
-                // The new one is the branch's now, over any merged or closed before it, and answers any request.
-                recordPullRequest(workspace.id, repo.name, PullRequestInfo(result.url, "OPEN", request.draft, System.currentTimeMillis()))
-                recordPublishRequest(workspace.id, repo.name, null)
-                PublishOutcome.Opened(result.url, result.fork, hooks.notes)
-            }
+    }
+
+    /**
+     * Sends [repo]'s new commits to its open pull request ([url]): the same checks, then a push of
+     * the branch to where it went before (the user's fork, when it went there), as the user's own
+     * git. The agent's own push can't reach a fork added after its session started.
+     */
+    internal suspend fun updatePullRequest(
+        workspace: AgentWorkspace,
+        repo: WorkspaceRepo,
+        url: String,
+    ): PublishOutcome {
+        val dir = File(workspace.dir, repo.name)
+        if (!dir.isDirectory) return PublishOutcome.Blocked("the workstream", "${repo.name} has no clone here: the workstream was freed.", forUser = true)
+        return publishLock(dir).withLock {
+            val checked = checksBeforePush(dir, repo.branch)
+            checked.blocked?.let { return@withLock it }
+            val push =
+                withContext(Dispatchers.IO) {
+                    val tracked = GitWorkspace.git(dir, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}") != null
+                    val command = if (tracked) listOf("git", "push") else listOf("git", "push", "--set-upstream", "origin", repo.branch)
+                    GitWorkspace.run(dir, command, timeoutSeconds = 300)
+                }
+            if (push.code != 0) PublishOutcome.Blocked("the push", push.output.trim().takeLast(GATE_TAIL_CHARS)) else PublishOutcome.Opened(url, notes = checked.notes, updated = true)
         }
     }
 
@@ -1543,6 +1612,9 @@ class ClaudeCodeService(
         private const val WORKTREES_SUFFIX = "-worktrees"
         private const val PR_CHECK_MS = 10 * 60_000L
         private const val GATE_POLL_MS = 1_000L
+
+        /** A run on older work, then one on this work. */
+        private const val GATE_RUNS = 2
         private const val GATE_TAIL_CHARS = 4_000
         private const val SIZE_CHECK_MS = 10 * 60_000L
         private const val AUTO_CLEANUP_EVERY_MS = 60 * 60_000L

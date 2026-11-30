@@ -549,7 +549,7 @@ class ClaudeChatTest {
                         inspectGit = { null },
                         workstreamOf = { workspace },
                         pushScopes = store,
-                        pushRulesFor = { _, scope ->
+                        pushRulesFor = { _, scope, _ ->
                             scopes.add(scope)
                             PushGuard.PushRules(emptyMap(), guarded = true, scope = scope)
                         },

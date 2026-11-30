@@ -125,6 +125,12 @@ class RepoAgentHooksTest {
         assertEquals(0, runAsGitHook(script, lib).code)
         assertTrue(File(lib, "ran").exists())
         assertEquals(0, runAsGitHook(script, plain).code)
+
+        // A block said in JSON, with exit 0, refuses the push too.
+        File(lib, ".codex/hooks.json").writeText(
+            "{\"hooks\":{\"PreToolUse\":[{\"matcher\":\"Bash\",\"hooks\":[{\"type\":\"command\",\"command\":\"echo '{\\\"decision\\\": \\\"block\\\", \\\"reason\\\": \\\"no\\\"}'\"}]}]}}",
+        )
+        assertEquals(1, runAsGitHook(assertNotNull(RepoAgentHooks.gitHookScript(listOf(lib))), lib).code)
     }
 
     @Test
