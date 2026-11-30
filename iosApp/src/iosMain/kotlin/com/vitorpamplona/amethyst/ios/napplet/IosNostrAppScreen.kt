@@ -20,10 +20,19 @@
  */
 package com.vitorpamplona.amethyst.ios.napplet
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -31,17 +40,30 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.vitorpamplona.amethyst.commons.browser.BrowserChrome
+import com.vitorpamplona.amethyst.commons.browser.ui.pill.AccessInfoSheet
+import com.vitorpamplona.amethyst.commons.browser.ui.pill.BrowserPill
+import com.vitorpamplona.amethyst.commons.browser.ui.pill.BrowserPillEvent
+import com.vitorpamplona.amethyst.commons.browser.ui.pill.BrowserPillUi
+import com.vitorpamplona.amethyst.commons.favorites.FavoriteApp
+import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.uri.uriToRoute
@@ -52,8 +74,8 @@ import com.vitorpamplona.amethyst.commons.napplet.session.NappletSessionState
 import com.vitorpamplona.amethyst.commons.napplet.ui.NappletConsentDialogs
 import com.vitorpamplona.amethyst.commons.napplet.ui.NappletFetchingPane
 import com.vitorpamplona.amethyst.commons.napplet.ui.NappletMessagePane
-import com.vitorpamplona.amethyst.commons.napplet.ui.NappletOnionSwitch
 import com.vitorpamplona.amethyst.commons.napplet.ui.NappletWaitingPane
+import com.vitorpamplona.amethyst.commons.napplet.ui.labelRes
 import com.vitorpamplona.amethyst.commons.relayClient.event.EventFinderFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
@@ -65,12 +87,14 @@ import com.vitorpamplona.amethyst.commons.resources.napplet_failed_route_device
 import com.vitorpamplona.amethyst.commons.resources.napplet_js_dialog_ok
 import com.vitorpamplona.amethyst.commons.resources.tor_waiting
 import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
+import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.AppBottomBar
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
-import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
-import com.vitorpamplona.amethyst.commons.ui.note.elements.MoreOptionsButton
+import com.vitorpamplona.amethyst.commons.ui.note.elements.NoteDropDownMenu
+import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -126,6 +150,15 @@ internal class IosNostrAppViewModel(
         host.reopenScreen(current)?.let { mutableSession.value = it }
     }
 
+    private val mutableTextZoom = MutableStateFlow(100)
+
+    /** The pill's text size, as a page zoom in percent; kept across a restart of the app. */
+    val textZoom: StateFlow<Int> = mutableTextZoom.asStateFlow()
+
+    fun setTextZoom(percent: Int) {
+        mutableTextZoom.value = percent
+    }
+
     /** Moves the site to Tor or the open web: it starts again there. */
     fun setNetworkMode(useTor: Boolean) {
         val current = mutableSession.value ?: return
@@ -139,10 +172,12 @@ internal class IosNostrAppViewModel(
 }
 
 /**
- * A napplet, nSite or webxdc app as a screen: the shared top bar above the app's WKWebView (with the
- * shared onion switch for a site while Tor is on), the shared panes while it loads, waits for Tor or
- * fails, and its consent questions in the shared cards over it. Back steps through the page's history
- * first, then leaves, as Android's host does.
+ * A napplet, nSite or webxdc app as a screen, with the trusted chrome Android's app screens have: the
+ * pull-down [BrowserPill] over the app (reload, the star, text size, Tor for a site, what it can access,
+ * its site settings, Block / Report), the shared panes while it loads, waits for Tor or fails, and its
+ * consent questions in the shared cards over it. Pinned to the bottom bar it is a tab, with the bar under
+ * it and "Open full screen" in the menu, as on Android. Back steps through the page's history first, then
+ * leaves, as Android's host does.
  */
 @Composable
 fun IosNostrAppScreen(
@@ -175,42 +210,170 @@ fun IosNostrAppScreen(
         host.updateTheme(NappletThemeColors(colors.background.hex(), colors.onBackground.hex(), colors.primary.hex()))
     }
 
+    // The root of a bottom-bar tab (a pinned app) is embedded, with the bar under it; pushed, full screen.
+    val embedded = !nav.canPop()
     val title = session?.launch?.title ?: route.coordinate.substringAfter(':').substringAfter(':')
+    // App Store 4.7: the app, site or webxdc post can be reported and its author blocked from its screen,
+    // with the note's own menu (Block / Report and the rest), as in the feed.
+    val reported = note ?: remember(route.coordinate) { host.webxdcPostOf(route.coordinate)?.let(LocalCache::getNoteIfExists) }
+
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize()) {
-            val current = session
-            TopBarWithBackButton(title, nav, actions = {
-                if (current != null) SiteRoute(current, host, viewModel::setNetworkMode)
-                // App Store 4.7: the app, site or webxdc post can be reported and its author blocked from
-                // its screen, with the note's own menu (Block / Report and the rest), as in the feed.
-                val reported = note ?: remember(route.coordinate) { host.webxdcPostOf(route.coordinate)?.let(LocalCache::getNoteIfExists) }
-                if (reported != null) MoreOptionsButton(reported, accountViewModel = accountViewModel, nav = nav)
-            })
+            // The app starts under the status bar; the pill hangs from this edge.
+            Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars))
             Box(Modifier.fillMaxWidth().weight(1f)) {
+                val current = session
                 when {
                     current != null -> NostrApp(current, viewModel, nav, host, accountViewModel)
                     (note == null && !webxdc) || refused -> NappletMessagePane(stringRes(Res.string.napplet_desktop_open_failed), onRetry = null)
                     else -> NappletFetchingPane(null, title)
                 }
+                AppPill(route, title, current, embedded, webxdc, reported, viewModel, nav, host, accountViewModel)
             }
+            if (embedded) AppBottomBar(route, nav, accountViewModel) { next -> nav.navBottomBar(next) }
         }
     }
 }
 
-/** An nSite's onion switch, while Tor is on for the app: only a site has a route of its own to choose. */
+/**
+ * The trusted pull-down pill over the app, as Android's app screens and tabs draw it: the app can't draw
+ * over it. A site gets the Tor row while Tor is on (switching starts it again on the new route).
+ */
 @Composable
-private fun SiteRoute(
-    session: IosNappletSession,
+private fun BoxScope.AppPill(
+    route: Route.NostrApp,
+    title: String,
+    session: IosNappletSession?,
+    embedded: Boolean,
+    webxdc: Boolean,
+    reported: Note?,
+    viewModel: IosNostrAppViewModel,
+    nav: INav,
     host: IosNappletHost,
-    onNetworkMode: (Boolean) -> Unit,
+    accountViewModel: AccountViewModel,
 ) {
-    if (session.launch.profile != HostProfile.WEBSITE) return
+    val favoriteApps = LocalAppServices.current.favoriteApps
+    val favorites by favoriteApps.favorites.collectAsState()
+    val favoriteId = "nostr:${route.coordinate}"
+    val isFavorite = remember(favorites, favoriteId) { favorites.any { it.id == favoriteId } }
+
     val torEnabled by host.torEnabledState.collectAsState()
-    if (!torEnabled) return
     // Recomputed as the account's store changes route (another of its sites opening on Tor).
-    val changes by host.stores.changes.collectAsState()
-    val routedOverTor = remember(session, changes) { session.routedOverTor() }
-    NappletOnionSwitch(useTor = session.useTor, routedOverTor = routedOverTor, onNetworkMode = onNetworkMode, showDetail = false)
+    val routeChanges by host.stores.changes.collectAsState()
+    val isSite = session?.launch?.profile == HostProfile.WEBSITE
+    val useTor = session?.useTor == true
+    val routedOverTor = remember(session, routeChanges) { session?.routedOverTor() == true }
+    val state = session?.state?.collectAsState()?.value
+    val textZoom by viewModel.textZoom.collectAsState()
+
+    var expanded by remember { mutableStateOf(false) }
+    var accessShowing by remember { mutableStateOf(false) }
+    var reportShowing by remember { mutableStateOf(false) }
+
+    val ui =
+        BrowserPillUi(
+            title = title,
+            chrome =
+                BrowserChrome.State(
+                    surface = if (isSite) BrowserChrome.Surface.NSITE else BrowserChrome.Surface.NAPPLET,
+                    presentation = if (embedded) BrowserChrome.Presentation.EMBEDDED else BrowserChrome.Presentation.FULL_SCREEN,
+                    url = "",
+                    startUrl = "",
+                    isLoading = state is NappletSessionState.Loading,
+                    torOn = if (isSite && torEnabled) useTor else null,
+                    torForced = !useTor && routedOverTor,
+                    // A webxdc app came in a post: it has no address of its own to pin.
+                    canFavorite = !webxdc,
+                    hasSiteSettings = session != null,
+                    hasAccessInfo = session != null,
+                    // Searching and the console would need scripts inside the app's sandboxed frame;
+                    // the iOS host keeps every script of its own out of there.
+                    hasConsole = false,
+                    hasFind = false,
+                    hasAddToHomeScreen = false,
+                    hasReport = reported != null,
+                ),
+            isFavorite = isFavorite,
+            textZoom = textZoom,
+        )
+
+    fun onAction(action: BrowserChrome.Action) {
+        expanded = false
+        when (action) {
+            BrowserChrome.Action.RELOAD, BrowserChrome.Action.STOP -> viewModel.retry()
+            BrowserChrome.Action.FAVORITE ->
+                if (isFavorite) {
+                    favoriteApps.remove(favoriteId)
+                } else {
+                    favoriteApps.add(FavoriteApp.NostrApp(route.coordinate, title, TimeUtils.nowMillis()))
+                }
+            BrowserChrome.Action.OPEN_FULL_SCREEN -> nav.nav(Route.NostrApp(route.coordinate))
+            BrowserChrome.Action.TOR -> viewModel.setNetworkMode(!useTor)
+            BrowserChrome.Action.ACCESS_INFO -> accessShowing = true
+            BrowserChrome.Action.SITE_SETTINGS -> session?.let { nav.nav(Route.ConnectedAppDetail(it.launch.identity.coordinate)) }
+            BrowserChrome.Action.REPORT -> reportShowing = true
+            else -> Unit
+        }
+    }
+
+    if (expanded) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { expanded = false },
+        )
+    }
+    BrowserPill(
+        ui = ui,
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        onEvent = { event ->
+            when (event) {
+                is BrowserPillEvent.Action -> onAction(event.action)
+                is BrowserPillEvent.TextZoom -> viewModel.setTextZoom(event.percent)
+                BrowserPillEvent.PageInfo -> {
+                    expanded = false
+                    if (session != null) accessShowing = true
+                }
+                BrowserPillEvent.Close -> nav.popBack()
+                else -> Unit
+            }
+        },
+        showClose = !embedded,
+        modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 640.dp),
+    )
+
+    if (accessShowing && session != null) {
+        val capabilities =
+            session.launch.declared
+                .map { stringRes(it.labelRes()) }
+                .sorted()
+        Dialog(onDismissRequest = { accessShowing = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                AccessInfoSheet(
+                    title = title,
+                    isWebsite = isSite,
+                    capabilities = capabilities,
+                    torOn = if (isSite && torEnabled) useTor else null,
+                    onManagePermissions = {
+                        accessShowing = false
+                        nav.nav(Route.ConnectedAppDetail(session.launch.identity.coordinate))
+                    },
+                    onDone = { accessShowing = false },
+                    modifier = Modifier.widthIn(max = 560.dp),
+                )
+            }
+        }
+    }
+
+    if (reportShowing && reported != null) {
+        NoteDropDownMenu(
+            note = reported,
+            onDismiss = { reportShowing = false },
+            accountViewModel = accountViewModel,
+            nav = nav,
+        )
+    }
 }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -251,6 +414,9 @@ private fun NostrApp(
     when (val current = state) {
         is NappletSessionState.Showing -> {
             val view = webView
+            val textZoom by viewModel.textZoom.collectAsState()
+            // Scales the shell and the app in its frame together, as the browser's text size does.
+            LaunchedEffect(view, textZoom) { view?.pageZoom = textZoom / 100.0 }
             if (view != null) {
                 UIKitView(
                     factory = { view },

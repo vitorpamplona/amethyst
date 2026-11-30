@@ -39,12 +39,15 @@ import com.vitorpamplona.amethyst.commons.napplet.session.NappletSessionState
 import com.vitorpamplona.amethyst.commons.napplet.webxdc.OkioWebxdcBundles
 import com.vitorpamplona.amethyst.commons.napplet.webxdc.WebxdcFiles
 import com.vitorpamplona.amethyst.commons.napplet.webxdc.WebxdcRuntime
+import com.vitorpamplona.amethyst.ios.browser.IosWebLinks
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.flow.StateFlow
 import platform.Foundation.NSURL
 import platform.UIKit.UIApplication
 import platform.WebKit.WKWebView
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
 import kotlin.concurrent.Volatile
 
 /**
@@ -90,7 +93,11 @@ class IosNappletSession(
 
     private val engine = IosNappletWebEngine(plan, dataStore = { host.dataStoreFor(accountPubKey) }, refusesFilePicker = inline)
 
-    /** Where a link the user clicked goes: Safari for the web; a front page's nostr: link into the app. */
+    /**
+     * Where a link the user clicked goes: a web link opens in the in-app browser, as a link in a note does
+     * (on Tor when this site is), or in Safari while nobody is logged in; a front page's nostr: link into
+     * the app.
+     */
     @Volatile
     var onNostrLink: (String) -> Unit = {}
 
@@ -177,8 +184,13 @@ class IosNappletSession(
 
     private inner class Links : NappletLinkOpener {
         override fun openExternal(url: String) {
-            val link = NSURL.URLWithString(url) ?: return
-            UIApplication.sharedApplication.openURL(link, options = emptyMap<Any?, Any?>(), completionHandler = null)
+            // The navigation delegate asks on the main thread, but a bridge request may not: navigation
+            // and UIApplication both want main.
+            dispatch_async(dispatch_get_main_queue()) {
+                if (IosWebLinks.open(url, preferTor = useTor || routedOverTor())) return@dispatch_async
+                val link = NSURL.URLWithString(url) ?: return@dispatch_async
+                UIApplication.sharedApplication.openURL(link, options = emptyMap<Any?, Any?>(), completionHandler = null)
+            }
         }
 
         override fun openNostr(uri: String) = onNostrLink(uri)

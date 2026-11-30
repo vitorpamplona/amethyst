@@ -120,6 +120,16 @@ class BrowserChromeTest {
     }
 
     @Test
+    fun reportIsTheLastPrivacyRowOnlyWhereOffered() {
+        val base = State(Surface.NAPPLET, Presentation.FULL_SCREEN, "", "", hasAccessInfo = true)
+        assertEquals(listOf(Action.ACCESS_INFO, Action.SITE_SETTINGS), BrowserChrome.sections(base)[1].actions)
+        assertEquals(
+            listOf(Action.ACCESS_INFO, Action.SITE_SETTINGS, Action.REPORT),
+            BrowserChrome.sections(base.copy(hasReport = true))[1].actions,
+        )
+    }
+
+    @Test
     fun surfacesWithoutFindOrTextSizeDropThoseRows() {
         val state =
             State(Surface.NAPPLET, Presentation.EMBEDDED, "", "", hasFind = false, hasTextSize = false, hasAccessInfo = true)

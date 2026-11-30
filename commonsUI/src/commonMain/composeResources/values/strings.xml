@@ -6705,6 +6705,8 @@
     <string name="browser_pill_access_napplet">nApplet · sandboxed</string>
     <string name="browser_pill_access_webxdc">Webxdc app · offline</string>
     <string name="browser_pill_console">Console</string>
+    <string name="browser_pill_report">Report or block</string>
+    <string name="browser_pill_report_desc">Report this app, or block its author</string>
     <string name="browser_pill_security_https">Secure connection</string>
     <string name="browser_pill_security_http">Not secure</string>
     <string name="browser_pill_security_tor">Onion-routed</string>
