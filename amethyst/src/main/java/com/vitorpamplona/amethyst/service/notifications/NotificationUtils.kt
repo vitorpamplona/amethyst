@@ -418,11 +418,15 @@ object NotificationUtils {
         val messagingStyle = NotificationCompat.MessagingStyle(me)
         messagingStyle.setGroupConversation(conversation?.isGroup == true)
 
-        // The conversation template does not show the sub text, so with several accounts the one
-        // this is for goes in the title the shade does show: "Alice · Bob" reads as "Alice, to Bob".
-        forAccount?.label?.let { accountLabel ->
-            val chatName = conversation?.takeIf { it.isGroup }?.label ?: senderName
-            messagingStyle.setConversationTitle(conversationTitleFor(chatName, accountLabel))
+        // A group is titled by its own name, not by whoever sent the message. The conversation
+        // template does not show the sub text, so with several accounts the one this is for goes
+        // in the title the shade does show: "Alice · Bob" reads as "Alice, to Bob".
+        val groupName = conversation?.takeIf { it.isGroup }?.label
+        val accountLabel = forAccount?.label
+        if (accountLabel != null) {
+            messagingStyle.setConversationTitle(conversationTitleFor(groupName ?: senderName, accountLabel))
+        } else if (groupName != null) {
+            messagingStyle.setConversationTitle(groupName)
         }
 
         if (parent != null) {

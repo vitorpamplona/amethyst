@@ -328,6 +328,7 @@ fun NormalChatNote(
     val timeOnEveryMessage = LocalDisplaySettings.current.chatLayout == ChatLayoutType.OPEN && !isLoggedInUser
     val showTime = groupPosition.isLastOfGroup || timeOnEveryMessage
 
+    val reactOverride = LocalChatReactOverride.current
     ChatBubbleLayout(
         isLoggedInUser = isLoggedInUser,
         isDraft = note.event is DraftWrapEvent,
@@ -350,7 +351,9 @@ fun NormalChatNote(
             // Double-tap to send the default reaction; only when it can actually
             // sign one (reactToOrDelete assumes a non-empty choice list).
             if (!note.isDraft() && accountViewModel.isWriteable() && accountViewModel.reactionChoices().isNotEmpty()) {
-                accountViewModel.reactToOrDelete(note)
+                // A geohash cell reacts with its per-cell key (LocalChatReactOverride), like the
+                // chips and the action sheet do; the account's key would sign who reacted.
+                reactOverride?.invoke(note, accountViewModel.reactionChoices().first()) ?: accountViewModel.reactToOrDelete(note)
             }
         },
         onSwipeReply =

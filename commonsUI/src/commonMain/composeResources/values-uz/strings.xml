@@ -1038,6 +1038,33 @@
     <string name="cashu_settings_edit_wallet_subtitle">Hamyoningiz foydalanadigan mintlarni qo'shing yoki olib tashlang.</string>
     <string name="cashu_settings_my_recommendations">Mening mint tavsiyalarim</string>
     <string name="cashu_settings_recommendations_subtitle">Ishongan mintlaringizni ommaviy ravishda tasdiqlang va tavsiyalarni qaytarib oling.</string>
+    <string name="zap_cashu_melt_failed">Cashu to'lovi amalga oshmadi: %1$s</string>
+    <string name="cashu_melt_cannot_fund">Cashu hamyoni komissiya uchun zaxira qoldirib, bu hisob-varag‘ni to‘lay olmaydi.</string>
+    <string name="cashu_melt_insufficient">Bu mintda ecash yetarli emas: hamyonda %1$s bor, to‘lov uchun %2$s kerak.</string>
+    <string name="cashu_melt_no_quote">Mint hisob-varag‘ga narx berishni rad etdi (%1$s).</string>
+    <string name="cashu_melt_wrong_quote">Mint %2$s miqdoridagi hisob-varag‘ uchun %1$s narx berdi. Hech narsa to‘lanmadi.</string>
+    <string name="cashu_melt_fee_too_high">Mint %2$s miqdoridagi hisob-varag‘ni to‘lash uchun %1$s komissiya so‘rayapti; bu hamyon ruxsat bergan %3$s miqdoridan ko‘p. Hech narsa to‘lanmadi.</string>
+    <string name="cashu_melt_refused">Mint hisob-varag‘ni to‘lamadi (%1$s).</string>
+    <string name="cashu_melt_aborted">Imzo rad etildi, shuning uchun hech narsa to‘lanmadi.</string>
+    <string name="cashu_melt_paid_unrecorded">Hisob-varag‘ to‘landi (%1$s), lekin uni hamyonga yozib bo‘lmadi. Qayta to‘lamang.</string>
+    <string name="payment_paid_but_not_recorded">To‘landi, lekin hamyonga yozilmadi</string>
+    <string name="cashu_melt_unconfirmed">Zarbxona hisob-fakturani to'laganini hali tasdiqlamadi (%1$s). To'lov hamyon tarixida ko'rinmaguncha yoki satlar qaytmaguncha uni qayta to'lamang.</string>
+    <string name="payment_not_confirmed">To'lov tasdiqlanmadi</string>
+    <string name="cashu_recover_from_seed_hint">Yozib bo‘lmagan %1$s ni qaytarish uchun Cashu hamyon sozlamalarida “Urug'dan tiklash” dan foydalaning.</string>
+    <string name="nutzap_sent_unrecorded">Nutzap (%1$s) yuborildi, lekin uni hamyonga yozib bo‘lmadi.</string>
+    <string name="nutzap_not_sent_denied">Nutzap yuborilmadi: imzo yoki nashr etish rad etildi.</string>
+    <plurals name="cashu_sats">
+        <item quantity="one">%1$s sat</item>
+        <item quantity="other">%1$s sat</item>
+    </plurals>
+    <plurals name="cashu_sats_returned">
+        <item quantity="one">%1$s sat hamyonga qaytdi.</item>
+        <item quantity="other">%1$s sat hamyonga qaytdi.</item>
+    </plurals>
+    <plurals name="cashu_sats_lost">
+        <item quantity="one">Mintda sarflandi va qaytarib bo‘lmadi: %1$s.</item>
+        <item quantity="other">Mintda sarflandi va qaytarib bo‘lmadi: %1$s.</item>
+    </plurals>
     <string name="cashu_settings_no_recommendations">Siz hali hech qanday mint tavsiya qilmagansiz. Uni ommaviy ravishda tasdiqlash uchun mint yonidagi bosh barmoq belgisini bosing.</string>
     <string name="cashu_settings_delete_recommendation">Tavsiyani o'chirish</string>
     <string name="cashu_settings_delete_confirm_title">Tavsiyani qaytarib olishni istaysizmi?</string>
@@ -1046,6 +1073,9 @@
     <string name="cashu_settings_restore_subtitle">Har bir o'tgan sirni qayta chiqarib oling va har bir mintdan hali mavjud ko'r imzolarini qaytarishini so'rang. Qurilma yo'qolgandan yoki relay tokenlar voqealarini o'chirganidan keyin foydali.</string>
     <string name="cashu_settings_restore_running">Mintlar skanerlanmoqda…</string>
     <string name="cashu_settings_restore_nothing_found">Tiklanadigan isbotlar topilmadi.</string>
+    <string name="cashu_settings_restore_failed">%1$s ni tekshirib bo'lmadi: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">mintga ulanib bo'lmadi. Ulanishni tekshirib qayta urinib ko'ring.</string>
+    <string name="cashu_settings_restore_no_seed">hamyonning zaxira nusxasi hali yuklanmoqda, shuning uchun skanerlash uchun urug' yo'q. Bir ozdan so'ng qayta urinib ko'ring.</string>
     <string name="cashu_settings_stop_nutzaps">Nutzap qabul qilishni to'xtatish</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">kind:10019 ni olib tashlang, shunda boshqalar sizga nutzap yubora olmaydi. Hamyoningiz va balansingiz o'z joyida qoladi.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Nutzap qabul qilishni to'xtatishni istaysizmi?</string>

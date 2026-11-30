@@ -44,6 +44,7 @@ import com.vitorpamplona.quartz.nip17Dm.messages.ChatMessageEvent
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip22Comments.notify
+import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
 import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.isClient
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
@@ -351,6 +352,12 @@ class NotificationReplyReceiver : BroadcastReceiver() {
         // gift-wrapped DM event) would leak the reply and the private thread's ids.
         if (!PrivateRumorGate.isSigned(targetEvent)) {
             Log.w("NotificationReply") { "Refusing a public reply to the unsigned event $targetEventId" }
+            return
+        }
+        // A NIP-29 group's event is answered inside the group (its `h`, its host relay only); this
+        // reply would go to the account's outbox, naming the group's thread in public.
+        if (targetEvent.isGroupScoped()) {
+            Log.w("NotificationReply") { "Refusing a public reply to the group event $targetEventId" }
             return
         }
 

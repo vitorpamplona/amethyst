@@ -2147,6 +2147,33 @@
     <string name="cashu_settings_edit_wallet_subtitle">आपके धनकोष द्वारा उपयुक्त टकसाल जोडें अथवा हटाएँ।</string>
     <string name="cashu_settings_my_recommendations">मेरे टकसाल अनुशंसाएँ</string>
     <string name="cashu_settings_recommendations_subtitle">सार्वजनिक रूप से समर्थन करें उन टकसालों का जिन पर आप विश्वास करते हैं तथा अनुशम्साएँ हटाएँ।</string>
+    <string name="zap_cashu_melt_failed">Cashu भुगतान विफल: %1$s</string>
+    <string name="cashu_melt_cannot_fund">शुल्क का मार्जिन रखकर Cashu धनकोष इस इनवॉइस को नहीं चुका सकता।</string>
+    <string name="cashu_melt_insufficient">इस टकसाल पर पर्याप्त ecash नहीं है: धनकोष में %1$s हैं और भुगतान में %2$s चाहिए।</string>
+    <string name="cashu_melt_no_quote">टकसाल ने इनवॉइस का कोटेशन नहीं दिया (%1$s)।</string>
+    <string name="cashu_melt_wrong_quote">टकसाल ने %2$s के इनवॉइस के लिए %1$s कोट किया। कुछ भी भुगतान नहीं हुआ।</string>
+    <string name="cashu_melt_fee_too_high">%2$s के इनवॉइस का भुगतान करने के लिए टकसाल %1$s शुल्क माँगती है, जो इस धनकोष की अनुमत %3$s से अधिक है। कुछ भी भुगतान नहीं हुआ।</string>
+    <string name="cashu_melt_refused">टकसाल ने इनवॉइस का भुगतान नहीं किया (%1$s)।</string>
+    <string name="cashu_melt_aborted">हस्ताक्षर अस्वीकृत हुआ, इसलिए कुछ भी भुगतान नहीं हुआ।</string>
+    <string name="cashu_melt_paid_unrecorded">इनवॉइस का भुगतान हो गया (%1$s), लेकिन उसे धनकोष में दर्ज नहीं किया जा सका। इसे दोबारा भुगतान न करें।</string>
+    <string name="payment_paid_but_not_recorded">भुगतान हो गया, लेकिन धनकोष में दर्ज नहीं हो सका</string>
+    <string name="cashu_melt_unconfirmed">मिंट ने अभी तक पुष्टि नहीं की है कि उसने इनवॉइस का भुगतान किया या नहीं (%1$s)। जब तक भुगतान वॉलेट के इतिहास में न दिखे या सैट्स वापस न आ जाएँ, दोबारा भुगतान न करें।</string>
+    <string name="payment_not_confirmed">भुगतान की पुष्टि नहीं हुई</string>
+    <string name="cashu_recover_from_seed_hint">जो %1$s दर्ज नहीं हो सके, उन्हें वापस पाने के लिए Cashu धनकोष की सेटिंग में “बीज से पुनःप्राप्त करें” का उपयोग करें।</string>
+    <string name="nutzap_sent_unrecorded">nutzap (%1$s) भेजा गया, लेकिन उसे धनकोष में दर्ज नहीं किया जा सका।</string>
+    <string name="nutzap_not_sent_denied">nutzap नहीं भेजा गया: हस्ताक्षर या प्रकाशन अस्वीकृत हुआ।</string>
+    <plurals name="cashu_sats">
+        <item quantity="one">%1$s साट</item>
+        <item quantity="other">%1$s साट्स</item>
+    </plurals>
+    <plurals name="cashu_sats_returned">
+        <item quantity="one">%1$s साट वापस धनकोष में है।</item>
+        <item quantity="other">%1$s साट्स वापस धनकोष में हैं।</item>
+    </plurals>
+    <plurals name="cashu_sats_lost">
+        <item quantity="one">%1$s साट टकसाल पर खर्च हुआ और उसे वापस नहीं पाया जा सका।</item>
+        <item quantity="other">%1$s साट्स टकसाल पर खर्च हुए और उन्हें वापस नहीं पाया जा सका।</item>
+    </plurals>
     <string name="cashu_settings_no_recommendations">आपने किसी भी टकसाल की अनुशंसा नहीं की अब तक। अंगूठाऊपरचिह्न दबाएँ किसी टकसाल के आगे उसका समर्थन सार्वजनिक रूप से करने के लिए।</string>
     <string name="cashu_settings_delete_recommendation">अनुशंसा मिटाएँ</string>
     <string name="cashu_settings_delete_confirm_title">क्या अनुशंसा का प्रत्याहरण करें।</string>
@@ -2155,6 +2182,9 @@
     <string name="cashu_settings_restore_subtitle">प्रत्येक पूर्व रहस्य की पुनःव्युत्पत्ति करें तथा प्रत्येक टकसाल को अनुरोध करें कि जो भी अन्धा हस्ताक्षर अब भी अभिलेख में हों लौटा दें। यन्त्र खो देना अथवा दुष्ट पुनःप्रसारक द्वारा आपके अक्षरराशि घटनाओं को मिटाने के पश्चात उपयोगी।</string>
     <string name="cashu_settings_restore_running">टकसालों की जाँच चालू…</string>
     <string name="cashu_settings_restore_nothing_found">कोई पुनःप्राप्य प्रमाण प्राप्त नहीं।</string>
+    <string name="cashu_settings_restore_failed">%1$s की जाँच नहीं हो सकी: %2$s</string>
+    <string name="cashu_settings_restore_unreachable">mint तक पहुँचा नहीं जा सका। कनेक्शन जाँचें और फिर से कोशिश करें।</string>
+    <string name="cashu_settings_restore_no_seed">कोश का बैकअप अभी तैयार नहीं हुआ है, इसलिए स्कैन करने के लिए कोई बीज नहीं है। थोड़ी देर में फिर से कोशिश करें।</string>
     <string name="cashu_settings_stop_nutzaps">नटज्साप प्राप्त करना रोक दें</string>
     <string name="cashu_settings_stop_nutzaps_subtitle">आपका प्रकार १००१९ हटा दें जिससे कि अन्य लोग आपको नटज्साप नहीं भेज पाएँगे। आपका धनकोष तथा शेष वैसे ही रहेंगे।</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">क्या नटज्साप प्राप्त करना रोक दें।</string>

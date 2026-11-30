@@ -326,6 +326,9 @@ contract.
 - **Cashu:** `no_wallet`, `no_mint`, `insufficient_funds`,
   `mint_unreachable`, `mint_http_<status>`, `mint_proofs_spent`,
   `mint_quote_gone`, `nutzap_locked_to_wrong_key`, `invoice_failed`.
+  `send ln` tells a melt's outcome apart: `payment_failed` (not paid, safe to
+  pay another way), `payment_unconfirmed` (may still pay: do not pay again) and
+  `paid_unrecorded` (paid; only the wallet's records failed).
 - **CLINK / zaps:** `bad_pointer`, `offer_error`, `debit_error`,
   `no_lightning`.
 - **Blossom / nsite:** `upload_failed`, `hash_mismatch`,

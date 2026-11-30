@@ -180,7 +180,10 @@ object RailCapabilityResolver {
         // baseNote.author (it does not fan a nutzap across `zap` splits), so
         // gating on a split recipient's wallet would offer a chip the send
         // path can't honor.
-        val cashuFunding = author?.let { cashuState.peekNutzapFunding(it) }
+        // A nutzap (kind 9321) and an on-chain zap (kind 8333) both e-tag the note in public: a
+        // private rumor offers neither (Lightning goes out as a plain payment, see zap()).
+        val isPrivateRumor = baseNote.isPrivateRumor()
+        val cashuFunding = if (isPrivateRumor) null else author?.let { cashuState.peekNutzapFunding(it) }
         val hasCashu = cashuFunding != null
 
         val hasLightning =
@@ -193,7 +196,7 @@ object RailCapabilityResolver {
 
         // On-chain pays the pubkey directly; an event with only lnAddress
         // splits and no author pubkey has nothing to pay on-chain.
-        val hasOnchain = pubKeyRecipients.isNotEmpty()
+        val hasOnchain = !isPrivateRumor && pubKeyRecipients.isNotEmpty()
 
         return RailCapability(
             hasCashu = hasCashu,

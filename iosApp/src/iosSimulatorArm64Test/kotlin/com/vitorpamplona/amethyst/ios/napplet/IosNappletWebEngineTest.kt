@@ -132,7 +132,7 @@ class IosNappletWebEngineTest {
         val opened = open(probeNapplet(port), reports)
         opened.core.start()
 
-        assertTrue(pumpUntil(20.0) { reports["pk"] != null }, "no round trip; reports so far: ${reports.all()}")
+        assertTrue(pumpUntil(PAGE_LOAD_SECONDS) { reports["pk"] != null }, "no round trip; reports so far: ${reports.all()}")
         // identity.getPublicKey went page -> shell -> native -> core -> broker and back, and the reply
         // then came back again as a storage.set.
         assertTrue(reports["pk"]!!.contains(signer.pubKey), reports["pk"])
@@ -178,7 +178,7 @@ class IosNappletWebEngineTest {
         val opened = open(reloadingNapplet(), reports)
         opened.core.start()
 
-        assertTrue(pumpUntil(20.0) { reports["first"] != null }, "the first document never reported: ${reports.all()}")
+        assertTrue(pumpUntil(PAGE_LOAD_SECONDS) { reports["first"] != null }, "the first document never reported: ${reports.all()}")
         // The napplet reloads itself after its first report; the shell drops the frame instead of
         // binding the new document.
         assertTrue(pumpUntil(10.0) { evaluate(opened.engine, "String(document.getElementById('app')===null)") == "true" }, "the frame stayed")
@@ -221,7 +221,7 @@ class IosNappletWebEngineTest {
         val reports = Reports()
         val opened = open(filePickerNapplet(), reports, refusesFilePicker = true)
         opened.core.start()
-        assertTrue(pumpUntil(20.0) { reports["shadow"] != null }, "the napplet never reported: ${reports.all()}")
+        assertTrue(pumpUntil(PAGE_LOAD_SECONDS) { reports["shadow"] != null }, "the napplet never reported: ${reports.all()}")
         // Every way to start a pick is cancelled: a click on the input, a click on its label, one on an
         // input hidden in a shadow root it asked to be closed, and showPicker().
         assertEquals("true", reports["click"])
@@ -236,7 +236,7 @@ class IosNappletWebEngineTest {
         // And a page that isn't refused clicks normally (the check above can see the difference).
         val control = Reports()
         open(filePickerNapplet(), control, refusesFilePicker = false).core.start()
-        assertTrue(pumpUntil(20.0) { control["shadow"] != null }, "the control never reported: ${control.all()}")
+        assertTrue(pumpUntil(PAGE_LOAD_SECONDS) { control["shadow"] != null }, "the control never reported: ${control.all()}")
         assertEquals("false", control["click"])
         assertEquals("closed", control["shadowMode"])
     }
@@ -247,7 +247,7 @@ class IosNappletWebEngineTest {
         val links = CountingLinks()
         val opened = open(escapingNapplet(), reports, links = links)
         opened.core.start()
-        assertTrue(pumpUntil(20.0) { reports["tried"] != null }, "the napplet never reported: ${reports.all()}")
+        assertTrue(pumpUntil(PAGE_LOAD_SECONDS) { reports["tried"] != null }, "the napplet never reported: ${reports.all()}")
         pumpUntil(2.0) { false }
         // The top frame still holds the shell, and the napplet still runs in it.
         assertEquals(

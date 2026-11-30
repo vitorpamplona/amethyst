@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.commands.route
+import com.vitorpamplona.amethyst.commons.cashu.ops.describeMintError
 
 /**
  * `amy cashu maintenance <scrub|restore|migrate-keysets>` — wallet hygiene,
@@ -105,6 +106,9 @@ object CashuMaintenanceCommands {
                         "sats_recovered" to outcome.amountRecoveredSats,
                         "proofs_recovered" to outcome.proofsRecovered,
                         "token_event_id" to outcome.tokenEvent?.id,
+                        // The scan of the active keyset, where recent change lives, failed:
+                        // this mint was not fully checked, and its counter was not aligned.
+                        "active_keyset_error" to outcome.activeKeysetError?.let { describeMintError(it) },
                     ),
                 )
                 0

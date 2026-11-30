@@ -152,7 +152,9 @@ internal class GiftWrapPrefetch(
                 // One permit for the wrap and its seal: a seal queued behind every other wrap would
                 // hold the serial pass, which needs both, until the whole backlog was open.
                 gate.withPermit {
-                    val plaintext = accountSigner().nip44Decrypt(wrap.content, wrap.pubKey)
+                    // The wrap's key is a throwaway: its conversation key must not take a slot
+                    // in the shared cache a real peer's key needs (the seal's, below).
+                    val plaintext = accountSigner().nip44DecryptOnce(wrap.content, wrap.pubKey)
                     // The seal's slot first, so the serial pass, woken by the wrap's answer, never
                     // reaches the seal before it is registered and asks a second time.
                     val seal = sealIn(plaintext)
@@ -217,11 +219,25 @@ internal class GiftWrapPrefetch(
 
         override fun isWriteable() = inner.isWriteable()
 
-        // Claimed once and dropped: the plaintext is not kept past the note it opens.
+        // Claimed once and dropped: the plaintext is not kept past the note it opens. Nothing
+        // prefetched (a local key never prefetches) skips building the ciphertext-sized key.
+        private suspend fun claim(
+            ciphertext: String,
+            fromPublicKey: HexKey,
+        ): String? = if (pending.isEmpty()) null else pending.remove(key(fromPublicKey, ciphertext))?.plaintext?.await()
+
         override suspend fun nip44Decrypt(
             ciphertext: String,
             fromPublicKey: HexKey,
-        ): String = pending.remove(key(fromPublicKey, ciphertext))?.plaintext?.await() ?: inner.nip44Decrypt(ciphertext, fromPublicKey)
+        ): String = claim(ciphertext, fromPublicKey) ?: inner.nip44Decrypt(ciphertext, fromPublicKey)
+
+        // Gift wraps open through this (their sender is a throwaway key): without the override the
+        // base class falls back to nip44Decrypt and every wrap's one-time conversation key evicts
+        // a real peer's from the shared key cache.
+        override suspend fun nip44DecryptOnce(
+            ciphertext: String,
+            fromPublicKey: HexKey,
+        ): String = claim(ciphertext, fromPublicKey) ?: inner.nip44DecryptOnce(ciphertext, fromPublicKey)
 
         override suspend fun <T : Event> sign(
             createdAt: Long,

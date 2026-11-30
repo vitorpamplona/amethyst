@@ -93,6 +93,12 @@ sealed interface NoteActionNotice : UserNotice {
     data object CannotQuoteDraft : NoteActionNotice
 
     data object ReadOnlyCannotBoost : NoteActionNotice
+
+    /** A public event that cites a private note (an unsigned rumor) was refused: it would reveal it. */
+    data object CitesPrivateNote : NoteActionNotice
+
+    /** The composer was asked to send privately something that can't be gift-wrapped. */
+    data object CannotSendPrivately : NoteActionNotice
 }
 
 /** A proof-of-work mined post that failed to sign or broadcast after the composer closed. */
@@ -194,6 +200,21 @@ sealed interface NutzapNotice : UserNotice {
 
     data class MintFailed(
         val detail: String,
+    ) : NutzapNotice
+
+    /**
+     * The mint took the ecash for a nutzap, but its Nostr events could not be signed or
+     * published — typically a signer prompt the user denied. [sent] when the nutzap itself
+     * went out and only the wallet's recording failed. [returnedSats] are back in the wallet,
+     * [unrecoverableSats] are spent at the mint and lost, and [recoverableFromSeedSats] come
+     * back only with "Recover from seed".
+     */
+    data class SendAborted(
+        val sent: Boolean,
+        val amountSats: Long,
+        val returnedSats: Long,
+        val unrecoverableSats: Long,
+        val recoverableFromSeedSats: Long,
     ) : NutzapNotice
 }
 

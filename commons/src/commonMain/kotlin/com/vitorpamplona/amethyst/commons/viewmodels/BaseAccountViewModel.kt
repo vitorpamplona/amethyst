@@ -28,7 +28,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.actions.ConcordPinOutcome
 import com.vitorpamplona.amethyst.commons.audio.VisualizerStyle
-import com.vitorpamplona.amethyst.commons.cashu.ops.describeMintError
+import com.vitorpamplona.amethyst.commons.cashu.ops.toNutzapNotice
 import com.vitorpamplona.amethyst.commons.chats.rooms.markRoomNoteAsRead
 import com.vitorpamplona.amethyst.commons.chats.rooms.rowHasUnread
 import com.vitorpamplona.amethyst.commons.feeds.CardFeedState
@@ -1248,7 +1248,8 @@ open class BaseAccountViewModel(
         val v4v =
             (note.event as? PodcastEpisode)?.episodeValue()
                 ?: (note.event as? PodcastShow)?.showValue()
-        if (v4v != null && v4v.recipients.any { it.split > 0 && !it.address.isNullOrBlank() }) {
+        // V4V splits go out as PUBLIC zaps on the note: never for a private one.
+        if (v4v != null && !note.isPrivateRumor() && v4v.recipients.any { it.split > 0 && !it.address.isNullOrBlank() }) {
             executeV4V(
                 value = v4v,
                 totalMilliSats = amountInMillisats,
@@ -1263,15 +1264,11 @@ open class BaseAccountViewModel(
 
         val requestedType = zapType ?: defaultZapType()
 
-        // Zaps on private rumors are forced to PRIVATE so the sender and
-        // comment stay encrypted. NONZAP is kept: paying without a zap
-        // request produces no receipt at all, which is even more private.
-        val effectiveType =
-            if (note.isPrivateRumor() && requestedType != ZapReceiptEvent.ZapType.NONZAP) {
-                ZapReceiptEvent.ZapType.PRIVATE
-            } else {
-                requestedType
-            }
+        // Zaps on private rumors are plain payments (NONZAP). Every zap request, a PRIVATE one
+        // included, carries the zapped note's `e` (and `p`, `k`) tags in the clear, and the
+        // recipient's LNURL server publishes it inside a public kind-9735 receipt: the private
+        // note's id and author would land on public relays. No request means no receipt.
+        val effectiveType = if (note.isPrivateRumor()) ZapReceiptEvent.ZapType.NONZAP else requestedType
 
         ZapPaymentHandler(account, host.moneyOpRelays, noticeResolver).zap(
             note = note,
@@ -1440,7 +1437,7 @@ open class BaseAccountViewModel(
         } catch (e: Exception) {
             // A cancelled send (the screen left, the scope closed) is not a mint failure.
             if (e is CancellationException) throw e
-            onError.report(noticeResolver, NutzapNotice.MintFailed(describeMintError(e)), baseNote.author)
+            onError.report(noticeResolver, e.toNutzapNotice(), baseNote.author)
         }
     }
 
@@ -1468,7 +1465,7 @@ open class BaseAccountViewModel(
             onSuccess()
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            onError.report(noticeResolver, NutzapNotice.MintFailed(describeMintError(e)), getUserIfExists(recipientPubKey))
+            onError.report(noticeResolver, e.toNutzapNotice(), getUserIfExists(recipientPubKey))
         }
     }
 

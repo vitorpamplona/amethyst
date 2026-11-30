@@ -40,6 +40,7 @@ import com.vitorpamplona.amethyst.service.notifications.NotificationUtils.replyS
 import com.vitorpamplona.amethyst.service.notifications.PrivateRumorGate
 import com.vitorpamplona.amethyst.service.notifications.notificationManager
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
 
 /**
  * Reply notifications — someone replied to your note (NIP-10 kind 1, NIP-22
@@ -125,7 +126,9 @@ object ReplyNotification {
                 applicationContext = context,
                 accountPictureUrl = account.userProfile().profilePicture(),
                 parent = parent,
-                publicInlineReply = InlineReplyTarget(accountNpub = accountNpub, targetEventId = event.id),
+                // The inline reply is a public one without the group's `h`: a group's comment is
+                // answered in the app, where the composer keeps it on the group's host relay.
+                publicInlineReply = if (event.isGroupScoped()) null else InlineReplyTarget(accountNpub = accountNpub, targetEventId = event.id),
                 addMarkRead = false,
                 groupKey = replyGroupKeyFor(threadRootId),
                 summaryId = replySummaryIdFor(threadRootId),

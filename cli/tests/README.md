@@ -61,6 +61,9 @@ cli/tests/
 ├── sno/                   # DECK-0003 conformance vs the cyberspace project's
 │   ├── sno-conformance.sh #   own reference implementations — no relay
 │   └── refdriver.py
+├── cashu/                 # NIP-60 wallet vs local Nutshell and cdk-mintd mints on
+│   ├── cashu-mints-headless.sh #  fake Lightning, over `amy serve`
+│   └── setup-mints.sh     #   installs the pinned mints the harness runs against
 ├── buzz/                  # Buzz agent jobs/workflows vs `amy serve`, plus
 │   └── buzz-relay-interop.sh #  amy's Buzz + NIP-29 verbs vs a REAL block/buzz relay
 ├── relaygroup/            # NIP-29 round-trip vs embedded `amy serve` (geode)
