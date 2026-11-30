@@ -1,0 +1,10 @@
+# Google's WebRTC for iOS (tools/webrtc-ios: stasel/WebRTC's prebuilt WebRTC.xcframework,
+# BSD-3-Clause), bound for the call media in src/iosWebRtcMain. iosApp/build.gradle.kts adds the
+# framework search path of the slice each target builds for (-F), so only a Mac runs this.
+language = Objective-C
+modules = WebRTC
+compilerOpts = -framework WebRTC -fmodules
+linkerOpts = -framework WebRTC
+# WebRTC's NS_ENUMs as plain integer constants (RTCSdpTypeOffer, RTCSignalingStateStable, ...), as
+# Kotlin/Native imports Apple's own frameworks, rather than as Kotlin enum classes.
+nonStrictEnums = RTCBundlePolicy RTCCandidateNetworkPolicy RTCContinualGatheringPolicy RTCDataChannelState RTCDegradationPreference RTCDispatcherQueueType RTCEncryptionKeyType RTCFileLoggerRotationType RTCFileLoggerSeverity RTCFrameType RTCH264Level RTCH264PacketizationMode RTCH264Profile RTCIceConnectionState RTCIceGatheringState RTCIceTransportPolicy RTCLoggingSeverity RTCMediaStreamTrackState RTCPeerConnectionState RTCPriority RTCRtcpMuxPolicy RTCRtpMediaType RTCRtpSourceType RTCRtpTransceiverDirection RTCSdpSemantics RTCSdpType RTCSignalingState RTCSourceState RTCStatsOutputLevel RTCTcpCandidatePolicy RTCTlsCertPolicy RTCVideoCodecMode RTCVideoContentType RTCVideoRotation

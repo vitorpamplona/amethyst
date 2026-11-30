@@ -56,6 +56,7 @@ import com.vitorpamplona.amethyst.commons.resources.browser_pill_permission_came
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_permission_location
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_permission_microphone
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_reload
+import com.vitorpamplona.amethyst.commons.resources.browser_pill_report
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_security_http
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_security_https
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_security_sandbox
@@ -108,6 +109,7 @@ fun pillSymbolFor(action: Action): MaterialSymbol? =
         Action.SITE_SETTINGS -> MaterialSymbols.Tune
         Action.SITE_DATA -> MaterialSymbols.Cookie
         Action.CONSOLE -> MaterialSymbols.Code
+        Action.REPORT -> MaterialSymbols.Flag
     }
 
 fun pillLabelFor(
@@ -135,6 +137,7 @@ fun pillLabelFor(
         Action.SITE_SETTINGS -> Res.string.browser_pill_site_settings
         Action.SITE_DATA -> Res.string.browser_pill_info_site_data
         Action.CONSOLE -> Res.string.browser_pill_console
+        Action.REPORT -> Res.string.browser_pill_report
     }
 
 /**

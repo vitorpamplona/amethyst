@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.ios.napplet
 
+import com.vitorpamplona.amethyst.commons.browser.ui.pill.ConsoleLine
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.napplet.NappletBroker
 import com.vitorpamplona.amethyst.commons.napplet.NappletDownloadProgress
@@ -39,12 +40,15 @@ import com.vitorpamplona.amethyst.commons.napplet.session.NappletSessionState
 import com.vitorpamplona.amethyst.commons.napplet.webxdc.OkioWebxdcBundles
 import com.vitorpamplona.amethyst.commons.napplet.webxdc.WebxdcFiles
 import com.vitorpamplona.amethyst.commons.napplet.webxdc.WebxdcRuntime
+import com.vitorpamplona.amethyst.ios.browser.IosWebLinks
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.flow.StateFlow
 import platform.Foundation.NSURL
 import platform.UIKit.UIApplication
 import platform.WebKit.WKWebView
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
 import kotlin.concurrent.Volatile
 
 /**
@@ -88,9 +92,27 @@ class IosNappletSession(
     /** Whether it runs inside a note: it never asks the user anything, and gets no file picker (as on Android). */
     val inline: Boolean get() = launch.identity.inline
 
-    private val engine = IosNappletWebEngine(plan, dataStore = { host.dataStoreFor(accountPubKey) }, refusesFilePicker = inline)
+    private val engine = IosNappletWebEngine(plan, dataStore = { host.dataStoreFor(accountPubKey) }, refusesFilePicker = inline, developerTools = !inline)
 
-    /** Where a link the user clicked goes: Safari for the web; a front page's nostr: link into the app. */
+    /** The app's console (its frames' `console.*`, errors and failed loads), for the screen's console sheet. */
+    val console: StateFlow<List<ConsoleLine>> get() = engine.console
+
+    fun clearConsole() = engine.clearConsole()
+
+    /** Find in page, across the app's frames. Main thread. */
+    val find: StateFlow<IosNappletWebEngine.FindState> get() = engine.find
+
+    fun find(query: String) = engine.find(query)
+
+    fun findNext(forward: Boolean) = engine.findNext(forward)
+
+    fun clearFind() = engine.clearFind()
+
+    /**
+     * Where a link the user clicked goes: a web link opens in the in-app browser, as a link in a note does
+     * (on Tor when this site is), or in Safari while nobody is logged in; a front page's nostr: link into
+     * the app.
+     */
     @Volatile
     var onNostrLink: (String) -> Unit = {}
 
@@ -177,8 +199,13 @@ class IosNappletSession(
 
     private inner class Links : NappletLinkOpener {
         override fun openExternal(url: String) {
-            val link = NSURL.URLWithString(url) ?: return
-            UIApplication.sharedApplication.openURL(link, options = emptyMap<Any?, Any?>(), completionHandler = null)
+            // The navigation delegate asks on the main thread, but a bridge request may not: navigation
+            // and UIApplication both want main.
+            dispatch_async(dispatch_get_main_queue()) {
+                if (IosWebLinks.open(url, preferTor = useTor || routedOverTor())) return@dispatch_async
+                val link = NSURL.URLWithString(url) ?: return@dispatch_async
+                UIApplication.sharedApplication.openURL(link, options = emptyMap<Any?, Any?>(), completionHandler = null)
+            }
         }
 
         override fun openNostr(uri: String) = onNostrLink(uri)

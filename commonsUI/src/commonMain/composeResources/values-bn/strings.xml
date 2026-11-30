@@ -2999,4 +2999,6 @@
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
     <string name="event_sync_events_sent">ইভেন্ট পুনরায় বিতরণ করা হয়েছে · নতুন: %1$d · পাঠানো: %2$d · প্রাপ্ত: %3$d</string>
+    <string name="nest_mute">মিউট করুন</string>
+    <string name="nest_unmute">আনমিউট করুন</string>
 </resources>

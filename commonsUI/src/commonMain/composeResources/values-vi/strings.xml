@@ -2909,4 +2909,6 @@
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
     <string name="event_sync_events_sent">Sự kiện đã phân phối lại · Mới: %1$d · Đã gửi: %2$d · Đã nhận: %3$d</string>
+    <string name="nest_mute">Tắt tiếng</string>
+    <string name="nest_unmute">Bật tiếng</string>
 </resources>

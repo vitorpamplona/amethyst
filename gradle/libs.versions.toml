@@ -97,7 +97,7 @@ djotKmp = "0.1.0"
 jetbrainsMarkdown = "0.7.18"
 mlsKmp = "1.5.1"
 # Pure-Kotlin QUIC v1 + HTTP/3 + WebTransport, split out of this repo into vitorpamplona/quic-kmp.
-quicKmp = "1.2.1"
+quicKmp = "1.3.0"
 # Navigation 3, the Compose Multiplatform build (Apache-2.0): Android, desktop and iOS. The
 # ViewModel decorator scopes each back-stack entry's ViewModels; match it to the lifecycle version.
 navigation3 = "1.2.0"

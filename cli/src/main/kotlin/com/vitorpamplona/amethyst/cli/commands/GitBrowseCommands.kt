@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpClient
 import com.vitorpamplona.quartz.nip34Git.git.GitRepoSnapshot
 import com.vitorpamplona.quartz.nip34Git.git.GitTreeEntry
+import com.vitorpamplona.quartz.nip34Git.git.OkHttpGitTransport
 import java.io.File
 
 /**
@@ -195,7 +196,7 @@ object GitBrowseCommands {
             if (candidates.isEmpty()) {
                 return Output.error("bad_args", "repository has no http(s) clone URL (pass --clone URL)")
             }
-            val http = GitHttpClient { ctx.okhttp }
+            val http = GitHttpClient(OkHttpGitTransport { ctx.okhttp })
             val errors = StringBuilder()
             for (url in candidates) {
                 val snapshot =

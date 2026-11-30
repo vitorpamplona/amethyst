@@ -842,9 +842,17 @@ showed:
 - **Report and block (4.7).** The screen's top bar has the app's note menu (`MoreOptionsButton`, the
   feed's ⋮ with Block / Report and the rest): the napplet's or nSite's event, or the post a webxdc app
   came in. Android and Desktop offer the same menu on the app's card; nothing new in moderation.
-- **Links.** Android's sandbox hands an http(s) link to the system browser (`ACTION_VIEW`), not to
-  an in-app browser. iOS does the same (Safari, on a link activation); a front page's nostr: links open
-  in the app. Nothing to change.
+- **Find and console (added 2026-11-30).** The screen's pill offers both, as Android's. A page-world
+  hook in every frame writes `console.*`, uncaught errors, unhandled rejections and CSP refusals as a
+  DOM event on its document; a relay in a separate content world, `amethyst-napplet-tools`, hands
+  them to native (its handler is the only one in that world, so no frame's script of ours shares a
+  world with the bridge's handler) and says hello per document, so the find can count each frame's
+  text with `evaluateJavaScript(inFrame:)`; WebKit's `findString` selects. The scheme handler adds a
+  console line for every response of 400 and up. Off inside a note.
+- **Links.** Android's sandbox hands an http(s) link to the system browser (`ACTION_VIEW`), which can
+  be Amethyst's own. Since the in-app browser (`2026-11-29-ios-browser.md`), iOS opens such a link
+  there, as a link in a note (`IosWebLinks`, on Tor when the site is), and in Safari only while nobody
+  is logged in; a front page's nostr: links open in the app.
 - **Row 19, closed.** Every store a site claims is proxied to its own loopback router,
   `IosNappletSocksRouter` (commons iosMain), Desktop's `DesktopSocksRouter` design on the shared
   `NappletSocks5` codec and `NappletSocksPolicy` (commonMain): Blocked refuses everything (no more
@@ -983,4 +991,8 @@ Each phase is testable on its own and lands as its own PR.
   API over Tor. That one exception is more permissive than Android, deliberately.
 - O4. **Answered (N6, measured):** `navigator.serviceWorker` is `undefined` in an nSite's frame on
   `napplet://`, so a site that needs a service worker degrades (no offline mode, no push). The same
-  site on Android/Desktop (`https://…napplet.local`) gets one.
+  site on Android/Desktop (`https://…napplet.local`) gets one. **Checked again 2026-11-30: no way
+  around it.** WKWebView runs service workers only for App-Bound Domains (`WKAppBoundDomains`, a short
+  list of https domains, so never `napplet://`), and declaring that key takes user scripts,
+  `evaluateJavaScript` and message handlers away from the other domains in the app's web views, which
+  would end the in-app browser's NIP-07 bridge, console and location shim and this host's bridge.

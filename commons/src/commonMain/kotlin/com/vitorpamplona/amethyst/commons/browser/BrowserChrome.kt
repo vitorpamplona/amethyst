@@ -67,6 +67,9 @@ object BrowserChrome {
         SITE_SETTINGS,
         SITE_DATA,
 
+        /** Block or report the app's author, with the note's own menu (App Store guideline 4.7 on iOS). */
+        REPORT,
+
         // Developer
         CONSOLE,
     }
@@ -109,6 +112,13 @@ object BrowserChrome {
         val hasFind: Boolean = true,
         /** Whether this surface can resize its text. */
         val hasTextSize: Boolean = true,
+        /** Whether the platform can pin a page to the home screen (Android can; iOS gives apps no way to). */
+        val hasAddToHomeScreen: Boolean = true,
+        /**
+         * Whether the menu offers Block / Report for the app. iOS's app screen does, since App Review wants
+         * it reachable from the app itself; Android and the desktop offer it on the app's card.
+         */
+        val hasReport: Boolean = false,
     ) {
         val isSandbox: Boolean get() = surface != Surface.WEB
     }
@@ -151,7 +161,7 @@ object BrowserChrome {
                 if (state.hasFind) add(Action.FIND_IN_PAGE)
                 if (state.hasTextSize) add(Action.TEXT_SIZE)
                 if (web) add(Action.DESKTOP_SITE)
-                if (web) add(Action.ADD_TO_HOME_SCREEN)
+                if (web && state.hasAddToHomeScreen) add(Action.ADD_TO_HOME_SCREEN)
                 if (web) add(Action.OPEN_IN_BROWSER_APP)
                 if (state.presentation == Presentation.EMBEDDED) add(Action.OPEN_FULL_SCREEN)
             }
@@ -161,6 +171,7 @@ object BrowserChrome {
                 if (state.hasAccessInfo) add(Action.ACCESS_INFO)
                 if (state.hasSiteSettings) add(Action.SITE_SETTINGS)
                 if (web) add(Action.SITE_DATA)
+                if (state.hasReport) add(Action.REPORT)
             }
         val developer = if (state.hasConsole) listOf(Action.CONSOLE) else emptyList()
         return listOf(

@@ -102,13 +102,13 @@ import com.vitorpamplona.amethyst.commons.ui.components.rememberZoomTransition
 import com.vitorpamplona.amethyst.commons.ui.components.urlPreview
 import com.vitorpamplona.amethyst.commons.ui.components.zoomSourceAnchor
 import com.vitorpamplona.amethyst.commons.ui.components.zoomSourceFor
+import com.vitorpamplona.amethyst.commons.ui.map.TileLocationPreviewMap
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.elements.DisplayUncitedHashtags
 import com.vitorpamplona.amethyst.commons.ui.note.platform.EpisodeControl
 import com.vitorpamplona.amethyst.commons.ui.note.platform.EpisodePlayhead
 import com.vitorpamplona.amethyst.commons.ui.note.platform.NotePlatform
 import com.vitorpamplona.amethyst.commons.ui.note.types.EditState
-import com.vitorpamplona.amethyst.commons.ui.note.types.JvmGitCardSlots
 import com.vitorpamplona.amethyst.commons.ui.note.types.rememberMediaTracks
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.Size20Modifier
@@ -118,7 +118,6 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.desktop.service.media.ChromiumVideoRoute
 import com.vitorpamplona.amethyst.desktop.service.media.GlobalMediaPlayer
 import com.vitorpamplona.amethyst.desktop.service.media.VideoThumbnailCache
-import com.vitorpamplona.amethyst.desktop.ui.map.DesktopLocationPreviewMap
 import com.vitorpamplona.amethyst.desktop.ui.media.AudioPlayer
 import com.vitorpamplona.amethyst.desktop.ui.media.DesktopTrimPreviewPlayer
 import com.vitorpamplona.amethyst.desktop.ui.media.DesktopVideoPlayer
@@ -645,7 +644,7 @@ object DesktopNotePlatform : NotePlatform {
         pinAlpha: Float,
         modifier: Modifier,
         zoom: Double?,
-    ) = DesktopLocationPreviewMap(
+    ) = TileLocationPreviewMap(
         latitude = latitude,
         longitude = longitude,
         modifier = modifier,
@@ -798,7 +797,7 @@ object DesktopNotePlatform : NotePlatform {
         baseNote: Note,
         accountViewModel: AccountViewModel,
         nav: INav,
-    ) = SharedRenderGitRepositoryEvent(baseNote, accountViewModel, nav, JvmGitCardSlots)
+    ) = SharedRenderGitRepositoryEvent(baseNote, accountViewModel, nav)
 
     @Composable
     override fun RenderGitPatchEvent(
@@ -810,7 +809,7 @@ object DesktopNotePlatform : NotePlatform {
         editState: State<GenericLoadable<EditState>>,
         accountViewModel: AccountViewModel,
         nav: INav,
-    ) = SharedRenderGitPatchEvent(baseNote, makeItShort, canPreview, quotesLeft, backgroundColor, editState, accountViewModel, nav, JvmGitCardSlots)
+    ) = SharedRenderGitPatchEvent(baseNote, makeItShort, canPreview, quotesLeft, backgroundColor, editState, accountViewModel, nav)
 
     @Composable
     override fun RenderGitIssueEvent(
@@ -822,7 +821,7 @@ object DesktopNotePlatform : NotePlatform {
         editState: State<GenericLoadable<EditState>>,
         accountViewModel: AccountViewModel,
         nav: INav,
-    ) = SharedRenderGitIssueEvent(baseNote, makeItShort, canPreview, quotesLeft, backgroundColor, editState, accountViewModel, nav, JvmGitCardSlots)
+    ) = SharedRenderGitIssueEvent(baseNote, makeItShort, canPreview, quotesLeft, backgroundColor, editState, accountViewModel, nav)
 
     @Composable
     override fun RenderGitPullRequestEvent(
@@ -834,7 +833,7 @@ object DesktopNotePlatform : NotePlatform {
         editState: State<GenericLoadable<EditState>>,
         accountViewModel: AccountViewModel,
         nav: INav,
-    ) = SharedRenderGitPullRequestEvent(baseNote, makeItShort, canPreview, quotesLeft, backgroundColor, editState, accountViewModel, nav, JvmGitCardSlots)
+    ) = SharedRenderGitPullRequestEvent(baseNote, makeItShort, canPreview, quotesLeft, backgroundColor, editState, accountViewModel, nav)
 
     @Composable
     override fun RenderGitPullRequestUpdateEvent(

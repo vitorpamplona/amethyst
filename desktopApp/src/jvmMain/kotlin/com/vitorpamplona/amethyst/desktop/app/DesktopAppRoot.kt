@@ -64,7 +64,6 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.host.NavDestinations
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.UnavailableScreen
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.composableFromEndArgs
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.desktopOnlyDestinations
-import com.vitorpamplona.amethyst.commons.ui.navigation.host.jvmDestinations
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.Nav
 import com.vitorpamplona.amethyst.commons.ui.navigation.windows.ScreenWindowSpec
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
@@ -248,7 +247,6 @@ class DesktopAppRoot(
         destinations: NavDestinations,
         accountViewModel: AccountViewModel,
     ) {
-        destinations.jvmDestinations(accountViewModel)
         destinations.desktopOnlyDestinations(accountViewModel)
         // A web page, a napplet and an nSite are screens like any other: the layout puts each on the
         // stack, in a deck column, a tab or a window.
@@ -261,8 +259,9 @@ class DesktopAppRoot(
             }
         }
         // Screens only Android has (Health Connect, the QR camera, share-as-image...) still have
-        // ways in here: synced bar items, links, shared menus. Show a notice, not a crash.
-        destinations.unavailable { UnavailableScreen(nav) }
+        // ways in here: synced bar items, links, shared menus. Show the closest screen there is
+        // (the note, the system browser) or a notice, not a crash.
+        destinations.unavailable { route -> UnavailableScreen(route, accountViewModel, nav) }
     }
 
     @Composable

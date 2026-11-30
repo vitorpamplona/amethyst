@@ -3077,4 +3077,6 @@
     <string name="browser_address_hint">Ara veya adres gir</string>
     <string name="napplet_untitled">Başlıksız nApplet</string>
     <string name="event_sync_events_sent">Yeniden dağıtılan etkinlikler · Yeni: %1$d · Gönderilen: %2$d · Alınan: %3$d</string>
+    <string name="nest_mute">Sessize al</string>
+    <string name="nest_unmute">Sesi aç</string>
 </resources>

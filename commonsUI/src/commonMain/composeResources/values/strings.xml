@@ -289,6 +289,7 @@
     <string name="qr_scanner_camera_rationale">Amethyst needs the camera to scan QR codes. Nothing is recorded or uploaded — frames are decoded on the device and discarded.</string>
     <string name="qr_scanner_grant_camera">Allow camera</string>
     <string name="qr_scanner_camera_blocked">Camera access is turned off for Amethyst. You can turn it back on in Android settings.</string>
+    <string name="qr_scanner_camera_blocked_ios">Camera access is turned off for Amethyst. You can turn it back on in Settings, under Amethyst.</string>
     <string name="qr_scanner_open_settings">Open settings</string>
     <string name="qr_scanner_unavailable">The QR decoder could not start on this device. You can still paste the code as text.</string>
     <string name="qr_scanner_torch_on">Turn on the light</string>
@@ -1649,6 +1650,10 @@
     <string name="call_duration_minutes_seconds">%1$02d:%2$02d</string>
     <string name="call_duration_hours_minutes_seconds">%1$d:%2$02d:%3$02d</string>
     <string name="call_dismiss">Dismiss</string>
+    <string name="call_failed_start">Could not start the call. Check the camera and microphone, then try again.</string>
+    <string name="call_failed_accept">Could not answer the call. Check the camera and microphone, then try again.</string>
+    <string name="call_failed_connection">The connection failed. Check your network.</string>
+    <string name="call_failed_screen_share">Could not share the screen.</string>
     <string name="call_switch_camera">Switch camera</string>
     <string name="call_voice">Voice call</string>
     <string name="call_video">Video call</string>
@@ -6726,6 +6731,7 @@
     <string name="browser_download_ask_size">Save %1$s (%2$s) from %3$s?</string>
     <string name="browser_downloading">Downloading %1$s</string>
     <string name="browser_download_done">%1$s saved</string>
+    <string name="browser_download_ready">%1$s downloaded</string>
     <string name="browser_download_stopped">%1$s was not downloaded</string>
     <string name="browser_download_show_folder">Show in folder</string>
     <string name="browser_pill_tor_on">The site can't see your IP address</string>
@@ -6743,6 +6749,8 @@
     <string name="browser_pill_access_napplet">nApplet · sandboxed</string>
     <string name="browser_pill_access_webxdc">Webxdc app · offline</string>
     <string name="browser_pill_console">Console</string>
+    <string name="browser_pill_report">Report or block</string>
+    <string name="browser_pill_report_desc">Report this app, or block its author</string>
     <string name="browser_pill_security_https">Secure connection</string>
     <string name="browser_pill_security_http">Not secure</string>
     <string name="browser_pill_security_tor">Onion-routed</string>
@@ -7829,7 +7837,7 @@
     <string name="privacy_lock_too_many_attempts">Too many wrong passwords. Try again in a few minutes.</string>
     <string name="deck_focus_column">Go to column %1$d</string>
     <string name="screen_unavailable_title">Not available here</string>
-    <string name="screen_unavailable_here">This screen isn't in this version of Amethyst yet. It is available in the Android app.</string>
+    <string name="screen_unavailable_on_device">This screen isn't in this version of Amethyst yet.</string>
     <string name="error_dialog_details">Details</string>
     <string name="crash_window_title">Amethyst ran into a problem</string>
     <string name="crash_window_body">Something went wrong and this window has to close. You can send the crash report to Amethyst's developers in a DM; no personal information is shared. If you close instead, Amethyst will offer to send it the next time it opens.</string>
@@ -10971,4 +10979,7 @@
     <string name="wiki_edit_tab">Write</string>
     <string name="wiki_body_placeholder">Write in Djot: _emphasis_, *strong*, `code`, and [Another topic][] to link to it.</string>
     <string name="wiki_preview_empty">Nothing to preview yet.</string>
+    <string name="nest_mute">Mute</string>
+    <string name="nest_unmute">Unmute</string>
+    <string name="nest_open_room">Open the room</string>
 </resources>

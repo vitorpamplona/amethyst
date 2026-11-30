@@ -187,7 +187,7 @@ private fun EmbeddedWebAppTab(
     }
 
     // NIP-07 grants for a plain web client are keyed per visited origin as `browser:<origin>` (see
-    // NappletBrokerService.BROWSER_IDENTITY_AUTHOR); site settings jump straight to that detail screen.
+    // BrowserOriginPolicy.BROWSER_AUTHOR); site settings jump straight to that detail screen.
     fun openSiteSettings() {
         browserOrigin(currentUrl)?.let { origin -> nav.nav(Route.ConnectedAppDetail("browser:$origin")) }
     }

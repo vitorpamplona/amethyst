@@ -47,6 +47,13 @@ class BrowserChromeTest {
     }
 
     @Test
+    fun noHomeScreenTileWhereThePlatformCannotPin() {
+        val page = BrowserChrome.sections(web().copy(hasAddToHomeScreen = false)).first { it.kind == SectionKind.PAGE }.actions
+        assertFalse(Action.ADD_TO_HOME_SCREEN in page)
+        assertTrue(Action.ADD_TO_HOME_SCREEN in BrowserChrome.sections(web()).first { it.kind == SectionKind.PAGE }.actions)
+    }
+
+    @Test
     fun reloadBecomesStopWhileLoading() {
         assertEquals(Action.STOP, BrowserChrome.iconRow(web(isLoading = true))[2])
     }
@@ -110,6 +117,16 @@ class BrowserChromeTest {
         val sections = BrowserChrome.sections(state)
         assertEquals(listOf(Action.FIND_IN_PAGE, Action.TEXT_SIZE), sections[0].actions)
         assertEquals(listOf(Action.TOR, Action.ACCESS_INFO, Action.SITE_SETTINGS), sections[1].actions)
+    }
+
+    @Test
+    fun reportIsTheLastPrivacyRowOnlyWhereOffered() {
+        val base = State(Surface.NAPPLET, Presentation.FULL_SCREEN, "", "", hasAccessInfo = true)
+        assertEquals(listOf(Action.ACCESS_INFO, Action.SITE_SETTINGS), BrowserChrome.sections(base)[1].actions)
+        assertEquals(
+            listOf(Action.ACCESS_INFO, Action.SITE_SETTINGS, Action.REPORT),
+            BrowserChrome.sections(base.copy(hasReport = true))[1].actions,
+        )
     }
 
     @Test

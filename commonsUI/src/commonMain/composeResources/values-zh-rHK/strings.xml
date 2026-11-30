@@ -2903,4 +2903,6 @@
     <string name="unable_to_create_a_lightning_invoice_before_sending_the_zap_element_pr_not_found_in_the_resulting_json_with_user">無法從 %1$s 創建閃電發票：在生成的 JSON 中找不到付款要求元素。</string>
     <string name="unable_to_create_a_lightning_invoice_before_sending_the_zap_the_receiver_s_lightning_wallet_sent_the_following_error_with_user">無法創建閃電發票。來自 %1$s 的消息：%2$s</string>
     <string name="event_sync_events_sent">已重新分配的事件 · 新事件：%1$d · 已傳送：%2$d · 已接收：%3$d</string>
+    <string name="nest_mute">靜音</string>
+    <string name="nest_unmute">取消靜音</string>
 </resources>

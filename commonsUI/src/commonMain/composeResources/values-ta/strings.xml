@@ -3077,4 +3077,6 @@
     <string name="browser_address_hint">தேடவும் அல்லது முகவரியை உள்ளிடவும்</string>
     <string name="napplet_untitled">தலைப்பற்ற nApplet</string>
     <string name="event_sync_events_sent">நிகழ்வுகள் மறுவிநியோகிக்கப்பட்டன · புதியவை: %1$d · அனுப்பப்பட்டவை: %2$d · பெறப்பட்டவை: %3$d</string>
+    <string name="nest_mute">ஒலியடக்கு</string>
+    <string name="nest_unmute">ஒலியை மீட்டமை</string>
 </resources>

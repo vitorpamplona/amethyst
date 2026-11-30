@@ -14,12 +14,21 @@ options:
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
+  # WebRTC for the calls (tools/webrtc-ios, not committed): fetched before the project is generated,
+  # so Xcode finds the xcframework it links when it plans the build. A no-op once it is there.
+  preGenCommand: cd "$(git rev-parse --show-toplevel)" && tools/webrtc-ios/fetch-webrtc-ios.sh
 targets:
   Amethyst:
     type: application
     platform: iOS
     sources:
       - Amethyst
+    dependencies:
+      # Google's WebRTC for iOS (stasel/WebRTC 157.0.0, BSD-3-Clause), the calls' media. A dynamic
+      # framework: linked (AmethystKit's calls into it resolve here) and embedded in the app.
+      - framework: ../../tools/webrtc-ios/out/WebRTC.xcframework
+        embed: true
+        codeSign: true
     info:
       path: Amethyst/Info.plist
       properties:
@@ -28,27 +37,53 @@ targets:
         # Lets Compose draw at 120 Hz on ProMotion screens.
         CADisableMinimumFrameDurationOnPhone: true
         # Audio and video keep playing on the lock screen and in picture in picture.
+        # Also keeps a call's audio, and an audio room, going while the app is in the background. No `voip` mode: there is
+        # no PushKit (no VoIP push server yet), so calls ring only while the app runs.
         UIBackgroundModes: [audio]
         NSPhotoLibraryAddUsageDescription: Amethyst saves the videos you choose to your photo library.
-        NSMicrophoneUsageDescription: Amethyst records the voice messages and voice notes you choose to send.
-        # A napplet's or nSite's <input type=file> opens WebKit's own picker, which offers "Take Photo
-        # or Video": WebKit asks for the camera then, and without this text the app would crash. The
-        # photo library needs no text: WebKit's picker is the system's out-of-process one. Napplets
-        # never get the camera any other way (the web view denies getUserMedia).
-        NSCameraUsageDescription: Amethyst uses the camera only when you take a photo or video to pick as a file in an app or site.
+        # Also asked when a web page in the in-app browser wants the microphone (getUserMedia), after the
+        # site has the user's per-site answer (IosBrowserPage.requestMedia).
+        NSMicrophoneUsageDescription: Amethyst uses the microphone for voice and video calls, to speak in audio rooms when you are on stage, to record the voice messages, voice notes and videos you choose to send, and for websites you allow to use it in the in-app browser.
+        # The privacy lock and the key-reveal checks ask for Face ID (IosDeviceOwner). Without this
+        # text iOS ends the app the first time Face ID is asked for.
+        NSFaceIDUsageDescription: Amethyst uses Face ID to unlock the app and before showing your secret key, when you turn that on.
+        # The camera button of the composers (TakePicture.ios.kt) and the QR scanner; also a napplet's
+        # or nSite's <input type=file>, whose WebKit picker offers "Take Photo or Video". Without this
+        # text the app would crash there. Napplets never get the camera any other way (the web view
+        # denies getUserMedia); a web page in the in-app browser does once the user allows its site.
+        NSCameraUsageDescription: Amethyst uses the camera for video calls, when you take a photo or video to post, scan a QR code, or pick a file in an app or site, and for websites you allow to use it in the in-app browser.
         # Onion relays are mostly ws:// and onion sites http://, which ATS blocks. An onion name only
         # resolves inside Tor, whose circuit is end-to-end encrypted to the service, so plain HTTP is
         # allowed for the `onion` TLD alone; every clearnet http:// stays blocked. Measured on the
         # simulator in B12a (commons/plans/2026-11-25-ios-tor.md): with this, an onion GET is
         # HTTP 200 and http://example.com still fails with ATS's -1022.
+        #
+        # The in-app browser (IosWebPageScreen) opens whatever address the user types or taps, and plain
+        # http:// sites are still part of the web, as Android's browser (cleartext allowed) and Safari
+        # load them, with the pill's "Not secure" warning. NSAllowsArbitraryLoadsInWebContent lifts ATS
+        # for WKWebView content only; the app's own connections (relays, images, uploads) stay under ATS.
         NSAppTransportSecurity:
+          NSAllowsArbitraryLoadsInWebContent: true
           NSExceptionDomains:
             onion:
               NSIncludesSubdomains: true
               NSExceptionAllowsInsecureHTTPLoads: true
-        # openLightningWallet asks whether a wallet can take a `lightning:` URL.
+        # The "around me" feed, geohash chats and a post's location (IosDeviceLocation): only while the
+        # app is in use, and approximate by default, as Android asks only for coarse location.
+        # A web page in the in-app browser that asks for the location gets WebKit's own per-site question
+        # first, then this one the first time.
+        NSLocationWhenInUseUsageDescription: Amethyst uses your approximate location for the "Around me" feed, location chats, the places you choose to tag in posts, and websites you allow to use it in the in-app browser.
+        NSLocationDefaultAccuracyReduced: true
+        # Export compliance. Beyond the HTTPS iOS provides, the app implements standard encryption
+        # for end-to-end messages (NIP-44, NIP-04, MLS for Marmot groups) and runs Tor (Arti). That is
+        # not exempt, so App Store Connect asks the export questions for each build; the mass-market
+        # classification (EAR 5D992.c) then needs the yearly self-classification report to BIS.
+        ITSAppUsesNonExemptEncryption: true
+        # openLightningWallet asks whether a wallet can take a `lightning:` URL, and the NIP-46 login
+        # whether a signer app can take a `nostrconnect:` code (IosAppPlatform.openNostrConnect).
         LSApplicationQueriesSchemes:
           - lightning
+          - nostrconnect
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
@@ -97,6 +132,32 @@ targets:
           CATALOG="$SRCROOT/../../gradle/libs.versions.toml"
           APP=$(sed -n 's/^app = "\(.*\)"$/\1/p' "$CATALOG")
           CODE=$(sed -n 's/^appCode = "\(.*\)"$/\1/p' "$CATALOG")
+          # App Store Connect takes one upload per build number and version. A second TestFlight
+          # build of the same release sets AMETHYST_IOS_BUILD_NUMBER (ios-testflight.yml does,
+          # appCode then the run number) instead of reusing appCode.
+          CODE="${AMETHYST_IOS_BUILD_NUMBER:-$CODE}"
           PLIST="$SRCROOT/Amethyst/Info.plist"
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $APP" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $CODE" "$PLIST"
+      - name: List the app's languages (commonsUI compose resources)
+        basedOnDependencyAnalysis: false
+        script: |
+          # CFBundleLocalizations is what makes iOS offer a per-app language in Settings, as
+          # Android 13's per-app language picker does. It follows the translated strings folders
+          # (values-de, values-pt, values-zh-rTW, ...), renamed to Apple's language IDs.
+          RES="$SRCROOT/../../commonsUI/src/commonMain/composeResources"
+          PLIST="$SRCROOT/Amethyst/Info.plist"
+          /usr/libexec/PlistBuddy -c "Delete :CFBundleLocalizations" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleLocalizations array" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleLocalizations: string en" "$PLIST"
+          for dir in "$RES"/values-*; do
+            id=$(basename "$dir" | sed -e 's/^values-//' -e 's/-r/-/')
+            case "$id" in
+              in) id=id ;;
+              zh) id=zh-Hans ;;
+              zh-TW) id=zh-Hant ;;
+              zh-HK) id=zh-Hant-HK ;;
+              zh-SG) id=zh-Hans-SG ;;
+            esac
+            /usr/libexec/PlistBuddy -c "Add :CFBundleLocalizations: string $id" "$PLIST"
+          done

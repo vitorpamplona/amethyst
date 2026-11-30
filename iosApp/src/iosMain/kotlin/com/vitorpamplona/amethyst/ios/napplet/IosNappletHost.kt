@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.tor.TorType
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.amethyst.ios.IosAppModules
+import com.vitorpamplona.amethyst.ios.browser.IosBrowserHost
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip5aStaticWebsites.NamedSiteEvent
@@ -163,12 +164,15 @@ class IosNappletHost(
     // The blob cache is shared, so it is trimmed as screens close, in one pass per burst.
     private val trims = Channel<Unit>(Channel.CONFLATED)
 
+    /** The in-app browser's pages, which share the account's broker, consent, web storage and route. */
+    val browser = IosBrowserHost(modules, this)
+
     init {
         // While an app is open, the stores follow Tor's port: a restart elsewhere re-points them, Tor
         // going away blocks a Tor site's store. Watched only then, since watching Tor keeps it running.
         @OptIn(ExperimentalCoroutinesApi::class)
         modules.applicationIOScope.launch {
-            combine(screens, inlineSessions) { open, inline -> open.isNotEmpty() || inline.isNotEmpty() }
+            combine(screens, inlineSessions, browser.pages) { open, inline, pages -> open.isNotEmpty() || inline.isNotEmpty() || pages.isNotEmpty() }
                 .distinctUntilChanged()
                 .flatMapLatest { open -> if (open) modules.torManager.activePortOrNull else emptyFlow() }
                 .distinctUntilChanged()
@@ -184,6 +188,7 @@ class IosNappletHost(
                     withContext(Dispatchers.Main) {
                         screens.value.filter { it.accountPubKey != pubKey }.forEach(::closeScreen)
                         inlineSessions.value.filter { it.accountPubKey != pubKey }.forEach(::closeInline)
+                        browser.closeAllBut(pubKey)
                     }
                     lock.withLock { brokers.keys.retainAll(setOfNotNull(pubKey)) }
                 }
@@ -359,6 +364,9 @@ class IosNappletHost(
         withContext(Dispatchers.Main) {
             screens.value.filter { it.accountPubKey == pubKey }.forEach(::closeScreen)
             inlineSessions.value.filter { it.accountPubKey == pubKey }.forEach(::closeInline)
+            browser.pages.value
+                .filter { it.accountPubKey == pubKey }
+                .forEach(browser::closePage)
             stores.remove(pubKey)
         }
     }
@@ -440,8 +448,8 @@ class IosNappletHost(
         session.close()
         val coordinate = session.launch.identity.coordinate
         if (screens.value.none { it.launch.identity.coordinate == coordinate }) consent.dismissApp(coordinate)
-        // "Allow for this session" lasts while any napplet is open, as on the desktop.
-        if (screens.value.isEmpty()) modules.nappletPermissionLedger.endSession()
+        // "Allow for this session" lasts while any napplet or web page is open, as on the desktop.
+        if (screens.value.isEmpty() && browser.pages.value.isEmpty()) modules.nappletPermissionLedger.endSession()
     }
 
     /** The app's colors, for `theme.get` and the `theme.changed` push. */

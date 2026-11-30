@@ -2988,4 +2988,6 @@
     <!-- WalletScrutiny build verifications (kind 30301) -->
     <string name="post_noun">Post</string>
     <string name="event_sync_events_sent">Qayta taqsimlangan voqealar · Yangi: %1$d · Yuborilgan: %2$d · Qabul qilingan: %3$d</string>
+    <string name="nest_mute">Ovozni o'chirish</string>
+    <string name="nest_unmute">Ovozni yoqish</string>
 </resources>

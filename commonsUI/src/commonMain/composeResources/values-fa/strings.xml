@@ -3077,4 +3077,6 @@
     <string name="browser_address_hint">جستجو یا وارد کردن آدرس</string>
     <string name="napplet_untitled">nApplet بی‌عنوان</string>
     <string name="event_sync_events_sent">رویدادهای توزیع‌مجدد · جدید: %1$d · ارسال‌شده: %2$d · دریافت‌شده: %3$d</string>
+    <string name="nest_mute">بی‌صدا</string>
+    <string name="nest_unmute">باصدا</string>
 </resources>

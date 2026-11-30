@@ -3077,4 +3077,6 @@
     <string name="browser_address_hint">Serĉi aŭ enigi adreson</string>
     <string name="napplet_untitled">Sennoma nApplet</string>
     <string name="event_sync_events_sent">Eventoj redistribuitaj · Novaj: %1$d · Senditaj: %2$d · Ricevitaj: %3$d</string>
+    <string name="nest_mute">Silentigi</string>
+    <string name="nest_unmute">Malsilentigi</string>
 </resources>

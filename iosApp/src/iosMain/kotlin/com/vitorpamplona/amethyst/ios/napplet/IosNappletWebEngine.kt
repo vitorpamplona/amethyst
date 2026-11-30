@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.ios.napplet
 
+import com.vitorpamplona.amethyst.commons.browser.ui.pill.ConsoleLine
 import com.vitorpamplona.amethyst.commons.napplet.NappletSiteServer
 import com.vitorpamplona.amethyst.commons.napplet.NappletWebContract
 import com.vitorpamplona.amethyst.commons.napplet.session.NappletFrame
@@ -54,6 +55,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
 import okio.buffer
 import okio.use
 import platform.CoreGraphics.CGRectZero
@@ -71,6 +77,7 @@ import platform.WebKit.WKContentRuleList
 import platform.WebKit.WKContentRuleListStore
 import platform.WebKit.WKContentWorld
 import platform.WebKit.WKDataDetectorTypeNone
+import platform.WebKit.WKFindConfiguration
 import platform.WebKit.WKFrameInfo
 import platform.WebKit.WKMediaCaptureType
 import platform.WebKit.WKNavigation
@@ -82,6 +89,7 @@ import platform.WebKit.WKNavigationResponsePolicy
 import platform.WebKit.WKNavigationTypeLinkActivated
 import platform.WebKit.WKPermissionDecision
 import platform.WebKit.WKScriptMessage
+import platform.WebKit.WKScriptMessageHandlerProtocol
 import platform.WebKit.WKScriptMessageHandlerWithReplyProtocol
 import platform.WebKit.WKSecurityOrigin
 import platform.WebKit.WKUIDelegateProtocol
@@ -164,6 +172,12 @@ class IosNappletWebEngine(
     private val refusesFilePicker: Boolean = false,
     /** Safari's Web Inspector may attach: debug builds only. */
     private val inspectable: Boolean = Platform.isDebugBinary,
+    /**
+     * The screen's console and find in page, as Android's app screens have: a console hook in every
+     * frame's page world, and a relay in [TOOLS_WORLD_NAME] (never the bridge's world) that hands its
+     * lines to native and answers the find's count. Off inside a note, which shows neither.
+     */
+    private val developerTools: Boolean = false,
 ) : NappletWebEngine {
     /** Set once, before the core starts. */
     lateinit var core: NappletSessionCore
@@ -197,6 +211,30 @@ class IosNappletWebEngine(
     private var loaded = false
 
     private val world: WKContentWorld = WKContentWorld.worldWithName(WORLD_NAME)
+
+    // The console's and find's world: its handler is the only one there, so a frame's scripts of ours
+    // never share a world with the bridge's handler.
+    private val toolsWorld: WKContentWorld = WKContentWorld.worldWithName(TOOLS_WORLD_NAME)
+    private val toolsHandler = ToolsHandler(this)
+
+    private val mutableConsole = MutableStateFlow<List<ConsoleLine>>(emptyList())
+
+    /** What the app's frames wrote to their console, and the loads that failed; the newest last. */
+    val console: StateFlow<List<ConsoleLine>> = mutableConsole.asStateFlow()
+
+    // Main thread: the frames whose tools relay said hello since the shell loaded, for the find's count.
+    private val frames = ArrayList<WKFrameInfo>()
+
+    private var findQuery = ""
+    private val mutableFind = MutableStateFlow(FindState())
+
+    /** Find in page: which match is selected of how many (null while counting, or when unknown). */
+    val find: StateFlow<FindState> = mutableFind.asStateFlow()
+
+    data class FindState(
+        val active: Int = 0,
+        val total: Int? = null,
+    )
 
     private val schemeHandler = SchemeHandler(this)
     private val bridgeHandler = BridgeHandler(this)
@@ -288,6 +326,11 @@ class IosNappletWebEngine(
             }
             content.addUserScript(WKUserScript(RELAY_JS, WKUserScriptInjectionTime.WKUserScriptInjectionTimeAtDocumentStart, true, world))
             content.addScriptMessageHandlerWithReply(bridgeHandler, world, HANDLER_NAME)
+            if (developerTools) {
+                content.addUserScript(WKUserScript(CONSOLE_HOOK_JS, WKUserScriptInjectionTime.WKUserScriptInjectionTimeAtDocumentStart, false, WKContentWorld.pageWorld))
+                content.addUserScript(WKUserScript(TOOLS_RELAY_JS, WKUserScriptInjectionTime.WKUserScriptInjectionTimeAtDocumentStart, false, toolsWorld))
+                content.addScriptMessageHandler(toolsHandler, toolsWorld, TOOLS_HANDLER_NAME)
+            }
             content.addContentRuleList(rules)
         }
 
@@ -335,6 +378,7 @@ class IosNappletWebEngine(
     private fun detach() {
         schemeHandler.engine = null
         bridgeHandler.engine = null
+        toolsHandler.engine = null
         navigation.engine = null
         ui.engine = null
     }
@@ -347,6 +391,115 @@ class IosNappletWebEngine(
         if (!view.canGoBack) return false
         view.goBack()
         return true
+    }
+
+    // ---- the console ----
+
+    fun clearConsole() {
+        mutableConsole.value = emptyList()
+    }
+
+    private fun appendConsole(line: ConsoleLine) {
+        mutableConsole.value = ConsoleLine.append(mutableConsole.value, line)
+    }
+
+    private fun onToolsMessage(message: WKScriptMessage) {
+        if (closed || message.webView !== mutableWebView.value) return
+        val body = message.body as? Map<*, *> ?: return
+        when (body["kind"] as? String) {
+            "frame" -> if (frames.size < MAX_FRAMES) frames.add(message.frameInfo)
+            "line" -> (body["line"] as? String)?.let(::consoleLineOf)?.let(::appendConsole)
+        }
+    }
+
+    // ---- find in page ----
+
+    /**
+     * Searches every frame of the app for [query] and selects the first match: the count is each frame's
+     * own (its tools relay counts its document's text), WebKit's find selects across them.
+     */
+    fun find(query: String) {
+        findQuery = query
+        val view = mutableWebView.value ?: return
+        if (query.isEmpty()) {
+            clearFind()
+            return
+        }
+        clearSelections(view)
+        val targets = frames.toList()
+        if (targets.isEmpty()) {
+            mutableFind.value = FindState(active = 0, total = null)
+            select(view, query, forward = true) { found -> if (found) mutableFind.value = FindState(active = 1, total = null) }
+            return
+        }
+        mutableFind.value = FindState(active = 0, total = null)
+        // One count per document: a frame that navigated is asked again under its new document's id.
+        val counts = HashMap<String, Int>()
+        var waiting = targets.size
+        targets.forEach { frame ->
+            view.evaluateJavaScript(countScript(query), frame, toolsWorld) { result, error ->
+                if (error != null) frames.remove(frame)
+                (result as? String)?.let { answer ->
+                    val n = answer.substringAfterLast(':').toIntOrNull()
+                    if (n != null) counts[answer.substringBeforeLast(':')] = n
+                }
+                waiting--
+                if (waiting == 0 && findQuery == query) {
+                    val total = counts.values.sum()
+                    mutableFind.value = FindState(active = 0, total = total)
+                    if (total > 0) select(view, query, forward = true) { found -> if (found && findQuery == query) mutableFind.value = FindState(active = 1, total = total) }
+                }
+            }
+        }
+    }
+
+    fun findNext(forward: Boolean) {
+        val view = mutableWebView.value ?: return
+        val query = findQuery.takeIf { it.isNotEmpty() } ?: return
+        val state = mutableFind.value
+        if (state.total == 0) return
+        select(view, query, forward) { found ->
+            if (!found) return@select
+            val total = state.total
+            mutableFind.value =
+                if (total == null) {
+                    state.copy(active = 1)
+                } else {
+                    val current = mutableFind.value.active
+                    state.copy(
+                        active =
+                            when {
+                                forward -> if (current >= total) 1 else current + 1
+                                else -> if (current <= 1) total else current - 1
+                            },
+                    )
+                }
+        }
+    }
+
+    fun clearFind() {
+        findQuery = ""
+        mutableFind.value = FindState()
+        mutableWebView.value?.let(::clearSelections)
+    }
+
+    private fun clearSelections(view: WKWebView) {
+        frames.toList().forEach { frame -> view.evaluateJavaScript(CLEAR_SELECTION_JS, frame, toolsWorld, null) }
+    }
+
+    private fun select(
+        view: WKWebView,
+        query: String,
+        forward: Boolean,
+        done: (Boolean) -> Unit,
+    ) {
+        val config =
+            WKFindConfiguration().apply {
+                backwards = !forward
+                caseSensitive = false
+                wraps = true
+            }
+        view.findString(query, config) { result -> done(result?.matchFound == true) }
     }
 
     // ---- WebKit's questions ----
@@ -398,6 +551,12 @@ class IosNappletWebEngine(
             headers["X-DNS-Prefetch-Control"] = "off"
             val http = NSHTTPURLResponse(NSURL(string = url), response.status.toLong(), "HTTP/1.1", headers)
             Log.d(TAG) { "served ${response.status} ${url.take(80)}" }
+            // As a browser's console shows a failed load, so the app's developer sees what broke.
+            if (developerTools && response.status >= HTTP_ERROR) {
+                withContext(Dispatchers.Main) {
+                    appendConsole(ConsoleLine(ConsoleLine.Level.ERROR, "Failed to load resource: the server responded with a status of ${response.status}", url.take(MAX_SOURCE_CHARS)))
+                }
+            }
             if (!onTask(task) { it.didReceiveResponse(http) }) return
             response.open().buffer().use { source ->
                 val buffer = ByteArray(CHUNK)
@@ -455,7 +614,11 @@ class IosNappletWebEngine(
         // The top frame holds the shell and nothing else, not even another of our own hosts.
         if (frame == NappletFrame.SHELL && NappletRequestPolicy.isInternal(url, plan.origins) && url != plan.origins.shellUrl) return false
         val allowed = core.onNavigation(url, frame, userGesture = action.navigationType == WKNavigationTypeLinkActivated)
-        if (allowed && frame == NappletFrame.SHELL && url == plan.origins.shellUrl) shellNavigationPending = true
+        if (allowed && frame == NappletFrame.SHELL && url == plan.origins.shellUrl) {
+            shellNavigationPending = true
+            // A new shell: its frames say hello again.
+            frames.clear()
+        }
         return allowed
     }
 
@@ -533,6 +696,18 @@ class IosNappletWebEngine(
         ) {
             val accepted = engine?.onBridgeMessage(didReceiveScriptMessage) == true
             replyHandler(null, if (accepted) null else "refused")
+        }
+    }
+
+    private class ToolsHandler(
+        @Volatile var engine: IosNappletWebEngine?,
+    ) : NSObject(),
+        WKScriptMessageHandlerProtocol {
+        override fun userContentController(
+            userContentController: WKUserContentController,
+            didReceiveScriptMessage: WKScriptMessage,
+        ) {
+            engine?.onToolsMessage(didReceiveScriptMessage)
         }
     }
 
@@ -656,6 +831,91 @@ class IosNappletWebEngine(
 
         /** The DOM event the shell's bridge object fires on its own document. */
         const val OUT_EVENT = "amethyst-napplet-out"
+
+        /** The console's and find's content world, apart from the bridge's ([WORLD_NAME]). */
+        const val TOOLS_WORLD_NAME = "amethyst-napplet-tools"
+
+        /** The tools relay's message handler, in [TOOLS_WORLD_NAME] only. */
+        const val TOOLS_HANDLER_NAME = "amethystNappletTools"
+
+        /** The DOM event the console hook fires on its frame's document, for the tools relay. */
+        const val CONSOLE_EVENT = "amethyst-napplet-console"
+
+        private const val MAX_FRAMES = 32
+        private const val MAX_CONSOLE_CHARS = 4000
+        private const val MAX_SOURCE_CHARS = 500
+        private const val HTTP_ERROR = 400
+
+        private const val CLEAR_SELECTION_JS = "try{window.getSelection&&window.getSelection().removeAllRanges();}catch(_){}"
+
+        /**
+         * In every frame's page world, from its start: `console.*`, uncaught errors, unhandled rejections
+         * and CSP refusals as a JSON line in [CONSOLE_EVENT] on the frame's document, which the tools relay
+         * hands on. The page could fire the event itself, but only to write its own console.
+         */
+        val CONSOLE_HOOK_JS: String =
+            """
+            (function(){
+              if (window.__amethystConsoleHook) return;
+              try { Object.defineProperty(window, '__amethystConsoleHook', { value: true }); } catch (_) { return; }
+              var d = document;
+              function send(o) { try { d.dispatchEvent(new CustomEvent('$CONSOLE_EVENT', { detail: JSON.stringify(o) })); } catch (_) {} }
+              function str(a) { try { if (typeof a === 'string') return a; if (a instanceof Error) return a.name + ': ' + a.message; var s = JSON.stringify(a); return s === undefined ? String(a) : s; } catch (_) { return String(a); } }
+              ['log', 'info', 'warn', 'error', 'debug'].forEach(function(level) {
+                var original = console[level];
+                console[level] = function() {
+                  send({ level: level, message: Array.prototype.map.call(arguments, str).join(' ').slice(0, $MAX_CONSOLE_CHARS) });
+                  return original.apply(console, arguments);
+                };
+              });
+              window.addEventListener('error', function(e) {
+                if (!(e instanceof ErrorEvent)) return;
+                send({ level: 'error', message: String(e.message || 'Error').slice(0, $MAX_CONSOLE_CHARS), source: String(e.filename || ''), line: e.lineno | 0 });
+              });
+              window.addEventListener('unhandledrejection', function(e) { send({ level: 'error', message: ('Uncaught (in promise) ' + str(e.reason)).slice(0, $MAX_CONSOLE_CHARS) }); });
+              d.addEventListener('securitypolicyviolation', function(e) {
+                send({ level: 'error', message: ('Refused to load ' + (e.blockedURI || 'a resource') + ' (Content-Security-Policy ' + e.effectiveDirective + ')').slice(0, $MAX_CONSOLE_CHARS), source: String(e.sourceFile || ''), line: e.lineNumber | 0 });
+              });
+            })();
+            """.trimIndent()
+
+        /**
+         * In [TOOLS_WORLD_NAME], every frame: says hello (the find asks each frame that did), and hands the
+         * console hook's lines to native. The id is this document's, kept in this world alone.
+         */
+        val TOOLS_RELAY_JS: String =
+            """
+            (function(){
+              var hs = window.webkit && window.webkit.messageHandlers, h = hs && hs.$TOOLS_HANDLER_NAME;
+              if (!h || window.__amethystTools) return;
+              window.__amethystTools = Math.random().toString(36).slice(2);
+              var post = h.postMessage.bind(h);
+              post({ kind: 'frame' });
+              document.addEventListener('$CONSOLE_EVENT', function(e) { if (typeof e.detail === 'string') post({ kind: 'line', line: e.detail.slice(0, ${MAX_CONSOLE_CHARS * 2}) }); }, true);
+            })();
+            """.trimIndent()
+
+        /** In a frame's tools world: `<document id>:<count>` of [query] in its text, case-insensitively. */
+        fun countScript(query: String): String =
+            "(function(q){var t=((document.body&&document.body.innerText)||'').toLowerCase();var n=0,i=0;if(q){" +
+                "while((i=t.indexOf(q,i))!==-1){n++;i+=q.length;if(n>9999)break;}}return String(window.__amethystTools||'')+':'+n;})(${JsonPrimitive(query.lowercase())})"
+
+        /** A line the console hook sent, or null when it isn't one. */
+        fun consoleLineOf(json: String): ConsoleLine? {
+            val obj = runCatching { Json.parseToJsonElement(json) as? JsonObject }.getOrNull() ?: return null
+            val message = (obj["message"] as? JsonPrimitive)?.contentOrNull?.take(MAX_CONSOLE_CHARS) ?: return null
+            val level =
+                when ((obj["level"] as? JsonPrimitive)?.contentOrNull) {
+                    "error" -> ConsoleLine.Level.ERROR
+                    "warn" -> ConsoleLine.Level.WARNING
+                    "info" -> ConsoleLine.Level.INFO
+                    "debug" -> ConsoleLine.Level.DEBUG
+                    else -> ConsoleLine.Level.LOG
+                }
+            val source = (obj["source"] as? JsonPrimitive)?.contentOrNull.orEmpty().take(MAX_SOURCE_CHARS)
+            val line = (obj["line"] as? JsonPrimitive)?.intOrNull ?: 0
+            return ConsoleLine(level, message, source, line)
+        }
 
         /**
          * In [WORLD_NAME], top frame only: what the shell's bridge object fires goes to native. A frame

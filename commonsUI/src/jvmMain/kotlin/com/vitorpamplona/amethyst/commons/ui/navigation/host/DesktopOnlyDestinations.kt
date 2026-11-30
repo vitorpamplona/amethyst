@@ -34,7 +34,7 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 /**
  * Shared screens only a desktop computer can back: Claude Code runs the user's installed `claude`
  * program, which an Android app can't start. The desktop app registers these next to
- * [jvmDestinations]; elsewhere every way in (the drawer row, "Work on this with Claude" on the git
+ * [sharedDestinations]; elsewhere every way in (the drawer row, "Work on this with Claude" on the git
  * screens) hides, since [canOpen] finds no screen for the route.
  */
 fun NavDestinations.desktopOnlyDestinations(accountViewModel: AccountViewModel) {

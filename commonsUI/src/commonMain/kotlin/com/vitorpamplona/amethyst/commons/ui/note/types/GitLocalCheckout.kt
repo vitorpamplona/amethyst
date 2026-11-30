@@ -60,6 +60,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.CommandLine
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
+import com.vitorpamplona.amethyst.commons.ui.platform.opensGitClonesInIde
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import kotlinx.coroutines.launch
@@ -80,7 +81,7 @@ internal fun GitLocalCheckoutSection(
     cloneUrls: List<String>,
     tip: String?,
     patch: String? = null,
-    opensInIde: Boolean = true,
+    opensInIde: Boolean = opensGitClonesInIde,
 ) {
     var expanded by remember(note.idHex) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {

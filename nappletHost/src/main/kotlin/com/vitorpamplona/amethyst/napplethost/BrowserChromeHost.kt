@@ -246,7 +246,7 @@ class BrowserChromeHost(
     }
 
     fun appendConsole(line: ConsoleLine) {
-        if (console.size >= MAX_CONSOLE_LINES) console.removeAt(0)
+        if (console.size >= ConsoleLine.MAX_LINES) console.removeAt(0)
         console.add(line)
     }
 
@@ -373,9 +373,9 @@ class BrowserChromeHost(
             consoleShowing ->
                 ConsoleSheet(
                     lines = console,
-                    onCopy = { lines -> copy(lines.joinToString("\n") { formatLine(it) }) },
+                    onCopy = { lines -> copy(lines.joinToString("\n") { it.formatted() }) },
                     onClear = { console.clear() },
-                    onCopyLine = { copy(formatLine(it)) },
+                    onCopyLine = { copy(it.formatted()) },
                     onClose = { showConsole(false) },
                 )
         }
@@ -505,21 +505,7 @@ class BrowserChromeHost(
 
     private fun copy(text: String) = BrowserWebTools.copyText(activity, "console", text)
 
-    private fun formatLine(line: ConsoleLine): String =
-        buildString {
-            append(line.level.name).append(": ").append(line.message)
-            if (line.source.isNotBlank()) {
-                append(" (")
-                    .append(line.source)
-                    .append(':')
-                    .append(line.line)
-                    .append(')')
-            }
-        }
-
     companion object {
-        private const val MAX_CONSOLE_LINES = 500
-
         /** Maps WebView's console level onto the chrome's. */
         fun levelOf(level: ConsoleMessage.MessageLevel): ConsoleLine.Level =
             when (level) {

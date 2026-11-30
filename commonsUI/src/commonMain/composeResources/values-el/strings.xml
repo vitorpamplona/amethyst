@@ -2942,4 +2942,6 @@
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
     <string name="event_sync_events_sent">Συμβάντα αναδιανεμημένα · Νέα: %1$d · Απεσταλμένα: %2$d · Ληφθέντα: %3$d</string>
+    <string name="nest_mute">Σίγαση</string>
+    <string name="nest_unmute">Άρση σίγασης</string>
 </resources>
