@@ -57,7 +57,7 @@ shared commonsUI chrome.
 | Page errors (not found, offline, timeout, TLS, cleartext, onion needs Tor, proxy down, redirect loop) | Yes, from NSURLError codes |
 | Renderer crash → reload | Yes (web content process terminated) |
 | JS alert / confirm / prompt, "block this page's dialogs" | Yes, shared `PageDialogCard` |
-| `beforeunload` ("Leave page?") | For what the user starts from the chrome (back, forward, reload, an address, back to app, close): WebKit has no delegate, so `confirmLeave` dispatches a synthetic `beforeunload` (`BEFORE_UNLOAD_JS`, after sticky activation) and shows the shared card when the page asks to stay. A navigation the page starts itself is not asked, and a confirmed leave runs the page's handlers a second time on the real unload |
+| `beforeunload` ("Leave page?") | For what the user starts from the chrome (back, forward, reload, an address, back to app, close): WebKit has no delegate, so `confirmLeave` dispatches a synthetic `beforeunload` (`BEFORE_UNLOAD_JS`, after sticky activation) and shows the shared card when the page asks to stay. A navigation the page starts itself is not asked. The page's handlers run once: the probe (or the confirmation) arms `UNLOAD_GUARD_JS`, the top document's first `beforeunload` listener, which stops the leave's real event from reaching them again (2 s window, so a leave that unloads nothing lets it go). Checked in Chromium: once on a confirmed leave, once on an unasked one, again after the window, not asked before any interaction |
 | Camera / microphone per site (remembered) | Yes, `requestMediaCapturePermission` + shared site settings; iOS asks for the device permission itself |
 | Location per site | Yes: `GEOLOCATION_JS` stands in for `navigator.geolocation` in every frame (on the prototype), so the requesting frame's origin goes through the shared site settings and `PermissionPromptCard` like the camera, then `IosBrowserGeolocation` (Core Location, when in use, approximate unless the user picks precise; stopped while the page is out of sight). `maximumAge`, `timeout` and watches work; `enableHighAccuracy` is not honoured beyond what iOS gives |
 | Motion sensors | WebKit's own prompt |
@@ -115,6 +115,10 @@ need a Mac. A device or simulator test should cover:
 16. A link inside an nSite opens a browser screen (on Tor for a site on Tor); a napplet's pill:
     reload, star (then the app in the bottom bar, as a tab with the bar), text size, Tor for a site,
     access info, site settings, Report or block.
+17. A napplet's and an nSite's find (the count across the app's frames, next and previous; whether
+    WebKit's find selects inside the app's cross-origin frame is the open question) and console
+    (`console.*`, an uncaught error, a CSP refusal, a missing file's 404), and that the bridge handler
+    is still `undefined` in every page world (`IosNappletWebEngineTest`).
 
 ## Duplication left (each front end still has its own copy)
 

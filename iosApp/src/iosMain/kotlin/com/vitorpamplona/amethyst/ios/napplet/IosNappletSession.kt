@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.ios.napplet
 
+import com.vitorpamplona.amethyst.commons.browser.ui.pill.ConsoleLine
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.napplet.NappletBroker
 import com.vitorpamplona.amethyst.commons.napplet.NappletDownloadProgress
@@ -91,7 +92,21 @@ class IosNappletSession(
     /** Whether it runs inside a note: it never asks the user anything, and gets no file picker (as on Android). */
     val inline: Boolean get() = launch.identity.inline
 
-    private val engine = IosNappletWebEngine(plan, dataStore = { host.dataStoreFor(accountPubKey) }, refusesFilePicker = inline)
+    private val engine = IosNappletWebEngine(plan, dataStore = { host.dataStoreFor(accountPubKey) }, refusesFilePicker = inline, developerTools = !inline)
+
+    /** The app's console (its frames' `console.*`, errors and failed loads), for the screen's console sheet. */
+    val console: StateFlow<List<ConsoleLine>> get() = engine.console
+
+    fun clearConsole() = engine.clearConsole()
+
+    /** Find in page, across the app's frames. Main thread. */
+    val find: StateFlow<IosNappletWebEngine.FindState> get() = engine.find
+
+    fun find(query: String) = engine.find(query)
+
+    fun findNext(forward: Boolean) = engine.findNext(forward)
+
+    fun clearFind() = engine.clearFind()
 
     /**
      * Where a link the user clicked goes: a web link opens in the in-app browser, as a link in a note does

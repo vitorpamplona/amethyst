@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
@@ -62,6 +63,9 @@ import com.vitorpamplona.amethyst.commons.browser.ui.pill.AccessInfoSheet
 import com.vitorpamplona.amethyst.commons.browser.ui.pill.BrowserPill
 import com.vitorpamplona.amethyst.commons.browser.ui.pill.BrowserPillEvent
 import com.vitorpamplona.amethyst.commons.browser.ui.pill.BrowserPillUi
+import com.vitorpamplona.amethyst.commons.browser.ui.pill.ConsoleLine
+import com.vitorpamplona.amethyst.commons.browser.ui.pill.ConsoleSheet
+import com.vitorpamplona.amethyst.commons.browser.ui.pill.FindInPagePill
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteApp
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
@@ -93,6 +97,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.elements.NoteDropDownMenu
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.amethyst.ios.browser.IosBrowserFiles
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -269,6 +274,16 @@ private fun BoxScope.AppPill(
     var expanded by remember { mutableStateOf(false) }
     var accessShowing by remember { mutableStateOf(false) }
     var reportShowing by remember { mutableStateOf(false) }
+    var findOpen by remember { mutableStateOf(false) }
+    var findQuery by remember { mutableStateOf("") }
+    var consoleShowing by remember { mutableStateOf(false) }
+    val console =
+        session
+            ?.console
+            ?.collectAsState()
+            ?.value
+            .orEmpty()
+    val consoleErrors = remember(console) { console.count { it.level == ConsoleLine.Level.ERROR } }
 
     val ui =
         BrowserPillUi(
@@ -286,15 +301,16 @@ private fun BoxScope.AppPill(
                     canFavorite = !webxdc,
                     hasSiteSettings = session != null,
                     hasAccessInfo = session != null,
-                    // Searching and the console would need scripts inside the app's sandboxed frame;
-                    // the iOS host keeps every script of its own out of there.
-                    hasConsole = false,
-                    hasFind = false,
+                    // Both through the engine's tools world, never the bridge's.
+                    hasConsole = session != null,
+                    hasFind = session != null,
                     hasAddToHomeScreen = false,
                     hasReport = reported != null,
                 ),
             isFavorite = isFavorite,
             textZoom = textZoom,
+            consoleShowing = consoleShowing,
+            consoleErrors = consoleErrors,
         )
 
     fun onAction(action: BrowserChrome.Action) {
@@ -312,6 +328,14 @@ private fun BoxScope.AppPill(
             BrowserChrome.Action.ACCESS_INFO -> accessShowing = true
             BrowserChrome.Action.SITE_SETTINGS -> session?.let { nav.nav(Route.ConnectedAppDetail(it.launch.identity.coordinate)) }
             BrowserChrome.Action.REPORT -> reportShowing = true
+            BrowserChrome.Action.FIND_IN_PAGE -> {
+                consoleShowing = false
+                findOpen = true
+            }
+            BrowserChrome.Action.CONSOLE -> {
+                if (!consoleShowing) findOpen = false
+                consoleShowing = !consoleShowing
+            }
             else -> Unit
         }
     }
@@ -342,6 +366,53 @@ private fun BoxScope.AppPill(
         showClose = !embedded,
         modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 640.dp),
     )
+
+    // Back closes the open pill, find and the console before it reaches the app's history.
+    PlatformBackHandler(enabled = expanded || findOpen || consoleShowing) {
+        when {
+            expanded -> expanded = false
+            findOpen -> {
+                findOpen = false
+                findQuery = ""
+                session?.clearFind()
+            }
+            else -> consoleShowing = false
+        }
+    }
+
+    // Find and the console at the bottom, above the keyboard, as in the browser.
+    if (session != null) {
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().imePadding()) {
+            when {
+                findOpen -> {
+                    val find by session.find.collectAsState()
+                    FindInPagePill(
+                        query = findQuery,
+                        onQueryChange = {
+                            findQuery = it
+                            session.find(it)
+                        },
+                        active = find.active,
+                        total = find.total,
+                        onNext = session::findNext,
+                        onClose = {
+                            findOpen = false
+                            findQuery = ""
+                            session.clearFind()
+                        },
+                    )
+                }
+                consoleShowing ->
+                    ConsoleSheet(
+                        lines = console,
+                        onCopy = { lines -> IosBrowserFiles.copy(lines.joinToString("\n") { it.formatted() }) },
+                        onClear = session::clearConsole,
+                        onCopyLine = { IosBrowserFiles.copy(it.formatted()) },
+                        onClose = { consoleShowing = false },
+                    )
+            }
+        }
+    }
 
     if (accessShowing && session != null) {
         val capabilities =

@@ -129,9 +129,10 @@ leave the user starts (back, reload, an address, closing) asks the page's `befor
 
 Napplets, nSites and webxdc apps open as `Route.NostrApp` screens under the same pull-down pill as
 Android's (reload, the star, text size, Tor for a site, what it can access, site settings, Block /
-Report), and pinned to the bottom bar as tabs with the bar under them. What iOS can't do: add a page
-to the home screen, a Recents entry per site, service workers in nSites (WKWebView has them only for
-App-Bound Domains, which would take the bridges away), and find or the console inside a napplet.
+Report, find in page and the console), and pinned to the bottom bar as tabs with the bar under them.
+The console and find run in a content world of their own (`amethyst-napplet-tools`), never the
+bridge's. What iOS can't do: add a page to the home screen, a Recents entry per site, and service
+workers in nSites (WKWebView has them only for App-Bound Domains, which would take the bridges away).
 
 ## What is not wired yet
 

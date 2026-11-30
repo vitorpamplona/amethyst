@@ -431,6 +431,7 @@ class IosBrowserPage internal constructor(
         if (useTor) controller.addUserScript(WKUserScript(NappletWebContract.WEBRTC_GUARD_JS, WKUserScriptInjectionTime.WKUserScriptInjectionTimeAtDocumentStart, false, WKContentWorld.pageWorld))
         controller.addUserScript(WKUserScript(CONSOLE_HOOK_JS, WKUserScriptInjectionTime.WKUserScriptInjectionTimeAtDocumentStart, false, WKContentWorld.pageWorld))
         controller.addUserScript(WKUserScript(GEOLOCATION_JS, WKUserScriptInjectionTime.WKUserScriptInjectionTimeAtDocumentStart, false, WKContentWorld.pageWorld))
+        controller.addUserScript(WKUserScript(UNLOAD_GUARD_JS, WKUserScriptInjectionTime.WKUserScriptInjectionTimeAtDocumentStart, true, WKContentWorld.pageWorld))
         controller.addUserScript(WKUserScript(shim, WKUserScriptInjectionTime.WKUserScriptInjectionTimeAtDocumentStart, true, WKContentWorld.pageWorld))
     }
 
@@ -918,6 +919,9 @@ class IosBrowserPage internal constructor(
      * address, closing) first dispatches `beforeunload` to the page: a handler that cancels it or sets
      * `returnValue`, on a page the user has interacted with, brings up the shared "Leave page?" card, as
      * Android's `onJsBeforeUnload` does. A navigation the page starts itself is not asked.
+     *
+     * The page's handlers run once: the leave that follows the question arms [UNLOAD_GUARD_JS], which
+     * stops the real `beforeunload` of that leave from reaching them again.
      */
     fun confirmLeave(leave: () -> Unit) {
         val view = mutableWebView.value
@@ -926,6 +930,7 @@ class IosBrowserPage internal constructor(
             return
         }
         view.evaluateJavaScript(BEFORE_UNLOAD_JS, null, WKContentWorld.pageWorld) { result, _ ->
+            // 0: no question, and the probe already armed the guard for the leave that runs now.
             if ((result as? Number)?.toInt() != 1 || closed || mutableDialog.value != null) {
                 leave()
                 return@evaluateJavaScript
@@ -940,7 +945,15 @@ class IosBrowserPage internal constructor(
                 ) { confirmed, _, block ->
                     mutableDialog.value = null
                     if (block) dialogGate.block()
-                    if (confirmed) leave()
+                    if (confirmed) {
+                        // Armed first, so the leave's real beforeunload doesn't run the page's handlers again.
+                        val current = mutableWebView.value
+                        if (current == null) {
+                            leave()
+                        } else {
+                            current.evaluateJavaScript(ARM_UNLOAD_GUARD_JS, null, WKContentWorld.pageWorld) { _, _ -> leave() }
+                        }
+                    }
                 }
         }
     }
@@ -1582,13 +1595,43 @@ class IosBrowserPage internal constructor(
         val BEFORE_UNLOAD_JS: String =
             """
             (function(){
+              function arm() { try { window.__amethystUnloadGuard && window.__amethystUnloadGuard($UNLOAD_GUARD_MS); } catch (_) {} }
               try {
                 if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return 0;
                 var e = document.createEvent('BeforeUnloadEvent');
                 e.initEvent('beforeunload', false, true);
                 window.dispatchEvent(e);
-                return (e.defaultPrevented || (typeof e.returnValue === 'string' && e.returnValue !== '') || e.returnValue === false) ? 1 : 0;
+                var stay = e.defaultPrevented || (typeof e.returnValue === 'string' && e.returnValue !== '') || e.returnValue === false;
+                if (!stay) arm();
+                return stay ? 1 : 0;
               } catch (_) { return 0; }
+            })();
+            """.trimIndent()
+
+        /** How long an armed guard waits for the leave's real `beforeunload` before it lets go. */
+        private const val UNLOAD_GUARD_MS = 2_000
+
+        /** Arms the guard for the leave the user just confirmed. */
+        const val ARM_UNLOAD_GUARD_JS = "window.__amethystUnloadGuard&&window.__amethystUnloadGuard($UNLOAD_GUARD_MS);"
+
+        /**
+         * The top document's first `beforeunload` listener, from its start: once armed by [BEFORE_UNLOAD_JS]
+         * or [ARM_UNLOAD_GUARD_JS], it stops the next real (trusted) `beforeunload` within the time given from
+         * reaching the page's own listeners and `onbeforeunload`, which already answered the probe. The
+         * probe's own synthetic event passes. A leave that unloads nothing (no history to go back to) lets
+         * the guard expire.
+         */
+        val UNLOAD_GUARD_JS: String =
+            """
+            (function(){
+              if (window.top !== window || window.__amethystUnloadGuard) return;
+              var until = 0;
+              Object.defineProperty(window, '__amethystUnloadGuard', { configurable: false, enumerable: false, writable: false, value: function(ms) { until = Date.now() + ms; } });
+              window.addEventListener('beforeunload', function(e) {
+                if (!e.isTrusted || Date.now() >= until) return;
+                until = 0;
+                e.stopImmediatePropagation();
+              }, true);
             })();
             """.trimIndent()
 

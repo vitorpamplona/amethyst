@@ -842,6 +842,13 @@ showed:
 - **Report and block (4.7).** The screen's top bar has the app's note menu (`MoreOptionsButton`, the
   feed's ⋮ with Block / Report and the rest): the napplet's or nSite's event, or the post a webxdc app
   came in. Android and Desktop offer the same menu on the app's card; nothing new in moderation.
+- **Find and console (added 2026-11-30).** The screen's pill offers both, as Android's. A page-world
+  hook in every frame writes `console.*`, uncaught errors, unhandled rejections and CSP refusals as a
+  DOM event on its document; a relay in a separate content world, `amethyst-napplet-tools`, hands
+  them to native (its handler is the only one in that world, so no frame's script of ours shares a
+  world with the bridge's handler) and says hello per document, so the find can count each frame's
+  text with `evaluateJavaScript(inFrame:)`; WebKit's `findString` selects. The scheme handler adds a
+  console line for every response of 400 and up. Off inside a note.
 - **Links.** Android's sandbox hands an http(s) link to the system browser (`ACTION_VIEW`), which can
   be Amethyst's own. Since the in-app browser (`2026-11-29-ios-browser.md`), iOS opens such a link
   there, as a link in a note (`IosWebLinks`, on Tor when the site is), and in Safari only while nobody
