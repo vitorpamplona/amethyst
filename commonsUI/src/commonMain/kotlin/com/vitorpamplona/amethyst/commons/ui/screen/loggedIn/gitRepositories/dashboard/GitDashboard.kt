@@ -21,7 +21,11 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.gitRepositories.dashboard
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -58,6 +62,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -79,6 +85,7 @@ import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitStateIcon
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.gitCard
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.gitMetaStyle
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.gitRepositoryNameOf
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.gitStateSymbol
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitItemTitle
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitStatus
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.statusKind
@@ -106,11 +113,15 @@ import com.vitorpamplona.amethyst.commons.resources.git_inbox_action_retitled
 import com.vitorpamplona.amethyst.commons.resources.git_inbox_all
 import com.vitorpamplona.amethyst.commons.resources.git_inbox_all_read
 import com.vitorpamplona.amethyst.commons.resources.git_inbox_author
+import com.vitorpamplona.amethyst.commons.resources.git_inbox_earlier
 import com.vitorpamplona.amethyst.commons.resources.git_inbox_empty
 import com.vitorpamplona.amethyst.commons.resources.git_inbox_involved
 import com.vitorpamplona.amethyst.commons.resources.git_inbox_mark_all_read
+import com.vitorpamplona.amethyst.commons.resources.git_inbox_mark_read
 import com.vitorpamplona.amethyst.commons.resources.git_inbox_mentioned
 import com.vitorpamplona.amethyst.commons.resources.git_inbox_new_count
+import com.vitorpamplona.amethyst.commons.resources.git_inbox_this_week
+import com.vitorpamplona.amethyst.commons.resources.git_inbox_today
 import com.vitorpamplona.amethyst.commons.resources.git_inbox_unread
 import com.vitorpamplona.amethyst.commons.resources.git_new_issue_button
 import com.vitorpamplona.amethyst.commons.resources.git_repo_open_issues
@@ -136,14 +147,27 @@ import com.vitorpamplona.amethyst.commons.ui.theme.subtleBorder
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.StringResource
 
 /** From this width the dashboard puts the repository panels beside the inbox. */
-private val TwoColumnWidth = 840.dp
+internal val TwoColumnWidth = 840.dp
 
 /** The dashboard's own cap: past this a row of text gets too long to read. */
-private val DashboardMaxWidth = 1100.dp
+internal val DashboardMaxWidth = 1200.dp
+
+/** The dashboard's side margin, which the screen's tab row lines up with. */
+internal val DashboardHorizontalPadding = 16.dp
+
+/** The repository column beside the inbox on a wide window. */
+private val SideColumnWidth = 320.dp
+
+private const val DAY = 24 * 60 * 60L
+
+/** Inbox rows before "Show more": a wide window has the height for more. */
 private const val INBOX_ROWS = 8
+private const val INBOX_ROWS_WIDE = 15
 private const val FILTER_AT = 3
 
 /** At most this many repositories keep a live subscription for their issues and PRs. */
@@ -197,7 +221,7 @@ fun GitDashboard(
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(LocalDisappearingScaffoldPadding.current)
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                    .padding(horizontal = DashboardHorizontalPadding, vertical = 16.dp),
         ) {
             if (current == null) {
                 Text(stringRes(Res.string.loading_feed), style = gitMetaStyle(), modifier = Modifier.padding(24.dp))
@@ -206,16 +230,16 @@ fun GitDashboard(
             if (wide) {
                 Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     Column(Modifier.weight(1f)) {
-                        InboxPanel(current, viewModel, settled, accountViewModel, nav)
+                        InboxPanel(current, viewModel, settled, INBOX_ROWS_WIDE, accountViewModel, nav)
                     }
-                    Column(Modifier.width(300.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Column(Modifier.width(SideColumnWidth), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                         RepositoriesPanel(current.myRepositories, own = true, rows = 8, settled, accountViewModel, nav, onExplore)
                         RepositoriesPanel(current.followedRepositories, own = false, rows = 8, settled, accountViewModel, nav, onExplore)
                     }
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-                    InboxPanel(current, viewModel, settled, accountViewModel, nav)
+                    InboxPanel(current, viewModel, settled, INBOX_ROWS, accountViewModel, nav)
                     RepositoriesPanel(current.myRepositories, own = true, rows = 3, settled, accountViewModel, nav, onExplore)
                     RepositoriesPanel(current.followedRepositories, own = false, rows = 3, settled, accountViewModel, nav, onExplore)
                 }
@@ -260,6 +284,7 @@ private fun InboxPanel(
     state: GitDashboardState,
     viewModel: GitDashboardViewModel,
     settled: Boolean,
+    rows: Int,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
@@ -271,50 +296,88 @@ private fun InboxPanel(
             InboxFilter.UNREAD -> state.inbox.filter { it.unread > 0 }
             InboxFilter.INVOLVED -> state.inbox.filter { it.isInvolved }
         }
-    val shown = if (expanded) entries.take(50) else entries.take(INBOX_ROWS)
+    val shown = if (expanded) entries.take(50) else entries.take(rows)
 
     Column {
-        PanelHeader(MaterialSymbols.Notifications, stringRes(Res.string.git_inbox), count = state.unreadCount) {
+        PanelHeader(MaterialSymbols.Notifications, stringRes(Res.string.git_inbox), count = 0) {
             if (state.unreadCount > 0) {
-                IconButton(onClick = viewModel::markAllRead, modifier = Modifier.size(32.dp)) {
-                    Icon(
-                        symbol = MaterialSymbols.DoneAll,
-                        contentDescription = stringRes(Res.string.git_inbox_mark_all_read),
-                        modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.grayText,
-                    )
-                }
+                TextAction(stringRes(Res.string.git_inbox_mark_all_read), MaterialSymbols.DoneAll, onClick = viewModel::markAllRead)
             }
         }
-        Row(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            Toggle(stringRes(Res.string.git_inbox_all), filter == InboxFilter.ALL) { filter = InboxFilter.ALL }
-            Toggle(stringRes(Res.string.git_inbox_unread), filter == InboxFilter.UNREAD) { filter = InboxFilter.UNREAD }
-            Toggle(stringRes(Res.string.git_inbox_involved), filter == InboxFilter.INVOLVED) { filter = InboxFilter.INVOLVED }
+        Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterPill(stringRes(Res.string.git_inbox_all), filter == InboxFilter.ALL) { filter = InboxFilter.ALL }
+            FilterPill(stringRes(Res.string.git_inbox_unread), filter == InboxFilter.UNREAD, count = state.unreadCount) { filter = InboxFilter.UNREAD }
+            FilterPill(stringRes(Res.string.git_inbox_involved), filter == InboxFilter.INVOLVED) { filter = InboxFilter.INVOLVED }
         }
         when {
             state.inbox.isEmpty() && !settled -> EmptyPanel(stringRes(Res.string.loading_feed))
             state.inbox.isEmpty() -> EmptyPanel(stringRes(Res.string.git_inbox_empty))
             entries.isEmpty() -> EmptyPanel(stringRes(Res.string.git_inbox_all_read))
-            else ->
-                Column(Modifier.fillMaxWidth().gitCard()) {
-                    shown.forEachIndexed { index, entry ->
-                        if (index > 0) HorizontalDivider(thickness = DividerThickness, color = MaterialTheme.colorScheme.subtleBorder)
-                        InboxRow(entry, accountViewModel, nav)
+            else -> {
+                // One repository in the whole list: its name on every row says nothing.
+                val showRepository = remember(entries) { entries.mapNotNullTo(HashSet()) { it.item.event?.let(::gitRepositoryNameOf) }.size > 1 }
+                val groups = remember(shown) { groupByAge(shown, TimeUtils.now()) }
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    groups.forEach { (age, section) ->
+                        Column {
+                            Text(
+                                text = stringRes(age.label),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.grayText,
+                                modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
+                            )
+                            Column(Modifier.fillMaxWidth().gitCard()) {
+                                section.forEachIndexed { index, entry ->
+                                    if (index > 0) HorizontalDivider(thickness = DividerThickness, color = MaterialTheme.colorScheme.subtleBorder)
+                                    key(entry.item.idHex) {
+                                        InboxRow(entry, showRepository, onMarkRead = { viewModel.markRead(entry.item) }, accountViewModel, nav)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
+            }
         }
-        if (entries.size > INBOX_ROWS) ShowMore(expanded) { expanded = !expanded }
+        if (entries.size > rows) ShowMore(expanded) { expanded = !expanded }
     }
 }
 
+/** How long ago an inbox row last moved: the inbox's section headers. */
+private enum class InboxAge(
+    val label: StringResource,
+) {
+    TODAY(Res.string.git_inbox_today),
+    THIS_WEEK(Res.string.git_inbox_this_week),
+    EARLIER(Res.string.git_inbox_earlier),
+}
+
+/** Splits [entries], newest first, into consecutive age sections, keeping their order. */
+private fun groupByAge(
+    entries: List<GitInboxEntry>,
+    now: Long,
+): List<Pair<InboxAge, List<GitInboxEntry>>> =
+    entries
+        .groupBy {
+            when {
+                it.lastActivity >= now - DAY -> InboxAge.TODAY
+                it.lastActivity >= now - 7 * DAY -> InboxAge.THIS_WEEK
+                else -> InboxAge.EARLIER
+            }
+        }.toList()
+
 /**
- * One issue or PR, as an inbox lists a thread: an unread dot, its state and title, then who did
- * the last thing to it and what ("greenart7c3 commented · ngit · 2 new") and when. A read row
- * steps back to regular weight. Tapping it opens the thread, which marks it read.
+ * One issue or PR, as an inbox lists a thread: an unread dot, its state and title, then the face
+ * and name of who did the last thing to it and what ("greenart7c3 commented"), and when. A read
+ * row steps back to regular weight. Hovering an unread row offers to mark it read in place;
+ * tapping it opens the thread, which marks it read too.
  */
 @Composable
 private fun InboxRow(
     entry: GitInboxEntry,
+    showRepository: Boolean,
+    onMarkRead: () -> Unit,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
@@ -324,30 +387,40 @@ private fun InboxRow(
     val title = observeGitItemTitle(item)
     val repository = remember(event) { gitRepositoryNameOf(event) }
     val unread = entry.unread > 0
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
 
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .hoverable(interaction)
                 .clickable { nav.nav(Route.Note(item.idHex)) }
                 .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(if (unread) MaterialTheme.colorScheme.primary else Color.Transparent))
-        GitStateIcon(kind = kind, forIssue = event is GitIssueEvent, contentDescription = null)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Box(
+            Modifier
+                .padding(top = 6.dp)
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(if (unread) MaterialTheme.colorScheme.primary else Color.Transparent),
+        )
+        GitStateIcon(kind = kind, forIssue = event is GitIssueEvent, contentDescription = null, modifier = Modifier.padding(top = 1.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 text = title ?: stringRes(Res.string.git_untitled),
                 style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (unread) FontWeight.Bold else FontWeight.Normal,
-                color = if (unread) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (unread) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                entry.latest.author?.let { UserPicture(user = it, size = 16.dp, accountViewModel = accountViewModel, nav = nav) }
                 ProvideTextStyle(gitMetaStyle()) {
-                    NoteUsernameDisplay(entry.latest, Modifier.weight(1f, fill = false), textColor = MaterialTheme.colorScheme.grayText, accountViewModel = accountViewModel)
+                    NoteUsernameDisplay(entry.latest, Modifier.weight(1f, fill = false).widthIn(max = 180.dp), textColor = MaterialTheme.colorScheme.grayText, accountViewModel = accountViewModel)
                 }
                 val involvement =
                     when (entry.involvement) {
@@ -356,24 +429,45 @@ private fun InboxRow(
                         else -> null
                     }
                 Text(
-                    text = " " + stringRes(actionLabel(entry.latestAction)) + listOfNotNull(repository, involvement).joinToString("") { " · $it" },
+                    text = stringRes(actionLabel(entry.latestAction)) + listOfNotNull(repository?.takeIf { showRepository }, involvement).joinToString("") { " · $it" },
                     style = gitMetaStyle(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                if (unread) {
-                    Text(
-                        text = " · " + pluralStringRes(Res.plurals.git_inbox_new_count, entry.unread, entry.unread),
-                        style = gitMetaStyle(),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
+            }
+        }
+        Box(Modifier.widthIn(min = 56.dp).height(36.dp), contentAlignment = Alignment.TopEnd) {
+            if (hovered && unread) {
+                IconButton(onClick = onMarkRead, modifier = Modifier.size(30.dp)) {
+                    Icon(
+                        symbol = MaterialSymbols.Done,
+                        contentDescription = stringRes(Res.string.git_inbox_mark_read),
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.grayText,
                     )
+                }
+            } else {
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(text = timeAgo(entry.lastActivity, prefix = ""), style = gitMetaStyle(), maxLines = 1)
+                    // The dot and the weight already say "unread"; a count only adds news past one.
+                    if (entry.unread > 1) {
+                        Text(
+                            text = pluralStringRes(Res.plurals.git_inbox_new_count, entry.unread, entry.unread),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            modifier =
+                                Modifier
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                                    .padding(horizontal = 6.dp, vertical = 1.dp),
+                        )
+                    }
                 }
             }
         }
-        Text(text = timeAgo(entry.lastActivity, prefix = ""), style = gitMetaStyle(), maxLines = 1)
     }
 }
 
@@ -475,7 +569,10 @@ private fun RepositoriesPanel(
     }
 }
 
-/** A repository: its name, then the work open in it and when it last moved ("3 issues · 2 PRs · updated 5h"). */
+/**
+ * A repository: its name over its description (or when it last moved, when it has none), and the
+ * open issues and PRs in it as counts lined up on the right, where a column of them reads at a glance.
+ */
 @Composable
 private fun RepositoryRow(
     repository: GitDashboardRepository,
@@ -506,16 +603,34 @@ private fun RepositoryRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val parts =
-                listOfNotNull(
-                    if (repository.openIssues > 0) pluralStringRes(Res.plurals.git_repo_open_issues, repository.openIssues, repository.openIssues) else null,
-                    if (repository.openPulls > 0) pluralStringRes(Res.plurals.git_repo_open_pulls, repository.openPulls, repository.openPulls) else null,
-                    if (repository.lastActivity > 0) stringRes(Res.string.git_repo_updated, timeAgo(repository.lastActivity, prefix = "")) else null,
-                )
-            if (parts.isNotEmpty()) {
-                Text(text = parts.joinToString(" · "), style = gitMetaStyle(), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            val subtitle =
+                event?.description()?.trim()?.takeIf { it.isNotEmpty() }
+                    ?: if (repository.lastActivity > 0) stringRes(Res.string.git_repo_updated, timeAgo(repository.lastActivity, prefix = "")) else null
+            subtitle?.let { Text(text = it, style = gitMetaStyle(), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
+        if (repository.openIssues > 0) {
+            OpenCount(gitStateSymbol(StatusKind.OPEN, forIssue = true), repository.openIssues, pluralStringRes(Res.plurals.git_repo_open_issues, repository.openIssues, repository.openIssues))
+        }
+        if (repository.openPulls > 0) {
+            OpenCount(gitStateSymbol(StatusKind.OPEN, forIssue = false), repository.openPulls, pluralStringRes(Res.plurals.git_repo_open_pulls, repository.openPulls, repository.openPulls))
+        }
+    }
+}
+
+/** An icon and a number, "◉ 7", read out as [description] ("7 issues"). */
+@Composable
+private fun OpenCount(
+    symbol: MaterialSymbol,
+    count: Int,
+    description: String,
+) {
+    Row(
+        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Icon(symbol = symbol, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.grayText)
+        Text(text = count.toString(), style = gitMetaStyle(), maxLines = 1)
     }
 }
 
@@ -551,19 +666,47 @@ private fun PanelHeader(
     }
 }
 
+/** One of the inbox's views, as a pill: filled when it is the one shown, with an optional count. */
 @Composable
-private fun Toggle(
+private fun FilterPill(
     label: String,
     selected: Boolean,
+    count: Int = 0,
     onClick: () -> Unit,
 ) {
-    Text(
-        text = label,
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-        color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.grayText,
-        modifier = Modifier.clip(GitShape).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 4.dp),
-    )
+    val shape = CircleShape
+    Row(
+        modifier =
+            Modifier
+                .clip(shape)
+                .let {
+                    if (selected) {
+                        it.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                    } else {
+                        it.border(1.dp, MaterialTheme.colorScheme.subtleBorder, shape)
+                    }
+                }.clickable(onClick = onClick)
+                .padding(horizontal = 12.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
+        if (count > 0) {
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primary).padding(horizontal = 6.dp),
+            )
+        }
+    }
 }
 
 @Composable

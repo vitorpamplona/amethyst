@@ -103,6 +103,12 @@ class GitDashboardViewModel(
         refresh()
     }
 
+    /** Marks one inbox item read without opening it: a row's hover action. */
+    fun markRead(item: Note) {
+        markItemRead(account, item)
+        refresh()
+    }
+
     private fun compute(): GitDashboardState {
         val me = account.signer.pubKey
         val mine = GitDashboard.myRepositories(me, LocalCache)
