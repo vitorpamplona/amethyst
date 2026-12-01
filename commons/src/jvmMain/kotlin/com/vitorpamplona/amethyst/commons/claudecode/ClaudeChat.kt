@@ -817,7 +817,8 @@ class ClaudeChat internal constructor(
         permissionMode = current.permissionMode,
         blockedCommands = NO_MERGING,
         commandGuard = SessionCommandGuard,
-        environment = container.environment,
+        // A virtual screen and a run folder of this chat's own: tools/desktop-run in two chats of one container don't meet.
+        environment = container.environment + displayOf(key),
         container = container.exec,
         additionalDirectories = container.clones,
         hostTools = mcpServers,
@@ -1047,6 +1048,12 @@ class ClaudeChat internal constructor(
     }
 
     companion object {
+        /** The X display and desktop-run folder of chat [key] inside its container. */
+        fun displayOf(key: String): Map<String, String> {
+            val display = ":${100 + (key.hashCode() and 0x7fffffff) % 400}"
+            return mapOf("DISPLAY" to display, "AMETHYST_DISPLAY" to display, "AMETHYST_RUN_DIR" to "/tmp/amethyst-run-${key.filter { it.isLetterOrDigit() }.take(24)}")
+        }
+
         private const val LINES_SHOWN = 6
         private const val LINE_SHOWN = 300
 

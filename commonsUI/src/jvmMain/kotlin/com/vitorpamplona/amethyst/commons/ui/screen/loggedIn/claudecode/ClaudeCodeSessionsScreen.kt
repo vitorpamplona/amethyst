@@ -123,6 +123,7 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_agent
 import com.vitorpamplona.amethyst.commons.resources.claude_code_archive
 import com.vitorpamplona.amethyst.commons.resources.claude_code_browse
 import com.vitorpamplona.amethyst.commons.resources.claude_code_container_login
+import com.vitorpamplona.amethyst.commons.resources.claude_code_container_memory
 import com.vitorpamplona.amethyst.commons.resources.claude_code_container_missing
 import com.vitorpamplona.amethyst.commons.resources.claude_code_container_stopped
 import com.vitorpamplona.amethyst.commons.resources.claude_code_container_token
@@ -996,6 +997,10 @@ private fun NewSessionDialog(
                             viewModel.clearNewChatError()
                         },
                     )
+                    val pressure by produceState<Pair<Int, Int>?>(null, inContainer, environment, readiness) {
+                        value = if (inContainer && readiness == ContainerReadiness.Ready && environment != null) viewModel.memoryPressure(environment) else null
+                    }
+                    pressure?.let { (running, gb) -> InlineHint(pluralStringRes(Res.plurals.claude_code_container_memory, running, running, gb)) }
                     if (inContainer && environments.isNotEmpty()) {
                         EnvironmentPicker(
                             environments = environments,
@@ -1091,6 +1096,12 @@ private fun ContainerChoice(
             TextButton(enabled = token.isNotBlank(), onClick = onSaveToken) { Text(stringRes(Res.string.claude_code_container_token_save)) }
         }
     }
+}
+
+/** A quiet warning under a field. */
+@Composable
+private fun InlineHint(text: String) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
 }
 
 /** The way to the rest of the options: faint until hovered, lit while they show. */

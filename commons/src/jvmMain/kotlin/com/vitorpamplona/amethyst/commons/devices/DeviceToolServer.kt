@@ -24,6 +24,7 @@ import com.vitorpamplona.agents.HostTool
 import com.vitorpamplona.agents.HostToolResult
 import com.vitorpamplona.agents.HostToolServer
 import com.vitorpamplona.agents.ImageInput
+import com.vitorpamplona.amethyst.commons.claudecode.containers.ContainerFolders
 import com.vitorpamplona.amethyst.commons.devices.android.AndroidAppRunner
 import com.vitorpamplona.amethyst.commons.devices.ios.IosBackend
 import com.vitorpamplona.devicecore.input.DeviceKey
@@ -44,6 +45,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
@@ -240,7 +242,9 @@ class DeviceToolServer(
                 after(device, args, if (out.contains("Error", ignoreCase = true)) out else "Opened $url")
             }
             INSTALL_APP -> {
-                val file = args.str("path")?.let { p -> File(p).takeIf { it.isAbsolute } ?: File(folder, p) } ?: throw IllegalArgumentException("path is required")
+                val path = args.str("path")?.let { p -> File(p).takeIf { it.isAbsolute } ?: File(folder, p) } ?: throw IllegalArgumentException("path is required")
+                // A container workstream's build is in its container: copied out to be installed from here.
+                val file = ContainerFolders.of(path)?.let { copyOut(it, path) } ?: path
                 val out =
                     if (device.isIos) {
                         if (!file.exists()) throw IOException("No app at ${file.path}")
@@ -644,10 +648,24 @@ class DeviceToolServer(
         return HostToolResult("\"$text\" ${if (gone) "is still on screen" else "didn't appear"} after ${timeout}ms${lastError?.let { " ($it)" }.orEmpty()}", isError = true)
     }
 
+    /** [path] in [binding]'s container, copied to a folder of this computer; its copy. */
+    private fun copyOut(
+        binding: ContainerFolders.Binding,
+        path: File,
+    ): File {
+        val dir = Files.createTempDirectory("amethyst-install").toFile()
+        val copied = binding.runtime.copyOut(binding.container, path.path, dir)
+        if (!copied.ok) throw IOException("Could not copy ${path.path} out of the container: ${copied.output.trim()}")
+        return File(dir, path.name)
+    }
+
     private suspend fun runApp(
         device: DeviceInfo,
         args: JsonObject,
     ): HostToolResult {
+        if (ContainerFolders.of(folder) != null) {
+            throw IOException("This workstream runs in a container: build the app there (for Android, ./gradlew :<module>:assembleDebug) and use $INSTALL_APP with the APK's path")
+        }
         val runner = runners.firstOrNull { it.platform == device.platform } ?: throw IOException("This computer can't build apps for ${device.name}")
         val targets = runner.targets(folder)
         if (targets.isEmpty()) {

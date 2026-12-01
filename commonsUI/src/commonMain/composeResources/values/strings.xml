@@ -10784,6 +10784,13 @@
     <string name="claude_code_environment_arch_native">This computer's</string>
     <string name="claude_code_environment_arch_x86">x86_64, like the web (slower here)</string>
     <string name="claude_code_environment_archive">Archive</string>
+    <string name="claude_code_environment_cpus">CPUs</string>
+    <string name="claude_code_environment_memory">Memory (GB)</string>
+    <string name="claude_code_environment_limits_desc">What each container may use at most. Empty for 4 CPUs and 16 GB.</string>
+    <plurals name="claude_code_container_memory">
+        <item quantity="one">%1$d container workstream is running. With this one they could use more memory than Docker's %2$d GB.</item>
+        <item quantity="other">%1$d container workstreams are running. With this one they could use more memory than Docker's %2$d GB.</item>
+    </plurals>
     <plurals name="claude_code_workstream_cloning">
         <item quantity="one">Cloning %1$d repository. A message sent now goes out once it’s in.</item>
         <item quantity="other">Cloning %1$d repositories. A message sent now goes out once they’re in.</item>

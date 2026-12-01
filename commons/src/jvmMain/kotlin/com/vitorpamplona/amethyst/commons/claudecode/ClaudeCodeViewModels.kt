@@ -242,6 +242,9 @@ class ClaudeCodeSessionsViewModel(
         }
     }
 
+    /** Running container workstreams and the runtime's memory in GB, when one more of [environment] would overcommit it. */
+    suspend fun memoryPressure(environment: AgentEnvironment): Pair<Int, Int>? = withContext(Dispatchers.IO) { service.agentContainers.memoryPressure(environment) }
+
     /** The environment the last container workstream used. */
     val lastEnvironment: String? get() = service.agentWorkspaces.lastEnvironment
 

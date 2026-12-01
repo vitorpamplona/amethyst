@@ -119,6 +119,24 @@ class AgentContainers(
     /** The workstream's Claude Code history, on this computer. */
     fun projectsDir(id: String) = File(metaDir(id), "claude-projects")
 
+    /** The workstream's Codex home (threads, its login), on this computer. */
+    private fun codexHome(id: String): File = File(metaDir(id), "codex").also { if (!it.mkdirs() && !it.isDirectory) throw IOException("Could not create $it") }
+
+    /** The memory a container of [env] may use. */
+    fun memoryOf(env: AgentEnvironment): Long = env.memoryGb?.let { it.toLong() shl 30 } ?: DEFAULT_MEMORY
+
+    /**
+     * Whether one more container of [env] would let the running ones use more memory than the runtime
+     * has: the number running, and the runtime's memory in GB, when it would; null when it fits.
+     */
+    fun memoryPressure(env: AgentEnvironment): Pair<Int, Int>? {
+        val runtime = runtime() ?: return null
+        val info = runtime.info() ?: return null
+        val running = runtime.list(LABEL).count { it.state == "running" }
+        val wanted = (running + 1) * memoryOf(env).coerceAtMost(info.memoryBytes)
+        return if (wanted > info.memoryBytes) running to (info.memoryBytes shr 30).toInt() else null
+    }
+
     /**
      * Makes workstream [id]'s container, with its volume at [dir]'s path, and binds [dir] to it, so
      * the clones made next go into it. [onLine] gets the image build's output, the first time.
@@ -162,13 +180,14 @@ class AgentContainers(
                             listOf(
                                 BindMount(mirrors.absoluteFile, mirrors.absolutePath, readOnly = true),
                                 BindMount(projects.absoluteFile, "/root/.claude/projects"),
+                                BindMount(codexHome(id), "/root/.codex"),
                             ),
                         volumes = listOf(VolumeMount(name, dir.absolutePath)),
                         environment = environment(id),
                         network = NETWORK,
                         platform = arch.platform,
-                        cpus = DEFAULT_CPUS.coerceAtMost(info.cpus.toDouble().coerceAtLeast(1.0)),
-                        memoryBytes = DEFAULT_MEMORY.coerceAtMost(info.memoryBytes.takeIf { it > 0 } ?: DEFAULT_MEMORY),
+                        cpus = (env.cpus ?: DEFAULT_CPUS).coerceAtMost(info.cpus.toDouble().coerceAtLeast(1.0)),
+                        memoryBytes = memoryOf(env).coerceAtMost(info.memoryBytes.takeIf { it > 0 } ?: DEFAULT_MEMORY),
                         workDir = dir.absolutePath,
                         // The app's proxies, on this computer: Docker Desktop and OrbStack name it already, Linux runtimes need it.
                         extraHosts = listOf("$PROXY_HOST:host-gateway"),
@@ -458,6 +477,16 @@ class AgentContainers(
         container: WorkstreamContainer,
     ) {
         runtime()?.let { ContainerFolders.bind(dir, it, container.name) }
+    }
+
+    /** Stops [containers] and the gateway, and the proxies: the app is quitting. Their volumes and images stay. */
+    fun stopAll(containers: List<WorkstreamContainer>) {
+        val runtime = runtime()
+        if (runtime != null) {
+            (containers.map { it.name } + GATEWAY).forEach { name -> if (runtime.state(name) == "running") runtime.stop(name) }
+        }
+        github.stop()
+        egress.stop()
     }
 
     /** How a chat starts its agent in [container]: as root, with the agent's login. */

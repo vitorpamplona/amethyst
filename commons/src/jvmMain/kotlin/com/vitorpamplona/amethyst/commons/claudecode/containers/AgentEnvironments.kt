@@ -61,6 +61,10 @@ data class AgentEnvironment(
     val setupScript: String = "",
     /** `linux/arm64` or `linux/amd64`; null for this computer's own. */
     val platform: String? = null,
+    /** CPUs each container may use; null for the default (4, or fewer when the runtime has fewer). */
+    val cpus: Double? = null,
+    /** Memory each container may use, in GB; null for the default (16, or less when the runtime has less). */
+    val memoryGb: Int? = null,
     val archived: Boolean = false,
 ) {
     /** The variables as a map: blank lines and `#` comments skipped, `export` and quotes taken off. */

@@ -275,6 +275,44 @@ class ClaudeCodeService(
 
     private fun bindContainers(list: List<AgentWorkspace>) {
         list.forEach { ws -> ws.container?.let { if (boundContainers.add(ws.id)) agentContainers.bind(File(ws.dir), it) } }
+        if (list.any { it.container != null }) watchIdleContainers()
+    }
+
+    /** When a chat last worked in each container workstream, by its id. */
+    private val containerActivity = ConcurrentHashMap<String, Long>()
+
+    @Volatile
+    private var idleWatch: Job? = null
+
+    /**
+     * Stops a container workstream's container once none of its chats has worked for
+     * [CONTAINER_IDLE_MS], as the web pauses an idle VM: its files stay in the volume, and the next
+     * message starts it again ([containerFor]). What it ran in the background ends.
+     */
+    private fun watchIdleContainers() {
+        if (idleWatch?.isActive == true) return
+        idleWatch =
+            scope.launch(Dispatchers.IO) {
+                while (true) {
+                    delay(IDLE_CHECK_MS)
+                    val now = System.currentTimeMillis()
+                    workspacesState.value.filter { it.container != null }.forEach { ws ->
+                        if (isBusy(ws)) {
+                            containerActivity[ws.id] = now
+                            return@forEach
+                        }
+                        val last = containerActivity.getOrPut(ws.id) { now }
+                        if (now - last < CONTAINER_IDLE_MS) return@forEach
+                        val runtime = agentContainers.runtime() ?: return@forEach
+                        val name = ws.container!!.name
+                        if (runtime.state(name) != "running") return@forEach
+                        // Idle chats end first, so their next message starts the agent and the container again.
+                        chatsIn(ws).forEach { it.close() }
+                        runtime.stop(name)
+                        Log.d(TAG) { "Stopped the idle container of ${ws.id}" }
+                    }
+                }
+            }
     }
 
     /**
@@ -284,6 +322,8 @@ class ClaudeCodeService(
     private suspend fun containerFor(dir: File): ContainerLaunch? {
         val workspace = agentWorkspaces.of(dir) ?: return null
         val container = workspace.container ?: return null
+        containerActivity[workspace.id] = System.currentTimeMillis()
+        watchIdleContainers()
         if (container.setup == SetupState.FAILED) throw SetupFailedException(agentContainers.setupLog(workspace.id))
         agentContainers.ensureRunning(workspace)
         return ContainerLaunch(
@@ -1651,6 +1691,9 @@ class ClaudeCodeService(
     fun shutdown() {
         chats.value.values.forEach { it.kill() }
         gates.values.forEach { it.cancel() }
+        // As the web pauses its VMs: the containers stop with the app, their clones kept, and start with the next message.
+        idleWatch?.cancel()
+        agentContainers.stopAll(workspacesState.value.mapNotNull { it.container })
     }
 
     @Synchronized
@@ -1767,6 +1810,10 @@ class ClaudeCodeService(
     }
 
     companion object {
+        /** A container workstream stops after this long with no chat working in it. */
+        const val CONTAINER_IDLE_MS = 15 * 60_000L
+        private const val IDLE_CHECK_MS = 60_000L
+
         private const val TAG = "ClaudeCodeService"
 
         /** How long [askAside] waits for an answer. */

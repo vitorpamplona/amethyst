@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -49,9 +50,12 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_environment_arch
 import com.vitorpamplona.amethyst.commons.resources.claude_code_environment_arch_native
 import com.vitorpamplona.amethyst.commons.resources.claude_code_environment_arch_x86
 import com.vitorpamplona.amethyst.commons.resources.claude_code_environment_archive
+import com.vitorpamplona.amethyst.commons.resources.claude_code_environment_cpus
 import com.vitorpamplona.amethyst.commons.resources.claude_code_environment_domains
 import com.vitorpamplona.amethyst.commons.resources.claude_code_environment_domains_hint
 import com.vitorpamplona.amethyst.commons.resources.claude_code_environment_edit
+import com.vitorpamplona.amethyst.commons.resources.claude_code_environment_limits_desc
+import com.vitorpamplona.amethyst.commons.resources.claude_code_environment_memory
 import com.vitorpamplona.amethyst.commons.resources.claude_code_environment_name
 import com.vitorpamplona.amethyst.commons.resources.claude_code_environment_network
 import com.vitorpamplona.amethyst.commons.resources.claude_code_environment_new
@@ -117,6 +121,8 @@ internal fun EnvironmentEditorDialog(
     var variables by remember { mutableStateOf(start.variables) }
     var script by remember { mutableStateOf(start.setupScript) }
     var platform by remember { mutableStateOf(start.platform) }
+    var cpus by remember { mutableStateOf(start.cpus?.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() }.orEmpty()) }
+    var memory by remember { mutableStateOf(start.memoryGb?.toString().orEmpty()) }
     val mono = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
 
     fun saved() =
@@ -128,6 +134,8 @@ internal fun EnvironmentEditorDialog(
             variables = variables,
             setupScript = script,
             platform = platform,
+            cpus = cpus.trim().toDoubleOrNull()?.takeIf { it > 0 },
+            memoryGb = memory.trim().toIntOrNull()?.takeIf { it > 0 },
         )
 
     AlertDialog(
@@ -208,6 +216,12 @@ internal fun EnvironmentEditorDialog(
                         label = { stringRes(if (it == null) Res.string.claude_code_environment_arch_native else Res.string.claude_code_environment_arch_x86) },
                         onSelect = { platform = it },
                     )
+                }
+                LabeledField(Res.string.claude_code_environment_cpus, helper = stringRes(Res.string.claude_code_environment_limits_desc)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FormTextField(value = cpus, onValueChange = { cpus = it.filter { c -> c.isDigit() || c == '.' } }, placeholder = "4", modifier = Modifier.weight(1f))
+                        FormTextField(value = memory, onValueChange = { memory = it.filter(Char::isDigit) }, placeholder = stringRes(Res.string.claude_code_environment_memory), modifier = Modifier.weight(1f))
+                    }
                 }
                 if (initial != null && initial.id != AgentEnvironment.DEFAULT_ID) {
                     TextButton(onClick = { onArchive(initial.id) }) { Text(stringRes(Res.string.claude_code_environment_archive), color = MaterialTheme.colorScheme.error) }
