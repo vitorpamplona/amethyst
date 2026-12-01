@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-23 (revised 2026-11-30 to follow the web's environments; decisions taken
 2026-12-01)
-**Status:** in progress: a container workstream runs end to end (steps 1–3 and most of 5); proxies, environments and lifecycle next
+**Status:** built (steps 1–11 but a real agent turn); follow-ups listed under "Not yet"
 **Owning modules:**
 - `agentCore`: how a process is launched.
 - `claudeCodeClient` and `codexClient`: they launch through it.
@@ -48,29 +48,66 @@ paths. It must run unchanged in a container workstream, and `./gradlew test` mus
 | An idle container | **Stopped after 15 minutes** with no agent running. Its volume keeps the clones |
 | Commit trailer | **None** |
 
-## As built so far (2026-12-01)
+## As built (2026-12-01)
 
 - **Paths:** the volume is mounted at the **same path** as the workstream's folder on this computer
   (not `/workspace`). Agent paths, session `cwd`s, `--add-dir` and the app's lookups are then the
   same strings on both sides. `ContainerFolders` binds the folder to its container, and
   `GitWorkspace.run` sends `git` there through `docker exec`, so every git screen works unchanged.
+  Other commands (`gh`) run on this computer from the workstream's folder.
 - **Clones:** the host's `mirrors/` folder is mounted read-only at its own path, and clones are made
-  inside from it by the existing `cloneInto`. The GitHub proxy will replace this for fetches.
+  inside from it by the existing `cloneInto`. Later fetches and pushes go through the GitHub proxy.
 - **History:** the container's `/root/.claude/projects` is the workstream's
   `meta/<id>/claude-projects`, linked from `~/.claude/projects/amethyst-container-<id>`. The session
-  list, resume and rename read it as they read any project.
-- **User:** the agent runs as root with `IS_SANDBOX=1`, as on the web. Amethyst's
-  `session-start.sh` installs into `/root`.
-- **Login:** `CLAUDE_CODE_OAUTH_TOKEN` / `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` come from the app's
-  environment or `~/.amethyst/agents/container-credentials.env` (mode 600). New Session asks for the
-  token when there is none. The desktop key store holds Nostr keys and is left alone; moving the
-  token into the OS keychain is a follow-up.
-- **arm64:** the image adds x86_64 libc and libstdc++, so the SDK's x86-only `adb` and `aapt2` run
-  under Rosetta.
-- **Not yet:** the egress proxy (containers use the runtime's default network, which is Full);
-  the GitHub proxy (no credential inside, so the agent can't push and the user pushes from the
-  host); environments and setup scripts; idle stop; Codex history listing; the build gate and
-  device tools inside.
+  list, resume and rename read it as they read any project. Codex's home is `meta/<id>/codex`.
+- **User:** the agent runs as root with `IS_SANDBOX=1`, in bypass mode (labelled "No prompts"), as
+  on the web.
+- **Processes:** each agent runs under `setsid -w` with its session id in `/tmp/amethyst-run-<id>`.
+  When its `docker exec` client ends, `pkill -s` ends what it left running. Containers run with
+  `--init`.
+- **Network:** containers are on the internal `amethyst-agents` network. `amethyst-gateway` (a
+  Python relay in the agent image) is its only way to the app's two proxies:
+  - **EgressProxy** (`HTTPS_PROXY` with the workstream's credentials): None, Limited or Full per
+    host name, read at each connection;
+  - **GitHubProxy:** git's smart HTTP to github.com with the user's `gh` token, scoped to the
+    workstream's repositories, with `PushRules` on every ref update. Forward-only checks index the
+    pushed pack beside the mirror.
+
+  Full also joins the runtime's own `bridge` network.
+- **Environments:** kept in `environments.json` (`AgentEnvironments`), with the web's fields plus
+  architecture and CPU and memory limits. They are picked in New Session and edited there or from
+  the chat's Container chip.
+- **Setup:** it runs as root after the clones, and its output streams into the chat. A run under 5
+  minutes is committed as `amethyst-env:<env>-<hash>` and reused for 7 days. A failure shows its log
+  with Run setup again and Go on without it.
+- **Lifecycle:** a container stops after 15 idle minutes, and all of them stop when the app quits.
+  The next message starts it again. New Session warns before memory is overcommitted. Storage has a
+  Containers section: Rebuild image, Clear saved setups, Remove leftovers, and the token.
+- **Inside the container:** the build gate runs there, and `install_app` copies the APK out.
+  `run_app` explains to build in the container instead. Each chat gets its own `DISPLAY` and
+  `AMETHYST_RUN_DIR`.
+- **Login:** `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` come from the app's
+  environment or `~/.amethyst/agents/container-credentials.env` (mode 600).
+- **Image:** arm64 gets x86_64 libc and libstdc++, so the SDK's `adb` and `aapt2` run under Rosetta.
+  It also has EGL and GStreamer, so a Compose desktop app and its video player run on Xvfb.
+- **Checked:**
+  - Amethyst's own `session-start.sh` ran unchanged in an arm64 container (JDK 25, SDK, K/N
+    dependencies).
+  - Its desktop app was built and run there with `tools/desktop-run`, and New Session, the
+    environment editor and Storage were looked at on that screen.
+  - Live tests (`AGENT_CONTAINER_LIVE=1`) cover the exec pipe and its cleanup, the image, git
+    through `docker exec`, a whole workstream through the service, the proxy's pushes from a
+    container, and the environments with their setup, cache and three levels.
+- **Not yet:**
+  - A real agent turn in a container: it needs a `claude setup-token` token.
+  - Moving a session between this computer and a container.
+  - Network secrets (TLS inspection).
+  - Docker inside the container.
+  - Windows.
+  - The token in the OS keychain.
+  - Codex threads in the host's session list.
+  - The proxy's push log on the Pull requests screen (it is in `meta/<id>/pushes.log`).
+  - `gh` inside the container runs unauthenticated: the proxy only carries git.
 
 ## Claude Code on the web, and what we copy
 
