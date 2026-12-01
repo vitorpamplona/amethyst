@@ -126,10 +126,12 @@ internal fun PullRequestsPanel(
     items: List<ChatItem>,
     cwd: String,
     modifier: Modifier = Modifier,
+    /** The app's own; a test passes one of its own. */
+    service: ClaudeCodeService = ClaudeCodeService.shared,
 ) {
     val published = rememberSessionArtifacts(items, cwd)
     val open = rememberArtifactOpener()
-    val viewModel = rememberViewModel(key = "ClaudeCodePullRequestsPanel-$key") { ClaudeCodeWorkspaceViewModel(ClaudeCodeService.shared, key) }
+    val viewModel = rememberViewModel(key = "ClaudeCodePullRequestsPanel-$key") { ClaudeCodeWorkspaceViewModel(service, key) }
     val rows by viewModel.rows.collectAsStateWithLifecycle()
     val loading by viewModel.loading.collectAsStateWithLifecycle()
     var addingRepository by remember { mutableStateOf(false) }

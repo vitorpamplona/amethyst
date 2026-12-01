@@ -24,9 +24,11 @@ import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.amethyst.commons.claudecode.AgentWorkspaces
@@ -37,6 +39,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.AmethystPreviewTheme
 import com.vitorpamplona.claudecode.ClaudeBackend
 import com.vitorpamplona.claudecode.process.ClaudeCodeStarter
 import com.vitorpamplona.claudecode.session.ClaudeSessionStore
+import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -189,5 +192,46 @@ class AddRepositoryRowUiTest {
             viewModel.viewModelScope.coroutineContext.job
                 .cancelAndJoin()
         }
+    }
+
+    @Test
+    fun thePanelsPlusOpensThePickerAndTheAddedRepositoryJoinsTheList() {
+        val (appUrl, libUrl) = remote("app") to remote("lib")
+        val ws = runBlocking { service.agentWorkspaces.create(listOf(appUrl), "Work", agentId = "claude") }
+        runBlocking { service.agentWorkspaces.create(listOf(libUrl), "Earlier", agentId = "claude") }
+        runBlocking { service.refresh() }
+        val chat = service.newChat(File(ws.dir), PermissionMode.AUTO)
+
+        compose.setContent {
+            AmethystPreviewTheme(dark = false) {
+                PullRequestsPanel(key = chat.key, busy = false, nav = mockk(relaxed = true), width = 420.dp, items = emptyList(), cwd = ws.dir, service = service)
+            }
+        }
+        // The workstream's one repository, and the + beside "Changes".
+        compose.waitUntil(30_000) { compose.onAllNodesWithText("app").fetchSemanticsNodes().isNotEmpty() }
+        shot("panel-1-before")
+        compose.onNodeWithContentDescription("Add repository").performClick()
+
+        val lib = AgentWorkspaces.ownerAndName(libUrl)
+        compose.waitUntil(30_000) { compose.onAllNodesWithText(lib).fetchSemanticsNodes().isNotEmpty() }
+        shot("panel-2-picker")
+        compose.onNodeWithText(lib).performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Add 1 repository").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Add 1 repository").performClick()
+
+        // The picker closes, and the panel lists the new clone beside the first.
+        compose.waitUntil(60_000) {
+            compose.onAllNodesWithText("lib").fetchSemanticsNodes().isNotEmpty() &&
+                compose.onAllNodesWithText("Add 1 repository").fetchSemanticsNodes().isEmpty()
+        }
+        compose.waitForIdle()
+        shot("panel-3-after")
+        assertEquals(
+            listOf(appUrl, libUrl),
+            service.agentWorkspaces
+                .get(ws.id)
+                ?.repos
+                ?.map { it.url },
+        )
     }
 }
