@@ -114,6 +114,16 @@ fun needsUser(
 /** What a chat is for: work on code in a folder, or the settings assistant (no files, only settings tools). */
 enum class ChatKind { CODE, SETTINGS }
 
+/**
+ * The user came back to a chat after [leftAt]: the rows after [afterId] ([ChatItem.id]) arrived
+ * while no screen showed it, or while the app's window was in the background.
+ */
+@Immutable
+data class NewSince(
+    val afterId: Long,
+    val leftAt: Long,
+)
+
 @Immutable
 data class ClaudeChatState(
     val sessionId: String?,
@@ -168,6 +178,8 @@ data class ClaudeChatState(
     val unseenFinish: Boolean = false,
     /** That turn ended in an error (the agent's, or its process dying), not with an answer. */
     val lastTurnFailed: Boolean = false,
+    /** Where the user left the chat, when rows came in while they were away: until they write again. */
+    val newSince: NewSince? = null,
 ) {
     val isBusy: Boolean get() = status == ChatStatus.STARTING || status == ChatStatus.WORKING || status == ChatStatus.NEEDS_APPROVAL
 
@@ -230,8 +242,19 @@ class ClaudeChat internal constructor(
      * telling the callback how many repositories it makes. A failure ends the chat with its words.
      */
     private val restoreFolder: suspend (File, (Int) -> Unit) -> Unit = { _, _ -> },
+    /** The time, for how long the user was away; tests replace it. */
+    private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val workDir = cwd
+
+    /** The newest row when the last screen stopped showing the chat, and when: where the user left it. */
+    private class Departure(
+        val lastSeenId: Long,
+        val at: Long,
+    )
+
+    @Volatile
+    private var departure: Departure? = null
 
     /** Whether the agent may run in [workDir]: a folder the session named, and still there. */
     private fun canRunHere() = folderKnown && workDir.isDirectory
@@ -355,14 +378,36 @@ class ClaudeChat internal constructor(
     }
 
     /**
-     * A screen shows the chat until the returned function runs. What the agent finished before is
-     * seen now; what it finishes meanwhile is seen as it happens.
+     * A screen shows the chat, in a window the user is in, until the returned function runs. What
+     * the agent finished before is seen now; what it finishes meanwhile is seen as it happens.
+     *
+     * Coming back after [AWAY_MS] or more to rows that arrived meanwhile marks where the user left
+     * ([ClaudeChatState.newSince]), for the screen to show what is new; a shorter absence (a file
+     * dialog, a glance at another app) keeps the mark already there.
      */
     fun viewing(): () -> Unit {
-        viewers.incrementAndGet()
-        _state.update { if (it.unseenFinish) it.copy(unseenFinish = false) else it }
+        val left = if (viewers.getAndIncrement() == 0) departure.also { departure = null } else null
+        val now = clock()
+        _state.update { state ->
+            val newest = state.items.lastOrNull()?.id
+            val newSince =
+                left
+                    ?.takeIf { now - it.at >= AWAY_MS && newest != null && newest > it.lastSeenId }
+                    ?.let { NewSince(it.lastSeenId, it.at) }
+            if (newSince == null && !state.unseenFinish) state else state.copy(unseenFinish = false, newSince = newSince ?: state.newSince)
+        }
         val released = AtomicBoolean(false)
-        return { if (released.compareAndSet(false, true)) viewers.decrementAndGet() }
+        return {
+            if (released.compareAndSet(false, true) && viewers.decrementAndGet() == 0) {
+                departure =
+                    Departure(
+                        _state.value.items
+                            .lastOrNull()
+                            ?.id ?: -1,
+                        clock(),
+                    )
+            }
+        }
     }
 
     /**
@@ -464,6 +509,8 @@ class ClaudeChat internal constructor(
                     turnStartedAt = it.turnStartedAt ?: System.currentTimeMillis(),
                     unseenFinish = false,
                     lastTurnFailed = false,
+                    // Writing again is being caught up: what was new is just the conversation now.
+                    newSince = null,
                 )
             }
         }
@@ -905,6 +952,9 @@ class ClaudeChat internal constructor(
 
     companion object {
         private const val TAG = "ClaudeChat"
+
+        /** How long away counts as having left: shorter (a file dialog, a glance elsewhere) doesn't mark what's new. */
+        const val AWAY_MS = 30_000L
 
         /** What the CLI offered in each folder: commands and models change rarely, and asking starts a process. */
         private val cliInfoCache = ConcurrentHashMap<String, AgentInfo>()

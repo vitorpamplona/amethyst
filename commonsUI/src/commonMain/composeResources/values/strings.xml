@@ -9922,6 +9922,19 @@
     <string name="claude_code_tool_from_line">from line %1$d</string>
     <string name="claude_code_tool_search_in">%1$s in %2$s</string>
     <string name="claude_code_waiting_approval">Waiting for your approval</string>
+    <string name="claude_code_new_since">New since you left</string>
+    <string name="claude_code_new_since_ago">New since you left %1$s ago</string>
+    <string name="claude_code_new_since_asked">You asked “%1$s”</string>
+    <plurals name="claude_code_new_since_replies">
+        <item quantity="one">%1$d reply</item>
+        <item quantity="other">%1$d replies</item>
+    </plurals>
+    <plurals name="claude_code_new_since_tool_calls">
+        <item quantity="one">%1$d tool call</item>
+        <item quantity="other">%1$d tool calls</item>
+    </plurals>
+    <string name="claude_code_new_since_jump">New since you left</string>
+    <string name="claude_code_jump_latest">Latest</string>
     <string name="claude_code_turn_done">%1$s is waiting for your next message</string>
     <string name="claude_code_turn_done_after">%1$s finished after %2$s and is waiting for your next message</string>
     <string name="claude_code_turn_done_terminal">%1$s is waiting for your next message in the terminal</string>
