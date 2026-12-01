@@ -19,41 +19,6 @@ plugins {
 // providers.exec rather than ProcessBuilder: Gradle deprecated starting external processes at
 // configuration time outside its provider API (an error from Gradle 11), and this way the
 // configuration cache also tracks the command's output as a build input.
-fun getCurrentBranch(workingDir: java.io.File): String =
-    try {
-        val git =
-            providers.exec {
-                commandLine("git", "rev-parse", "--abbrev-ref", "HEAD")
-                this.workingDir = workingDir
-                isIgnoreExitValue = true
-            }
-        if (git.result.get().exitValue != 0) "unknown" else git.standardOutput.asText.get().trim()
-    } catch (e: Exception) {
-        println("Could not determine git branch: ${e.message}")
-        "unknown"
-    }
-
-fun generateVersionName(
-    baseVersion: String,
-    workingDir: java.io.File,
-): String {
-    val currentBranch = getCurrentBranch(workingDir)
-
-    if (currentBranch == "main" || currentBranch == "master" || currentBranch == "unknown" || currentBranch == "HEAD") {
-        return baseVersion
-    }
-
-    // Clean branch name for version (replace special characters)
-    var cleanBranch = currentBranch.replace(Regex("[^a-zA-Z0-9\\-_]"), "-")
-
-    // Limit branch name to maximum 20 characters
-    if (cleanBranch.length > 20) {
-        cleanBranch = cleanBranch.substring(0, 20)
-    }
-
-    return "$baseVersion-$cleanBranch"
-}
-
 // Workaround: stability.analyzer plugin doesn't declare task dependencies properly for Gradle 9.x
 afterEvaluate {
     val stabilityNames = tasks.names.filter { it.contains("StabilityCheck") }
@@ -134,7 +99,8 @@ android {
             libs.versions.appCode
                 .get()
                 .toInt()
-        versionName = generateVersionName(libs.versions.app.get(), rootDir)
+        // Computed once in the root build, so every app shows the same name.
+        versionName = rootProject.extra["appVersionName"] as String
         buildConfigField("String", "RELEASE_NOTES_ID", "\"bcaae03cfea84ac9f8f045202a3b8ee643c9fd51c9c674a87acadd4a03e16046\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -154,6 +120,7 @@ android {
             listOf(
                 "ar",
                 "ar-rSA",
+                "bn",
                 "bn-rBD",
                 "cs",
                 "cs-rCZ",
@@ -161,6 +128,7 @@ android {
                 "da-rDK",
                 "de",
                 "de-rDE",
+                "el",
                 "el-rGR",
                 "en-rGB",
                 "eo",
@@ -172,44 +140,55 @@ android {
                 "et-rEE",
                 "fa",
                 "fa-rIR",
+                "fi",
                 "fi-rFI",
                 "fo-rFO",
                 "fr",
                 "fr-rCA",
                 "fr-rFR",
                 "gu-rIN",
+                "hi",
                 "hi-rIN",
                 "hr-rHR",
                 "hu",
                 "hu-rHU",
                 "in",
                 "in-rID",
+                "it",
                 "it-rIT",
                 "iw-rIL",
                 "ja",
                 "ja-rJP",
                 "kk-rKZ",
+                "ko",
                 "ko-rKR",
                 "ks-rIN",
                 "ku-rTR",
                 "lt-rLT",
+                "lv",
                 "ne-rNP",
                 "nl",
                 "nl-rBE",
                 "nl-rNL",
                 "pcm-rNG",
+                "pl",
                 "pl-rPL",
+                "pt",
                 "pt-rBR",
                 "pt-rPT",
                 "ru",
                 "ru-rRU",
                 "ru-rUA",
                 "sa-rIN",
+                "sl",
                 "sl-rSI",
                 "so-rSO",
+                "sr",
                 "sr-rSP",
                 "ss-rZA",
+                "sv",
                 "sv-rSE",
+                "sw",
                 "sw-rKE",
                 "sw-rTZ",
                 "ta",
@@ -221,7 +200,9 @@ android {
                 "uk",
                 "uk-rUA",
                 "ur-rIN",
+                "uz",
                 "uz-rUZ",
+                "vi",
                 "vi-rVN",
                 "zh",
                 "zh-rCN",
@@ -581,9 +562,7 @@ dependencies {
     implementation(project(":commons"))
     implementation(project(":commonsUI"))
     implementation(project(":nestsClient"))
-    // Agent text stream previews: marmot-kmp's raw-QUIC binding plus the QUIC
-    // stack under it (for the certificate validator it requires).
-    implementation(libs.marmot.quic)
+    // quic-kmp's QuicLog, which the app routes into Quartz's Log (QuicLogBridge).
     implementation(libs.quic)
     implementation(project(":nappletHost"))
     // Compose Multiplatform resources runtime, so app-side screens that share a
@@ -684,15 +663,10 @@ dependencies {
     // OpenStreetMap tiles for road event location maps (kind 1315/1316)
     implementation(libs.osmdroid.android)
 
-    // Markdown
-    // implementation "com.halilibo.compose-richtext:richtext-ui:0.16.0"
-    // implementation "com.halilibo.compose-richtext:richtext-ui-material:0.16.0"
-    // implementation "com.halilibo.compose-richtext:richtext-commonmark:0.16.0"
-
-    // Markdown (With fix for full-image bleeds)
+    // Markdown draws with compose-richtext's primitives (our fork, with iOS targets), through the
+    // shared document renderer in commonsUI.
     implementation(libs.markdown.ui)
     implementation(libs.markdown.ui.material3)
-    implementation(libs.markdown.commonmark)
 
     // Syntax highlighting for the git repository code browser (Apache-2.0)
     implementation(libs.highlights)

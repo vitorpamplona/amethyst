@@ -42,18 +42,13 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.core.content.ContextCompat
+import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.AudioRoute
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 private const val TAG = "CallAudioManager"
-
-enum class AudioRoute {
-    EARPIECE,
-    SPEAKER,
-    BLUETOOTH,
-}
 
 class CallAudioManager(
     private val context: Context,

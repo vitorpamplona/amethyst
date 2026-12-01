@@ -49,9 +49,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 enum class ChatStatus {
     /** A saved session shown from its file; no process yet. It starts on the first message. */
@@ -99,6 +102,15 @@ sealed interface ChatError {
     ) : ChatError
 }
 
+/**
+ * The agent waits on the user: for an approval, or to read how a turn they didn't watch ended.
+ * The list's rows and the drawer's badge both ask this, so they can't disagree.
+ */
+fun needsUser(
+    status: ChatStatus?,
+    unseenFinish: Boolean,
+): Boolean = status == ChatStatus.NEEDS_APPROVAL || (unseenFinish && status != ChatStatus.WORKING && status != ChatStatus.STARTING)
+
 /** What a chat is for: work on code in a folder, or the settings assistant (no files, only settings tools). */
 enum class ChatKind { CODE, SETTINGS }
 
@@ -108,6 +120,8 @@ data class ClaudeChatState(
     val cwd: String,
     val title: String?,
     val items: List<ChatItem> = emptyList(),
+    /** The plan the agent keeps with its task tools, read back from [items]. */
+    val tasks: List<AgentTask> = emptyList(),
     /** Text of the reply being written, before its message is complete. */
     val streamingText: String = "",
     val pendingPermissions: List<PermissionRequest> = emptyList(),
@@ -146,8 +160,21 @@ data class ClaudeChatState(
     val modelChoice: String? = null,
     /** How many repositories a new workstream is still cloning; a message sent meanwhile waits for them. */
     val cloning: Int? = null,
+    /** When the last turn run here ended: from then on the agent waits for the user. */
+    val turnEndedAt: Long? = null,
+    /** How long that turn ran, when it was timed. */
+    val lastTurnMillis: Long? = null,
+    /** That turn ended while no screen showed the chat: the user hasn't seen how it ended. */
+    val unseenFinish: Boolean = false,
+    /** That turn ended in an error (the agent's, or its process dying), not with an answer. */
+    val lastTurnFailed: Boolean = false,
 ) {
     val isBusy: Boolean get() = status == ChatStatus.STARTING || status == ChatStatus.WORKING || status == ChatStatus.NEEDS_APPROVAL
+
+    /** What the agent waits on is an answer to its questions, not an approval. */
+    val isAsking: Boolean get() = pendingPermissions.firstOrNull()?.questions != null
+
+    val needsUser: Boolean get() = needsUser(status, unseenFinish)
 }
 
 /**
@@ -169,8 +196,14 @@ class ClaudeChat internal constructor(
     private val onSessionChanged: () -> Unit,
     /** Reads the folder's git state; tests replace it. */
     private val inspectGit: suspend (File) -> GitWorkInfo? = { GitWorkspace.inspect(it) },
-    /** Whether [File] is a workspace whose pushes and pull requests only the user makes. */
-    private val publishingIsTheUsers: (File) -> Boolean = { false },
+    /** The agent workstream [File] is in, if any: its pushes are guarded, to the branches made for it. */
+    private val workstreamOf: (File) -> AgentWorkspace? = { null },
+    /** The push scope each session first started with, kept across app restarts. */
+    private val pushScopes: PushScopeStore = PushScopeStore.NONE,
+    /** The push rules a guarded session starts with, for its repositories and its scope; tests replace it. */
+    private val pushRulesFor: (repos: List<File>, scope: PushScope, hooksOf: List<File>) -> PushGuard.PushRules = { repos, scope, hooksOf ->
+        PushGuard.environment(repos = repos, scope = scope, repoHooks = RepoAgentHooks.gitHookScript(hooksOf))
+    },
     /** What to tell the agent about the folder it works in (a workstream's clones), if anything. */
     private val folderBrief: (File) -> String? = { null },
     /** Starts as a copy of [resumeSessionId]: its history, and a session of its own from the first message. */
@@ -192,6 +225,11 @@ class ClaudeChat internal constructor(
      * only somewhere to show, and the chat refuses to start rather than resume there.
      */
     private val folderKnown: Boolean = true,
+    /**
+     * Runs before the agent starts: brings back the folder's clones when its workstream was freed,
+     * telling the callback how many repositories it makes. A failure ends the chat with its words.
+     */
+    private val restoreFolder: suspend (File, (Int) -> Unit) -> Unit = { _, _ -> },
 ) {
     private val workDir = cwd
 
@@ -202,11 +240,34 @@ class ClaudeChat internal constructor(
     @Volatile
     var draft: String? = null
 
+    /**
+     * What the user has typed and not sent yet. Kept on the chat, not in the screen, so a chat
+     * drawn somewhere else (a tab moved out, the assistant's dock panel popped into a window of its
+     * own, a chat opened again later) shows the same unfinished message.
+     */
+    @Volatile
+    var unsent: String = ""
+
     /** What `--model` starts the process with; [setModel] changes it, and the running process. */
     @Volatile
     private var model: String? = model
     private val transcript = ChatTranscript()
     private val lock = Mutex()
+
+    /** How many screens show the chat now: a turn that ends while one does is seen. */
+    private val viewers = AtomicInteger(0)
+
+    /** The last message as it went out, images and all: what [retry] sends again. */
+    private class SentPrompt(
+        val text: String,
+        val images: List<ImageInput>,
+        val files: List<File?>,
+    )
+
+    @Volatile private var lastSent: SentPrompt? = null
+
+    /** Sends on their way but not yet running as a turn: a second Try again meanwhile would send twice. */
+    private val sendsInFlight = AtomicInteger(0)
     private var connection: AgentConnection? = null
 
     /** Until the CLI names the copy's own session, the process starts with `--fork-session`. */
@@ -215,6 +276,10 @@ class ClaudeChat internal constructor(
     /** Set by [kill]: a process that finishes starting afterwards is stopped at once. */
     @Volatile
     private var killed = false
+
+    /** What the session may push ([PushGuard]), fixed at its first start and reused by every later one. */
+    @Volatile
+    private var pushScope: PushScope? = null
 
     /** Set while a new workstream's repositories clone ([waitFor]): the agent starts in the folder once they are in. */
     @Volatile
@@ -290,6 +355,37 @@ class ClaudeChat internal constructor(
     }
 
     /**
+     * A screen shows the chat until the returned function runs. What the agent finished before is
+     * seen now; what it finishes meanwhile is seen as it happens.
+     */
+    fun viewing(): () -> Unit {
+        viewers.incrementAndGet()
+        _state.update { if (it.unseenFinish) it.copy(unseenFinish = false) else it }
+        val released = AtomicBoolean(false)
+        return { if (released.compareAndSet(false, true)) viewers.decrementAndGet() }
+    }
+
+    /**
+     * Sends the user's last message again, for a turn that ended in an error: as it went out, images
+     * included. False when it can't go out the same way (a saved session keeps no images): the
+     * caller offers its text to send by hand. A retry while one is already on its way does nothing.
+     */
+    fun retry(): Boolean {
+        if (_state.value.isBusy || sendsInFlight.get() > 0) return true
+        lastSent?.let {
+            send(it.text, it.images, it.files)
+            return true
+        }
+        val last = _state.value.items.lastOrNull { it is ChatItem.UserText } as? ChatItem.UserText ?: return true
+        if (last.images.isNotEmpty()) return false
+        send(last.text)
+        return true
+    }
+
+    /** The user hasn't seen how a turn ended unless a screen showed the chat as it did. */
+    private fun unseen(): Boolean = viewers.get() == 0
+
+    /**
      * Makes the chat wait for [cloning] before the agent starts: the workstream's [repositories] are
      * cloning into its folder. A failure ends the chat with git's words.
      */
@@ -333,37 +429,77 @@ class ClaudeChat internal constructor(
         val trimmed = text.trim()
         if (trimmed.isEmpty() && images.isEmpty()) return
         val sent = images.mapIndexed { i, image -> SentImage(image.name, imageFiles.getOrNull(i)?.absolutePath) }
+        lastSent = SentPrompt(trimmed, images, imageFiles)
+        sendsInFlight.incrementAndGet()
         scope.launch {
-            historyReady.await()
-            // Every way of sending lands here (the composer, review comments, questions from the
-            // Changes screen), so this is where a session held elsewhere is kept read-only.
-            val current = _state.value
-            val id = current.sessionId
-            if (id != null && !current.forking && connection == null && heldElsewhere(id)) {
-                publish { it.copy(error = ChatError.HeldElsewhere) }
-                return@launch
-            }
-            lock.withLock {
-                transcript.addPrompt(trimmed, sent)
-                publish { it.copy(status = ChatStatus.WORKING, error = null, activity = null, turnStartedAt = it.turnStartedAt ?: System.currentTimeMillis()) }
-            }
-            // A workstream still cloning: the prompt shows now, and goes out once its folder is ready.
             try {
-                preparation?.await()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // Said here too: this prompt marked the chat as working after [waitFor] ended it.
-                publish { it.copy(cloning = null, status = ChatStatus.ENDED, error = ChatError.CloneFailed(e.message)) }
-                return@launch
+                sendNow(trimmed, images, sent)
+            } finally {
+                sendsInFlight.decrementAndGet()
             }
-            val c = ensureStarted() ?: return@launch
-            try {
-                c.send(trimmed, images)
-            } catch (e: IOException) {
-                Log.w(TAG, "Could not send to ${backend.displayName}", e)
-                publish { it.copy(status = ChatStatus.ENDED, error = ChatError.StartFailed(e.message)) }
+        }
+    }
+
+    private suspend fun sendNow(
+        trimmed: String,
+        images: List<ImageInput>,
+        sent: List<SentImage>,
+    ) {
+        historyReady.await()
+        // Every way of sending lands here (the composer, review comments, questions from the
+        // Changes screen), so this is where a session held elsewhere is kept read-only.
+        val current = _state.value
+        val id = current.sessionId
+        if (id != null && !current.forking && connection == null && heldElsewhere(id)) {
+            publish { it.copy(error = ChatError.HeldElsewhere) }
+            return
+        }
+        lock.withLock {
+            transcript.addPrompt(trimmed, sent)
+            publish {
+                it.copy(
+                    status = ChatStatus.WORKING,
+                    error = null,
+                    activity = null,
+                    turnStartedAt = it.turnStartedAt ?: System.currentTimeMillis(),
+                    unseenFinish = false,
+                    lastTurnFailed = false,
+                )
             }
+        }
+        // A workstream still cloning: the prompt shows now, and goes out once its folder is ready.
+        try {
+            preparation?.await()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Said here too: this prompt marked the chat as working after [waitFor] ended it.
+            endTurnWithError(ChatError.CloneFailed(e.message)) { it.copy(cloning = null) }
+            return
+        }
+        // A freed workstream: its clones come back first, shown as cloning.
+        try {
+            var restored = false
+            restoreFolder(workDir) { repositories ->
+                restored = true
+                publish { it.copy(cloning = repositories) }
+            }
+            if (restored) {
+                publish { it.copy(cloning = null) }
+                refreshGit()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            endTurnWithError(ChatError.CloneFailed(e.message)) { it.copy(cloning = null) }
+            return
+        }
+        val c = ensureStarted() ?: return
+        try {
+            c.send(trimmed, images)
+        } catch (e: IOException) {
+            Log.w(TAG, "Could not send to ${backend.displayName}", e)
+            endTurnWithError(ChatError.StartFailed(e.message))
         }
     }
 
@@ -373,6 +509,15 @@ class ClaudeChat internal constructor(
     ) = answer(request, PermissionDecision.Allow(updatedPermissions = if (always) request.suggestions else null))
 
     fun deny(request: PermissionRequest) = answer(request, PermissionDecision.Deny("The user declined this tool call."))
+
+    /** Answers the agent's questions ([PermissionRequest.questions]). */
+    fun answerQuestions(
+        request: PermissionRequest,
+        answers: PermissionDecision.Answer,
+    ) = answer(request, answers)
+
+    /** Closes the agent's questions unanswered; the agent goes on without them. */
+    fun dismissQuestions(request: PermissionRequest) = answer(request, PermissionDecision.Deny("The user dismissed the questions without answering them."))
 
     private fun answer(
         request: PermissionRequest,
@@ -474,6 +619,22 @@ class ClaudeChat internal constructor(
         publish { it.copy(title = title) }
     }
 
+    /**
+     * Gives the session the push scope [change] makes of its own, and ends its process after the
+     * running turn: the next message resumes the session with a guard that knows it. The scope
+     * lives in the process's environment, where the agent can't change it.
+     */
+    internal fun regrantPush(change: (PushScope) -> PushScope) {
+        pushScope = pushScope?.let(change)
+        // Closing the process's input mid-turn would lose the answers the turn still waits on: the
+        // reply to the tool call that asked for this, a permission prompt. A running turn ends first.
+        if (_state.value.isBusy) restartAfterTurn = true else close()
+    }
+
+    /** [regrantPush] came during a turn: the process ends once it does. */
+    @Volatile
+    private var restartAfterTurn = false
+
     /** Ends the process after the running turn. */
     fun close() {
         scope.launch { connection?.close() }
@@ -495,13 +656,32 @@ class ClaudeChat internal constructor(
             // A removed worktree, or a session that never named its folder: resuming elsewhere
             // (the home folder) would run the session there.
             if (!canRunHere()) {
-                publish { it.copy(status = ChatStatus.ENDED, error = ChatError.FolderGone) }
+                endTurnWithError(ChatError.FolderGone)
                 return@withLock null
             }
             publish { it.copy(status = ChatStatus.STARTING) }
             val current = _state.value
-            // A nostr checkout, or a workspace whose pull requests the user opens: publishing is theirs.
-            val nostrCheckout = (current.git ?: inspectGit(workDir))?.repo != null || publishingIsTheUsers(workDir)
+            // A nostr checkout, or an agent workstream: its pushes go through the guard, merging is the user's.
+            // A session once guarded stays so, with the scope it first started with, whatever the folder has become.
+            val workstream = workstreamOf(workDir)
+            val known = pushScope ?: current.sessionId?.let { id -> withContext(Dispatchers.IO) { pushScopes.load(id) } }
+            val nostrCheckout = known != null || workstream != null || (current.git ?: inspectGit(workDir))?.repo != null
+            // Clones below the folder the agent starts in: Claude Code loads neither their instructions nor their hooks itself.
+            // Listed with the push rules, the only sessions that have any (a workstream is always guarded).
+            var clones = emptyList<File>()
+            val pushRules =
+                if (nostrCheckout) {
+                    withContext(Dispatchers.IO) {
+                        val repos = repos(workDir)
+                        clones = repos.filter { it != workDir }
+                        val scope = PushGuard.scopeFor(known, current.sessionId, pushScopes) { PushGuard.capture(repos, workstream) }
+                        pushScope = scope
+                        // The folder's own hooks Claude Code already runs before the push: only the clones' run from git.
+                        pushRulesFor(repos, scope, clones)
+                    }
+                } else {
+                    null
+                }
             val options =
                 AgentStartOptions(
                     cwd = workDir,
@@ -510,21 +690,30 @@ class ClaudeChat internal constructor(
                     forkAt = if (forkOnStart) forkBefore?.parentUuid else null,
                     model = model,
                     permissionMode = current.permissionMode,
-                    // A NIP-34 checkout: publishing is the user's step (CONTRIBUTING-WITH-AI.md), never the agent's.
-                    blockedCommands = if (nostrCheckout) NO_PUBLISHING else emptyList(),
-                    environment = if (nostrCheckout) noPushEnvironment(remoteUrls = withContext(Dispatchers.IO) { remoteUrls(workDir) }) else emptyMap(),
+                    // As on Claude Code on the web: the agent pushes branches and opens pull requests when asked;
+                    // merging, tags, deleting branches and moving the default branch stay the user's.
+                    blockedCommands = if (nostrCheckout) NO_MERGING else emptyList(),
+                    // The same, read finer and in every permission mode: gh api writes, flags anywhere, the guard's own config.
+                    commandGuard = if (nostrCheckout) SessionCommandGuard else null,
+                    // The SDK too, so a Gradle build the agent runs finds it as a terminal's would.
+                    environment = AndroidSdk.environment() + pushRules?.environment.orEmpty(),
+                    // The git the guard was checked with, ahead of an older one the agent's PATH may find first.
+                    pathFirst = pushRules?.pathFirst.orEmpty(),
+                    // A workstream's chat runs above its clones, where the agent would never load their own
+                    // instructions and skills: each clone is added as a folder of the session's own.
+                    additionalDirectories = if (workstream != null) clones else emptyList(),
                     hostTools = mcpServers,
-                    instructions = folderBrief(workDir),
+                    instructions = listOfNotNull(folderBrief(workDir), pushRules?.note).joinToString("\n\n").ifEmpty { null },
                 ).let(launchOptions)
             val started =
                 try {
                     backend.start(options, scope)
                 } catch (e: AgentNotInstalledException) {
-                    publish { it.copy(status = ChatStatus.ENDED, error = ChatError.NotInstalled) }
+                    endTurnWithError(ChatError.NotInstalled)
                     return@withLock null
                 } catch (e: IOException) {
                     Log.w(TAG, "Could not start Claude Code", e)
-                    publish { it.copy(status = ChatStatus.ENDED, error = ChatError.StartFailed(e.message)) }
+                    endTurnWithError(ChatError.StartFailed(e.message))
                     return@withLock null
                 }
             if (killed) {
@@ -550,8 +739,13 @@ class ClaudeChat internal constructor(
             connection = null
             val wasBusy = _state.value.isBusy
             val error = if (code != null && code != 0 && wasBusy) ChatError.Exited(code, c.stderrTail().takeLast(STDERR_SHOWN)) else null
-            if (wasBusy) transcript.addNotice(NoticeKind.PROCESS_ENDED)
-            publish { it.copy(status = ChatStatus.ENDED, pendingPermissions = emptyList(), streamingText = "", activity = null, turnStartedAt = null, error = error ?: it.error) }
+            if (wasBusy) {
+                // A turn the process's end cut short is over too, and failed: the user has to look.
+                transcript.addNotice(NoticeKind.PROCESS_ENDED)
+                finishTurn(failed = true) { it.copy(status = ChatStatus.ENDED, error = error ?: it.error) }
+            } else {
+                publish { it.copy(status = ChatStatus.ENDED, pendingPermissions = emptyList(), streamingText = "", activity = null, turnStartedAt = null) }
+            }
         }
         onSessionChanged()
     }
@@ -562,6 +756,8 @@ class ClaudeChat internal constructor(
                 val isNewSession = _state.value.sessionId != event.sessionId
                 // The copy has its own session now: later starts resume it, not the source.
                 if (isNewSession) forkOnStart = false
+                // The new session (or the copy) keeps the push scope it started with, for its later starts.
+                if (isNewSession) pushScope?.let { kept -> scope.launch(Dispatchers.IO) { pushScopes.save(event.sessionId, kept) } }
                 publish {
                     // A turn the agent started by itself (a background subagent reported back).
                     val ownTurn = it.status == ChatStatus.READY
@@ -610,12 +806,20 @@ class ClaudeChat internal constructor(
                 }
             }
             is AgentEvent.ApprovalRequested -> {
-                val permission = event.request
+                val asked = event.request
                 // A call to one of this chat's own tools: say what it would do, from the tool itself.
-                val note =
+                val own =
                     mcpServers.firstNotNullOfOrNull { server ->
                         val prefix = server.qualifiedName("")
-                        if (permission.toolName.startsWith(prefix)) server.describe(permission.toolName.removePrefix(prefix), permission.input) else null
+                        if (asked.toolName.startsWith(prefix)) server to asked.toolName.removePrefix(prefix) else null
+                    }
+                val note = own?.let { (server, tool) -> server.describe(tool, asked.input) }
+                // A post or a payment is asked about each time: no "don't ask again", and No by default.
+                val permission =
+                    if (own != null && own.first.alwaysAsks(own.second)) {
+                        asked.copy(suggestions = JsonArray(emptyList()), parsedSuggestions = emptyList(), suppressAlwaysAllow = true, defaultToNo = true)
+                    } else {
+                        asked
                     }
                 publish {
                     it.copy(
@@ -633,6 +837,10 @@ class ClaudeChat internal constructor(
             }
             is AgentEvent.Activity -> publish { it.copy(activity = event.text) }
             is AgentEvent.ContextUsage -> publish { it.copy(contextTokens = event.tokens ?: it.contextTokens, contextWindow = event.window ?: it.contextWindow) }
+            is AgentEvent.PlanUpdated -> {
+                transcript.setPlan(event.steps)
+                publish { it }
+            }
             is AgentEvent.SubagentRunning -> {
                 transcript.setSubagentRunning(event.toolUseId, event.running)
                 publish { it }
@@ -642,26 +850,57 @@ class ClaudeChat internal constructor(
                     event.interrupted -> transcript.addNotice(NoticeKind.INTERRUPTED)
                     event.failure != null -> transcript.addNotice(NoticeKind.TURN_FAILED, event.failure)
                 }
-                publish {
-                    it.copy(
-                        status = ChatStatus.READY,
-                        activity = null,
-                        turnStartedAt = null,
-                        streamingText = "",
-                        pendingPermissions = emptyList(),
-                        costUsd = event.costUsd ?: it.costUsd,
-                        contextWindow = event.contextWindow ?: it.contextWindow,
-                    )
+                // A turn the user stopped needs no telling.
+                finishTurn(failed = event.failure != null, tellUser = !event.interrupted) {
+                    it.copy(status = ChatStatus.READY, costUsd = event.costUsd ?: it.costUsd, contextWindow = event.contextWindow ?: it.contextWindow)
                 }
                 refreshGit()
                 onSessionChanged()
+                if (restartAfterTurn) {
+                    restartAfterTurn = false
+                    close()
+                }
             }
         }
     }
 
+    /**
+     * Ends the running turn, however it ended: an answer, an error from the agent, the process
+     * dying, or a start that never happened. Times it, says whether it [failed], and marks it for
+     * the user when no screen showed it end ([tellUser]).
+     */
+    private fun finishTurn(
+        failed: Boolean,
+        tellUser: Boolean = true,
+        change: (ClaudeChatState) -> ClaudeChatState,
+    ) {
+        val now = System.currentTimeMillis()
+        publish {
+            val started = it.turnStartedAt
+            change(it).copy(
+                activity = null,
+                streamingText = "",
+                pendingPermissions = emptyList(),
+                turnStartedAt = null,
+                turnEndedAt = now,
+                lastTurnMillis = started?.let { start -> now - start },
+                unseenFinish = tellUser && unseen(),
+                lastTurnFailed = failed,
+            )
+        }
+        // Opened as the turn ended: [viewing] may have cleared the flag before this set it.
+        if (!unseen()) _state.update { if (it.unseenFinish) it.copy(unseenFinish = false) else it }
+    }
+
+    /** A turn that ended before the agent could answer: it couldn't start, a clone failed, the message didn't go out. */
+    private fun endTurnWithError(
+        error: ChatError,
+        change: (ClaudeChatState) -> ClaudeChatState = { it },
+    ) = finishTurn(failed = true) { change(it).copy(status = ChatStatus.ENDED, error = error) }
+
     /** Applies [change] and refreshes the rows from the transcript. */
     private fun publish(change: (ClaudeChatState) -> ClaudeChatState) {
-        _state.update { change(it).copy(items = transcript.snapshot()) }
+        _state.update { change(it).copy(items = transcript.snapshot(), tasks = transcript.tasks()) }
     }
 
     companion object {
@@ -678,17 +917,49 @@ class ClaudeChat internal constructor(
 
         private const val STREAM_PUBLISH_MS = 50L
 
-        /** What a session on a nostr repository may not run (command prefixes): pushing and publishing proposals. */
-        val NO_PUBLISHING =
+        /**
+         * What a session on a nostr repository or in a workstream may not run (command prefixes):
+         * merging a pull request or proposal, marking or closing one, publishing the repository's
+         * announcement or state (its branches and tags, signed), releases (tags), moving the
+         * default branch outside git push, and skipping the push guard. Pushing a branch and
+         * opening a pull request or proposal are allowed, as on Claude Code on the web.
+         *
+         * Prefixes catch a slip, not an agent set on getting around them: a reordered
+         * `gh api … -X PUT …/merge` gets past them, which [SessionCommandGuard] catches; a script
+         * the agent wrote gets past both.
+         */
+        val NO_MERGING =
             listOf(
-                "git push",
-                "ngit send",
-                "ngit pr merge",
-                "ngit sync",
-                "amy git pr",
-                "amy git pr-update",
-                "gh pr create",
                 "gh pr merge",
+                "gh pr review",
+                "gh pr close",
+                "gh release",
+                "gh repo sync",
+                "gh repo edit",
+                "gh repo delete",
+                "gh repo rename",
+                "gh repo archive",
+                "gh api -X PUT",
+                "gh api -XPUT",
+                "gh api --method PUT",
+                "git push --no-verify",
+                "ngit pr merge",
+                "ngit merge",
+                "ngit pr close",
+                "ngit pr applied",
+                "ngit sync",
+                "ngit init",
+                "ngit repo",
+                "ngit release",
+                "ngit account export",
+                "amy git init",
+                "amy git announce",
+                "amy git state",
+                "amy git merge",
+                "amy git applied",
+                "amy git merged",
+                "amy git resolved",
+                "amy git close",
             )
         private const val STDERR_SHOWN = 2_000
 
@@ -697,7 +968,7 @@ class ClaudeChat internal constructor(
          * that doesn't exist: an empty `pushInsteadOf` prefix matches every URL, and one per
          * URL in [remoteUrls] outranks the user's own rewrites (git takes the longest prefix, so
          * `url.git@github.com:.pushInsteadOf https://github.com/` would otherwise win). Unlike
-         * [NO_PUBLISHING]'s command rules, `git -C . push`, `/usr/bin/git push`, a script or
+         * [NO_MERGING]'s command rules, `git -C . push`, `/usr/bin/git push`, a script or
          * `--no-verify` don't get around it. The app's own push runs in its own process and is
          * untouched. Fetching still works.
          *
@@ -726,19 +997,10 @@ class ClaudeChat internal constructor(
 
         private const val NO_PUSH_URL = "publishing-is-the-users-step-in-amethyst://"
 
-        /**
-         * The remote URLs of the repository in [dir], or of the clones one folder down (a
-         * workspace's), as [noPushEnvironment] wants them.
-         */
-        fun remoteUrls(dir: File): List<String> =
-            (listOf(dir) + dir.listFiles().orEmpty().filter { it.isDirectory })
-                .filter { File(it, ".git").exists() }
-                .flatMap { repo ->
-                    GitWorkspace
-                        .git(repo, "config", "--get-regexp", "^remote\\..*\\.url$")
-                        ?.lines()
-                        .orEmpty()
-                        .mapNotNull { line -> line.substringAfter(' ', "").trim().takeIf { it.isNotEmpty() } }
-                }.distinct()
+        /** The repository in [dir], or the clones one folder down (a workspace's). */
+        fun repos(dir: File): List<File> = (listOf(dir) + dir.listFiles().orEmpty().filter { it.isDirectory }).filter { File(it, ".git").exists() }
+
+        /** The remote URLs of [repos] of [dir], push URLs included, as [noPushEnvironment] wants them. */
+        fun remoteUrls(dir: File): List<String> = repos(dir).flatMap { GitWorkspace.remoteUrls(it) }.distinct()
     }
 }

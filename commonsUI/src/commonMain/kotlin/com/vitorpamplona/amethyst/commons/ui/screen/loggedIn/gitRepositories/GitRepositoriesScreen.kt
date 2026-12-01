@@ -20,10 +20,16 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.gitRepositories
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
@@ -36,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -52,10 +59,15 @@ import com.vitorpamplona.amethyst.commons.ui.layouts.FeedContentMaxWidth
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.FabBottomBarPadded
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.platform.AppBottomBar
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.gitRepositories.dashboard.DashboardHorizontalPadding
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.gitRepositories.dashboard.DashboardMaxWidth
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.gitRepositories.dashboard.GitDashboard
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.gitRepositories.dashboard.TwoColumnWidth
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.gitRepositories.datasource.GitRepositoriesFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.TabRowHeight
+import com.vitorpamplona.amethyst.commons.ui.theme.subtleBorder
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
 @Composable
@@ -98,15 +110,7 @@ fun GitRepositoriesScreen(
                     nav = nav,
                     showListPicker = tab == 1,
                 )
-                SecondaryTabRow(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    contentColor = MaterialTheme.colorScheme.onBackground,
-                    modifier = TabRowHeight,
-                    selectedTabIndex = tab,
-                ) {
-                    Tab(selected = tab == 0, text = { Text(stringRes(Res.string.git_dashboard_tab)) }, onClick = { tab = 0 })
-                    Tab(selected = tab == 1, text = { Text(stringRes(Res.string.git_explore_tab)) }, onClick = { tab = 1 })
-                }
+                GitRepositoriesTabs(tab) { tab = it }
             }
         },
         bottomBar = {
@@ -150,6 +154,42 @@ fun GitRepositoriesScreen(
         }
     }
 }
+
+/**
+ * Dashboard and Explore. On a phone they split the width; on a wide window they sit as two compact
+ * tabs on the dashboard's own grid, so their left edge and rule line up with the inbox under them
+ * instead of stretching across the whole pane.
+ */
+@Composable
+private fun GitRepositoriesTabs(
+    tab: Int,
+    onSelect: (Int) -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.TopCenter) {
+        val wide = maxWidth >= TwoColumnWidth
+        Column(
+            if (wide) {
+                Modifier.widthIn(max = DashboardMaxWidth).fillMaxWidth().padding(horizontal = DashboardHorizontalPadding)
+            } else {
+                Modifier.fillMaxWidth()
+            },
+        ) {
+            SecondaryTabRow(
+                containerColor = MaterialTheme.colorScheme.background,
+                contentColor = MaterialTheme.colorScheme.onBackground,
+                modifier = if (wide) TabRowHeight.width(WideTabsWidth) else TabRowHeight,
+                selectedTabIndex = tab,
+                divider = {},
+            ) {
+                Tab(selected = tab == 0, text = { Text(stringRes(Res.string.git_dashboard_tab)) }, onClick = { onSelect(0) })
+                Tab(selected = tab == 1, text = { Text(stringRes(Res.string.git_explore_tab)) }, onClick = { onSelect(1) })
+            }
+            HorizontalDivider(thickness = DividerThickness, color = MaterialTheme.colorScheme.subtleBorder)
+        }
+    }
+}
+
+private val WideTabsWidth = 260.dp
 
 @Composable
 fun WatchAccountForGitRepositoriesScreen(

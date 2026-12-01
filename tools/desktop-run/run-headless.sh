@@ -2,6 +2,8 @@
 #
 # Runs the desktop app (the same shared UI Android renders) on a virtual X display, so an agent in a
 # headless container can launch it, look at it and click through it. See README.md next to this file.
+# On macOS there is no Xvfb: the app opens on the real screen, and shots and clicks go there (Java
+# needs the Screen Recording and Accessibility permissions of whatever runs this script).
 #
 #   tools/desktop-run/run-headless.sh start [options]   # build + launch, wait for the first paint
 #   tools/desktop-run/run-headless.sh shot [file.png]   # screenshot (default: $RUN_DIR/shot.png)
@@ -15,11 +17,13 @@
 #                       $RUN_DIR/profile/signup.nsec, read before --fresh clears the profile
 #   --signup "<name>"   sign up a new account as the Sign Up button does; it publishes to public
 #                       relays, and its nsec goes to $RUN_DIR/profile/signup.nsec
-#   --local-only        the app reaches 127.0.0.1 and nothing else (its proxy points at a closed
-#                       port), so a test account on AMETHYST_LOCAL_RELAYS can't publish elsewhere
+#   --local-only        the app reaches 127.0.0.1 and the hosts of AMETHYST_LOCAL_RELAYS, nothing
+#                       else (its proxy points at a closed port), so a test account can't publish
+#                       elsewhere; with --signup the new account's relay lists name only
+#                       AMETHYST_LOCAL_RELAYS (which it then requires) instead of the public defaults
 #
 # Env: AMETHYST_DISPLAY (default :99), AMETHYST_SCREEN (default 1600x1000x24),
-#      AMETHYST_RUN_DIR (default /tmp/amethyst-desktop-run: log, profile, screenshots),
+#      AMETHYST_RUN_DIR (default /tmp/amethyst-desktop-run: log, profile, agent workstreams, screenshots),
 #      AMETHYST_START_TIMEOUT seconds (default 900: a cold Gradle build is slow),
 #      AMETHYST_RUN_ARGS extra Gradle arguments, e.g. "-Damethyst.update.devCheck=true",
 #      AMETHYST_LOGIN / AMETHYST_SIGNUP, which the app reads itself: what --login and --signup set.
@@ -34,20 +38,34 @@ RUN_DIR="${AMETHYST_RUN_DIR:-/tmp/amethyst-desktop-run}"
 TIMEOUT="${AMETHYST_START_TIMEOUT:-900}"
 LOG="$RUN_DIR/app.log"
 DATA_DIR="$RUN_DIR/profile"
+# The coding-agent workstreams too: never the user's own (~/.amethyst/agents), which their app runs.
+AGENTS_DIR="$RUN_DIR/agents"
 PID_FILE="$RUN_DIR/gradle.pid"
+MAC=false
+[ "$(uname -s)" = "Darwin" ] && MAC=true
+# On macOS the window goes where this says (x y width height, in screen points), and shots show only
+# it: the rest of the real screen is the user's. Click at window coordinates + x, y.
+MAC_BOUNDS="${AMETHYST_MAC_BOUNDS:-80 80 1380 900}"
+SHOT_REGION=""
+$MAC && SHOT_REGION="$MAC_BOUNDS"
 
 mkdir -p "$RUN_DIR"
-export DISPLAY="$DISPLAY_NUM"
-# Xvfb has no GL: start on the software renderer instead of failing over from OpenGL.
-export SKIKO_RENDER_API="${SKIKO_RENDER_API:-SOFTWARE}"
-# Anchored on the java binary so pgrep/pkill never match a shell whose command line mentions the class.
-APP_PATTERN='^[^ ]*java .*AmethystDesktopKt'
+if ! $MAC; then
+  export DISPLAY="$DISPLAY_NUM"
+  # Xvfb has no GL: start on the software renderer instead of failing over from OpenGL.
+  export SKIKO_RENDER_API="${SKIKO_RENDER_API:-SOFTWARE}"
+fi
+# Anchored on the java binary so pgrep/pkill never match a shell whose command line mentions the class,
+# and on this run's profile so `stop` and `start` leave alone an app another run dir started (two
+# agents, or a benchmark beside a manual session, each on its own AMETHYST_DISPLAY/AMETHYST_RUN_DIR).
+APP_PATTERN="^[^ ]*java .*-Damethyst\\.dataDir=$DATA_DIR .*AmethystDesktopKt"
 
 drive() { java "$DRIVE" "$@" 2>&1 | grep -v '^Picked up JAVA_TOOL_OPTIONS'; }
 
 app_running() { pgrep -f "$APP_PATTERN" > /dev/null; }
 
 ensure_xvfb() {
+  $MAC && return
   if xdpy_alive; then return; fi
   command -v Xvfb > /dev/null || { echo "Xvfb is not installed (apt-get install xvfb)" >&2; exit 1; }
   Xvfb "$DISPLAY_NUM" -screen 0 "$SCREEN" -nolisten tcp > "$RUN_DIR/xvfb.log" 2>&1 &
@@ -122,10 +140,21 @@ case "${1:-}" in
       shift
     done
     [ "$account_options" -le 1 ] || { echo "Pass only one of --login, --login-file and --signup" >&2; exit 2; }
+    # A sign-up names its relays in every list it publishes: on a local-only run, only the local ones.
+    unset AMETHYST_SIGNUP_RELAYS
+    if $local_only && [ -n "${AMETHYST_SIGNUP:-}" ]; then
+      [ -n "${AMETHYST_LOCAL_RELAYS:-}" ] || { echo "--signup with --local-only needs AMETHYST_LOCAL_RELAYS: the relays the new account gets instead of the public defaults" >&2; exit 2; }
+      export AMETHYST_SIGNUP_RELAYS="$AMETHYST_LOCAL_RELAYS"
+    fi
     # After the options: --login-file may name the signup.nsec this deletes.
     $fresh && rm -rf "$DATA_DIR"
     # The window sizes itself to the screen only when no bounds were saved; keep it reproducible.
     rm -f "$DATA_DIR/window-bounds.properties"
+    if $MAC; then
+      read -r bx by bw bh <<< "$MAC_BOUNDS"
+      mkdir -p "$DATA_DIR"
+      printf 'x=%s\ny=%s\nwidth=%s\nheight=%s\nmaximized=false\n' "$bx" "$by" "$bw" "$bh" > "$DATA_DIR/window-bounds.properties"
+    fi
     stop_app
     ensure_xvfb
     : > "$LOG"
@@ -136,13 +165,31 @@ case "${1:-}" in
       # Pointing the proxy at a closed port and narrowing that list to loopback (the sandbox's
       # list also lets LAN ranges through) leaves only this machine reachable.
       # The app inherits the environment from Gradle; --offline keeps Gradle off the network too.
-      export JAVA_TOOL_OPTIONS="$(printf '%s' "${JAVA_TOOL_OPTIONS:-}" | sed -E 's/-Dhttps?\.(proxyHost|proxyPort|nonProxyHosts)=[^ ]*//g') -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=9 -Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=9 -Dhttp.nonProxyHosts=localhost|127.*|[::1]"
+      # The hosts of AMETHYST_LOCAL_RELAYS get through too, so a test relay on another local address
+      # (named through -Djdk.net.hosts.file, which this keeps) is reachable as well.
+      # Both the name and its address: the app resolves names itself, so the proxy check can see
+      # either. The address comes from -Djdk.net.hosts.file when the caller passes one, else DNS.
+      hosts_file="$(printf '%s' "${JAVA_TOOL_OPTIONS:-}" | sed -nE 's/.*-Djdk\.net\.hosts\.file=([^ ]*).*/\1/p')"
+      local_hosts=""
+      for relay in ${AMETHYST_LOCAL_RELAYS//,/ }; do
+        host="${relay#*://}"; host="${host%%/*}"; host="${host%:*}"
+        [ -n "$host" ] || continue
+        local_hosts="$local_hosts|$host"
+        if [ -n "$hosts_file" ] && [ -r "$hosts_file" ]; then
+          ip="$(awk -v h="$host" '$0 !~ /^#/ { for (i = 2; i <= NF; i++) if ($i == h) { print $1; exit } }' "$hosts_file")"
+        else
+          ip="$(getent hosts "$host" 2> /dev/null | awk '{ print $1; exit }')"
+        fi
+        [ -n "$ip" ] && [ "$ip" != "$host" ] && local_hosts="$local_hosts|$ip"
+      done
+      export JAVA_TOOL_OPTIONS="$(printf '%s' "${JAVA_TOOL_OPTIONS:-}" | sed -E 's/-Dhttps?\.(proxyHost|proxyPort|nonProxyHosts)=[^ ]*//g') -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=9 -Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=9 -Dhttp.nonProxyHosts=localhost|127.*|[::1]$local_hosts"
       run_args="$run_args --offline"
     fi
     (cd "$REPO_ROOT" && exec nohup ./gradlew :desktopApp:run --console=plain \
-      "-Damethyst.dataDir=$DATA_DIR" -Damethyst.debug=true $run_args) >> "$LOG" 2>&1 < /dev/null &
+      "-Damethyst.dataDir=$DATA_DIR" "-Damethyst.agentsDir=$AGENTS_DIR" -Damethyst.debug=true $run_args) >> "$LOG" 2>&1 < /dev/null &
     echo $! > "$PID_FILE"
-    echo "Building and launching (log: $LOG, profile: $DATA_DIR, DISPLAY=$DISPLAY_NUM)..."
+    if $MAC; then where="the screen"; else where="DISPLAY=$DISPLAY_NUM"; fi
+    echo "Building and launching (log: $LOG, profile: $DATA_DIR, $where)..."
     deadline=$((SECONDS + TIMEOUT))
     until app_running; do
       if ! kill -0 "$(cat "$PID_FILE")" 2> /dev/null; then
@@ -153,7 +200,9 @@ case "${1:-}" in
       [ $SECONDS -ge $deadline ] && { echo "Timed out waiting for the app JVM" >&2; tail -20 "$LOG" >&2; exit 1; }
       sleep 2
     done
-    if ! drive waitpaint 120000; then
+    if $MAC; then
+      sleep 15 # the real screen is never blank: no paint to wait for, only the window to come up
+    elif ! drive waitpaint 120000; then
       echo "The app JVM started but never painted a window:" >&2
       print_errors >&2
       exit 1
@@ -164,11 +213,15 @@ case "${1:-}" in
       print_errors >&2
       exit 1
     fi
-    drive shot "$RUN_DIR/shot.png"
-    echo "Running. Look at $RUN_DIR/shot.png; drive it with: DISPLAY=$DISPLAY_NUM java $DRIVE <cmd>"
+    drive shot "$RUN_DIR/shot.png" $SHOT_REGION
+    if $MAC; then
+      echo "Running. Look at $RUN_DIR/shot.png (the window only, at $MAC_BOUNDS); drive it with: java $DRIVE <cmd>, in screen points"
+    else
+      echo "Running. Look at $RUN_DIR/shot.png; drive it with: DISPLAY=$DISPLAY_NUM java $DRIVE <cmd>"
+    fi
     ;;
   shot)
-    drive shot "${2:-$RUN_DIR/shot.png}"
+    drive shot "${2:-$RUN_DIR/shot.png}" $SHOT_REGION
     ;;
   logs)
     app_running && echo "app: running" || echo "app: NOT running"

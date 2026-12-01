@@ -78,9 +78,24 @@ kotlin {
                 // kiko-player runs one in real time and brings kiko itself. `api` because
                 // CartPlayerViewModel hands its KikoPlayer to the screen in commonsUI.
                 api(libs.kiko.player)
+                // Parses NIP-54 wiki pages, which are Djot (MIT, our own library; stdlib only).
+                implementation(libs.djot)
+                // Markdown into the document model (commons/content), on every target.
+                implementation(libs.jetbrains.markdown)
+                // Chess engine behind ChessEngine: move validation and legal move generation for
+                // live NIP-64 games, on every target (Kotlin Multiplatform, iOS variants published).
+                // NOTE: 1.0.4+ uses Java 21's removeLast() which crashes on Android API < 34
+                // TODO: Test if 1.0.0 works, or fork library to fix
+                implementation(libs.kchesslib)
                 // The MLS bindings: Marmot (MarmotManager and the group pipeline) and cordn.
                 implementation(libs.marmot)
                 implementation(libs.cordn)
+
+                // The audio-rooms client behind NestViewModel (MoQ-lite over quic-kmp's
+                // WebTransport, the Opus/audio ports). Built for every target: Android and iOS
+                // bring their audio actuals (MediaCodec/AudioTrack, AudioToolbox/AVAudioEngine).
+                // `api` because NestViewModel's constructor and state take its types.
+                api(project(":nestsClient"))
 
                 // Imported directly (sha256, AESGCM, RandomInstance, MLS types), so declared directly.
                 // Through quartz's api alone, a -PcryptoKmpDir / -PmlsKmpDir checkout never reaches
@@ -139,15 +154,6 @@ kotlin {
             create("jvmAndroid") {
                 dependsOn(commonMain.get())
                 dependencies {
-                    // Audio-rooms ViewModel needs the listener orchestration +
-                    // audio pipeline types (NestsListener, AudioRoomPlayer,
-                    // AudioPlayer interface). The :nestsClient module is
-                    // jvmAndroid-only today (its QUIC + Opus + AudioRecord/Track
-                    // stacks are JVM-bound), so the dep lives here, not in
-                    // commonMain. iOS will need an audio-rooms reroute when
-                    // Phase 5 lands.
-                    implementation(project(":nestsClient"))
-
                     // QuicLogBridge routes quic-kmp's QuicLog into Quartz's Log.
                     implementation(libs.quic)
 
@@ -161,12 +167,6 @@ kotlin {
                     // the same parser the Nostr Observer validates with. MIT.
                     implementation(libs.jsoup)
 
-                    // Chess engine behind ChessEngine's JVM/Android actual: move validation and
-                    // legal move generation for live NIP-64 games. Moved here from quartz, whose
-                    // protocol code only carries PGN/SAN.
-                    // NOTE: 1.0.4+ uses Java 21's removeLast() which crashes on Android API < 34
-                    // TODO: Test if 1.0.0 works, or fork library to fix
-                    implementation(libs.kchesslib)
                 }
             }
 
@@ -177,6 +177,11 @@ kotlin {
                 // chats. Desktop only: Android can't run the CLI.
                 api(project(":claudeCodeClient"))
                 api(project(":codexClient"))
+                // The Android devices beside a coding chat (androiddevices/): adb, the emulator's
+                // gRPC screen and input. Desktop only, like the agents that use them.
+                api(project(":androidDeviceClient"))
+                // The iOS simulators beside it, on a Mac: simctl, and idb's companion over gRPC.
+                api(project(":iosSimulatorClient"))
 
                 // Secure key storage via OS keychain (macOS/Windows/Linux)
                 implementation(libs.java.keyring)
@@ -196,10 +201,11 @@ kotlin {
                 // Native OS notification bridges — Nucleus per-OS JNI shims.
                 // macOS: UNUserNotificationCenter. Windows: WinRT Toasts. Linux: freedesktop D-Bus.
                 // Only the matching-OS module's native lib loads at runtime; the others
-                // stay dormant on the classpath.
-                implementation("io.github.kdroidfilter:nucleus.notification-macos:1.15.7")
-                implementation("io.github.kdroidfilter:nucleus.notification-windows:1.15.7")
-                implementation("io.github.kdroidfilter:nucleus.notification-linux:1.15.7")
+                // stay dormant on the classpath. Published under dev.nucleusframework since the
+                // io.github.kdroidfilter coordinates stopped at 1.15.7.
+                implementation(libs.nucleus.notification.macos)
+                implementation(libs.nucleus.notification.windows)
+                implementation(libs.nucleus.notification.linux)
             }
         }
 
@@ -216,13 +222,48 @@ kotlin {
             }
         }
 
+        // Every target without the JVM stack (OkHttp, JCA, JNI): iOS today, web next. Code that needs
+        // no Apple API goes here, not in iosMain, so the web app reuses it
+        // (plans/2026-10-09-ios-app.md, "Target source-set layout").
+        val nonJvmMain =
+            create("nonJvmMain") {
+                dependsOn(commonMain.get())
+                dependencies {
+                    // Relay sockets and HTTP off the JVM (Apache-2.0, checked in the 3.6.1 POMs on
+                    // 2026-11-25). JVM and Android keep OkHttp.
+                    implementation(libs.ktor.client.core)
+                    implementation(libs.ktor.client.websockets)
+                }
+            }
+
         // iOS intermediate so iosArm64Main and iosSimulatorArm64Main share code.
         val iosMain =
             create("iosMain") {
-                dependsOn(commonMain.get())
+                dependsOn(nonJvmMain)
+                dependencies {
+                    // NSURLSession under Ktor (Apache-2.0, checked in the 3.6.1 POM on 2026-11-25).
+                    implementation(libs.ktor.client.darwin)
+                    // The loopback HLS relay's listening socket (video/hls/LoopbackMediaRelay):
+                    // Apache-2.0, checked in the 3.6.1 POM on 2026-11-25.
+                    implementation(libs.ktor.network)
+                }
             }
         getByName("iosArm64Main").dependsOn(iosMain)
         getByName("iosSimulatorArm64Main").dependsOn(iosMain)
+
+        // Tests of the nonJvmMain transports, on Ktor's mock engine (Apache-2.0, checked in the
+        // 3.6.1 POM on 2026-11-25). They run in the iOS simulator.
+        val nonJvmTest =
+            create("nonJvmTest") {
+                dependsOn(commonTest.get())
+                dependencies {
+                    implementation(libs.ktor.client.mock)
+                }
+            }
+        // The fake SOCKS5 and HLS servers of the Tor routing tests are on ktor-network too, which
+        // iosMain already brings.
+        getByName("iosSimulatorArm64Test").dependsOn(nonJvmTest)
+        getByName("iosArm64Test").dependsOn(nonJvmTest)
 
         getByName("androidHostTest") {
             dependencies {

@@ -27,13 +27,14 @@ import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermi
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteAppsRegistry
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPagePrinters
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPageScheduler
+import com.vitorpamplona.amethyst.commons.model.dock.DockLayoutPreferences
 import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
+import com.vitorpamplona.amethyst.commons.model.location.PlaceHit
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
 import com.vitorpamplona.amethyst.commons.model.preferences.CALENDAR_REMINDER_SETTINGS_STORE
 import com.vitorpamplona.amethyst.commons.model.preferences.CalendarReminderSettingsStore
 import com.vitorpamplona.amethyst.commons.model.preferences.DrawerSectionCollapsePreferences
 import com.vitorpamplona.amethyst.commons.model.preferences.NamecoinSettingsStore
-import com.vitorpamplona.amethyst.commons.model.preferences.NotificationPanelCollapsePreferences
 import com.vitorpamplona.amethyst.commons.model.preferences.OtsSettingsStore
 import com.vitorpamplona.amethyst.commons.model.preferences.PaneWidthPreferences
 import com.vitorpamplona.amethyst.commons.napplet.permissions.NappletPermissionLedger
@@ -99,8 +100,8 @@ interface AppServices {
     /** Device-wide widths the user dragged the panes of a wide window to. Never synced. */
     val paneWidthPrefs: PaneWidthPreferences
 
-    /** Device-wide state of the docked notification panel of a wide window: folded away to its bell or expanded. Never synced. */
-    val notificationPanelCollapsePrefs: NotificationPanelCollapsePreferences
+    /** Device-wide layout of the dock beside a wide window's main screen: its panels, where each sits and which are shown. Never synced. */
+    val dockLayoutPrefs: DockLayoutPreferences
 
     /** Posts scheduled for later, across every account on this device. */
     val scheduledPostStore: ScheduledPostStore
@@ -165,6 +166,12 @@ interface AppServices {
 
     /** The place name already reverse-geocoded for [geohash], or null when none is cached yet. */
     fun cachedPlaceName(geohash: String): String? = null
+
+    /** Whether [searchPlaces] can find places by name here (a geocoder); the picker hides its search when not. */
+    val hasPlaceSearch: Boolean get() = false
+
+    /** Places matching [query] (a city, an address, a landmark), best first; empty when none or no geocoder. */
+    suspend fun searchPlaces(query: String): List<PlaceHit> = emptyList()
 
     /** A new on-device alt-text suggester for image uploads, or null where the platform has none. */
     fun createAltTextSuggester(): AltTextSuggester? = null

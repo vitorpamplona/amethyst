@@ -28,10 +28,10 @@ import com.vitorpamplona.amethyst.commons.cordn.BlossomCordnBlobStore
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteAppsRegistry
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPagePrinters
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPageScheduler
+import com.vitorpamplona.amethyst.commons.model.dock.DockLayoutPreferences
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
 import com.vitorpamplona.amethyst.commons.model.preferences.DrawerSectionCollapsePreferences
 import com.vitorpamplona.amethyst.commons.model.preferences.NamecoinSettingsStore
-import com.vitorpamplona.amethyst.commons.model.preferences.NotificationPanelCollapsePreferences
 import com.vitorpamplona.amethyst.commons.model.preferences.OtsSettingsStore
 import com.vitorpamplona.amethyst.commons.model.preferences.PaneWidthPreferences
 import com.vitorpamplona.amethyst.commons.napplet.permissions.NappletPermissionLedger
@@ -80,7 +80,7 @@ class DesktopAppServices(
 
     override val paneWidthPrefs: PaneWidthPreferences get() = modules.paneWidthPrefs
 
-    override val notificationPanelCollapsePrefs: NotificationPanelCollapsePreferences get() = modules.notificationPanelCollapsePrefs
+    override val dockLayoutPrefs: DockLayoutPreferences get() = modules.dockLayoutPrefs
 
     override val scheduledPostStore: ScheduledPostStore get() = modules.scheduledPostStore
 
@@ -100,7 +100,7 @@ class DesktopAppServices(
 
     override val otsSettings: OtsSettingsStore get() = modules.otsPrefs
 
-    override val nip86Executor: Nip86Executor by lazy { Nip86Retriever(modules.torEvaluatorFlow::okHttpClientForRelay) }
+    override val nip86Executor: Nip86Executor by lazy { Nip86Retriever(modules::okHttpClientForRelay) }
 
     override val nip46ClientStore: Nip46ClientStore get() = modules.nip46ClientStore
 

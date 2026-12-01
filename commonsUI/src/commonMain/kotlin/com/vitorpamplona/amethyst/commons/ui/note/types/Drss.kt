@@ -148,7 +148,6 @@ import com.vitorpamplona.quartz.nip01Core.core.fastFirstNotNullOfOrNull
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
-import com.vitorpamplona.quartz.nip31Alts.alt
 import com.vitorpamplona.quartz.nip51Lists.articleCurationSet.ArticleCurationSetEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkSet.BookmarkSetEvent
 import com.vitorpamplona.quartz.nip51Lists.followSet.FollowSetEvent
@@ -998,12 +997,11 @@ private fun DrssItemRow(
     }
 }
 
-/** What an item calls itself: its title, its `alt`, or its first line. */
+/** What an item calls itself: its title, or its first line. */
 private fun itemLabel(event: Event): String? =
     (
         (event as? LongFormContentEvent)?.title()
             ?: event.tags.fastFirstNotNullOfOrNull(TitleTag::parse)
-            ?: event.alt()
             ?: event.content.lineSequence().firstOrNull { it.isNotBlank() }
     )?.trim()?.take(120)
 

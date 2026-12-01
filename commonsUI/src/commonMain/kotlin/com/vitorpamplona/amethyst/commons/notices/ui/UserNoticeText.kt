@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.commons.model.Bolt12ZapFailure
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcSignerState
 import com.vitorpamplona.amethyst.commons.notices.ActionFailed
 import com.vitorpamplona.amethyst.commons.notices.Bolt12OfferNotice
+import com.vitorpamplona.amethyst.commons.notices.CashuMeltNotice
 import com.vitorpamplona.amethyst.commons.notices.CashuRedeemNotice
 import com.vitorpamplona.amethyst.commons.notices.ClinkDebitFailed
 import com.vitorpamplona.amethyst.commons.notices.ConcordNotice
@@ -40,6 +41,8 @@ import com.vitorpamplona.amethyst.commons.notices.NutzapNotice
 import com.vitorpamplona.amethyst.commons.notices.NwcFailure
 import com.vitorpamplona.amethyst.commons.notices.PostNotSent
 import com.vitorpamplona.amethyst.commons.notices.PowPublishFailed
+import com.vitorpamplona.amethyst.commons.notices.RelayGroupCreateNotice
+import com.vitorpamplona.amethyst.commons.notices.RelayGroupNotice
 import com.vitorpamplona.amethyst.commons.notices.ResolvedNotice
 import com.vitorpamplona.amethyst.commons.notices.SignerNotice
 import com.vitorpamplona.amethyst.commons.notices.UploadNotice
@@ -59,6 +62,19 @@ import com.vitorpamplona.amethyst.commons.resources.bolt12_zap_paid_no_receipt
 import com.vitorpamplona.amethyst.commons.resources.callback_url_not_found_in_the_user_s_lightning_address_server_configuration_with_user
 import com.vitorpamplona.amethyst.commons.resources.cashu_failed_redemption
 import com.vitorpamplona.amethyst.commons.resources.cashu_failed_redemption_explainer_error_msg
+import com.vitorpamplona.amethyst.commons.resources.cashu_melt_aborted
+import com.vitorpamplona.amethyst.commons.resources.cashu_melt_cannot_fund
+import com.vitorpamplona.amethyst.commons.resources.cashu_melt_fee_too_high
+import com.vitorpamplona.amethyst.commons.resources.cashu_melt_insufficient
+import com.vitorpamplona.amethyst.commons.resources.cashu_melt_no_quote
+import com.vitorpamplona.amethyst.commons.resources.cashu_melt_paid_unrecorded
+import com.vitorpamplona.amethyst.commons.resources.cashu_melt_refused
+import com.vitorpamplona.amethyst.commons.resources.cashu_melt_unconfirmed
+import com.vitorpamplona.amethyst.commons.resources.cashu_melt_wrong_quote
+import com.vitorpamplona.amethyst.commons.resources.cashu_recover_from_seed_hint
+import com.vitorpamplona.amethyst.commons.resources.cashu_sats
+import com.vitorpamplona.amethyst.commons.resources.cashu_sats_lost
+import com.vitorpamplona.amethyst.commons.resources.cashu_sats_returned
 import com.vitorpamplona.amethyst.commons.resources.cashu_successful_redemption
 import com.vitorpamplona.amethyst.commons.resources.cashu_successful_redemption_explainer
 import com.vitorpamplona.amethyst.commons.resources.cashu_unsafe_mint_url
@@ -67,8 +83,13 @@ import com.vitorpamplona.amethyst.commons.resources.clink_debit_no_response
 import com.vitorpamplona.amethyst.commons.resources.concord_channel_rotate_key
 import com.vitorpamplona.amethyst.commons.resources.concord_channel_rotate_key_done
 import com.vitorpamplona.amethyst.commons.resources.concord_channel_rotate_key_failed
+import com.vitorpamplona.amethyst.commons.resources.concord_direct_invites_title
 import com.vitorpamplona.amethyst.commons.resources.concord_dissolve_community
 import com.vitorpamplona.amethyst.commons.resources.concord_dissolve_failed
+import com.vitorpamplona.amethyst.commons.resources.concord_invite_failed_not_saved
+import com.vitorpamplona.amethyst.commons.resources.concord_invite_mint_failed
+import com.vitorpamplona.amethyst.commons.resources.concord_invite_title
+import com.vitorpamplona.amethyst.commons.resources.concord_join_not_saved_named
 import com.vitorpamplona.amethyst.commons.resources.concord_kicked_message
 import com.vitorpamplona.amethyst.commons.resources.concord_kicked_message_unnamed
 import com.vitorpamplona.amethyst.commons.resources.concord_kicked_title
@@ -82,6 +103,12 @@ import com.vitorpamplona.amethyst.commons.resources.concord_pin_failed_title
 import com.vitorpamplona.amethyst.commons.resources.concord_pin_failed_too_large
 import com.vitorpamplona.amethyst.commons.resources.concord_pin_failed_too_many
 import com.vitorpamplona.amethyst.commons.resources.concord_pin_failed_unavailable
+import com.vitorpamplona.amethyst.commons.resources.concord_role_editor_bits_not_held
+import com.vitorpamplona.amethyst.commons.resources.concord_role_editor_title
+import com.vitorpamplona.amethyst.commons.resources.concord_roles_v2_grants_unsupported
+import com.vitorpamplona.amethyst.commons.resources.concord_roles_v2_private_channel_unsupported
+import com.vitorpamplona.amethyst.commons.resources.concord_roles_v2_roles_unsupported
+import com.vitorpamplona.amethyst.commons.resources.concord_roles_v2_title
 import com.vitorpamplona.amethyst.commons.resources.could_not_assemble_lnurl_from_lightning_address_check_the_user_s_setup
 import com.vitorpamplona.amethyst.commons.resources.could_not_fetch_invoice_from_details
 import com.vitorpamplona.amethyst.commons.resources.could_not_resolve_check_if_you_are_connected_if_the_server_is_up_and_if_the_lightning_address_is_correct_exception
@@ -97,6 +124,8 @@ import com.vitorpamplona.amethyst.commons.resources.error_parsing_json_from_ligh
 import com.vitorpamplona.amethyst.commons.resources.error_unable_to_fetch_invoice
 import com.vitorpamplona.amethyst.commons.resources.incorrect_invoice_amount_sats_from_it_should_have_been
 import com.vitorpamplona.amethyst.commons.resources.it_s_not_possible_to_quote_to_a_draft_note
+import com.vitorpamplona.amethyst.commons.resources.lightning_amount_above_receiver_maximum
+import com.vitorpamplona.amethyst.commons.resources.lightning_amount_below_receiver_minimum
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_boost_posts
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
 import com.vitorpamplona.amethyst.commons.resources.marmot_emoji_upload_failed
@@ -109,6 +138,10 @@ import com.vitorpamplona.amethyst.commons.resources.nutzap_failed_no_event
 import com.vitorpamplona.amethyst.commons.resources.nutzap_failed_no_recipient
 import com.vitorpamplona.amethyst.commons.resources.nutzap_failed_private_note
 import com.vitorpamplona.amethyst.commons.resources.nutzap_failed_title
+import com.vitorpamplona.amethyst.commons.resources.nutzap_not_sent_denied
+import com.vitorpamplona.amethyst.commons.resources.nutzap_sent_unrecorded
+import com.vitorpamplona.amethyst.commons.resources.payment_not_confirmed
+import com.vitorpamplona.amethyst.commons.resources.payment_paid_but_not_recorded
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_error_title
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_keysend_not_supported
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_keysend_requires_nwc
@@ -120,7 +153,16 @@ import com.vitorpamplona.amethyst.commons.resources.post_not_sent_title
 import com.vitorpamplona.amethyst.commons.resources.pow_publish_failed
 import com.vitorpamplona.amethyst.commons.resources.pow_publish_failed_retry
 import com.vitorpamplona.amethyst.commons.resources.pow_settings_title
+import com.vitorpamplona.amethyst.commons.resources.private_note_cannot_send_privately
+import com.vitorpamplona.amethyst.commons.resources.private_note_cited_publicly
+import com.vitorpamplona.amethyst.commons.resources.private_rumor_info_title
 import com.vitorpamplona.amethyst.commons.resources.read_only_user
+import com.vitorpamplona.amethyst.commons.resources.relay_group_create_not_followed
+import com.vitorpamplona.amethyst.commons.resources.relay_group_create_not_followed_title
+import com.vitorpamplona.amethyst.commons.resources.relay_group_create_unconfirmed
+import com.vitorpamplona.amethyst.commons.resources.relay_group_create_unconfirmed_title
+import com.vitorpamplona.amethyst.commons.resources.relay_group_pin_refused_title
+import com.vitorpamplona.amethyst.commons.resources.relay_group_unpin_refused_title
 import com.vitorpamplona.amethyst.commons.resources.reset_marmot_failure
 import com.vitorpamplona.amethyst.commons.resources.reset_marmot_state
 import com.vitorpamplona.amethyst.commons.resources.reset_marmot_success
@@ -150,6 +192,7 @@ import com.vitorpamplona.amethyst.commons.resources.video_compression_not_smalle
 import com.vitorpamplona.amethyst.commons.resources.wallet_connect_no_response_error
 import com.vitorpamplona.amethyst.commons.resources.wallet_connect_pay_invoice_error_error
 import com.vitorpamplona.amethyst.commons.resources.wallet_connect_unreadable_response_error
+import com.vitorpamplona.amethyst.commons.resources.zap_cashu_melt_failed
 import com.vitorpamplona.amethyst.commons.service.HttpStatusMessages
 import com.vitorpamplona.amethyst.commons.service.pow.powKindLabelRes
 import com.vitorpamplona.amethyst.commons.ui.components.InformationDialog
@@ -158,6 +201,7 @@ import com.vitorpamplona.amethyst.commons.ui.loadPluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.util.formatGrouped
 import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
 
@@ -176,6 +220,11 @@ sealed interface NoticeTxt {
         val res: PluralStringResource,
         val count: Int,
         val args: List<NoticeTxt> = emptyList(),
+    ) : NoticeTxt
+
+    /** Sentences joined with a space. */
+    class Sentences(
+        val parts: List<NoticeTxt>,
     ) : NoticeTxt
 }
 
@@ -245,6 +294,8 @@ fun UserNotice.text(): NoticeText =
 
         NoteActionNotice.CannotQuoteDraft -> text(Res.string.draft_note, Res.string.it_s_not_possible_to_quote_to_a_draft_note)
         NoteActionNotice.ReadOnlyCannotBoost -> text(Res.string.read_only_user, Res.string.login_with_a_private_key_to_be_able_to_boost_posts)
+        NoteActionNotice.CitesPrivateNote -> text(Res.string.private_rumor_info_title, Res.string.private_note_cited_publicly)
+        NoteActionNotice.CannotSendPrivately -> text(Res.string.private_rumor_info_title, Res.string.private_note_cannot_send_privately)
 
         is UploadNotice.VideoCompressionFailed ->
             NoticeText(
@@ -289,11 +340,34 @@ fun UserNotice.text(): NoticeText =
                     else -> Res.string.concord_pin_failed_generic
                 },
             )
+        is ConcordNotice.JoinNotSaved -> {
+            val name = communityName?.takeIf { it.isNotBlank() }
+            if (name != null) {
+                NoticeText(Res.string.concord_direct_invites_title, str(Res.string.concord_join_not_saved_named, raw(name)))
+            } else {
+                text(Res.string.concord_direct_invites_title, Res.string.concord_invite_failed_not_saved)
+            }
+        }
         ConcordNotice.DissolveFailed -> text(Res.string.concord_dissolve_community, Res.string.concord_dissolve_failed)
+        ConcordNotice.InviteNotMinted -> text(Res.string.concord_invite_title, Res.string.concord_invite_mint_failed)
+        is RelayGroupNotice.PinRefused ->
+            NoticeText(if (unpin) Res.string.relay_group_unpin_refused_title else Res.string.relay_group_pin_refused_title, raw(reason))
+        RelayGroupCreateNotice.Unconfirmed -> text(Res.string.relay_group_create_unconfirmed_title, Res.string.relay_group_create_unconfirmed)
+        RelayGroupCreateNotice.NotFollowed -> text(Res.string.relay_group_create_not_followed_title, Res.string.relay_group_create_not_followed)
         ConcordNotice.ChannelKeyRotated -> text(Res.string.concord_channel_rotate_key, Res.string.concord_channel_rotate_key_done)
         ConcordNotice.ChannelKeyRotationFailed -> text(Res.string.concord_channel_rotate_key, Res.string.concord_channel_rotate_key_failed)
         ConcordNotice.RolesUpdateFailed -> text(Res.string.concord_members_roles_title, Res.string.concord_members_roles_failed)
+        ConcordNotice.RoleBitsNotHeld -> text(Res.string.concord_role_editor_title, Res.string.concord_role_editor_bits_not_held)
         ConcordNotice.KickFailed -> text(Res.string.concord_members_title, Res.string.concord_members_kick_failed)
+        is ConcordNotice.RolesV2Unsupported ->
+            text(
+                Res.string.concord_roles_v2_title,
+                when (editor) {
+                    ConcordNotice.RolesV2Editor.ROLES -> Res.string.concord_roles_v2_roles_unsupported
+                    ConcordNotice.RolesV2Editor.GRANTS -> Res.string.concord_roles_v2_grants_unsupported
+                    ConcordNotice.RolesV2Editor.PRIVATE_CHANNEL -> Res.string.concord_roles_v2_private_channel_unsupported
+                },
+            )
 
         Bolt12OfferNotice.PaymentSent -> text(Res.string.bolt12_offers, Res.string.bolt12_payment_sent)
         MarmotNotice.ResetDone -> text(Res.string.reset_marmot_state, Res.string.reset_marmot_success)
@@ -307,6 +381,7 @@ fun UserNotice.text(): NoticeText =
         NutzapNotice.NoRecipient -> text(Res.string.nutzap_failed_title, Res.string.nutzap_failed_no_recipient)
         NutzapNotice.NoEvent -> text(Res.string.nutzap_failed_title, Res.string.nutzap_failed_no_event)
         is NutzapNotice.MintFailed -> NoticeText(Res.string.nutzap_failed_title, raw(detail))
+        is NutzapNotice.SendAborted -> NoticeText(if (sent) PAID_BUT_NOT_RECORDED else Res.string.nutzap_failed_title, txt())
 
         is CashuRedeemNotice.Redeemed ->
             NoticeText(
@@ -327,6 +402,7 @@ fun UserNotice.text(): NoticeText =
 
         is ClinkDebitFailed ->
             NoticeText(Res.string.error_dialog_pay_invoice_error, detail?.let { raw(it) } ?: str(Res.string.clink_debit_no_response))
+        is CashuMeltNotice -> NoticeText(failureTitle(Res.string.error_dialog_pay_invoice_error), txt())
         NoWalletFound -> text(Res.string.error_dialog_zap_error, Res.string.no_wallet_found)
 
         is ZapNotice.MissingLnAddress ->
@@ -392,6 +468,10 @@ private fun InvoiceNotice.invoiceMessage(): NoticeTxt =
                 raw(lnAddress),
                 raw(reason),
             )
+        is InvoiceNotice.AmountBelowMinimum ->
+            satsPlural(Res.plurals.lightning_amount_below_receiver_minimum, lnAddress, minSats)
+        is InvoiceNotice.AmountAboveMaximum ->
+            satsPlural(Res.plurals.lightning_amount_above_receiver_maximum, lnAddress, maxSats)
         is InvoiceNotice.InvoiceMissing ->
             str(
                 Res.string.unable_to_create_a_lightning_invoice_before_sending_the_zap_element_pr_not_found_in_the_resulting_json_with_user,
@@ -412,11 +492,19 @@ private fun InvoiceNotice.invoiceMessage(): NoticeTxt =
         is InvoiceNotice.Unexpected -> message?.let { raw(it) } ?: str(Res.string.error_parsing_error_message)
     }
 
+/** "[lnAddress] … 1,234 sats": the count picks the plural form, capped to what a plural takes. */
+private fun satsPlural(
+    res: PluralStringResource,
+    lnAddress: String,
+    sats: Long,
+) = NoticeTxt.Plural(res, sats.coerceIn(0, Int.MAX_VALUE.toLong()).toInt(), listOf(raw(lnAddress), raw(formatGrouped(sats))))
+
 suspend fun NoticeTxt.loadText(): String =
     when (this) {
         is NoticeTxt.Raw -> text
         is NoticeTxt.Str -> if (args.isEmpty()) loadStringRes(res) else loadStringRes(res, *args.map { it.loadText() }.toTypedArray())
         is NoticeTxt.Plural -> loadPluralStringRes(res, count, *args.map { it.loadText() }.toTypedArray())
+        is NoticeTxt.Sentences -> parts.map { it.loadText() }.joinToString(" ")
     }
 
 @Composable
@@ -425,7 +513,90 @@ fun NoticeTxt.renderText(): String =
         is NoticeTxt.Raw -> text
         is NoticeTxt.Str -> if (args.isEmpty()) stringRes(res) else stringRes(res, *args.map { it.renderText() }.toTypedArray())
         is NoticeTxt.Plural -> pluralStringRes(res, count, *args.map { it.renderText() }.toTypedArray())
+        is NoticeTxt.Sentences -> parts.map { it.renderText() }.joinToString(" ")
     }
+
+/**
+ * Title for a payment that went through but could not be recorded. Never a "failed" title:
+ * over a body that says the invoice was paid, it invites paying a second time.
+ */
+private val PAID_BUT_NOT_RECORDED: StringResource = Res.string.payment_paid_but_not_recorded
+
+/**
+ * [failedTitle], unless the melt did pay the invoice — then [PAID_BUT_NOT_RECORDED] — or may
+ * still pay it, which a "failed" title would invite paying again as well.
+ */
+private fun CashuMeltNotice.failureTitle(failedTitle: StringResource): StringResource =
+    when (this) {
+        is CashuMeltNotice.PaidUnrecorded -> PAID_BUT_NOT_RECORDED
+        is CashuMeltNotice.Unconfirmed -> Res.string.payment_not_confirmed
+        else -> failedTitle
+    }
+
+/** An amount of sats. A plural, so the noun agrees with its number in every language. */
+private fun sats(amount: Long): NoticeTxt = amount.txt(Res.plurals.cashu_sats)
+
+private fun Long.txt(plural: PluralStringResource): NoticeTxt = NoticeTxt.Plural(plural, coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(), listOf(raw(toString())))
+
+private fun returnedSats(amount: Long): NoticeTxt? = amount.takeIf { it > 0L }?.txt(Res.plurals.cashu_sats_returned)
+
+private fun lostSats(amount: Long): NoticeTxt? = amount.takeIf { it > 0L }?.txt(Res.plurals.cashu_sats_lost)
+
+private fun recoverFromSeedHint(amount: Long): NoticeTxt? = amount.takeIf { it > 0L }?.let { str(Res.string.cashu_recover_from_seed_hint, sats(it)) }
+
+/**
+ * A melt that did not go through, or did and could not be recorded. Only [CashuMeltNotice.PaidUnrecorded]
+ * took sats out of the wallet; every other case says so and what came back.
+ */
+fun CashuMeltNotice.txt(): NoticeTxt =
+    NoticeTxt.Sentences(
+        listOfNotNull(
+            when (this) {
+                is CashuMeltNotice.CannotFund -> {
+                    val held = heldSats
+                    if (held == null) {
+                        str(Res.string.cashu_melt_cannot_fund)
+                    } else {
+                        str(Res.string.cashu_melt_insufficient, sats(held), sats(neededSats))
+                    }
+                }
+                is CashuMeltNotice.NoQuote -> str(Res.string.cashu_melt_no_quote, raw(detail))
+                is CashuMeltNotice.WrongQuote -> str(Res.string.cashu_melt_wrong_quote, sats(quotedSats), sats(invoiceSats))
+                is CashuMeltNotice.FeeTooHigh -> str(Res.string.cashu_melt_fee_too_high, sats(feeSats), sats(invoiceSats), sats(maxFeeSats))
+                is CashuMeltNotice.Refused -> str(Res.string.cashu_melt_refused, raw(detail))
+                is CashuMeltNotice.Refunded -> str(Res.string.cashu_melt_refused, raw(detail))
+                is CashuMeltNotice.Aborted -> str(Res.string.cashu_melt_aborted)
+                is CashuMeltNotice.PaidUnrecorded -> str(Res.string.cashu_melt_paid_unrecorded, sats(paidSats))
+                is CashuMeltNotice.Unconfirmed -> str(Res.string.cashu_melt_unconfirmed, raw(detail))
+                is CashuMeltNotice.Failed -> str(Res.string.zap_cashu_melt_failed, raw(detail))
+            },
+            when (this) {
+                is CashuMeltNotice.Refunded -> returnedSats(returnedSats)
+                is CashuMeltNotice.Aborted -> returnedSats(returnedSats)
+                else -> null
+            },
+            when (this) {
+                is CashuMeltNotice.Aborted -> recoverFromSeedHint(recoverableFromSeedSats)
+                is CashuMeltNotice.PaidUnrecorded -> recoverFromSeedHint(recoverableFromSeedSats)
+                is CashuMeltNotice.Unconfirmed -> recoverFromSeedHint(unrecordedSats)
+                else -> null
+            },
+        ),
+    )
+
+/** The same message for a screen that shows it under a title of its own. */
+suspend fun CashuMeltNotice.loadText(): String = txt().loadText()
+
+/** A nutzap the mint paid for but Nostr never carried, or carried without the wallet recording it. */
+private fun NutzapNotice.SendAborted.txt(): NoticeTxt =
+    NoticeTxt.Sentences(
+        listOfNotNull(
+            if (sent) str(Res.string.nutzap_sent_unrecorded, sats(amountSats)) else str(Res.string.nutzap_not_sent_denied),
+            returnedSats(returnedSats),
+            lostSats(unrecoverableSats),
+            recoverFromSeedHint(recoverableFromSeedSats),
+        ),
+    )
 
 /** Resolves notices for headless code that hands plain text to its callers. */
 object ResUserNoticeResolver : UserNoticeResolver {

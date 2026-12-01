@@ -313,7 +313,12 @@ contract.
   written, and the payload carries `count`, `out`, `incomplete_relays` and
   `relay_errors`).
 - **Groups:** `not_member` (you aren't in the group / group unknown),
-  `target_not_member` (the *other* user isn't).
+  `target_not_member` (the *other* user isn't), `needs_history_choice` (a Buzz
+  DM add sent with `--history ask` would let the newcomer see the DM's history:
+  send again with `--history include` or `--history exclude`),
+  `device_groups_off` (`marmot devices`: run `amy marmot devices enable`
+  first), `link_ended` (a device link ended; the detail is the reason, such as
+  `codes_differ` or `timed_out`).
 - **Chess:** `not_your_turn` (a move by a player out of turn, by a
   spectator, or after the game ended), `illegal_move`, `not_a_player` (you
   hold no seat, and cannot take one, in that game), `no_draw_offer` (nothing
@@ -321,6 +326,9 @@ contract.
 - **Cashu:** `no_wallet`, `no_mint`, `insufficient_funds`,
   `mint_unreachable`, `mint_http_<status>`, `mint_proofs_spent`,
   `mint_quote_gone`, `nutzap_locked_to_wrong_key`, `invoice_failed`.
+  `send ln` tells a melt's outcome apart: `payment_failed` (not paid, safe to
+  pay another way), `payment_unconfirmed` (may still pay: do not pay again) and
+  `paid_unrecorded` (paid; only the wallet's records failed).
 - **CLINK / zaps:** `bad_pointer`, `offer_error`, `debit_error`,
   `no_lightning`.
 - **Blossom / nsite:** `upload_failed`, `hash_mismatch`,

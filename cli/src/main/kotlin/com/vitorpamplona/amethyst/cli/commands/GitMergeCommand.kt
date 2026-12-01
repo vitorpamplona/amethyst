@@ -40,6 +40,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip32Labeling.LabelEvent
 import com.vitorpamplona.quartz.nip34Git.coverNote.GitCoverNoteEvent
+import com.vitorpamplona.quartz.nip34Git.git.OkHttpGitTransport
 import com.vitorpamplona.quartz.nip34Git.issue.GitClosingReferences
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
@@ -113,7 +114,7 @@ object GitMergeCommand {
                 )
             val patches = inputs.patches
 
-            val engine = GitMergeEngine({ ctx.okhttp }, repo.httpAuth(ctx))
+            val engine = GitMergeEngine(OkHttpGitTransport { ctx.okhttp }, repo.httpAuth(ctx))
             val email = metadataOf(ctx, me)?.contactMetaData()?.nip05?.takeIf { it.isNotBlank() } ?: "${NPub.create(me)}@nostr"
             val check = engine.check(inputs, GitMergeEngine.committer(nameOf(ctx, me) ?: "Anonymous", email))
             val ready =

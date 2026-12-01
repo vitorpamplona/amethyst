@@ -30,8 +30,10 @@ import androidx.core.content.ContextCompat
 import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.amethyst.LocalPreferences
 import com.vitorpamplona.amethyst.commons.account.AccountCacheState
+import com.vitorpamplona.amethyst.commons.chats.rooms.markRoomNoteAsRead
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.composer.NewMessageTagger
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotMentionTags
 import com.vitorpamplona.amethyst.service.notifications.NotificationUtils.cancelAndPrune
 import com.vitorpamplona.amethyst.service.notifications.NotificationUtils.cancelChildlessGroupSummaries
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
@@ -39,8 +41,10 @@ import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip10Notes.tags.notify
 import com.vitorpamplona.quartz.nip17Dm.messages.ChatMessageEvent
+import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip22Comments.notify
+import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
 import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.isClient
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
@@ -91,6 +95,7 @@ class NotificationReplyReceiver : BroadcastReceiver() {
         when (intent.action) {
             NotificationUtils.MARK_READ_ACTION -> {
                 notificationManager.cancelAndPrune(notificationId)
+                markChatReadInApp(intent.getStringExtra(NotificationUtils.KEY_ACCOUNT_NPUB), eventId)
             }
 
             // The user swiped the notification away. It is already gone; all that is left
@@ -152,6 +157,26 @@ class NotificationReplyReceiver : BroadcastReceiver() {
             ?.getCharSequence(NotificationUtils.KEY_REPLY_TEXT)
             ?.toString()
             ?: intent.getStringExtra(NotificationUtils.KEY_REPLY_TEXT)
+
+    /**
+     * "Mark read" in the shade marks the chat read in the app too, up to this message, through the
+     * same last-read route its row in Messages reads ([markRoomNoteAsRead]). Otherwise the chat kept
+     * its unread dot, and the Messages badge, for a message the user had just marked read.
+     *
+     * Only while the account and the message are loaded. After the process died neither is, and
+     * starting an account in a broadcast to clear a dot is not worth it: the chat then shows the
+     * message as unread, as it did before.
+     */
+    private fun markChatReadInApp(
+        accountNpub: String?,
+        eventId: String?,
+    ) {
+        if (accountNpub == null || eventId == null) return
+        val pubkey = decodePublicKeyAsHexOrNull(accountNpub) ?: return
+        val account = Amethyst.instance.accountsCache.loadedAccount(pubkey) ?: return
+        val note = LocalCache.getNoteIfExists(eventId) ?: return
+        markRoomNoteAsRead(account, note)
+    }
 
     /**
      * Sends [block] and keeps the notification honest about how it went.
@@ -306,6 +331,8 @@ class NotificationReplyReceiver : BroadcastReceiver() {
                 text = replyText,
                 replyToEventId = replyToInnerEventId,
                 replyToAuthorPubKey = replyToInnerAuthor,
+                // A member named in the reply gets its `p`, as MDK's sender adds one.
+                mentions = MarmotMentionTags.of(replyText),
             )
 
         account.marmot.sendMarmotGroupMessage(nostrGroupId, innerEvent, account.marmot.marmotGroupRelays(nostrGroupId))
@@ -320,6 +347,19 @@ class NotificationReplyReceiver : BroadcastReceiver() {
         val account = Amethyst.instance.accountsCache.loadAccount(accountSettings)
 
         val targetEvent = LocalCache.getNoteIfExists(targetEventId)?.event ?: return
+        // A public reply copies the target's root and author tags and goes to public relays, so its
+        // target must be a public event. An unsigned rumor (a Marmot/Concord group message, a
+        // gift-wrapped DM event) would leak the reply and the private thread's ids.
+        if (!PrivateRumorGate.isSigned(targetEvent)) {
+            Log.w("NotificationReply") { "Refusing a public reply to the unsigned event $targetEventId" }
+            return
+        }
+        // A NIP-29 group's event is answered inside the group (its `h`, its host relay only); this
+        // reply would go to the account's outbox, naming the group's thread in public.
+        if (targetEvent.isGroupScoped()) {
+            Log.w("NotificationReply") { "Refusing a public reply to the group event $targetEventId" }
+            return
+        }
 
         // Resolve @/nostr: mentions typed into the notification reply, so a cited member is tagged
         // (`p`) and linkable — the same enrichment the in-app composers do. The comment builders

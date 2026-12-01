@@ -82,4 +82,35 @@ class PageLoadFailureTest {
         assertEquals(PageLoadFailure.TIMED_OUT, PageLoadFailure.classify(-8, "net::ERR_SOMETHING_NEW"))
         assertEquals(PageLoadFailure.OTHER, PageLoadFailure.classify(-1, "net::ERR_SOMETHING_NEW"))
     }
+
+    @Test
+    fun webKitUrlErrorsMapToWhatThePersonCanDo() {
+        val url = "https://example.com/"
+        assertEquals(PageLoadFailure.NOT_FOUND, PageLoadFailure.fromUrlError(-1003, url, viaTor = false))
+        assertEquals(PageLoadFailure.UNREACHABLE, PageLoadFailure.fromUrlError(-1004, url, viaTor = false))
+        assertEquals(PageLoadFailure.TIMED_OUT, PageLoadFailure.fromUrlError(-1001, url, viaTor = false))
+        assertEquals(PageLoadFailure.OFFLINE, PageLoadFailure.fromUrlError(-1009, url, viaTor = false))
+        assertEquals(PageLoadFailure.REDIRECT_LOOP, PageLoadFailure.fromUrlError(-1007, url, viaTor = false))
+        assertEquals(PageLoadFailure.CLEARTEXT_BLOCKED, PageLoadFailure.fromUrlError(-1022, "http://example.com/", viaTor = false))
+        assertEquals(PageLoadFailure.INSECURE, PageLoadFailure.fromUrlError(-1202, url, viaTor = false))
+        assertEquals(PageLoadFailure.INSECURE, PageLoadFailure.fromUrlError(-1200, url, viaTor = false))
+        assertEquals(PageLoadFailure.OTHER, PageLoadFailure.fromUrlError(-1100, url, viaTor = false))
+    }
+
+    @Test
+    fun aCancelledWebKitLoadNeedsNoErrorPage() {
+        assertNull(PageLoadFailure.fromUrlError(-999, "https://example.com/", viaTor = false))
+        assertNull(PageLoadFailure.fromUrlError(-999, "https://example.com/", viaTor = true, proxyDown = true))
+    }
+
+    @Test
+    fun webKitFailureWhileTorIsDownIsTheProxy() {
+        assertEquals(PageLoadFailure.PROXY_DOWN, PageLoadFailure.fromUrlError(-1004, "https://example.com/", viaTor = true, proxyDown = true))
+    }
+
+    @Test
+    fun webKitOnionOffTorNeedsTor() {
+        assertEquals(PageLoadFailure.ONION_NEEDS_TOR, PageLoadFailure.fromUrlError(-1003, "http://abc.onion/", viaTor = false))
+        assertEquals(PageLoadFailure.NOT_FOUND, PageLoadFailure.fromUrlError(-1003, "http://abc.onion/", viaTor = true))
+    }
 }

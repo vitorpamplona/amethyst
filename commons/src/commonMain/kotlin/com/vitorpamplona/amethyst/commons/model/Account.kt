@@ -53,6 +53,7 @@ import com.vitorpamplona.amethyst.commons.model.chats.ChatFeedType
 import com.vitorpamplona.amethyst.commons.model.composer.NewMessageTagger
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordChannel
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordChannelListState
+import com.vitorpamplona.amethyst.commons.model.concord.ConcordModerationHideSweep
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordSessionManager
 import com.vitorpamplona.amethyst.commons.model.cordn.CordnRuntime
 import com.vitorpamplona.amethyst.commons.model.drss.DrssState
@@ -66,6 +67,15 @@ import com.vitorpamplona.amethyst.commons.model.localRelays.LocalRelayListState
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.KeyPackageRelayListState
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotReceiveFlusher
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.AccountMarmotDevicesTransport
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupBlobStores
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupBlobs
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupSwitch
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevices
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotHistoryBlobs
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotImportedHistoryReads
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSettings
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupList
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.syncMetadataTo
 import com.vitorpamplona.amethyst.commons.model.navigation.BottomBarEntry
@@ -220,7 +230,6 @@ import com.vitorpamplona.cordn.client.CordnBlobCipher
 import com.vitorpamplona.crypto.aes.AESGCM
 import com.vitorpamplona.crypto.aes.AES_GCM_NAME
 import com.vitorpamplona.crypto.random.RandomInstance
-import com.vitorpamplona.marmot.appComponents.agentTextStream.transport.MarmotQuicTransport
 import com.vitorpamplona.marmot.client.MarmotManager
 import com.vitorpamplona.marmot.client.MarmotPublisher
 import com.vitorpamplona.marmot.client.MarmotPushCoordinator
@@ -228,6 +237,7 @@ import com.vitorpamplona.marmot.groups.MlsGroupStateStore
 import com.vitorpamplona.quartz.buzz.media.BuzzImeta
 import com.vitorpamplona.quartz.buzz.threading.buzzThread
 import com.vitorpamplona.quartz.buzz.threading.buzzThreadRootForReplyTo
+import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityState
 import com.vitorpamplona.quartz.concord.cord03Channels.ChannelChat
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelId
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChatEditEvent
@@ -340,6 +350,7 @@ import com.vitorpamplona.quartz.nip58Badges.definition.BadgeDefinitionEvent
 import com.vitorpamplona.quartz.nip58Badges.definition.tags.ThumbTag
 import com.vitorpamplona.quartz.nip58Badges.profile.ProfileBadgesEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
+import com.vitorpamplona.quartz.nip59Giftwrap.seals.SealEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.EphemeralGiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapTemplateConversion
@@ -432,6 +443,9 @@ private const val CONCORD_EXPIRY_COALESCE_MS = 2_000L
 /** Delay before the first stock-relay Direct Invite sweep, so it doesn't compete with the start-up fetches. */
 private const val DIRECT_INVITE_SWEEP_START_MS = 20_000L
 
+/** How often the Marmot device-group duties (heartbeats, private KeyPackages, gap fills, pairing expiry) run. */
+private const val MARMOT_DEVICE_GROUP_TICK_MS = 60_000L
+
 /** How often to sweep the stock relays for Direct Invites while the account is loaded. */
 private const val DIRECT_INVITE_SWEEP_EVERY_MS = 15 * 60_000L
 
@@ -471,8 +485,6 @@ class Account(
     val nip46Consent: Nip46ConsentPrompter,
     /** Where this account's geohash-chat seed and nickname are kept (the app's encrypted storage). */
     val geohashIdentityStore: GeohashIdentityStore,
-    /** Builds the raw-QUIC transport for agent text stream previews, on the account's scope. */
-    val marmotStreamTransportFactory: (CoroutineScope) -> MarmotQuicTransport,
     /**
      * Where cordn keeps its encrypted group state, or null to run without it.
      *
@@ -508,6 +520,31 @@ class Account(
      * once and start waking a device its owner asked to be forgotten.
      */
     val marmotPushStateStore: com.vitorpamplona.marmot.mip05PushNotifications.MarmotPushStateStore? = null,
+    /**
+     * Marmot device groups (one account's devices linked into a hidden device group), or null
+     * while the account's switch is off (the default; `MarmotDeviceGroupSwitch`). The blobs hold
+     * secrets, so the app passes stores that encrypt them at rest.
+     */
+    val marmotDeviceGroupStores: DeviceGroupBlobStores? = null,
+    /**
+     * The device-group switch the settings screen flips, or null on a front end that offers no
+     * switch. It is read before this account is built ([marmotDeviceGroupStores] follows it), so a
+     * change applies on the next launch.
+     */
+    val marmotDeviceGroupSwitch: DeviceGroupSwitch? = null,
+    /**
+     * This account's own Marmot records that are not protocol state, kept with or without device
+     * groups: the chats' pin, mute and archive ([marmotChatSettings]) and the sign-ins the user said
+     * were theirs. Encrypted at rest by the app; null keeps them in memory only.
+     */
+    val marmotLocalBlobs: DeviceGroupBlobs? = null,
+    /** This device's platform for its device-group roster entry (`Android`, `Linux`, …); empty when unknown. */
+    val marmotDevicePlatform: String = "",
+    /**
+     * Blossom for device-group history bundles too long to travel inline, over the app's HTTP
+     * routes; null on a front end without one. Built with the account, not with a screen.
+     */
+    marmotHistoryBlobs: ((Account) -> MarmotHistoryBlobs?)? = null,
     val powQueue: () -> PoWPublishQueue? = { null },
     /**
      * Where the Web of Trust network index lives (the account's own directory), or null to
@@ -815,18 +852,19 @@ class Account(
         rumor: Event,
         seenOnRelays: Set<NormalizedRelayUrl>,
     ) {
-        val authority =
-            concordSessions
-                .sessionFor(communityId)
-                ?.state
-                ?.value
-                ?.authority
-        if (authority?.isBanned(rumor.pubKey) == true) return
+        val session = concordSessions.sessionFor(communityId)
+        val state = session?.state?.value
+        if (state?.authority?.isBanned(rumor.pubKey) == true) return
         // CORD-08 §3: an already-expired rumor is never stored. The session refuses it first; this
         // backs it up for any other caller of the sink.
         if (ConcordDisappearing.isExpired(rumor)) return
         registerConcordEncryptedImages(rumor)
         cache.consumeConcordRumor(communityId, channelIdHex, rumor, seenOnRelays)
+        // A moderation hide (CORD-03 §3): the session holds every kind 5 of the channel and judges it
+        // against the fold; apply what it covers now to this channel's notes only. A target that
+        // arrives later, or a Grant that folds later, is handled by the session's gate and the sweep
+        // in refreshConcordChannelIndex.
+        if (rumor is DeletionRequestEvent && session != null) ConcordModerationHideSweep.sweep(cache, session, channelIdHex, rumor.deleteEventIds())
     }
 
     /**
@@ -933,8 +971,20 @@ class Account(
                 }
             }
             concordBannedSwept[communityId] = banned
+            // Moderation hides are judged against the fold, so a hide that arrived before its
+            // hider's Grant applies once the Grant folds. Re-swept only when the fold or the held
+            // hides moved.
+            val hideRevision = session.moderationHideRevision.value
+            val lastSwept = concordHidesSwept[communityId]
+            if (lastSwept == null || lastSwept.first !== state || lastSwept.second != hideRevision) {
+                ConcordModerationHideSweep.sweep(cache, session)
+                concordHidesSwept[communityId] = state to hideRevision
+            }
         }
     }
+
+    /** The fold and hide revision each community's moderation hides were last swept against. */
+    private val concordHidesSwept = HashMap<String, Pair<ConcordCommunityState, Long>>()
 
     /** The banlist each community's loaded notes were last swept against ([refreshConcordChannelIndex]). */
     private val concordBannedSwept = HashMap<String, Set<HexKey>>()
@@ -1265,6 +1315,64 @@ class Account(
                 marmotPublishObligationStore,
                 marmotIngestDedupStore,
                 scope = scope,
+                deviceGroupConfig =
+                    marmotDeviceGroupStores?.config(
+                        relays =
+                            outboxRelays.flow.value
+                                .ifEmpty {
+                                    settings.backupNIP65RelayList
+                                        ?.writeRelaysNorm()
+                                        ?.toSet()
+                                        .orEmpty()
+                                }.map { it.url },
+                        // Read when the device group is founded, by then the account's lists have
+                        // usually loaded: the relays its other devices read, not the app's defaults.
+                        relayProvider = { (marmot.deviceGroupRelays() ?: outboxRelays.flow.value).map { it.url } },
+                        client = AMETHYST_CLIENT_TAG_NAME,
+                        platform = marmotDevicePlatform,
+                    ),
+            )
+        }
+
+    /**
+     * Writes Marmot receive state after each burst of live events, which marmot-kmp otherwise writes
+     * only every 32 opened messages; [flushMarmotReceivedState] writes it at once.
+     */
+    val marmotReceiveFlusher: MarmotReceiveFlusher? =
+        marmotManager?.let { manager -> MarmotReceiveFlusher(scope, flush = { manager.flushReceivedState() }) }
+
+    /**
+     * Writes the receive state of every Marmot group whose ratchets moved since it was last written:
+     * call when the app goes to the background, before an account switch and on exit, so a restart
+     * neither opens those messages again nor finds their keys on disk.
+     */
+    suspend fun flushMarmotReceivedState() {
+        marmotReceiveFlusher?.flushNow()
+    }
+
+    /** Pin, mute and archive of this account's Marmot chats, shared with its linked devices when device groups are on. */
+    val marmotChatSettings = MarmotChatSettings(marmotLocalBlobs)
+
+    /** How far each chat's imported device-group history counts as read; applied on every start. */
+    val marmotImportedHistoryReads = MarmotImportedHistoryReads(marmotLocalBlobs)
+
+    /**
+     * Device groups for this account (linking its devices, the hidden device group, adding
+     * siblings to chats), or null while the switch is off. See [MarmotDevices].
+     */
+    val marmotDevices: MarmotDevices? =
+        marmotManager?.takeIf { it.deviceGroups != null }?.let { manager ->
+            MarmotDevices(
+                manager = manager,
+                signer = signer,
+                transport = AccountMarmotDevicesTransport(this),
+                keyPackageRelays = { marmot.keyPackagePublishRelays() },
+                signInAnswers = marmotLocalBlobs,
+                onSmallState = { state -> marmot.applyMarmotSmallState(state) },
+                onHistoryImported = { imports -> marmot.indexImportedMarmotHistory(imports) },
+                onChatsJoined = { chats -> marmot.onMarmotChatsJoinedBySibling(chats) },
+                importedReads = marmotImportedHistoryReads,
+                historyBlobs = marmotHistoryBlobs?.invoke(this),
             )
         }
 
@@ -1281,16 +1389,6 @@ class Account(
         marmotManager?.let {
             marmotPushStateStore?.let { store -> MarmotPushCoordinator(it, store) } ?: MarmotPushCoordinator(it)
         }
-
-    /**
-     * Raw QUIC for agent text stream previews (`transports/quic.md`).
-     *
-     * Only the live preview needs it. A device that cannot open a QUIC
-     * connection still participates fully — it reads every stream's
-     * authoritative kind:9 like ordinary chat — which is why this is a
-     * separate optional piece rather than part of [marmotManager].
-     */
-    val marmotStreamTransport: MarmotQuicTransport by lazy { marmotStreamTransportFactory(scope) }
 
     val paymentTargetsState = NipA3PaymentTargetsState(signer, cache, scope, settings)
 
@@ -1991,6 +2089,22 @@ class Account(
         return true
     }
 
+    /**
+     * True, after logging it, when [note] must not be named by a public event: a room's message
+     * ([refusesRoomNote]) or a private note, a rumor or a note only rumors cite
+     * ([Note.isKnownOnlyPrivately]). Every public action about a note asks this first, so one
+     * whose button a new screen forgot to hide fails instead of leaking.
+     */
+    fun refusesPrivateNote(
+        note: Note,
+        action: String,
+    ): Boolean {
+        if (refusesRoomNote(note, action)) return true
+        if (!note.isKnownOnlyPrivately()) return false
+        Log.e("Account") { "Refused to $action ${note.idHex} on a public path: it is a private note" }
+        return true
+    }
+
     suspend fun reactTo(
         note: Note,
         reaction: String,
@@ -2078,6 +2192,7 @@ class Account(
         note: Note,
         hashtag: String,
     ) {
+        if (refusesPrivateNote(note, "label")) return
         createLabelHashtagEvent(note, hashtag)?.let { (event, relays) ->
             cache.justConsumeMyOwnEvent(event)
             client.publish(event, relays)
@@ -2458,6 +2573,8 @@ class Account(
         tagger.run()
         val mentions = tagger.pTags?.mapNotNull { it.pubkeyHex.takeIf { pk -> pk != rootEvent.pubKey } }.orEmpty()
         val finalText = appendMediaUrls(tagger.message, imetas)
+        // Both replies below are public: neither may cite a private note.
+        if (refusesPrivateNote(rootNote, "reply to") || broadcaster.citesPrivateNote(emptyArray(), finalText)) return false
 
         gatherers?.firstNotNullOfOrNull { it as? PublicChatChannel }?.let { chat ->
             val relays = chat.relays()
@@ -2563,6 +2680,8 @@ class Account(
         post: Note,
         community: AddressableNote,
     ) {
+        // The approval carries the whole post as its content.
+        if (refusesPrivateNote(post, "approve")) return
         val commEvent = community.event as? CommunityDefinitionEvent ?: return
         val postHint = post.toEventHint<Event>() ?: return
         val communityHint = community.toEventHint<CommunityDefinitionEvent>() ?: return
@@ -2818,7 +2937,8 @@ class Account(
         responses: Set<String>,
     ) {
         val pollNote = cache.getOrCreateNote(event.id)
-        if (refusesRoomNote(pollNote, "vote on")) return
+        // A vote is a public kind 1018 that e-tags the poll.
+        if (refusesPrivateNote(pollNote, "vote on")) return
         val poll = pollNote.toEventHint<PollEvent>()
 
         if (poll != null) {
@@ -3016,6 +3136,7 @@ class Account(
         template: EventTemplate<T>,
         extraNotesToBroadcast: List<Event> = emptyList(),
     ): Triple<T, Set<NormalizedRelayUrl>, List<Event>> {
+        broadcaster.refuseIfCitesPrivateNote(template.tags, template.content)
         val event = signer.sign(template)
 
         // Use event-based relay computation (not note-based, since note is empty)
@@ -3274,6 +3395,8 @@ class Account(
         bounty: Note,
     ) {
         if (!isWriteable()) return
+        // The add-value event e-tags the bounty, and the bounty itself is republished below.
+        if (refusesPrivateNote(bounty, "add a bounty to")) return
 
         val bountyEvent = bounty.event as? TextNoteEvent ?: return
         val bountyAuthor = bounty.author ?: return
@@ -3291,7 +3414,9 @@ class Account(
         cache.justConsumeMyOwnEvent(newEvent)
 
         client.publish(newEvent, relayList = relays)
-        client.publish(bountyEvent, relayList = relays)
+        // Only a signed event is republished: an unsigned one is a rumor, and its JSON is the
+        // private note itself.
+        if (bountyEvent.sig.isNotEmpty()) client.publish(bountyEvent, relayList = relays)
     }
 
     suspend fun sendEdit(
@@ -3301,6 +3426,8 @@ class Account(
         summary: String? = null,
     ) {
         if (!isWriteable()) return
+        // An edit (kind 1010) e-tags the original and carries its new text in public.
+        if (refusesPrivateNote(originalNote, "edit")) return
 
         val idHex = originalNote.event?.id ?: return
 
@@ -3654,6 +3781,9 @@ class Account(
         thumbhash: String? = null,
         image: String? = null,
     ) {
+        // A public kind 1163 that e-tags the note and copies the media's url, hash and size.
+        val source = cache.getNoteIfExists(idHex)
+        if (source != null && (refusesPrivateNote(source, "add to the gallery") || source.event is GiftWrapEvent || source.event is SealEvent)) return
         val template =
             ProfileGalleryEntryEvent.build(url) {
                 fromEvent(idHex, relay)
@@ -3688,6 +3818,8 @@ class Account(
         isPrivate: Boolean,
     ) {
         if (!isWriteable() || note.isDraft()) return
+        // A private bookmark is encrypted into the list; a public one names the note in its tags.
+        if (!isPrivate && refusesPrivateNote(note, "bookmark publicly")) return
 
         sendMyPublicAndPrivateOutbox(bookmarkState.addBookmark(note, isPrivate))
     }
@@ -3816,6 +3948,7 @@ class Account(
 
     suspend fun addPin(note: Note) {
         if (!isWriteable() || note.isDraft()) return
+        if (refusesPrivateNote(note, "pin")) return
 
         sendMyPublicAndPrivateOutbox(pinState.addPin(note))
     }
@@ -4513,6 +4646,17 @@ class Account(
 
         nwcBackup.start()
 
+        // A Marmot chat muted here or on a linked device leaves nothing in the system shade. Every
+        // mute counts, not only the ones a look at the conflated settings state would tell apart:
+        // an unmute and a mute back to back, or a mute that ran out and was set again, may have
+        // let a notification through in between.
+        scope.launch(Dispatchers.IO) {
+            marmotChatSettings.newlyMuted.collect { id ->
+                runCatchingCancellable { marmotNotifier().clearGroupNotifications(id, this@Account) }
+                    .onFailure { Log.w("Account", "could not clear the notifications of a muted chat", it) }
+            }
+        }
+
         // Restore Marmot MLS group state on startup
         if (marmotManager != null) {
             // Derived kind:1210 rows go straight into the conversation. Only
@@ -4538,8 +4682,33 @@ class Account(
                 }
             }
 
+            // The device group is not a chat: no room, so no list, feed or notification ever shows it.
+            marmotGroupList.isHidden = { id -> marmotDevices?.isDeviceGroup(id) == true }
+
             scope.launch(Dispatchers.IO) {
+                marmotChatSettings.load()
                 marmotManager.restoreAll()
+
+                // Device groups (behind their switch): load trust, announce this device, run the timers.
+                marmotDevices?.let { devices ->
+                    runCatchingCancellable { devices.start() }.onFailure { Log.w("Account", "Marmot device groups failed to start", it) }
+                    // Each time this device comes to trust a device group (at start, or once a link
+                    // joins), its own pins, mutes and archives go to the siblings that hold none.
+                    scope.launch(Dispatchers.IO) {
+                        devices.state
+                            .map { it.linked }
+                            .distinctUntilChanged()
+                            .filter { it }
+                            .collect { runCatchingCancellable { marmot.seedMarmotSmallState() }.onFailure { e -> Log.w("Account", "seeding the Marmot small state failed", e) } }
+                    }
+                    scope.launch(Dispatchers.IO) {
+                        while (isActive) {
+                            delay(MARMOT_DEVICE_GROUP_TICK_MS)
+                            // One failed tick (a store read, the trust record) must not stop the timers.
+                            runCatchingCancellable { devices.tick() }.onFailure { Log.w("Account", "Marmot device-group tick failed", it) }
+                        }
+                    }
+                }
 
                 // Ensure the local user has a KeyPackage published to relays
                 // so other users can invite them to groups. Without this,
@@ -4555,11 +4724,30 @@ class Account(
                 // bundle exists in memory after restore. Launched, not awaited: it
                 // waits on relay confirmations, and the group history below must
                 // not wait on the network.
-                scope.launch(Dispatchers.IO) { marmot.ensureMarmotKeyPackagePublished() }
+                //
+                // Without a KeyPackage store (iOS until its stores persist) the private keys would
+                // be gone at the next launch, leaving a KeyPackage whose invites nobody can open, and
+                // each launch would publish another. Such an account advertises none.
+                if (marmotKeyPackageStore != null) {
+                    scope.launch(Dispatchers.IO) { marmot.ensureMarmotKeyPackagePublished() }
+
+                    // A first login publishes before the account's relay lists have loaded; once they
+                    // do (and whenever they change), the KeyPackages follow them to the chosen relays.
+                    scope.launch(Dispatchers.IO) { marmot.runMarmotKeyPackageRelayWatcher() }
+                } else {
+                    Log.i("Account") { "No KeyPackage store: not publishing Marmot KeyPackages" }
+                }
+
+                // The device group follows the account's relay list the same way.
+                if (marmotDevices != null) scope.launch(Dispatchers.IO) { marmot.runMarmotDeviceGroupRelayWatcher() }
 
                 // Refresh our leaf in groups where it predates support for a
                 // component, after the randomized delay the spec asks for.
                 scope.launch(Dispatchers.IO) { marmot.runMarmotLeafRefreshLoop() }
+
+                // Imported device-group history is read, even when the app died before showing it:
+                // its chats' last-read times move past it before any of it is indexed.
+                marmotImportedHistoryReads.load().forEach { (groupId, upTo) -> marmot.markMarmotChatReadUpTo(groupId, upTo) }
 
                 // Sync MIP-01 metadata from restored groups to chatrooms and
                 // re-hydrate decrypted messages from persistent storage.
@@ -4567,6 +4755,11 @@ class Account(
                 // after the ratchet advances, so persisted plaintext is the
                 // only way to restore group history across restarts.
                 marmotManager.activeGroupIds().forEach { groupId ->
+                    if (marmotDevices?.isDeviceGroup(groupId) == true) {
+                        // Still subscribed (its kind 445s run the device group), never a chatroom.
+                        marmotGroupList.notifyGroupChanged(groupId)
+                        return@forEach
+                    }
                     val chatroom = marmotGroupList.getOrCreateGroup(groupId)
                     marmotManager.syncMetadataTo(groupId, chatroom)
                     // Force the kind:445 EOSE manager to re-poll its filter
@@ -4596,7 +4789,7 @@ class Account(
                                 // they never carry a Schnorr signature.
                                 // Same indexing as live decryption, so a restored
                                 // kind:1009 edit is re-linked to its message too.
-                                val innerNote = marmot.indexMarmotInnerEvent(innerEvent).note
+                                val innerNote = marmot.indexMarmotGroupInnerEvent(groupId, innerEvent).note
                                 marmotGroupList.addMessage(groupId, innerNote)
                                 marmot.applyMarmotModeration(groupId, innerEvent)
                             } catch (e: Exception) {
@@ -4662,6 +4855,8 @@ class Account(
                 // A Private Channel rotation lands on its channel-rekey address (CORD-06 §2): adopt the new
                 // key, or drop the channel when it cut us.
                 runCatchingCancellable { concord.drainConcordChannelRekeys() }.onFailure { Log.w("Concord", "channel rekey drain failed", it) }
+                // On Roles v2 a Private Channel's key may come on its access plane instead (CORD-03 §5).
+                runCatchingCancellable { concord.drainConcordAccessDeliveries() }.onFailure { Log.w("Concord", "access delivery drain failed", it) }
                 // A Grant folding late turns a parked catch-up invite into one we adopt without a click.
                 runCatchingCancellable { concord.drainConcordCatchUps() }.onFailure { Log.w("Concord", "catch-up drain failed", it) }
                 // An honored Kick naming us (CORD-04 §6): leave the community locally and say so.

@@ -193,6 +193,26 @@ object GitWorkspace {
             )
         }
 
+    /**
+     * Lines added and removed since where HEAD left [base], uncommitted work included, as the
+     * Changes screen counts them. Zero and zero when git can't say.
+     */
+    fun lineStat(
+        dir: File,
+        base: String,
+    ): Pair<Int, Int> {
+        val mergeBase = git(dir, "merge-base", base, "HEAD")?.trim()?.takeIf { it.isNotEmpty() } ?: "HEAD"
+        val stat = git(dir, "diff", "--shortstat", mergeBase).orEmpty()
+        val count = { regex: Regex ->
+            regex
+                .find(stat)
+                ?.groupValues
+                ?.get(1)
+                ?.toIntOrNull() ?: 0
+        }
+        return count(SHORTSTAT_INS) to count(SHORTSTAT_DEL)
+    }
+
     /** The diff of everything the branch changed since its base, uncommitted work included. */
     suspend fun diff(dir: File): String =
         withContext(Dispatchers.IO) {
@@ -387,8 +407,8 @@ object GitWorkspace {
      * waits on a terminal password prompt here: there is no terminal to answer it. With
      * [noLoginWindow] it opens no login window either (Git Credential Manager): for hosts named
      * in events, which anyone can publish. The user's own push keeps it. [input] goes to the
-     * command's standard input. Git works on [dir] whatever repository the app was started in
-     * ([forgetInheritedRepository]).
+     * command's standard input, and [environment] is added to its environment. Git works on [dir]
+     * whatever repository the app was started in ([forgetInheritedRepository]).
      */
     internal fun run(
         dir: File,
@@ -396,6 +416,7 @@ object GitWorkspace {
         timeoutSeconds: Long = 60,
         noLoginWindow: Boolean = false,
         input: String? = null,
+        environment: Map<String, String> = emptyMap(),
     ): Result {
         val process =
             try {
@@ -406,6 +427,7 @@ object GitWorkspace {
                         environment().forgetInheritedRepository()
                         environment()["GIT_TERMINAL_PROMPT"] = "0"
                         if (noLoginWindow) environment()["GCM_INTERACTIVE"] = "never"
+                        environment().putAll(environment)
                     }.start()
             } catch (e: IOException) {
                 return Result(-1, e.message ?: "${command.first()} could not run")
@@ -439,18 +461,28 @@ object GitWorkspace {
                 process.waitFor(timeoutSeconds, TimeUnit.SECONDS)
             } catch (e: InterruptedException) {
                 // The caller gave up (a cancelled, interruptible coroutine): the command goes too.
-                process.descendants().forEach { it.destroyForcibly() }
-                process.destroyForcibly()
+                stopWithChildren(process)
                 throw e
             }
         if (!finished) {
-            process.descendants().forEach { it.destroyForcibly() }
-            process.destroyForcibly()
+            stopWithChildren(process)
             reader.join(1_000)
             return Result(-1, "${command.first()} timed out after ${timeoutSeconds}s")
         }
         reader.join(5_000)
         return Result(process.exitValue(), synchronized(output) { output.toString() })
+    }
+
+    /**
+     * Stops [process] and everything it started. The parent goes first: a shell or a git that sees
+     * its running child die moves on to its next step, so stopping the children first let a
+     * cancelled `sleep 3; touch …` touch anyway. Its children are listed before it is stopped,
+     * while they are still its own.
+     */
+    private fun stopWithChildren(process: Process) {
+        val children = process.descendants().toList()
+        process.destroyForcibly()
+        children.forEach { it.destroyForcibly() }
     }
 
     /**

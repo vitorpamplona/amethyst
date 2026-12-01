@@ -304,6 +304,8 @@ class AmethystAppFunctions {
                 .feed()
                 .asSequence()
                 .mapNotNull { it.event }
+                // Private notes (unsigned rumors) stay out of what the OS assistant reads.
+                .filter { it.sig.isNotEmpty() }
                 .filter { it.createdAt >= sinceSecs }
                 .toList()
 
@@ -1058,6 +1060,9 @@ class AmethystAppFunctions {
         if (relays.isEmpty()) throw AppFunctionInvalidArgumentException("account has no outbox relays configured")
 
         val template = TextNoteEvent.build(body)
+        if (account.broadcaster.citesPrivateNote(template.tags, template.content)) {
+            throw AppFunctionInvalidArgumentException("The text cites a private note; posting it publicly would reveal it.")
+        }
         val signed = account.signer.sign(template)
         // Mirror the foreground UI: cache the freshly-signed event so
         // subsequent reads see it without waiting for a relay echo.
@@ -1588,6 +1593,11 @@ class AmethystAppFunctions {
                 ?: throw AppFunctionInvalidArgumentException(
                     "Event $eventId is referenced locally but its content hasn't been observed yet.",
                 )
+        // A public zap request e-tags the note and its receipt is published: a private note's id
+        // and author would reach public relays.
+        if (note.isPrivateRumor()) {
+            throw AppFunctionInvalidArgumentException("Event $eventId is a private note and can't be zapped publicly.")
+        }
 
         val client = Amethyst.instance.client.taggedAs(SubPurpose.PROFILE_METADATA, ASSISTANT)
         val totalMsats = ZapActions.satsToMillisats(cappedSats)

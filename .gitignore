@@ -197,3 +197,10 @@ benchmark/src/main/jniLibs/
 # Cargo build artifacts for the cross-stack interop sidecars at
 # nestsClient/tests/hang-interop/. Cargo.lock is committed (binary workspace).
 /nestsClient/tests/hang-interop/target/
+
+# Python bytecode (tools/*.py)
+__pycache__/
+*.pyc
+
+# App Store screenshots taken by iosApp/store/screenshots.sh: uploaded in App Store Connect, not committed.
+iosApp/store/screenshots/

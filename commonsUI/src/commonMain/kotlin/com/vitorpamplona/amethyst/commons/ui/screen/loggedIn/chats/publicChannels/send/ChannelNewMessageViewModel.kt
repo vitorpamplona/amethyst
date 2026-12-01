@@ -534,12 +534,23 @@ open class ChannelNewMessageViewModel :
 
             uploadState.mediaUploadTracker.startUpload(myMultiOrchestrator.hasNonMedia())
 
+            // In a geohash cell the message is signed with the cell's anonymous key, so the
+            // upload's server authorization must be too: the account's key would name who posted.
+            val currentChannel = channel
+            val uploadSigner =
+                if (currentChannel is GeohashChatChannel && !geohashPostAsSelf) {
+                    NostrSignerInternal(account.geohashIdentity.keyPair(currentChannel.geohash))
+                } else {
+                    null
+                }
+
             val results =
                 myMultiOrchestrator.uploadOwnOptions(
                     uploadState.selectedServer,
                     account,
                     uploader,
                     onStrippingFailed = strippingFailureConfirmation::awaitConfirmation,
+                    forcedSigner = uploadSigner,
                     altFallback = uploadState.caption,
                     contentWarningFallback = uploadState.contentWarningReason,
                 )
@@ -616,6 +627,8 @@ open class ChannelNewMessageViewModel :
     private suspend fun joinBuzzChannelBeforePosting(channel: Channel) {
         if (channel !is RelayGroupChannel || !BuzzRelayDialect.isBuzz(channel.groupId.relayUrl)) return
         if (channel.event?.isBuzzDm() == true) return
+        // Joining an announce channel makes me a read-only guest: the post would then be refused.
+        if (channel.isBuzzAnnounceChannel()) return
         if (channel.membershipOf(accountViewModel.account.userProfile().pubkeyHex).isMember()) return
         // Once per channel: the relay's roster (39002) lags the join, and every post before it
         // lands would otherwise re-send the kind-9021 and re-publish the kind-10009 list.

@@ -39,7 +39,6 @@ import com.vitorpamplona.amethyst.commons.napplet.blobs.NappletBlobCache
 import com.vitorpamplona.amethyst.commons.napplet.permissions.GrantState
 import com.vitorpamplona.amethyst.commons.napplet.permissions.InMemoryNappletPermissionStore
 import com.vitorpamplona.amethyst.commons.napplet.permissions.NappletPermissionLedger
-import com.vitorpamplona.amethyst.desktop.napplet.CefBrowserSession.Navigation
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import kotlinx.coroutines.CoroutineScope
@@ -54,6 +53,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -78,6 +78,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import com.vitorpamplona.amethyst.commons.browser.BrowserNavigation.Kind as Navigation
 
 /**
  * The in-app browser window. The tests that run a page need Chromium: run them with
@@ -180,7 +181,7 @@ class CefBrowserSessionTest {
     private fun runtime(
         engine: DesktopCefEngine = DesktopCefEngine(File(tmp, "jcef"), File(tmp, "cache")),
         torPort: MutableStateFlow<Int?> = MutableStateFlow(null),
-    ) = DesktopNappletRuntime(engine, NappletBlobCache(File(tmp, "blobs")), { OkHttpClient() }, scope, torPort, torWaitMs = 500)
+    ) = DesktopNappletRuntime(engine, NappletBlobCache(File(tmp, "blobs").toOkioPath()), { OkHttpClient() }, scope, torPort, torWaitMs = 500)
 
     @Test
     fun webPagesLoadAndOtherAppsLinksGoToTheSystem() {

@@ -24,6 +24,7 @@ import com.vitorpamplona.agents.LineTransport
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.claudecode.ClaudeBackend
 import com.vitorpamplona.claudecode.process.ClaudeCodeConnection
+import com.vitorpamplona.claudecode.process.ClaudeCodeOptions
 import com.vitorpamplona.claudecode.process.ClaudeCodeStarter
 import com.vitorpamplona.claudecode.session.ClaudeSessionStore
 import kotlinx.coroutines.CompletableDeferred
@@ -40,9 +41,11 @@ import kotlinx.coroutines.test.runTest
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -57,11 +60,18 @@ class ClaudeChatTest {
         val written = CopyOnWriteArrayList<String>()
         override val lines: Flow<String> = out.receiveAsFlow()
 
+        /** Turns end in an API error, the way Claude Code reports one (a success subtype, is_error). */
+        @Volatile var failTurns = false
+
         override suspend fun write(line: String) {
             written.add(line)
             when {
                 line.contains("\"subtype\":\"initialize\"") -> reply(line, "{}")
                 line.contains("\"subtype\":\"rename_session\"") -> reply(line, "{}")
+                line.contains("\"type\":\"user\"") && failTurns -> {
+                    emit("""{"type":"system","subtype":"init","cwd":"/work","session_id":"s-1","model":"claude-haiku-5-5","permissionMode":"default","tools":["Write"]}""")
+                    emit("""{"type":"result","subtype":"success","is_error":true,"result":"API Error: 529 Overloaded","session_id":"s-1"}""")
+                }
                 line.contains("\"type\":\"user\"") -> {
                     emit("""{"type":"system","subtype":"init","cwd":"/work","session_id":"s-1","model":"claude-haiku-5-5","permissionMode":"default","tools":["Write"]}""")
                     emit("""{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Writ"}},"session_id":"s-1","parent_tool_use_id":null}""")
@@ -88,7 +98,10 @@ class ClaudeChatTest {
             out.trySend(line)
         }
 
+        @Volatile var inputClosed = false
+
         override fun closeInput() {
+            inputClosed = true
             out.close()
         }
 
@@ -108,10 +121,14 @@ class ClaudeChatTest {
     private fun TestScope.newChat(
         cli: ScriptedCli,
         title: String? = null,
+        /** How many starts fail, as a CLI that can't run would, before one works. */
+        failedStarts: Int = 0,
     ): ClaudeChat {
         chatScope = CoroutineScope(StandardTestDispatcher(testScheduler) + SupervisorJob())
+        var failuresLeft = failedStarts
         val starter =
             ClaudeCodeStarter { _, scope ->
+                if (failuresLeft-- > 0) throw IOException("cannot run claude")
                 ClaudeCodeConnection(cli, scope).also { it.initialize() }
             }
         val config = Files.createTempDirectory("claude-config").toFile()
@@ -166,6 +183,151 @@ class ClaudeChatTest {
 
             // The approval went back for the request the CLI asked.
             assertNotNull(cli.written.firstOrNull { it.contains("\"request_id\":\"p1\"") && it.contains("\"behavior\":\"allow\"") })
+            chatScope.cancel()
+        }
+
+    @Test
+    fun aPushGrantDuringATurnRestartsTheProcessOnlyOnceTheTurnEnds() =
+        runTest {
+            val cli = ScriptedCli()
+            val chat = newChat(cli)
+            chat.send("Create hello.txt")
+            advanceUntilIdle()
+            // Mid-turn, waiting on a permission: the grant must not close the input the answer goes through.
+            chat.regrantPush { it }
+            advanceUntilIdle()
+            assertFalse(cli.inputClosed)
+            chat.approve(
+                chat.state.value.pendingPermissions
+                    .single(),
+                always = false,
+            )
+            advanceUntilIdle()
+            assertTrue(cli.written.any { it.contains("\"behavior\":\"allow\"") })
+            // The turn ended: now the process goes, and the next message resumes with the new scope.
+            assertTrue(cli.inputClosed)
+            chatScope.cancel()
+        }
+
+    @Test
+    fun aTurnThatEndsUnwatchedWaitsToBeSeen() =
+        runTest {
+            val cli = ScriptedCli()
+            val chat = newChat(cli)
+
+            // Nobody looks while the turn runs: its end waits for the user.
+            chat.send("Create hello.txt")
+            advanceUntilIdle()
+            chat.approve(
+                chat.state.value.pendingPermissions
+                    .single(),
+                always = false,
+            )
+            advanceUntilIdle()
+            val ended = chat.state.value
+            assertEquals(ChatStatus.READY, ended.status)
+            assertTrue(ended.unseenFinish)
+            assertNotNull(ended.turnEndedAt)
+            assertNotNull(ended.lastTurnMillis)
+
+            // Opening the chat sees it.
+            val release = chat.viewing()
+            assertFalse(chat.state.value.unseenFinish)
+
+            // A turn that ends on screen needs no flag; one after the screen closed does.
+            chat.send("Again")
+            advanceUntilIdle()
+            chat.approve(
+                chat.state.value.pendingPermissions
+                    .single(),
+                always = false,
+            )
+            advanceUntilIdle()
+            assertFalse(chat.state.value.unseenFinish)
+
+            release()
+            release() // twice is once
+            chat.send("Once more")
+            advanceUntilIdle()
+            assertFalse(chat.state.value.unseenFinish, "a turn still running has not finished")
+            chat.approve(
+                chat.state.value.pendingPermissions
+                    .single(),
+                always = false,
+            )
+            advanceUntilIdle()
+            assertTrue(chat.state.value.unseenFinish)
+            chatScope.cancel()
+        }
+
+    @Test
+    fun aFailedTurnSaysSoAndTryAgainSendsTheMessageAgain() =
+        runTest {
+            val cli = ScriptedCli().apply { failTurns = true }
+            val chat = newChat(cli)
+
+            chat.send("Create hello.txt")
+            advanceUntilIdle()
+            val failed = chat.state.value
+            assertEquals(ChatStatus.READY, failed.status)
+            assertTrue(failed.lastTurnFailed)
+            val notice = failed.items.last() as ChatItem.Notice
+            assertEquals(NoticeKind.TURN_FAILED, notice.kind)
+            assertEquals("API Error: 529 Overloaded", notice.detail)
+
+            cli.failTurns = false
+            chat.retry()
+            advanceUntilIdle()
+            val again = chat.state.value
+            assertFalse(again.lastTurnFailed)
+            assertEquals(ChatStatus.NEEDS_APPROVAL, again.status)
+            assertEquals(listOf("Create hello.txt", "Create hello.txt"), again.items.filterIsInstance<ChatItem.UserText>().map { it.text })
+            chatScope.cancel()
+        }
+
+    @Test
+    fun aStartThatFailsIsAFailedTurnAndDoesNotTimeTheNextOne() =
+        runTest {
+            val cli = ScriptedCli()
+            val chat = newChat(cli, failedStarts = 1)
+
+            chat.send("Create hello.txt")
+            advanceUntilIdle()
+            val failed = chat.state.value
+            assertEquals(ChatStatus.ENDED, failed.status)
+            assertTrue(failed.error is ChatError.StartFailed)
+            assertTrue(failed.lastTurnFailed)
+            assertTrue(failed.unseenFinish, "nobody watched it fail")
+            assertEquals(null, failed.turnStartedAt)
+
+            // The next turn is timed from its own start, not the failed one's.
+            assertTrue(chat.retry())
+            advanceUntilIdle()
+            assertEquals(ChatStatus.NEEDS_APPROVAL, chat.state.value.status)
+            assertFalse(chat.state.value.lastTurnFailed)
+            assertNotNull(chat.state.value.turnStartedAt)
+            assertTrue(chat.state.value.turnStartedAt!! >= failed.turnEndedAt!!)
+            chatScope.cancel()
+        }
+
+    @Test
+    fun tryAgainTwiceSendsOnce() =
+        runTest {
+            val cli = ScriptedCli().apply { failTurns = true }
+            val chat = newChat(cli)
+            chat.send("Create hello.txt")
+            advanceUntilIdle()
+            cli.failTurns = false
+
+            chat.retry()
+            chat.retry()
+            advanceUntilIdle()
+            assertEquals(
+                2,
+                chat.state.value.items
+                    .count { it is ChatItem.UserText },
+            )
+            assertEquals(2, cli.written.count { it.contains("\"type\":\"user\"") })
             chatScope.cancel()
         }
 
@@ -360,5 +522,97 @@ class ClaudeChatTest {
             assertEquals(ChatStatus.ENDED, chat.state.value.status)
             assertTrue(cli.written.isEmpty())
             chatScope.cancel()
+        }
+
+    @Test
+    fun aGuardedSessionKeepsTheScopeItFirstStartedWith() =
+        runTest {
+            val repo = Files.createTempDirectory("guarded").toFile()
+            try {
+                fun git(vararg args: String) = check(GitWorkspace.run(repo, listOf("git", "-c", "user.name=T", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false") + args).code == 0) { "git ${args.toList()}" }
+                git("init", "-q", "-b", "main")
+                git("commit", "-q", "--allow-empty", "-m", "base")
+                git("remote", "add", "origin", File(repo, "nowhere.git").absolutePath)
+                git("checkout", "-q", "-b", "agent/w")
+                val saved = ConcurrentHashMap<String, PushScope>()
+                val store =
+                    object : PushScopeStore {
+                        override fun load(sessionId: String) = saved[sessionId]
+
+                        override fun save(
+                            sessionId: String,
+                            scope: PushScope,
+                        ) {
+                            saved[sessionId] = scope
+                        }
+                    }
+                val started = CopyOnWriteArrayList<ClaudeCodeOptions>()
+                // The scope each start was given: what this is about, whatever git does with it (PushGuardTest).
+                val scopes = CopyOnWriteArrayList<PushScope>()
+
+                fun chat(
+                    sessionId: String?,
+                    workspace: AgentWorkspace?,
+                ): ClaudeChat {
+                    val cli = ScriptedCli()
+                    return ClaudeChat(
+                        key = sessionId ?: "new-1",
+                        resumeSessionId = sessionId,
+                        cwd = repo,
+                        title = null,
+                        permissionMode = PermissionMode.DEFAULT,
+                        model = null,
+                        backend =
+                            ClaudeBackend(
+                                ClaudeSessionStore(Files.createTempDirectory("claude-config").toFile()),
+                                ClaudeCodeStarter { options, scope ->
+                                    started.add(options)
+                                    ClaudeCodeConnection(cli, scope).also { it.initialize() }
+                                },
+                            ),
+                        scope = chatScope,
+                        onSessionChanged = {},
+                        inspectGit = { null },
+                        workstreamOf = { workspace },
+                        pushScopes = store,
+                        pushRulesFor = { _, scope, _ ->
+                            scopes.add(scope)
+                            PushGuard.PushRules(emptyMap(), guarded = true, scope = scope)
+                        },
+                    )
+                }
+
+                suspend fun TestScope.settle(done: () -> Boolean) {
+                    // Git and the store run on the IO dispatcher, which the test clock doesn't drive.
+                    repeat(400) {
+                        advanceUntilIdle()
+                        if (done()) return
+                        Thread.sleep(10)
+                    }
+                }
+                chatScope = CoroutineScope(StandardTestDispatcher(testScheduler) + SupervisorJob())
+                val workspace = AgentWorkspace("w", "w", repo.absolutePath, listOf(WorkspaceRepo("https://example.com/o/r", "work", "main", "agent/w")), 0)
+                chat(null, workspace).send("go")
+                settle { saved.containsKey("s-1") }
+                val first = assertNotNull(saved["s-1"], "the new session's scope was not kept")
+                assertEquals(setOf("agent/w"), first.ownBranches)
+                assertTrue(started.single().commandGuard != null)
+
+                // The app restarts; the folder no longer looks like a workstream, and the session is on another branch.
+                git("checkout", "-q", "-b", "release/1.x")
+                chatScope.cancel()
+                chatScope = CoroutineScope(StandardTestDispatcher(testScheduler) + SupervisorJob())
+                val resumed = chat("s-1", null)
+                settle { resumed.state.value.historyLoaded }
+                resumed.send("go on")
+                settle { started.size == 2 }
+                val again = started[1]
+                assertTrue(again.commandGuard != null, "a resumed guarded session started unguarded")
+                assertEquals(listOf(first, first), scopes.toList(), "the resumed session got a new scope")
+                assertEquals(first, saved["s-1"])
+                chatScope.cancel()
+            } finally {
+                repo.deleteRecursively()
+            }
         }
 }

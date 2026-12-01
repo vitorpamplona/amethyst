@@ -32,13 +32,14 @@ import com.vitorpamplona.amethyst.service.notifications.NotificationCategory
 import com.vitorpamplona.amethyst.service.notifications.NotificationEnricher
 import com.vitorpamplona.amethyst.service.notifications.NotificationUtils.Conversation
 import com.vitorpamplona.amethyst.service.notifications.NotificationUtils.ReplyAction
+import com.vitorpamplona.amethyst.service.notifications.NotificationUtils.cancelMarmotGroup
 import com.vitorpamplona.amethyst.service.notifications.NotificationUtils.notificationAccountFor
 import com.vitorpamplona.amethyst.service.notifications.NotificationUtils.postConversation
 import com.vitorpamplona.amethyst.service.notifications.notificationManager
 import com.vitorpamplona.amethyst.service.notifications.privateMessagesLocked
 import com.vitorpamplona.amethyst.ui.MainActivity
 import com.vitorpamplona.quartz.marmot.mip02Welcome.WelcomeEvent
-import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
@@ -51,7 +52,7 @@ object GroupMessageNotification {
     suspend fun notifyGroupMessage(
         context: Context,
         account: Account,
-        innerEvent: ChatEvent,
+        innerEvent: Event,
         nostrGroupId: String,
     ) {
         if (!context.notificationManager().areNotificationsEnabled()) return
@@ -91,11 +92,18 @@ object GroupMessageNotification {
             notes = emptyList(),
             isComplete = { sender.metadataOrNull()?.bestName() != null },
         ) {
+            // Muted while this was being built or enriched: the chat stays quiet.
+            if (account.marmotChatSettings.state.value
+                    .isMuted(nostrGroupId)
+            ) {
+                return@enrichAndPost
+            }
             nm.postConversation(
                 category = NotificationCategory.DIRECT_MESSAGE,
                 forAccount = notificationAccountFor(account),
                 id = innerEvent.id,
                 senderName = groupName,
+                marmotGroupId = nostrGroupId,
                 pictureUrl = sender.profilePicture(),
                 messageBody = "${sender.toBestDisplayName()}: $fallbackBody",
                 time = innerEvent.createdAt,
@@ -116,6 +124,14 @@ object GroupMessageNotification {
                     },
             )
         }
+    }
+
+    /** The user muted [nostrGroupId]: its notifications already in the shade go. */
+    fun clearGroup(
+        context: Context,
+        nostrGroupId: String,
+    ) {
+        context.notificationManager().cancelMarmotGroup(nostrGroupId)
     }
 
     suspend fun notifyWelcome(

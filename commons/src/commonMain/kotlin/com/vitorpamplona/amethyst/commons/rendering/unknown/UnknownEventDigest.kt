@@ -131,7 +131,7 @@ data class RawTag(
 
 /**
  * Everything the fallback card can say about an event of a kind the app has no renderer for,
- * read from the conventions most kinds share: NIP-31 `alt`, `title`/`name`/`subject`,
+ * read from the conventions most kinds share: `title`/`name`/`subject`,
  * `summary`/`description`, `image`/`imeta`, `p`/`e`/`q`/`a` references, `t` hashtags, `r` links,
  * the `d` identifier and NIP-40 expiration. Tags it has no slot for stay in [otherTags], in order;
  * `nonce`, `zap` and `-` are left out of it, since the note row around the card already shows them.
@@ -141,7 +141,6 @@ class UnknownEventDigest(
     val kind: Int,
     /** English label from quartz's kind registry, or null when no NIP names this kind. */
     val kindName: String?,
-    val alt: String?,
     val title: String?,
     val summary: String?,
     val content: ContentShape,
@@ -165,9 +164,9 @@ class UnknownEventDigest(
     val otherTags: List<RawTag>,
     val tagCount: Int,
 ) {
-    /** Text a person wrote about this event: the content when it is prose, else the `alt` description. */
+    /** Text a person wrote about this event: the content when it is prose. */
     val readableText: String?
-        get() = (content as? ContentShape.Prose)?.text ?: alt
+        get() = (content as? ContentShape.Prose)?.text
 
     /** The hashtags the prose content doesn't already show inline as `#tag`, for chips under it. */
     val uncitedHashtags: List<String> by lazy {
@@ -177,7 +176,6 @@ class UnknownEventDigest(
 
     companion object {
         fun of(event: Event): UnknownEventDigest {
-            var alt: String? = null
             var title: String? = null
             var summary: String? = null
             var identifier: String? = null
@@ -210,7 +208,8 @@ class UnknownEventDigest(
                 // A slot keeps the first value it sees; a repeat of the tag stays with the other tags.
                 val consumed =
                     when (tag[0]) {
-                        "alt" -> v != null && alt == null && true.also { alt = v }
+                        // The deprecated NIP-31 description: neither shown nor listed with the other tags.
+                        "alt" -> true
                         "title" -> v != null && title == null && true.also { title = v }
                         "name" -> v != null && nameTag == null && true.also { nameTag = tag }
                         "subject" -> v != null && subjectTag == null && true.also { subjectTag = tag }
@@ -272,7 +271,6 @@ class UnknownEventDigest(
             return UnknownEventDigest(
                 kind = event.kind,
                 kindName = if (event.isNotTheKindsNamedShape()) null else KindNames.nameFor(event.kind),
-                alt = alt,
                 title = title ?: name ?: subject,
                 summary = summary ?: description,
                 content = classifyContent(event.content),

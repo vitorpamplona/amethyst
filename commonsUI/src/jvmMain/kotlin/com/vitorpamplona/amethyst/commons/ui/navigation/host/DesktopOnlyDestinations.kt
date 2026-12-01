@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.navigation.host
 
+import com.vitorpamplona.amethyst.commons.devices.ui.DevicesScreen
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode.ClaudeCodeChangesScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode.ClaudeCodeChatScreen
@@ -33,7 +34,7 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 /**
  * Shared screens only a desktop computer can back: Claude Code runs the user's installed `claude`
  * program, which an Android app can't start. The desktop app registers these next to
- * [jvmDestinations]; elsewhere every way in (the drawer row, "Work on this with Claude" on the git
+ * [sharedDestinations]; elsewhere every way in (the drawer row, "Work on this with Claude" on the git
  * screens) hides, since [canOpen] finds no screen for the route.
  */
 fun NavDestinations.desktopOnlyDestinations(accountViewModel: AccountViewModel) {
@@ -42,6 +43,7 @@ fun NavDestinations.desktopOnlyDestinations(accountViewModel: AccountViewModel) 
     composableFromEndArgs<Route.ClaudeCodeChanges>(capWidth = false) { ClaudeCodeChangesScreen(it.key, nav, it.repo) }
     composableFromEndArgs<Route.ClaudeCodePropose>(capWidth = false) { ClaudeCodeProposeScreen(it.key, accountViewModel, nav, it.repo) }
     composableFromEndArgs<Route.ClaudeCodePullRequests>(capWidth = false) { ClaudeCodePullRequestsScreen(it.key, nav) }
+    composableFromEndArgs<Route.Devices>(capWidth = false) { DevicesScreen(it.chatKey, nav) }
     composableFromEndArgs<Route.ClaudeCodeStart>(capWidth = false) { ClaudeCodeStartScreen(it, accountViewModel, nav) }
     composableFromEndArgs<Route.ClaudeCodeSettingsAssistant>(capWidth = false) { ClaudeCodeSettingsAssistantScreen(it.question, accountViewModel, nav) }
 }

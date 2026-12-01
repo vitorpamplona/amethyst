@@ -99,6 +99,15 @@ class AndroidMediaUploader(
 ) : MediaUploader {
     override val videoCompression: VideoCompressionSupport get() = VideoCompressionSupport.Supported
 
+    /** The temp files this uploader wrote already sanitized, which its metadata strip leaves alone. */
+    internal val sanitizedTempFiles = SanitizedTempFiles()
+
+    /** [MetadataStripper.strip], except for a file [sanitizedTempFiles] marks: that one is already clean. */
+    internal suspend fun strip(
+        uri: Uri,
+        mimeType: String?,
+    ): StrippingResult = if (sanitizedTempFiles.isSanitized(uri)) StrippingResult(uri, true) else MetadataStripper.strip(uri, mimeType, appContext)
+
     override suspend fun upload(
         progress: UploadOrchestrator,
         uri: MediaUri,
@@ -113,7 +122,7 @@ class AndroidMediaUploader(
         onStrippingFailed: suspend () -> Boolean,
         convertGifToMp4: Boolean,
         forcedSigner: NostrSigner?,
-    ): UploadingFinalState = withContext(Dispatchers.IO) { Job(progress).upload(uri, mimeType, alt, contentWarningReason, compressionQuality, server, account, appContext, useH265, stripMetadata, onStrippingFailed, convertGifToMp4, forcedSigner) }
+    ): UploadingFinalState = withContext(Dispatchers.IO) { Job(progress, ::strip).upload(uri, mimeType, alt, contentWarningReason, compressionQuality, server, account, appContext, useH265, stripMetadata, onStrippingFailed, convertGifToMp4, forcedSigner) }
 
     override suspend fun uploadEncrypted(
         progress: UploadOrchestrator,
@@ -130,7 +139,7 @@ class AndroidMediaUploader(
         onStrippingFailed: suspend () -> Boolean,
         convertGifToMp4: Boolean,
         forcedSigner: NostrSigner?,
-    ): UploadingFinalState = withContext(Dispatchers.IO) { Job(progress).uploadEncrypted(uri, mimeType, alt, contentWarningReason, compressionQuality, encrypt, server, account, appContext, useH265, stripMetadata, onStrippingFailed, convertGifToMp4, forcedSigner) }
+    ): UploadingFinalState = withContext(Dispatchers.IO) { Job(progress, ::strip).uploadEncrypted(uri, mimeType, alt, contentWarningReason, compressionQuality, encrypt, server, account, appContext, useH265, stripMetadata, onStrippingFailed, convertGifToMp4, forcedSigner) }
 
     override suspend fun compressIfNeeded(
         progress: UploadOrchestrator,
@@ -139,11 +148,13 @@ class AndroidMediaUploader(
         compressionQuality: CompressorQuality,
         useH265: Boolean,
         convertGifToMp4: Boolean,
-    ): MediaCompressorResult = withContext(Dispatchers.IO) { Job(progress).compressIfNeeded(uri, mimeType, compressionQuality, appContext, useH265, convertGifToMp4) }
+    ): MediaCompressorResult = withContext(Dispatchers.IO) { Job(progress, ::strip).compressIfNeeded(uri, mimeType, compressionQuality, appContext, useH265, convertGifToMp4) }
 
     /** One upload's run: the pipeline, reporting into [progress]. */
     private class Job(
         val progress: UploadOrchestrator,
+        /** The metadata strip: [AndroidMediaUploader.strip]. */
+        val strip: suspend (Uri, String?) -> StrippingResult,
     ) {
         fun error(
             error: UploadError,
@@ -653,7 +664,6 @@ class AndroidMediaUploader(
             compressionQuality: CompressorQuality,
             stripMetadata: Boolean,
             onStrippingFailed: suspend () -> Boolean,
-            context: Context,
         ): Uri? {
             val effectiveMimeType = compressed.contentType ?: mimeType
             val isVideo = effectiveMimeType?.startsWith("video/", ignoreCase = true) == true
@@ -666,7 +676,7 @@ class AndroidMediaUploader(
 
             // AvifMetadataNotVerifiableException is allowed to propagate so the caller
             // can emit a specific error rather than the generic "Upload cancelled".
-            val strippingResult = MetadataStripper.strip(compressed.uri, effectiveMimeType, context.applicationContext)
+            val strippingResult = strip(compressed.uri, effectiveMimeType)
 
             if (!strippingResult.stripped && !onStrippingFailed()) return null
 
@@ -712,7 +722,7 @@ class AndroidMediaUploader(
 
             val finalUri =
                 try {
-                    stripAfterCompression(uri, compressed, mimeType, compressionQuality, stripMetadata, onStrippingFailed, context)
+                    stripAfterCompression(uri, compressed, mimeType, compressionQuality, stripMetadata, onStrippingFailed)
                 } catch (e: AvifMetadataNotVerifiableException) {
                     return error(UploadError.AVIF_METADATA_STRIP_FAILED, e.message ?: e.javaClass.simpleName).also {
                         deleteTempUri(compressed.uri, uri)
@@ -772,7 +782,7 @@ class AndroidMediaUploader(
 
             val finalUri =
                 try {
-                    stripAfterCompression(uri, compressed, mimeType, compressionQuality, stripMetadata, onStrippingFailed, context)
+                    stripAfterCompression(uri, compressed, mimeType, compressionQuality, stripMetadata, onStrippingFailed)
                 } catch (e: AvifMetadataNotVerifiableException) {
                     return error(UploadError.AVIF_METADATA_STRIP_FAILED, e.message ?: e.javaClass.simpleName).also {
                         deleteTempUri(compressed.uri, uri)
@@ -907,13 +917,12 @@ class AndroidMediaUploader(
         trim: VideoTrim,
     ): MediaCompressorResult? =
         withContext(Dispatchers.IO) {
+            // The trim deletes the file when it fails or is cancelled.
             val file = File.createTempFile("trim_", ".mp4", appContext.cacheDir)
-            if (VideoTrimmer.trim(appContext, uri, trim.startMs, trim.endMs, file)) {
-                MediaCompressorResult(Uri.fromFile(file), "video/mp4", file.length())
-            } else {
-                if (!file.delete() && file.exists()) Log.w("AndroidMediaUploader") { "could not delete $file" }
-                null
-            }
+            if (!VideoTrimmer.trim(appContext, uri, trim.startMs, trim.endMs, file)) return@withContext null
+            // The trim stripped it too: the upload's metadata strip sends it as it is.
+            sanitizedTempFiles.mark(file)
+            MediaCompressorResult(Uri.fromFile(file), "video/mp4", file.length())
         }
 
     override suspend fun videoFrame(
@@ -1055,14 +1064,7 @@ class AndroidMediaUploader(
         val width = bounds.outWidth.takeIf { it > 0 }
         val height = bounds.outHeight.takeIf { it > 0 }
         val sideways = runCatching { resolver.openInputStream(uri)?.use { ExifInterface(it).rotationDegrees % 180 != 0 } }.getOrNull() == true
-        val bytes =
-            runCatching {
-                if (uri.scheme == "file") {
-                    uri.path?.let { File(it).length() }
-                } else {
-                    resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null }
-                }
-            }.getOrNull()
+        val bytes = fileSize(uri)
         return if (sideways) ImageFileStats(height, width, bytes) else ImageFileStats(width, height, bytes)
     }
 
@@ -1088,6 +1090,7 @@ class AndroidMediaUploader(
         }
 
     override fun discardTempFile(uri: MediaUri) {
+        sanitizedTempFiles.forget(uri)
         try {
             uri.path?.let { path -> File(path).takeIf { it.exists() }?.delete() }
         } catch (e: Exception) {
@@ -1097,21 +1100,12 @@ class AndroidMediaUploader(
 
     override fun mimeType(uri: MediaUri): String? = appContext.contentResolver.getType(uri)
 
-    override fun fileSize(uri: MediaUri): Long? =
-        try {
-            appContext.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use {
-                val idx = it.getColumnIndex(OpenableColumns.SIZE)
-                if (idx >= 0 && it.moveToFirst() && !it.isNull(idx)) it.getLong(idx) else null
-            }
-        } catch (e: Exception) {
-            Log.w("AndroidMediaUploader", "Failed to read the size of $uri", e)
-            null
-        }
+    override fun fileSize(uri: MediaUri): Long? = appContext.uriByteSize(uri)
 
     override suspend fun stripMetadata(
         uri: MediaUri,
         mimeType: String?,
-    ): MediaUri = withContext(Dispatchers.IO) { MetadataStripper.strip(uri, mimeType, appContext).uri }
+    ): MediaUri = withContext(Dispatchers.IO) { strip(uri, mimeType).uri }
 
     override suspend fun readBytes(uri: MediaUri): ByteArray? = withContext(Dispatchers.IO) { appContext.contentResolver.openInputStream(uri)?.use { it.readBytes() } }
 }

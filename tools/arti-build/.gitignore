@@ -1,2 +1,5 @@
 .arti-source/
 target/
+# build-arti-ios.sh logs and verify-reproducible-ios.sh leftovers (the iOS archives themselves
+# are committed in iosApp/libs/arti, see README.md -> "iOS")
+out/

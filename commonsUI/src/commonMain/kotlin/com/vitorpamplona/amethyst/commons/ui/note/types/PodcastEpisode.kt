@@ -57,6 +57,7 @@ import com.vitorpamplona.amethyst.commons.resources.podcast_season
 import com.vitorpamplona.amethyst.commons.resources.podcast_season_episode
 import com.vitorpamplona.amethyst.commons.resources.podcast_transcript
 import com.vitorpamplona.amethyst.commons.resources.podcast_video
+import com.vitorpamplona.amethyst.commons.richtext.TextRendering
 import com.vitorpamplona.amethyst.commons.ui.components.TranslatableRichTextViewer
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.PodcastBadge
@@ -81,6 +82,7 @@ fun RenderPodcastEpisode(
     note: Note,
     makeItShort: Boolean,
     canPreview: Boolean,
+    quotesLeft: Int,
     backgroundColor: MutableState<Color>,
     accountViewModel: AccountViewModel,
     nav: INav,
@@ -223,8 +225,8 @@ fun RenderPodcastEpisode(
 
                 TranslatableRichTextViewer(
                     content = it,
-                    canPreview = canPreview,
-                    quotesLeft = 1,
+                    canPreview = canPreview && !makeItShort,
+                    quotesLeft = quotesLeft,
                     modifier = Modifier.fillMaxWidth(),
                     tags = descriptionTags,
                     backgroundColor = backgroundColor,
@@ -254,7 +256,7 @@ fun RenderPodcastEpisode(
                 TranslatableRichTextViewer(
                     content = it,
                     canPreview = canPreview,
-                    quotesLeft = 1,
+                    quotesLeft = quotesLeft,
                     modifier = Modifier.fillMaxWidth(),
                     tags = tags,
                     backgroundColor = backgroundColor,
@@ -262,6 +264,7 @@ fun RenderPodcastEpisode(
                     callbackUri = callbackUri,
                     accountViewModel = accountViewModel,
                     nav = nav,
+                    rendering = TextRendering.of(noteEvent),
                 )
             }
         }

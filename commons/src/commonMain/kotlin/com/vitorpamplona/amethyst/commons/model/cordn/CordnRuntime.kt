@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model.cordn
 
+import com.vitorpamplona.amethyst.commons.cordn.CordnCoordinatorListUnreadableException
 import com.vitorpamplona.amethyst.commons.cordn.CordnMigrationStores
 import com.vitorpamplona.amethyst.commons.cordn.CordnStorageLayout
 import com.vitorpamplona.amethyst.commons.cordn.FileBackedCordnScopeFactory
@@ -45,6 +46,7 @@ import com.vitorpamplona.cordn.client.CordnCoordinatorLinkFactory
 import com.vitorpamplona.cordn.client.CordnCoordinatorRegistry
 import com.vitorpamplona.cordn.client.CordnCoverage
 import com.vitorpamplona.cordn.client.CordnGroupManager
+import com.vitorpamplona.cordn.client.CordnHandedOffException
 import com.vitorpamplona.cordn.client.CordnHandoffState
 import com.vitorpamplona.cordn.client.CordnInvitation
 import com.vitorpamplona.cordn.client.CordnInvitations
@@ -77,6 +79,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -123,6 +126,10 @@ class CordnRuntime(
      * identity split is not a thing a caller should be able to widen.
      */
     private val links: CordnCoordinatorLinkFactory = CordnLinks.over(accountSigner) { relays -> coordinatorRelayPool(client, relays) },
+    /** The first wait before a coordinator that failed to open is tried again ([start]); it doubles each time. */
+    private val openRetryFirstMs: Long = 5_000L,
+    /** The longest wait between two tries. */
+    private val openRetryMaxMs: Long = 5 * 60_000L,
 ) {
     private val coordinatorStore =
         FileCordnCoordinatorStore(
@@ -183,6 +190,13 @@ class CordnRuntime(
     private val loops = mutableMapOf<HexKey, SyncLoopHandle>()
     private val lock = Mutex()
 
+    /** A coordinator that failed to open, being tried again ([retryOpening]). Under [retryLock]. */
+    private val retries = mutableMapOf<HexKey, Job>()
+
+    /** The retry of a coordinator list that could not be read yet ([startFromStore]), guarded by [retryLock]. */
+    private var listRetry: Job? = null
+    private val retryLock = Mutex()
+
     val coordinators = registry.coordinators
 
     /**
@@ -209,9 +223,15 @@ class CordnRuntime(
                     it.loop.stop()
                 }
 
+                // The same sink for what a Commit reads on its way to its own
+                // echo (CordnGroupManager.deliveryListener), or the messages it
+                // passes are stored but not shown until the room reloads.
+                session.manager.deliveryListener = { file(config.pubKey, it) }
+                // A catch-up's messages are filed in batches: one at a time, each
+                // re-sorted and re-folded the whole room, quadratic over a history.
                 val loop =
                     CordnSyncLoop(
-                        source = session.manager,
+                        source = BatchingCordnSyncSource(session.manager, fileMessages = { gid, messages -> fileMessages(config.pubKey, gid, messages) }),
                         onDelivery = { file(config.pubKey, it) },
                     )
                 loop.start(scope)
@@ -619,10 +639,61 @@ class CordnRuntime(
         // disk so the handoff can be undone, but a live sync loop would fetch,
         // decrypt and self-echo alongside the device that took over.
         if (handoff.handedOff.value) return
-        start(coordinatorStore.load())
+        startFromStore()
     }
 
-    /** Opens every configured coordinator and starts syncing. */
+    /**
+     * Opens the coordinators on disk. When the list is there but cannot be read yet (a keystore
+     * not unlocked, [CordnCoordinatorListUnreadableException]) the load is tried again with the
+     * same backoff as a coordinator that fails to open, until it reads, this device hands off, or
+     * [stop] ends it. Nothing is written meanwhile: every write of the list loads it first, so a
+     * read that fails also fails the write, and the coordinators on disk are never replaced by an
+     * empty list.
+     */
+    private suspend fun startFromStore() {
+        val configs =
+            try {
+                coordinatorStore.load()
+            } catch (e: CordnCoordinatorListUnreadableException) {
+                Log.w(TAG, "the coordinator list cannot be read yet; trying again", e)
+                retryLoadingList()
+                return
+            }
+        start(configs)
+    }
+
+    private suspend fun retryLoadingList() {
+        retryLock.withLock {
+            if (listRetry?.isActive == true) return
+            listRetry =
+                scope.launch {
+                    var wait = openRetryFirstMs
+                    while (true) {
+                        delay(wait)
+                        if (handoff.handedOff.value) return@launch
+                        val configs =
+                            try {
+                                coordinatorStore.load()
+                            } catch (e: CordnCoordinatorListUnreadableException) {
+                                Log.w(TAG, "the coordinator list still cannot be read", e)
+                                wait = (wait * 2).coerceAtMost(openRetryMaxMs)
+                                continue
+                            }
+                        start(configs)
+                        return@launch
+                    }
+                }
+        }
+    }
+
+    /**
+     * Opens every configured coordinator and starts syncing.
+     *
+     * One that fails to open is tried again ([retryOpening]) rather than given up on: since
+     * cordn-kmp 1.7.0 a store that cannot be read (a keystore not unlocked yet, a disk error) fails
+     * the open instead of hiding the coordinator's groups, so without a retry they stayed missing
+     * until the next launch.
+     */
     suspend fun start(configs: List<CoordinatorConfig>) {
         configs.forEach {
             try {
@@ -633,12 +704,57 @@ class CordnRuntime(
                 // are independent authorities and a user with two of them has
                 // two unrelated sets of groups.
                 Log.w(TAG, "could not open coordinator ${it.pubKey.take(8)}…: ${e.message}", e)
+                if (e !is CordnHandedOffException) retryOpening(it)
+            }
+        }
+    }
+
+    /**
+     * Tries [config] again, waiting [openRetryFirstMs] and doubling up to [openRetryMaxMs], until
+     * it opens, this device hands its groups off, or [forget] or [stop] ends it. One at a time
+     * per coordinator.
+     */
+    private suspend fun retryOpening(config: CoordinatorConfig) {
+        retryLock.withLock {
+            if (retries[config.pubKey]?.isActive == true) return
+            retries[config.pubKey] =
+                scope.launch {
+                    var wait = openRetryFirstMs
+                    while (true) {
+                        delay(wait)
+                        if (handoff.handedOff.value) return@launch
+                        try {
+                            session(config)
+                            return@launch
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: CordnHandedOffException) {
+                            return@launch
+                        } catch (e: Exception) {
+                            Log.w(TAG, "coordinator ${config.pubKey.take(8)}… still does not open: ${e.message}", e)
+                            wait = (wait * 2).coerceAtMost(openRetryMaxMs)
+                        }
+                    }
+                }
+        }
+    }
+
+    private suspend fun cancelRetry(coordinatorPubKey: HexKey?) {
+        retryLock.withLock {
+            if (coordinatorPubKey == null) {
+                retries.values.forEach { it.cancel() }
+                retries.clear()
+                listRetry?.cancel()
+                listRetry = null
+            } else {
+                retries.remove(coordinatorPubKey)?.cancel()
             }
         }
     }
 
     /** Stops every loop and closes every transport. Call at logout. */
     suspend fun stop() {
+        cancelRetry(null)
         lock.withLock {
             loops.values.forEach {
                 it.watcher.cancel()
@@ -653,6 +769,7 @@ class CordnRuntime(
 
     /** Drops one coordinator, leaving its stored groups on disk. */
     suspend fun forget(coordinatorPubKey: HexKey) {
+        cancelRetry(coordinatorPubKey)
         lock.withLock {
             loops.remove(coordinatorPubKey)?.let {
                 it.watcher.cancel()
@@ -757,7 +874,9 @@ class CordnRuntime(
      */
     suspend fun exportArchive(passphrase: String): ByteArray {
         val configs = coordinatorStore.load()
-        val state = withContext(Dispatchers.IO) { CordnLocalState.read(configs.map { it.pubKey }, ::storesFor) }
+        // Each group read under its lock: an open session saving it meanwhile cannot leave the
+        // archive with the state from before a Commit and the cursor from after it.
+        val state = withContext(Dispatchers.IO) { CordnLocalState.read(configs.map { it.pubKey }, registry::whileIdle) { storesFor(it) } }
         return CordnBackup.seal(CordnBackup.Archive.of(accountSigner.pubKey, configs, state), passphrase)
     }
 
@@ -813,7 +932,7 @@ class CordnRuntime(
      */
     suspend fun migrationSnapshot(): CordnMigrationSnapshot =
         withContext(Dispatchers.IO) {
-            CordnMigrationStores.read(filesDir, accountSigner.pubKey, cipher, coordinatorStore.load())
+            CordnMigrationStores.read(filesDir, accountSigner.pubKey, cipher, coordinatorStore.load(), guard = registry::whileIdle)
         }
 
     /**
@@ -847,7 +966,7 @@ class CordnRuntime(
     /** Takes this device back after a handoff that did not complete. */
     suspend fun cancelHandOff() {
         handoff.resume()
-        start(coordinatorStore.load())
+        startFromStore()
     }
 
     /**
@@ -903,12 +1022,10 @@ class CordnRuntime(
         delivery: CordnGroupManager.Delivery,
     ) {
         when (delivery) {
+            // `delivered` carries the media key of the message's own epoch,
+            // which is what opens its attachments after the next Commit.
             is CordnGroupManager.Delivery.Message ->
-                groups.add(
-                    coordinatorPubKey,
-                    delivery.gid,
-                    CordnDeliveredMessage(delivery.received.envelope, delivery.cursor),
-                )
+                groups.add(coordinatorPubKey, delivery.gid, delivery.delivered)
 
             // The rest still get a room. A group whose history we cannot
             // read, or that only moved an epoch, is a group we are in —
@@ -918,13 +1035,37 @@ class CordnRuntime(
             is CordnGroupManager.Delivery.EpochAdvanced,
             is CordnGroupManager.Delivery.Echo,
             -> groups.getOrCreate(coordinatorPubKey, delivery.gid)
+
+            // A change of ours settled after the call that made it returned
+            // (its post or confirmation failed, and the screen already said
+            // so). cordn-kmp reports each lost Commit once: here, or as the
+            // COMMIT_LOST a call still waiting throws, never both, so this
+            // only logs. The room re-reads the winner's state below.
+            is CordnGroupManager.Delivery.CommitLost -> {
+                Log.w(TAG) { "a change to ${delivery.gid} lost to another commit at ${delivery.cursor}" }
+                groups.getOrCreate(coordinatorPubKey, delivery.gid)
+            }
         }
 
-        // After every delivery, not only after an EpochAdvanced: a Commit that
-        // renames the group or changes its membership arrives as an ordinary
-        // ingestion, and the room's name and member list are read off MLS
-        // state rather than stored, so they are only correct if re-read.
-        sessionOrNull(coordinatorPubKey)?.let { refresh(it, delivery.gid) }
+        // The room's name and member list are read off MLS state rather than
+        // stored, so they are only correct if re-read after a change. Every
+        // delivery but an application message re-reads; an application message
+        // changes no group state, so it re-reads only when the room is behind
+        // the group's epoch (or has never read it): reading the ratchet tree
+        // per message of a catch-up was the other half of its cost.
+        sessionOrNull(coordinatorPubKey)?.let {
+            if (delivery is CordnGroupManager.Delivery.Message) refreshIfStale(it, delivery.gid) else refresh(it, delivery.gid)
+        }
+    }
+
+    /** Files a batch of one group's application messages: [file] for many at once. */
+    private fun fileMessages(
+        coordinatorPubKey: HexKey,
+        gid: String,
+        messages: List<CordnDeliveredMessage>,
+    ) {
+        groups.getOrCreate(coordinatorPubKey, gid).addAll(messages)
+        sessionOrNull(coordinatorPubKey)?.let { refreshIfStale(it, gid) }
     }
 
     /** One coordinator's encrypted stores on disk, for [CordnLocalState]. */
@@ -940,6 +1081,15 @@ class CordnRuntime(
     ) {
         val room = groups.getOrCreate(session.coordinatorPubKey, gid)
         session.manager.group(gid)?.let { room.refreshFrom(it) }
+    }
+
+    /** [refresh], skipped when the room already reflects the group's current epoch. */
+    private fun refreshIfStale(
+        session: CordnSession,
+        gid: String,
+    ) {
+        val room = groups.getOrCreate(session.coordinatorPubKey, gid)
+        session.manager.group(gid)?.let { if (room.isStale(it)) room.refreshFrom(it) }
     }
 
     /**

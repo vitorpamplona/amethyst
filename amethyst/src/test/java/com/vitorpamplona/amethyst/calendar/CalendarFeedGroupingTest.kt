@@ -60,9 +60,16 @@ class CalendarFeedGroupingTest {
 
     @Test
     fun groupByDayKey_multipleEventsSameDay_collectIntoOneBucket() {
-        val a = timeSlotNote(id = "a", startSeconds = 1736942400L) // 12:00 UTC
-        val b = timeSlotNote(id = "b", startSeconds = 1736942400L + 3600L) // 13:00 UTC
-        val c = timeSlotNote(id = "c", startSeconds = 1736942400L + 7200L) // 14:00 UTC
+        // Local noon keeps all three events on one calendar day regardless of the test runner's zone.
+        val start =
+            LocalDate
+                .of(2025, 1, 15)
+                .atTime(12, 0)
+                .atZone(ZoneId.systemDefault())
+                .toEpochSecond()
+        val a = timeSlotNote(id = "a", startSeconds = start)
+        val b = timeSlotNote(id = "b", startSeconds = start + 3600L)
+        val c = timeSlotNote(id = "c", startSeconds = start + 7200L)
         val grouped = groupByDayKey(listOf(a, b, c))
         assertEquals(1, grouped.size)
         assertEquals(3, grouped.values.first().size)

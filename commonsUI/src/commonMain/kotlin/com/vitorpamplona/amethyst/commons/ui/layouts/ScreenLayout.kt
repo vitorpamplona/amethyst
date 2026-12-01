@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.layouts
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
@@ -29,10 +28,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
 
 /** How the app shell presents its top-level navigation for the current window size. */
 enum class NavigationStyle {
@@ -107,8 +109,8 @@ val PermanentDrawerWidth = 300.dp
 
 val NotificationPanelWidth = 360.dp
 
-/** The folded notification panel's strip: just the badged bell, no feed. */
-val NotificationPanelCollapsedWidth = 48.dp
+/** The dock's strip at the window's right edge: one icon per panel, as an IDE's tool window bar. */
+val DockStripWidth = 40.dp
 
 /** How far the user can drag the docked drawer, in dp. */
 val DrawerWidthRange = 220f..480f
@@ -143,19 +145,59 @@ fun fitPaneWidths(
     showNotifications: Boolean,
     notificationStripWidth: Float = 0f,
 ): FittedPaneWidths {
-    var drawerWidth = if (showDrawer) (drawer ?: PermanentDrawerWidth.value).coerceIn(DrawerWidthRange) else 0f
-    var panelWidth = if (showNotifications) (notifications ?: NotificationPanelWidth.value).coerceIn(NotificationPanelWidthRange) else 0f
+    // The panel gives up its room first, then the drawer; neither folds away.
+    val panes =
+        listOf(
+            PaneFit(notifications, NotificationPanelWidth.value, NotificationPanelWidthRange, droppable = false, shown = showNotifications),
+            PaneFit(drawer, PermanentDrawerWidth.value, DrawerWidthRange, droppable = false, shown = showDrawer),
+        )
+    val (panel, drawerWidth) = fitPanes(windowWidth, panes, reserved = notificationStripWidth)
+    return FittedPaneWidths(drawerWidth, panel)
+}
 
-    var excess = drawerWidth + panelWidth + notificationStripWidth + MIN_CENTER_PANE_DP - windowWidth
-    if (excess > 0 && showNotifications) {
-        val narrowed = maxOf(NotificationPanelWidthRange.start, panelWidth - excess)
-        excess -= panelWidth - narrowed
-        panelWidth = narrowed
+/**
+ * A side pane to fit beside the centre: what the user dragged it to ([requested], null for
+ * [default]), the [range] it may take, and whether it may fold away ([droppable]) when the window
+ * cannot hold it even at its narrowest. A pane that is not [shown] takes no width.
+ */
+@Immutable
+data class PaneFit(
+    val requested: Float?,
+    val default: Float,
+    val range: ClosedFloatingPointRange<Float>,
+    val droppable: Boolean,
+    val shown: Boolean = true,
+)
+
+/**
+ * The widths [panes] are drawn at in a window [windowWidth] dp wide, in their order: each takes what
+ * the user chose, within its range; when together with [reserved] (fixed strips) they would leave the
+ * centre under [centerMin], they narrow in list order, each down to its minimum. When that is not
+ * enough, the first droppable pane still showing folds away (width 0) and the rest fit again from
+ * their choices, so a pane folded by a narrow window gives the others their room back. The user's
+ * choice is never rewritten: a wider window gives it back.
+ */
+fun fitPanes(
+    windowWidth: Float,
+    panes: List<PaneFit>,
+    reserved: Float = 0f,
+    centerMin: Float = MIN_CENTER_PANE_DP,
+): List<Float> {
+    val dropped = BooleanArray(panes.size) { !panes[it].shown }
+    while (true) {
+        val widths = FloatArray(panes.size) { if (dropped[it]) 0f else (panes[it].requested ?: panes[it].default).coerceIn(panes[it].range) }
+        var excess = widths.sum() + reserved + centerMin - windowWidth
+        for (i in panes.indices) {
+            if (excess <= 0f) break
+            if (dropped[i]) continue
+            val narrowed = maxOf(panes[i].range.start, widths[i] - excess)
+            excess -= widths[i] - narrowed
+            widths[i] = narrowed
+        }
+        if (excess <= 0f) return widths.toList()
+        val fold = panes.indices.firstOrNull { panes[it].droppable && !dropped[it] } ?: return widths.toList()
+        dropped[fold] = true
     }
-    if (excess > 0 && showDrawer) {
-        drawerWidth = maxOf(DrawerWidthRange.start, drawerWidth - excess)
-    }
-    return FittedPaneWidths(drawerWidth, panelWidth)
 }
 
 /**
@@ -208,17 +250,31 @@ fun decideNavigationStyle(
 fun hasRoomForNotificationPanel(windowWidthDp: Int): Boolean = windowWidthDp >= NOTIFICATION_PANEL_MIN_WINDOW_DP
 
 /**
+ * True inside a navigation host's display, which paints the theme background under every screen
+ * it shows (`NavigationHost`). A screen there can leave that fill to the display while it stands
+ * still and paint its own only while it moves.
+ */
+val LocalNavBackdrop = staticCompositionLocalOf { false }
+
+/**
  * Centers a destination's content at [FeedContentMaxWidth]. The outer box paints the theme
  * background so the gutters match the screens' own surfaces; on Compact windows the cap is
  * wider than the pane and this is a visual no-op. A wheel over the gutters scrolls the column.
+ *
+ * Under a navigation host ([LocalNavBackdrop]) that fill only matters while the screen fades,
+ * slides or scales over the one below it: at rest the host has already painted the same color
+ * over the same area, and drawing it again costs a full-pane fill per frame where Skia draws in
+ * software. So there it paints only while its transition runs.
  */
 @Composable
 fun CappedScreenContent(content: @Composable () -> Unit) {
+    val color = MaterialTheme.colorScheme.background
+    val paints = if (LocalNavBackdrop.current) navTransitionRunning() else AlwaysPaint
     Box(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .drawBehind { if (paints()) drawRect(color) }
                 .gutterWheelScrollsColumn(FeedContentMaxWidth),
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -230,6 +286,18 @@ fun CappedScreenContent(content: @Composable () -> Unit) {
             content()
         }
     }
+}
+
+private val AlwaysPaint: () -> Boolean = { true }
+
+/**
+ * Whether this navigation entry is entering or leaving, read as a lambda so a draw block that
+ * calls it redraws when the transition starts and stops, without recomposing the screen.
+ */
+@Composable
+private fun navTransitionRunning(): () -> Boolean {
+    val transition = LocalNavAnimatedContentScope.current.transition
+    return remember(transition) { { transition.currentState != transition.targetState } }
 }
 
 /**

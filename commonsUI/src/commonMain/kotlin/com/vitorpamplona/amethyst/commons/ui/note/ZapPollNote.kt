@@ -148,7 +148,6 @@ fun ZapZapPollNotePreview() {
                     arrayOf("poll_option", "2", "OP3"),
                     arrayOf("value_maximum", "2"),
                     arrayOf("value_minimum", "2"),
-                    arrayOf("alt", "Poll event"),
                 ),
         )
 
@@ -194,6 +193,7 @@ fun ZapZapPollNotePreview() {
                     ZapPollNote(
                         baseNote = baseNote,
                         true,
+                        quotesLeft = 1,
                         remember { mutableStateOf(color) },
                         accountViewModel,
                         nav,
@@ -245,6 +245,7 @@ fun ZapZapPollNotePreview2() {
                     ZapPollNote(
                         baseNote = baseNote,
                         true,
+                        quotesLeft = 1,
                         remember { mutableStateOf(color) },
                         accountViewModel,
                         nav,
@@ -259,6 +260,7 @@ fun ZapZapPollNotePreview2() {
 fun ZapPollNote(
     baseNote: Note,
     canPreview: Boolean,
+    quotesLeft: Int,
     backgroundColor: MutableState<Color>,
     accountViewModel: AccountViewModel,
     nav: INav,
@@ -276,6 +278,7 @@ fun ZapPollNote(
                 baseNote = baseNote,
                 pollViewModel = pollViewModel,
                 canPreview = canPreview,
+                quotesLeft = quotesLeft,
                 backgroundColor = backgroundColor,
                 accountViewModel = accountViewModel,
                 nav = nav,
@@ -289,6 +292,7 @@ fun ZapPollNote(
     baseNote: Note,
     pollViewModel: PollNoteViewModel,
     canPreview: Boolean,
+    quotesLeft: Int,
     backgroundColor: MutableState<Color>,
     accountViewModel: AccountViewModel,
     nav: INav,
@@ -302,6 +306,7 @@ fun ZapPollNote(
             baseNote,
             accountViewModel,
             canPreview,
+            quotesLeft,
             backgroundColor,
             nav,
         )
@@ -326,6 +331,7 @@ private fun OptionNote(
     baseNote: Note,
     accountViewModel: AccountViewModel,
     canPreview: Boolean,
+    quotesLeft: Int,
     backgroundColor: MutableState<Color>,
     nav: INav,
 ) {
@@ -346,6 +352,7 @@ private fun OptionNote(
                         poolOption,
                         poolOption.consensusThreadhold.value,
                         canPreview,
+                        quotesLeft,
                         tags,
                         backgroundColor,
                         accountViewModel,
@@ -367,6 +374,7 @@ private fun OptionNote(
                         baseNote,
                         poolOption.descriptor,
                         canPreview,
+                        quotesLeft,
                         tags,
                         backgroundColor,
                         accountViewModel,
@@ -386,6 +394,7 @@ private fun RenderOptionAfterVote(
     poolOption: PollOption,
     isWinning: Boolean,
     canPreview: Boolean,
+    quotesLeft: Int,
     tags: ImmutableListOfLists<String>,
     backgroundColor: MutableState<Color>,
     accountViewModel: AccountViewModel,
@@ -440,7 +449,7 @@ private fun RenderOptionAfterVote(
                 TranslatableRichTextViewer(
                     poolOption.descriptor,
                     canPreview,
-                    quotesLeft = 1,
+                    quotesLeft = quotesLeft,
                     Modifier,
                     tags,
                     backgroundColor,
@@ -504,6 +513,7 @@ private fun RenderOptionBeforeVote(
     baseNote: Note,
     description: String,
     canPreview: Boolean,
+    quotesLeft: Int,
     tags: ImmutableListOfLists<String>,
     backgroundColor: MutableState<Color>,
     accountViewModel: AccountViewModel,
@@ -523,7 +533,7 @@ private fun RenderOptionBeforeVote(
             TranslatableRichTextViewer(
                 content = description,
                 canPreview = canPreview,
-                quotesLeft = 1,
+                quotesLeft = quotesLeft,
                 modifier = Modifier,
                 tags = tags,
                 backgroundColor = backgroundColor,

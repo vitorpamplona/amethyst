@@ -52,6 +52,34 @@ plugins {
 // Desktop packageVersion inherits via project.version in desktopApp/build.gradle.kts.
 val appVersion = libs.versions.app.get()
 
+// The version name every app shows (Android's versionName, the iOS drawer footer): the catalog's
+// `app`, plus the branch when it is not main/master, so a test build says which branch it is.
+fun currentGitBranch(): String =
+    try {
+        val git =
+            providers.exec {
+                commandLine("git", "rev-parse", "--abbrev-ref", "HEAD")
+                workingDir = rootDir
+                isIgnoreExitValue = true
+            }
+        if (git.result.get().exitValue != 0) "unknown" else git.standardOutput.asText.get().trim()
+    } catch (e: Exception) {
+        println("Could not determine git branch: ${e.message}")
+        "unknown"
+    }
+
+fun appVersionNameFor(baseVersion: String): String {
+    val currentBranch = currentGitBranch()
+    if (currentBranch == "main" || currentBranch == "master" || currentBranch == "unknown" || currentBranch == "HEAD") {
+        return baseVersion
+    }
+    // Clean branch name for version (replace special characters), at most 20 characters.
+    val cleanBranch = currentBranch.replace(Regex("[^a-zA-Z0-9\\-_]"), "-").take(20)
+    return "$baseVersion-$cleanBranch"
+}
+
+extra.set("appVersionName", appVersionNameFor(appVersion))
+
 allprojects {
     version = appVersion
 
@@ -109,7 +137,7 @@ subprojects {
         // aggregate. A root `./gradlew test` therefore runs `test` only in the Java/Android
         // modules that own one and *silently* skips every KMP module - Gradle only errors when
         // no project at all has the task, and four of them do, so it exits 0 looking healthy.
-        // That hid ~8k tests (quartz, commons, commonsUI, quic, nestsClient, marmotQuic), which
+        // That hid ~8k tests (quartz, commons, commonsUI, quic, nestsClient), which
         // is most of this repo's suite. Register the alias so the documented command means what
         // it says.
         //

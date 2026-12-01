@@ -26,17 +26,21 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.runtime.CompositionLocalProvider
 import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.amethyst.commons.ui.app.AmethystApp
+import com.vitorpamplona.amethyst.commons.ui.feeds.FeedCacheWindow
+import com.vitorpamplona.amethyst.commons.ui.feeds.LocalLazyListCacheWindow
 import com.vitorpamplona.amethyst.commons.ui.note.elements.NowProvider
+import com.vitorpamplona.amethyst.commons.ui.playback.composable.DEFAULT_MUTED_SETTING
+import com.vitorpamplona.amethyst.commons.ui.playback.pip.BackgroundMedia
 import com.vitorpamplona.amethyst.connectedApps.consent.SignerConnectCoordinator
 import com.vitorpamplona.amethyst.connectedApps.consent.SignerConsentCoordinator
 import com.vitorpamplona.amethyst.debugState
 import com.vitorpamplona.amethyst.napplet.NappletConsentCoordinator
 import com.vitorpamplona.amethyst.service.lang.LanguageTranslatorService
 import com.vitorpamplona.amethyst.service.notifications.NotificationRelayService
-import com.vitorpamplona.amethyst.service.playback.composable.DEFAULT_MUTED_SETTING
-import com.vitorpamplona.amethyst.service.playback.pip.BackgroundMedia
 import com.vitorpamplona.amethyst.ui.theme.AmethystTheme
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.launch
@@ -52,6 +56,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     @RequiresApi(Build.VERSION_CODES.R)
+    @OptIn(ExperimentalFoundationApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -61,7 +66,11 @@ class MainActivity : AppCompatActivity() {
         setContent {
             AmethystTheme {
                 NowProvider {
-                    AmethystApp(Amethyst.instance.sessionManager, AndroidAppRoot)
+                    // Android's prefetch scheduler runs between frames, so a feed that asks for it
+                    // composes a screen of notes ahead (rememberForeverLazyListState(cacheAhead)).
+                    CompositionLocalProvider(LocalLazyListCacheWindow provides FeedCacheWindow) {
+                        AmethystApp(Amethyst.instance.sessionManager, AndroidAppRoot)
+                    }
                 }
             }
         }
@@ -111,6 +120,12 @@ class MainActivity : AppCompatActivity() {
         super.onStop()
 
         Log.d("ActivityLifecycle") { "MainActivity.onStop $this" }
+
+        // Going to the background: the Marmot receive state goes to disk now, not 32 messages from
+        // now, in case the process is killed while it is away. MainActivity runs in the main process only.
+        Amethyst.instance.applicationIOScope.launch {
+            Amethyst.instance.accountsCache.flushMarmotReceivedState()
+        }
     }
 
     override fun onDestroy() {

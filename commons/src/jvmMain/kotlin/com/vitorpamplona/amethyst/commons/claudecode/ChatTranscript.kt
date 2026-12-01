@@ -22,7 +22,9 @@ package com.vitorpamplona.amethyst.commons.claudecode
 
 import androidx.compose.runtime.Immutable
 import com.vitorpamplona.agents.ContentBlock
+import com.vitorpamplona.agents.PlanStep
 import com.vitorpamplona.agents.TranscriptEntry
+import kotlinx.serialization.json.JsonObject
 
 /** One row of a Claude Code conversation as the chat screen shows it. */
 @Immutable
@@ -105,6 +107,32 @@ class ChatTranscript {
     @Synchronized
     fun snapshot(): List<ChatItem> = cached ?: items.toList().also { cached = it }
 
+    // Read back from the rows only when they changed, not on every streamed delta.
+    private var cachedTasks: Pair<List<ChatItem>, List<AgentTask>>? = null
+
+    /** The plan an agent reported on its own ([setPlan]), which stands in for its task tool calls. */
+    private var reportedPlan: List<AgentTask>? = null
+
+    /**
+     * The agent's task list: the plan it last reported, for an agent that reports one (Codex),
+     * else what its task tool calls in [snapshot] leave (Claude Code).
+     */
+    @Synchronized
+    fun tasks(): List<AgentTask> {
+        reportedPlan?.let { return it }
+        val rows = snapshot()
+        cachedTasks?.let { (from, tasks) -> if (from === rows) return tasks }
+        // A plan the agent hasn't touched since the user last wrote is an old one: a new turn that
+        // leaves it alone hides it, rather than keep a stale card above the composer for good.
+        val lastPrompt = rows.indexOfLast { it is ChatItem.UserText }
+        val lastPlanCall = rows.indexOfLast { it is ChatItem.ToolCall && ToolKind.of(it.name) == ToolKind.PLAN }
+        val tasks = if (lastPlanCall < lastPrompt) emptyList() else rows.agentTasks { call -> parsedInputs.getOrPut(call.toolUseId) { parseToolInput(call.input) } }
+        return tasks.also { cachedTasks = rows to it }
+    }
+
+    /** Each task-tool call's input, read once: the list is folded again on every change. */
+    private val parsedInputs = HashMap<String, JsonObject?>()
+
     val size: Int @Synchronized get() = items.size
 
     @Synchronized
@@ -128,6 +156,21 @@ class ChatTranscript {
                 }
             }
         }
+    }
+
+    /** The agent's whole plan, as it just reported it: replaces the last one. */
+    @Synchronized
+    fun setPlan(steps: List<PlanStep>) {
+        reportedPlan =
+            steps.mapIndexed { index, step ->
+                val status =
+                    when (step.status) {
+                        PlanStep.Status.PENDING -> AgentTask.Status.PENDING
+                        PlanStep.Status.IN_PROGRESS -> AgentTask.Status.IN_PROGRESS
+                        PlanStep.Status.COMPLETED -> AgentTask.Status.COMPLETED
+                    }
+                AgentTask("plan-$index", step.text, activeForm = null, status = status)
+            }
     }
 
     /** A message a subagent wrote, live or saved: it goes inside the call that started it. */
@@ -176,12 +219,13 @@ class ChatTranscript {
         cached = null
     }
 
-    /** A prompt the user just typed in this app. */
+    /** A prompt the user just typed in this app. A new turn: a plan an agent reported is the last turn's. */
     @Synchronized
     fun addPrompt(
         text: String,
         images: List<SentImage> = emptyList(),
     ) {
+        reportedPlan = null
         add(ChatItem.UserText(nextId++, text, images))
     }
 
@@ -290,6 +334,20 @@ sealed interface ChatRow {
     }
 
     /**
+     * A call that put something on claude.ai (a page, a deck, a doc): a card of its own, never
+     * folded into a run of tool calls. [repeat] is a later publish or opening of one an earlier
+     * card already shows, drawn as one line.
+     */
+    @Immutable
+    data class Published(
+        val call: ChatItem.ToolCall,
+        val artifact: PublishedArtifact,
+        val repeat: Boolean,
+    ) : ChatRow {
+        override val key: Long get() = call.id
+    }
+
+    /**
      * Tool calls made one after another with nothing said between them. Shown as one line that
      * counts them by kind ("Ran 6 commands · read 2 files"), opened on demand.
      */
@@ -324,6 +382,12 @@ enum class ToolKind {
 
     /** Looking up the app's own settings (the settings assistant). */
     SETTINGS,
+
+    /** Keeping the agent's own task list: shown as the task card, not as rows of the chat. */
+    PLAN,
+
+    /** Questions the agent asked the user: each on a row of its own, with the answers. */
+    QUESTION,
     OTHER,
     ;
 
@@ -347,6 +411,9 @@ enum class ToolKind {
                 "Grep", "Glob", "LS", "ToolSearch" -> SEARCH
                 "WebFetch", "WebSearch" -> WEB
                 "Task", "Agent", "Workflow" -> AGENT
+                "TaskCreate", "TaskUpdate", "TaskList", "TaskGet", "TodoWrite" -> PLAN
+                // Claude Code's, and the row Codex's client keeps for its own.
+                "AskUserQuestion", "request_user_input" -> QUESTION
                 else -> OTHER
             }
     }
@@ -354,8 +421,9 @@ enum class ToolKind {
 
 /**
  * Folds every run of two or more tool calls into a [ChatRow.ToolGroup]. A single call stays on
- * its own row, so a turn that runs one command still shows it. Edits are never folded: what a
- * turn changed is what the user reads it for, so each edit keeps its own row.
+ * its own row, so a turn that runs one command still shows it. Edits and questions are never
+ * folded: what a turn changed, and what the user was asked, is what the chat is read for. Calls that keep the
+ * agent's task list are left out, unless refused: the task card shows what they did.
  */
 fun List<ChatItem>.toChatRows(): List<ChatRow> {
     val rows = ArrayList<ChatRow>()
@@ -369,8 +437,56 @@ fun List<ChatItem>.toChatRows(): List<ChatRow> {
         }
         run.clear()
     }
+    // Links already on a card: the same page published again, or opened, is a line under it,
+    // called what the card calls it. A page published again from the same file keeps its link,
+    // so the file says it is a repeat before the result does: no card flashes up while it runs.
+    val shown = HashMap<String, PublishedArtifact>()
+    val shownFiles = HashMap<String, PublishedArtifact>()
+    // Where each link's card is in [rows], so a doc started in it can rename it.
+    val cardAt = HashMap<String, Int>()
     forEach { item ->
-        if (item is ChatItem.ToolCall && ToolKind.of(item.name) == ToolKind.EDIT) {
+        // A refused one stays: it did nothing to the card, and the user should see that it failed.
+        if (item is ChatItem.ToolCall && !item.isError && ToolKind.of(item.name) == ToolKind.PLAN) return@forEach
+        val published = (item as? ChatItem.ToolCall)?.let { PublishedArtifacts.of(it) }
+        if (item is ChatItem.ToolCall && published != null) {
+            flush()
+            if (item.isError) {
+                // What it tried and why it failed, on its own row: nothing was published.
+                rows.add(ChatRow.Single(item))
+                return@forEach
+            }
+            val sameFile = published.file?.takeIf { published.kind == PublishedArtifact.Kind.PAGE && published.change != PublishedArtifact.Change.OPENED }
+            // A call that names its link is about that one, whatever file it sends.
+            val earlier = published.url?.let { shown[it] } ?: sameFile?.takeIf { published.url == null }?.let { shownFiles[it] }
+            val url = published.url ?: earlier?.url
+            val at = url?.let { cardAt[it] }
+            if (earlier != null && at != null && PublishedArtifacts.startsDocIn(published, earlier)) {
+                // A doc started in a blank Docs artifact made just before: that card is the doc's.
+                val card = rows[at] as ChatRow.Published
+                val doc = card.artifact.copy(kind = PublishedArtifact.Kind.DOCUMENT, title = published.title ?: card.artifact.title)
+                rows[at] = card.copy(artifact = doc)
+                shown[doc.url ?: return@forEach] = doc
+                return@forEach
+            }
+            val artifact =
+                if (earlier == null) {
+                    published
+                } else {
+                    published.copy(
+                        // Opening one says nothing of what it is.
+                        kind = if (published.change == PublishedArtifact.Change.OPENED) earlier.kind else published.kind,
+                        // Running, a republish of the same file has no link of its own yet.
+                        change = if (published.change == PublishedArtifact.Change.CREATED) PublishedArtifact.Change.UPDATED else published.change,
+                        title = published.title ?: earlier.title,
+                        url = url,
+                        file = published.file ?: earlier.file,
+                    )
+                }
+            if (earlier == null && url != null) cardAt[url] = rows.size
+            rows.add(ChatRow.Published(item, artifact, repeat = earlier != null))
+            artifact.url?.let { shown[it] = artifact }
+            if (sameFile != null && artifact.url != null) shownFiles[sameFile] = artifact
+        } else if (item is ChatItem.ToolCall && (ToolKind.of(item.name) == ToolKind.EDIT || ToolKind.of(item.name) == ToolKind.QUESTION)) {
             flush()
             rows.add(ChatRow.Single(item))
         } else if (item is ChatItem.ToolCall) {

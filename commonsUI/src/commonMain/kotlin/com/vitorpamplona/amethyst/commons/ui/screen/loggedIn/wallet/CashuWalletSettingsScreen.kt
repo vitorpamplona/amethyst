@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.cashu.ops.describeMintError
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -84,11 +85,14 @@ import com.vitorpamplona.amethyst.commons.resources.cashu_settings_recreate_key_
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_recreate_key_confirm_body
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_recreate_key_confirm_title
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_recreate_key_subtitle
+import com.vitorpamplona.amethyst.commons.resources.cashu_settings_restore_failed
+import com.vitorpamplona.amethyst.commons.resources.cashu_settings_restore_no_seed
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_restore_nothing_found
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_restore_result
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_restore_running
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_restore_subtitle
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_restore_title
+import com.vitorpamplona.amethyst.commons.resources.cashu_settings_restore_unreachable
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_stop_nutzaps
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_stop_nutzaps_confirm_body
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_stop_nutzaps_confirm_title
@@ -102,6 +106,7 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.wallet.CashuWalletViewModel
+import okio.IOException
 
 /**
  * Settings hub for the Cashu wallet. Lives behind the gear icon on the
@@ -188,16 +193,38 @@ fun CashuWalletSettingsScreen(
                             stringRes(Res.string.cashu_settings_restore_subtitle)
                         is CashuWalletViewModel.RestoreFlowState.Running ->
                             stringRes(Res.string.cashu_settings_restore_running)
-                        is CashuWalletViewModel.RestoreFlowState.Completed ->
-                            if (s.totalSatsRecovered == 0L) {
-                                stringRes(Res.string.cashu_settings_restore_nothing_found)
-                            } else {
-                                stringRes(
-                                    Res.string.cashu_settings_restore_result,
-                                    s.totalSatsRecovered.toString(),
-                                    s.proofsRecovered.toString(),
-                                )
+                        is CashuWalletViewModel.RestoreFlowState.Completed -> {
+                            val lines = mutableListOf<String>()
+                            if (s.totalSatsRecovered == 0L && s.failures.isEmpty()) {
+                                lines += stringRes(Res.string.cashu_settings_restore_nothing_found)
                             }
+                            if (s.totalSatsRecovered > 0L) {
+                                lines +=
+                                    stringRes(
+                                        Res.string.cashu_settings_restore_result,
+                                        s.totalSatsRecovered.toString(),
+                                        s.proofsRecovered.toString(),
+                                    )
+                            }
+                            // A mint that could not be checked is not a mint with nothing to
+                            // recover: say which one and why, or "nothing found" reads as a loss.
+                            s.failures.forEach { (mint, failure) ->
+                                val reason =
+                                    when (failure) {
+                                        is CashuWalletViewModel.RestoreFailure.NoSeed ->
+                                            stringRes(Res.string.cashu_settings_restore_no_seed)
+                                        // Offline, the exception's message can be a bare host name.
+                                        is CashuWalletViewModel.RestoreFailure.Failed ->
+                                            if (failure.error is IOException) {
+                                                stringRes(Res.string.cashu_settings_restore_unreachable)
+                                            } else {
+                                                describeMintError(failure.error)
+                                            }
+                                    }
+                                lines += stringRes(Res.string.cashu_settings_restore_failed, mint, reason)
+                            }
+                            lines.joinToString("\n")
+                        }
                         is CashuWalletViewModel.RestoreFlowState.Error -> s.message
                     }
                 SettingsRow(

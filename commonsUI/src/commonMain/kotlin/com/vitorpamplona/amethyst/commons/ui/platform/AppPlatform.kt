@@ -80,6 +80,15 @@ interface AppPlatform {
     /** Where the composer dialogs' sizes the user picked are kept; only for as long as the app runs by default. */
     val composerDialogSizes: ComposerDialogSizes get() = ComposerDialogSizes.InMemory
 
+    /**
+     * Whether the wallets whose funds the app itself holds are offered: the NIP-60 Cashu wallet
+     * (the app keeps the ecash proofs) and the on-chain wallet (the app signs the spends). NWC and
+     * external wallets, where the funds stay in the user's own wallet, are not affected. The App
+     * Store allows such wallets only from developers enrolled as an organization (guideline
+     * 3.1.5(i)), so an iOS build turns them off unless it is built for one.
+     */
+    val offersInAppWallets: Boolean get() = true
+
     /** Whether this build can cast media to a TV (the Play flavour's Cast SDK). */
     val isCastingAvailable: Boolean get() = false
 
@@ -223,6 +232,21 @@ interface AppPlatform {
     /** The per-category notification settings the system owns (Android's channels). */
     @Composable
     fun NotificationCategorySettings() {}
+
+    /**
+     * Whether this app can route through Tor here (its own Tor, or an external SOCKS port like
+     * Orbot's). Where it can't, the Tor settings say so instead of offering choices that would
+     * change nothing: connections go direct.
+     */
+    val supportsTor: Boolean get() = true
+
+    /**
+     * Whether another app can lend this one a SOCKS port to route through (Orbot on Android and the
+     * desktop). Where it can't (iOS, where Orbot is a VPN rather than a proxy), the Tor engine choice
+     * leaves "external" out and a stored one runs the built-in Tor
+     * ([com.vitorpamplona.amethyst.commons.tor.supportedOn]).
+     */
+    val supportsExternalTor: Boolean get() = supportsTor
 
     /**
      * Whether this platform can show a notification with Tor's startup progress
@@ -561,8 +585,17 @@ interface AppLauncher {
         nav: INav? = null,
     )
 
-    /** Whether [openNapplet] and [openSite] run anything here; cards offer Open only where they do. */
+    /** Whether [openNapplet] runs anything here; cards offer Open only where it does. */
     val opensNapplets: Boolean get() = false
+
+    /**
+     * Whether [openSite] runs anything here: where napplets run, unless the platform runs napplets
+     * before it can run sites (iOS, until its sites have their own network route).
+     */
+    val opensSites: Boolean get() = opensNapplets
+
+    /** Whether [openWebxdc] runs anything here: where napplets run, unless the platform says otherwise. */
+    val opensWebxdc: Boolean get() = opensNapplets
 
     /**
      * Runs a NIP-5D napplet in the platform's sandbox, or tells the user why it can't. [nav] is the
@@ -584,7 +617,7 @@ interface AppLauncher {
 
     /**
      * Runs the webxdc [app] attached to post [postId] by [poster] in the platform's sandbox (when
-     * [opensNapplets]), or tells the user why it can't.
+     * [opensWebxdc]), or tells the user why it can't.
      */
     fun openWebxdc(
         app: WebxdcApp,

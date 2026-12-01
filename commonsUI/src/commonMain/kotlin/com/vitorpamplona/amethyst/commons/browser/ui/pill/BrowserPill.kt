@@ -86,6 +86,7 @@ import com.vitorpamplona.amethyst.commons.resources.browser_pill_left_site
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_other_browser_named
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_permission_state
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_privacy
+import com.vitorpamplona.amethyst.commons.resources.browser_pill_report_desc
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_site_data_desc
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_site_settings_none
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_text_larger
@@ -545,6 +546,14 @@ private fun PrivacyCard(
                         title = stringRes(pillLabelFor(Action.ACCESS_INFO)),
                         supporting = stringRes(Res.string.browser_pill_access_desc),
                         onClick = { onAction(Action.ACCESS_INFO) },
+                    ) { Icon(MaterialSymbols.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                Action.REPORT ->
+                    GroupRow(
+                        icon = { PillActionIcon(Action.REPORT, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 22.dp) },
+                        iconContainer = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        title = stringRes(pillLabelFor(Action.REPORT)),
+                        supporting = stringRes(Res.string.browser_pill_report_desc),
+                        onClick = { onAction(Action.REPORT) },
                     ) { Icon(MaterialSymbols.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                 else -> Unit
             }

@@ -93,12 +93,19 @@ object ConcordCommands {
         |  concord channel rekey COMMUNITY CHANNEL     rotate a Private channel's key to exactly the
         |                                               members its Roles entitle today (CORD-06)
         |  concord send COMMUNITY CHANNEL TEXT         post a message (CHANNEL = general|name|id)
-        |  concord read COMMUNITY CHANNEL [--limit N]  read a channel's messages (default 50);
-        |          [--epoch N] [--root HEX]             --epoch/--root read a prior epoch's plane
+        |  concord read COMMUNITY CHANNEL [--limit N]  read a channel as every client shows it (default
+        |          [--epoch N] [--root HEX]             50): edits, deletes, moderator hides, reactions;
+        |                                               --epoch/--root read a prior epoch's plane
+        |  concord edit COMMUNITY CHANNEL ID TEXT      edit one of your messages (kind 3302)
+        |  concord delete COMMUNITY CHANNEL ID[,ID…]   delete your own messages or reactions (kind 5)
+        |  concord react COMMUNITY CHANNEL ID [EMOJI]  react to a message (default +)
+        |  concord hide COMMUNITY CHANNEL ID[,ID…]     hide other members' messages for everyone
+        |                                               (MANAGE_MESSAGES and a higher rank, CORD-03 §3)
         |  concord invite COMMUNITY [--base URL]       mint + publish a shareable invite link
         |  concord invite COMMUNITY --to USER          send a Direct Invite (CORD-05 §6): the bundle
-        |          [--expires-in SECS]                  giftwrapped to USER (npub|hex|nprofile|nip05),
-        |                                               to their 10050 / NIP-65 read / stock relays,
+        |          [--expires-in SECS] [--relay URL,…]  giftwrapped to USER (npub|hex|nprofile|nip05),
+        |                                               to --relay, else their 10050 / NIP-65 read
+        |                                               relays, else AMY_BOOTSTRAP_RELAYS or stock,
         |                                               with only the private channels their roles grant
         |  concord invites                             list Direct Invites waiting for you (never joins)
         |  concord accept WRAP-ID                      accept a Direct Invite: join (or, for a community
@@ -108,6 +115,7 @@ object ConcordCommands {
         |                                               tombstone at its coordinate, then tombstones
         |                                               it in your invite list so it stays retired
         |  concord join URL                            redeem an invite link and save the community
+        |  concord leave COMMUNITY                     post a Guestbook Leave (CORD-02 §5) and forget it
         |  concord rekey [COMMUNITY]                   follow a Refounding we were re-keyed for:
         |                                               open our blob and adopt the new epoch; then
         |                                               follow each held private channel's rotations
@@ -117,6 +125,8 @@ object ConcordCommands {
         |                                               --rejoin re-accepts that link (a bundle never
         |                                               moves the base on its own, CORD-06 §2);
         |                                               refuses if that epoch banned us
+        |  concord members COMMUNITY                   the Guestbook (CORD-02 §5): who is in, and each
+        |                                               npub's latest Join, Leave or Kick
         |  concord roles COMMUNITY                     list live roles + current banlist (CORD-04),
         |                                               and public: true/false + live invite links
         |                                               from the folded registries (CORD-05 §5)
@@ -152,23 +162,29 @@ object ConcordCommands {
         route(
             "concord",
             tail,
-            "concord <create|list|import|channels|channel|send|read|invite|invites|accept|decline|revoke|join|recover|rekey|roles|role|grant|ban|kick|unban|pins|pin|unpin|refound|dissolve|timer>",
+            "concord <create|list|import|members|channels|channel|send|read|edit|delete|react|hide|invite|invites|accept|decline|revoke|join|leave|recover|rekey|roles|role|grant|ban|kick|unban|pins|pin|unpin|refound|dissolve|timer>",
             help = USAGE,
             routes =
                 mapOf(
                     "create" to { rest -> create(dataDir, rest) },
                     "list" to { rest -> list(dataDir, rest) },
                     "import" to { rest -> import(dataDir, rest) },
+                    "members" to { rest -> members(dataDir, rest) },
                     "channels" to { rest -> ConcordChannelCommands.channels(dataDir, rest) },
                     "channel" to { rest -> ConcordPrivateChannelCommands.channel(dataDir, rest) },
                     "send" to { rest -> ConcordChannelCommands.send(dataDir, rest) },
                     "read" to { rest -> ConcordChannelCommands.read(dataDir, rest) },
+                    "edit" to { rest -> ConcordChatCommands.edit(dataDir, rest) },
+                    "delete" to { rest -> ConcordChatCommands.delete(dataDir, rest) },
+                    "react" to { rest -> ConcordChatCommands.react(dataDir, rest) },
+                    "hide" to { rest -> ConcordChatCommands.hide(dataDir, rest) },
                     "invite" to { rest -> invite(dataDir, rest) },
                     "invites" to { rest -> invites(dataDir, rest) },
                     "accept" to { rest -> accept(dataDir, rest) },
                     "decline" to { rest -> decline(dataDir, rest) },
                     "revoke" to { rest -> revoke(dataDir, rest) },
                     "join" to { rest -> join(dataDir, rest) },
+                    "leave" to { rest -> leave(dataDir, rest) },
                     "recover" to { rest -> recover(dataDir, rest) },
                     "rekey" to { rest -> rekey(dataDir, rest) },
                     "roles" to { rest -> ConcordModCommands.roles(dataDir, rest) },
@@ -185,6 +201,33 @@ object ConcordCommands {
                     "timer" to { rest -> ConcordModCommands.timer(dataDir, rest) },
                 ),
         )
+
+    /** The Guestbook as a member sees it: its coalesced motions (Kicks honored against the fold) and who is in. */
+    private suspend fun members(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val handle = args.positional(0, "community")
+        args.rejectUnknown()
+        val sc = ConcordStore(dataDir.concordFile).find(handle) ?: return notFound(handle)
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val state = ConcordChannelCommands.foldState(ctx, sc)
+            val coalesced = Guestbook.coalesce(guestbookEntriesOf(ctx, sc), TimeUtils.nowMillis(), state.authority)
+            Output.emit(
+                mapOf(
+                    "community_id" to sc.communityId,
+                    "members" to ConcordActions.joinedMembers(coalesced).sorted(),
+                    "guestbook" to
+                        coalesced.values.sortedBy { it.ms }.map {
+                            mapOf("member" to it.member, "action" to it.action.name.lowercase(), "created_at" to it.createdAt, "by" to it.author)
+                        },
+                ),
+            )
+            return 0
+        }
+    }
 
     private suspend fun create(
         dataDir: DataDir,
@@ -342,11 +385,13 @@ object ConcordCommands {
         val base = args.flag("base", "https://vector.chat")!!
         val to = args.flag("to")
         val expiresInSecs = args.flag("expires-in")?.let { it.toLongOrNull()?.takeIf { secs -> secs > 0 } ?: throw IllegalArgumentException("--expires-in expects a positive number of seconds, got '$it'") }
+        val deliverTo = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
 
         val sc = ConcordStore(dataDir.concordFile).find(handle) ?: return notFound(handle)
-        if (to != null) return directInvite(dataDir, sc, to, expiresInSecs)
+        if (to != null) return directInvite(dataDir, sc, to, expiresInSecs, deliverTo)
         if (expiresInSecs != null) return Output.error("bad_args", "--expires-in applies to a Direct Invite (--to)").let { 2 }
+        if (deliverTo.isNotEmpty()) return Output.error("bad_args", "--relay applies to a Direct Invite (--to)").let { 2 }
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             // The joiner cannot derive the Control Plane address, so the invite carries it
@@ -617,6 +662,7 @@ object ConcordCommands {
         sc: StoredCommunity,
         to: String,
         expiresInSecs: Long?,
+        deliverTo: Set<NormalizedRelayUrl>,
     ): Int {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -639,9 +685,13 @@ object ConcordCommands {
                         }
                 }
             val wrap = ConcordActions.buildDirectInvite(ctx.signer, recipient, invite)
-            // Their kind-10050 DM relays, else NIP-65 read relays, else the stock set (CORD-05 §6).
-            val lists = ctx.cachedRelayListsOf(recipient) ?: RecipientRelayFetcher.fetchRelayLists(ctx.client, recipient, ctx.bootstrapRelays())
-            val relays = ConcordActions.directInviteDeliveryRelays(lists)
+            // --relay, else their kind-10050 DM relays, else NIP-65 read relays, else the stock set
+            // (CORD-05 §6) — or AMY_BOOTSTRAP_RELAYS, so an offline run never reaches the stock set.
+            val relays =
+                deliverTo.ifEmpty {
+                    val lists = ctx.cachedRelayListsOf(recipient) ?: RecipientRelayFetcher.fetchRelayLists(ctx.client, recipient, ctx.bootstrapRelays())
+                    ConcordActions.directInviteDeliveryRelays(lists, Context.bootstrapOverride())
+                }
             val ack = ctx.publish(wrap, relays)
             RawEventSupport.publishGuard(ack, wrap.id)?.let { return it }
             Output.emit(
@@ -670,7 +720,7 @@ object ConcordCommands {
         val inbox = ConcordDirectInviteInbox(ctx.signer)
         inbox.restoreDeclined(ConcordInviteInboxStore(dataDir.concordInvitesFile).declined())
         val me = ctx.signer.pubKey
-        val relays = ConcordActions.directInviteDeliveryRelays(ctx.cachedRelayListsOf(me)) + ctx.inboxRelays()
+        val relays = ConcordActions.directInviteDeliveryRelays(ctx.cachedRelayListsOf(me), Context.bootstrapOverride()) + ctx.inboxRelays()
         val wraps = ctx.drain(relays.associateWith { listOf(ConcordActions.directInvitesFilter(me)) }).map { it.second }
         wraps.distinctBy { it.id }.forEach { inbox.offer(it) }
         return inbox
@@ -803,6 +853,40 @@ object ConcordCommands {
         ConcordInviteInboxStore(dataDir.concordInvitesFile).decline(wrapId)
         Output.emit(mapOf("declined" to wrapId))
         return 0
+    }
+
+    /**
+     * `amy concord leave COMMUNITY`: what the app's Leave does. A self-signed Guestbook LEAVE
+     * (CORD-02 §5) first, so members stop listing us and the next Refounding stops re-keying us,
+     * then the community is forgotten here. Forgotten even when no relay took the LEAVE (reported).
+     */
+    private suspend fun leave(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val handle = args.positional(0, "community")
+        args.rejectUnknown()
+        val store = ConcordStore(dataDir.concordFile)
+        val sc = store.find(handle) ?: return notFound(handle)
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val guestbook = ConcordActions.guestbookPlane(sc.root.hexToByteArray(), sc.communityId.hexToByteArray(), sc.rootEpoch)
+            val wrap = ConcordActions.buildGuestbookLeave(ctx.signer, guestbook, TimeUtils.now())
+            val relays = relaysFor(ctx, sc)
+            ctx.registerConcordStreamKeys(relays, listOf(guestbook.secretKey))
+            val ack = ctx.publish(wrap, relays)
+            store.remove(sc.communityId)
+            Output.emit(
+                mapOf(
+                    "left" to sc.communityId,
+                    "name" to sc.name,
+                    "event_id" to wrap.id,
+                    "announced" to ack.values.any { it.accepted },
+                ) + RawEventSupport.ackFields(ack),
+            )
+            return 0
+        }
     }
 
     // ---- shared helpers (used by ConcordChannelCommands too) ------------------

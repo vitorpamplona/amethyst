@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.commons.feeds.rebuildFeed
 import com.vitorpamplona.amethyst.commons.feeds.sortedByDefaultFeedOrder
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
+import com.vitorpamplona.amethyst.commons.model.MAX_CLOCK_SKEW_SECS
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
@@ -38,6 +39,7 @@ import com.vitorpamplona.amethyst.commons.model.observables.IFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedTopNavFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.wot.curatedHidesByTrust
+import com.vitorpamplona.amethyst.commons.wot.notificationFeedAppliesTrust
 import com.vitorpamplona.quartz.buzz.jobs.JobErrorEvent
 import com.vitorpamplona.quartz.buzz.jobs.JobResultEvent
 import com.vitorpamplona.quartz.buzz.notifications.MemberAddedNotificationEvent
@@ -109,6 +111,7 @@ import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.episode.PodcastEpisodeEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.metadata.PodcastMetadataEvent
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.flow.StateFlow
 
 class NotificationFeedFilter(
@@ -467,6 +470,9 @@ class NotificationFeedFilter(
 
     fun followList(): TopFilter = modeOverride ?: account.settings.defaultNotificationFollowList.value
 
+    /** Curated, or the split screen's Everyone tab with its Web of Trust filter on. */
+    fun appliesTrust(): Boolean = account.notificationFeedAppliesTrust(followList(), isEveryoneTab = modeOverride is TopFilter.Global)
+
     fun TopFilter.isMuteList() = this is TopFilter.MuteList
 
     fun TopFilter.isBlockList() = this is TopFilter.PeopleList && this.address == account.blockPeopleList.getBlockListAddress()
@@ -496,9 +502,14 @@ class NotificationFeedFilter(
 
         // Include marmot group messages as notifications (like DMs)
         val loggedInUserHex = account.userProfile().pubkeyHex
+        val marmotSettings = account.marmotChatSettings.state.value
         val marmotMessages =
             account.marmotGroupList.rooms.mapFlatten { _, chatroom ->
-                chatroom.messages.filter { it.author?.pubkeyHex != loggedInUserHex }
+                if (marmotSettings.isMuted(chatroom.nostrGroupId)) {
+                    emptyList()
+                } else {
+                    chatroom.messages.filter { it.author?.pubkeyHex != loggedInUserHex }
+                }
             }
 
         // Concord Direct Invites waiting on an answer. Like a "you were added to a channel" (44100) they
@@ -618,6 +629,9 @@ class NotificationFeedFilter(
                     account.marmotGroupList.rooms.get(room.nostrGroupId) === room
                 }
             if (!inCurrentAccount) return false
+            // A chat muted on this device (or on a linked one, through the device group) stays quiet.
+            val settings = account.marmotChatSettings.state.value
+            if (marmotGatherers.all { room -> settings.isMuted(room.nostrGroupId) }) return false
             return it.author?.pubkeyHex != loggedInUserHex
         }
 
@@ -763,6 +777,12 @@ class NotificationFeedFilter(
         // relevance check (tagsAnEventByUser is skipped below); it still scopes
         // to genuine replies, so unrelated channel chatter never leaks through.
         return noteEvent?.kind in NOTIFICATION_KINDS &&
+            // An event dated ahead would sit on top until that date and carry the tab's last-read
+            // marker with it, keeping the badge off and marking every real notification read. The
+            // allowance is minutes of clock skew, wider than the minute other feeds give: a reply
+            // filtered here is not checked again until the tab rebuilds, so a friend's clock a few
+            // minutes fast would hide it.
+            noteEvent != null && noteEvent.createdAt <= TimeUtils.now() + MAX_CLOCK_SKEW_SECS &&
             (noteEvent is ZapReceiptEvent || noteEvent is Bolt12ZapEvent || notifAuthor != loggedInUserHex) &&
             (isChessEvent || isConcord || isReactionToMe || isThreadReplyToMe || filterParams.isGlobal() || notifAuthor == null || filterParams.isAuthorInFollows(notifAuthor)) &&
             (noteEvent?.isTaggedUser(loggedInUserHex) == true || isNotifiablePublicChatReply(it, loggedInUserHex) || isReactionToMe || isThreadReplyToMe) &&
@@ -772,9 +792,10 @@ class NotificationFeedFilter(
             // mention targets me directly), so skip the per-kind heuristic — which for a reaction would
             // otherwise need my target message already loaded to resolve replyTo.
             (isRawGlobal || isConcord || isThreadReplyToMe || tagsAnEventByUser(it, loggedInUserHex)) &&
-            // Curated also applies the Web of Trust, with the same exemptions as push. Last, so
-            // only notes that are notifications at all pay for the lookup.
-            !(followList() is TopFilter.Selected && noteEvent != null && notifAuthor != null && account.curatedHidesByTrust(noteEvent, notifAuthor, inJoinedCommunity = isConcord))
+            // Curated (and the Everyone tab, unless the user turned it off) also applies the Web of
+            // Trust, with the same exemptions as push. Last, so only notes that are notifications at
+            // all pay for the lookup.
+            !(appliesTrust() && noteEvent != null && notifAuthor != null && account.curatedHidesByTrust(noteEvent, notifAuthor, inJoinedCommunity = isConcord))
     }
 
     override fun sort(items: Set<Note>): List<Note> = items.sortedByDefaultFeedOrder()

@@ -28,7 +28,10 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.intOrNull
 import java.io.File
+import java.time.Instant
+import java.time.format.DateTimeParseException
 
 /** A pull request a workspace branch opened. */
 @Immutable
@@ -37,17 +40,34 @@ data class PullRequestInfo(
     /** `OPEN`, `MERGED` or `CLOSED`, as GitHub says. */
     val state: String,
     val isDraft: Boolean,
+    /** When it was opened, when `gh` said. */
+    val createdAt: Long? = null,
+    /** What GitHub knows of it beyond its state, when `gh` said: for the Changes panel's line. */
+    val title: String? = null,
+    val number: Int? = null,
+    val additions: Int? = null,
+    val deletions: Int? = null,
 ) {
     val isOpen get() = state == "OPEN"
     val isMerged get() = state == "MERGED"
 }
 
 /**
- * GitHub pull requests through the user's own `gh` (GitHub CLI), signed in as them. Only the
- * user's click runs these: an agent may neither push nor open a pull request
- * ([ClaudeChat.NO_PUBLISHING]).
+ * GitHub pull requests through the user's own `gh` (GitHub CLI), signed in as them: run on the
+ * user's click, or for a workstream's agent the user asked to open one ([PublishToolServer.OPEN]).
+ * An agent may push its branch and open a pull request itself, but never merge one
+ * ([ClaudeChat.NO_MERGING]).
  */
 object GitHubPullRequests {
+    /** How [open] says the fork it needed couldn't be made. */
+    const val FORK_FAILED = "Could not fork"
+
+    /**
+     * How long a push may take: the repository's own git pre-push hook runs with it (Amethyst's
+     * runs the tests and Android lint), and its builds need the Android SDK ([AndroidSdk]).
+     */
+    const val PUSH_TIMEOUT_SECONDS = 60 * 60L
+
     sealed interface Result {
         data class Opened(
             val url: String,
@@ -93,7 +113,7 @@ object GitHubPullRequests {
             gh ?: return@withContext Result.Failed("The GitHub CLI (gh) is not installed")
             val fork =
                 if (upstream != null && needsFork(permission(dir, upstream, gh))) {
-                    fork(dir, upstream, gh) ?: return@withContext Result.Failed("Could not fork $upstream")
+                    fork(dir, upstream, gh) ?: return@withContext Result.Failed("$FORK_FAILED $upstream")
                 } else {
                     null
                 }
@@ -104,9 +124,9 @@ object GitHubPullRequests {
                     if (GitWorkspace.run(dir, listOf("git", "remote", "set-url", FORK_REMOTE, url)).code != 0) {
                         GitWorkspace.run(dir, listOf("git", "remote", "add", FORK_REMOTE, url))
                     }
-                    GitWorkspace.run(dir, listOf("git", "push", "--set-upstream", FORK_REMOTE, branch), timeoutSeconds = 300)
+                    GitWorkspace.run(dir, listOf("git", "push", "--set-upstream", FORK_REMOTE, "refs/heads/$branch:refs/heads/$branch"), timeoutSeconds = PUSH_TIMEOUT_SECONDS, environment = AndroidSdk.environment())
                 } else {
-                    GitWorkspace.run(dir, listOf("git", "push", "--set-upstream", "origin", branch), timeoutSeconds = 300)
+                    GitWorkspace.run(dir, listOf("git", "push", "--set-upstream", "origin", "refs/heads/$branch:refs/heads/$branch"), timeoutSeconds = PUSH_TIMEOUT_SECONDS, environment = AndroidSdk.environment())
                 }
             if (push.code != 0) return@withContext Result.Failed(push.output.trim().takeLast(2000))
             val command =
@@ -199,9 +219,9 @@ object GitHubPullRequests {
             val owners = if (knownUrl == null && upstream != null) headOwners(dir, upstream) else null
             val command =
                 when {
-                    knownUrl != null -> listOf(gh.path, "pr", "view", knownUrl, "--json", "url,state,isDraft")
-                    upstream != null -> listOf(gh.path, "pr", "list", "--repo", upstream, "--head", branch, "--state", "all", "--limit", "30", "--json", "url,state,isDraft,headRepositoryOwner")
-                    else -> listOf(gh.path, "pr", "view", branch, "--json", "url,state,isDraft")
+                    knownUrl != null -> listOf(gh.path, "pr", "view", knownUrl, "--json", PR_FIELDS)
+                    upstream != null -> listOf(gh.path, "pr", "list", "--repo", upstream, "--head", branch, "--state", "all", "--limit", "30", "--json", "$PR_FIELDS,headRepositoryOwner")
+                    else -> listOf(gh.path, "pr", "view", branch, "--json", PR_FIELDS)
                 }
             val result = runGh(dir, command, 60)
             if (result.code != 0) null else parseState(result.output, owners)
@@ -234,6 +254,7 @@ object GitHubPullRequests {
 
     private fun headOwnerOf(pr: JsonObject): String? = ((pr["headRepositoryOwner"] as? JsonObject)?.get("login") as? JsonPrimitive)?.content
 
+    private const val PR_FIELDS = "url,state,isDraft,createdAt,title,number,additions,deletions"
     private const val FORK_REMOTE = "fork"
     private val PUSH_PERMISSIONS = setOf("ADMIN", "MAINTAIN", "WRITE")
 
@@ -267,6 +288,23 @@ object GitHubPullRequests {
                 ?.filterIsInstance<JsonObject>()
                 ?.firstOrNull { pr -> owners == null || headOwnerOf(pr)?.lowercase() in owners } ?: return null
         val url = (obj["url"] as? JsonPrimitive)?.content ?: return null
-        return PullRequestInfo(url, (obj["state"] as? JsonPrimitive)?.content ?: "OPEN", (obj["isDraft"] as? JsonPrimitive)?.booleanOrNull ?: false)
+        val createdAt =
+            (obj["createdAt"] as? JsonPrimitive)?.content?.let {
+                try {
+                    Instant.parse(it).toEpochMilli()
+                } catch (e: DateTimeParseException) {
+                    null
+                }
+            }
+        return PullRequestInfo(
+            url = url,
+            state = (obj["state"] as? JsonPrimitive)?.content ?: "OPEN",
+            isDraft = (obj["isDraft"] as? JsonPrimitive)?.booleanOrNull ?: false,
+            createdAt = createdAt,
+            title = (obj["title"] as? JsonPrimitive)?.content?.takeIf { it.isNotBlank() },
+            number = (obj["number"] as? JsonPrimitive)?.intOrNull,
+            additions = (obj["additions"] as? JsonPrimitive)?.intOrNull,
+            deletions = (obj["deletions"] as? JsonPrimitive)?.intOrNull,
+        )
     }
 }

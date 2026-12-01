@@ -24,6 +24,9 @@ import androidx.collection.LruCache
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.filter
+import com.vitorpamplona.amethyst.commons.model.rooms.isInRoom
+import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
 import com.vitorpamplona.amethyst.commons.util.ShareSite
@@ -42,8 +45,16 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.isLocalHost
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip10Notes.content.findNostrUris
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
+import com.vitorpamplona.quartz.nip19Bech32.entities.Entity
+import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
+import com.vitorpamplona.quartz.nip19Bech32.entities.NEmbed
+import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
+import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
 import com.vitorpamplona.quartz.nip59Giftwrap.seals.SealEvent
+import com.vitorpamplona.quartz.nip59Giftwrap.wraps.EphemeralGiftWrapEvent
+import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip60Cashu.wallet.CashuWalletEvent
 import com.vitorpamplona.quartz.nip61Nutzaps.info.NutzapInfoEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
@@ -265,16 +276,73 @@ class EventBroadcaster(
         signer: NostrSigner,
         relayList: Set<NormalizedRelayUrl>,
     ): T {
+        refuseIfCitesPrivateNote(template.tags, template.content)
         val event = signer.sign(template)
         account.cache.justConsumeMyOwnEvent(event)
         if (relayList.isNotEmpty()) account.client.publish(event, relayList)
         return event
     }
 
+    /**
+     * Throws [UserNoticeException] ([NoteActionNotice.CitesPrivateNote]) when an event with
+     * [tags] and [content] would cite a note this device holds privately: by `e`/`E`/`q` or
+     * `a`/`A` tag, or by a `nostr:` link in [content] that no tag repeats. Every public publish
+     * path calls it before signing: a private note's id must never land on a public relay,
+     * whichever composer or action forgot to check, and a refusal that says why beats a silent
+     * leak. See [isPrivatelyHeld] for what counts.
+     */
+    fun refuseIfCitesPrivateNote(
+        tags: Array<Array<String>>,
+        content: String = "",
+    ) {
+        if (citesPrivateNote(tags, content)) {
+            Log.e("EventBroadcaster") { "Refused a public event that cites a private note" }
+            throw UserNoticeException(NoteActionNotice.CitesPrivateNote)
+        }
+    }
+
+    /** The test of [refuseIfCitesPrivateNote], for paths that answer with a result instead of throwing. */
+    fun citesPrivateNote(
+        tags: Array<Array<String>>,
+        content: String = "",
+    ): Boolean =
+        tags.any { tag ->
+            tag.size > 1 &&
+                when (tag[0]) {
+                    "e", "E", "q" ->
+                        tag[1].length == 64 && isPrivatelyHeld(account.cache.getNoteIfExists(tag[1])) ||
+                            tag[0] == "q" && isPrivatelyHeld(account.cache.getAddressableNoteIfExists(tag[1]))
+                    "a", "A" -> isPrivatelyHeld(account.cache.getAddressableNoteIfExists(tag[1]))
+                    else -> false
+                }
+        } ||
+            (content.contains("nostr:") && findNostrUris(content).any { citesPrivateNote(it) })
+
+    private fun citesPrivateNote(entity: Entity): Boolean =
+        when (entity) {
+            is NNote -> isPrivatelyHeld(account.cache.getNoteIfExists(entity.hex))
+            is NEvent -> isPrivatelyHeld(account.cache.getNoteIfExists(entity.hex))
+            is NEmbed -> isPrivatelyHeld(account.cache.getNoteIfExists(entity.event.id))
+            is NAddress -> isPrivatelyHeld(account.cache.getAddressableNoteIfExists(entity.address()))
+            else -> false
+        }
+
+    /**
+     * A private note ([Note.isKnownOnlyPrivately]), a room's message, or the gift wrap or seal
+     * that delivered one: "Copy note ID" on a private note gives its wrap's `nevent`, and a public
+     * event citing that wrap ties its author to the private conversation.
+     */
+    private fun isPrivatelyHeld(note: Note?): Boolean {
+        if (note == null) return false
+        val event = note.event
+        return event is GiftWrapEvent || event is EphemeralGiftWrapEvent || event is SealEvent || note.isKnownOnlyPrivately() || note.isInRoom()
+    }
+
     suspend fun <T : Event> signAndSendPrivatelyOrBroadcast(
         template: EventTemplate<T>,
         relayList: (T) -> List<NormalizedRelayUrl>?,
     ): T {
+        refuseIfCitesPrivateNote(template.tags, template.content)
         val event = account.signer.sign(template)
         account.cache.justConsumeMyOwnEvent(event)
         val relays = relayList(event)
@@ -293,6 +361,7 @@ class EventBroadcaster(
         template: EventTemplate<T>,
         broadcast: List<Event> = emptyList(),
     ): T {
+        refuseIfCitesPrivateNote(template.tags, template.content)
         val event = account.signer.sign(template)
         account.cache.justConsumeMyOwnEvent(event)
         val note =
@@ -316,6 +385,7 @@ class EventBroadcaster(
         broadcast: List<Event> = emptyList(),
         anonymousSigner: NostrSigner = NostrSignerInternal(KeyPair()),
     ): T {
+        refuseIfCitesPrivateNote(template.tags, template.content)
         val event = anonymousSigner.sign(template)
 
         account.cache.justConsumeMyOwnEvent(event)

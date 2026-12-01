@@ -28,11 +28,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.actions.ConcordPinOutcome
 import com.vitorpamplona.amethyst.commons.audio.VisualizerStyle
-import com.vitorpamplona.amethyst.commons.cashu.ops.describeMintError
+import com.vitorpamplona.amethyst.commons.cashu.ops.toNutzapNotice
 import com.vitorpamplona.amethyst.commons.chats.rooms.markRoomNoteAsRead
 import com.vitorpamplona.amethyst.commons.chats.rooms.rowHasUnread
 import com.vitorpamplona.amethyst.commons.feeds.CardFeedState
 import com.vitorpamplona.amethyst.commons.feeds.FeedState
+import com.vitorpamplona.amethyst.commons.marmot.devices.DeviceGroupAttentionState
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.CombinedZap
@@ -49,7 +50,15 @@ import com.vitorpamplona.amethyst.commons.model.ZapraiserStatus
 import com.vitorpamplona.amethyst.commons.model.backups.ReplaceableBackupConflict
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.composer.NewMessageTagger
+import com.vitorpamplona.amethyst.commons.model.concord.mintConcordInviteReporting
 import com.vitorpamplona.amethyst.commons.model.emphChat.EphemeralChatChannel
+import com.vitorpamplona.amethyst.commons.model.marmot.marmotChatReadPositions
+import com.vitorpamplona.amethyst.commons.model.marmot.newestNotificationNews
+import com.vitorpamplona.amethyst.commons.model.marmot.notificationHasNews
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSetting
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSettingsSnapshot
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotMentionTags
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.memberRows
 import com.vitorpamplona.amethyst.commons.model.navigation.BottomBarEntry
 import com.vitorpamplona.amethyst.commons.model.navigation.NavBarItem
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -73,10 +82,12 @@ import com.vitorpamplona.amethyst.commons.notices.NoWalletFound
 import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
 import com.vitorpamplona.amethyst.commons.notices.NutzapNotice
 import com.vitorpamplona.amethyst.commons.notices.PowPublishFailed
+import com.vitorpamplona.amethyst.commons.notices.RelayGroupNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeResolver
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeSink
 import com.vitorpamplona.amethyst.commons.notices.report
+import com.vitorpamplona.amethyst.commons.notifications.NotificationRoutes
 import com.vitorpamplona.amethyst.commons.relayClient.BlockedRelayFilteringClient
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.relayFrameDecoder
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.RelaySubscriptionsCoordinator
@@ -107,6 +118,7 @@ import com.vitorpamplona.amethyst.commons.wallet.ReloadMintRequest
 import com.vitorpamplona.amethyst.commons.wot.sortedByFollowsThenTrust
 import com.vitorpamplona.amethyst.commons.wot.sortedKeysByFollowsThenTrust
 import com.vitorpamplona.marmot.appComponents.EncryptedMediaReferenceV2
+import com.vitorpamplona.marmot.appComponents.EncryptedMediaV2Cipher
 import com.vitorpamplona.marmot.appComponents.GroupBlossomImageV1
 import com.vitorpamplona.marmot.client.GroupMemberInfo
 import com.vitorpamplona.marmot.client.MarmotGroupIconChange
@@ -115,6 +127,7 @@ import com.vitorpamplona.marmot.client.MarmotManager
 import com.vitorpamplona.marmot.client.MediaUploadKey
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotPolls
 import com.vitorpamplona.marmot.groups.MarmotEpochMovedException
+import com.vitorpamplona.quartz.concord.cord04Roles.ConcordPermissions
 import com.vitorpamplona.quartz.experimental.clink.debits.DebitResponse
 import com.vitorpamplona.quartz.experimental.clink.pointers.NDebit
 import com.vitorpamplona.quartz.experimental.interactiveStories.InteractiveStoryBaseEvent
@@ -195,9 +208,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.combineTransform
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -214,6 +229,9 @@ import kotlinx.coroutines.withContext
  * run of taps is one publish, short enough that leaving the screen normally finds nothing to flush.
  */
 private const val PICKER_PUBLISH_DEBOUNCE_MS = 2000L
+
+/** How long after the Notifications tab's marker moves the tray is swept again, for a push posted just after its card was seen. */
+private const val TRAY_RESWEEP_MS = 5_000L
 
 /**
  * The account's ViewModel, minus everything that needs the UI module: its members are what the
@@ -241,6 +259,9 @@ open class BaseAccountViewModel(
      * when an upload went to another server than the one they picked. Screens upload through this.
      */
     val mediaUploader: MediaUploader by lazy { NoticingMediaUploader(host.mediaUploader, notices) }
+
+    /** What the device-group prompts already showed this session, shared by the prompt host and the devices screens. */
+    val marmotDeviceAttention: DeviceGroupAttentionState by lazy { DeviceGroupAttentionState() }
 
     // A dead outbox relay would hold every post's banner until it times out, then flag it.
     val broadcastTracker =
@@ -289,6 +310,13 @@ open class BaseAccountViewModel(
         viewModelScope.launch {
             account.concord.concordKicks.collect { notice ->
                 notices.notify(ConcordNotice.Kicked(notice.communityName))
+            }
+        }
+
+        // A join shown at once whose List write failed later: the community was taken back out.
+        viewModelScope.launch {
+            account.concord.concordJoinFailures.collect { name ->
+                notices.notify(ConcordNotice.JoinNotSaved(name))
             }
         }
     }
@@ -378,19 +406,19 @@ open class BaseAccountViewModel(
             .flatMapLatest { isSplit ->
                 val source =
                     if (isSplit) feedStates.notificationsFollowing else feedStates.notifications
-                combineTransform(
+                // Marmot messages the chat already read (imported history among them) stay listed but
+                // are no news, so they light no badge; reading a Marmot chat recomputes it.
+                notificationHasNews(
                     account.loadLastReadFlow(NOTIFICATION_LAST_READ_KEY),
-                    source.feedContent
-                        .flatMapLatest {
-                            if (it is CardFeedState.Loaded) {
-                                it.feed
-                            } else {
-                                MutableStateFlow(null)
-                            }
-                        }.map { it?.list?.firstOrNull()?.createdAt() },
-                ) { lastRead, newestItemCreatedAt ->
-                    emit(newestItemCreatedAt != null && newestItemCreatedAt > lastRead)
-                }
+                    source.feedContent.flatMapLatest {
+                        if (it is CardFeedState.Loaded) {
+                            it.feed
+                        } else {
+                            MutableStateFlow(null)
+                        }
+                    },
+                    marmotChatReadPositions(account.settings.lastReadPerRoute),
+                ) { feed -> account.newestNotificationNews(feed.list)?.createdAt() }
             }.onStart {
                 val source =
                     if (account.settings.splitNotificationsEnabled.value) {
@@ -401,10 +429,7 @@ open class BaseAccountViewModel(
                 val lastRead = account.loadLastReadFlow(NOTIFICATION_LAST_READ_KEY).value
                 val cards = source.feedContent.value
                 if (cards is CardFeedState.Loaded) {
-                    val newestItemCreatedAt =
-                        cards.feed.value.list
-                            .firstOrNull()
-                            ?.createdAt()
+                    val newestItemCreatedAt = account.newestNotificationNews(cards.feed.value.list)?.createdAt()
                     emit(newestItemCreatedAt != null && newestItemCreatedAt > lastRead)
                 }
             }
@@ -647,6 +672,9 @@ open class BaseAccountViewModel(
         }
     }
 
+    /** A new invite link for [communityId] (CORD-05), or null once the user has been told why not. */
+    suspend fun mintConcordInvite(communityId: String): String? = mintConcordInviteReporting(notices, account.isWriteable()) { account.concord.mintConcordInvite(communityId) }
+
     /** Dissolve [communityId] for good (CORD-02 §9, owner only); a refusal surfaces as a toast. */
     fun dissolveConcordCommunity(communityId: String) =
         launchSigner {
@@ -694,6 +722,33 @@ open class BaseAccountViewModel(
         roleIds: List<String>,
     ) = launchSigner {
         if (!account.concord.grantConcordRole(communityId, member, roleIds)) {
+            notices.notify(ConcordNotice.RolesUpdateFailed)
+        }
+    }
+
+    /**
+     * Create ([roleIdHex] null) or edit a CORD-04 role of [communityId] from the role editor. A
+     * Roles v2 community refuses it with [ConcordNotice.RolesV2Unsupported], reported by
+     * [launchSigner] like the other legacy editors.
+     */
+    fun defineConcordRole(
+        communityId: String,
+        roleIdHex: String?,
+        name: String,
+        position: Long,
+        permissions: ConcordPermissions,
+    ) = launchSigner {
+        if (!account.concord.defineConcordRole(communityId, roleIdHex, name, position, permissions)) {
+            notices.notify(ConcordNotice.RolesUpdateFailed)
+        }
+    }
+
+    /** Delete the role [roleIdHex] of [communityId] from the role editor. */
+    fun deleteConcordRole(
+        communityId: String,
+        roleIdHex: String,
+    ) = launchSigner {
+        if (!account.concord.deleteConcordRole(communityId, roleIdHex)) {
             notices.notify(ConcordNotice.RolesUpdateFailed)
         }
     }
@@ -1193,7 +1248,8 @@ open class BaseAccountViewModel(
         val v4v =
             (note.event as? PodcastEpisode)?.episodeValue()
                 ?: (note.event as? PodcastShow)?.showValue()
-        if (v4v != null && v4v.recipients.any { it.split > 0 && !it.address.isNullOrBlank() }) {
+        // V4V splits go out as PUBLIC zaps on the note: never for a private one.
+        if (v4v != null && !note.isPrivateRumor() && v4v.recipients.any { it.split > 0 && !it.address.isNullOrBlank() }) {
             executeV4V(
                 value = v4v,
                 totalMilliSats = amountInMillisats,
@@ -1208,15 +1264,11 @@ open class BaseAccountViewModel(
 
         val requestedType = zapType ?: defaultZapType()
 
-        // Zaps on private rumors are forced to PRIVATE so the sender and
-        // comment stay encrypted. NONZAP is kept: paying without a zap
-        // request produces no receipt at all, which is even more private.
-        val effectiveType =
-            if (note.isPrivateRumor() && requestedType != ZapReceiptEvent.ZapType.NONZAP) {
-                ZapReceiptEvent.ZapType.PRIVATE
-            } else {
-                requestedType
-            }
+        // Zaps on private rumors are plain payments (NONZAP). Every zap request, a PRIVATE one
+        // included, carries the zapped note's `e` (and `p`, `k`) tags in the clear, and the
+        // recipient's LNURL server publishes it inside a public kind-9735 receipt: the private
+        // note's id and author would land on public relays. No request means no receipt.
+        val effectiveType = if (note.isPrivateRumor()) ZapReceiptEvent.ZapType.NONZAP else requestedType
 
         ZapPaymentHandler(account, host.moneyOpRelays, noticeResolver).zap(
             note = note,
@@ -1385,7 +1437,7 @@ open class BaseAccountViewModel(
         } catch (e: Exception) {
             // A cancelled send (the screen left, the scope closed) is not a mint failure.
             if (e is CancellationException) throw e
-            onError.report(noticeResolver, NutzapNotice.MintFailed(describeMintError(e)), baseNote.author)
+            onError.report(noticeResolver, e.toNutzapNotice(), baseNote.author)
         }
     }
 
@@ -1413,7 +1465,7 @@ open class BaseAccountViewModel(
             onSuccess()
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            onError.report(noticeResolver, NutzapNotice.MintFailed(describeMintError(e)), getUserIfExists(recipientPubKey))
+            onError.report(noticeResolver, e.toNutzapNotice(), getUserIfExists(recipientPubKey))
         }
     }
 
@@ -1843,34 +1895,6 @@ open class BaseAccountViewModel(
      */
     fun leaveConcordCommunity(communityId: String) = launchSigner { account.concord.leaveConcordCommunity(communityId) }
 
-    fun createRelayGroup(
-        relay: NormalizedRelayUrl,
-        groupId: String,
-        name: String,
-        about: String?,
-        picture: String?,
-        isPrivate: Boolean,
-        isClosed: Boolean,
-        isHidden: Boolean,
-        isRestricted: Boolean,
-        hashtags: List<String>,
-        geohashes: List<String>,
-    ) = launchSigner {
-        account.relayGroups.createRelayGroup(
-            relay,
-            groupId,
-            name,
-            about,
-            picture,
-            isPrivate,
-            isClosed,
-            isHidden,
-            isRestricted,
-            hashtags,
-            geohashes,
-        )
-    }
-
     fun createRelayGroupInvite(
         channel: RelayGroupChannel,
         code: String,
@@ -1885,12 +1909,12 @@ open class BaseAccountViewModel(
     fun pinRelayGroupMessage(
         channel: RelayGroupChannel,
         note: Note,
-    ) = launchSigner { account.relayGroups.pinRelayGroupMessage(channel, note) }
+    ) = launchSigner { account.relayGroups.pinRelayGroupMessage(channel, note)?.let { notices.notify(RelayGroupNotice.PinRefused(unpin = false, reason = it)) } }
 
     fun unpinRelayGroupMessage(
         channel: RelayGroupChannel,
         note: Note,
-    ) = launchSigner { account.relayGroups.unpinRelayGroupMessage(channel, note) }
+    ) = launchSigner { account.relayGroups.unpinRelayGroupMessage(channel, note)?.let { notices.notify(RelayGroupNotice.PinRefused(unpin = true, reason = it)) } }
 
     fun removeRelayGroupUser(
         channel: RelayGroupChannel,
@@ -1920,32 +1944,6 @@ open class BaseAccountViewModel(
         relay: NormalizedRelayUrl,
         pubkey: HexKey,
     ) = launchSigner { account.relayGroups.removeCommunityMember(relay, pubkey) }
-
-    fun editRelayGroupMetadata(
-        channel: RelayGroupChannel,
-        name: String?,
-        about: String?,
-        picture: String?,
-        isPrivate: Boolean,
-        isClosed: Boolean,
-        isHidden: Boolean,
-        isRestricted: Boolean,
-        hashtags: List<String>,
-        geohashes: List<String>,
-    ) = launchSigner {
-        account.relayGroups.editRelayGroupMetadata(
-            channel,
-            name,
-            about,
-            picture,
-            isPrivate,
-            isClosed,
-            isHidden,
-            isRestricted,
-            hashtags,
-            geohashes,
-        )
-    }
 
     fun follow(users: List<User>) = launchSigner { account.follow(users) }
 
@@ -2172,6 +2170,17 @@ open class BaseAccountViewModel(
 
     fun mutedPublicChatsFlow(): StateFlow<Set<String>> = account.settings.mutedPublicChats
 
+    /** Pin, mute and archive of this account's Marmot chats. */
+    fun marmotChatSettingsFlow(): StateFlow<MarmotChatSettingsSnapshot> = account.marmotChatSettings.state
+
+    fun setMarmotChatSetting(
+        nostrGroupId: HexKey,
+        setting: MarmotChatSetting,
+        on: Boolean,
+    ) = launchSigner {
+        account.marmot.setMarmotChatSetting(nostrGroupId, setting, on)
+    }
+
     fun toggleMutedPublicChat(channelId: String) =
         launchSigner {
             account.toggleMutedPublicChat(channelId)
@@ -2349,6 +2358,12 @@ open class BaseAccountViewModel(
             .mapNotNull { hex -> checkGetOrCreateUser(hex) }
             .sortedByFollowsThenTrust(account, follows = account.allFollows.flow.value.authors)
 
+    /** Whether an event created at [createdAt] is newer than what [routeForLastRead] has read, without marking it. */
+    fun isUnread(
+        routeForLastRead: String,
+        createdAt: Long?,
+    ): Boolean = createdAt != null && createdAt > account.loadLastRead(routeForLastRead)
+
     fun loadAndMarkAsRead(
         routeForLastRead: String,
         createdAt: Long?,
@@ -2362,10 +2377,14 @@ open class BaseAccountViewModel(
 
         if (onIsNew) {
             viewModelScope.launch(Dispatchers.IO) {
-                account.markAsRead(routeForLastRead, createdAt)
                 // The user is now looking at this event in-app, so clear any tray
-                // notification that was posted for it while the app was backgrounded.
-                dismissNotificationId?.let { dismissTrayNotificationFor(it) }
+                // notification that was posted for it while the app was backgrounded. On the
+                // Notifications tab the move of its marker sweeps the tray already (see the
+                // watcher in init), so each card skips its own lookup there.
+                account.markAsRead(routeForLastRead, createdAt)
+                if (routeForLastRead != NOTIFICATION_LAST_READ_KEY) {
+                    dismissNotificationId?.let { dismissTrayNotificationFor(it) }
+                }
             }
         }
 
@@ -2398,6 +2417,30 @@ open class BaseAccountViewModel(
     init {
         Log.d("AccountViewModel", "Init")
         // Event bundles reach the feeds through AccountFeeds while any view model leases them.
+    }
+
+    init {
+        // The Notifications tab reads up to one timestamp: a card on screen moves it to its own
+        // time, and every older card then counts as read (no highlight, no badge). The tray has to
+        // follow, or the zaps, reactions and replies the user just went through stay in the shade.
+        // Each move of the marker takes down this account's tray notifications at or before it,
+        // whichever card (or none) showed them.
+        //
+        // Only moves: the marker this starts with was read in an earlier session, and a notification
+        // posted since for an event dated before it arrived late (a slow relay, a clock behind) and
+        // has not been seen. A move sweeps twice, the second a few seconds on, for the push of an
+        // event whose card moved the marker before the dispatcher had posted it.
+        viewModelScope.launch(Dispatchers.IO) {
+            val npub = NotificationRoutes.accountNpub(account)
+            account.loadLastReadFlow(NOTIFICATION_LAST_READ_KEY).drop(1).collectLatest { readUpTo ->
+                // Capped at now: a stored marker can still sit ahead of the clock, and the tray must
+                // not go quiet with it.
+                val upTo = minOf(readUpTo, TimeUtils.now())
+                host.dismissNotificationsReadUpTo(npub, upTo)
+                delay(TRAY_RESWEEP_MS)
+                host.dismissNotificationsReadUpTo(npub, upTo)
+            }
+        }
     }
 
     /**
@@ -2634,6 +2677,16 @@ open class BaseAccountViewModel(
     ): ByteArray? = account.marmotManager?.mediaSecretForMessage(nostrGroupId, innerEventId)
 
     /**
+     * The cipher for [reference], an `encrypted-media-v2` attachment of [innerEventId]: under the
+     * media key of its epoch, or under the file key a linked device's history gave for it.
+     */
+    suspend fun marmotMediaCipherForMessage(
+        nostrGroupId: String,
+        innerEventId: String,
+        reference: EncryptedMediaReferenceV2,
+    ): EncryptedMediaV2Cipher? = account.marmotManager?.mediaCipherForMessage(nostrGroupId, innerEventId, reference)
+
+    /**
      * True when this group carries the `encrypted-media-v2` policy (`0x800b`)
      * and a sender should therefore produce v2 references.
      *
@@ -2668,8 +2721,12 @@ open class BaseAccountViewModel(
         /** The epoch [reference] was encrypted in ([marmotMediaUploadKey]). */
         sourceEpoch: Long? = null,
     ) {
+        // The caption's mentions, as a text message's: @npub rewritten to nostr: and each one
+        // p-tagged, which buildMediaRumor does not do.
+        val tagger = NewMessageTagger(caption, null, null, this)
+        tagger.run()
         val manager = account.marmotManager ?: return
-        deliverMarmotGroupMessage(nostrGroupId, manager.buildMediaRumor(reference, caption), sourceEpoch)
+        deliverMarmotGroupMessage(nostrGroupId, MarmotMentionTags.added(manager.buildMediaRumor(reference, tagger.message)), sourceEpoch)
     }
 
     /**
@@ -2800,19 +2857,21 @@ open class BaseAccountViewModel(
         }
     }
 
-    fun marmotGroupMembers(nostrGroupId: String): List<GroupMemberInfo> = account.marmotManager?.memberPubkeys(nostrGroupId) ?: emptyList()
+    /** One row per member ACCOUNT (its first leaf), however many devices it has in the group. */
+    fun marmotGroupMembers(nostrGroupId: String): List<GroupMemberInfo> = account.marmotManager?.memberRows(nostrGroupId) ?: emptyList()
 
     suspend fun addMarmotGroupMember(
         nostrGroupId: String,
         memberPubKey: String,
     ): String = account.marmot.fetchKeyPackageAndAddMember(nostrGroupId, memberPubKey)
 
+    /** Remove an account, every one of its devices, from a Marmot group. */
     suspend fun removeMarmotGroupMember(
         nostrGroupId: String,
-        targetLeafIndex: Int,
+        targetPubKey: String,
     ) {
         val relays = account.marmot.marmotGroupRelays(nostrGroupId)
-        account.marmot.removeMarmotGroupMember(nostrGroupId, targetLeafIndex, relays)
+        account.marmot.removeMarmotGroupMember(nostrGroupId, targetPubKey, relays)
     }
 
     suspend fun grantMarmotGroupAdmin(

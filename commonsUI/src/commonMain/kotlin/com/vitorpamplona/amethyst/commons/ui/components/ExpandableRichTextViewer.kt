@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.content.markdown.MarkdownFootnotes
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.ImmutableListOfLists
@@ -56,6 +57,7 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.show_less
 import com.vitorpamplona.amethyst.commons.resources.show_more
 import com.vitorpamplona.amethyst.commons.richtext.ExpandableTextCutOffCalculator
+import com.vitorpamplona.amethyst.commons.richtext.TextRendering
 import com.vitorpamplona.amethyst.commons.ui.components.RichTextViewer
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.getGradient
@@ -82,6 +84,7 @@ fun ExpandableRichTextViewer(
     authorPubKey: String? = null,
     accountViewModel: AccountViewModel,
     nav: INav,
+    rendering: TextRendering = TextRendering.GUESS,
 ) {
     ExpandableTextViewer(content, modifier, backgroundColor, id) { text, textModifier ->
         RichTextViewer(
@@ -95,6 +98,7 @@ fun ExpandableRichTextViewer(
             authorPubKey,
             accountViewModel,
             nav,
+            rendering,
         )
     }
 }
@@ -134,7 +138,8 @@ fun ExpandableTextViewer(
                 if (showFullText) {
                     content
                 } else {
-                    content.take(whereToCut)
+                    // The notes the preview still calls keep their definitions.
+                    MarkdownFootnotes.crop(content, whereToCut)
                 }
             }
         }

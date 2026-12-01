@@ -32,17 +32,18 @@ import com.vitorpamplona.amethyst.commons.account.AccountCacheState
 import com.vitorpamplona.amethyst.commons.account.AccountSessionHooks
 import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
 import com.vitorpamplona.amethyst.commons.account.AccountState
+import com.vitorpamplona.amethyst.commons.account.EncryptedFileAccountStores
 import com.vitorpamplona.amethyst.commons.browser.BrowserHistoryRegistry
 import com.vitorpamplona.amethyst.commons.browser.BrowserIconRegistry
 import com.vitorpamplona.amethyst.commons.connectedApps.DataStoreNostrSignerPermissionStore
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.DataStoreNip46ClientStore
+import com.vitorpamplona.amethyst.commons.content.CachedDocuments
 import com.vitorpamplona.amethyst.commons.cordn.KeyStoreCordnBlobCipher
 import com.vitorpamplona.amethyst.commons.domain.nip46.RemoteSignerAuthPrompts
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteAppsRegistry
 import com.vitorpamplona.amethyst.commons.frontpage.DataStoreFrontPageInstallStore
 import com.vitorpamplona.amethyst.commons.frontpage.DataStoreFrontPageModelMemory
 import com.vitorpamplona.amethyst.commons.frontpage.DataStoreFrontPageScheduleStore
-import com.vitorpamplona.amethyst.commons.frontpage.DataStoreObserverPrefsStore
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPageEditionStore
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPageInstallInfo
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPagePrinters
@@ -52,22 +53,17 @@ import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.UiSettings
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.MemoryTrimmingService
+import com.vitorpamplona.amethyst.commons.model.dock.DockLayoutPreferences
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.marmotHistoryBlobsOf
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.BitcoinExplorerEndpoint
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.IncomingOtsEventVerifier
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.TorAwareOkHttpOtsResolverBuilder
 import com.vitorpamplona.amethyst.commons.model.nip52Calendar.CalendarReminderScanner
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
-import com.vitorpamplona.amethyst.commons.model.preferences.BuzzAttestationStore
-import com.vitorpamplona.amethyst.commons.model.preferences.BuzzChannelStarStore
-import com.vitorpamplona.amethyst.commons.model.preferences.BuzzWorkspaceStore
 import com.vitorpamplona.amethyst.commons.model.preferences.CALENDAR_REMINDER_LOG_STORE
 import com.vitorpamplona.amethyst.commons.model.preferences.CALENDAR_REMINDER_SETTINGS_STORE
-import com.vitorpamplona.amethyst.commons.model.preferences.ConcordDirectInviteDeclineStore
 import com.vitorpamplona.amethyst.commons.model.preferences.DrawerSectionCollapsePreferences
-import com.vitorpamplona.amethyst.commons.model.preferences.DrssListenRateStore
 import com.vitorpamplona.amethyst.commons.model.preferences.NamecoinSettingsStore
-import com.vitorpamplona.amethyst.commons.model.preferences.NotificationPanelCollapsePreferences
-import com.vitorpamplona.amethyst.commons.model.preferences.NowPlayingSettingsStore
 import com.vitorpamplona.amethyst.commons.model.preferences.OtsSettingsStore
 import com.vitorpamplona.amethyst.commons.model.preferences.PaneWidthPreferences
 import com.vitorpamplona.amethyst.commons.model.preferences.RelayGroupAdminCacheStore
@@ -95,7 +91,6 @@ import com.vitorpamplona.amethyst.commons.relays.health.FileRelayHealthPersisten
 import com.vitorpamplona.amethyst.commons.relays.health.RelayLatencyMonitor
 import com.vitorpamplona.amethyst.commons.relays.health.TorCircuitHealthTracker
 import com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo.Nip11CachedRetriever
-import com.vitorpamplona.amethyst.commons.richtext.CachedAsciiDocToMarkdown
 import com.vitorpamplona.amethyst.commons.richtext.CachedRichTextParser
 import com.vitorpamplona.amethyst.commons.robohash.CachedRobohash
 import com.vitorpamplona.amethyst.commons.routstr.DataStoreRoutstrPurchaseStore
@@ -104,6 +99,7 @@ import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStore
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostWorkGate
 import com.vitorpamplona.amethyst.commons.service.call.CallSessionBridge
 import com.vitorpamplona.amethyst.commons.service.connectivity.ConnectivityStatus
+import com.vitorpamplona.amethyst.commons.service.connectivity.networkIdentityChanges
 import com.vitorpamplona.amethyst.commons.service.crashreports.CrashReportCache
 import com.vitorpamplona.amethyst.commons.service.crashreports.ReportAssembler
 import com.vitorpamplona.amethyst.commons.service.crashreports.UnexpectedCrashSaver
@@ -143,10 +139,12 @@ import com.vitorpamplona.amethyst.commons.service.upload.blossom.bud10.BlossomSe
 import com.vitorpamplona.amethyst.commons.service.upload.blossom.bud10.LocalBlossomCacheProbe
 import com.vitorpamplona.amethyst.commons.state.UiSettingsState
 import com.vitorpamplona.amethyst.commons.tor.AccountsTorStateConnector
+import com.vitorpamplona.amethyst.commons.tor.TorManager
 import com.vitorpamplona.amethyst.commons.tor.TorRelayState
 import com.vitorpamplona.amethyst.commons.tor.TorSettings
+import com.vitorpamplona.amethyst.commons.tor.okHttpClientForRelay
+import com.vitorpamplona.amethyst.commons.ui.playback.pip.BackgroundMedia
 import com.vitorpamplona.amethyst.connectedApps.consent.Nip46ConsentBridge
-import com.vitorpamplona.amethyst.model.accountsCache.defaultMarmotStreamTransport
 import com.vitorpamplona.amethyst.model.nip60Cashu.CashuPreferences
 import com.vitorpamplona.amethyst.model.preferences.UiSharedPreferences
 import com.vitorpamplona.amethyst.service.calendar.CalendarReminderWorker
@@ -173,7 +171,6 @@ import com.vitorpamplona.amethyst.service.payments.PayToAppAvailability
 import com.vitorpamplona.amethyst.service.playback.diskCache.VideoCache
 import com.vitorpamplona.amethyst.service.playback.diskCache.VideoCacheFactory
 import com.vitorpamplona.amethyst.service.playback.diskCache.VideoPrefetcher
-import com.vitorpamplona.amethyst.service.playback.pip.BackgroundMedia
 import com.vitorpamplona.amethyst.service.playback.playerPool.mediaDataSourceFactory
 import com.vitorpamplona.amethyst.service.playback.service.PlaybackServiceClient
 import com.vitorpamplona.amethyst.service.pow.PowMiningForegroundService
@@ -186,9 +183,8 @@ import com.vitorpamplona.amethyst.service.uploads.blossom.BlossomSyncForegroundS
 import com.vitorpamplona.amethyst.service.uploads.nip95.Nip95CacheFactory
 import com.vitorpamplona.amethyst.service.wot.TrustNetworkSyncWorker
 import com.vitorpamplona.amethyst.ui.resourceCacheInit
-import com.vitorpamplona.amethyst.ui.tor.TorManager
 import com.vitorpamplona.amethyst.ui.tor.TorProgressNotifier
-import com.vitorpamplona.amethyst.ui.tor.TorService
+import com.vitorpamplona.amethyst.ui.tor.androidTorService
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -200,6 +196,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.limits.RelayLimitsTracker
 import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.stats.RelayReqStats
 import com.vitorpamplona.quartz.nip01Core.relay.client.stats.RelayStats
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.BasicOkHttpWebSocket
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.SurgeDns
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.SurgeDnsStore
@@ -214,9 +211,11 @@ import com.vitorpamplona.quartz.nip52Calendar.appt.tags.RSVPStatusTag
 import com.vitorpamplona.quartz.nip52Calendar.appt.time.CalendarTimeSlotEvent
 import com.vitorpamplona.quartz.nip52Calendar.rsvp.CalendarRSVPEvent
 import com.vitorpamplona.quartz.nip55AndroidSigner.client.NostrSignerExternal
+import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomServersEvent
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.CachingOnchainBackend
-import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.EsploraBackend
+import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.EsploraClient
+import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.OkHttpEsploraTransport
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -245,6 +244,7 @@ import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
 import okio.Path.Companion.toOkioPath
 import java.io.File
 
@@ -394,7 +394,7 @@ class AppModules(
         UiSettingsState(uiPrefs.value, connManager.isMobileOrFalse, applicationIOScope)
     }
 
-    private val torService = TorService(appContext, applicationIOScope)
+    private val torService = androidTorService(appContext, applicationIOScope)
     val torManager = TorManager(torPrefs, torService, applicationIOScope)
 
     // Opt-in Tor startup-progress notification (TorSettings.progressNotification). Watches the
@@ -415,10 +415,7 @@ class AppModules(
     init {
         applicationIOScope.launch {
             connManager.status
-                .map { (it as? ConnectivityStatus.Active)?.networkId }
-                .filterNotNull()
-                .distinctUntilChanged()
-                .drop(1)
+                .networkIdentityChanges()
                 .collect { torManager.onNetworkChange() }
         }
     }
@@ -441,9 +438,9 @@ class AppModules(
     // Device-global: the widths the user dragged the panes of a wide window to.
     val paneWidthPrefs = PaneWidthPreferences(sharedSettingsStore, applicationIOScope)
 
-    // Device-global: whether the docked notification panel of a wide window is folded away to
-    // its bell. The fold rides window width, not the platform, so every front end keeps it.
-    val notificationPanelCollapsePrefs = NotificationPanelCollapsePreferences(sharedSettingsStore, applicationIOScope)
+    // Device-global: the dock beside a wide window's main screen (the notification feed and the
+    // other panels). It rides window width, not the platform, so every front end keeps it.
+    val dockLayoutPrefs = DockLayoutPreferences(sharedSettingsStore, applicationIOScope)
 
     // Service that will run at all times to receive events from Pokey
     val pokeyReceiver = PokeyReceiver()
@@ -470,10 +467,7 @@ class AppModules(
     init {
         applicationIOScope.launch {
             connManager.status
-                .map { (it as? ConnectivityStatus.Active)?.networkId }
-                .filterNotNull()
-                .distinctUntilChanged()
-                .drop(1)
+                .networkIdentityChanges()
                 .collect { surgeDns.staleAll() }
         }
     }
@@ -645,10 +639,12 @@ class AppModules(
 
     val torEvaluatorFlow =
         TorRelayState(
-            okHttpClients,
             torPrefs.value,
             applicationIOScope,
         )
+
+    // A relay's own HTTP endpoints (NIP-11, NIP-86) go through Tor exactly when its socket does.
+    fun okHttpClientForRelay(url: NormalizedRelayUrl): OkHttpClient = torEvaluatorFlow.okHttpClientForRelay(okHttpClients, url)
 
     // manages all relay connections
     val okHttpClientForRelays =
@@ -739,9 +735,11 @@ class AppModules(
     // selection, via BitcoinExplorerEndpoint — onchain zaps must not silently
     // bypass the user's Tor preference.
     init {
+        // The money-tier client for the default explorer, picked once at startup.
+        val moneyClient = roleBasedHttpClientBuilder.okHttpClientForMoney(OkHttpBitcoinExplorer.MEMPOOL_API_URL)
         cache.onchainBackend =
             CachingOnchainBackend(
-                EsploraBackend(
+                EsploraClient(
                     baseUrl = {
                         BitcoinExplorerEndpoint.resolveNormalized(
                             customExplorerUrl = otsPrefs.current.normalizedUrl(),
@@ -751,7 +749,7 @@ class AppModules(
                                 ),
                         )
                     },
-                    client = roleBasedHttpClientBuilder.okHttpClientForMoney(OkHttpBitcoinExplorer.MEMPOOL_API_URL),
+                    transport = OkHttpEsploraTransport { moneyClient },
                 ),
             )
 
@@ -1019,9 +1017,8 @@ class AppModules(
             geolocationFlow = { locationManager.geohashStateFlow },
             nwcFilterAssembler = { sources.nwc },
             cashuMintDirectoryFilterAssembler = { sources.cashuMintDirectory },
-            okHttpClientForMoney = roleBasedHttpClientBuilder::okHttpClientForMoney,
+            cashuMintTransport = OkHttpMintTransport(roleBasedHttpClientBuilder::okHttpClientForMoney),
             externalSignerFactory = { pubKey, packageName -> NostrSignerExternal(pubKey, packageName, appContext.contentResolver) },
-            marmotStreamTransportFactory = ::defaultMarmotStreamTransport,
             cordnBlobCipher = { KeyStoreCordnBlobCipher() },
             otsResolverBuilder = { otsResolverBuilder.build() },
             cache = cache,
@@ -1035,7 +1032,8 @@ class AppModules(
             marmotNotifier = { notificationDispatcher },
             nip46Consent = Nip46ConsentBridge,
             geohashIdentityStore = { AndroidGeohashIdentityStore(it) },
-            rootFilesDir = { appContext.filesDir },
+            rootFilesDir = { appContext.filesDir.toOkioPath() },
+            accountStores = EncryptedFileAccountStores,
             powQueue = { powPublishQueue },
             meterSigner = { MeteringNostrSigner(it, resourceUsage) },
             signerPermissionStore = signerPermissionStore,
@@ -1043,25 +1041,13 @@ class AppModules(
             // Same sockets as the app (Tor, blocked relays), but never filed into LocalCache.
             trustNetworkClientBuilder = { NostrClient(websocketBuilder) },
             remoteSignerAuthPrompts = remoteSignerAuthPrompts,
-            // Unknown (a cold start before the first callback) waits, like mobile data.
-            canDownloadLargeFiles = { connManager.isMobileOrNull.value == false },
-            // Restore + persist the Buzz bookkeeping that has no Nostr event to rebuild from: the
-            // joined workspace relays (so the app knows which relays to sync as workspaces on cold
-            // start — Buzz membership is server-side) and the starred channels. Per account: the
-            // joined set makes a relay first-party for NIP-42, and a star is personal.
-            startBuzzPersistence = { account ->
-                BuzzWorkspaceStore(sharedSettingsStore, account.scope, account.pubKey, account.buzzWorkspaces)
-                BuzzChannelStarStore(sharedSettingsStore, account.scope, account.pubKey, account.buzzChannelStars)
-                // Eager like the rest, so a held NIP-OA attestation is loaded before this account's
-                // first Buzz-relay AUTH rather than after it.
-                BuzzAttestationStore(sharedSettingsStore, account.scope, account.pubKey, account.buzzAttestation)
-                // Concord Direct Invites the user declined (CORD-05 §6) stay declined across restarts.
-                ConcordDirectInviteDeclineStore(sharedSettingsStore, account.scope, account.pubKey, account.concord.directInviteInbox)
-                // Whether this account shares what it listens to as its music status, and from which apps.
-                NowPlayingSettingsStore(sharedSettingsStore, account.scope, account.pubKey, account.nowPlayingSettings)
-                // The playback speed picked for each drss feed, local as drss.io keeps it.
-                DrssListenRateStore(sharedSettingsStore, account.scope, account.pubKey, account.drss.rates)
-            },
+            // Long device-group histories go through the account's Blossom servers, on the app's HTTP routes.
+            marmotHistoryBlobs = { account -> marmotHistoryBlobsOf(account, roleBasedHttpClientBuilder) },
+            // Unknown (a cold start before the first callback) asks the system for the active
+            // network; no network at all waits, like mobile data.
+            canDownloadLargeFiles = { !connManager.isMeteredOrMobileNow() },
+            // Each account's local-only state (Buzz workspaces and stars, declined Concord invites, ...).
+            accountSettingsStore = sharedSettingsStore,
         )
 
     val sessionManager =
@@ -1254,7 +1240,6 @@ class AppModules(
             store = FrontPageEditionStore(File(appContext.filesDir, FrontPageEditionStore.FOLDER).path),
             schedules = DataStoreFrontPageScheduleStore(appStores),
             notifier = frontPageNotifier,
-            observerPrefs = DataStoreObserverPrefsStore(appStores),
             installs = DataStoreFrontPageInstallStore(appStores),
             // How this phone appears in the reader's synced schedule ("Printed each morning by Pixel 8").
             installInfo = FrontPageInstallInfo(name = Build.MODEL?.trim()?.ifEmpty { null } ?: "Android", app = "amethyst-android"),
@@ -1339,7 +1324,7 @@ class AppModules(
     // cache for NIP-11 documents
     val nip11Cache: Nip11CachedRetriever by lazy {
         Log.d("AppModules", "Nip11CachedRetriever Init")
-        Nip11CachedRetriever(torEvaluatorFlow::okHttpClientForRelay)
+        Nip11CachedRetriever(::okHttpClientForRelay)
     }
 
     fun setImageLoader() {
@@ -1713,7 +1698,7 @@ class AppModules(
                     // from scratch. memoryCache is byte-sized (Coil), the rest are entry counts.
                     memoryCache.trimToSize(memoryCache.maxSize / 10)
                     CachedRichTextParser.trimToSize(10)
-                    CachedAsciiDocToMarkdown.trimToSize(4)
+                    CachedDocuments.trimToSize(4)
                     CachedRobohash.trimToSize(20)
                     nip11Cache.trimToSize(10)
                 }

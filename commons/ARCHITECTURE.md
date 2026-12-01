@@ -97,6 +97,7 @@ in `commonsUI`, under the same package.
 | `cyberspace`   | no  | `CYBERSPACE_V2` §7.7 region-bag search: the free quote off a bag's `hint`/`h` tags, the device-measured budget, and the cold sweep flow over quartz's `RegionSweep`. The protocol itself (coordinates, Cantor trees, keys, the bag) is `quartz/.../cyberspace`. |
 | `sno`          | mixed | DECK-0003 object rendering math — rasterizer, lighting, face winding, default avatar — here; the Compose viewer/thumbnail and the Coil fetcher in `commonsUI` under `sno` and `sno/ui`. |
 | `nip53LiveActivities` | mixed | Live-activity zapper aggregation (logic) + the stream card in `nip53LiveActivities/ui`. |
+| `devices` | mixed | The devices beside a coding chat (desktop, `jvmMain`), of every platform: Android emulators and phones, iOS simulators on a Mac. `Devices` holds what is the same for all (one list, each chat's pick, the activity overlay, the crash feed, leave for phones) over a `DeviceBackend` per platform (`android/AndroidBackend`, `ios/IosBackend`); one device is a `DeviceDriver` (`AndroidConnection`, `SimulatorConnection`); `AppRunner`s build and run the chat's app (`AndroidAppRunner`, `IosAppRunner`); `DeviceToolServer` is the agents' `device` tools; `DevicePanelViewModel`. The panel and live screen are `commonsUI` `devices/ui`. The protocols are the `deviceClientCore`, `androidDeviceClient` and `iosSimulatorClient` modules. See `plans/2026-11-25-android-device-panel.md` and `plans/2026-11-26-ios-simulator-panel.md`. |
 | `search`       | no  | Event search filtering/ranking, kind registry. |
 | `rendering`    | no  | UI-agnostic event rendering: `RenderedEvent`, the kind-keyed `EventRendererRegistry` (renderers under `rendering/renderers`), the `BodySpans` rich-text post-processor over `richtext`, and `rendering/json/JsonEventFormatter` (amy's `--json` shape). A Compose formatter would live in `commonsUI` under the same package. See `plans/2026-04-21-event-renderer.md`. |
 | `preview`      | no  | OpenGraph / meta-tag link-preview parsing. |
@@ -218,7 +219,7 @@ Instead, **layer is the primary axis, NIP is the secondary axis**:
 | Source set    | For |
 |---------------|-----|
 | `commonMain`  | KMP code for **all** targets (Android, JVM, iOS). Gated by `verifyKmpPurity` — no Jackson/OkHttp/`System.currentTimeMillis`/`java.util.UUID`/JVM `@Synchronized`/`@Volatile`. Use the KMP replacements. |
-| `jvmAndroid`  | Shared by Android + Desktop, **not** iOS. Where JVM-bound deps live (`nestsClient`, OkHttp, NWC/LNURL). |
+| `jvmAndroid`  | Shared by Android + Desktop, **not** iOS. Where JVM-bound deps live (OkHttp, NWC/LNURL). |
 | `jvmMain`     | Desktop-only (keyring, EXIF, `service/upload`, OS notifications). `dependsOn(jvmAndroid)`. |
 | `androidMain` | Android-only (Keystore, DataStore, the Android `R` string resources used by the napplet host). `dependsOn(jvmAndroid)`. |
 | `iosMain`     | iOS `actual`s. Compile-only spike today. |

@@ -18,7 +18,7 @@ Background: `commons/plans/2026-09-27-one-ui-android-desktop.md`,
 |---|---|
 | `app/AmethystDesktop.kt` | `main()`: macOS AWT properties, data dir, `DesktopAppModules`, the `Window`, the CompositionLocals (`LocalAppPlatform`, `LocalNotePlatform`, …) around `AmethystApp`. `--publish-scheduled` runs headless (OS timer publishing scheduled posts). |
 | `app/DesktopAppModules.kt` | The desktop graph (Android's `AppModules` minus phone-only parts). |
-| `app/DesktopAppRoot.kt` | `AppRoot` impl; `jvmDestinations`. |
+| `app/DesktopAppRoot.kt` | `AppRoot` impl; `desktopOnlyDestinations`. |
 | `app/DesktopAppPlatform.kt` | `AppPlatform` (commonsUI `ui/platform/`); unoverridden members keep the default, which hides the feature. |
 | `app/DesktopNotePlatform.kt`, `DesktopRichTextPlatform.kt` | `NotePlatform`, `RichTextPlatform` (commonsUI). |
 | `app/DesktopAccountViewModelHost.kt`, `DesktopLocalCacheHost.kt`, `DesktopAppServices.kt` | `AccountViewModelHost`, `LocalCacheHost`, `AppServices` (commons). |

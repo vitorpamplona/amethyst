@@ -67,6 +67,13 @@ data class SavedEdition(
     val byRunner: Boolean = false,
     /** The Kitchen's recipe this edition ran, as its address ([recipeAddress]): the next editions don't offer it again. */
     val recipe: String? = null,
+    /** Printed by another device of the account, as it names itself, and shared through the schedule ([EditionRecord]); null when printed here or read from a site. */
+    val printedBy: String? = null,
+    /**
+     * Its Weather desk names the reader's place: it stays off their public site, whatever the
+     * publishing setting becomes ([FrontPagePrinter.publishPending]).
+     */
+    val namesPlace: Boolean = false,
 )
 
 /**

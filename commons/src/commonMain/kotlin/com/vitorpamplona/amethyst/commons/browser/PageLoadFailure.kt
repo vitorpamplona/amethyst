@@ -103,6 +103,77 @@ enum class PageLoadFailure {
             return if (!viaTor && OmniboxInput.isOnion(url)) ONION_NEEDS_TOR else failure
         }
 
+        /**
+         * Classifies a main-frame failure WebKit reported on Apple platforms: an `NSURLErrorDomain`
+         * [code] (CFNetwork's numbers, so this stays free of Foundation). [proxyDown] is the host's own
+         * knowledge that the page wanted Tor while Tor had no port, which the router then refused: WebKit
+         * only sees a connection that failed. Returns null for a load that was cancelled rather than
+         * failed (a stop, a download, a link handed to another app), which needs no error page.
+         */
+        fun fromUrlError(
+            code: Long,
+            url: String,
+            viaTor: Boolean,
+            proxyDown: Boolean = false,
+        ): PageLoadFailure? {
+            val failure =
+                when (code) {
+                    URL_ERROR_CANCELLED -> return null
+                    URL_ERROR_CANNOT_FIND_HOST, URL_ERROR_DNS_LOOKUP_FAILED -> NOT_FOUND
+                    URL_ERROR_TIMED_OUT -> TIMED_OUT
+                    URL_ERROR_NOT_CONNECTED, URL_ERROR_ROAMING_OFF, URL_ERROR_DATA_NOT_ALLOWED -> OFFLINE
+                    URL_ERROR_TOO_MANY_REDIRECTS, URL_ERROR_REDIRECT_TO_NON_EXISTENT -> REDIRECT_LOOP
+                    URL_ERROR_ATS_REQUIRES_SECURE -> CLEARTEXT_BLOCKED
+                    in URL_ERROR_TLS -> INSECURE
+                    URL_ERROR_CANNOT_CONNECT, URL_ERROR_CONNECTION_LOST, URL_ERROR_ZERO_BYTES, URL_ERROR_BAD_SERVER_RESPONSE -> UNREACHABLE
+                    else -> OTHER
+                }
+            return when {
+                proxyDown -> PROXY_DOWN
+                !viaTor && OmniboxInput.isOnion(url) -> ONION_NEEDS_TOR
+                else -> failure
+            }
+        }
+
+        // NSURLErrorDomain codes (NSURLError.h).
+        private const val URL_ERROR_CANCELLED = -999L
+        private const val URL_ERROR_TIMED_OUT = -1001L
+        private const val URL_ERROR_CANNOT_FIND_HOST = -1003L
+        private const val URL_ERROR_CANNOT_CONNECT = -1004L
+        private const val URL_ERROR_CONNECTION_LOST = -1005L
+        private const val URL_ERROR_DNS_LOOKUP_FAILED = -1006L
+        private const val URL_ERROR_TOO_MANY_REDIRECTS = -1007L
+        private const val URL_ERROR_NOT_CONNECTED = -1009L
+        private const val URL_ERROR_REDIRECT_TO_NON_EXISTENT = -1010L
+        private const val URL_ERROR_BAD_SERVER_RESPONSE = -1011L
+        private const val URL_ERROR_ZERO_BYTES = -1014L
+        private const val URL_ERROR_ROAMING_OFF = -1018L
+        private const val URL_ERROR_DATA_NOT_ALLOWED = -1020L
+        private const val URL_ERROR_ATS_REQUIRES_SECURE = -1022L
+
+        // -1200 secure connection failed, -1201..-1206 certificate errors.
+        private val URL_ERROR_TLS = -1206L..-1200L
+
+        /**
+         * Whether a page's error may offer to flip its Tor choice: an onion off Tor can be opened with
+         * Tor when Tor is available. Otherwise only a reachability failure while the page asked for Tor
+         * (some sites drop Tor exits), never for an onion, and only when no other open surface also
+         * needs Tor ([torWantedByOthers], asked last): the route is shared and Tor wins, so the open-web
+         * retry would go through Tor again anyway.
+         */
+        fun offersTorSwitch(
+            failure: PageLoadFailure,
+            url: String,
+            torAvailable: Boolean,
+            useTor: Boolean,
+            torWantedByOthers: () -> Boolean,
+        ): Boolean =
+            when {
+                !torAvailable -> false
+                failure == ONION_NEEDS_TOR -> !useTor
+                else -> useTor && mayBeTorBlocked(failure) && !OmniboxInput.isOnion(url) && !torWantedByOthers()
+            }
+
         /** Whether retrying the same page on the open web might help: Tor reached nothing, or too slowly. */
         fun mayBeTorBlocked(failure: PageLoadFailure): Boolean = failure == UNREACHABLE || failure == TIMED_OUT
 

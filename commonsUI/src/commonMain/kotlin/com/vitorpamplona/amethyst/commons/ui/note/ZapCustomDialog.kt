@@ -109,6 +109,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.BaseUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.DisplayBlankAuthor
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.note.buttons.CloseButton
+import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.OnchainZapSendDialog
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ButtonBorder
@@ -161,8 +162,8 @@ fun ZapCustomDialog(
 
     LaunchedEffect(accountViewModel) { postViewModel.load(accountViewModel.account) }
 
-    // Zaps on private rumors are forced private (AccountViewModel.zap), so
-    // only offer the choices that match what will actually be sent.
+    // Zaps on private rumors are plain payments (AccountViewModel.zap): a zap request of any
+    // type would put the note's id on public relays. Only offer what will actually be sent.
     val isPrivateTarget = baseNote.isPrivateRumor()
 
     val zapTypes =
@@ -188,15 +189,15 @@ fun ZapCustomDialog(
                 stringRes(id = Res.string.zap_type_nonzap_explainer),
             ),
         ).filter {
-            !isPrivateTarget || it.first == ZapReceiptEvent.ZapType.PRIVATE || it.first == ZapReceiptEvent.ZapType.NONZAP
+            !isPrivateTarget || it.first == ZapReceiptEvent.ZapType.NONZAP
         }
 
     var selectedZapType by
         remember(accountViewModel, baseNote) {
             val default = accountViewModel.defaultZapType()
             mutableStateOf(
-                if (isPrivateTarget && default != ZapReceiptEvent.ZapType.NONZAP) {
-                    ZapReceiptEvent.ZapType.PRIVATE
+                if (isPrivateTarget) {
+                    ZapReceiptEvent.ZapType.NONZAP
                 } else {
                     default
                 },
@@ -212,8 +213,10 @@ fun ZapCustomDialog(
 
     // Hides the "Send on-chain instead" hand-off when the user has turned the
     // on-chain wallet off, matching every other on-chain surface.
-    val showOnchainWallet by accountViewModel.settings.uiSettingsFlow.showOnchainWallet
+    val showOnchainWalletSetting by accountViewModel.settings.uiSettingsFlow.showOnchainWallet
         .collectAsStateWithLifecycle()
+    // The App Store build may not offer the wallet whose funds the app holds (AppPlatform.offersInAppWallets).
+    val showOnchainWallet = showOnchainWalletSetting && LocalAppPlatform.current.offersInAppWallets
 
     Dialog(
         onDismissRequest = { onClose() },
@@ -393,7 +396,8 @@ fun ZapCustomDialog(
                 // message prefilled. Disabled while the amount is empty so the
                 // user can't open a sheet that immediately gates on its own
                 // empty field. Hidden entirely when the on-chain wallet is off.
-                if (showOnchainWallet) {
+                // An on-chain zap publishes a kind 8333 that e-tags the note: never for a private one.
+                if (showOnchainWallet && !isPrivateTarget) {
                     TextButton(
                         onClick = { sendOnchain = true },
                         enabled = postViewModel.canSend() && !baseNote.isDraft(),

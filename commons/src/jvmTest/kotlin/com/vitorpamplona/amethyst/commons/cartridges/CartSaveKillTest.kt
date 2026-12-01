@@ -20,13 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.cartridges
 
-import androidx.datastore.core.CorruptionException
-import androidx.datastore.preferences.core.PreferencesSerializer
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
 import com.vitorpamplona.kiko.player.KikoPlayer
 import com.vitorpamplona.kiko.player.KikoPlayerHost
-import kotlinx.coroutines.runBlocking
-import okio.Buffer
+import com.vitorpamplona.kiko.player.KikoSaveStore
 import okio.Path.Companion.toPath
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -35,7 +32,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
-import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /**
@@ -44,10 +40,11 @@ import java.util.concurrent.TimeUnit
  * How soon a save is written is kiko-player's own test, on virtual time: here a kill waits for the
  * write to reach the disk, so a busy machine cannot make the test flaky.
  *
- * "Reached the disk" is read the way the app reads it: the file decoded and the game's number
- * checked. Waiting for the bytes to change from a snapshot raced the game, which could write before
- * the snapshot was taken, and on Windows a read can hit the file while DataStore replaces it and
- * fail with a sharing violation; both failed the Windows CI job.
+ * "Reached the disk" is the game's own word for it: the child prints `saved` once the app's store
+ * returned from the write (DataStore has renamed the new file into place by then). This test never
+ * opens the save file while a game runs. It used to poll it, and on Windows a read handle without
+ * delete sharing makes DataStore's rename over the file fail: the game's write threw, kiko's writer
+ * stopped, and the save never landed (the Windows CI failures "dget(0) is 1, expected 2").
  */
 class CartSaveKillTest {
     @get:Rule
@@ -61,56 +58,13 @@ class CartSaveKillTest {
 
     private fun play(mode: String) = Game(folder.root, mode).also { games.add(it) }
 
-    private fun saveFile() = File(folder.root, "datastore/cart_saves.preferences_pb")
-
-    /**
-     * The game's `dget(0)` as the save file holds it (raw 16:16 bits), or null while there is no
-     * readable save: no file yet, a file another process is replacing (Windows refuses the read),
-     * or one this read caught half-written.
-     */
-    private fun savedNumber(): Int? {
-        val bytes =
-            try {
-                saveFile().takeIf { it.exists() }?.readBytes()
-            } catch (_: IOException) {
-                null
-            } ?: return null
-        val prefs =
-            try {
-                runBlocking { PreferencesSerializer.readFrom(Buffer().write(bytes)) }
-            } catch (_: CorruptionException) {
-                return null
-            } catch (_: IOException) {
-                return null
-            }
-        val save =
-            prefs
-                .asMap()
-                .entries
-                .firstOrNull { it.key.name == SAVE_KEY }
-                ?.value as? String ?: return null
-        return CartSaveStore.decode(save)?.get(0)
-    }
-
-    /** Waits until the save on disk holds [number] in `dget(0)`, for up to 10 s. */
-    private fun awaitSaved(number: Int) {
-        val raw = number shl 16
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-        while (System.nanoTime() < deadline) {
-            if (savedNumber() == raw) return
-            Thread.sleep(10)
-        }
-        error("the save never reached the disk: dget(0) is ${savedNumber()?.let { it shr 16 }}, expected $number")
-    }
-
     @Test
     fun aCheckpointSurvivesAKillRightAfterIt() {
         for (life in 0 until 3) {
             val game = play("checkpoint")
             assertEquals("loaded $life", game.waitFor { it.startsWith("loaded") })
-            game.waitFor { it == "checkpoint" }
             // A player who swipes the app away as soon as the checkpoint is on disk.
-            awaitSaved(life + 1)
+            assertEquals("saved ${life + 1}", game.waitFor { it.startsWith("saved") || it.startsWith("save failed") })
             game.kill()
         }
         val last = play("checkpoint")
@@ -131,11 +85,6 @@ class CartSaveKillTest {
         // Some frame's save, whole: a kill in the middle of a write leaves the previous one. The game
         // keeps playing while the kill lands, so that frame can be a few past 90 (93 on a CI runner).
         assertTrue("reloaded $loaded", loaded >= 1)
-    }
-
-    companion object {
-        /** Where [CartSaveStore] keeps the `killtest` id of the cart [CartSaveKillChild] plays. */
-        private const val SAVE_KEY = "cart_test-cart_killtest"
     }
 
     /** One run of [CartSaveKillChild] in its own process. */
@@ -170,6 +119,9 @@ class CartSaveKillTest {
 
 /** A game that saves, run the way the app runs it: a [KikoPlayer] over the app's DataStore file. */
 object CartSaveKillChild {
+    /** The `cartdata` id both carts save under. */
+    private const val SAVE_ID = "killtest"
+
     private val CARTS =
         mapOf(
             // Saves once, like a game reaching a checkpoint or a high score.
@@ -208,10 +160,26 @@ object CartSaveKillChild {
                 }
             }
         val code = CARTS.getValue(args[1]).trimIndent()
+        val store = stores.cartSaveStore().forCart { "test-cart" }
+        // Tells the test when a write is on disk, so it never has to open the file to find out.
+        val saves =
+            object : KikoSaveStore {
+                override suspend fun loadAll() = store.loadAll()
+
+                override suspend fun save(saves: Map<String, IntArray>) {
+                    try {
+                        store.save(saves)
+                    } catch (e: Throwable) {
+                        host.log("save failed: $e")
+                        throw e
+                    }
+                    saves[SAVE_ID]?.let { host.log("saved ${it[0] shr 16}") }
+                }
+            }
         val player =
             KikoPlayer(
                 source = { "__lua__\n$code\n".encodeToByteArray() },
-                saves = stores.cartSaveStore().forCart { "test-cart" },
+                saves = saves,
                 host = host,
                 openAudio = { null },
             )

@@ -60,13 +60,9 @@ genaiRewriting = "1.0.0-beta1"
 genaiImageDescription = "1.0.0-beta1"
 languageId = "17.0.6"
 lifecycleRuntimeKtx = "2.11.0"
-lightcompressor-enhanced = "2.4.0"
+lightcompressor-enhanced = "2.5.0"
 jlatexmath = "1.5"
-markdown = "4d3b3dd173"
-# What richtext-commonmark parses with, and the URL finder its autolink extension uses.
-# Keep in step with what those resolve to.
-commonmark = "0.26.0"
-autolink = "0.12.0"
+markdown = "6de4879eef"
 highlights = "1.1.0"
 okio = "3.18.2"
 # JetBrains material3 must track Compose Multiplatform's foundation: CMP 1.12.0 changed
@@ -80,22 +76,28 @@ mockk = "1.14.11"
 kotlinx-coroutines-test = "1.11.0"
 # The Nostr protocol library, split out of this repo into vitorpamplona/quartz. Released on Nostr +
 # Blossom through Magpie since 2.19.0 (settings.gradle.kts), like every library below.
-quartzKmp = "2.20.0"
+quartzKmp = "2.32.1"
 # The two MLS bindings, split out of quartz into their own libraries: Marmot (vitorpamplona/marmot-kmp)
 # and cordn (vitorpamplona/cordn-kmp), both built against the quartz and mls-kmp versions here. Released
 # on Nostr + Blossom only since marmot 2.3.0 and cordn 1.3.0.
-marmotKmp = "2.3.0"
-cordnKmp = "1.3.0"
+marmotKmp = "3.3.0"
+cordnKmp = "1.7.0"
 # Crypto primitives (vitorpamplona/crypto-kmp) come with quartz, the MLS engine (vitorpamplona/mls-kmp)
 # with marmot and cordn; commons also declares them because it imports them directly. Keep them at the
 # versions those libraries were built against. crypto-kmp is on Nostr + Blossom (Magpie) since 2.1.1.
-cryptoKmp = "2.1.1"
+cryptoKmp = "2.1.2"
 # The fantasy-console cart runtime behind the note cart player (vitorpamplona/kiko-kmp): kiko runs a
 # cart, kiko-player plays it in real time (commons), kiko-compose shows it (commonsUI).
-kikoKmp = "0.2.5"
-mlsKmp = "1.3.1"
+kikoKmp = "0.2.6"
+# The Djot parser (vitorpamplona/djot-kmp), for NIP-54 wiki pages. Only the parser: Amethyst draws the
+# AST itself, so djot-html is not needed.
+djotKmp = "0.1.0"
+# The markdown parser behind the shared document model (commons/content). Apache-2.0 (its POM),
+# multiplatform: JVM, Android (through the JVM artifact) and iOS.
+jetbrainsMarkdown = "0.7.18"
+mlsKmp = "1.5.1"
 # Pure-Kotlin QUIC v1 + HTTP/3 + WebTransport, split out of this repo into vitorpamplona/quic-kmp.
-quicKmp = "1.2.1"
+quicKmp = "1.3.0"
 # Navigation 3, the Compose Multiplatform build (Apache-2.0): Android, desktop and iOS. The
 # ViewModel decorator scopes each back-stack entry's ViewModels; match it to the lifecycle version.
 navigation3 = "1.2.0"
@@ -125,6 +127,8 @@ zelory = "3.0.1"
 pdfbox = "3.0.8"
 zoomable = "2.16.0"
 composemediaplayer = "0.11.4"
+composenativetray = "2.1.7"
+nucleus = "2.5.18"
 jcodec = "0.2.5"
 commonsImaging = "1.0.0-alpha6"
 thumbnailator = "0.4.21"
@@ -219,6 +223,7 @@ coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref 
 coil-gif = { group = "io.coil-kt.coil3", name = "coil-gif", version.ref = "coil" }
 coil-svg = { group = "io.coil-kt.coil3", name = "coil-svg", version.ref = "coil" }
 coil-network-core = { group = "io.coil-kt.coil3", name = "coil-network-core", version.ref = "coil" }
+coil-network-ktor3 = { group = "io.coil-kt.coil3", name = "coil-network-ktor3", version.ref = "coil" }
 coil-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
 coil-video = { group = "io.coil-kt.coil3", name = "coil-video", version.ref = "coil" }
 commons-imaging = { group = "org.apache.commons", name = "commons-imaging", version.ref = "commonsImaging" }
@@ -226,6 +231,11 @@ thumbnailator = { group = "net.coobird", name = "thumbnailator", version.ref = "
 slf4j-nop = { module = "org.slf4j:slf4j-nop", version.ref = "slf4j" }
 composemediaplayer = { group = "io.github.kdroidfilter", name = "composemediaplayer", version.ref = "composemediaplayer" }
 composemediaplayer-audio = { group = "io.github.kdroidfilter", name = "composemediaplayer-audio", version.ref = "composemediaplayer" }
+composenativetray = { group = "dev.nucleusframework", name = "composenativetray", version.ref = "composenativetray" }
+nucleus-core-runtime = { group = "dev.nucleusframework", name = "nucleus.core-runtime", version.ref = "nucleus" }
+nucleus-notification-linux = { group = "dev.nucleusframework", name = "nucleus.notification-linux", version.ref = "nucleus" }
+nucleus-notification-macos = { group = "dev.nucleusframework", name = "nucleus.notification-macos", version.ref = "nucleus" }
+nucleus-notification-windows = { group = "dev.nucleusframework", name = "nucleus.notification-windows", version.ref = "nucleus" }
 jcodec = { group = "org.jcodec", name = "jcodec", version.ref = "jcodec" }
 jcodec-javase = { group = "org.jcodec", name = "jcodec-javase", version.ref = "jcodec" }
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
@@ -264,11 +274,8 @@ kotlinx-serialization-cbor = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 jlatexmath-android = { module = "com.github.rikkahub.jlatexmath-android:jlatexmath", version.ref = "jlatexmath" }
 jlatexmath-font-greek = { module = "com.github.rikkahub.jlatexmath-android:jlatexmath-font-greek", version.ref = "jlatexmath" }
 jlatexmath-font-cyrillic = { module = "com.github.rikkahub.jlatexmath-android:jlatexmath-font-cyrillic", version.ref = "jlatexmath" }
-markdown-commonmark = { group = "com.github.vitorpamplona.compose-richtext", name = "richtext-commonmark", version.ref = "markdown" }
 markdown-ui = { group = "com.github.vitorpamplona.compose-richtext", name = "richtext-ui", version.ref = "markdown" }
 markdown-ui-material3 = { group = "com.github.vitorpamplona.compose-richtext", name = "richtext-ui-material3", version.ref = "markdown" }
-markdown-autolink = { group = "org.nibor.autolink", name = "autolink", version.ref = "autolink" }
-markdown-commonmark-core = { group = "org.commonmark", name = "commonmark", version.ref = "commonmark" }
 highlights = { group = "dev.snipme", name = "highlights", version.ref = "highlights" }
 okio = { group = "com.squareup.okio", name = "okio", version.ref = "okio" }
 mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
@@ -276,10 +283,11 @@ mockk-android = { group = "io.mockk", name = "mockk-android", version.ref = "moc
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinx-coroutines-test"}
 quartz = { module = "com.vitorpamplona.quartz:quartz", version.ref = "quartzKmp" }
 marmot = { module = "com.vitorpamplona.marmot:marmot", version.ref = "marmotKmp" }
-marmot-quic = { module = "com.vitorpamplona.marmot:marmot-quic", version.ref = "marmotKmp" }
 cordn = { module = "com.vitorpamplona.cordn:cordn", version.ref = "cordnKmp" }
 crypto = { module = "com.vitorpamplona.crypto:crypto", version.ref = "cryptoKmp" }
 kiko = { module = "com.vitorpamplona.kiko:kiko", version.ref = "kikoKmp" }
+djot = { module = "com.vitorpamplona.djot:djot", version.ref = "djotKmp" }
+jetbrains-markdown = { module = "org.jetbrains:markdown", version.ref = "jetbrainsMarkdown" }
 kiko-compose = { module = "com.vitorpamplona.kiko:kiko-compose", version.ref = "kikoKmp" }
 kiko-player = { module = "com.vitorpamplona.kiko:kiko-player", version.ref = "kikoKmp" }
 mls-kmp = { module = "com.vitorpamplona.mls:mls", version.ref = "mlsKmp" }
@@ -287,8 +295,14 @@ quic = { module = "com.vitorpamplona.quic:quic", version.ref = "quicKmp" }
 kchesslib = { module = "io.github.cvb941:kchesslib", version.ref = "kchesslib" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 okhttpCoroutines = { group = "com.squareup.okhttp3", name = "okhttp-coroutines", version.ref = "okhttp" }
+okhttp-mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver3", version.ref = "okhttp" }
 jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
 osmdroid-android = { group = "org.osmdroid", name = "osmdroid-android", version.ref = "osmdroid" }
+ktor-client-core = { group = "io.ktor", name = "ktor-client-core", version.ref = "ktor" }
+ktor-client-websockets = { group = "io.ktor", name = "ktor-client-websockets", version.ref = "ktor" }
+ktor-client-darwin = { group = "io.ktor", name = "ktor-client-darwin", version.ref = "ktor" }
+ktor-client-mock = { group = "io.ktor", name = "ktor-client-mock", version.ref = "ktor" }
+ktor-network = { group = "io.ktor", name = "ktor-network", version.ref = "ktor" }
 ktor-server-core = { group = "io.ktor", name = "ktor-server-core", version.ref = "ktor" }
 ktor-server-cio = { group = "io.ktor", name = "ktor-server-cio", version.ref = "ktor" }
 ktor-server-websockets = { group = "io.ktor", name = "ktor-server-websockets", version.ref = "ktor" }

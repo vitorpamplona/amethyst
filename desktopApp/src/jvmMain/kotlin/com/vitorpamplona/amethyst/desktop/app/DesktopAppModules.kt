@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.commons.account.AccountCacheState
 import com.vitorpamplona.amethyst.commons.account.AccountSessionHooks
 import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
 import com.vitorpamplona.amethyst.commons.account.AccountState
+import com.vitorpamplona.amethyst.commons.account.EncryptedFileAccountStores
 import com.vitorpamplona.amethyst.commons.account.StoreAccountSessionStore
 import com.vitorpamplona.amethyst.commons.appupdate.AppUpdateManager
 import com.vitorpamplona.amethyst.commons.browser.BrowserHistoryRegistry
@@ -37,7 +38,6 @@ import com.vitorpamplona.amethyst.commons.favorites.FavoriteAppsRegistry
 import com.vitorpamplona.amethyst.commons.frontpage.DataStoreFrontPageInstallStore
 import com.vitorpamplona.amethyst.commons.frontpage.DataStoreFrontPageModelMemory
 import com.vitorpamplona.amethyst.commons.frontpage.DataStoreFrontPageScheduleStore
-import com.vitorpamplona.amethyst.commons.frontpage.DataStoreObserverPrefsStore
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPageEditionStore
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPageInstallInfo
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPagePrinters
@@ -50,21 +50,16 @@ import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.UiSettingsFlow
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.MemoryTrimmingService
+import com.vitorpamplona.amethyst.commons.model.dock.DockLayoutPreferences
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.marmotHistoryBlobsOf
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.BitcoinExplorerEndpoint
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.TorAwareOkHttpOtsResolverBuilder
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
-import com.vitorpamplona.amethyst.commons.model.preferences.BuzzAttestationStore
-import com.vitorpamplona.amethyst.commons.model.preferences.BuzzChannelStarStore
-import com.vitorpamplona.amethyst.commons.model.preferences.BuzzWorkspaceStore
-import com.vitorpamplona.amethyst.commons.model.preferences.ConcordDirectInviteDeclineStore
 import com.vitorpamplona.amethyst.commons.model.preferences.DrawerSectionCollapsePreferences
-import com.vitorpamplona.amethyst.commons.model.preferences.DrssListenRateStore
 import com.vitorpamplona.amethyst.commons.model.preferences.NamecoinSettingsStore
-import com.vitorpamplona.amethyst.commons.model.preferences.NotificationPanelCollapsePreferences
-import com.vitorpamplona.amethyst.commons.model.preferences.NowPlayingSettingsStore
 import com.vitorpamplona.amethyst.commons.model.preferences.OtsSettingsStore
 import com.vitorpamplona.amethyst.commons.model.preferences.PaneWidthPreferences
 import com.vitorpamplona.amethyst.commons.model.preferences.TorSettingsStore
@@ -114,6 +109,7 @@ import com.vitorpamplona.amethyst.commons.state.UiSettingsState
 import com.vitorpamplona.amethyst.commons.tor.AccountsTorStateConnector
 import com.vitorpamplona.amethyst.commons.tor.TorRelayState
 import com.vitorpamplona.amethyst.commons.tor.TorSettings
+import com.vitorpamplona.amethyst.commons.tor.okHttpClientForRelay
 import com.vitorpamplona.amethyst.commons.util.restrictToOwner
 import com.vitorpamplona.amethyst.desktop.napplet.DesktopNip46Consent
 import com.vitorpamplona.amethyst.desktop.network.runSleepResumeMonitor
@@ -128,7 +124,6 @@ import com.vitorpamplona.amethyst.desktop.service.scheduledposts.OsScheduler
 import com.vitorpamplona.amethyst.desktop.tor.DesktopTorManager
 import com.vitorpamplona.amethyst.desktop.update.DesktopAppUpdates
 import com.vitorpamplona.amethyst.desktop.update.InstallChannel
-import com.vitorpamplona.marmot.quic.QuicAgentTextStreamTransport
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
@@ -136,6 +131,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.RelayOfflineTracker
 import com.vitorpamplona.quartz.nip01Core.relay.client.stats.RelayStats
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrlOrNull
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.BasicOkHttpWebSocket
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.SurgeDns
@@ -146,11 +142,12 @@ import com.vitorpamplona.quartz.nip05DnsIdentifiers.OkHttpNip05Fetcher
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.nip19Bech32.toNsec
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerClientMetadata
+import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomServersEvent
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.CachingOnchainBackend
-import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.EsploraBackend
+import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.EsploraClient
+import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.OkHttpEsploraTransport
 import com.vitorpamplona.quartz.utils.Log
-import com.vitorpamplona.quic.tls.JdkCertificateValidator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -179,6 +176,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.OkHttpClient
 import okio.Path
 import okio.Path.Companion.toOkioPath
 import java.io.File
@@ -208,6 +206,11 @@ class DesktopAppModules(
      * so a test run reads and writes on a relay it started itself, like `amy serve`. See [addStartupLocalRelays].
      */
     private val startupLocalRelays: List<String> = emptyList(),
+    /**
+     * Relays a startup sign-up gives the new account in place of the defaults (`AMETHYST_SIGNUP_RELAYS`,
+     * comma-separated): every relay list it starts with names only these, and it publishes only to them.
+     */
+    private val startupSignUpRelays: List<String> = emptyList(),
 ) {
     val appAgent = "Amethyst-Desktop/$appVersion"
 
@@ -275,7 +278,7 @@ class DesktopAppModules(
 
     val drawerSectionCollapsePrefs = DrawerSectionCollapsePreferences(sharedSettingsStore, applicationIOScope)
     val paneWidthPrefs = PaneWidthPreferences(sharedSettingsStore, applicationIOScope)
-    val notificationPanelCollapsePrefs = NotificationPanelCollapsePreferences(sharedSettingsStore, applicationIOScope)
+    val dockLayoutPrefs = DockLayoutPreferences(sharedSettingsStore, applicationIOScope)
 
     // A desktop is never on a metered connection the app can see, and is always "connected":
     // relays find out about a lost network from their own sockets.
@@ -322,7 +325,10 @@ class DesktopAppModules(
         )
     }
 
-    val torEvaluatorFlow = TorRelayState(okHttpClients, torPrefs.value, applicationIOScope)
+    val torEvaluatorFlow = TorRelayState(torPrefs.value, applicationIOScope)
+
+    // A relay's own HTTP endpoints (NIP-11, NIP-86) go through Tor exactly when its socket does.
+    fun okHttpClientForRelay(url: NormalizedRelayUrl): OkHttpClient = torEvaluatorFlow.okHttpClientForRelay(okHttpClients, url)
 
     // Relay sockets have their own pair of clients: longer timeouts, no per-request interceptors.
     val okHttpClientForRelays =
@@ -363,13 +369,15 @@ class DesktopAppModules(
         )
     }
 
-    val nip11Cache by lazy { Nip11CachedRetriever(torEvaluatorFlow::okHttpClientForRelay) }
+    val nip11Cache by lazy { Nip11CachedRetriever(::okHttpClientForRelay) }
 
     init {
         cache.appHost = DesktopLocalCacheHost(this, isDebug)
+        // The money-tier client for the default explorer, picked once at startup.
+        val moneyClient = roleBasedHttpClientBuilder.okHttpClientForMoney(OkHttpBitcoinExplorer.MEMPOOL_API_URL)
         cache.onchainBackend =
             CachingOnchainBackend(
-                EsploraBackend(
+                EsploraClient(
                     // The explorer OpenTimestamps uses, so onchain zaps honour the same server and Tor choice.
                     baseUrl = {
                         BitcoinExplorerEndpoint.resolveNormalized(
@@ -377,7 +385,7 @@ class DesktopAppModules(
                             usingTor = roleBasedHttpClientBuilder.shouldUseTorForMoneyOperations(OkHttpBitcoinExplorer.MEMPOOL_API_URL),
                         )
                     },
-                    client = roleBasedHttpClientBuilder.okHttpClientForMoney(OkHttpBitcoinExplorer.MEMPOOL_API_URL),
+                    transport = OkHttpEsploraTransport { moneyClient },
                 ),
             )
         cache.lnurlEndpointResolver = OkHttpLnurlEndpointResolver(roleBasedHttpClientBuilder::okHttpClientForMoney)
@@ -543,7 +551,6 @@ class DesktopAppModules(
             store = FrontPageEditionStore(File(filesDir, FrontPageEditionStore.FOLDER).path),
             schedules = DataStoreFrontPageScheduleStore(appStores),
             notifier = DesktopFrontPageNotifier(notifications),
-            observerPrefs = DataStoreObserverPrefsStore(appStores),
             installs = DataStoreFrontPageInstallStore(appStores),
             // How this computer appears in the reader's synced schedule ("Desktop (Linux)").
             installInfo = FrontPageInstallInfo(name = desktopInstallName(), app = "amethyst-desktop"),
@@ -600,12 +607,9 @@ class DesktopAppModules(
             geolocationFlow = { noLocation },
             nwcFilterAssembler = { sources.nwc },
             cashuMintDirectoryFilterAssembler = { sources.cashuMintDirectory },
-            okHttpClientForMoney = roleBasedHttpClientBuilder::okHttpClientForMoney,
+            cashuMintTransport = OkHttpMintTransport(roleBasedHttpClientBuilder::okHttpClientForMoney),
             // NIP-55 signer apps are Android's: an account that used one is read-only here.
             externalSignerFactory = { _, _ -> null },
-            marmotStreamTransportFactory = { scope ->
-                QuicAgentTextStreamTransport(parentScope = scope, certificateValidator = JdkCertificateValidator())
-            },
             cordnBlobCipher = { SecretEncryptionCordnBlobCipher() },
             otsResolverBuilder = { otsResolverBuilder.build() },
             cache = cache,
@@ -616,7 +620,8 @@ class DesktopAppModules(
             marmotNotifier = { MarmotGroupNotifier.None },
             nip46Consent = nip46Consent,
             geohashIdentityStore = { pubKey -> sessionStore.geohashIdentityStore(pubKey) },
-            rootFilesDir = { filesDir },
+            rootFilesDir = { filesDir.toOkioPath() },
+            accountStores = EncryptedFileAccountStores,
             powQueue = { powPublishQueue },
             // The resource-usage ledger is Android's; nothing reads signer counts here.
             meterSigner = { it },
@@ -626,19 +631,14 @@ class DesktopAppModules(
             // Same sockets as the app (Tor, blocked relays), but never filed into LocalCache.
             trustNetworkClientBuilder = { NostrClient(websocketBuilder) },
             remoteSignerAuthPrompts = remoteSignerAuthPrompts,
+            // Long device-group histories go through the account's Blossom servers, on the app's HTTP routes.
+            marmotHistoryBlobs = { account -> marmotHistoryBlobsOf(account, roleBasedHttpClientBuilder) },
             // No metered networks to wait out on a desktop.
             canDownloadLargeFiles = { true },
-            // Per account, as on Android: joined Buzz workspaces and starred channels, NIP-OA
-            // attestations, declined Concord invites and the now-playing status settings.
-            startBuzzPersistence = { account ->
-                BuzzWorkspaceStore(sharedSettingsStore, account.scope, account.pubKey, account.buzzWorkspaces)
-                BuzzChannelStarStore(sharedSettingsStore, account.scope, account.pubKey, account.buzzChannelStars)
-                BuzzAttestationStore(sharedSettingsStore, account.scope, account.pubKey, account.buzzAttestation)
-                ConcordDirectInviteDeclineStore(sharedSettingsStore, account.scope, account.pubKey, account.concord.directInviteInbox)
-                NowPlayingSettingsStore(sharedSettingsStore, account.scope, account.pubKey, account.nowPlayingSettings)
-                // The playback speed picked for each drss feed, local as drss.io keeps it.
-                DrssListenRateStore(sharedSettingsStore, account.scope, account.pubKey, account.drss.rates)
-                // Not Buzz, but this is where each account starts: the legacy app's feeds go to the first.
+            // Each account's local-only state (Buzz workspaces and stars, declined Concord invites, ...).
+            accountSettingsStore = sharedSettingsStore,
+            // The legacy app's feeds and deck go to the first account that loads.
+            onAccountCreated = { account ->
                 legacyCustomFeedImport.importInto(account.settings)
                 legacyDeckImport.importInto(account.settings, account.signer.pubKey)
             },
@@ -740,15 +740,20 @@ class DesktopAppModules(
     }
 
     /**
-     * Signs up as the sign-up screen does with [name]: a new key, Amethyst's default relays and lists
+     * Signs up as the sign-up screen does with [name]: a new key, Amethyst's default relays (or
+     * [startupSignUpRelays] when set) and lists
      * published to the relays, and the follow import to start on. Transient like [startupLogin], so
      * no key prompt; the nsec goes to [SIGNUP_KEY_FILE] (owner-only) for a later run's
      * `AMETHYST_LOGIN` to open the same account.
      */
     private suspend fun startupSignUp(name: String) {
+        val relays = startupSignUpRelays.mapNotNull { it.normalizeRelayUrlOrNull() }.toSet()
+        if (relays.size != startupSignUpRelays.distinct().size) {
+            Log.w("DesktopAppModules") { "Ignoring unparsable sign-up relays in ${startupSignUpRelays.joinToString()}" }
+        }
         val account =
             try {
-                sessionManager.signUp(name, transientAccount = true)
+                sessionManager.signUp(name, transientAccount = true, relays = relays.ifEmpty { null })
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 // signUp set the loading screen; without this it would stay there.
@@ -783,6 +788,13 @@ class DesktopAppModules(
             val account = sessionManager.accountContent.mapNotNull { (it as? AccountState.LoggedIn)?.account }.first()
             account.saveLocalRelayList((account.localRelayList.flow.value + relays).toList())
             Log.i("DesktopAppModules") { "Local relays of ${account.pubKey.take(8)}: ${account.localRelayList.flow.value.joinToString { it.url }}" }
+        }
+    }
+
+    /** Writes every account's Marmot receive state; bounded, for the shutdown hook. */
+    fun flushMarmotReceivedState() {
+        runBlocking {
+            withTimeoutOrNull(FLUSH_TIMEOUT_MS) { accountsCache.flushMarmotReceivedState() }
         }
     }
 

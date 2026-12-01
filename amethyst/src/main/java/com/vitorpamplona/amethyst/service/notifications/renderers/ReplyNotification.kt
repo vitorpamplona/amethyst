@@ -37,8 +37,10 @@ import com.vitorpamplona.amethyst.service.notifications.NotificationUtils.notifi
 import com.vitorpamplona.amethyst.service.notifications.NotificationUtils.postConversation
 import com.vitorpamplona.amethyst.service.notifications.NotificationUtils.replyGroupKeyFor
 import com.vitorpamplona.amethyst.service.notifications.NotificationUtils.replySummaryIdFor
+import com.vitorpamplona.amethyst.service.notifications.PrivateRumorGate
 import com.vitorpamplona.amethyst.service.notifications.notificationManager
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
 
 /**
  * Reply notifications — someone replied to your note (NIP-10 kind 1, NIP-22
@@ -57,6 +59,12 @@ object ReplyNotification {
         parentNote: Note?,
         threadRootId: String,
     ) {
+        // This renderer is public by design (REPLY channel, a Reply action that broadcasts a public
+        // reply), so it never shows a private rumor: a Marmot/Concord thread message or a
+        // gift-wrapped event that only looks like a public reply. The dispatcher already refuses
+        // them; this keeps any other caller from leaking one.
+        if (!PrivateRumorGate.isSigned(event)) return
+
         val replyNote = LocalCache.getNoteIfExists(event.id) ?: return
         if (!account.isAcceptable(replyNote)) return
 
@@ -118,7 +126,9 @@ object ReplyNotification {
                 applicationContext = context,
                 accountPictureUrl = account.userProfile().profilePicture(),
                 parent = parent,
-                publicInlineReply = InlineReplyTarget(accountNpub = accountNpub, targetEventId = event.id),
+                // The inline reply is a public one without the group's `h`: a group's comment is
+                // answered in the app, where the composer keeps it on the group's host relay.
+                publicInlineReply = if (event.isGroupScoped()) null else InlineReplyTarget(accountNpub = accountNpub, targetEventId = event.id),
                 addMarkRead = false,
                 groupKey = replyGroupKeyFor(threadRootId),
                 summaryId = replySummaryIdFor(threadRootId),

@@ -155,6 +155,7 @@ import com.vitorpamplona.amethyst.commons.resources.quick_zap_amounts
 import com.vitorpamplona.amethyst.commons.resources.quote
 import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.service.ZapPaymentHandler
+import com.vitorpamplona.amethyst.commons.ui.actions.uploads.RecordAudioBox
 import com.vitorpamplona.amethyst.commons.ui.components.AnimatedBorderTextCornerRadius
 import com.vitorpamplona.amethyst.commons.ui.components.ClickableBox
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
@@ -191,7 +192,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.ZappedIcon
 import com.vitorpamplona.amethyst.commons.ui.note.elements.ShareDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.note.platform.LocalNotePlatform
 import com.vitorpamplona.amethyst.commons.ui.note.platform.MAX_VOICE_RECORD_SECONDS
-import com.vitorpamplona.amethyst.commons.ui.note.platform.RecordAudioBox
 import com.vitorpamplona.amethyst.commons.ui.note.types.EditState
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.richtext.InLineIconRenderer
@@ -243,6 +243,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip10Notes.BaseThreadedEvent
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKeyable
+import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
 import com.vitorpamplona.quartz.nip30CustomEmoji.CustomEmoji
 import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiserAmount
 import com.vitorpamplona.quartz.nip61Nutzaps.info.NutzapInfoEvent
@@ -315,7 +316,9 @@ private fun InnerReactionRow(
     // A NIP-29/Buzz relay-group message (including a Buzz DM) must not be publicly reposted or
     // shared: the reference points at a membership-gated group event that non-members can't fetch,
     // and a DM shouldn't be rebroadcast at all. Reply/like/zap stay (reply routes into the group).
-    val isRelayGroupMessage = baseNote.inGatherers?.any { it is RelayGroupChannel } == true
+    // A group thread (kind 11) and its comments are not attached to the channel as gatherers, so
+    // the event's own `h` tag says it too: a boost would copy it, a quote or fork cite it, in public.
+    val isRelayGroupMessage = baseNote.inGatherers?.any { it is RelayGroupChannel } == true || baseNote.event?.isGroupScoped() == true
 
     GenericInnerReactionRow(
         showReactionDetail = showReactionDetail,
@@ -761,7 +764,8 @@ private fun ReplyReactionWithDialog(
     voiceRecordingState: MutableState<Boolean>? = null,
 ) {
     // Without a recorder (no RecordAudioBox on this platform) a voice note gets the text reply.
-    if (baseNote.event is BaseVoiceEvent && LocalNotePlatform.current.canRecordAudio) {
+    // A voice reply is a public kind 1244: a private voice note gets the (private) text reply.
+    if (baseNote.event is BaseVoiceEvent && !baseNote.isPrivateRumor() && LocalNotePlatform.current.canRecordAudio) {
         ReplyViaVoiceReaction(
             baseNote,
             grayTint,
@@ -2058,8 +2062,11 @@ fun observeZapRailCapability(
     // Honors the user's "show on-chain wallet" preference: off hides the on-chain
     // rail from the zap chips too, matching the wallet screen, profile chips, and
     // Send Payment screen.
-    val showOnchainWallet by accountViewModel.settings.uiSettingsFlow.showOnchainWallet
+    val showOnchainWalletSetting by accountViewModel.settings.uiSettingsFlow.showOnchainWallet
         .collectAsStateWithLifecycle()
+    // The App Store build may not offer the wallet whose funds the app holds (AppPlatform.offersInAppWallets).
+    val offersInAppWallets = LocalAppPlatform.current.offersInAppWallets
+    val showOnchainWallet = showOnchainWalletSetting && offersInAppWallets
 
     // Pay-to hand-off inputs. Same "read only to drive the recompute" contract as
     // the four above: the recipient's kind:10133 already rides in
@@ -2095,6 +2102,7 @@ fun observeZapRailCapability(
 
     return remember(
         baseNote,
+        offersInAppWallets,
         onchainEnabled,
         onchainFunds,
         cashuMints,
@@ -2116,11 +2124,16 @@ fun observeZapRailCapability(
                 bolt12Payable = accountViewModel.account.zaps.canZapViaBolt12(),
                 payToResolves = { payToApps[PaymentTargetTypes.probeKeyFor(it)]?.resolves == true },
             )
-        if (onchainEnabled) {
-            rc.copy(onchainMaxSpendableSats = onchainFunds?.maxSpendableSats)
-        } else {
-            rc.copy(hasOnchain = false)
-        }
+        val withOnchain =
+            if (onchainEnabled) {
+                rc.copy(onchainMaxSpendableSats = onchainFunds?.maxSpendableSats)
+            } else {
+                rc.copy(hasOnchain = false)
+            }
+        // Nutzaps spend the ecash the app holds: off where the build offers no in-app wallet
+        // (AppPlatform.offersInAppWallets, App Store guideline 3.1.5(i)), whatever wallet the
+        // account carries from another client.
+        if (offersInAppWallets) withOnchain else withOnchain.copy(hasCashu = false)
     }
 }
 

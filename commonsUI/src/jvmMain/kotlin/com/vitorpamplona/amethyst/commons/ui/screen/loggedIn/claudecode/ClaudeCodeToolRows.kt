@@ -45,10 +45,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.claudecode.ChatItem
+import com.vitorpamplona.amethyst.commons.claudecode.PublishedArtifacts
 import com.vitorpamplona.amethyst.commons.claudecode.ToolKind
 import com.vitorpamplona.amethyst.commons.claudecode.ToolView
 import com.vitorpamplona.amethyst.commons.claudecode.ToolViews
@@ -63,7 +64,6 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_tool_input
 import com.vitorpamplona.amethyst.commons.resources.claude_code_tool_lines
 import com.vitorpamplona.amethyst.commons.resources.claude_code_tool_output
 import com.vitorpamplona.amethyst.commons.resources.claude_code_tool_search_in
-import com.vitorpamplona.amethyst.commons.ui.markdown.RenderMarkdown
 import com.vitorpamplona.amethyst.commons.ui.note.GitDiffView
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -111,9 +111,10 @@ internal fun rememberToolView(
 internal fun FileChangeDiff(
     change: ToolView.FileChange,
     modifier: Modifier = Modifier,
+    startFolded: Boolean = false,
 ) {
     // Parsed when the view was made, off the main thread (ToolViews.cached).
-    GitDiffView(change.patch, modifier, showSummary = false)
+    GitDiffView(change.patch, modifier, showSummary = false, startFolded = startFolded)
 }
 
 /** A tool's name for the chat: an in-app tool's own name (`search settings`), not `mcp__server__tool`. */
@@ -146,7 +147,7 @@ internal fun toolLabel(
     }
 
 /**
- * An edit or a write, on its own row: the file's diff, as it landed. A failed one says why
+ * An edit or a write, on its own row: the file's card, folded, with its diff as it landed. A failed one says why
  * instead, since nothing changed.
  */
 @Composable
@@ -160,7 +161,13 @@ internal fun FileChangeRow(
     val view = rememberToolView(call.name, call.input, cwd, pending = !call.isDone)
     val change = view as? ToolView.FileChange
     if (change != null && call.isDone && !call.isError) {
-        FileChangeDiff(change)
+        // A page Claude wrote (HTML, SVG) is looked at in the browser, not only read as a diff.
+        val page = rememberLocalPage(change.path, cwd)
+        Column {
+            // Folded to the file's card: a turn of edits reads as a list of files, each opened on a click.
+            FileChangeDiff(change, startFolded = true)
+            page?.let { OpenPageButton(it) }
+        }
     } else {
         ToolCallRow(call, cwd, turnRunning)
     }
@@ -233,14 +240,21 @@ private fun SubagentBody(
     cwd: String,
     running: Boolean,
 ) {
-    val uriHandler = LocalUriHandler.current
-    val onLink = remember(uriHandler) { { url: String -> uriHandler.openUri(url) } }
+    // No navigation down here: a PR number still opens on GitHub, a word hashtag does nothing.
+    val onLink = rememberChatLinks(nav = null)
     val style = rememberChatMarkdownStyle()
-    val codeChips = rememberChatCodeChips()
     call.subagent.forEach { item ->
         when (item) {
-            is ChatItem.ToolCall -> ToolCallRow(item, cwd, running)
-            is ChatItem.AssistantText -> RenderMarkdown(item.text, onLink, Modifier.fillMaxWidth().padding(vertical = 2.dp), style = style, textStyle = MaterialTheme.typography.bodySmall, blockComposer = codeChips)
+            is ChatItem.ToolCall -> {
+                // A page a subagent published gets its card too: it is as much the session's as the chat's own.
+                val published = remember(item) { PublishedArtifacts.of(item)?.takeIf { !item.isError } }
+                if (published != null) {
+                    ArtifactCard(item, rememberTitled(published, cwd), cwd, running)
+                } else {
+                    ToolCallRow(item, cwd, running)
+                }
+            }
+            is ChatItem.AssistantText -> ChatMarkdown(item.text, onLink, Modifier.fillMaxWidth().padding(vertical = 2.dp), style = style, textStyle = MaterialTheme.typography.bodySmall)
             else -> {}
         }
     }
@@ -262,6 +276,8 @@ internal fun ToolKind.symbol(): MaterialSymbol =
         ToolKind.WEB -> MaterialSymbols.Language
         ToolKind.AGENT -> MaterialSymbols.Assistant
         ToolKind.SETTINGS -> MaterialSymbols.Settings
+        ToolKind.PLAN -> MaterialSymbols.Checklist
+        ToolKind.QUESTION -> MaterialSymbols.Forum
         ToolKind.OTHER -> MaterialSymbols.Apps
     }
 
@@ -272,6 +288,8 @@ internal fun ToolLine(
     running: Boolean,
     error: Boolean,
     expanded: Boolean,
+    /** Said after [text] in the error's color: how many of a group's calls failed. */
+    errorSuffix: String? = null,
     onClick: () -> Unit,
 ) {
     Row(
@@ -285,7 +303,12 @@ internal fun ToolLine(
     ) {
         // Dark enough to read as text (about 5:1 on the surface), still a step under the reply.
         val tint = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface65
-        Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
+        val style = MaterialTheme.typography.bodyMedium
+        // The icons' middles sit half an x-height over the label's baseline, level with its
+        // lowercase. Centred on the line box instead, they line up with the capitals and look high.
+        val halfXHeight = with(LocalDensity.current) { (style.fontSize * HALF_X_HEIGHT).roundToPx() }
+        val onLowercase = Modifier.alignBy { it.measuredHeight / 2 + halfXHeight }
+        Box(onLowercase.size(16.dp), contentAlignment = Alignment.Center) {
             if (running) {
                 CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 1.5.dp, color = MaterialTheme.colorScheme.primary)
             } else {
@@ -295,21 +318,27 @@ internal fun ToolLine(
         Spacer(Modifier.width(10.dp))
         Text(
             text,
-            style = MaterialTheme.typography.bodyMedium,
+            style = style,
             color = tint,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             // Not filling: the chevron follows the label instead of sitting at the far edge.
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
         )
+        errorSuffix?.let {
+            Text(" · $it", style = style, color = MaterialTheme.colorScheme.error, maxLines = 1, modifier = Modifier.alignByBaseline())
+        }
         Spacer(Modifier.width(4.dp))
         Icon(
             if (expanded) MaterialSymbols.ExpandLess else MaterialSymbols.ExpandMore,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.placeholderText,
-            modifier = Modifier.size(16.dp),
+            modifier = onLowercase.size(16.dp),
         )
     }
 }
 
-private const val RESULT_SHOWN = 20_000
+/** Half a sans-serif face's x-height, as a share of its size (about 0.53 em in the app's faces). */
+private const val HALF_X_HEIGHT = 0.27f
+
+internal const val RESULT_SHOWN = 20_000

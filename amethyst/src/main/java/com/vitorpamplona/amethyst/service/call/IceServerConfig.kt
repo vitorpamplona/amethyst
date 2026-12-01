@@ -21,34 +21,15 @@
 package com.vitorpamplona.amethyst.service.call
 
 import com.vitorpamplona.amethyst.commons.model.CallTurnServer
+import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallIceServers
+import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.IceServerSpec
 import org.webrtc.PeerConnection
 
+/** The shared [CallIceServers] list (the same servers iOS uses), as org.webrtc types. */
 object IceServerConfig {
-    val defaultStunServers =
-        listOf(
-            PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer(),
-            PeerConnection.IceServer.builder("stun:stun1.l.google.com:19302").createIceServer(),
-            PeerConnection.IceServer.builder("stun:stun.cloudflare.com:3478").createIceServer(),
-        )
+    val defaultStunServers = CallIceServers.defaultStunServers.map { it.toWebRtc() }
 
-    val defaultTurnServers =
-        listOf(
-            PeerConnection.IceServer
-                .builder("turn:openrelay.metered.ca:80")
-                .setUsername("openrelayproject")
-                .setPassword("openrelayproject")
-                .createIceServer(),
-            PeerConnection.IceServer
-                .builder("turn:openrelay.metered.ca:443")
-                .setUsername("openrelayproject")
-                .setPassword("openrelayproject")
-                .createIceServer(),
-            PeerConnection.IceServer
-                .builder("turn:openrelay.metered.ca:443?transport=tcp")
-                .setUsername("openrelayproject")
-                .setPassword("openrelayproject")
-                .createIceServer(),
-        )
+    val defaultTurnServers = CallIceServers.defaultTurnServers.map { it.toWebRtc() }
 
     /**
      * Builds the ICE server list.  If the user has configured custom TURN
@@ -56,19 +37,12 @@ object IceServerConfig {
      * credentials can be rotated without an app update.  STUN servers
      * are always included.
      */
-    fun buildIceServers(userTurnServers: List<CallTurnServer> = emptyList()): List<PeerConnection.IceServer> {
-        val turnServers =
-            if (userTurnServers.isNotEmpty()) {
-                userTurnServers.map { turn ->
-                    PeerConnection.IceServer
-                        .builder(turn.url)
-                        .setUsername(turn.username)
-                        .setPassword(turn.credential)
-                        .createIceServer()
-                }
-            } else {
-                defaultTurnServers
-            }
-        return defaultStunServers + turnServers
+    fun buildIceServers(userTurnServers: List<CallTurnServer> = emptyList()): List<PeerConnection.IceServer> = CallIceServers.build(userTurnServers).map { it.toWebRtc() }
+
+    private fun IceServerSpec.toWebRtc(): PeerConnection.IceServer {
+        val builder = PeerConnection.IceServer.builder(url)
+        if (username != null) builder.setUsername(username)
+        if (credential != null) builder.setPassword(credential)
+        return builder.createIceServer()
     }
 }

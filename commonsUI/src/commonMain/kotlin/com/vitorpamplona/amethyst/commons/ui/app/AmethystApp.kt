@@ -71,6 +71,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.user.SelectedListAuthorsSu
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.loading_account
 import com.vitorpamplona.amethyst.commons.service.crashreports.DisplayCrashMessages
+import com.vitorpamplona.amethyst.commons.ui.CachingStringsReader
 import com.vitorpamplona.amethyst.commons.ui.actions.mediaServers.DisplayBlossomSyncProgress
 import com.vitorpamplona.amethyst.commons.ui.broadcast.DisplayBroadcastProgress
 import com.vitorpamplona.amethyst.commons.ui.components.rememberCoarseLocationPermission
@@ -80,6 +81,9 @@ import com.vitorpamplona.amethyst.commons.ui.keystorage.KeyStorageHost
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.LocalTabReselectCoordinator
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.TabReselectCoordinator
+import com.vitorpamplona.amethyst.commons.ui.navigation.dock.LocalDockController
+import com.vitorpamplona.amethyst.commons.ui.navigation.dock.PanelWindows
+import com.vitorpamplona.amethyst.commons.ui.navigation.dock.rememberDockController
 import com.vitorpamplona.amethyst.commons.ui.navigation.drawer.AccountSwitchBottomSheet
 import com.vitorpamplona.amethyst.commons.ui.navigation.drawer.AccountSwitchMenu
 import com.vitorpamplona.amethyst.commons.ui.navigation.drawer.DrawerContent
@@ -89,12 +93,15 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.host.NavDestinations
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.NavTransitionTier
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.NavigationHost
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.sharedDestinations
+import com.vitorpamplona.amethyst.commons.ui.navigation.navs.LocalAppNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.Nav
+import com.vitorpamplona.amethyst.commons.ui.navigation.navs.RegisterOnScreen
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.openInBackgroundOnModifiedClick
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.rememberNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.routes.getRouteWithArguments
 import com.vitorpamplona.amethyst.commons.ui.navigation.shell.AppShellLayout
 import com.vitorpamplona.amethyst.commons.ui.navigation.shell.rememberLayoutChrome
+import com.vitorpamplona.amethyst.commons.ui.platform.AppPlatform
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.privacylock.PrivacyLockGate
@@ -106,6 +113,8 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.relayGroup.datasource.RelayGroupJoinedChatTailPreload
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.relayGroup.datasource.RelayGroupJoinedStatePreload
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.favorites.FavoriteAppManifestPreloader
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.notifications.NotificationsDockPanel
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.marmotDevices.MarmotDevicesPromptHost
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.unicodeEmoji.ui.EmojiPanelHost
 import com.vitorpamplona.amethyst.commons.unicodeEmoji.ui.EmojiPanelScope
@@ -118,14 +127,29 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.ExperimentalResourceApi
+import org.jetbrains.compose.resources.LocalResourceReader
+import kotlin.reflect.KClass
 
 /**
  * The whole app below the platform's window: the login screens while logged off, and the logged-in
  * shell (drawer, bars, navigation host and every shared screen) for the current account. [root]
  * supplies what only the front end has; see [AppRoot].
  */
+@OptIn(ExperimentalResourceApi::class)
 @Composable
 fun AmethystApp(
+    sessionManager: AccountSessionManager,
+    root: AppRoot,
+) {
+    // Strings are read from their packed files once, not once per string (CachingStringsReader).
+    CompositionLocalProvider(LocalResourceReader provides CachingStringsReader.over(LocalResourceReader.current)) {
+        AmethystAppContent(sessionManager, root)
+    }
+}
+
+@Composable
+private fun AmethystAppContent(
     sessionManager: AccountSessionManager,
     root: AppRoot,
 ) {
@@ -299,6 +323,7 @@ private fun AppNavigation(
                 ?.let { NavBackStacks.decode(it) }
                 ?.takeIf { it.isSingleScreen && it.arrangement == layout.arrangement() }
         }
+    RegisterOnScreen("Main window", nav)
     LaunchedEffect(nav, layout) { nav.stacks.changeArrangement(layout.arrangement()) }
     LaunchedEffect(nav) {
         // A cheap copy on every change; the JSON only once they settle, off the main thread.
@@ -328,17 +353,27 @@ private fun AppNavigation(
 
     // Built here rather than inside the navigation host, so the drawer, bars and menus can ask it
     // which screens exist before offering a way into one.
+    val offersInAppWallets = LocalAppPlatform.current.offersInAppWallets
     val destinations =
-        remember(accountViewModel) {
+        remember(accountViewModel, offersInAppWallets) {
             NavDestinations().apply {
                 sharedDestinations(accountViewModel)
+                if (!offersInAppWallets) withdraw(IN_APP_WALLET_ROUTES)
                 root.registerDestinations(this, accountViewModel)
             }
         }
 
+    // The dock beside the main screen: the notification feed, then the panels only this platform
+    // has. Built once per account, so every panel keeps its state wherever the dock draws it.
+    val dockPanels = remember(accountViewModel) { listOf(NotificationsDockPanel) + root.dockPanels(accountViewModel) }
+    val dock = rememberDockController(LocalAppServices.current.dockLayoutPrefs, dockPanels, root.supportsPanelWindows, accountViewModel)
+    dock.windowOrigin = root::mainWindowScreenOrigin
+
     CompositionLocalProvider(
         LocalScreenLayout provides screenLayout,
+        LocalDockController provides dock,
         LocalNavDestinations provides destinations,
+        LocalAppNav provides nav,
         LocalTabReselectCoordinator provides tabReselectCoordinator,
         // The finders shared composables reach for through the no-arg observeUser* /
         // EventFinderFilterAssemblerSubscription(note) overloads; they error() when unprovided.
@@ -380,12 +415,17 @@ private fun AppNavigation(
         // Screens in windows of their own: the windows layout, or tabs moved out.
         chrome.windows?.invoke()
 
+        // Dock panels popped out into windows of their own.
+        PanelWindows(dock, accountViewModel, nav, root)
+
         OpenFirstRoute(firstRoute, nav)
 
         root.NavigationEffects(accountViewModel, nav, sessionManager)
 
         DisplayErrorMessages(accountViewModel.toastManager, accountViewModel, nav)
         DisplayNotifyMessages(accountViewModel, nav)
+        // Marmot device groups: a sibling's link request, an unknown sign-in, this device unlinked.
+        MarmotDevicesPromptHost(accountViewModel, nav)
         DisplayCrashMessages(accountViewModel, nav)
         // Background work, a front page printing elsewhere included: one popup for all of it.
         DisplayBroadcastProgress(accountViewModel, nav)
@@ -476,3 +516,15 @@ private fun TrackScreen(
         onDispose { root.onScreen(null) }
     }
 }
+
+/** The screens of the wallets whose funds the app holds (see [AppPlatform.offersInAppWallets]). */
+private val IN_APP_WALLET_ROUTES: List<KClass<out Route>> =
+    listOf(
+        Route.CashuWallet::class,
+        Route.CashuWalletMints::class,
+        Route.CashuWalletWizard::class,
+        Route.CashuWalletCreated::class,
+        Route.CashuWalletSettings::class,
+        Route.CashuMintRecommendations::class,
+        Route.OnchainTransactions::class,
+    )

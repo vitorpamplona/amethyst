@@ -31,6 +31,7 @@ import com.vitorpamplona.amethyst.commons.actions.ConcordActions
 import com.vitorpamplona.amethyst.commons.actions.ConcordModeration
 import com.vitorpamplona.amethyst.commons.actions.ConcordPrivateChannels
 import com.vitorpamplona.amethyst.commons.actions.ConcordReceive
+import com.vitorpamplona.amethyst.commons.model.concord.ConcordRoleRules
 import com.vitorpamplona.crypto.random.RandomInstance
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityState
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordDissolution
@@ -40,7 +41,6 @@ import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityResolver
 import com.vitorpamplona.quartz.concord.cord04Roles.ConcordLimits
 import com.vitorpamplona.quartz.concord.cord04Roles.ConcordPermissions
 import com.vitorpamplona.quartz.concord.cord04Roles.ControlEdition
-import com.vitorpamplona.quartz.concord.cord04Roles.MetadataEntity
 import com.vitorpamplona.quartz.concord.cord04Roles.RoleEntity
 import com.vitorpamplona.quartz.concord.cord05Invites.ConcordInviteListDocument
 import com.vitorpamplona.quartz.concord.cord05Invites.ConcordInviteRegistry
@@ -73,7 +73,8 @@ object ConcordModCommands {
             Output.emit(
                 mapOf(
                     "roles" to
-                        state.roles.map { (id, r) ->
+                        // Rank order, as every client lists them (position, then id).
+                        ConcordRoleRules.byRank(state.roles).map { (id, r) ->
                             mapOf("id" to id, "name" to r.name, "position" to r.position, "permissions" to r.permissions)
                         },
                     // The role-holder roster AFTER the authority fixpoint, so a grant that was
@@ -84,7 +85,7 @@ object ConcordModCommands {
                             mapOf(
                                 "member" to member,
                                 "rank" to state.authority.rank(member),
-                                "roles" to state.authority.rolesFor(member).map { it.name },
+                                "roles" to ConcordRoleRules.byRank(state.authority.roles().filterKeys { it in state.authority.rolesOf(member) }).map { it.value.name },
                             )
                         },
                     "banned" to ConcordModeration.currentBanned(editions, sc.communityId.hexToByteArray(), sc.owner).toList(),
@@ -289,9 +290,12 @@ object ConcordModCommands {
             if (!state.authority.hasPermission(ctx.signer.pubKey, ConcordPermissions.MANAGE_METADATA)) {
                 return Output.error("forbidden", "setting the timer takes MANAGE_METADATA in '$handle' (CORD-08 §1)")
             }
+            // The timer rides the metadata edition, so it is laid over the folded one: over nothing it
+            // would write the community's name as "" (CORD-02 §6), for every reader.
+            val standing = state.metadata ?: return Output.error("no_metadata", "no metadata folded for '$handle' yet: the timer is written over the community's metadata (CORD-02 §6)")
             val timer = secs.takeIf { it >= 1 }
             val relays = ConcordCommands.relaysFor(ctx, sc)
-            val wrap = ConcordModeration.setMessageExpiration(ctx.signer, loaded.keys, cid, state.metadata ?: MetadataEntity(), timer, loaded.editions, TimeUtils.now(), owner = sc.owner)
+            val wrap = ConcordModeration.setMessageExpiration(ctx.signer, loaded.keys, cid, standing, timer, loaded.editions, TimeUtils.now(), owner = sc.owner)
             val ack = ctx.publish(wrap, relays)
             RawEventSupport.publishGuard(ack, wrap.id)?.let { return it }
 
@@ -359,7 +363,8 @@ object ConcordModCommands {
             // Strip first, so the target's rank is gone before the departure lands.
             var chain = editions
             var access: Map<String, Any?> = emptyMap()
-            val strip = authority.rolesOf(member).isNotEmpty() && cp.canWrite && authority.canActOn(me, member, ConcordPermissions.MANAGE_ROLES)
+            // Roles v2 (CORD-04 §2) has no legacy Grant to strip: the Kick alone departs them there.
+            val strip = !authority.isRolesV2 && authority.rolesOf(member).isNotEmpty() && cp.canWrite && authority.canActOn(me, member, ConcordPermissions.MANAGE_ROLES)
             if (strip) {
                 val stripWrap = ConcordModeration.grant(ctx.signer, cp, cid, member, emptyList(), editions, TimeUtils.now(), owner = sc.owner)
                 if (ctx.publish(stripWrap, relays).values.any { it.accepted }) {
@@ -586,7 +591,7 @@ object ConcordModCommands {
                         priorControlWraps = controlWraps,
                         priorControlKeys = cp,
                         recipientsXOnly = recipients,
-                        staffXOnly = authority.staffMembers(),
+                        staffXOnly = authority.staffMembers(recipients),
                         createdAt = TimeUtils.now(),
                         ownerPubKey = sc.owner,
                         authority = citation,

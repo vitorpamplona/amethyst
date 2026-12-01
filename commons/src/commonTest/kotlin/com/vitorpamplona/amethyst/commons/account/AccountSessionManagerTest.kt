@@ -198,6 +198,14 @@ class AccountSessionManagerTest {
                         keysetId: String,
                         count: Int,
                     ) = 0L
+
+                    override suspend fun isSettled(keysetId: String) = false
+
+                    override suspend fun markSettled(keysetId: String) = Unit
+
+                    override suspend fun rememberMint(mintUrl: String) = Unit
+
+                    override suspend fun knownMints(): Set<String> = emptySet()
                 }
             val saved = mutableListOf<AccountSettings>()
             val savingStore =
@@ -240,6 +248,22 @@ class AccountSessionManagerTest {
         assertNotNull(transient.backupUserMetadata)
         assertNotNull(transient.backupContactList)
         assertNotNull(transient.backupNIP65RelayList)
+    }
+
+    @Test
+    fun aSignUpOnGivenRelaysNamesOnlyThose() {
+        val local = setOf(NormalizedRelayUrl("ws://relay.concord-gaps.test:7871/"))
+        val account = manager.createNewAccount("Test", transientAccount = true, relays = local)
+
+        assertEquals(
+            local,
+            account.backupNIP65RelayList
+                ?.relays()
+                ?.map { it.relayUrl }
+                ?.toSet(),
+        )
+        assertEquals(local, account.backupDMRelayList?.relays()?.toSet())
+        assertEquals(local, account.backupKeyPackageRelayList?.relays()?.toSet())
     }
 
     @Test

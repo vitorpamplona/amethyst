@@ -53,6 +53,13 @@ enum class WriterFailure {
 
     /** A Routstr node's 503 `payment_settlement_failed`: it charged and withheld the answer. Never resent on its own. */
     SETTLEMENT_FAILED,
+
+    /**
+     * The provider account reached the spending limit its owner set (Anthropic's 400 "You have
+     * reached your specified API usage limits"). Every call fails until it resets
+     * ([WriterException.resumesAt], when the provider said) or the owner raises it.
+     */
+    SPEND_LIMIT,
 }
 
 class WriterException(
@@ -62,6 +69,8 @@ class WriterException(
     val providerSaid: String = "",
     /** For [WriterFailure.LOW_BALANCE]: the sats to top up, when the node said. */
     val shortfallSats: Long? = null,
+    /** For [WriterFailure.SPEND_LIMIT]: when the provider said the key works again, unix seconds. */
+    val resumesAt: Long? = null,
 ) : Exception("Writer failed: $failure ${status ?: ""}")
 
 fun failureFor(status: Int): WriterFailure =
@@ -89,8 +98,11 @@ fun writerExceptionFor(
             .trim()
             .take(160)
     val routstr = RoutstrErrors.parse(status, body)
+    val message = routstr.message.orEmpty()
     val failure =
         when {
+            isSpendLimit(message) -> WriterFailure.SPEND_LIMIT
+            isOutOfCredit(routstr.code, message) -> WriterFailure.NO_CREDIT
             routstr.code.equals("insufficient_balance", ignoreCase = true) -> WriterFailure.LOW_BALANCE
             routstr.code.equals("key_not_found", ignoreCase = true) -> WriterFailure.KEY_NOT_ON_NODE
             routstr.failure == RoutstrFailure.PAYMENT_SETTLEMENT_FAILED -> WriterFailure.SETTLEMENT_FAILED
@@ -98,7 +110,51 @@ fun writerExceptionFor(
             routstr.code.equals("upstream_rate_limit", ignoreCase = true) -> WriterFailure.RATE_LIMITED
             else -> failureFor(status)
         }
-    return WriterException(failure, status, said, routstr.shortfallSats.takeIf { failure == WriterFailure.LOW_BALANCE })
+    return WriterException(
+        failure,
+        status,
+        said,
+        routstr.shortfallSats.takeIf { failure == WriterFailure.LOW_BALANCE },
+        spendLimitResumesAt(message).takeIf { failure == WriterFailure.SPEND_LIMIT },
+    )
+}
+
+/** Anthropic's 400 when the account's own spend limit is reached: "You have reached your specified API usage limits. You will regain access on 2026-12-01 at 00:00 UTC." */
+internal fun isSpendLimit(message: String): Boolean = message.contains("specified API usage limits", ignoreCase = true)
+
+/**
+ * Out of prepaid credit, said in a status that doesn't: OpenAI's 429 `insufficient_quota` (not a
+ * rate limit, so waiting a minute doesn't help) and Anthropic's 400 "Your credit balance is too low".
+ */
+internal fun isOutOfCredit(
+    code: String?,
+    message: String,
+): Boolean = code.equals("insufficient_quota", ignoreCase = true) || message.contains("credit balance is too low", ignoreCase = true)
+
+private val REGAIN_ACCESS = Regex("""regain access on (\d{4})-(\d{2})-(\d{2}) at (\d{2}):(\d{2}) UTC""", RegexOption.IGNORE_CASE)
+
+/** The "regain access on 2026-12-01 at 00:00 UTC" of an Anthropic spend-limit message, as unix seconds; null when it isn't there. */
+internal fun spendLimitResumesAt(message: String): Long? {
+    val (y, mo, d, h, mi) = REGAIN_ACCESS.find(message)?.destructured ?: return null
+    val month = mo.toInt()
+    val day = d.toInt()
+    if (month !in 1..12 || day !in 1..31 || h.toInt() > 23 || mi.toInt() > 59) return null
+    return daysFromCivil(y.toInt(), month, day) * 86_400L + h.toInt() * 3_600L + mi.toInt() * 60L
+}
+
+/** Days since 1970-01-01 of a proleptic Gregorian date (Howard Hinnant's days_from_civil). */
+private fun daysFromCivil(
+    year: Int,
+    month: Int,
+    day: Int,
+): Long {
+    val y = (if (month <= 2) year - 1 else year).toLong()
+    val era = (if (y >= 0) y else y - 399) / 400
+    val yoe = y - era * 400
+    val mp = (month + 9) % 12
+    val doy = (153 * mp + 2) / 5 + day - 1
+    val doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
+    return era * 146_097 + doe - 719_468
 }
 
 /** The models `GET {url}/models` lists for this key, with prices where it gives them; ranking them is [rankModels]'s job. */

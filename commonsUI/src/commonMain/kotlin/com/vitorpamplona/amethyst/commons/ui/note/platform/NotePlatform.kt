@@ -30,7 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
-import com.vitorpamplona.amethyst.commons.audio.RecordingResult
+import androidx.compose.ui.unit.Dp
+import com.vitorpamplona.amethyst.commons.audio.VoiceRecorder
 import com.vitorpamplona.amethyst.commons.audio.WaveformData
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.richtext.BaseMediaContent
@@ -43,10 +44,8 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.EditState
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
-import com.vitorpamplona.quartz.nipA0VoiceMessages.AudioMeta
 import com.vitorpamplona.quartz.podcasts.PodcastAudio
 import kotlinx.collections.immutable.ImmutableList
-import okio.Path
 
 /**
  * The platform halves of the shared note renderer: what a note card needs that only the front end
@@ -61,6 +60,13 @@ import okio.Path
 @Stable
 interface NotePlatform {
     // Media
+
+    /**
+     * The tallest a note's inline image is drawn, when this platform caps it (a portrait photo then
+     * draws narrower than the card). The feed's prefetch fits single images to it, so they decode at
+     * the size the card draws them. Null: no cap.
+     */
+    val maxInlineMediaHeight: Dp? get() = null
 
     @Composable
     fun ZoomableContentView(
@@ -413,46 +419,21 @@ interface NotePlatform {
 
     // Reactions, zaps and editing
 
-    /**
-     * The microphone button: records a voice message (up to [maxDurationSeconds]) and hands the
-     * finished recording to [onVoiceTaken].
-     */
-    @Composable
-    fun RecordVoiceButton(
-        onVoiceTaken: (RecordingResult) -> Unit,
-        maxDurationSeconds: Int?,
-    ) {}
+    // Voice messages
 
-    /** Whether [RecordAudioBox] can record here; callers offer a text alternative when it cannot. */
+    /**
+     * Whether this platform records voice messages ([rememberVoiceRecorder] gives a recorder);
+     * callers offer a text alternative when it cannot. The recording UI itself is shared
+     * (`commons.ui.actions.uploads.RecordAudioBox` and friends).
+     */
     val canRecordAudio: Boolean get() = false
 
     /**
-     * Records a voice message behind a caller-drawn trigger: [content] gets whether it is
-     * recording, the elapsed seconds and a stop action, and the finished recording goes to
-     * [onRecordTaken]. Platforms without a recorder draw nothing, so no dead button shows.
+     * The microphone recorder the shared voice-message UI drives, kept while composed; null where
+     * this platform has none, and then the record buttons draw nothing, so no dead button shows.
      */
     @Composable
-    fun RecordAudioBox(
-        modifier: Modifier,
-        onRecordTaken: (RecordingResult) -> Unit,
-        maxDurationSeconds: Int?,
-        content: @Composable (isRecording: Boolean, elapsedSeconds: Int, onStop: () -> Unit) -> Unit,
-    ) {}
-
-    /**
-     * Plays back a voice message before it is sent, from [localFile] only (there is nothing to play
-     * without it); [voiceMetadata] gives its duration and waveform. [onReRecord] replaces it with a
-     * new recording.
-     */
-    @Composable
-    fun VoiceMessagePreview(
-        voiceMetadata: AudioMeta,
-        localFile: Path?,
-        onRemove: () -> Unit,
-        onReRecord: ((RecordingResult) -> Unit)?,
-        isUploading: Boolean,
-        modifier: Modifier,
-    ) {}
+    fun rememberVoiceRecorder(): VoiceRecorder? = null
 
     /** Draws nothing: previews, and front ends still wiring their pieces. */
     object None : NotePlatform

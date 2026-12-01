@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.search.SearchQuery
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKey
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
@@ -71,6 +72,12 @@ sealed class Route {
     @Serializable object NewCommunity : Route()
 
     @Serializable object NewGitRepository : Route()
+
+    /** llama.garden's "Request a model" form (kind 30103). */
+    @Serializable object LlamaGardenRequestModel : Route()
+
+    /** llama.garden's "Add a torrent" form: list an uploaded `.torrent` (kind 30099). */
+    @Serializable object LlamaGardenAddTorrent : Route()
 
     @Serializable data class EditCommunity(
         val kind: Int,
@@ -781,6 +788,17 @@ sealed class Route {
     ) : Route()
 
     /**
+     * The devices on this computer (Android emulators and phones, iOS simulators), full size: the
+     * screen of the one [chatKey]'s coding chat works on, or of the one picked here. Its serial name
+     * is the one it had as `AndroidDevices`, so saved dock layouts still open it.
+     */
+    @Serializable
+    @SerialName("com.vitorpamplona.amethyst.commons.model.navigation.Route.AndroidDevices")
+    data class Devices(
+        val chatKey: String? = null,
+    ) : Route()
+
+    /**
      * Starts a Claude Code session on a NIP-34 repository, from the repository itself, one of its
      * issues ([issueId]) or one of its proposals ([proposalId]).
      */
@@ -947,6 +965,24 @@ sealed class Route {
 
     @Serializable data class Hashtag(
         val hashtag: String,
+    ) : Route()
+
+    /**
+     * A NIP-54 wiki topic: every author's article under [slug] (normalized), to pick one to read.
+     * [from] is the author whose article linked here; their version comes first.
+     */
+    @Serializable data class WikiTopic(
+        val slug: String,
+        val from: String? = null,
+    ) : Route()
+
+    /**
+     * The wiki editor. [topic] fixes a new article's slug; [base] is the address of the version to
+     * start from: the account's own to edit it, anyone else's to fork it.
+     */
+    @Serializable data class WikiPost(
+        val topic: String? = null,
+        val base: String? = null,
     ) : Route()
 
     @Serializable data class Geohash(
@@ -1265,6 +1301,21 @@ sealed class Route {
 
     @Serializable data class MarmotGroupEditInfo(
         val nostrGroupId: String,
+    ) : Route()
+
+    /** This account's Marmot devices: the roster, linking, and the device-group switch. */
+    @Serializable object MarmotDevicesSettings : Route()
+
+    /**
+     * Linking a device with the seven-emoji comparison. [asNewDevice]: this device joins the
+     * account's others; otherwise it approves a new one, the request [sessionId] or the next to come.
+     * [move]: this device is linked already and joins another group of the account's devices,
+     * leaving its own once the move is made.
+     */
+    @Serializable data class MarmotDeviceLink(
+        val asNewDevice: Boolean,
+        val sessionId: String? = null,
+        val move: Boolean = false,
     ) : Route()
 
     @Serializable data class NewGroupDM(

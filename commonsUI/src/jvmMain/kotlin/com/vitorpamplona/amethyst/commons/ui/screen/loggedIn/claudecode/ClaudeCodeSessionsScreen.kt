@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,11 +51,10 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -66,9 +64,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -88,6 +86,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
@@ -98,19 +97,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.agents.AgentBackend
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.amethyst.commons.claudecode.AgentWorkspace
-import com.vitorpamplona.amethyst.commons.claudecode.AgentWorkspaces
 import com.vitorpamplona.amethyst.commons.claudecode.ChatStatus
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeSessionsViewModel
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeSessionRow
 import com.vitorpamplona.amethyst.commons.claudecode.GitWorktrees
 import com.vitorpamplona.amethyst.commons.claudecode.NewChatError
-import com.vitorpamplona.amethyst.commons.claudecode.NostrWorkspaces
-import com.vitorpamplona.amethyst.commons.claudecode.RepoCandidate
-import com.vitorpamplona.amethyst.commons.claudecode.RepoGroup
 import com.vitorpamplona.amethyst.commons.claudecode.expandHome
 import com.vitorpamplona.amethyst.commons.claudecode.workstreamModeOf
+import com.vitorpamplona.amethyst.commons.devices.Devices
+import com.vitorpamplona.amethyst.commons.devices.ui.DeviceChatFocus
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -137,48 +135,43 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_open_elsewhere_w
 import com.vitorpamplona.amethyst.commons.resources.claude_code_permissions
 import com.vitorpamplona.amethyst.commons.resources.claude_code_pick_session
 import com.vitorpamplona.amethyst.commons.resources.claude_code_pr_badge_open
+import com.vitorpamplona.amethyst.commons.resources.claude_code_pr_badge_requested
 import com.vitorpamplona.amethyst.commons.resources.claude_code_pr_state_closed
 import com.vitorpamplona.amethyst.commons.resources.claude_code_pr_state_merged
 import com.vitorpamplona.amethyst.commons.resources.claude_code_rename_title
-import com.vitorpamplona.amethyst.commons.resources.claude_code_repo_add
-import com.vitorpamplona.amethyst.commons.resources.claude_code_repo_source_github
-import com.vitorpamplona.amethyst.commons.resources.claude_code_repo_source_local
-import com.vitorpamplona.amethyst.commons.resources.claude_code_repo_source_nostr
-import com.vitorpamplona.amethyst.commons.resources.claude_code_repo_uses
 import com.vitorpamplona.amethyst.commons.resources.claude_code_search_hint
 import com.vitorpamplona.amethyst.commons.resources.claude_code_section_archived
-import com.vitorpamplona.amethyst.commons.resources.claude_code_section_needs_you
 import com.vitorpamplona.amethyst.commons.resources.claude_code_section_workspaces
 import com.vitorpamplona.amethyst.commons.resources.claude_code_start
+import com.vitorpamplona.amethyst.commons.resources.claude_code_status_asks
+import com.vitorpamplona.amethyst.commons.resources.claude_code_status_failed
+import com.vitorpamplona.amethyst.commons.resources.claude_code_status_finished
 import com.vitorpamplona.amethyst.commons.resources.claude_code_status_in_terminal
 import com.vitorpamplona.amethyst.commons.resources.claude_code_status_needs_approval
-import com.vitorpamplona.amethyst.commons.resources.claude_code_status_ready
 import com.vitorpamplona.amethyst.commons.resources.claude_code_status_starting
+import com.vitorpamplona.amethyst.commons.resources.claude_code_status_terminal_busy
+import com.vitorpamplona.amethyst.commons.resources.claude_code_status_terminal_idle
+import com.vitorpamplona.amethyst.commons.resources.claude_code_status_terminal_waiting
 import com.vitorpamplona.amethyst.commons.resources.claude_code_status_working
+import com.vitorpamplona.amethyst.commons.resources.claude_code_status_your_turn
 import com.vitorpamplona.amethyst.commons.resources.claude_code_storage
 import com.vitorpamplona.amethyst.commons.resources.claude_code_switch_title
 import com.vitorpamplona.amethyst.commons.resources.claude_code_unarchive
 import com.vitorpamplona.amethyst.commons.resources.claude_code_where
 import com.vitorpamplona.amethyst.commons.resources.claude_code_where_clones
 import com.vitorpamplona.amethyst.commons.resources.claude_code_where_folder
-import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_add
-import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_add_repo
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_clone_failed
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_delete
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_delete_body
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_delete_title
-import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_forget_group
-import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_group_name
-import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_last_used
-import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_remove_repo
+import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_freed
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_repos
-import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_save_group
-import com.vitorpamplona.amethyst.commons.resources.claude_code_workstream_go
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workstream_name
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workstream_name_desc
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workstream_name_hint
 import com.vitorpamplona.amethyst.commons.resources.claude_code_worktree
 import com.vitorpamplona.amethyst.commons.resources.claude_code_worktree_desc
+import com.vitorpamplona.amethyst.commons.resources.devices_title
 import com.vitorpamplona.amethyst.commons.resources.refresh
 import com.vitorpamplona.amethyst.commons.resources.rename
 import com.vitorpamplona.amethyst.commons.resources.save
@@ -199,6 +192,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.TwoPaneNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.rememberDetailPaneSelection
 import com.vitorpamplona.amethyst.commons.ui.note.timeAgo
+import com.vitorpamplona.amethyst.commons.ui.platform.AppBottomBar
 import com.vitorpamplona.amethyst.commons.ui.platform.showModalDialog
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.listDetail.CollapseOpenChatToFullScreen
@@ -226,11 +220,13 @@ fun ClaudeCodeSessionsScreen(
 ) {
     // Above the size switch, so the open chat outlives a collapse to one pane (handed over below).
     val selection = rememberDetailPaneSelection()
+    // Opened from the list's toolbar, or from the empty pane beside it.
+    val showNew = remember { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val widthClass = widthClassOf(maxWidth)
         if (widthClass == WidthClass.Compact) {
             CollapseOpenChatToFullScreen(selection, nav)
-            SessionsPane(nav, selectedKey = null, inPane = false)
+            SessionsPane(nav, accountViewModel, selectedKey = null, inPane = false, showNew = showNew)
         } else {
             // The sessions beside the open chat, as Messages lays out its chats: a click on a
             // session opens it on the right; Changes, Propose and the rest still take the screen.
@@ -240,14 +236,12 @@ fun ClaudeCodeSessionsScreen(
             val split = listDetailSplit(widthClass, maxWidth.value)
             val open = selection.value as? Route.ClaudeCodeChat
             HorizontalTwoPane(
-                first = { SessionsPane(twoPaneNav, selectedKey = open?.key, inPane = true) },
+                first = { SessionsPane(twoPaneNav, accountViewModel, selectedKey = open?.key, inPane = true, showNew = showNew) },
                 second = {
                     if (open != null) {
                         PaneScopedChat(open) { ClaudeCodeChatScreen(open.key, accountViewModel, detailNav) }
                     } else {
-                        Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                            Text(stringRes(Res.string.claude_code_pick_session), color = MaterialTheme.colorScheme.grayText)
-                        }
+                        NoChatOpen(onNew = { showNew.value = true })
                     }
                 },
                 splitFraction = split.fraction,
@@ -258,12 +252,34 @@ fun ClaudeCodeSessionsScreen(
     }
 }
 
+/** The pane beside the list with no chat open: a way to start one, and to jump to one. */
+@Composable
+private fun NoChatOpen(onNew: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(MaterialSymbols.Assistant, contentDescription = null, tint = MaterialTheme.colorScheme.grayText, modifier = Modifier.size(40.dp))
+        Spacer(Modifier.height(PartGap))
+        Text(stringRes(Res.string.claude_code_pick_session), color = MaterialTheme.colorScheme.grayText, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(GroupGap))
+        FilledTonalButton(onClick = onNew) {
+            Icon(MaterialSymbols.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(InlineGap))
+            Text(stringRes(Res.string.claude_code_new_workstream))
+        }
+    }
+}
+
 /** The sessions list with its top bar; [selectedKey] is the chat open beside it, if any. */
 @Composable
 private fun SessionsPane(
     nav: INav,
+    accountViewModel: AccountViewModel,
     selectedKey: String?,
     inPane: Boolean,
+    showNew: MutableState<Boolean>,
 ) {
     val viewModel = rememberViewModel(key = "ClaudeCodeSessions") { ClaudeCodeSessionsViewModel(ClaudeCodeService.shared) }
     val rows by viewModel.rows.collectAsStateWithLifecycle()
@@ -276,7 +292,7 @@ private fun SessionsPane(
     LaunchedEffect(viewModel) { viewModel.poll() }
 
     var searching by remember { mutableStateOf(false) }
-    var showNew by remember { mutableStateOf(false) }
+    var showNew by showNew
     var renaming by remember { mutableStateOf<ClaudeSessionRow?>(null) }
     var deleting by remember { mutableStateOf<ClaudeSessionRow?>(null) }
     var deletingWorkspace by remember { mutableStateOf<ClaudeSessionRow?>(null) }
@@ -291,6 +307,12 @@ private fun SessionsPane(
                         if (!searching) viewModel.search("")
                     }) { Icon(MaterialSymbols.Search, contentDescription = stringRes(Res.string.claude_code_search_hint)) }
                 }
+                // The emulators, phones and simulators the chats test on, where an Android SDK or Xcode is installed.
+                if (remember { Devices.supported }) {
+                    HoverTooltip(stringRes(Res.string.devices_title)) {
+                        IconButton(onClick = { nav.nav(Route.Devices()) }) { Icon(MaterialSymbols.PhoneAndroid, contentDescription = stringRes(Res.string.devices_title)) }
+                    }
+                }
                 HoverTooltip(stringRes(Res.string.claude_code_storage)) {
                     IconButton(onClick = { showStorage = true }) { Icon(MaterialSymbols.Storage, contentDescription = stringRes(Res.string.claude_code_storage)) }
                 }
@@ -299,6 +321,15 @@ private fun SessionsPane(
                 }
                 HoverTooltip(stringRes(Res.string.claude_code_new_workstream)) {
                     IconButton(onClick = { showNew = true }) { Icon(MaterialSymbols.Add, contentDescription = stringRes(Res.string.claude_code_new_workstream)) }
+                }
+            }
+        },
+        // Alone on a narrow window it is a top-level screen like the others: the app's bottom bar
+        // is the way to the rest of the app (it has no back arrow when opened from the drawer).
+        bottomBar = {
+            if (!inPane) {
+                AppBottomBar(Route.ClaudeCode, nav, accountViewModel) { route ->
+                    if (route != Route.ClaudeCode) nav.navBottomBar(route)
                 }
             }
         },
@@ -363,6 +394,8 @@ private fun SessionsPane(
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.delete(row)
+                    // The dock's device panel stops following the chat that is gone.
+                    DeviceChatFocus.forget(row.key)
                     deleting = null
                 }) { Text(stringRes(Res.string.claude_code_delete)) }
             },
@@ -410,12 +443,11 @@ private fun SessionList(
     onDeleteWorkspace: (ClaudeSessionRow) -> Unit,
     onArchive: (ClaudeSessionRow, Boolean) -> Unit,
 ) {
-    // Sessions waiting on the user first; then the ones in workspaces of their own, newest first;
-    // then a section per project, in the order of its newest session; sessions whose folder is
-    // gone last, folded.
-    val needsYou = remember(rows) { rows.filter { it.appStatus == ChatStatus.NEEDS_APPROVAL } }
-    val archived = remember(rows) { rows.filter { it.archived && it.appStatus != ChatStatus.NEEDS_APPROVAL } }
-    val active = remember(rows) { rows.filter { it.appStatus != ChatStatus.NEEDS_APPROVAL && !it.archived } }
+    // The sessions in workspaces of their own, newest first; then a section per project, in the
+    // order of its newest session; sessions whose folder is gone last, folded. One waiting on the
+    // user stays in its section: its row's mark and status say so.
+    val archived = remember(rows) { rows.filter { it.archived } }
+    val active = remember(rows) { rows.filter { !it.archived } }
     val inWorkspaces = remember(active) { active.filter { it.workspace != null } }
     val sections =
         remember(active) {
@@ -429,11 +461,10 @@ private fun SessionList(
     val listState = rememberForeverLazyListState("ClaudeCodeSessions")
     // Where the open chat's row sits in the list, headers counted, as laid out below.
     val selectedIndex =
-        remember(needsYou, inWorkspaces, sections, archived, showArchived, selectedKey) {
+        remember(inWorkspaces, sections, archived, showArchived, selectedKey) {
             selectedKey ?: return@remember -1
             val groups =
                 buildList {
-                    if (needsYou.isNotEmpty()) add(needsYou)
                     if (inWorkspaces.isNotEmpty()) add(inWorkspaces)
                     sections.forEach { add(it.second) }
                     if (archived.isNotEmpty()) add(if (showArchived) archived else emptyList())
@@ -473,11 +504,6 @@ private fun SessionList(
         var first = true
 
         fun headerTop(): Dp = (if (first) 8.dp else SectionHeaderTop).also { first = false }
-        if (needsYou.isNotEmpty()) {
-            val top = headerTop()
-            item(key = "section-needs-you") { SectionHeader(stringRes(Res.string.claude_code_section_needs_you), MaterialTheme.colorScheme.error, top = top) }
-            items(needsYou, key = { "needs-" + it.key }) { Item(it) }
-        }
         if (inWorkspaces.isNotEmpty()) {
             val top = headerTop()
             item(key = "section-workspaces") { SectionHeader(stringRes(Res.string.claude_code_section_workspaces), top = top) }
@@ -558,20 +584,48 @@ private fun SessionRow(
             Text(
                 row.title.ifBlank { stringRes(Res.string.claude_code_new_session) },
                 style = MaterialTheme.typography.bodyLarge,
+                // Like an unread message: the agent finished and the user hasn't looked yet.
+                fontWeight = if (row.needsYou) FontWeight.SemiBold else null,
                 color = if (row.archived) MaterialTheme.colorScheme.grayText else Color.Unspecified,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            // The PR pills stand taller than the line around them: a gap keeps their border off the title.
+            Spacer(Modifier.height(3.dp))
+            // What matters first: what the session is doing, then when, then where. The branch is
+            // the one that gives way when the line runs out, not the status.
             Row(verticalAlignment = Alignment.CenterVertically) {
+                val status = statusLabel(row)
+                status?.let { (label, color) ->
+                    Text("$label • ", style = MaterialTheme.typography.bodySmall, color = color, maxLines = 1)
+                }
                 // Sessions with an agent other than the default say which.
                 if (row.agentId.isNotEmpty() && row.agentId != ClaudeBackend.ID) {
                     Text(row.agentName + " • ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                }
+                Text(
+                    timeAgo(row.lastModified / 1000, prefix = ""),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.grayText,
+                    maxLines = 1,
+                )
+                // What the workspace's clones take on disk, once measured.
+                row.workspaceSize?.let { size ->
+                    Text(" • " + formatFileSize(size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText, maxLines = 1)
+                }
+                // Its clones were freed: the next message (or Unarchive) makes them again.
+                if (row.workspace?.isFreed == true) {
+                    Text(" • " + stringRes(Res.string.claude_code_workspace_freed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText, maxLines = 1)
+                }
+                row.workspace?.let {
+                    PublishRequestBadge(it)
+                    PullRequestBadge(it)
                 }
                 // A workspace's branch is the app's own name for it: its repositories say more.
                 val where = row.workspace?.repoLabels?.joinToString(", ") ?: row.gitBranch
                 where?.let {
                     Text(
-                        it,
+                        " • $it",
                         style = MaterialTheme.typography.bodySmall,
                         fontFamily = if (row.workspace == null) FontFamily.Monospace else null,
                         color = MaterialTheme.colorScheme.grayText,
@@ -579,20 +633,6 @@ private fun SessionRow(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                }
-                row.workspace?.let { PullRequestBadge(it) }
-                // What the workspace's clones take on disk, once measured.
-                row.workspaceSize?.let { size ->
-                    Text(" • " + formatFileSize(size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText, maxLines = 1)
-                }
-                Text(
-                    timeAgo(row.lastModified / 1000, prefix = if (where != null) " • " else ""),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.grayText,
-                    maxLines = 1,
-                )
-                statusLabel(row)?.let { (label, color) ->
-                    Text(" • $label", style = MaterialTheme.typography.bodySmall, color = color, maxLines = 1)
                 }
             }
         }
@@ -632,6 +672,20 @@ private fun SessionRow(
     }
 }
 
+/** The agent asked the user to open a pull request, and it waits on the Pull requests screen. */
+@Composable
+private fun PublishRequestBadge(workspace: AgentWorkspace) {
+    if (workspace.publishRequests.isEmpty()) return
+    val color = MaterialTheme.colorScheme.primary
+    Text(
+        stringRes(Res.string.claude_code_pr_badge_requested),
+        style = MaterialTheme.typography.labelSmall,
+        color = color,
+        maxLines = 1,
+        modifier = Modifier.padding(start = 6.dp).border(1.dp, color.copy(alpha = 0.5f), RoundedCornerShape(50)).padding(horizontal = 6.dp, vertical = 1.dp),
+    )
+}
+
 /**
  * Where the workspace's pull requests stand, as last seen: how many are open, else merged or
  * closed. Nothing before the first one is opened.
@@ -658,23 +712,29 @@ private fun PullRequestBadge(workspace: AgentWorkspace) {
 
 /**
  * What the session is doing, at a glance: a spinner while it works, a filled mark when it waits
- * on the user, a dot when it is open here or in a terminal, a ring when it rests.
+ * on the user (an hourglass for an approval, a check for a turn they haven't seen end), a dot
+ * when it is open here or in a terminal and it's the user's turn, a ring when it rests. A
+ * terminal's session says the same in the terminal's color.
  */
 @Composable
 private fun StatusMark(row: ClaudeSessionRow) {
     val status = row.appStatus
+    val terminal = row.openElsewhere
     Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
         when {
             status == ChatStatus.WORKING || status == ChatStatus.STARTING ->
                 CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-            status == ChatStatus.NEEDS_APPROVAL ->
-                Box(Modifier.size(18.dp).background(MaterialTheme.colorScheme.error, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(MaterialSymbols.HourglassEmpty, contentDescription = null, tint = MaterialTheme.colorScheme.onError, modifier = Modifier.size(12.dp))
-                }
+            status == ChatStatus.NEEDS_APPROVAL -> FilledMark(MaterialSymbols.HourglassEmpty, MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError)
+            row.lastTurnFailed -> FilledMark(MaterialSymbols.Warning, MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError)
+            row.needsYou -> FilledMark(MaterialSymbols.Check, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
             status == ChatStatus.READY -> Box(Modifier.size(10.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
-            row.openElsewhere != null ->
+            terminal != null ->
                 HoverTooltip(stringRes(Res.string.claude_code_open_elsewhere_warning)) {
-                    Box(Modifier.size(10.dp).background(MaterialTheme.colorScheme.tertiary, CircleShape))
+                    when (terminal.status) {
+                        TERMINAL_BUSY -> CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.tertiary)
+                        TERMINAL_WAITING -> FilledMark(MaterialSymbols.HourglassEmpty, MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.onTertiary)
+                        else -> Box(Modifier.size(10.dp).background(MaterialTheme.colorScheme.tertiary, CircleShape))
+                    }
                 }
             else -> Box(Modifier.size(10.dp).border(1.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape))
         }
@@ -682,14 +742,43 @@ private fun StatusMark(row: ClaudeSessionRow) {
 }
 
 @Composable
+private fun FilledMark(
+    symbol: MaterialSymbol,
+    background: Color,
+    tint: Color,
+) {
+    Box(Modifier.size(18.dp).background(background, CircleShape), contentAlignment = Alignment.Center) {
+        Icon(symbol, contentDescription = null, tint = tint, modifier = Modifier.size(12.dp))
+    }
+}
+
+/** What Claude Code writes as a running session's `status` in its registry (`~/.claude/sessions`). */
+internal const val TERMINAL_BUSY = "busy"
+internal const val TERMINAL_IDLE = "idle"
+
+/** Stopped on a prompt in the terminal: a permission, a question. */
+internal const val TERMINAL_WAITING = "waiting"
+
+@Composable
 private fun statusLabel(row: ClaudeSessionRow): Pair<String, Color>? =
     when (row.appStatus) {
         ChatStatus.STARTING -> stringRes(Res.string.claude_code_status_starting) to MaterialTheme.colorScheme.primary
         ChatStatus.WORKING -> stringRes(Res.string.claude_code_status_working) to MaterialTheme.colorScheme.primary
-        ChatStatus.NEEDS_APPROVAL -> stringRes(Res.string.claude_code_status_needs_approval) to MaterialTheme.colorScheme.error
-        ChatStatus.READY -> stringRes(Res.string.claude_code_status_ready) to MaterialTheme.colorScheme.primary
-        ChatStatus.NOT_STARTED, ChatStatus.ENDED, null ->
-            if (row.openElsewhere != null) stringRes(Res.string.claude_code_status_in_terminal) to MaterialTheme.colorScheme.tertiary else null
+        ChatStatus.NEEDS_APPROVAL -> stringRes(if (row.asking) Res.string.claude_code_status_asks else Res.string.claude_code_status_needs_approval) to MaterialTheme.colorScheme.error
+        ChatStatus.READY, ChatStatus.ENDED, ChatStatus.NOT_STARTED, null ->
+            when {
+                row.lastTurnFailed -> stringRes(Res.string.claude_code_status_failed) to MaterialTheme.colorScheme.error
+                row.needsYou -> stringRes(Res.string.claude_code_status_finished) to MaterialTheme.colorScheme.primary
+                row.appStatus == ChatStatus.READY -> stringRes(Res.string.claude_code_status_your_turn) to MaterialTheme.colorScheme.primary
+                row.openElsewhere != null ->
+                    when (row.openElsewhere?.status) {
+                        TERMINAL_BUSY -> stringRes(Res.string.claude_code_status_terminal_busy)
+                        TERMINAL_IDLE -> stringRes(Res.string.claude_code_status_terminal_idle)
+                        TERMINAL_WAITING -> stringRes(Res.string.claude_code_status_terminal_waiting)
+                        else -> stringRes(Res.string.claude_code_status_in_terminal)
+                    } to MaterialTheme.colorScheme.tertiary
+                else -> null
+            }
     }
 
 @Composable
@@ -735,7 +824,7 @@ private fun NewSessionDialog(
     var agentId by remember { mutableStateOf(viewModel.preferredAgentId()) }
     val agent = installed.firstOrNull { it.id == agentId } ?: installed.firstOrNull()
     val modes = agent?.capabilities?.modes?.filter { it in PICKABLE_MODES } ?: PICKABLE_MODES
-    // Fresh clones, unless the user asks (in Advanced) to work in a folder of their own.
+    // Fresh clones, unless the user picks a folder of their own.
     var inFolder by remember { mutableStateOf(false) }
     // Null until the user picks one: then the way a workstream or a folder starts on this agent.
     var pickedMode by remember { mutableStateOf<PermissionMode?>(null) }
@@ -773,7 +862,8 @@ private fun NewSessionDialog(
         viewModel.clearNewChatError()
     }
 
-    val folderMode = advanced && inFolder
+    // Where is always a choice in the open: working in one's own folder is common, not advanced.
+    val folderMode = inFolder
     val canGo = !creating && if (folderMode) folder.isNotBlank() else pendingRepos().isNotEmpty() && name.isNotBlank()
 
     fun go() {
@@ -802,20 +892,18 @@ private fun NewSessionDialog(
             }
         },
         text = {
-            // Scrolls on a short window: the Go button must never be pushed off screen.
+            // Scrolls on a short window: the Start button must never be pushed off screen.
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(FormGap)) {
-                if (advanced) {
-                    LabeledField(Res.string.claude_code_where) {
-                        SegmentedChoice(
-                            options = listOf(false, true),
-                            selected = inFolder,
-                            label = { stringRes(if (it) Res.string.claude_code_where_folder else Res.string.claude_code_where_clones) },
-                            onSelect = {
-                                inFolder = it
-                                viewModel.clearNewChatError()
-                            },
-                        )
-                    }
+                LabeledField(Res.string.claude_code_where) {
+                    SegmentedChoice(
+                        options = listOf(false, true),
+                        selected = inFolder,
+                        label = { stringRes(if (it) Res.string.claude_code_where_folder else Res.string.claude_code_where_clones) },
+                        onSelect = {
+                            inFolder = it
+                            viewModel.clearNewChatError()
+                        },
+                    )
                 }
                 if (folderMode) {
                     FolderField(viewModel, folder, { folder = it }, suggestedFolders, loaded, errorText)
@@ -877,7 +965,8 @@ private fun NewSessionDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = canGo, onClick = ::go) { Text(stringRes(if (folderMode) Res.string.claude_code_start else Res.string.claude_code_workstream_go)) }
+            // One verb for both: the same thing happens, a chat starts.
+            TextButton(enabled = canGo, onClick = ::go) { Text(stringRes(Res.string.claude_code_start)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringRes(Res.string.cancel)) } },
     )
@@ -983,234 +1072,6 @@ internal fun PermissionField(
     }
 }
 
-/** URLs typed or pasted into the field: one or many, split on spaces, commas and new lines. */
-private fun splitUrls(text: String): List<String> = text.split(Regex("[\\s,]+")).map { it.trim() }.filter { it.isNotEmpty() }
-
-/**
- * The repositories to clone: the chosen ones as chips (a tap removes one), the saved groups and
- * "Save as group" as actions, a field to search or paste a URL, and what fits it as rows to add.
- * With nothing typed, the rows are the repositories cloned here before, most used first.
- */
-@Composable
-private fun RepoPicker(
-    repos: List<String>,
-    candidates: List<RepoCandidate>,
-    groups: List<RepoGroup>,
-    searchingGitHub: Boolean,
-    adding: String,
-    onAddingChange: (String) -> Unit,
-    onAdd: () -> Unit,
-    onPick: (String) -> Unit,
-    onRemove: (String) -> Unit,
-    onUseGroup: (RepoGroup) -> Unit,
-    onForgetGroup: (RepoGroup) -> Unit,
-    onSaveGroup: (String) -> Unit,
-) {
-    var naming by remember { mutableStateOf(false) }
-    var groupName by remember { mutableStateOf("") }
-    val chosen = remember(repos) { repos.map { NostrWorkspaces.normalize(it) }.toSet() }
-    // Names for the chips: the catalog knows them even when the search no longer shows them.
-    val names = remember { mutableStateMapOf<String, String>() }
-    LaunchedEffect(candidates) { candidates.forEach { names[NostrWorkspaces.normalize(it.url)] = it.label } }
-    val offered = remember(candidates, chosen) { candidates.filter { NostrWorkspaces.normalize(it.url) !in chosen }.take(OFFERED_REPOS) }
-
-    fun saveGroup() {
-        if (groupName.isBlank()) return
-        onSaveGroup(groupName)
-        naming = false
-        groupName = ""
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (repos.isNotEmpty()) {
-            Dense {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(InlineGap), verticalArrangement = Arrangement.spacedBy(InlineGap)) {
-                    repos.forEach { url ->
-                        val label = names[NostrWorkspaces.normalize(url)] ?: AgentWorkspaces.ownerAndName(url)
-                        val remove = stringRes(Res.string.claude_code_workspace_remove_repo, label)
-                        HoverTooltip(url) {
-                            InputChip(
-                                selected = true,
-                                onClick = { onRemove(url) },
-                                label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                leadingIcon = { Icon(MaterialSymbols.Check, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                                trailingIcon = { Icon(MaterialSymbols.Close, contentDescription = remove, modifier = Modifier.size(16.dp)) },
-                                shape = RoundedCornerShape(50),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        RepoGroupActions(
-            groups = groups,
-            canSave = repos.isNotEmpty() && !naming,
-            onUse = onUseGroup,
-            onForget = onForgetGroup,
-            onSave = { naming = true },
-        )
-        if (naming) {
-            // Typing goes to the name as soon as the field appears; Enter saves.
-            val focus = remember { FocusRequester() }
-            LaunchedEffect(Unit) { focus.requestFocus() }
-            FormTextField(
-                value = groupName,
-                onValueChange = { groupName = it },
-                placeholder = stringRes(Res.string.claude_code_workspace_group_name),
-                leadingIcon = MaterialSymbols.BookmarkAdd,
-                trailingIcon = { TextButton(enabled = groupName.isNotBlank(), onClick = ::saveGroup) { Text(stringRes(Res.string.save)) } },
-                modifier =
-                    Modifier.focusRequester(focus).onPreviewKeyEvent { event ->
-                        if (event.type == KeyEventType.KeyDown && event.key == Key.Enter && groupName.isNotBlank()) {
-                            saveGroup()
-                            true
-                        } else {
-                            false
-                        }
-                    },
-            )
-        }
-        FormTextField(
-            value = adding,
-            onValueChange = onAddingChange,
-            placeholder = stringRes(Res.string.claude_code_workspace_add_repo),
-            leadingIcon = MaterialSymbols.Search,
-            // Only when it has something to show: an empty slot still takes the placeholder's room.
-            trailingIcon =
-                when {
-                    searchingGitHub -> {
-                        { CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) }
-                    }
-                    looksLikeUrl(adding) -> {
-                        { TextButton(onClick = onAdd) { Text(stringRes(Res.string.claude_code_workspace_add)) } }
-                    }
-                    else -> null
-                },
-            modifier =
-                Modifier.onPreviewKeyEvent { event ->
-                    if (event.type != KeyEventType.KeyDown || event.key != Key.Enter || adding.isBlank()) return@onPreviewKeyEvent false
-                    // A URL is added as it is; a word adds its first match.
-                    if (looksLikeUrl(adding)) onAdd() else offered.firstOrNull()?.let { onPick(it.url) }
-                    true
-                },
-        )
-        if (offered.isNotEmpty()) {
-            Column {
-                offered.forEach { candidate -> RepoSuggestionRow(candidate) { onPick(candidate.url) } }
-            }
-        }
-    }
-}
-
-/** How many unchosen repositories the picker lists at once: past that, typing narrows it. */
-private const val OFFERED_REPOS = 6
-
-/**
- * The saved groups as actions that fill the list ("Last used" first), then "Save as group":
- * action chips with icons, not filters, since a tap replaces the list rather than marking a state.
- */
-@Composable
-private fun RepoGroupActions(
-    groups: List<RepoGroup>,
-    canSave: Boolean,
-    onUse: (RepoGroup) -> Unit,
-    onForget: (RepoGroup) -> Unit,
-    onSave: () -> Unit,
-) {
-    if (groups.isEmpty() && !canSave) return
-    val last = stringRes(Res.string.claude_code_workspace_last_used)
-    Dense {
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(InlineGap), verticalAlignment = Alignment.CenterVertically) {
-            groups.sortedByDescending { it.name == ClaudeCodeService.LAST_GROUP }.forEach { group ->
-                val isLast = group.name == ClaudeCodeService.LAST_GROUP
-                HoverTooltip(group.urls.joinToString("\n") { AgentWorkspaces.ownerAndName(it) }) {
-                    AssistChip(
-                        onClick = { onUse(group) },
-                        label = { Text(if (isLast) last else group.name, maxLines = 1) },
-                        leadingIcon = { Icon(if (isLast) MaterialSymbols.History else MaterialSymbols.Bookmark, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                        trailingIcon =
-                            if (isLast) {
-                                null
-                            } else {
-                                {
-                                    val forget = stringRes(Res.string.claude_code_workspace_forget_group, group.name)
-                                    Icon(MaterialSymbols.Close, contentDescription = forget, modifier = Modifier.size(16.dp).clip(CircleShape).clickable { onForget(group) })
-                                }
-                            },
-                        shape = RoundedCornerShape(50),
-                    )
-                }
-            }
-            if (canSave) {
-                AssistChip(
-                    onClick = onSave,
-                    label = { Text(stringRes(Res.string.claude_code_workspace_save_group), maxLines = 1) },
-                    leadingIcon = { Icon(MaterialSymbols.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                    shape = RoundedCornerShape(50),
-                )
-            }
-        }
-    }
-}
-
-/** Whether the field holds a repository URL (or several) rather than words to search for. */
-private fun looksLikeUrl(text: String): Boolean = splitUrls(text).let { parts -> parts.isNotEmpty() && parts.all { it.contains("://") || it.contains('@') || it.startsWith("/") || it.matches(Regex("^[A-Za-z]:\\\\.*")) } }
-
-/** Where a repository is known from, and how often it was cloned here: the row's second line. */
-@Composable
-private fun repoDetail(candidate: RepoCandidate): String {
-    val source =
-        when (candidate.source) {
-            RepoCandidate.Source.LOCAL ->
-                if (candidate.uses > 0) {
-                    pluralStringRes(Res.plurals.claude_code_repo_uses, candidate.uses, candidate.uses)
-                } else {
-                    stringRes(Res.string.claude_code_repo_source_local)
-                }
-            RepoCandidate.Source.GITHUB -> stringRes(Res.string.claude_code_repo_source_github)
-            // Its tag already says Nostr: the server it clones from says more.
-            RepoCandidate.Source.NOSTR -> candidate.url.substringAfter("://").substringBefore('/')
-        }
-    return listOfNotNull(source, candidate.description).joinToString(" · ")
-}
-
-/** A repository to add: its name, where it is known from, and a plus; the whole row adds it. */
-@Composable
-private fun RepoSuggestionRow(
-    candidate: RepoCandidate,
-    onAdd: () -> Unit,
-) {
-    val add = stringRes(Res.string.claude_code_repo_add, candidate.label)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(onClickLabel = add, onClick = onAdd)
-            // The plus under the search field's magnifier: both sit 14 dp in.
-            .padding(start = 14.dp, end = RowPaddingH, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(MaterialSymbols.AddCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(candidate.label, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                // A NIP-34 repository: its changes can go back as a proposal.
-                if (candidate.nostr != null) {
-                    Text(
-                        stringRes(Res.string.claude_code_repo_source_nostr),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        modifier = Modifier.padding(start = 6.dp).border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), RoundedCornerShape(50)).padding(horizontal = 6.dp, vertical = 1.dp),
-                    )
-                }
-            }
-            Text(repoDetail(candidate), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
 /** The agent to work with, as segments; nothing when only one is installed. */
 @Composable
 internal fun AgentPicker(
@@ -1305,7 +1166,7 @@ internal fun SessionSwitcher(
             rows
                 .filter { query.isBlank() || it.title.contains(query, ignoreCase = true) || it.project.contains(query, ignoreCase = true) || it.gitBranch?.contains(query, ignoreCase = true) == true }
                 // The ones waiting on the user first.
-                .sortedByDescending { it.appStatus == ChatStatus.NEEDS_APPROVAL }
+                .sortedByDescending { it.needsYou }
                 .take(12)
         }
     LaunchedEffect(Unit) { focus.requestFocus() }

@@ -118,6 +118,9 @@ import com.vitorpamplona.quartz.buzz.notifications.MemberAddedNotificationEvent
 import com.vitorpamplona.quartz.buzz.notifications.MemberRemovedNotificationEvent
 import com.vitorpamplona.quartz.buzz.pairing.PairingEvent
 import com.vitorpamplona.quartz.buzz.plPushLease.PushLeaseEvent
+import com.vitorpamplona.quartz.buzz.pmPinnedMessages.ChannelPinsEvent
+import com.vitorpamplona.quartz.buzz.pmPinnedMessages.PinMessageEvent
+import com.vitorpamplona.quartz.buzz.pmPinnedMessages.UnpinMessageEvent
 import com.vitorpamplona.quartz.buzz.presence.PresenceUpdateEvent
 import com.vitorpamplona.quartz.buzz.presence.TypingIndicatorEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminAddMemberEvent
@@ -158,9 +161,12 @@ import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListFrag
 import com.vitorpamplona.quartz.concord.cord03Channels.ChannelChat
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelId
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChatEditEvent
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChatRules
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordTimerNoticeEvent
+import com.vitorpamplona.quartz.concord.cord05Invites.bundle.ConcordInviteBundleEvent
 import com.vitorpamplona.quartz.contextvm.cep06Announcements.CvmServerAnnouncementEvent
 import com.vitorpamplona.quartz.contextvm.cep06Announcements.CvmToolsListEvent
+import com.vitorpamplona.quartz.contextvm.core.CvmMessageEvent
 import com.vitorpamplona.quartz.cyberspace.CyberspaceBagEvent
 import com.vitorpamplona.quartz.cyberspace.deck0003Sno.SnoAvatarEvent
 import com.vitorpamplona.quartz.cyberspace.deck0003Sno.SnoObjectEvent
@@ -248,11 +254,20 @@ import com.vitorpamplona.quartz.experimental.walletScrutiny.verification.BuildVe
 import com.vitorpamplona.quartz.experimental.zapPolls.ZapPollEvent
 import com.vitorpamplona.quartz.experimental.zapstore.identityProof.IdentityProofEvent
 import com.vitorpamplona.quartz.feedDefinition.FeedDefinitionEvent
+import com.vitorpamplona.quartz.llamagarden.modelRequest.ModelRequestEvent
+import com.vitorpamplona.quartz.llamagarden.modelRequest.UnrecognizedKind30103Event
+import com.vitorpamplona.quartz.llamagarden.release.ClientReleaseEvent
+import com.vitorpamplona.quartz.llamagarden.seederRequest.SeederRequestEvent
+import com.vitorpamplona.quartz.llamagarden.torrent.ModelTorrentEvent
+import com.vitorpamplona.quartz.llamagarden.torrent.UnrecognizedKind30099Event
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.LegacyKeyPackageEvent
 import com.vitorpamplona.quartz.marmot.mip02Welcome.WelcomeEvent
 import com.vitorpamplona.quartz.marmot.mip03GroupMessages.GroupEvent
+import com.vitorpamplona.quartz.marmot.mip05PushNotifications.TokenListEvent
+import com.vitorpamplona.quartz.marmot.mip05PushNotifications.TokenRemovalEvent
+import com.vitorpamplona.quartz.marmot.mip05PushNotifications.TokenRequestEvent
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -520,6 +535,8 @@ import com.vitorpamplona.quartz.nipF4Podcasts.favorites.FavoritePodcastsListEven
 import com.vitorpamplona.quartz.nipF4Podcasts.metadata.PodcastMetadataEvent
 import com.vitorpamplona.quartz.nipFAAgentKeys.AgentKeyEvent
 import com.vitorpamplona.quartz.nipFBScheduledTasks.ScheduledTaskEvent
+import com.vitorpamplona.quartz.nipFCMavenRepositories.release.MavenReleaseEvent
+import com.vitorpamplona.quartz.nipFCMavenRepositories.snapshot.MavenSnapshotEvent
 import com.vitorpamplona.quartz.nipXXPodcasting20.episode.Podcasting20EpisodeEvent
 import com.vitorpamplona.quartz.nipXXPodcasting20.episode.UnrecognizedKind30054Event
 import com.vitorpamplona.quartz.nipXXPodcasting20.trailer.Podcasting20TrailerEvent
@@ -1189,6 +1206,9 @@ open class EventCache :
         // only (CORD-02 Appendix B). Another plane's kind — a Control edition, a Guestbook motion, a
         // rekey blob — must never land in the store as if it came from its own plane.
         if (!ChannelChat.isChatKind(rumor.kind)) return
+        // A reaction a row can't show (a sentence, a link) is not tallied on any client (CORD-03,
+        // Quartz's ConcordChatRules): never stored, so it never lands on its target's chips.
+        if (rumor is ReactionEvent && !ConcordChatRules.isRenderableReaction(rumor.content)) return
 
         // Attach to the channel BEFORE justConsume sets the event and notifies feeds,
         // so the note already carries its ConcordChannel gatherer when it flows through
@@ -1569,6 +1589,22 @@ open class EventCache :
         return false
     }
 
+    /**
+     * Points [note]'s reply links at [targets] alone, unlinking it from every other note it was
+     * counted as replying to. For a protocol whose rule for what a message replies to is narrower
+     * than its kind's generic one in [computeReplyTo].
+     */
+    fun relinkReplyTo(
+        note: Note,
+        targets: List<Note>,
+    ) {
+        val current = note.replyTo.orEmpty()
+        if (current == targets) return
+        current.forEach { if (it !in targets) it.removeReply(note) }
+        note.replyTo = targets
+        targets.forEach { it.addReply(note) }
+    }
+
     @Suppress("DEPRECATION")
     fun computeReplyTo(event: Event): List<Note> =
         when (event) {
@@ -1795,10 +1831,11 @@ open class EventCache :
 
             is ChatEvent -> {
                 // Amethyst's own kind:9 replies carry the parent as a NIP-18
-                // `q` tag (see ChatEvent.replyingTo), but the broader Marmot
-                // ecosystem — WhiteNoise in particular — threads kind:9 chats
-                // with a plain NIP-10 `e` tag. Accept both so inbound replies
-                // from either client show their quote bubble in the feed.
+                // `q` tag (see ChatEvent.replyingTo), but other clients thread
+                // kind:9 chats with a plain NIP-10 `e` tag. Accept both so
+                // inbound replies from either client show their quote bubble.
+                // A Marmot group message is then re-pointed at the one message
+                // MDK reads as its reply (AccountMarmotActions.indexMarmotInnerEvent).
                 event.replyTargetIds().mapNotNull { checkGetOrCreateNote(it) }
             }
 
@@ -2621,6 +2658,23 @@ open class EventCache :
         if (relay != null && isRelaySignedGroupEvent(event, relay)) {
             val latest = getOrCreateAddressableNote(event.address()).event as? GroupPinnedEvent
             latest?.let { getOrCreateRelayGroupChannel(GroupId(it.groupId(), relay)).updatePinned(it) }
+        }
+        return new
+    }
+
+    /**
+     * Buzz NIP-PM relay-signed pin list (kind 30623) → the channel's pins. Its `d` and `h` both name
+     * the channel; a list not signed by the relay's NIP-11 `self` key is stored but never folded.
+     */
+    fun consume(
+        event: ChannelPinsEvent,
+        relay: NormalizedRelayUrl?,
+        wasVerified: Boolean,
+    ): Boolean {
+        val new = consumeBaseReplaceable(event, relay, wasVerified)
+        if (relay != null && isRelaySignedGroupEvent(event, relay)) {
+            val latest = getOrCreateAddressableNote(event.address()).event as? ChannelPinsEvent
+            latest?.let { getOrCreateRelayGroupChannel(GroupId(it.channel(), relay)).updateBuzzPins(it) }
         }
         return new
     }
@@ -4052,6 +4106,7 @@ open class EventCache :
                 is GroupMembersEvent -> consume(event, relay, wasVerified)
                 is GroupAdminsEvent -> consume(event, relay, wasVerified)
                 is GroupPinnedEvent -> consume(event, relay, wasVerified)
+                is ChannelPinsEvent -> consume(event, relay, wasVerified)
 
                 // 39003 (relay-declared roles) is durable group state like 39000/39001/39002:
                 // route it onto the channel so a moderation UI can offer the relay's role set.
@@ -4169,6 +4224,8 @@ open class EventCache :
                 is ForumCommentEvent,
                 is ForumVoteEvent,
                 is StreamMessagePinnedEvent,
+                is PinMessageEvent,
+                is UnpinMessageEvent,
                 is StreamMessageBookmarkedEvent,
                 is StreamMessageScheduledEvent,
                 is StreamReminderEvent,
@@ -4333,6 +4390,10 @@ open class EventCache :
                 is ConcordCommunityListEvent,
                 // Its successor (CORD-02 §8): the List split into addressable fragments at d = index.
                 is ConcordCommunityListFragmentEvent,
+                // A Concord invite bundle (CORD-05, kind 33301), fetched by the invite preview and a
+                // link refresh. Public and addressable at (33301, link signer, ""); the note card
+                // renders it. Unlisted, every one that arrived was dropped as "Event Not Supported".
+                is ConcordInviteBundleEvent,
                 // The relay-signed NIP-29 39004 AV-participants addressable is durable group state.
                 is GroupParticipantsEvent,
                 is ExternalIdentitiesEvent,
@@ -4472,6 +4533,14 @@ open class EventCache :
                 is UnrecognizedKind30102Event,
                 is UnrecognizedKind30104Event,
                 is UnrecognizedKind31985Event,
+                // llama.garden's model torrents, client releases, seeder requests and model requests,
+                // and the other apps' events on 30099 and 30103, drawn as unknown kinds as before.
+                is ModelTorrentEvent,
+                is ClientReleaseEvent,
+                is SeederRequestEvent,
+                is ModelRequestEvent,
+                is UnrecognizedKind30099Event,
+                is UnrecognizedKind30103Event,
                 // The shapes of the shared kinds 30301, 30302 and 38385 that have cards: Kanban
                 // boards and cards, WalletScrutiny verdicts and Mostro instance terms. Their
                 // UnrecognizedKind…Event siblings (other apps' formats) stay unconsumed, so
@@ -4488,6 +4557,7 @@ open class EventCache :
                 is FeedDefinitionEvent,
                 is IdentityProofEvent,
                 is LongFormDraftEvent,
+                is MavenSnapshotEvent,
                 is MostroDisputeEvent,
                 is MostroUserRatingEvent,
                 is P2POrderEvent,
@@ -4617,6 +4687,7 @@ open class EventCache :
                 // their own handling above, so they only pick up the remaining job requests/results.
                 is AssetBundleEvent,
                 is CiManualTriggerEvent,
+                is MavenReleaseEvent,
                 is CiServiceRequestEvent,
                 is CiServiceStopEvent,
                 is MostroDevFeePaymentEvent,
@@ -4638,6 +4709,11 @@ open class EventCache :
                         } else {
                             consumeRegularEvent(event, relay, wasVerified)
                         }
+                    } else if (event.kind in KINDS_HANDLED_ELSEWHERE) {
+                        // Known kinds whose meaning is applied where they arrive, never stored:
+                        // Marmot push gossip by the group's push coordinator, ContextVM messages
+                        // (cordn's coordinator traffic) by their transport. Not news, so no warning.
+                        Log.d("EventCache") { "Kind ${event.kind} is handled outside the cache; not stored" }.let { false }
                     } else {
                         Log.w("Event Not Supported") { "From ${relay?.url}: ${event.toJson()}" }.let { false }
                     }
@@ -4706,3 +4782,6 @@ class LocalCacheFlow {
         }
     }
 }
+
+/** Kinds [EventCache] leaves unstored on purpose: see the branch that reads it. */
+private val KINDS_HANDLED_ELSEWHERE = setOf(TokenRequestEvent.KIND, TokenListEvent.KIND, TokenRemovalEvent.KIND, CvmMessageEvent.KIND)

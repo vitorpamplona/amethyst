@@ -38,7 +38,23 @@ commons/commonMain/.../nipACWebRtcCalls/     # ← this package
 ├── CallState.kt                 # Sealed state + EndReason enum
 ├── CallManager.kt               # State machine, signaling dispatch, timeouts
 ├── PeerSession.kt               # Platform-neutral per-peer signaling interface
-└── PeerSessionManager.kt        # Map<pubKey, PeerSession> + ICE buffering
+├── PeerSessionManager.kt        # Map<pubKey, PeerSession> + ICE buffering
+├── CallControls.kt              # What the shared call screen reads and drives
+├── CallIceServers.kt            # STUN/TURN defaults + user TURN servers, every platform
+├── AudioRoute.kt                # Earpiece / speaker / Bluetooth
+└── media/
+    ├── CallMediaEngine.kt       # Port: a platform's WebRTC stack (RtcPeer, RtcPeerListener)
+    ├── CallAudioRouter.kt       # Port: the platform's audio output
+    └── MediaCallSession.kt      # Media orchestration over the ports (iOS runs it today)
+
+commonsUI/commonMain/.../nipACWebRtcCalls/ui/  # The call screen Android and iOS share
+├── CallScreen.kt                # Ringing / calling / connected / ended, per CallState
+├── ConnectedCallUI.kt           # Video grid + controls
+├── CallWidgets.kt, PipCallUI.kt # Avatars, names, duration, the PiP layout
+└── CallVideoSlots.kt            # Port: how the platform draws a video track
+
+iosApp/.../ios/call/             # iOS: CallKit, the China switch, the coordinator;
+                                 # src/iosWebRtcMain holds the WebRTC binding (Mac builds)
 
 amethyst/.../service/call/       # Android platform layer
 ├── CallController.kt            # Wires CallManager ↔ WebRTC, audio routing
@@ -50,8 +66,18 @@ amethyst/.../service/call/       # Android platform layer
 └── CallNotificationReceiver.kt  # Accept / reject from notification actions
 
 amethyst/.../ui/call/            # Android call UI
-└── CallScreen.kt                # IncomingCallUI, InCallUI, etc.
+├── CallActivity.kt              # The call's window, PiP
+├── CallScreen.kt                # The shared screen with Android's pieces (permissions,
+│                                # MediaProjection, keep-screen-on)
+├── CallWidgets.kt               # SurfaceViewRenderer + AndroidCallVideo (CallVideoSlots)
+└── session/CallSession.kt       # Android's media orchestration (implements CallControls)
 ```
+
+Android's `CallSession` and the shared `MediaCallSession` run the same steps (answer routing, ICE,
+mesh, mid-call offers, renegotiation glare). Android keeps its own copy for now because it also
+drives screen sharing, the foreground service and the proximity sensor; moving it onto
+`MediaCallSession` (with those as hooks) is the next step, and until then a fix to one belongs in
+the other too.
 
 `quartz` is pure Kotlin/Multiplatform protocol code with **zero** WebRTC or
 Android dependencies. `commons/.../nipACWebRtcCalls/` is also platform-neutral — it holds
@@ -269,5 +295,6 @@ signer. Prefer extending it over creating new test files.
 Run just the CallManager tests:
 
 ```bash
-./gradlew :commons:commonTest --tests "com.vitorpamplona.amethyst.commons.call.CallManagerTest"
+./gradlew :commons:jvmTest --tests "com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallManagerTest"
+./gradlew :commons:jvmTest --tests "com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.MediaCallSessionTest"
 ```

@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.relayClient.thread
 
 import com.vitorpamplona.amethyst.commons.model.ThreadAssembler
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
+import com.vitorpamplona.amethyst.commons.model.rooms.isInRoom
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.PerUniqueIdEoseManager
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursorHolder
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
@@ -45,6 +46,9 @@ class ThreadFilterSubAssembler(
         since: SincePerRelayMap?,
     ): List<RelayBasedFilter>? {
         val root = ThreadAssembler(cache).findRoot(key.eventId) ?: return null
+        // A private thread's replies arrive in gift wraps; asking relays for what cites its root
+        // would give them the private root's id (and, for every recipient, who is in it).
+        if (root.isKnownOnlyPrivately() || root.isInRoom()) return null
 
         return filterEventsInThreadForRoot(root, since)
     }

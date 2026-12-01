@@ -61,9 +61,6 @@ class WebxdcApp(
         const val MIME_TYPE = "application/x-webxdc"
         const val EXTENSION = ".xdc"
 
-        /** What the draft's clients put before the name in `alt`. */
-        private const val ALT_PREFIX = "Webxdc app:"
-
         /** Whether a file at [url], typed [mimeType], is a webxdc app: its declared type, else its extension. */
         fun isWebxdc(
             url: String,
@@ -88,7 +85,7 @@ class WebxdcApp(
                 url = url,
                 hash = declaredHash ?: hashFromUrl(url),
                 webxdcId = property("webxdc")?.trim()?.ifEmpty { null },
-                title = property("summary")?.trim()?.ifEmpty { null } ?: property("alt")?.let(::nameFromAlt),
+                title = property("summary")?.trim()?.ifEmpty { null },
                 image = property("image")?.trim()?.ifEmpty { null },
                 sizeBytes = property("size")?.toLongOrNull()?.takeIf { it > 0 },
             )
@@ -117,13 +114,6 @@ class WebxdcApp(
 
         private const val ADDR_SEED = "webxdc-addr:"
         private const val ADDR_LENGTH = 40
-
-        private fun nameFromAlt(alt: String): String? =
-            alt
-                .trim()
-                .removePrefix(ALT_PREFIX)
-                .trim()
-                .ifEmpty { null }
 
         private fun pathOf(url: String): String = url.substringBefore('#').substringBefore('?')
 

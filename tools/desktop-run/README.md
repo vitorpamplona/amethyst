@@ -36,6 +36,19 @@ tools/desktop-run/run-headless.sh stop   # ALWAYS before rebuilding (see Traps)
 `start` without `--fresh` keeps the profile in `/tmp/amethyst-desktop-run/profile`, including the
 logged-in account, so a restart after a code change lands directly on the feed.
 
+## macOS
+
+There is no Xvfb on a Mac, so `run-headless.sh` opens the app on the real screen. It places the
+window at `AMETHYST_MAC_BOUNDS` (default `80 80 1380 900`: x, y, width and height in screen points),
+and `start` and `shot` capture only that region, because the rest of the screen is the user's. Click
+at window coordinates plus x and y. Raise the window first if another one covers it:
+`osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is <pid>) to true'`.
+
+Screenshots need the Screen Recording permission. Clicks and typing need the Accessibility
+permission, granted to the program that runs `java Drive.java`. Without it, macOS drops the
+synthetic events and nothing happens, with no error. On every platform the app's coding-agent
+workstreams go to `$RUN_DIR/agents` (`-Damethyst.agentsDir`), never the user's `~/.amethyst/agents`.
+
 ## Drive.java commands
 
 Join steps with a quoted `";"` to run them in one JVM (each JVM start costs about 1 s):
@@ -92,7 +105,11 @@ which count as its outbox, inbox and Global, so a run reads and writes on a rela
 (`amy serve`). That alone does not keep a fresh account off public relays: until the app reads the
 account's relay list, its outbox is the default set, and it publishes a Marmot key package there at
 login. Add `start --local-only` for a run that must stay on this machine: the app's proxy points at a
-closed port, so only `127.0.0.1` answers. `cli/tests/chess/chess-ui.sh` sets this up for chess, and
+closed port, so only `127.0.0.1` and the hosts named in `AMETHYST_LOCAL_RELAYS` answer. With
+`--signup` too, the new account's relay lists (NIP-65, DM, key package, search, indexer, favorites)
+name only `AMETHYST_LOCAL_RELAYS` instead of Amethyst's defaults, and it publishes only there
+(`AMETHYST_SIGNUP_RELAYS`, which the script sets; `--local-only --signup` refuses to start without
+`AMETHYST_LOCAL_RELAYS`). `cli/tests/chess/chess-ui.sh` sets this up for chess, and
 `cli/tests/git/git-grasp-e2e.sh --keep` leaves a local GRASP server and its repositories running for
 the app (log in with `--login-file cli/tests/git/state-git-grasp/m.nsec`).
 
@@ -112,7 +129,8 @@ size known and the first frame. `grep VideoTimeline` the log; `grep 'first frame
   password prompt), so its nsec is written to `profile/signup.nsec` (owner-only, replacing the last
   sign-up's) and the log names the npub; reopen the same account later with
   `start --login-file /tmp/amethyst-desktop-run/profile/signup.nsec`. It publishes, so the rule
-  above applies.
+  above applies, unless it runs with `--local-only` and `AMETHYST_LOCAL_RELAYS`: then it starts on,
+  and publishes to, only those relays.
 - The container has no OS keyring, so a key that is remembered goes to the NIP-49 password file.
   The login screen says so, and that is expected here.
 
@@ -147,6 +165,69 @@ size known and the first frame. `grep VideoTimeline` the log; `grep 'first frame
 - `AMETHYST_RUN_ARGS` passes extra Gradle arguments to the run, e.g. the updater's development
   switches: `AMETHYST_RUN_ARGS="-Damethyst.update.devCheck=true -Damethyst.update.pretendVersion=1.0.0"`
   checks for updates five seconds after start, as if version 1.0.0 were running.
+
+## Scroll benchmark
+
+`scroll-bench.sh` measures how smoothly the home feed scrolls. Each boot opens the app logged in
+(`--login`, default Vitor's npub), waits 30 s for the feed, then scrolls it three times with the
+mouse wheel at a fixed pace, 250 notches 16 ms apart: `down` into posts it has not drawn yet, `up`
+back over them, `down-again` with everything warm. It records every frame and exits. The script
+runs one warm-up boot and three measured ones, then prints each pass's median across the boots:
+
+```bash
+tools/desktop-run/scroll-bench.sh --out /tmp/bench-before       # ~7 min
+# change something, then
+tools/desktop-run/scroll-bench.sh --out /tmp/bench-after
+python3 tools/desktop-run/scroll_bench_summary.py /tmp/bench-before /tmp/bench-after
+```
+
+| Column | Means |
+|---|---|
+| `fps` | Frames drawn per second while scrolling |
+| `interval_p50/p90/p99` | Gap between frame starts, ms. 16.7 is a 60 Hz frame |
+| `jank_pct`, `hitch_pct` | Frames whose gap passed 25 ms (missed a vsync) and 50 ms (a visible hitch) |
+| `busy_p50/p90` | UI thread work in each gap, ms: Compose's composition, layout and draw, and input |
+| `ui_busy_pct` | Share of the pass the UI thread was busy. Near 100 means it is the bottleneck |
+| `gc_ms`, `jit_ms` | Garbage collection and JIT compilation during the pass. JIT runs on other threads but takes their cores |
+| `img_mem_pct`, `img_disk`, `img_net` | Where the pass's images came from: the memory cache (drawn at once), the disk cache, the network |
+| `img_load_p50/p90` | Time to load an image that was not in memory, ms: how late it appears on screen |
+
+Images load and decode off the UI thread, so a cache miss shows up as an image appearing late
+(the `img_*` columns), not as a slow frame.
+
+`--app <image>` benchmarks a packaged image instead of the dev `run`, through its own launcher:
+`desktopApp/build/compose/binaries/main-release/app/Amethyst` after `createReleaseDistributable`
+(and `trainReleaseAotCache` for its AOT cache). Arguments after `--` then reach its JVM through
+`_JAVA_OPTIONS`; `-- -XX:AOTMode=on` makes a boot fail rather than run without the image's AOT
+cache. Each report's `startup_cache` line names the archive or cache the JVM started with
+(`default CDS archive` when no flag chose one).
+
+`-Damethyst.scrollBench.measure=false` scrolls the same three passes with none of the measuring
+(no timing event queue, image listener, frame recorder or screenshots) and writes only `done.txt`.
+The release's AOT training scrolls this way, so the shipped cache profiles the app as users run it.
+
+`-Damethyst.scrollBench.screen=<NavBarItem>` (e.g. `PICTURES`, `DISCOVER`, `NOTIFICATIONS`) opens
+that drawer entry first, the way its drawer row does, then waits and scrolls it instead of the home
+feed; each report's `screen` line names it. A screen with nothing to scroll for the login (an
+`npub` has no DMs or drafts) still reports frames: check the `after-*.png` screenshots moved.
+
+`tools/desktop-run/screen-survey.sh [--profile] [--runs N] [SCREEN ...]` runs that on many screens in
+a row (every drawer feed screen when none is named) and prints a table per screen: warm fps, UI work
+a frame, images, whether the content moved, and with `--profile` (JDK 25's `jcmd` and `jfr` on
+`PATH`) how the UI thread's CPU time splits between Skia's rasterizing, composition, layout, recording
+the draw and input, then each screen's heaviest app frames. `screen_survey_report.py <dir>` prints it
+again from the folder. Single boots swing by a few fps with a live feed: confirm with `--runs 2`.
+
+Each boot's folder holds `summary.tsv`, every frame in `frames.tsv`, every image load in
+`images.tsv` (pass, source, decoded size, bytes, cache key, requested size, requester), the memory
+cache's fill after each pass in `memory-cache.tsv`, and `after-<pass>.png`: look at
+those to check that each pass moved the feed and did not run out of posts. The feed comes from live
+relays, so its posts differ from boot to boot: compare medians of several boots, and run before and
+after on the same machine close together. Under Xvfb, Skia draws in software, so absolute numbers
+are far from a GPU desktop's; the changes between builds are what this measures. The app itself
+runs the scroll (`ScrollBenchmark` in `desktopApp/.../service/bench/`), so it also works on a real
+display: `./gradlew :desktopApp:run -Damethyst.scrollBench=/tmp/bench` (macOS asks for screen
+recording permission for the screenshots, and the report is written without them).
 
 ## Automated alternative
 

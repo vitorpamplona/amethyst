@@ -37,8 +37,14 @@ import com.vitorpamplona.quartz.concord.cord02Community.Guestbook
 import com.vitorpamplona.quartz.concord.cord02Community.GuestbookAction
 import com.vitorpamplona.quartz.concord.cord02Community.GuestbookEntry
 import com.vitorpamplona.quartz.concord.cord03Channels.ChannelChat
+import com.vitorpamplona.quartz.concord.cord03Channels.ChannelDelivery
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelAccess
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordDisappearing
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordHeldDelete
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordModerationHides
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordWebxdc
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordWritersLedger
+import com.vitorpamplona.quartz.concord.cord04Roles.ConcordPermissions
 import com.vitorpamplona.quartz.concord.cord04Roles.ControlEdition
 import com.vitorpamplona.quartz.concord.cord04Roles.EditionFold
 import com.vitorpamplona.quartz.concord.cord04Roles.EntityFloor
@@ -52,7 +58,9 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip40Expiration.isExpirationBefore
+import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -79,6 +87,13 @@ data class ExpiredConcordRumor(
     val expiresAt: Long,
     /** The URLs of the rumor's encrypted attachments, whose decryption keys go with it (CORD-08 §3). */
     val attachmentUrls: List<String> = emptyList(),
+)
+
+/** A key delivery buffered on [channelIdHex]'s access plane (CORD-03 §5), opened, carried by wrap [wrapId]. */
+class PendingAccessDelivery(
+    val channelIdHex: HexKey,
+    val wrapId: HexKey,
+    val delivery: ChannelDelivery,
 )
 
 /**
@@ -255,6 +270,13 @@ class ConcordCommunitySession(
     private val editionByWrapId = HashMap<HexKey, ControlEdition?>()
 
     /**
+     * Opens the rekey wraps ([pendingBaseRekeyWraps], [pendingSiblingRekeyWraps],
+     * [pendingChannelRekeyWraps]) for the account's drains, each once: the drains re-judge the
+     * whole buffer on every revision tick. See [ConcordWrapOpenCache].
+     */
+    val wrapOpener = ConcordWrapOpenCache()
+
+    /**
      * Guestbook wraps opened into entries, memoized by wrap id — the guestbook analogue of
      * [editionByWrapId]. [refoldGuestbook] runs on *every* arriving guestbook wrap and re-projects
      * the whole buffer, so without this the nth arrival re-opens all n wraps and a boot costs
@@ -316,6 +338,44 @@ class ConcordCommunitySession(
     // prior root (a CORD-06 Refounding rotates the root per epoch) plus its private-era plane when a
     // channel key is held. Subscribed, AUTHed and decrypted alongside the current planes.
     private var historicalChannelKeysByAddress = HashMap<HexKey, ChannelPlane>()
+
+    // A restricted Channel's writer addresses (CORD-03 §1) -> its planes, one per read key held for
+    // the Channel (current first, then older eras: a wrap is encrypted under the read key in force
+    // when it was posted), judged against the folded Writers ledger. No secret: never AUTHed or
+    // written as.
+    private var writerChannelKeysByAddress: Map<HexKey, List<ChannelPlane>> = emptyMap()
+
+    // Channel id -> writer-address wraps whose post did not stand on the fold that judged them,
+    // re-judged on every fold while the buffer still holds them.
+    private val heldBackWriterWraps = HashMap<HexKey, LinkedHashSet<HexKey>>()
+
+    // Wrap id -> the plane and rumor a held-back writer post opened to, so re-judging it on a fold
+    // is a ledger check, not another decryption. Holds exactly the ids [heldBackWriterWraps] does.
+    private val heldBackOpened = HashMap<HexKey, Pair<ChannelPlane, Event>>()
+
+    // A writer certificate's verdict (a Schnorr verify) by everything it is a function of, so a
+    // typing heartbeat or a re-judged post doesn't verify the same certificate again. Oldest first.
+    private val certificateVerdicts = LinkedHashMap<String, Boolean>()
+
+    // Each Private Channel's access plane on Roles v2 (CORD-03 §5) -> (channel id, plane key). Key
+    // deliveries land here; opening one takes the account signer, so they are buffered for a drain.
+    @Volatile
+    private var accessKeys: Map<HexKey, Pair<HexKey, GroupKey>> = emptyMap()
+
+    // Access-plane wraps waiting for the drain, oldest first and bounded ([MAX_ACCESS_WRAPS]).
+    private val accessWraps = LinkedHashMap<HexKey, Event>()
+
+    // Each buffered access wrap opened and parsed once (null: it did not open or parse), so a drain
+    // that runs on every structural tick does not NIP-44-open the whole buffer again.
+    private val accessDeliveryByWrapId = HashMap<HexKey, ChannelDelivery?>()
+
+    // Access wraps the drain judged for good (adopted, for someone else, stale): a re-delivery is
+    // dropped unbuffered. Bounded like [sweptWrapIds].
+    private val retiredAccessWrapIds = LinkedHashSet<HexKey>()
+
+    /** Access-plane wraps opened so far (cache misses), for a test to assert each opens once. */
+    internal var accessOpens = 0
+        private set
 
     // The held Private Channel keys the current channel planes were derived from, so a later list
     // entry carrying different keys re-derives them (see [adoptPrivateChannels]).
@@ -473,7 +533,7 @@ class ConcordCommunitySession(
      * Every Chat Plane address to subscribe to: one per folded channel at the current epoch, plus
      * each channel's prior-epoch planes we still hold a root for (pre-Refounding history).
      */
-    fun channelAddresses(): Set<HexKey> = lock.withLock { channelKeysByAddress.keys + historicalChannelKeysByAddress.keys }
+    fun channelAddresses(): Set<HexKey> = lock.withLock { channelKeysByAddress.keys + historicalChannelKeysByAddress.keys + writerChannelKeysByAddress.keys }
 
     /**
      * True when [address] is one of this community's plane addresses — Control (current or a prior
@@ -491,8 +551,9 @@ class ConcordCommunitySession(
             address == siblingBaseRekeyAddress ||
             address == dissolvedAddress ||
             address in channelRekeyKeys ||
+            address in accessKeys ||
             address in historicalControlKeys ||
-            lock.withLock { address in channelKeysByAddress || address in historicalChannelKeysByAddress }
+            lock.withLock { address in channelKeysByAddress || address in historicalChannelKeysByAddress || address in writerChannelKeysByAddress }
 
     /** The Chat Plane stream address for [channelIdHex], once this community has folded that channel (else null). */
     fun channelPlaneAddress(channelIdHex: HexKey): HexKey? = lock.withLock { channelKeysByAddress.entries.firstOrNull { it.value.channelIdHex == channelIdHex }?.key }
@@ -527,7 +588,8 @@ class ConcordCommunitySession(
         lock.withLock {
             val current = channelKeysByAddress.entries.firstOrNull { it.value.channelIdHex == channelIdHex }?.key
             val historical = historicalChannelKeysByAddress.entries.filter { it.value.channelIdHex == channelIdHex }.map { it.key }
-            (listOfNotNull(current) + historical)
+            val writers = writerChannelKeysByAddress.entries.filter { it.value.first().channelIdHex == channelIdHex }.map { it.key }
+            (listOfNotNull(current) + historical + writers)
         }
 
     /** The base-rotation rekey [GroupKey] a member opens an inbound Refounding under. */
@@ -576,7 +638,56 @@ class ConcordCommunitySession(
      * The auxiliary plane keys (Guestbook, next base-rekey, and the CORD-02 §9 dissolution address)
      * for their own isolated AUTH.
      */
-    fun auxStreamKeys(): List<GroupKey> = listOfNotNull(guestbookKey, nextBaseRekeyKey, dissolvedKey, siblingBaseRekeyKey) + channelRekeyKeys.values
+    fun auxStreamKeys(): List<GroupKey> = listOfNotNull(guestbookKey, nextBaseRekeyKey, dissolvedKey, siblingBaseRekeyKey) + channelRekeyKeys.values + accessKeys.values.map { it.second }
+
+    /** The buffered access-plane wraps (CORD-03 §5), with the channel each plane serves, for the account's key drain. */
+    fun pendingAccessWraps(): List<Pair<HexKey, Event>> =
+        lock.withLock {
+            val keys = accessKeys
+            accessWraps.values.mapNotNull { w -> keys[w.pubKey]?.let { it.first to w } }
+        }
+
+    /**
+     * The buffered access-plane deliveries (CORD-03 §5), each opened once ([accessOpens]): a wrap
+     * that does not open or parse is retired here, never offered again. The drain settles the rest
+     * with [retireAccessWrap] once it has judged them for good.
+     */
+    fun pendingAccessDeliveries(): List<PendingAccessDelivery> {
+        val (keys, toOpen) =
+            lock.withLock {
+                accessKeys to accessWraps.values.filter { it.id !in accessDeliveryByWrapId }
+            }
+        val opened =
+            toOpen.associate { wrap ->
+                val plane = keys[wrap.pubKey]?.second
+                wrap.id to plane?.let { ConcordStreamEnvelope.openOrNull(wrap, it) }?.let { ConcordChannelAccess.parse(it) }
+            }
+        return lock.withLock {
+            accessOpens += opened.size
+            opened.forEach { (id, delivery) ->
+                if (id in accessWraps) accessDeliveryByWrapId[id] = delivery
+                if (delivery == null) retireAccessLocked(id)
+            }
+            accessWraps.values.mapNotNull { wrap ->
+                val channelIdHex = keys[wrap.pubKey]?.first ?: return@mapNotNull null
+                val delivery = accessDeliveryByWrapId[wrap.id] ?: return@mapNotNull null
+                PendingAccessDelivery(channelIdHex, wrap.id, delivery)
+            }
+        }
+    }
+
+    /** Drops access wrap [wrapId] from the buffer for good: a re-delivery of it is not buffered again. */
+    fun retireAccessWrap(wrapId: HexKey) = lock.withLock { retireAccessLocked(wrapId) }
+
+    private fun retireAccessLocked(wrapId: HexKey) {
+        accessWraps.remove(wrapId)
+        accessDeliveryByWrapId.remove(wrapId)
+        retiredAccessWrapIds.add(wrapId)
+        while (retiredAccessWrapIds.size > MAX_SWEPT_WRAP_IDS) retiredAccessWrapIds.remove(retiredAccessWrapIds.first())
+    }
+
+    /** The access plane key at [address], or null. */
+    fun accessPlaneKey(address: HexKey): GroupKey? = accessKeys[address]?.second
 
     /** The channel-rekey addresses this session watches (CORD-06 §2), for the auxiliary subscription. */
     fun channelRekeyAddresses(): Set<HexKey> = channelRekeyKeys.keys
@@ -715,6 +826,21 @@ class ConcordCommunitySession(
                 lock.withLock { siblingRekeyWraps[wrap.id] = wrap }
                 return ConcordIngestOutcome.STRUCTURAL
             }
+            in accessKeys -> {
+                // A key delivery (CORD-03 §5): buffered like a rekey, since opening a blob takes the
+                // account signer and the deliverer is judged against the fold at drain time. One the
+                // drain already settled is not buffered again.
+                lock.withLock {
+                    if (wrap.id in retiredAccessWrapIds) return ConcordIngestOutcome.NON_STRUCTURAL
+                    if (accessWraps.put(wrap.id, wrap) != null) return ConcordIngestOutcome.NON_STRUCTURAL // dup
+                    while (accessWraps.size > MAX_ACCESS_WRAPS) {
+                        val oldest = accessWraps.keys.first()
+                        accessWraps.remove(oldest)
+                        accessDeliveryByWrapId.remove(oldest)
+                    }
+                }
+                return ConcordIngestOutcome.STRUCTURAL
+            }
             in channelRekeyKeys -> {
                 // Buffer only, like the base rekeys: opening a blob takes the account signer, and the
                 // rotator's authority is judged against the fold at drain time.
@@ -736,31 +862,34 @@ class ConcordCommunitySession(
                     return ConcordIngestOutcome.STRUCTURAL_FOLD
                 }
                 val current = lock.withLock { channelKeysByAddress[wrap.pubKey] }
-                if (current != null) {
-                    return ingestChannelWrap(wrap, current.channelIdHex, current.key, current.epoch, seenOnRelays)
-                }
+                if (current != null) return ingestChannelWrap(wrap, listOf(current), seenOnRelays)
                 // An older plane (pre-Refounding history, or a Public Channel's private era). Decrypt
                 // with that plane's key and bind-check against its epoch. Keyed separately from the
                 // current buffer so a re-fold never re-projects the historical ones.
-                val historical = lock.withLock { historicalChannelKeysByAddress[wrap.pubKey] } ?: return ConcordIngestOutcome.NOT_MINE
-                return ingestChannelWrap(wrap, historical.channelIdHex, historical.key, historical.epoch, seenOnRelays)
+                val historical = lock.withLock { historicalChannelKeysByAddress[wrap.pubKey] }
+                if (historical != null) return ingestChannelWrap(wrap, listOf(historical), seenOnRelays)
+                // A restricted Channel's writer address (CORD-03 §1), tried under each read key held.
+                val writers = lock.withLock { writerChannelKeysByAddress[wrap.pubKey] } ?: return ConcordIngestOutcome.NOT_MINE
+                return ingestChannelWrap(wrap, writers, seenOnRelays)
             }
         }
     }
 
-    /** Shared channel-wrap ingest for any epoch: typing → typing state, else buffer-dedup + emit. */
+    /**
+     * Shared channel-wrap ingest for any epoch: typing → typing state, else buffer-dedup + emit.
+     * [planes] all share the wrap's address and one channel; the wrap opens on the first that takes it.
+     */
     private fun ingestChannelWrap(
         wrap: Event,
-        channelIdHex: HexKey,
-        key: GroupKey,
-        epoch: Long,
+        planes: List<ChannelPlane>,
         seenOnRelays: Set<NormalizedRelayUrl>,
     ): ConcordIngestOutcome {
+        val channelIdHex = planes.first().channelIdHex
         // An ephemeral wrap on a channel plane is a transient signal (typing) — fold it into the
         // typing state, never the stored buffer or the Note sink. Typing is a current-epoch live
         // signal, so a prior-epoch ephemeral (there won't be any — old epochs are frozen) is harmless.
         if (wrap.kind == ConcordStreamEnvelope.KIND_WRAP_EPHEMERAL) {
-            ingestTyping(wrap, channelIdHex, key, epoch)
+            ingestTyping(wrap, channelIdHex, planes)
             return ConcordIngestOutcome.NON_STRUCTURAL
         }
         // An expired wrap this session already swept, delivered again: ours, but never opened again.
@@ -778,7 +907,7 @@ class ConcordCommunitySession(
         // they landed, so re-decrypting the whole history on every message would be O(history) per
         // message (quadratic over a channel's lifetime). A duplicate re-delivery (isNew == false) is a
         // no-op. A full-history sweep (member-roster harvest) relies on this staying O(1) per wrap.
-        if (isNew) emitChannelRumors(channelIdHex, key, epoch, listOf(wrap), seenOnRelays)
+        if (isNew) emitChannelRumors(channelIdHex, planes, listOf(wrap), seenOnRelays)
         // A chat message lands in the feed via [onRumor] → LocalCache, independent of the revision; it
         // changes no plane address, so it must NOT bump (see the storm note above).
         return ConcordIngestOutcome.NON_STRUCTURAL
@@ -787,13 +916,15 @@ class ConcordCommunitySession(
     private fun ingestTyping(
         wrap: Event,
         channelIdHex: HexKey,
-        key: GroupKey,
-        epoch: Long,
+        planes: List<ChannelPlane>,
     ) {
-        val opened = ConcordStreamEnvelope.openOrNull(wrap, key) ?: return
-        // The same Chat gate as a stored rumor: encrypted seal, strict binding, well-formed ms.
-        val rumor = ChannelChat.acceptOpened(opened, channelIdHex, epoch) ?: return
+        // The same Chat gate as a stored rumor: encrypted seal, strict binding, well-formed ms, and
+        // at a restricted Channel's writer address (where typing moves with posting, CORD-03 §1) the
+        // writer epoch it commits.
+        val (plane, rumor) = openOnAny(wrap, planes) ?: return
         if (!ChannelChat.isTyping(rumor)) return
+        // A signal of the moment that doesn't stand is dropped (CORD-03 §1): never held back.
+        if (plane.writerEpoch != null && !writerPostStands(channelIdHex, plane.key.publicKeyHex, rumor)) return
         val who = rumor.pubKey.lowercase()
         if (who == myPubKey.lowercase()) return // never show my own typing back to me
         // A banned member's messages are dropped everywhere, so their typing heartbeat must be too —
@@ -825,7 +956,7 @@ class ConcordCommunitySession(
                 val editions = editionsLocked(wraps, controlKeys)
                 val floors = controlFloorsLocked()
                 lastFloors = floors
-                val folded = ConcordCommunityState.fold(editions, communityIdBytes, entry.owner, floors)
+                val folded = ConcordCommunityState.fold(editions, communityIdBytes, entry.owner, floors, ConcordActions.channelConversationKeys(entry))
 
                 val prevAddresses = channelKeysByAddress.keys.toHashSet()
                 val next = HashMap<HexKey, ChannelPlane>()
@@ -843,6 +974,8 @@ class ConcordCommunitySession(
                 }
                 channelKeysByAddress = next
                 historicalChannelKeysByAddress = historical
+                writerChannelKeysByAddress = ConcordActions.writerPlanes(entry, folded).groupBy { it.key.publicKeyHex }
+                accessKeys = ConcordActions.accessPlanes(entry, folded)
                 derivedPrivateKeys = privateKeySet(entry)
 
                 _state.value = folded.withDissolved(dissolved)
@@ -858,6 +991,8 @@ class ConcordCommunitySession(
         // they arrived — re-projecting all channels on every control edition would be
         // O(channels × history) of redundant decryption.
         for (channelIdHex in newChannels) reprojectChannel(channelIdHex)
+        rejudgeHeldBackWriterPosts()
+        releaseUncoveredHides()
     }
 
     /**
@@ -938,29 +1073,77 @@ class ConcordCommunitySession(
 
     /** Re-decrypts and re-projects a channel's WHOLE wrap buffer at the current epoch. Only for a
      *  re-fold (keys may change). Prior-epoch wraps in the buffer simply won't open under the current
-     *  key and are skipped — they were already emitted when they landed (the sink dedups by id). */
+     *  key and are skipped — they were already emitted when they landed (the sink dedups by id). A
+     *  restricted Channel's writer-address wraps re-open on their own writer plane (CORD-03 §1). */
     private fun reprojectChannel(channelIdHex: HexKey) {
         val plane = currentChannelPlane(channelIdHex) ?: return
         val wraps = lock.withLock { channelWrapsById[channelIdHex]?.values?.toList() } ?: return
-        emitChannelRumors(channelIdHex, plane.key, plane.epoch, wraps)
+        val writers = lock.withLock { writerChannelKeysByAddress.filterValues { it.first().channelIdHex == channelIdHex } }
+        val (atWriters, atRead) = wraps.partition { it.pubKey in writers }
+        emitChannelRumors(channelIdHex, listOf(plane), atRead)
+        atWriters.groupBy { it.pubKey }.forEach { (address, held) ->
+            emitChannelRumors(channelIdHex, writers.getValue(address), held)
+        }
+    }
+
+    /**
+     * Re-judges the writer-address posts [writerPostStands] held back (CORD-03 §1) against the
+     * ledger and Roster just folded: a post that arrived before the ledger entry or the
+     * certificate's epoch that lets it stand was refused then and is let in now.
+     */
+    private fun rejudgeHeldBackWriterPosts() {
+        val retry =
+            lock.withLock {
+                heldBackWriterWraps.mapNotNull { (channelIdHex, ids) ->
+                    val buffer = channelWrapsById[channelIdHex] ?: return@mapNotNull null
+                    // A held-back wrap the buffer has since trimmed can never be re-opened.
+                    ids.removeAll { id -> (id !in buffer).also { if (it) heldBackOpened.remove(id) } }
+                    if (ids.isEmpty()) null else channelIdHex to ids.mapNotNull { buffer[it] }
+                }
+            }
+        for ((channelIdHex, wraps) in retry) {
+            wraps.groupBy { it.pubKey }.forEach { (address, held) ->
+                val writers = lock.withLock { writerChannelKeysByAddress[address] } ?: return@forEach
+                emitChannelRumors(channelIdHex, writers, held)
+            }
+        }
     }
 
     /**
      * Decrypts + validates [wraps] on [channelIdHex], hands each bound rumor to the sink (which dedups
      * by rumor id, so re-emitting is idempotent), and folds their authors into [observedAuthors] — every
      * author we decrypt is observably present (CORD-02 §5), a member even without a Guestbook Join.
+     * [planes] share one address; each wrap opens on the first of them that takes it (a writer
+     * address is read under every read key held for the Channel).
      */
     private fun emitChannelRumors(
         channelIdHex: HexKey,
-        key: GroupKey,
-        epoch: Long,
+        planes: List<ChannelPlane>,
         wraps: List<Event>,
         seenOnRelays: Set<NormalizedRelayUrl> = emptySet(),
     ) {
         val authors = HashSet<HexKey>()
         val now = TimeUtils.now()
         for (wrap in wraps) {
-            val rumor = ConcordActions.openChannelRumorAnyExpiry(wrap, key, channelIdHex, epoch, ChannelChat.PLANE_KINDS) ?: continue
+            val (plane, rumor) = heldBackOpening(wrap, planes) ?: openOnAny(wrap, planes) ?: continue
+            // A post at a writer address stands only inside its window, with a certificate from the
+            // epoch's certifier, before any stop naming its author (CORD-03 §1). One that doesn't is
+            // held back: a manager would see it flagged, everyone else nothing.
+            if (plane.writerEpoch != null) {
+                val stands = writerPostStands(channelIdHex, plane.key.publicKeyHex, rumor)
+                lock.withLock {
+                    if (stands) {
+                        heldBackWriterWraps[channelIdHex]?.remove(wrap.id)
+                        heldBackOpened.remove(wrap.id)
+                    } else {
+                        heldBackWriterWraps.getOrPut(channelIdHex) { LinkedHashSet() }.add(wrap.id)
+                        heldBackOpened[wrap.id] = plane to rumor
+                    }
+                }
+                // Re-judged on the next fold ([rejudgeHeldBackWriterPosts]): the ledger entry or
+                // Grant that lets it stand may simply not have folded yet.
+                if (!stands) continue
+            }
             // A WebXDC signal (kind 3310) rides the plane but is never a chat row: held apart for a
             // WebXDC host, never handed to the store, so it can't reach a feed, a preview or an
             // unread count. Its author is still observably present (CORD-02 §5).
@@ -990,6 +1173,14 @@ class ConcordCommunitySession(
             }
             authors.add(rumor.pubKey.lowercase())
             observe(rumor)
+            // A moderation hide is held for the channel, so it applies to a target that arrives later
+            // and keeps applying across re-projections (CORD-03 §3). A target it already covers is
+            // never handed to the store.
+            if (rumor is DeletionRequestEvent) recordModerationHide(channelIdHex, rumor)
+            if (isHiddenByModeration(channelIdHex, rumor.id, rumor.pubKey, rumor.kind)) {
+                markHiddenByModeration(channelIdHex, rumor.id, rumor.pubKey)
+                continue
+            }
             onRumor(entry.id, channelIdHex, rumor, seenOnRelays)
         }
         // Every author we just decrypted is observably present (CORD-02 §5), so fold them into the
@@ -997,6 +1188,77 @@ class ConcordCommunitySession(
         if (authors.isNotEmpty()) {
             _observedAuthors.update { if (it.containsAll(authors)) it else it + authors }
         }
+    }
+
+    /** [wrap] opened on the first of [planes] whose key and binding take it, with that plane; null when none does. */
+    private fun openOnAny(
+        wrap: Event,
+        planes: List<ChannelPlane>,
+    ): Pair<ChannelPlane, Event>? =
+        planes.firstNotNullOfOrNull { plane ->
+            ConcordActions.openChannelRumorAnyExpiry(wrap, plane.key, plane.channelIdHex, plane.epoch, ChannelChat.PLANE_KINDS, plane.writerEpoch)?.let { plane to it }
+        }
+
+    /** The opening a held-back writer post was kept with, when [wrap] is one and its plane is still among [planes]. */
+    private fun heldBackOpening(
+        wrap: Event,
+        planes: List<ChannelPlane>,
+    ): Pair<ChannelPlane, Event>? {
+        val opened = lock.withLock { heldBackOpened[wrap.id] } ?: return null
+        val (kept, rumor) = opened
+        // Planes are re-derived on every fold, and a GroupKey compares by reference: match by value.
+        val plane =
+            planes.firstOrNull {
+                it.channelIdHex == kept.channelIdHex &&
+                    it.epoch == kept.epoch &&
+                    it.writerEpoch == kept.writerEpoch &&
+                    it.key.publicKey.contentEquals(kept.key.publicKey) &&
+                    it.key.conversationKey.contentEquals(kept.key.conversationKey)
+            } ?: return null
+        return plane to rumor
+    }
+
+    /**
+     * Whether a post that came to the writer address [address] of [channelIdHex] stands on the folded
+     * ledger. The certificate is judged through [certificateHolds] (cached), then quartz's rule runs
+     * on the window with its certifier cleared, so only the time and the stop list are re-checked.
+     */
+    private fun writerPostStands(
+        channelIdHex: HexKey,
+        address: HexKey,
+        rumor: Event,
+    ): Boolean {
+        val folded = _state.value ?: return false
+        val ledger = folded.writers[channelIdHex] ?: return false
+        val window = ledger.windowAt(address) ?: return false
+        val author = rumor.pubKey
+        val authority = folded.authority
+        val privileged = authority.isOwner(author) || (!authority.isBanned(author) && authority.hasPermission(author, ConcordPermissions.MANAGE_CHANNELS))
+        val ms = ChannelChat.orderingMs(rumor) ?: return false
+        val certifier = window.certifier
+        if (!privileged && certifier != null) {
+            val certificate = ConcordWritersLedger.wcertOf(rumor) ?: return false
+            if (!certificateHolds(channelIdHex, window.epoch, author, certifier, certificate)) return false
+        }
+        return ledger.postStands(communityIdBytes, window.copy(certifier = null), author, ms, null, privileged)
+    }
+
+    /** [ConcordWritersLedger.verifyCertificate], remembered for the last [MAX_CERTIFICATE_VERDICTS] certificates. */
+    private fun certificateHolds(
+        channelIdHex: HexKey,
+        epoch: Long,
+        author: HexKey,
+        certifier: HexKey,
+        certificate: String,
+    ): Boolean {
+        val key = "$channelIdHex:$epoch:${author.lowercase()}:${certifier.lowercase()}:$certificate"
+        lock.withLock { certificateVerdicts[key] }?.let { return it }
+        val holds = ConcordWritersLedger.verifyCertificate(communityIdBytes, channelIdHex.hexToByteArray(), epoch, author, certifier, certificate)
+        lock.withLock {
+            certificateVerdicts[key] = holds
+            while (certificateVerdicts.size > MAX_CERTIFICATE_VERDICTS) certificateVerdicts.remove(certificateVerdicts.keys.first())
+        }
+        return holds
     }
 
     /** Records [rumor]'s author as seen at its CORD-02 §4 time (observation counts forward only). */
@@ -1168,6 +1430,131 @@ class ConcordCommunitySession(
         wrapId: HexKey,
     ): Boolean = lock.withLock { channelWrapsById[channelIdHex]?.containsKey(wrapId) == true }
 
+    // ---- Moderation hides (CORD-03 §3) ------------------------------------------------------
+
+    // Every kind 5 seen on each channel, held as a possible moderation hide: Quartz's bounded store,
+    // which evicts the deletes of authors who can't moderate first, so a flood of self-deletes never
+    // pushes out a moderator's hide.
+    private val moderationHides = ConcordModerationHides(MAX_MODERATION_HIDES_PER_CHANNEL)
+
+    // Channel id -> rumor id -> author of each rumor a hide keeps out of the store, re-judged per fold.
+    private val hiddenByModeration = HashMap<HexKey, LinkedHashMap<HexKey, HexKey>>()
+
+    // The fold and hide revision [releaseUncoveredHides] last re-judged [hiddenByModeration] against.
+    private var lastReleaseJudgedAgainst: Pair<ConcordCommunityState?, Long>? = null
+
+    private val _moderationHideRevision = MutableStateFlow(0L)
+
+    /** Bumps whenever a new moderation hide is held, so a store re-applies the hides it covers. */
+    val moderationHideRevision: StateFlow<Long> = _moderationHideRevision
+
+    /**
+     * Holds [deletion] as a possible moderation hide on [channelIdHex]. Every kind 5 of the channel
+     * is held, an author's own delete included: [isHiddenByModeration] judges each one against the
+     * current fold, and an author's own delete is never a moderation hide there.
+     */
+    private fun recordModerationHide(
+        channelIdHex: HexKey,
+        deletion: DeletionRequestEvent,
+    ) {
+        if (moderationHides.hold(channelIdHex, deletion, _state.value)) _moderationHideRevision.update { it + 1 }
+    }
+
+    /**
+     * True when a held moderation hide on [channelIdHex] names [rumorId], of [kind], written by
+     * [author], and the current fold honors it ([ConcordModerationHides.isHidden]): the hider holds
+     * MANAGE_MESSAGES in the Channel, strictly outranks the author, and their citation resolves. A
+     * reaction is never hidden, only withdrawn by its author. False before the Control Plane folds.
+     */
+    fun isHiddenByModeration(
+        channelIdHex: HexKey,
+        rumorId: HexKey,
+        author: HexKey,
+        kind: Int = ChatEvent.KIND,
+    ): Boolean = moderationHides.isHidden(channelIdHex, rumorId, author, _state.value, kind)
+
+    /**
+     * Records that a moderation hide keeps [rumorId] by [author] out of the store on [channelIdHex]:
+     * the session never handed it to the sink, or [ConcordModerationHideSweep] removed it. Every fold
+     * re-judges it ([releaseUncoveredHides]), since a hide by someone later stripped of the bit comes
+     * undone (CORD-03 §3).
+     */
+    fun markHiddenByModeration(
+        channelIdHex: HexKey,
+        rumorId: HexKey,
+        author: HexKey,
+    ) {
+        lock.withLock {
+            val held = hiddenByModeration.getOrPut(channelIdHex) { LinkedHashMap() }
+            held[rumorId.lowercase()] = author
+            // Bounded like the hides that cover them: the oldest go first.
+            while (held.size > MAX_HIDDEN_RUMORS_PER_CHANNEL) held.remove(held.keys.first())
+        }
+    }
+
+    /**
+     * Emits again every buffered rumor a moderation hide kept out of the store that no hide the fold
+     * honors covers any more (its hider was banned, demoted or lost MANAGE_MESSAGES there): CORD-03
+     * §3, a hide by someone later stripped of the bit comes undone. One whose wrap the buffer no
+     * longer holds can't be reopened and is let go.
+     */
+    private fun releaseUncoveredHides() {
+        // A hide only comes undone when the fold moves (the state flow keeps the same instance for an
+        // equal fold), or a new hide is held: a refold that changed nothing re-judges nothing.
+        val judgedAgainst = _state.value to _moderationHideRevision.value
+        val hidden =
+            lock.withLock {
+                if (lastReleaseJudgedAgainst?.let { it.first === judgedAgainst.first && it.second == judgedAgainst.second } == true) return
+                lastReleaseJudgedAgainst = judgedAgainst
+                hiddenByModeration.flatMap { (channelIdHex, byId) -> byId.map { Triple(channelIdHex, it.key, it.value) } }
+            }
+        if (hidden.isEmpty()) return
+        val uncovered = hidden.filter { (channelIdHex, rumorId, author) -> !isHiddenByModeration(channelIdHex, rumorId, author) }
+        if (uncovered.isEmpty()) return
+        val release =
+            lock.withLock {
+                uncovered.mapNotNull { (channelIdHex, rumorId, _) ->
+                    hiddenByModeration[channelIdHex]?.let { byId ->
+                        byId.remove(rumorId)
+                        if (byId.isEmpty()) hiddenByModeration.remove(channelIdHex)
+                    }
+                    val wrapId = wrapIdByRumorId[rumorId] ?: return@mapNotNull null
+                    val wrap = channelWrapsById[channelIdHex]?.get(wrapId) ?: return@mapNotNull null
+                    val planes = planesForLocked(wrap.pubKey) ?: return@mapNotNull null
+                    Triple(channelIdHex, planes, wrap)
+                }
+            }
+        for ((channelIdHex, planes, wrap) in release) emitChannelRumors(channelIdHex, planes, listOf(wrap))
+    }
+
+    /** The planes a wrap at [address] opens on: its current or older plane, or every plane of a writer address. Caller holds [lock]. */
+    private fun planesForLocked(address: HexKey): List<ChannelPlane>? = (channelKeysByAddress[address] ?: historicalChannelKeysByAddress[address])?.let(::listOf) ?: writerChannelKeysByAddress[address]
+
+    /** Channel id -> every rumor id a held moderation hide names there (honored or not yet). */
+    fun moderationHideTargets(): Map<HexKey, Set<HexKey>> = moderationHides.targets()
+
+    /** True when [channelIdHex]'s buffer holds the wrap that carried [rumorId]. */
+    fun holdsRumorOn(
+        channelIdHex: HexKey,
+        rumorId: HexKey,
+    ): Boolean =
+        lock.withLock {
+            val wrapId = wrapIdByRumorId[rumorId] ?: return@withLock false
+            channelWrapsById[channelIdHex]?.containsKey(wrapId) == true
+        }
+
+    /** Every moderation hide this session holds — handed to the session that replaces it. */
+    fun heldModerationHides(): List<ConcordHeldDelete> = moderationHides.all()
+
+    /**
+     * Adopts [hides] held by the session this one replaces (a Refounding rebuilds the session), so a
+     * hidden message stays hidden when a later re-projection re-emits it.
+     */
+    fun carryModerationHides(hides: Collection<ConcordHeldDelete>) {
+        if (hides.isEmpty()) return
+        if (moderationHides.holdAll(hides, _state.value) > 0) _moderationHideRevision.update { it + 1 }
+    }
+
     // ---- Pins (CORD-04 §7) ------------------------------------------------------------------
 
     /**
@@ -1210,15 +1597,16 @@ class ConcordCommunitySession(
         channelIdHex: HexKey,
         rumorId: HexKey,
     ): ConcordPinSource? {
-        val (wrap, plane) =
+        val (wrap, planes) =
             lock.withLock {
                 val wrapId = wrapIdByRumorId[rumorId] ?: return null
                 val wrap = channelWrapsById[channelIdHex]?.get(wrapId) ?: return null
-                val plane = channelKeysByAddress[wrap.pubKey] ?: historicalChannelKeysByAddress[wrap.pubKey] ?: return null
-                wrap to plane
+                // A restricted Channel's post at a writer address reopens on the writer plane of the
+                // read key it was posted under (CORD-03 §1).
+                val planes = planesForLocked(wrap.pubKey) ?: return null
+                wrap to planes
             }
-        if (plane.channelIdHex != channelIdHex) return null
-        return ConcordPinning.sourceOf(wrap, plane, rumorId)
+        return planes.firstNotNullOfOrNull { plane -> if (plane.channelIdHex == channelIdHex) ConcordPinning.sourceOf(wrap, plane, rumorId) else null }
     }
 
     /** True when this session holds the wrap that carried [rumorId] (jump-to-context resolves locally). */
@@ -1244,5 +1632,17 @@ class ConcordCommunitySession(
 
         /** How many swept (expired) wrap ids a session remembers to drop their re-deliveries unopened. */
         const val MAX_SWEPT_WRAP_IDS = 4096
+
+        /** Access-plane wraps buffered for the drain; any member can deliver, so this is bounded. */
+        const val MAX_ACCESS_WRAPS = 256
+
+        /** Moderation hides held per channel (CORD-03 §3); any member can post a delete, so this is bounded. */
+        const val MAX_MODERATION_HIDES_PER_CHANNEL = 2000
+
+        /** Writer-certificate verdicts a session remembers (see [certificateHolds]). */
+        const val MAX_CERTIFICATE_VERDICTS = 1024
+
+        /** How many hidden rumors per channel a session re-judges on each fold. */
+        const val MAX_HIDDEN_RUMORS_PER_CHANNEL = 4000
     }
 }

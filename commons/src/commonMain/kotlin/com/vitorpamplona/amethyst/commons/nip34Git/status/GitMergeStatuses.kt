@@ -29,7 +29,6 @@ import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip18Reposts.quotes.QEventTag
-import com.vitorpamplona.quartz.nip31Alts.alt
 import com.vitorpamplona.quartz.nip34Git.issue.GitClosingReferences
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
@@ -132,7 +131,6 @@ object GitMergeStatuses {
                 if (mergeCommit != resolution.commit) append(", when merged in commit ").append(mergeCommit)
             }
         return merged(issue, coordinates, earliestUniqueCommit, signer, mergeCommit, content = content) {
-            alt("issue resolved from commit message")
             add(arrayOf("c", resolution.commit))
             add(QEventTag.assemble(merged.event.id, merged.relay, merged.event.pubKey))
         }

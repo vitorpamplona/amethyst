@@ -93,6 +93,12 @@ sealed interface NoteActionNotice : UserNotice {
     data object CannotQuoteDraft : NoteActionNotice
 
     data object ReadOnlyCannotBoost : NoteActionNotice
+
+    /** A public event that cites a private note (an unsigned rumor) was refused: it would reveal it. */
+    data object CitesPrivateNote : NoteActionNotice
+
+    /** The composer was asked to send privately something that can't be gift-wrapped. */
+    data object CannotSendPrivately : NoteActionNotice
 }
 
 /** A proof-of-work mined post that failed to sign or broadcast after the composer closed. */
@@ -115,13 +121,41 @@ sealed interface ConcordNotice : UserNotice {
 
     data object DissolveFailed : ConcordNotice
 
+    /** An invite link was not made: no CREATE_INVITE, the link could not be recorded, or a relay or the signer failed. */
+    data object InviteNotMinted : ConcordNotice
+
+    /**
+     * A join that was shown at once could not be saved to the Community List once it loaded, so
+     * the community was taken back out ([communityName] when known).
+     */
+    data class JoinNotSaved(
+        val communityName: String?,
+    ) : ConcordNotice
+
     data object ChannelKeyRotated : ConcordNotice
 
     data object ChannelKeyRotationFailed : ConcordNotice
 
     data object RolesUpdateFailed : ConcordNotice
 
+    /**
+     * A role edit that would give a permission the editor does not hold itself: every reader drops
+     * such an edition (CORD-04 role gate), so it was refused rather than published.
+     */
+    data object RoleBitsNotHeld : ConcordNotice
+
     data object KickFailed : ConcordNotice
+
+    /**
+     * A write this client can't make yet on a Community that switched to Roles v2 (CORD-04 §1,
+     * §2): the legacy [editor]'s editions are a shape a v2 reader drops, so it was refused rather
+     * than published wrong.
+     */
+    data class RolesV2Unsupported(
+        val editor: RolesV2Editor,
+    ) : ConcordNotice
+
+    enum class RolesV2Editor { ROLES, GRANTS, PRIVATE_CHANNEL }
 }
 
 /** A plain BOLT12 offer payment over NWC (not a zap). */
@@ -167,6 +201,21 @@ sealed interface NutzapNotice : UserNotice {
     data class MintFailed(
         val detail: String,
     ) : NutzapNotice
+
+    /**
+     * The mint took the ecash for a nutzap, but its Nostr events could not be signed or
+     * published — typically a signer prompt the user denied. [sent] when the nutzap itself
+     * went out and only the wallet's recording failed. [returnedSats] are back in the wallet,
+     * [unrecoverableSats] are spent at the mint and lost, and [recoverableFromSeedSats] come
+     * back only with "Recover from seed".
+     */
+    data class SendAborted(
+        val sent: Boolean,
+        val amountSats: Long,
+        val returnedSats: Long,
+        val unrecoverableSats: Long,
+        val recoverableFromSeedSats: Long,
+    ) : NutzapNotice
 }
 
 /** Redeeming a Cashu token to the account's own lightning address. */
@@ -188,4 +237,25 @@ sealed interface CashuRedeemNotice : UserNotice {
     data class NoLightningAddress(
         val userName: String,
     ) : CashuRedeemNotice
+}
+
+/** A NIP-29 or Buzz group create that went out but did not fully settle. */
+sealed interface RelayGroupCreateNotice : UserNotice {
+    /**
+     * The relay has not confirmed the create yet (no answer in time, or it is waiting on the
+     * sign-in or a back-off). The group is in the list and shows up once the relay takes it.
+     */
+    data object Unconfirmed : RelayGroupCreateNotice
+
+    /** The group was created, but the signer did not sign the list that remembers it. */
+    data object NotFollowed : RelayGroupCreateNotice
+}
+
+/** A relay-group command the relay refused. */
+sealed interface RelayGroupNotice : UserNotice {
+    /** The relay refused a pin or an unpin, with its [reason] (a Buzz guest, an archived channel, the pin limit, a banned key). */
+    data class PinRefused(
+        val unpin: Boolean,
+        val reason: String,
+    ) : RelayGroupNotice
 }

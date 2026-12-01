@@ -99,6 +99,12 @@ interface AccountViewModelHost {
     val drawingBackgroundsDir: Path? get() = null
 
     /**
+     * Whether [anonymizeVoice] works here. The composers hide the voice presets where it does not,
+     * so no preset button leads to an error (iOS records but has no re-voicing pipeline yet).
+     */
+    val canAnonymizeVoice: Boolean get() = false
+
+    /**
      * Re-voices the recording at [input] with the voice preset named [presetName], into a new file
      * beside it.
      */
@@ -139,6 +145,16 @@ interface AccountViewModelHost {
 
     /** Removes the system notification posted for [eventId], if there is one. */
     fun dismissNotificationFor(eventId: HexKey)
+
+    /**
+     * Removes the system notifications of the account [npub] that its Notifications tab now counts
+     * as read: those for events created at or before [createdAt] (seconds), the tab's last-read
+     * marker. Chats keep theirs, since a conversation is read in the chat, not on the tab.
+     */
+    fun dismissNotificationsReadUpTo(
+        npub: String,
+        createdAt: Long,
+    ) = Unit
 
     /** Hands a BOLT11 [invoice] to an installed wallet app. False when none could take it. */
     fun openLightningWallet(invoice: String): Boolean

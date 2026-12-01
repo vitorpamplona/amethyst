@@ -97,4 +97,28 @@ data class ConsoleLine(
     val line: Int = 0,
 ) {
     enum class Level { LOG, INFO, WARNING, ERROR, DEBUG }
+
+    /** The line as Copy puts it on the clipboard: `ERROR: message (source:line)`. */
+    fun formatted(): String =
+        buildString {
+            append(level.name).append(": ").append(message)
+            if (source.isNotBlank()) {
+                append(" (")
+                    .append(source)
+                    .append(':')
+                    .append(line)
+                    .append(')')
+            }
+        }
+
+    companion object {
+        /** The most lines a page's console keeps; the oldest go first. */
+        const val MAX_LINES = 500
+
+        /** [lines] with [line] added at the end, the oldest dropped past [MAX_LINES]. */
+        fun append(
+            lines: List<ConsoleLine>,
+            line: ConsoleLine,
+        ): List<ConsoleLine> = (if (lines.size >= MAX_LINES) lines.drop(lines.size - MAX_LINES + 1) else lines) + line
+    }
 }

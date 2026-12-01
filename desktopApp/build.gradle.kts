@@ -34,8 +34,8 @@ sourceSets {
     }
 }
 
-// Compiled by the JDK Gradle runs on, as Java 21 bytecode. The packages bundle that JDK (JDK 25 in
-// CI), and a dev run on JDK 21 still works; a toolchain would make CI install a second JDK just to
+// Compiled by the JDK Gradle runs on (JDK 25, BUILDING.md), as Java 21 bytecode like the other
+// modules. The packages bundle that JDK; a toolchain would make CI install a second JDK just to
 // compile.
 java {
     sourceCompatibility = JavaVersion.VERSION_21
@@ -72,9 +72,7 @@ dependencies {
     // Commons library (headless) + its Compose UI half
     implementation(project(":commons"))
     implementation(project(":commonsUI"))
-
-    // Marmot's raw-QUIC transport for agent text stream previews, as on Android
-    implementation(libs.marmot.quic)
+    // quic-kmp's QuicLog, which the app routes into Quartz's Log (QuicLogBridge).
     implementation(libs.quic)
 
     // The shared preference files (DataStore), as commons opens them
@@ -121,6 +119,15 @@ dependencies {
         exclude(group = "org.slf4j", module = "slf4j-simple")
     }
 
+    // System tray icon (the NIP-46 signer keeps running with the window closed) — MIT, same author,
+    // now published under dev.nucleusframework (the io.github.kdroidfilter coordinates stopped at
+    // 1.3.3), with its MIT nucleus dependencies. Native trays: Win32 on Windows, an NSStatusItem on
+    // macOS, StatusNotifierItem over D-Bus on Linux (the system's libsystemd, LGPL-2.1, and its
+    // theme detector's libdbus-1, AFL-2.1 or GPL-2.0+, both loaded at runtime, not bundled).
+    implementation(libs.composenativetray)
+    // Its native loader, called directly to check the tray library loads before hiding the window.
+    implementation(libs.nucleus.core.runtime)
+
     // Thumbnail extraction — JCodec (pure-Java H.264). LGPL FFmpeg subprocess
     // for non-H.264 / HLS fallback is invoked via plain ProcessBuilder; no
     // wrapper library needed (see VideoThumbnailCache.runFfmpegToImage).
@@ -161,9 +168,14 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.mockk)
     testImplementation(libs.okhttp)
+    // The device-group screens' tests build roster and sign-in states out of marmot-kmp's types,
+    // already on the runtime classpath through commons.
+    testImplementation(libs.marmot)
 
     // Compose UI testing (createComposeRule / onNodeWithText / etc.)
     testImplementation(libs.jetbrains.compose.ui.test.junit4)
+    // Stands in for the account and navigation a dock panel is handed (Apache-2.0; test only).
+    testImplementation(libs.mockk)
 }
 
 // The per-user class archive of a package without a trained AOT cache (BUILDING.md, "Startup
@@ -200,6 +212,15 @@ tasks.withType<JavaExec>().matching { it.name == "run" }.configureEach {
             "amethyst.login",
             "amethyst.signup",
             "amethyst.videoTimeline",
+            // ScrollBenchmark: `-Damethyst.scrollBench=<dir>` scrolls the feed, writes frame
+            // timings to <dir> and exits (tools/desktop-run/scroll-bench.sh).
+            "amethyst.scrollBench",
+            "amethyst.scrollBench.waitSeconds",
+            "amethyst.scrollBench.notches",
+            "amethyst.scrollBench.intervalMs",
+            "amethyst.scrollBench.at",
+            "amethyst.scrollBench.measure",
+            "amethyst.scrollBench.screen",
         )
     val dockIcon = project.file("src/jvmMain/resources/icon.icns")
     val videoPlayerDir = layout.buildDirectory.dir("macVideoPlayer")
@@ -332,6 +353,10 @@ compose.desktop {
         }
 
         jvmArgs += "-Xmx2g"
+        // Skiko's FrameWatcher calls System.gc() every 30 s while frames draw; with G1 that is a
+        // stop-the-world full collection, measured at 117-373 ms on the UI thread, sometimes
+        // inside a scroll. This makes the explicit call start a concurrent cycle instead.
+        jvmArgs += "-XX:+ExplicitGCInvokesConcurrent"
 
         // JDK 24 and later warn at every start, and will refuse in a later release, when a class
         // path library loads native code (JNA, secp256k1, Skiko, SQLite) or calls sun.misc.Unsafe's
@@ -753,8 +778,10 @@ listOf("packageRpm" to "main", "packageReleaseRpm" to "main-release").forEach { 
 // file that way, and the AppImage step stamps its copy to match.
 //
 // Release CI runs it under xvfb-run, logged in read-only with -Pamethyst.aotTrainingLogin (an npub;
-// a default key otherwise) so the start goes through the home feed. -Pamethyst.aotTrainingSeconds
-// sets how long the run lasts.
+// a default key otherwise) so the start goes through the home feed, and the run then scrolls the feed
+// (ScrollBenchmark, without its measuring) and exits. -Pamethyst.aotTrainingSeconds sets how long
+// the feed loads before the scroll; -Pamethyst.aotTrainingScroll=false trains the start alone, for
+// -Pamethyst.aotTrainingSeconds and then an exit.
 val trainReleaseAotCache = tasks.register("trainReleaseAotCache") {
     group = "compose desktop"
     description = "Train an AOT cache into createReleaseDistributable's image (Linux, needs a display)."
@@ -766,6 +793,10 @@ val trainReleaseAotCache = tasks.register("trainReleaseAotCache") {
         providers.gradleProperty("amethyst.aotTrainingLogin")
             .orElse("npub1gcxzte5zlkncx26j68ez60fzkvtkm9e0vrwdcvsjakxf9mu9qewqlfnj5z")
     val seconds = providers.gradleProperty("amethyst.aotTrainingSeconds").map(String::toLong).orElse(45L)
+    // The training run also scrolls the home feed (ScrollBenchmark: down, back up, down again), so
+    // the cache holds the scroll path's classes and method profiles too: without them the first
+    // scroll of every start ran ~9 s of JIT compilation (desktopApp/plans/2026-11-20-desktop-scroll-benchmark.md, "The AOT cache, trained on scrolling").
+    val scroll = providers.gradleProperty("amethyst.aotTrainingScroll").map(String::toBoolean).orElse(true)
     val dropped = perUserArchiveArgs
 
     doLast {
@@ -810,15 +841,43 @@ val trainReleaseAotCache = tasks.register("trainReleaseAotCache") {
         }
 
         try {
-            // 1. Record: a start logged in, through the home feed, then a normal exit.
+            // 1. Record: a start logged in, through the home feed, then a normal exit. With scrolling,
+            // the feed gets the same time to load, then the benchmark scrolls it and exits the app
+            // itself; the exit timer only stops a run that hangs.
+            val scrollDir = File(work, "scroll")
+            val recordOptions =
+                if (scroll.get()) {
+                    listOf(
+                        "-Damethyst.scrollBench=${scrollDir.absolutePath}",
+                        "-Damethyst.scrollBench.waitSeconds=${seconds.get()}",
+                        // Scroll as a user does: none of the benchmark's measuring, whose classes
+                        // and call sites would otherwise go into the cache's profile.
+                        "-Damethyst.scrollBench.measure=false",
+                        "-Damethyst.exitAfterSeconds=${seconds.get() + 180}",
+                    )
+                } else {
+                    listOf("-Damethyst.exitAfterSeconds=${seconds.get()}")
+                }
             writeCfg(
                 "-XX:AOTMode=record",
                 "-XX:AOTConfiguration=\$APPDIR/amethyst.aotconf",
                 "-Damethyst.dataDir=${File(work, "profile").absolutePath}",
-                "-Damethyst.exitAfterSeconds=${seconds.get()}",
+                *recordOptions.toTypedArray(),
             )
-            launch("record", mapOf("AMETHYST_LOGIN" to login.get(), "SKIKO_RENDER_API" to "SOFTWARE"), seconds.get() + 120)
+            launch("record", mapOf("AMETHYST_LOGIN" to login.get(), "SKIKO_RENDER_API" to "SOFTWARE"), seconds.get() + 300)
             check(config.isFile) { "The training run recorded nothing: no $config" }
+            if (scroll.get()) {
+                // A scroll that failed still leaves a valid cache of the start: worth a warning, not a
+                // failed release. The work folder is deleted below, so the warning carries the error.
+                val done = File(scrollDir, "done.txt")
+                val error = File(scrollDir, "error.txt")
+                if (done.isFile) {
+                    logger.lifecycle("AOT training scrolled the feed: ${done.readText().trim()}")
+                } else {
+                    val why = if (error.isFile) ":\n" + error.readLines().take(15).joinToString("\n") else " (no $done, no error.txt)"
+                    logger.warn("w: the AOT training run did not scroll the feed, so the cache covers the start only$why")
+                }
+            }
 
             // 2. Create: the launcher's JVM assembles the cache and exits without starting the app.
             writeCfg("-XX:AOTMode=create", "-XX:AOTConfiguration=\$APPDIR/amethyst.aotconf", "-XX:AOTCache=\$APPDIR/amethyst.aot")

@@ -183,7 +183,8 @@ class ZapPaymentHandler(
         // BOLT12 when our default NWC wallet advertises the nwc#2 `pay` method (needed for
         // the payer proof). Otherwise — no wallet, or a wallet without `pay` — the recipient
         // stays on lightning, so an unsupported wallet degrades gracefully instead of erroring.
-        val canBolt12 = account.zaps.canZapViaBolt12()
+        // A BOLT12 zap publishes a kind 9736 that e-tags the note: never for a private one.
+        val canBolt12 = account.zaps.canZapViaBolt12() && !note.isPrivateRumor()
 
         val bolt12Recipients =
             unverifiedZapsToSend.mapNotNull {

@@ -70,25 +70,15 @@ already be on Nostr when you tag.
    then add their npub or an alias so future releases pick them up. Pass
    `--from`/`--to` to rebuild an older release's list.
 
-   For the `## Translations` section, generate the credits instead of writing
-   them by hand — no token needed:
+   For the `## Translations` section, run the same script over the locale files:
    ```bash
-   scripts/translators.sh
+   scripts/contributors.sh --title Translations -- \
+     'commonsUI/src/commonMain/composeResources/values-*/strings.xml' \
+     'amethyst/src/main/res/values-*/strings.xml'
    ```
-   This runs offline. It reads `docs/changelog/translators.json` (kept next to
-   the changelogs), which CI keeps fresh: the Crowdin sync workflow's
-   `seed-translators` job records everyone who has translated since the last `v*`
-   tag, with their languages, in the file's `sinceLastTag` list, and accumulates
-   their npubs in the forever-growing `mappings` registry. The script resolves
-   that list to npubs and prints the `## Translations` block, one line per
-   translator with all their languages. Usernames under `ignore` (the account
-   that uploads machine translations) are left out, so credit translations that
-   arrived through git rather than Crowdin by hand.
-   Contributors with no npub yet are listed under `UNMAPPED` — credit them by
-   hand, then add their npub under `mappings` so future releases pick them up
-   automatically. (To re-query Crowdin live as a sanity check, run
-   `scripts/translators.sh --seed` with `CROWDIN_PROJECT_ID` /
-   `CROWDIN_PERSONAL_TOKEN` set, which refreshes the file.)
+   Add each person's languages by hand, and drop commits that only moved or
+   removed keys. Someone who translated through Crowdin, before it was retired,
+   may have their npub in `docs/changelog/translators.json` (by Crowdin username).
 
 3. **Publish the release-notes note on Nostr** — *minor releases only.* In
    practice this id has only ever been bumped on `x.y.0` (1.11.0, 1.12.0,
@@ -285,9 +275,22 @@ workflow classifies tags) goes out on the `beta` channel, which none of the read
 `--only android`, `--only flatpak` or `--only desktop` publishes one app.
 
 `zsp publish` still works for the APK if `amy` is unavailable: it reads the same `zapstore.yaml`,
-with the relays in the `RELAY_URLS` env var. It needs zsp 0.4.8 or later: older versions put the
-platform only on the asset, and relay.zapstore.dev refuses their release ("platform must include
-android-arm64-v8a").
+takes the one APK its `match` names from the GitHub Release, and publishes to the relays in the
+`RELAYS` env var (`RELAY_URLS` before zsp 2). Use zsp 2.x: it is the one Zapstore maintains, and
+0.4.x put the `variants` key in `zapstore.yaml` that 2.x refuses to parse.
+
+**One flavor only.** Zapstore installs a single APK per app id: of the assets whose platform and
+SDK fit the phone, it keeps the highest `version_code` and ignores the `variant` tag. Our two
+flavors share the package name, the `versionCode` and the signing key, so a release naming both
+would hand each phone whichever asset event has the higher id, and Android would install it over
+the other flavor without asking. Publish googleplay only (the default) until Zapstore picks
+assets by variant. Listing the F-Droid flavor separately would need its own package name.
+
+**The certificate proof.** Zapstore checks the APK's signing certificate against a NIP-C1 proof
+(kind 30509, `d` = `apk_certificate_hash`) signed by the publishing key, and zsp 2 refuses to
+publish without an active one. Amethyst's was made on 2026-03-23 and **expires on 2027-03-23**.
+`amy` neither checks nor renews it, so renew it before then by running `zsp` (the wizard) by hand:
+it needs the release keystore, so never run it through an agent.
 
 ### Orchard
 Orchard (0.2.0 and later) downloads the bundle from the asset's URL, checks it against the signed
@@ -472,7 +475,7 @@ ownership:
 | `SIGNING_KEY`, `KEY_ALIAS`, `KEY_STORE_PASSWORD`, `KEY_PASSWORD` | The **Android upload keystore** — losing/leaking it is the worst case; Play app signing identity | Keep the keystore backed up offline; never rotate casually (Play upload key reset is a support process) |
 | `SONATYPE_USERNAME`, `SONATYPE_PASSWORD`, `SIGNING_PRIVATE_KEY`, `SIGNING_PASSWORD` | Nothing here any more: they published `quartz` to Maven Central, which now releases from vitorpamplona/quartz. No workflow in this repo reads them | Delete from this repo's secrets |
 | *(none for Homebrew/Winget)* | — | Homebrew is autobumped by BrewTestBot, and `scripts/bump-winget.sh` runs on a maintainer's machine with `gh` auth, so neither channel needs a CI secret. See BUILDING.md § Package-manager credentials |
-| `CROWDIN_PERSONAL_TOKEN`, `CROWDIN_PROJECT_ID` | Translation sync | On compromise |
+| ~~`CROWDIN_PERSONAL_TOKEN`~~, ~~`CROWDIN_PROJECT_ID`~~ | Nothing: translations no longer go through Crowdin | Delete from this repo's secrets |
 
 The Maven Central secrets (`SONATYPE_USERNAME`, `SONATYPE_PASSWORD`, `SIGNING_PRIVATE_KEY`,
 `SIGNING_PASSWORD`) belong to the library repos' release workflows; no workflow in this repo
@@ -491,7 +494,8 @@ Owner assignments and rotation reminders live with the team (issue tracker).
       runbook). macOS is arm64-only — do **not** look for an Intel DMG.
 - [ ] Play Console: rollout started, no policy rejection.
 - [ ] Accrescent: the `.apks` upload passed the console's checks.
-- [ ] Zapstore: release event visible.
+- [ ] Zapstore: release event visible, and the certificate proof is not about to expire
+      (2027-03-23 for the current one; § Nostr releases).
 - [ ] Orchard: the Amethyst row shows the new version, and its repository link
       wears the check (the `orchard.txt` proof).
 - [ ] F-Droid: new version detected (may lag days).

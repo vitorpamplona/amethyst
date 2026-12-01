@@ -26,6 +26,7 @@ import com.vitorpamplona.claudecode.process.ClaudeCodeOptions
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ClaudeCodeLauncherTest {
@@ -66,6 +67,13 @@ class ClaudeCodeLauncherTest {
     }
 
     @Test
+    fun anUnsavedSessionAsksClaudeCodeToWriteNothing() {
+        val unsaved = ClaudeCodeLauncher().arguments(ClaudeCodeOptions(cwd = File("/work"), resumeSessionId = "abc", forkSession = true, persistSession = false))
+        assertTrue("--no-session-persistence" in unsaved)
+        assertFalse("--no-session-persistence" in ClaudeCodeLauncher().arguments(ClaudeCodeOptions(cwd = File("/work"))))
+    }
+
+    @Test
     fun disallowedToolsGoInOneFlag() {
         val args = ClaudeCodeLauncher().arguments(ClaudeCodeOptions(cwd = File("/work"), disallowedTools = listOf("Bash(git push:*)", "Bash(ngit send:*)")))
         assertEquals(listOf("--disallowedTools", "Bash(git push:*),Bash(ngit send:*)"), args.takeLast(2))
@@ -79,5 +87,15 @@ class ClaudeCodeLauncherTest {
         assertEquals("/usr/bin", path.first())
         assertTrue("/opt/claude/bin" in path)
         assertTrue("/home/u/.local/bin" in path)
+    }
+
+    @Test
+    fun pathFirstFoldersLeadTheProcessPath() {
+        val launcher = ClaudeCodeLauncher(environment = mapOf("PATH" to "/usr/bin:/opt/git/bin", "HOME" to "/home/u"))
+        val env = launcher.processEnvironment(File("/opt/claude/bin/claude"), ClaudeCodeOptions(cwd = File("/work"), environment = mapOf("A" to "1"), pathFirst = listOf(File("/opt/git/bin"))))
+        val path = env.getValue("PATH").split(File.pathSeparator)
+        assertEquals(listOf("/opt/git/bin", "/usr/bin"), path.take(2))
+        assertEquals(1, path.count { it == "/opt/git/bin" })
+        assertEquals("1", env["A"])
     }
 }

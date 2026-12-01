@@ -11,7 +11,7 @@ shared code between Amethyst Android (`amethyst`) and Amethyst Desktop (`desktop
 also ships on laptops, so the direction is **one UI**: every screen and the navigation shell at every
 window size move to `commonsUI`, `amethyst` shrinks to an Android shim, and `desktopApp` is a JVM
 shim that renders the same UI (`desktopApp/…/desktop/app/`, see
-`commons/plans/2026-09-27-one-ui-android-desktop.md`). The legacy desktop app (its own screens,
+`commons/plans/2026-09-27-one-ui-android-desktop.md`). `iosApp` is the iOS shim (`iosApp/README.md`). The legacy desktop app (its own screens,
 deck and navigation) is gone: its desktop-only features were rebuilt in the shared UI or dropped
 (`commons/plans/2026-10-09-legacy-desktop-retirement.md`). `cli` ships `amy`,
 a non-interactive JVM command-line client that drives the same `quartz` + `commons` code — used by
@@ -21,7 +21,7 @@ relay-server code; smaller modules are `benchmark` (Android macrobenchmarks) and
 relay binaries, replays a shared deterministic corpus, measures ingest/query/
 NIP-77 sync; `./relayBench/run.sh`, see `relayBench/README.md`), plus `claudeCodeClient` and `codexClient` (unofficial JVM clients for the user's Claude
 Code and Codex CLIs, behind the desktop coding-agent screens; no Amethyst/Nostr deps; see their
-READMEs) on `agentCore`. `nestsClient` runs
+READMEs) on `agentCore`; `androidDeviceClient` (adb + emulator gRPC for a chat's device panel). `nestsClient` runs
 the audio-room protocol on top of quic-kmp for the NIP-53 audio-rooms feature. It implements both IETF `draft-ietf-moq-transport-17` (under
 `moq/`) and **moq-lite Lite-03** (kixelated's variant, under `moq/lite/`); the
 production listener AND speaker paths both run on moq-lite to interop with the
@@ -38,13 +38,13 @@ Via Magpie (`gradle/magpie.lock`); `-P<name>Dir=../<repo>` builds a local checko
 | quartz (`quartz`) | Nostr: NIPs (`nipXX`), protocol families (`contextvm/`, `concord/`, …), signers, relay client + accessories, relay-server code, secp256k1, **Marmot's event classes** (`quartz.marmot`) | `quartzDir` |
 | crypto-kmp (`crypto`) | SHA, HMAC, HKDF, AES, ChaCha20-Poly1305, X25519, Ed25519, random. No Nostr | `cryptoKmpDir` |
 | mls-kmp (`mls.kmp`) | The RFC 9420 engine. No Nostr, no binding | `mlsKmpDir` |
-| marmot-kmp (`marmot`, `marmot.quic`) | Marmot logic needing MLS state, `MarmotManager`, store interfaces, agent-stream codecs + raw-QUIC transport, MDK bench | `marmotKmpDir` |
+| marmot-kmp (`marmot`) | Marmot logic needing MLS state, `MarmotManager`, store interfaces, MDK bench | `marmotKmpDir` |
 | cordn-kmp (`cordn`) | cordn specs, `CordnGroupManager`, `CordnSyncLoop`, the registry, store interfaces | `cordnKmpDir` |
 | quic-kmp (`quic`) | QUIC v1/v2 client and server, TLS 1.3, HTTP/3, QPACK, WebTransport (JVM, Android) | `quicKmpDir` |
 | kiko-kmp (`kiko`) | The 128x128 fantasy-console cart runtime (Lua dialect, graphics, sound, `.p8.png`) behind the note cart player. No Nostr, stdlib only | `kikoKmpDir` |
 
 Dependencies: crypto-kmp ← quartz, mls-kmp, quic-kmp; quartz + mls-kmp ← marmot-kmp, cordn-kmp
-(never each other); quic-kmp ← `nestsClient`, marmot-quic; kiko-kmp ← `commons` (the cart player).
+(never each other); quic-kmp ← `nestsClient`; kiko-kmp ← `commons` (the cart player).
 Quartz depends on no MLS.
 
 **What goes where.** If another client of that protocol (`amy`, White Noise, a bot) would need the
@@ -68,7 +68,8 @@ it to Quartz).
 
 Don't assert a diagnosis you haven't reproduced. This repo gives you cheap
 verification tools: `./gradlew test`, per-module test suites, and the `amy`
-CLI (built partly to drive `quartz`/`commons` for interop checks). If a
+CLI. Talk to relays only through the repo-built `amy`, never `nak` or a
+script: it runs the app's relay client (`amy-expert`, "Relay checks"). If a
 claim is checkable in under a minute, check it before stating it — write
 the failing case first, watch it fail, then explain.
 
@@ -150,7 +151,7 @@ amethyst/
   standalone relay); never on `:commonsUI`, `:amethyst` or `:desktopApp`.
 
 **Plans per module:** design docs for new subsystems live in the owning
-module's `plans/YYYY-MM-DD-<slug>.md` (e.g. `cli/plans/`, `commons/plans/`).
+module's `plans/YYYY-MM-DD-<slug>.md` (e.g. `cli/plans/`).
 The global `docs/plans/` folder is frozen — don't add new plans there.
 
 ## Android Runtime Processes (IMPORTANT — the app runs in TWO processes)
@@ -166,8 +167,8 @@ never a shared singleton. Details: `.claude/skills/android-expert/references/two
 
 ## Tech Stack
 
-Exact versions live in `gradle/libs.versions.toml` (the source of truth — check
-there rather than trusting a number copied here).
+Exact versions live in `gradle/libs.versions.toml`, the source of truth; don't trust a
+number copied here.
 
 | Layer | Technology |
 |-------|------------|
@@ -372,8 +373,8 @@ synchronous-platform tier"). If you think a new string belongs in that tier,
 say why in the PR.
 
 To move keys that already landed in Android `res/`, use
-`tools/strings-migrate/migrate.py <keys…>`. It moves every locale byte-for-byte,
-so Crowdin sees a pure move. Then repoint `R.string.x` → `Res.string.x`.
+`tools/strings-migrate/migrate.py <keys…>` (moves every locale byte-for-byte),
+then repoint `R.string.x` → `Res.string.x`.
 
 ## Icons
 
@@ -474,16 +475,15 @@ Do this before considering the task complete.
   character is *intentional* (sanitizer strip-lists, adversarial test
   payloads) — that's data, and escapes express it just as well. Exceptions:
   U+200D as part of a real emoji ZWJ sequence in test data (👩‍👧 — functional,
-  not a bidi control), and LRM/RLM inside Crowdin-managed `strings.xml`
-  translations (legitimate RTL typography; don't touch those files by hand
-  anyway). Note the tooling trap: the Edit tool may normalise a typed
+  not a bidi control), and LRM/RLM inside translated `strings.xml` values
+  (legitimate RTL typography). Note the tooling trap: the Edit tool may normalise a typed
   `\uXXXX` back into the raw character — if that happens, do the replacement
   at byte level (`perl -CSD -pe 's/\x{202E}/\\u202E/g'`).
 
 ### Navigation Shell
 One shell, picked by window size rather than by platform: `ScreenLayoutSpec`
 chooses the bottom bar (compact), the rail, or the permanent drawer (wide,
-landscape, tall enough), and docks the notification panel on very wide windows.
+landscape, tall enough), and docks panels (`DockPanelSpec`) on very wide windows.
 It lives in `commonsUI` (`AppShellLayout`, run by `AmethystApp`), and both Android
 and the desktop window use it. The opt-in deck (Settings › App › Deck) adds columns beside the
 main screen on windows of 1,200 dp and up (`DeckArea`).

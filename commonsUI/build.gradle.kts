@@ -79,6 +79,9 @@ kotlin {
                 // The headless half. `api` because every composable here takes
                 // or returns commons types (Note, User, ViewModels, states).
                 api(project(":commons"))
+                // The audio room's screen takes nestsClient's room config (NestRoomHost); commons
+                // has it as `api`, but the common metadata compile only sees a module's direct deps.
+                implementation(project(":nestsClient"))
                 api(libs.quartz)
                 implementation(libs.marmot)
                 // The cart player's screen and controls (CartPlayer).
@@ -86,6 +89,8 @@ kotlin {
                 implementation(libs.cordn)
                 // Imported directly; see the same line in commons/build.gradle.kts.
                 implementation(libs.crypto)
+                // CordnGroupPolicy (cordn) extends MlsGroupPolicy: the KMP metadata compiles need mls here too.
+                implementation(libs.mls.kmp)
 
                 // Compose Multiplatform
                 implementation(libs.jetbrains.compose.ui)
@@ -93,6 +98,12 @@ kotlin {
                 implementation(libs.jetbrains.compose.runtime)
                 implementation(libs.jetbrains.compose.material3)
                 implementation(libs.jetbrains.compose.ui.tooling.preview)
+
+                // The layout primitives the document renderer draws with (headings, lists, tables,
+                // quotes, code blocks, styled text with inline content): compose-richtext's
+                // richtext-ui, from our fork, which adds iOS targets (Apache-2.0).
+                implementation(libs.markdown.ui)
+                implementation(libs.markdown.ui.material3)
 
                 // Lifecycle (KMP since 2.8.0). lifecycle-runtime-compose ships
                 // iOS variants; lifecycle-viewmodel-compose (the viewModel()
@@ -149,6 +160,10 @@ kotlin {
 
         jvmTest {
             dependencies {
+                // ZXing core, the encoder the apps drew QR codes with, as the reference the shared
+                // QrEncoder is checked against (QrEncoderZxingParityTest). Apache-2.0.
+                implementation(libs.zxing)
+
                 // Compose Desktop on the test classpath so composables can be
                 // rendered headlessly to a Skia surface (ImageComposeScene) and
                 // asserted on. No new third-party dependency: this is the same
@@ -157,6 +172,11 @@ kotlin {
                 implementation(compose.desktop.currentOs)
                 // RouteForPointerTest stubs an Account (already the app's and androidHostTest's mock lib).
                 implementation(libs.mockk)
+                // DockControllerTest backs the dock's preferences with an in-memory store (commons' own dependency).
+                implementation(libs.androidx.datastore.preferences)
+                // Semantics assertions on rendered cards (createComposeRule, onNodeWithText): the
+                // JetBrains Compose test artifact desktopApp's tests already use (Apache-2.0).
+                implementation(libs.jetbrains.compose.ui.test.junit4)
             }
         }
 
@@ -174,17 +194,6 @@ kotlin {
                     // executeAsync for PdfFetcher; already on every module that ships OkHttp.
                     implementation(libs.okhttpCoroutines)
 
-                    // Markdown rendering (richtext-commonmark). The single
-                    // consumer (RenderMarkdown.kt) lives in jvmAndroid.
-                    // iOS support pending Phase 3 markdown decision.
-                    implementation(libs.markdown.commonmark)
-                    implementation(libs.markdown.ui)
-                    implementation(libs.markdown.ui.material3)
-                    // commonmark (BSD-2-Clause) and the URL finder its autolink extension
-                    // uses (MIT), for BareUrlExtension. Both already ship as runtime
-                    // dependencies of richtext-commonmark; declared to compile against them.
-                    implementation(libs.markdown.commonmark.core)
-                    implementation(libs.markdown.autolink)
 
                     // viewModel() Compose helper. AndroidX publishes this
                     // artifact for android/jvmStubs/linuxx64Stubs but not iOS,
@@ -192,10 +201,6 @@ kotlin {
                     // org.jetbrains.androidx.lifecycle variant or accept a
                     // platform-specific ViewModel access pattern on iOS.
                     implementation(libs.androidx.lifecycle.viewmodel.compose)
-
-                    // ZXing core encodes the QR codes the shared QrCodeDrawer shows. Pure Java,
-                    // Apache-2.0, and already linked by both apps.
-                    implementation(libs.zxing)
                 }
             }
 
@@ -270,12 +275,44 @@ kotlin {
     }
 }
 
+// Compose resources match a locale on `Locale.getLanguage()`, and three languages have two answers:
+// the legacy code (`in` Indonesian, `iw` Hebrew, `ji` Yiddish) on Android 14 and older, the current
+// one (`id`, `he`, `yi`) on desktop Java 17+ and on Android 15+ for apps targeting it. A `values-in`
+// folder alone left desktop and Android 15+ users in English. The catalog keeps one folder people
+// edit (the legacy code, as Android's `res/` uses), and the build serves it under both codes; a
+// missing folder is skipped. Android's own `res/` needs nothing: the framework hands the resource
+// system the legacy code whatever Locale reports.
+val legacyLanguageAliases = mapOf("in" to "id", "iw" to "he", "ji" to "yi")
+val composeResourcesSource = layout.projectDirectory.dir("src/commonMain/composeResources")
+val aliasLegacyLanguageFolders by tasks.registering(Sync::class) {
+    // Locals, so the doFirst action captures only these and not the build script
+    // (a script reference cannot go into the configuration cache).
+    val source = composeResourcesSource
+    val aliases = legacyLanguageAliases
+    from(source)
+    aliases.forEach { (legacy, current) ->
+        from(source.dir("values-$legacy")) { into("values-$current") }
+    }
+    into(layout.buildDirectory.dir("generated/composeResourcesWithAliases/commonMain"))
+    doFirst {
+        aliases.forEach { (legacy, current) ->
+            check(!source.dir("values-$current").asFile.exists()) {
+                "composeResources/values-$current is generated from values-$legacy; edit that folder instead"
+            }
+        }
+    }
+}
+
 compose.resources {
     publicResClass = true
     // Kept on the pre-split package so `Res` imports in every consumer
     // (amethyst, desktopApp, nappletHost) keep resolving unchanged.
     packageOfResClass = "com.vitorpamplona.amethyst.commons.resources"
     generateResClass = always
+    customDirectory(
+        sourceSetName = "commonMain",
+        directoryProvider = layout.dir(aliasLegacyLanguageFolders.map { it.destinationDir }),
+    )
 }
 
 // iOS purity gate — shared task, see gradle/kmp-purity.gradle.kts.

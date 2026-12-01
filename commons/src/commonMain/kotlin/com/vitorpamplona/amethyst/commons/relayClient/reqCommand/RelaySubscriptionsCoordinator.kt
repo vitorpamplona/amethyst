@@ -68,6 +68,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.highlights.HighlightsFilte
 import com.vitorpamplona.amethyst.commons.relayClient.home.HomeFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.livestreams.LiveStreamsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.longs.LongsFilterAssembler
+import com.vitorpamplona.amethyst.commons.relayClient.mavenReleases.MavenVersionsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.music.MusicPlaylistsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.music.MusicTracksFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.napplets.ConnectedAppsFilterAssembler
@@ -100,6 +101,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.url.UrlFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.video.VideoFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.wallet.OnchainZapsFilterAssembler
+import com.vitorpamplona.amethyst.commons.relayClient.wiki.WikiFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.workouts.WorkoutsFilterAssembler
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.RelayOfflineTracker
@@ -196,6 +198,9 @@ class RelaySubscriptionsCoordinator(
 
     // The NIPs screen, the kind page and an open NIP: kind 30817 and the kinds NIPs define.
     val nips = NipsFilterAssembler(client)
+
+    // A wiki topic's screen: every author's NIP-54 article and redirect under one slug.
+    val wikiTopics = WikiFilterAssembler(client)
     val geohashes = GeoHashFilterAssembler(client)
     val urls = UrlFilterAssembler(client)
     val relayFeed = RelayFeedFilterAssembler(client)
@@ -234,6 +239,7 @@ class RelaySubscriptionsCoordinator(
     val myPodcast = MyPodcastFilterAssembler(cache, client)
     val softwareApps = SoftwareAppsFilterAssembler(client)
     val softwareReleases = SoftwareReleasesFilterAssembler(cache, client) // the open app page's releases
+    val mavenVersions = MavenVersionsFilterAssembler(cache, client) // other versions of an on-screen NIP-FC release
     val napplets = NappletsFilterAssembler(client)
     val connectedApps = ConnectedAppsFilterAssembler(client)
     val nsites = NsitesFilterAssembler(client)
@@ -301,6 +307,7 @@ class RelaySubscriptionsCoordinator(
             myPodcast,
             softwareApps,
             softwareReleases,
+            mavenVersions,
             badges,
             profileBadges,
             gitDashboard,
@@ -320,6 +327,7 @@ class RelaySubscriptionsCoordinator(
             profile,
             hashtags,
             nips,
+            wikiTopics,
             geohashes,
             urls,
             relayFeed,

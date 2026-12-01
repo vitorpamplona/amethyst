@@ -234,6 +234,12 @@ object NotificationUtils {
     /** The extra holding the npub of the account a notification is for. */
     const val EXTRA_ACCOUNT_NPUB = "com.vitorpamplona.amethyst.notification.ACCOUNT_NPUB"
 
+    /** The Marmot chat (Nostr group id) a group-message notification belongs to. */
+    const val EXTRA_MARMOT_GROUP = "com.vitorpamplona.amethyst.notification.MARMOT_GROUP"
+
+    /** The hex id of the event a notification was posted for, so a sweep that finds it can guard it ([markDismissed]). */
+    const val EXTRA_EVENT_ID = "com.vitorpamplona.amethyst.notification.EVENT_ID"
+
     fun notificationAccountFor(account: Account) =
         NotificationAccount(
             npub = NotificationRoutes.accountNpub(account),
@@ -338,6 +344,7 @@ object NotificationUtils {
 
         if (category.colorized) builder.setColorized(true)
         builder.stampAccount(forAccount)
+        builder.addExtras(Bundle().apply { putString(EXTRA_EVENT_ID, id) })
 
         if (bigPicture != null) {
             builder.setStyle(
@@ -381,6 +388,8 @@ object NotificationUtils {
         summaryId: Int = category.summaryId,
         /** Which account this is for ([notificationAccountFor]). */
         forAccount: NotificationAccount? = null,
+        /** The Marmot chat a group message belongs to, so muting it can take this down ([cancelMarmotGroup]). */
+        marmotGroupId: String? = null,
     ) {
         // The user read/dismissed this event in-app while enrichment was still
         // running — don't resurrect it (and skip the bitmap work).
@@ -409,11 +418,15 @@ object NotificationUtils {
         val messagingStyle = NotificationCompat.MessagingStyle(me)
         messagingStyle.setGroupConversation(conversation?.isGroup == true)
 
-        // The conversation template does not show the sub text, so with several accounts the one
-        // this is for goes in the title the shade does show: "Alice · Bob" reads as "Alice, to Bob".
-        forAccount?.label?.let { accountLabel ->
-            val chatName = conversation?.takeIf { it.isGroup }?.label ?: senderName
-            messagingStyle.setConversationTitle(conversationTitleFor(chatName, accountLabel))
+        // A group is titled by its own name, not by whoever sent the message. The conversation
+        // template does not show the sub text, so with several accounts the one this is for goes
+        // in the title the shade does show: "Alice · Bob" reads as "Alice, to Bob".
+        val groupName = conversation?.takeIf { it.isGroup }?.label
+        val accountLabel = forAccount?.label
+        if (accountLabel != null) {
+            messagingStyle.setConversationTitle(conversationTitleFor(groupName ?: senderName, accountLabel))
+        } else if (groupName != null) {
+            messagingStyle.setConversationTitle(groupName)
         }
 
         if (parent != null) {
@@ -490,6 +503,8 @@ object NotificationUtils {
         }
         builder.addPerson(sender)
         builder.stampAccount(forAccount)
+        builder.addExtras(Bundle().apply { putString(EXTRA_EVENT_ID, id) })
+        if (marmotGroupId != null) builder.addExtras(Bundle().apply { putString(EXTRA_MARMOT_GROUP, marmotGroupId) })
 
         when (replyAction) {
             is ReplyAction.Dm -> builder.addAction(dmReplyAction(applicationContext, notId, id, replyAction))
@@ -497,7 +512,7 @@ object NotificationUtils {
             null -> publicInlineReply?.let { builder.addAction(publicReplyAction(applicationContext, notId, id, it)) }
         }
 
-        if (addMarkRead) builder.addAction(markReadAction(applicationContext, notId, id))
+        if (addMarkRead) builder.addAction(markReadAction(applicationContext, notId, id, forAccount?.npub))
 
         notify(notId, builder.build())
         sendGroupSummary(category, groupKey, summaryId, time, applicationContext)
@@ -637,12 +652,15 @@ object NotificationUtils {
         applicationContext: Context,
         notId: Int,
         eventId: String,
+        accountNpub: String?,
     ): NotificationCompat.Action {
         val markReadIntent =
             Intent(applicationContext, NotificationReplyReceiver::class.java).apply {
                 action = MARK_READ_ACTION
                 putExtra(KEY_NOTIFICATION_ID, notId)
                 putExtra(KEY_EVENT_ID, eventId)
+                // So the receiver can mark the chat read in the app too, not only clear the shade.
+                accountNpub?.let { putExtra(KEY_ACCOUNT_NPUB, it) }
             }
         val markReadPendingIntent =
             PendingIntent.getBroadcast(
@@ -826,6 +844,43 @@ object NotificationUtils {
     }
 
     /**
+     * Takes down the notifications of the account [npub] that its Notifications tab now counts as
+     * read: every one on a tab channel ([NotificationCategory.readOnNotificationsTab]) whose event
+     * was made at or before [readUpTo], the tab's last-read marker in seconds. Reading the tab moves
+     * the marker to the newest card seen, and every older card then shows as read, so the tray
+     * follows the same rule, whether or not the user scrolled down to each card.
+     *
+     * Notifications are posted with their event's time as `when`, which is what is compared here.
+     * Called when the marker moves, never to block a post: an event that reaches the device after
+     * the user read past its time (a slow relay, an author's clock behind) still notifies, and goes
+     * at the next move of the marker.
+     */
+    fun NotificationManager.dismissNotificationsReadUpTo(
+        npub: String,
+        readUpTo: Long,
+    ) {
+        val readUpToMillis = readUpTo * 1000
+        val gone =
+            activeNotifications
+                .filter { sbn ->
+                    val notification = sbn.notification
+                    val group = notification.group
+                    notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 &&
+                        notification.`when` <= readUpToMillis &&
+                        notification.extras.getString(EXTRA_ACCOUNT_NPUB) == npub &&
+                        group != null &&
+                        NotificationCategory.entries.any { it.readOnNotificationsTab && it.owns(group) }
+                }.onEach { sbn ->
+                    // An enrichment re-post would otherwise bring it back within the guard window.
+                    sbn.notification.extras
+                        .getString(EXTRA_EVENT_ID)
+                        ?.let { markDismissed(it) }
+                    cancel(sbn.tag, sbn.id)
+                }.mapTo(HashSet()) { it.id }
+        if (gone.isNotEmpty()) cancelChildlessGroupSummaries(gone)
+    }
+
+    /**
      * Takes down every notification posted for the account [npub] (logging it out): they would
      * otherwise stay in the shade, decrypted DM text included, for an account that is gone, and
      * tapping one opens the app on another account. Summaries left without children go too.
@@ -834,6 +889,19 @@ object NotificationUtils {
         val gone =
             activeNotifications
                 .filter { it.notification.extras.getString(EXTRA_ACCOUNT_NPUB) == npub }
+                .onEach { cancel(it.tag, it.id) }
+                .mapTo(HashSet()) { it.id }
+        if (gone.isNotEmpty()) cancelChildlessGroupSummaries(gone)
+    }
+
+    /**
+     * Takes down every group-message notification of the Marmot chat [nostrGroupId] (the user muted
+     * it, here or on a linked device), and the summaries left without children.
+     */
+    fun NotificationManager.cancelMarmotGroup(nostrGroupId: String) {
+        val gone =
+            activeNotifications
+                .filter { it.notification.extras.getString(EXTRA_MARMOT_GROUP) == nostrGroupId }
                 .onEach { cancel(it.tag, it.id) }
                 .mapTo(HashSet()) { it.id }
         if (gone.isNotEmpty()) cancelChildlessGroupSummaries(gone)

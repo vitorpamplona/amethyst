@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.badges.dal.BadgesFeedFilter
 import com.vitorpamplona.amethyst.commons.calendars.dal.CalendarAppointmentsFeedFilter
 import com.vitorpamplona.amethyst.commons.calendars.dal.CalendarCollectionsFeedFilter
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.relayGroup.dal.RelayGroupDiscoveryFeedFilter
+import com.vitorpamplona.amethyst.commons.chats.rooms.dal.ChatroomListArchivedFeedFilter
 import com.vitorpamplona.amethyst.commons.chats.rooms.dal.ChatroomListKnownFeedFilter
 import com.vitorpamplona.amethyst.commons.chats.rooms.dal.ChatroomListNewFeedFilter
 import com.vitorpamplona.amethyst.commons.communities.list.dal.CommunitiesFeedFilter
@@ -151,6 +152,9 @@ class AccountFeedContentStates(
 
     val dmKnown = FeedContentState(ChatroomListKnownFeedFilter(account), scope, LocalCache, lazy = true)
     val dmNew = FeedContentState(ChatroomListNewFeedFilter(account), scope, LocalCache, lazy = true)
+
+    /** The Marmot chats this account archived, on this device or on a linked one. */
+    val dmArchived = FeedContentState(ChatroomListArchivedFeedFilter(account), scope, LocalCache, lazy = true)
 
     // A full cache walk per rebuild, like Home. It also reads follows and the report settings
     // (Account.isAcceptable), and reports, which arrive as their own events: see updateFeedsWith.
@@ -377,7 +381,34 @@ class AccountFeedContentStates(
             account.marmotGroupList.groupListChanges.collect {
                 dmKnown.invalidateData()
                 dmNew.invalidateData()
+                dmArchived.invalidateData()
             }
+        }
+
+        // Pinning, muting or archiving a Marmot chat (here or on a linked device) moves its row
+        // between the lists and reorders them, and none of it flows through LocalCache.
+        scope.launch(Dispatchers.IO) {
+            account.marmotChatSettings.state
+                .drop(1)
+                .collect {
+                    dmKnown.invalidateData()
+                    dmNew.invalidateData()
+                    dmArchived.invalidateData()
+                }
+        }
+
+        // Muting a Marmot chat takes the entries it already put in Notifications out (the feed is
+        // additive, so its filter alone only keeps new ones out); unmuting brings them back.
+        scope.launch(Dispatchers.IO) {
+            account.marmotChatSettings.state
+                .map { it.muted.keys }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect {
+                    notifications.invalidateData()
+                    notificationsFollowing.invalidateData()
+                    notificationsEveryone.invalidateData()
+                }
         }
 
         // Same for cordn, and more so: a cordn message is an MLS envelope that
@@ -638,11 +669,28 @@ class AccountFeedContentStates(
                     builtWith = it
                     dmKnown.invalidateData()
                     dmNew.invalidateData()
-                    // Only Curated reads the verdicts; picking it later changes the feed key, and
-                    // that rebuilds it.
-                    if (account.settings.defaultNotificationFollowList.value is TopFilter.Selected) {
-                        notifications.clear()
-                        notifications.invalidateData()
+                    // Only feeds that apply the Web of Trust read the verdicts; switching one on
+                    // later changes its feed key, and that rebuilds it.
+                    listOf(notifications, notificationsEveryone).forEach { feed ->
+                        if ((feed.localFilter as? NotificationFeedFilter)?.appliesTrust() == true) {
+                            feed.clear()
+                            feed.invalidateData()
+                        }
+                    }
+                }
+        }
+
+        // The Everyone tab's Web of Trust switch removes cards, not just adds them: clear first so
+        // the refresh rebuilds instead of taking the additive path. Not part of the feed key, as the
+        // relay pages stay valid either way (the filter is local), so a flip keeps the paging. While
+        // no network is active the switch hides nobody: nothing to rebuild.
+        scope.launch(Dispatchers.IO) {
+            account.settings.everyoneNotificationsUseTrust
+                .drop(1)
+                .collect {
+                    if (account.trustVerdicts.value.isActive) {
+                        notificationsEveryone.clear()
+                        notificationsEveryone.invalidateData()
                     }
                 }
         }
@@ -673,6 +721,7 @@ class AccountFeedContentStates(
             homeEverything,
             dmKnown,
             dmNew,
+            dmArchived,
             videoFeed,
             discoverMarketplace,
             discoverFollowSets,
