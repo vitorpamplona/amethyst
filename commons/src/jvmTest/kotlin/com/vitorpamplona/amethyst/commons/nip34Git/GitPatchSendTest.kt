@@ -44,7 +44,10 @@ import com.vitorpamplona.quartz.nip34Git.git.GitPerson
 import com.vitorpamplona.quartz.nip34Git.git.OkHttpGitTransport
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
 import com.vitorpamplona.quartz.nip34Git.patch.tags.Committer
+import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
+import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestUpdateEvent
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
+import com.vitorpamplona.quartz.nip34Git.status.GitStatusClosedEvent
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import java.io.File
@@ -118,7 +121,6 @@ class GitPatchSendTest {
             assertEquals(GitPatchEvent.KIND, cover.kind)
             assertEquals("From ${patches.last().commit} Mon Sep 17 00:00:00 2001\nSubject: [PATCH 0/2] Two changes\n\nWhy", cover.content)
             assertTrue(cover.tagged("t", "cover-letter") && cover.tagged("t", "root"))
-            assertTrue(cover.tagged("alt", "git patch cover letter: Two changes"))
             assertTrue(cover.tagged("branch-name", "feat/two"))
             assertTrue(cover.tagged("p", target.announcement.pubKey))
             assertTrue(cover.tagged("a", target.repository.toValue()))
@@ -130,11 +132,12 @@ class GitPatchSendTest {
             assertFalse(first.tagged("branch-name"))
             assertTrue(first.tagged("commit", patches[0].commit) && first.tagged("parent-commit", patches[0].parent))
             assertTrue(first.tagged("r", patches[0].commit))
-            assertTrue(first.tagged("alt", "git patch: change 1"))
             assertTrue(first.tagged("description", "change 1\n\nbody 1"))
             assertTrue(first.tagged("author", "Ann", "ann@example.com", "1700000000", "-300"))
             assertTrue(first.tagged("committer", "Bob", "bob@example.com", "1700000100", "60"))
             assertTrue(first.tagged("commit-pgp-sig", ""))
+            // No NIP-31 alt: deprecated, and nowhere in what we send.
+            assertTrue(host.published.none { it.tagged("alt") })
             // One timestamp for the whole series.
             assertEquals(
                 1,
@@ -161,6 +164,18 @@ class GitPatchSendTest {
             assertTrue(second.tagged("e", first.id, "", "root") && second.tagged("e", first.id, "", "reply"))
             // After the original, whatever the clock says.
             assertTrue(first.createdAt > original.createdAt)
+        }
+
+    @Test
+    fun theQuartzEventsWeSendCarryNoAlt() =
+        runBlocking {
+            val (_, _, target) = setUp()
+            val repo = EventHintBundle(target.announcement)
+            val root = me.sign(GitPatchEvent.build("cover", repo, "", root = true))
+            val pr = me.sign(GitPullRequestEvent.build("d", repo, "", "c".repeat(40), listOf("https://x/r.git"), subject = "s", rootPatch = EventHintBundle(root)))
+            val update = me.sign(GitPullRequestUpdateEvent.build(EventHintBundle(pr), repo, "", "c".repeat(40), listOf("https://x/r.git")))
+            val closed = me.sign(GitStatusClosedEvent.build("", EventHintBundle(root)))
+            listOf(root, pr, update, closed).forEach { assertFalse(it.tagged("alt"), "kind ${it.kind} has an alt tag") }
         }
 
     @Test

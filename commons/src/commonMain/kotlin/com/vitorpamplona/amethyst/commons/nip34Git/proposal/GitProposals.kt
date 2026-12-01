@@ -39,7 +39,6 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip10Notes.tags.MarkedETag
-import com.vitorpamplona.quartz.nip31Alts.alt
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpAuth
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpTransport
 import com.vitorpamplona.quartz.nip34Git.git.GitObject
@@ -178,7 +177,6 @@ class GitProposals(
                 // Filed under every maintainer's announcement, as issues and statuses are, so the
                 // lead's #a query finds a PR opened from a co-maintainer's page and the reverse.
                 coMaintainers.forEach { repository(ATag(it)) }
-                alt("git Pull Request: $title")
             }
 
         return publishWithCommits(
@@ -223,7 +221,6 @@ class GitProposals(
         ) { clones ->
             GitPullRequestUpdateEvent.build(prHint, setup.repositoryHint, setup.earliestUniqueCommit, tip, clones, base, notify = coMaintainers.map { PTag(it.pubKeyHex) }) {
                 coMaintainers.forEach { repository(ATag(it)) }
-                alt("git Pull Request Update")
             }
         }
     }
@@ -269,7 +266,6 @@ class GitProposals(
                 notify = coMaintainers.map { PTag(it.pubKeyHex) },
             ) {
                 coMaintainers.forEach { repository(ATag(it)) }
-                alt("git Pull Request: $title")
             }
         }
     }
@@ -294,7 +290,6 @@ class GitProposals(
         ) { clones ->
             GitPullRequestUpdateEvent.build(prHint, setup.repositoryHint, setup.earliestUniqueCommit, tip, clones, mergeBase, notify = coMaintainers.map { PTag(it.pubKeyHex) }) {
                 coMaintainers.forEach { repository(ATag(it)) }
-                alt("git Pull Request Update")
             }
         }
     }
@@ -434,7 +429,6 @@ class GitProposals(
                         ) {
                             coMaintainers.forEach { patchRepository(ATag(it)) }
                             add(arrayOf("t", COVER_LETTER))
-                            alt("git patch cover letter: $title")
                             branch?.let { add(arrayOf(BRANCH_NAME, it)) }
                         },
                     ).also(events::add)
@@ -463,7 +457,6 @@ class GitProposals(
                 ) {
                     coMaintainers.forEach { patchRepository(ATag(it)) }
                     add(arrayOf("r", patch.commit))
-                    alt("git patch: ${patch.summary}")
                     root?.let { add(MarkedETag.assemble(it.id, null, MarkedETag.MARKER.ROOT, it.pubKey)) }
                     if (root == null && revisionOf != null) add(MarkedETag.assemble(revisionOf.event.id, revisionOf.relay, MarkedETag.MARKER.REPLY, revisionOf.event.pubKey))
                     previous?.let { add(MarkedETag.assemble(it.id, null, MarkedETag.MARKER.REPLY, it.pubKey)) }
@@ -521,14 +514,12 @@ class GitProposals(
                     notify = notify + PTag(patchRoot.event.pubKey),
                 ) {
                     coMaintainers.forEach { repository(ATag(it)) }
-                    alt("git Pull Request: $title")
                 }
             }
         if (opened !is GitProposalResult.Published) return opened
         val closed =
             host.signer.sign(
                 GitStatusClosedEvent.build("", patchRoot, notify = notify + PTag(patchRoot.event.pubKey)) {
-                    alt("Git patch closed as forthcoming update is too large. Replacing with Pull Request")
                     coMaintainers.forEach { add(ATag(it).toATagArray()) }
                 },
             )
