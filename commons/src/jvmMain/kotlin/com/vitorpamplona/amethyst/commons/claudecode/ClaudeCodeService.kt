@@ -33,12 +33,15 @@ import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.TranscriptEntry
 import com.vitorpamplona.amethyst.commons.claudecode.containers.AgentContainers
 import com.vitorpamplona.amethyst.commons.claudecode.containers.ContainerLaunch
+import com.vitorpamplona.amethyst.commons.claudecode.containers.SetupFailedException
+import com.vitorpamplona.amethyst.commons.claudecode.containers.SetupState
 import com.vitorpamplona.amethyst.commons.devices.DeviceToolServer
 import com.vitorpamplona.amethyst.commons.devices.Devices
 import com.vitorpamplona.amethyst.commons.util.appDataDir
 import com.vitorpamplona.claudecode.ClaudeBackend
 import com.vitorpamplona.codex.CodexBackend
 import com.vitorpamplona.quartz.utils.Log
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -282,11 +285,12 @@ class ClaudeCodeService(
     private suspend fun containerFor(dir: File): ContainerLaunch? {
         val workspace = agentWorkspaces.of(dir) ?: return null
         val container = workspace.container ?: return null
+        if (container.setup == SetupState.FAILED) throw SetupFailedException(agentContainers.setupLog(workspace.id))
         agentContainers.ensureRunning(workspace)
         return ContainerLaunch(
             exec = agentContainers.execTarget(container),
             clones = workspace.repos.map { File(workspace.dir, it.name) },
-            environment = agentContainers.environment(workspace.id),
+            environment = agentContainers.execEnvironment(workspace),
         )
     }
 
@@ -819,6 +823,8 @@ class ClaudeCodeService(
         /** In a container of its own, its clones in the container's volume, instead of on this computer. */
         inContainer: Boolean = false,
         permissionMode: PermissionMode = if (inContainer) containerModeOf(agent) else workstreamModeOf(agent.capabilities.modes),
+        /** The container's environment ([AgentEnvironments]); null for Default. */
+        environmentId: String? = null,
     ): ClaudeChat {
         val clean = urls.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         if (clean.isEmpty()) throw IOException("No repositories")
@@ -832,7 +838,8 @@ class ClaudeCodeService(
                 val container =
                     if (inContainer) {
                         try {
-                            agentContainers.create(dir.name, dir)
+                            chat.preparing(PrepareStep.CONTAINER)
+                            agentContainers.create(dir.name, dir, environmentId) { line -> chat.preparing(PrepareStep.IMAGE, line) }.also { chat.preparing(null) }
                         } catch (e: Throwable) {
                             // Nothing was cloned yet: the folder goes, as a failed clone's does.
                             if (!dir.deleteRecursively()) Log.w(TAG) { "Could not remove $dir" }
@@ -854,9 +861,54 @@ class ClaudeCodeService(
                 agentWorkspaces.saveGroup(RepoGroup(LAST_GROUP, workspace.repos.map { it.url }))
                 workspacesState.update { list -> listOf(workspace) + list.filter { it.id != workspace.id } }
                 rebuildRows()
+                if (container?.setup == SetupState.PENDING) setUp(workspace, chat)
             }
         chat.waitFor(cloning, clean.size)
         return chat
+    }
+
+    /**
+     * Runs [workspace]'s environment setup, showing its output in [chat], and records how it went.
+     * Throws [SetupFailedException] when it fails: the chat shows it with its way on ([retrySetup], [skipSetup]).
+     */
+    private suspend fun setUp(
+        workspace: AgentWorkspace,
+        chat: ClaudeChat,
+    ) {
+        chat.preparing(PrepareStep.SETUP)
+        try {
+            agentContainers.runSetup(workspace) { line -> chat.preparing(PrepareStep.SETUP, line) }
+            agentWorkspaces.updateContainer(workspace.id) { it.copy(setup = SetupState.DONE) }?.let(::replaceWorkspace)
+        } catch (e: SetupFailedException) {
+            agentWorkspaces.updateContainer(workspace.id) { it.copy(setup = SetupState.FAILED) }?.let(::replaceWorkspace)
+            throw e
+        } finally {
+            chat.preparing(null)
+        }
+    }
+
+    /** Runs the setup of chat [key]'s workstream again, after it failed. */
+    fun retrySetup(key: String) {
+        val chat = chats.value[key] ?: return
+        val workspace = agentWorkspaces.of(File(chat.state.value.cwd)) ?: return
+        scope.launch(Dispatchers.IO) {
+            try {
+                setUp(workspace, chat)
+                chat.setupSettled()
+            } catch (e: SetupFailedException) {
+                chat.waitFor(CompletableDeferred<Unit>().apply { completeExceptionally(e) }, 0)
+            } catch (e: IOException) {
+                Log.w(TAG, "Could not run the setup again", e)
+            }
+        }
+    }
+
+    /** Goes on in chat [key]'s workstream without its failed setup. */
+    fun skipSetup(key: String) {
+        val chat = chats.value[key] ?: return
+        val workspace = agentWorkspaces.of(File(chat.state.value.cwd)) ?: return
+        agentWorkspaces.updateContainer(workspace.id) { it.copy(setup = SetupState.SKIPPED) }?.let(::replaceWorkspace)
+        chat.setupSettled()
     }
 
     /**

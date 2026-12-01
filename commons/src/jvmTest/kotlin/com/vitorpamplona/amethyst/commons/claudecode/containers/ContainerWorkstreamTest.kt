@@ -98,7 +98,7 @@ class ContainerWorkstreamTest {
                 assertEquals("agent/boxed", info.branch)
                 // Its git sends github.com to the app's proxy, which holds the credential.
                 val urls = containers.runtime()!!.exec(container.name, listOf("git", "config", "--get-regexp", "^url\\."))
-                assertTrue("host.docker.internal:${containers.github.port()}/" in urls.output && "insteadof https://github.com/" in urls.output, urls.output)
+                assertTrue("${AgentContainers.GATEWAY}:${AgentContainers.GATEWAY_GITHUB_PORT}/" in urls.output && "insteadof https://github.com/" in urls.output, urls.output)
                 // The history folder is linked where the session list reads.
                 assertTrue(File(config, "projects/amethyst-container-boxed").isDirectory)
 
@@ -148,5 +148,89 @@ class ContainerWorkstreamTest {
         val p = ProcessBuilder(listOf("git") + args).directory(dir).redirectErrorStream(true).start()
         val out = p.inputStream.bufferedReader().readText()
         check(p.waitFor() == 0) { out }
+    }
+
+    /** Environments end to end: setup, its cached image, and the three network levels. `AGENT_CONTAINER_LIVE=1`, and the internet. */
+    @Test
+    fun environmentsSetUpCacheAndGuardTheNetwork() {
+        if (System.getenv("AGENT_CONTAINER_LIVE") != "1") return
+        val config = Files.createTempDirectory("claude-config").toFile()
+        val work = Files.createTempDirectory("work").toFile()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val agentsRoot = File(config, "agents")
+        val containers = AgentContainers(agentsRoot, claudeConfigDir = config)
+        val envId = "py${System.nanoTime() % 100000}"
+        containers.environments.save(
+            AgentEnvironment(envId, "Python", network = NetworkLevel.LIMITED, variables = "GREETING=hi", setupScript = "echo set-up > /opt/marker\necho done-setup"),
+        )
+        val service =
+            ClaudeCodeService(
+                backends = listOf(ClaudeBackend(ClaudeSessionStore(config), ClaudeCodeStarter { _, _ -> throw IOException("not here") }, findExecutable = { null })),
+                scope = scope,
+                agentWorkspaces = AgentWorkspaces(agentsRoot),
+                deviceTools = false,
+                agentContainers = containers,
+            )
+        val runtime = containers.runtime()!!
+        val made = mutableListOf<String>()
+        try {
+            runBlocking {
+                val remote = remote(work, "lib")
+                val first = service.newWorkstream(listOf(remote), "Env one", inContainer = true, environmentId = envId)
+                withTimeout(1_800_000) { while (first.state.value.cloning != null) delay(100) }
+                assertNull(first.state.value.error, "${first.state.value.error}")
+                val ws = service.agentWorkspaces.list().single()
+                made += ws.container!!.name
+                assertEquals(SetupState.DONE, ws.container!!.setup)
+                assertEquals("set-up", runtime.exec(ws.container!!.name, listOf("cat", "/opt/marker")).output.trim())
+                val cachedTag = assertNotNull(ws.container!!.setupImage)
+                assertTrue(runtime.imageExists(cachedTag))
+
+                fun curl(
+                    workspace: com.vitorpamplona.amethyst.commons.claudecode.AgentWorkspace,
+                    url: String,
+                    direct: Boolean = false,
+                ): String {
+                    val env = containers.execEnvironment(workspace).map { "${it.key}=${it.value}" }
+                    val args = listOf("curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", "20") + (if (direct) listOf("--noproxy", "*") else emptyList()) + url
+                    return runtime.exec(workspace.container!!.name, listOf("env") + env + args, timeoutSeconds = 60).output.trim()
+                }
+                // Limited: the package registries through the proxy; anything else refused there; no way around it.
+                assertEquals("200", curl(ws, "https://pypi.org/simple/"))
+                val refused = runtime.exec(ws.container!!.name, listOf("env") + containers.execEnvironment(ws).map { "${it.key}=${it.value}" } + listOf("curl", "-sS", "--max-time", "20", "https://example.com"))
+                assertTrue(!refused.ok && "403" in refused.output, refused.output)
+                assertTrue(curl(ws, "https://pypi.org/simple/", direct = true).let { it == "000" || it.isEmpty() }, "a direct connection got out")
+                // The environment's variables reach the agent, not the container's own setup.
+                assertEquals("hi", containers.execEnvironment(ws)["GREETING"])
+
+                // A second workstream of the same environment starts from the saved setup.
+                val second = service.newWorkstream(listOf(remote), "Env two", inContainer = true, environmentId = envId)
+                withTimeout(600_000) { while (second.state.value.cloning != null) delay(100) }
+                assertNull(second.state.value.error, "${second.state.value.error}")
+                val ws2 = service.agentWorkspaces.list().first { it.id != ws.id }
+                made += ws2.container!!.name
+                assertEquals(SetupState.NONE, ws2.container!!.setup)
+                assertEquals(cachedTag, ws2.container!!.image)
+                assertEquals("set-up", runtime.exec(ws2.container!!.name, listOf("cat", "/opt/marker")).output.trim())
+
+                // Full opens the network at the next start, on the running container.
+                containers.environments.save(containers.environments.get(envId).copy(network = NetworkLevel.FULL))
+                containers.ensureRunning(ws)
+                assertEquals("200", curl(ws, "https://example.com"))
+                assertEquals("200", curl(ws, "https://example.com", direct = true))
+
+                service.agentWorkspaces.list().forEach { service.deleteWorkspace(it) }
+                made.forEach { assertNull(runtime.state(it)) }
+                runtime.removeImage(cachedTag)
+            }
+        } finally {
+            scope.cancel()
+            made.forEach {
+                runtime.remove(it)
+                runtime.removeVolume(it)
+            }
+            config.deleteRecursively()
+            work.deleteRecursively()
+        }
     }
 }

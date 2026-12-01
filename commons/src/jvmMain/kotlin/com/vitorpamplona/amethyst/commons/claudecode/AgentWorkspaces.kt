@@ -583,6 +583,29 @@ class AgentWorkspaces(
         return updated
     }
 
+    /** Changes [id]'s container as [change] makes it, and saves it; null when the workstream or its container is gone. */
+    fun updateContainer(
+        id: String,
+        change: (WorkstreamContainer) -> WorkstreamContainer,
+    ): AgentWorkspace? = update(id) { ws -> ws.container?.let { ws.copy(container = change(it)) } ?: ws }
+
+    /** The environment the last container workstream started from, offered first next time. */
+    var lastEnvironment: String?
+        get() =
+            File(metaDir, "last-environment.txt")
+                .takeIf { it.isFile }
+                ?.readText()
+                ?.trim()
+                ?.ifEmpty { null }
+        set(value) {
+            try {
+                if (!metaDir.mkdirs() && !metaDir.isDirectory) throw IOException("Could not create $metaDir")
+                File(metaDir, "last-environment.txt").writeText(value.orEmpty())
+            } catch (e: IOException) {
+                Log.w(TAG, "Could not save the last environment", e)
+            }
+        }
+
     /** Whether the last workstream ran in a container: New Session offers the same next time. */
     var lastInContainer: Boolean
         get() = File(metaDir, "last-run.txt").let { it.isFile && it.readText().trim() == "container" }

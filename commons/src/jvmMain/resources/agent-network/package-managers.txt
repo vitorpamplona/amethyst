@@ -1,0 +1,94 @@
+# What a Limited environment reaches with "Allow package managers" on: package registries, source
+# hosts and toolchain downloads, after Claude Code on the web's default allowlist
+# (code.claude.com/docs, cloud-environments, read 2026-11-30), plus the Android and JetBrains hosts
+# Android and Kotlin builds need. One host per line; a leading *. matches subdomains.
+# Anthropic and OpenAI (the agents themselves)
+api.anthropic.com
+*.anthropic.com
+claude.ai
+*.claude.ai
+claude.com
+*.claude.com
+api.openai.com
+*.openai.com
+chatgpt.com
+# Version control
+github.com
+api.github.com
+raw.githubusercontent.com
+objects.githubusercontent.com
+codeload.github.com
+*.githubusercontent.com
+gitlab.com
+bitbucket.org
+# Containers
+registry-1.docker.io
+auth.docker.io
+hub.docker.com
+production.cloudflare.docker.com
+ghcr.io
+pkg-containers.githubusercontent.com
+gcr.io
+*.gcr.io
+public.ecr.aws
+# Cloud SDKs
+*.googleapis.com
+azure.com
+*.amazonaws.com
+# JavaScript
+registry.npmjs.org
+registry.yarnpkg.com
+nodejs.org
+bun.sh
+# Python
+pypi.org
+files.pythonhosted.org
+repo.anaconda.com
+astral.sh
+# Ruby, PHP, .NET, Dart
+rubygems.org
+*.rubygems.org
+packagist.org
+repo.packagist.org
+nuget.org
+api.nuget.org
+pub.dev
+# Rust and Go
+crates.io
+static.crates.io
+index.crates.io
+static.rust-lang.org
+sh.rustup.rs
+proxy.golang.org
+sum.golang.org
+go.dev
+golang.org
+storage.googleapis.com
+# JVM and Android
+repo1.maven.org
+repo.maven.apache.org
+maven.google.com
+dl.google.com
+services.gradle.org
+plugins.gradle.org
+downloads.gradle.org
+jitpack.io
+*.jetbrains.com
+download.jetbrains.com
+cache-redirector.jetbrains.com
+packages.jetbrains.team
+apache.org
+*.apache.org
+# Linux
+archive.ubuntu.com
+security.ubuntu.com
+ports.ubuntu.com
+ppa.launchpad.net
+*.launchpadcontent.net
+cli.github.com
+# Others
+releases.hashicorp.com
+json-schema.org
+fonts.googleapis.com
+fonts.gstatic.com
+*.modelcontextprotocol.io

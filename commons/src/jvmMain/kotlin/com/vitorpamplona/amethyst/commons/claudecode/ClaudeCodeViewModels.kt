@@ -27,6 +27,7 @@ import com.vitorpamplona.agents.ImageInput
 import com.vitorpamplona.agents.PermissionDecision
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.PermissionRequest
+import com.vitorpamplona.amethyst.commons.claudecode.containers.AgentEnvironment
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -198,6 +199,52 @@ class ClaudeCodeSessionsViewModel(
             }
         }
 
+    private val _environments = MutableStateFlow<List<AgentEnvironment>>(emptyList())
+
+    /** The container environments, archived ones out. */
+    val environments: StateFlow<List<AgentEnvironment>> = _environments.asStateFlow()
+
+    fun loadEnvironments() {
+        viewModelScope.launch(Dispatchers.IO) {
+            _environments.value =
+                service.agentContainers.environments
+                    .list()
+                    .filter { !it.archived }
+        }
+    }
+
+    /** Saves [environment], new or changed; [onSaved] gets it with its id. */
+    fun saveEnvironment(
+        environment: AgentEnvironment,
+        onSaved: (AgentEnvironment) -> Unit = {},
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val saved = service.agentContainers.environments.save(environment)
+                _environments.value =
+                    service.agentContainers.environments
+                        .list()
+                        .filter { !it.archived }
+                withContext(Dispatchers.Main) { onSaved(saved) }
+            } catch (e: IOException) {
+                Log.w(TAG, "Could not save the environment", e)
+            }
+        }
+    }
+
+    fun archiveEnvironment(id: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            service.agentContainers.environments.archive(id)
+            _environments.value =
+                service.agentContainers.environments
+                    .list()
+                    .filter { !it.archived }
+        }
+    }
+
+    /** The environment the last container workstream used. */
+    val lastEnvironment: String? get() = service.agentWorkspaces.lastEnvironment
+
     /** Where the last workstream ran: New Session offers the same. */
     var lastInContainer: Boolean
         get() = service.agentWorkspaces.lastInContainer
@@ -253,6 +300,8 @@ class ClaudeCodeSessionsViewModel(
         permissionMode: PermissionMode? = null,
         /** In a container of its own instead of on this computer. */
         inContainer: Boolean = false,
+        /** The container's environment; null for Default. */
+        environmentId: String? = null,
         onReady: (String) -> Unit,
     ) {
         if (_creating.value) return
@@ -262,7 +311,8 @@ class ClaudeCodeSessionsViewModel(
             try {
                 val agent = agentId?.let { service.backend(it) } ?: service.backend
                 val mode = permissionMode ?: if (inContainer) containerModeOf(agent) else workstreamModeOf(agent.capabilities.modes)
-                onReady(service.newWorkstream(urls, name.trim(), agent, inContainer, mode).key)
+                if (inContainer) service.agentWorkspaces.lastEnvironment = environmentId
+                onReady(service.newWorkstream(urls, name.trim(), agent, inContainer, mode, environmentId).key)
             } catch (e: IOException) {
                 Log.w(TAG, "Could not create the workstream", e)
                 _newChatError.value = NewChatError.CloneFailed(e.message)

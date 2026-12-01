@@ -37,6 +37,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.attribute.PosixFilePermissions
+import java.security.MessageDigest
 import java.security.SecureRandom
 import java.time.Instant
 
@@ -48,7 +49,31 @@ data class WorkstreamContainer(
     val name: String,
     /** The image it was made from. */
     val image: String,
+    /** The environment it started from ([AgentEnvironments]): its network level and variables apply as they are now. */
+    val environment: String = AgentEnvironment.DEFAULT_ID,
+    val setup: SetupState = SetupState.NONE,
+    /** Where a successful setup is saved for the next workstreams of the same environment. */
+    val setupImage: String? = null,
 )
+
+/** Where a workstream is with its environment's setup script. */
+enum class SetupState {
+    /** No script, or its saved result was the image. */
+    NONE,
+
+    /** Made, the script not run yet. */
+    PENDING,
+    DONE,
+    FAILED,
+
+    /** It failed and the user went on without it. */
+    SKIPPED,
+}
+
+/** A setup script that ended badly; [log] is its output's end. */
+class SetupFailedException(
+    val log: String,
+) : IOException("The environment's setup script failed")
 
 /**
  * The containers workstreams run in: one per workstream, made with it and removed with it. Its
@@ -74,6 +99,9 @@ class AgentContainers(
     private val mirrorOf: (String) -> File? = { null },
     /** GitHub for the agents, with the user's `gh` login; never inside the containers. */
     val github: GitHubProxy = GitHubProxy(token = GhLogin::token, login = GhLogin::login, mirrorOf = mirrorOf),
+    /** The rest of the network, as each environment allows. */
+    val egress: EgressProxy = EgressProxy(),
+    val environments: AgentEnvironments = AgentEnvironments(agentsRoot),
 ) {
     private val lock = Mutex()
 
@@ -98,13 +126,26 @@ class AgentContainers(
     suspend fun create(
         id: String,
         dir: File,
+        environmentId: String? = null,
         onLine: ((String) -> Unit)? = null,
     ): WorkstreamContainer =
         lock.withLock {
             withContext(Dispatchers.IO) {
                 val runtime = runtime() ?: throw IOException("No container runtime is installed")
                 val info = runtime.info() ?: throw IOException("The container runtime is not running")
-                val image = AgentImage.ensure(runtime, AgentImage.Arch.native(info.architecture), onLine)
+                val env = environments.get(environmentId)
+                val arch = AgentImage.Arch.entries.firstOrNull { it.platform == env.platform } ?: AgentImage.Arch.native(info.architecture)
+                val base = AgentImage.ensure(runtime, arch, onLine)
+                ensureGateway(runtime, base)
+                // A setup that ran before for this environment, unchanged and recent: its saved image, no script to run.
+                val setupImage = setupImageTag(runtime, env, base)
+                val cached = setupImage != null && (runtime.imageCreatedAt(setupImage)?.let { System.currentTimeMillis() - it < SETUP_CACHE_MS } == true)
+                val image = if (cached) setupImage!! else base
+                val setup =
+                    when {
+                        env.setupScript.isBlank() || cached -> SetupState.NONE
+                        else -> SetupState.PENDING
+                    }
                 val name = containerName(id)
                 val projects = projectsDir(id)
                 if (!projects.mkdirs() && !projects.isDirectory) throw IOException("Could not create $projects")
@@ -124,6 +165,8 @@ class AgentContainers(
                             ),
                         volumes = listOf(VolumeMount(name, dir.absolutePath)),
                         environment = environment(id),
+                        network = NETWORK,
+                        platform = arch.platform,
                         cpus = DEFAULT_CPUS.coerceAtMost(info.cpus.toDouble().coerceAtLeast(1.0)),
                         memoryBytes = DEFAULT_MEMORY.coerceAtMost(info.memoryBytes.takeIf { it > 0 } ?: DEFAULT_MEMORY),
                         workDir = dir.absolutePath,
@@ -140,9 +183,12 @@ class AgentContainers(
                     runtime.exec(name, listOf("git", "config", "--global", "user.email", email))
                 }
                 linkHistory(id)
+                val container = WorkstreamContainer(name, image, env.id, setup, setupImage)
+                grantNetwork(id, container)
+                applyNetwork(runtime, name, env)
                 configureGit(runtime, name, id)
                 ContainerFolders.bind(dir, runtime, name)
-                WorkstreamContainer(name, image)
+                container
             }
         }
 
@@ -160,9 +206,157 @@ class AgentContainers(
                 null -> throw IOException("The workstream's container is gone")
                 else -> runtime.start(container.name).let { if (!it.ok) throw IOException(it.output.trim()) }
             }
+            ensureGateway(runtime, container.image)
+            applyNetwork(runtime, container.name, environments.get(container.environment))
             grant(workspace)
+            grantNetwork(workspace.id, container)
             configureGit(runtime, container.name, workspace.id)
         }
+
+    /**
+     * Runs [workspace]'s environment script as root in its first clone, the way Claude Code on the
+     * web does before the agent starts: the environment's network, none of its variables. Its
+     * output goes to [onLine]. A run under [SETUP_CACHE_LIMIT_MS] is saved as the environment's
+     * image, so the next workstream starts from it without running the script. Throws
+     * [SetupFailedException] when the script fails.
+     */
+    suspend fun runSetup(
+        workspace: AgentWorkspace,
+        onLine: (String) -> Unit,
+    ) = withContext(Dispatchers.IO) {
+        val container = workspace.container ?: return@withContext
+        val runtime = runtime() ?: throw IOException("No container runtime is installed")
+        val env = environments.get(container.environment)
+        if (env.setupScript.isBlank()) return@withContext
+        val folder = workspace.repos.firstOrNull()?.let { File(workspace.dir, it.name).path } ?: workspace.dir
+        val log = StringBuilder()
+        val started = System.currentTimeMillis()
+        val proxy = proxyEnvironment(workspace.id).map { "${it.key}=${it.value}" }
+        val result =
+            runtime.exec(
+                container.name,
+                listOf("env") + proxy + listOf("bash", "-e", "-c", env.setupScript),
+                workDir = folder,
+                user = "0",
+                timeoutSeconds = SETUP_TIMEOUT_SECONDS,
+                onLine = { line ->
+                    synchronized(log) {
+                        log.appendLine(line)
+                        if (log.length > SETUP_LOG_KEEP) log.delete(0, log.length - SETUP_LOG_KEEP)
+                    }
+                    onLine(line)
+                },
+            )
+        File(metaDir(workspace.id), "setup.log").writeText(synchronized(log) { log.toString() })
+        if (!result.ok) throw SetupFailedException(synchronized(log) { log.toString() }.takeLast(SETUP_LOG_SHOWN))
+        if (System.currentTimeMillis() - started < SETUP_CACHE_LIMIT_MS) {
+            container.setupImage?.let { tag ->
+                // The system as setup left it; the clones are in the volume, which a commit doesn't take.
+                val saved = runtime.commit(container.name, tag, mapOf(AgentImage.LABEL to "environment", ENVIRONMENT_LABEL to env.id))
+                if (!saved.ok) Log.w(TAG) { "Could not save ${env.name}'s setup: ${saved.output}" }
+            }
+        }
+    }
+
+    /** The end of [id]'s last setup output. */
+    fun setupLog(id: String): String =
+        File(metaDir(id), "setup.log")
+            .takeIf { it.isFile }
+            ?.readText()
+            ?.takeLast(SETUP_LOG_SHOWN)
+            .orEmpty()
+
+    /** The variables a chat's agent starts with: the container's, the environment's, and the way out through the proxy. */
+    fun execEnvironment(workspace: AgentWorkspace): Map<String, String> {
+        val env = environments.get(workspace.container?.environment)
+        return environment(workspace.id) + env.variableMap() + proxyEnvironment(workspace.id)
+    }
+
+    /** `HTTPS_PROXY` and friends: the egress proxy through the gateway, with the workstream's credentials. */
+    private fun proxyEnvironment(id: String): Map<String, String> {
+        val url = "http://$id:${secret(id)}@$GATEWAY:$GATEWAY_EGRESS_PORT"
+        val noProxy = "localhost,127.0.0.1,::1,$GATEWAY"
+        return mapOf("HTTP_PROXY" to url, "HTTPS_PROXY" to url, "http_proxy" to url, "https_proxy" to url, "NO_PROXY" to noProxy, "no_proxy" to noProxy)
+    }
+
+    private fun grantNetwork(
+        id: String,
+        container: WorkstreamContainer,
+    ) {
+        egress.grant(secret(id), EgressProxy.Grant(id, { environments.get(container.environment) }))
+    }
+
+    /** Full: the runtime's own network as well, as on the web. None and Limited: only the internal one, whose way out is the proxy. */
+    private fun applyNetwork(
+        runtime: ContainerRuntime,
+        name: String,
+        env: AgentEnvironment,
+    ) {
+        val on = runtime.networksOf(name)
+        if (NETWORK !in on) runtime.connect(NETWORK, name)
+        val direct = BRIDGE in on
+        if (env.network == NetworkLevel.FULL && !direct) runtime.connect(BRIDGE, name)
+        if (env.network != NetworkLevel.FULL && direct) runtime.disconnect(BRIDGE, name)
+    }
+
+    /**
+     * The one container on both networks: it relays the internal network's two ports to the app's
+     * proxies on this computer. Made again when the proxies' ports changed (a new app run).
+     */
+    private fun ensureGateway(
+        runtime: ContainerRuntime,
+        image: String,
+    ) {
+        runtime.ensureNetwork(NETWORK, internal = true).let { if (!it.ok) throw IOException(it.output.trim()) }
+        val ports = "${egress.port()}-${github.port()}"
+        val existing = runtime.list(GATEWAY_LABEL).firstOrNull { it.name == GATEWAY }
+        if (existing != null && existing.labels[GATEWAY_LABEL] == ports) {
+            if (existing.state != "running") runtime.start(GATEWAY)
+            return
+        }
+        if (existing != null) runtime.remove(GATEWAY)
+        val made =
+            runtime.create(
+                ContainerSpec(
+                    name = GATEWAY,
+                    image = image,
+                    labels = mapOf(GATEWAY_LABEL to ports),
+                    network = BRIDGE,
+                    memoryBytes = 256L shl 20,
+                    extraHosts = listOf("$PROXY_HOST:host-gateway"),
+                    command =
+                        listOf(
+                            "python3",
+                            "-c",
+                            RELAY,
+                            "$GATEWAY_EGRESS_PORT",
+                            PROXY_HOST,
+                            "${egress.port()}",
+                            "$GATEWAY_GITHUB_PORT",
+                            PROXY_HOST,
+                            "${github.port()}",
+                        ),
+                ),
+            )
+        if (!made.ok) throw IOException("The network gateway did not start: ${made.output.trim()}")
+        runtime.connect(NETWORK, GATEWAY).let { if (!it.ok) throw IOException(it.output.trim()) }
+    }
+
+    /** The tag a successful setup of [env] on [base] is saved as; null when it has no script. */
+    private fun setupImageTag(
+        runtime: ContainerRuntime,
+        env: AgentEnvironment,
+        base: String,
+    ): String? {
+        if (env.setupScript.isBlank()) return null
+        val digest = MessageDigest.getInstance("SHA-256")
+        listOf(runtime.imageId(base).orEmpty(), env.setupScript, env.network.name, env.packageManagers.toString(), env.allowedDomains.sorted().joinToString(",")).forEach {
+            digest.update(it.toByteArray())
+            digest.update(0)
+        }
+        val key = digest.digest().joinToString("") { "%02x".format(it) }.take(12)
+        return "amethyst-env:${env.id.lowercase().replace(Regex("[^a-z0-9_.-]"), "-")}-$key"
+    }
 
     /**
      * Lets [workspace]'s container reach its repositories on GitHub through the proxy, and push to
@@ -195,7 +389,7 @@ class AgentContainers(
         container: String,
         id: String,
     ) {
-        val base = "http://$PROXY_HOST:${github.port()}/${secret(id)}/github.com/"
+        val base = "http://$GATEWAY:$GATEWAY_GITHUB_PORT/${secret(id)}/github.com/"
         val config =
             buildString {
                 appendLine("# Written by Amethyst at each start: GitHub through the app's proxy, which holds the credential.")
@@ -279,6 +473,7 @@ class AgentContainers(
     ) = withContext(Dispatchers.IO) {
         ContainerFolders.unbind(dir)
         github.revoke(secret(dir.name))
+        egress.revoke(secret(dir.name))
         val runtime = runtime() ?: return@withContext
         runtime.remove(container.name)
         runtime.removeVolume(container.name)
@@ -332,6 +527,51 @@ class AgentContainers(
 
         /** How containers name this computer. */
         const val PROXY_HOST = "host.docker.internal"
+
+        /** The internal network workstream containers are on: no way out but the gateway. */
+        const val NETWORK = "amethyst-agents"
+        private const val BRIDGE = "bridge"
+        const val GATEWAY = "amethyst-gateway"
+        private const val GATEWAY_LABEL = "amethyst.gateway"
+        const val GATEWAY_EGRESS_PORT = 3128
+        const val GATEWAY_GITHUB_PORT = 3129
+        const val ENVIRONMENT_LABEL = "amethyst.environment"
+
+        private const val SETUP_TIMEOUT_SECONDS = 30 * 60L
+        private const val SETUP_CACHE_LIMIT_MS = 5 * 60_000L
+        private const val SETUP_CACHE_MS = 7 * 24 * 3_600_000L
+        private const val SETUP_LOG_KEEP = 200_000
+        private const val SETUP_LOG_SHOWN = 4_000
+
+        /** The gateway's relay: each listening port to a host and port, both ways, a thread per direction. */
+        private val RELAY =
+            """
+            import socket, sys, threading
+            def pipe(a, b):
+                try:
+                    while True:
+                        d = a.recv(65536)
+                        if not d: break
+                        b.sendall(d)
+                except OSError: pass
+                finally:
+                    for s in (a, b):
+                        try: s.shutdown(socket.SHUT_RDWR)
+                        except OSError: pass
+            def serve(port, host, target):
+                s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                s.bind(("0.0.0.0", port)); s.listen(256)
+                while True:
+                    c, _ = s.accept()
+                    try: u = socket.create_connection((host, target))
+                    except OSError: c.close(); continue
+                    threading.Thread(target=pipe, args=(c, u), daemon=True).start()
+                    threading.Thread(target=pipe, args=(u, c), daemon=True).start()
+            a = sys.argv[1:]
+            for i in range(0, len(a), 3):
+                threading.Thread(target=serve, args=(int(a[i]), a[i + 1], int(a[i + 2])), daemon=True).start()
+            threading.Event().wait()
+            """.trimIndent()
         private const val PROXY_GITCONFIG = "/etc/amethyst-proxy.gitconfig"
         private val GITHUB_URLS = listOf("https://github.com/", "git@github.com:", "ssh://git@github.com/")
 

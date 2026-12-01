@@ -27,6 +27,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import java.io.File
 import java.io.IOException
+import java.time.OffsetDateTime
+import java.time.format.DateTimeParseException
 import java.util.concurrent.TimeUnit
 
 /** What a `docker` command printed and how it ended. */
@@ -258,6 +260,48 @@ class ContainerRuntime(
                 )
             }.toList()
     }
+
+    /** Joins container [name] to [network] while it runs, as [alias] there when given. */
+    fun connect(
+        network: String,
+        name: String,
+        alias: String? = null,
+    ) = runner.run(listOf("network", "connect") + (alias?.let { listOf("--alias", it) } ?: emptyList()) + listOf(network, name), null, 30, null)
+
+    fun disconnect(
+        network: String,
+        name: String,
+    ) = runner.run(listOf("network", "disconnect", network, name), null, 30, null)
+
+    /** The networks container [name] is on. */
+    fun networksOf(name: String): Set<String> =
+        runner
+            .run(listOf("inspect", "--format", "{{range \$k, \$v := .NetworkSettings.Networks}}{{\$k}}\n{{end}}", name), null, 20, null)
+            .takeIf { it.ok }
+            ?.output
+            ?.lines()
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?.toSet()
+            .orEmpty()
+
+    /** When image [tag] was made, in milliseconds; null when there is no such image. */
+    fun imageCreatedAt(tag: String): Long? =
+        runner
+            .run(listOf("image", "inspect", "--format", "{{.Created}}", tag), null, 20, null)
+            .takeIf { it.ok }
+            ?.output
+            ?.trim()
+            ?.let {
+                try {
+                    OffsetDateTime
+                        .parse(it)
+                        .toInstant()
+                        .toEpochMilli()
+                } catch (_: DateTimeParseException) {
+                    null
+                }
+            }
 
     fun createVolume(
         name: String,
