@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.claudecode
 
 import androidx.compose.runtime.Immutable
+import com.vitorpamplona.amethyst.commons.claudecode.containers.ContainerFolders
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
@@ -418,6 +419,9 @@ object GitWorkspace {
         input: String? = null,
         environment: Map<String, String> = emptyMap(),
     ): Result {
+        ContainerFolders.of(dir)?.takeIf { ContainerFolders.isGit(command) }?.let { binding ->
+            return runInContainer(binding, dir, command, timeoutSeconds, input, environment)
+        }
         val process =
             try {
                 ProcessBuilder(command)
@@ -471,6 +475,32 @@ object GitWorkspace {
         }
         reader.join(5_000)
         return Result(process.exitValue(), synchronized(output) { output.toString() })
+    }
+
+    /**
+     * [command] where [dir]'s files are: in the container of a container workstream, as root, in
+     * the same path. Git there sees the hooks and settings the agent left, but they run in the
+     * container, not on this computer.
+     */
+    private fun runInContainer(
+        binding: ContainerFolders.Binding,
+        dir: File,
+        command: List<String>,
+        timeoutSeconds: Long,
+        input: String?,
+        environment: Map<String, String>,
+    ): Result {
+        val variables = mapOf("GIT_TERMINAL_PROMPT" to "0") + environment
+        val inContainer = listOf("env") + variables.map { "${it.key}=${it.value}" } + listOf("git") + command.drop(1)
+        val result =
+            binding.runtime.exec(
+                binding.container,
+                inContainer,
+                workDir = dir.absoluteFile.normalize().path,
+                input = input,
+                timeoutSeconds = timeoutSeconds,
+            )
+        return Result(result.code, result.output)
     }
 
     /**
