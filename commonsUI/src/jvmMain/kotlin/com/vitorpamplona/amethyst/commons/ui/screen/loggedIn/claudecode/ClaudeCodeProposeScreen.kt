@@ -46,7 +46,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -67,7 +66,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeProposeViewModel
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
 import com.vitorpamplona.amethyst.commons.claudecode.GitWorkInfo
-import com.vitorpamplona.amethyst.commons.claudecode.Ngit
 import com.vitorpamplona.amethyst.commons.claudecode.ProposalDraft
 import com.vitorpamplona.amethyst.commons.claudecode.PushRemote
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -75,9 +73,10 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitPatchSend
 import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitProposalResult
 import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitProposalUiState
-import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo
+import com.vitorpamplona.amethyst.commons.nip34Git.proposal.LocalPatch
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.claude_code_ask_to_commit
 import com.vitorpamplona.amethyst.commons.resources.claude_code_changes
@@ -96,7 +95,6 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_propose_update_d
 import com.vitorpamplona.amethyst.commons.resources.claude_code_publish
 import com.vitorpamplona.amethyst.commons.resources.claude_code_publish_failed
 import com.vitorpamplona.amethyst.commons.resources.claude_code_publish_new_version
-import com.vitorpamplona.amethyst.commons.resources.claude_code_publish_ngit
 import com.vitorpamplona.amethyst.commons.resources.claude_code_publish_no_repo
 import com.vitorpamplona.amethyst.commons.resources.claude_code_push_clone_url
 import com.vitorpamplona.amethyst.commons.resources.claude_code_push_desc
@@ -125,14 +123,17 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
+import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
+import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
 import kotlinx.coroutines.launch
 
 /**
  * Publishes a session's branch as a NIP-34 proposal, signed by the user: the step an agent must
  * never take itself (CONTRIBUTING-WITH-AI.md). The user confirms they read the diff and tried the
- * change, the repository's build gate runs, and the commits go to the GRASP servers with the event,
- * as ngit sends them. A branch already published becomes a new version of its proposal.
+ * change, the repository's build gate runs, and the branch goes out as ngit would send it: a pull
+ * request with its commits on the GRASP servers, or, where ngit sends patches (a repository with no
+ * GRASP server, or a proposal that already is a patch series), a patch series. A branch already
+ * published becomes a new version of its proposal.
  */
 @Composable
 fun ClaudeCodeProposeScreen(
@@ -195,8 +196,6 @@ private fun ProposeForm(
     var readDiff by remember { mutableStateOf(false) }
     var tested by remember { mutableStateOf(false) }
     var preparing by remember { mutableStateOf(false) }
-    val ngitAccount by viewModel.ngitAccount.collectAsStateWithLifecycle()
-    var ngitError by remember { mutableStateOf<String?>(null) }
 
     val done = publishState as? GitProposalUiState.Done
     (done?.result as? GitProposalResult.Published)?.let { published ->
@@ -229,7 +228,24 @@ private fun ProposeForm(
     }
     val gateOk = gate.allowsPublishing
     val title = draft?.title.orEmpty()
-    val pushReady = !noGrasp || (remote != null && cloneUrl.isNotBlank())
+    // As ngit decides (https://github.com/DanConwayDev/ngit-cli, `send`): a proposal that is a pull
+    // request stays one, and a new one is a pull request where the repository has a GRASP server.
+    // Otherwise the branch goes as patches when they fit; too big, it is a pull request after all.
+    val existing = remember(info.proposalId) { info.proposalId?.let { LocalCache.getOrCreateNote(it) } }
+    var asPatches by remember { mutableStateOf<List<LocalPatch>?>(null) }
+    LaunchedEffect(target, info) {
+        val t = target ?: return@LaunchedEffect
+        val proposal = existing?.event
+        if (proposal is GitPullRequestEvent || (proposal !is GitPatchEvent && !noGrasp)) {
+            asPatches = null
+            return@LaunchedEffect
+        }
+        val branch = t.defaultBranch
+        val head = branch?.let { t.signedState?.commitFor(it) }
+        val tip = viewModel.localTip(head, t.targets.grasp.map { it.cloneUrl } + t.targets.others, branch)
+        asPatches = viewModel.patches(tip?.mergeBase, withCoverLetter = proposal !is GitPatchEvent)?.takeIf(GitPatchSend::fitsAsPatches)
+    }
+    val pushReady = !noGrasp || asPatches != null || (remote != null && cloneUrl.isNotBlank())
     val commitPrompt = stringRes(Res.string.claude_code_commit_prompt)
 
     // The steps scroll; publishing stays at the bottom, with what still blocks it.
@@ -246,7 +262,8 @@ private fun ProposeForm(
                 stringRes(
                     when {
                         isUpdate -> Res.string.claude_code_propose_update_desc
-                        noGrasp -> Res.string.claude_code_propose_desc_no_grasp
+                        // Patches carry their commits in the events: no remote to pick.
+                        noGrasp && asPatches == null -> Res.string.claude_code_propose_desc_no_grasp
                         else -> Res.string.claude_code_propose_desc
                     },
                 ),
@@ -312,7 +329,7 @@ private fun ProposeForm(
                 }
             }
 
-            if (noGrasp) {
+            if (noGrasp && asPatches == null) {
                 ProposeStep(++step, stringRes(Res.string.claude_code_push_title), done = pushReady) {
                     PushSection(
                         remotes = remotes,
@@ -366,6 +383,32 @@ private fun ProposeForm(
                     pushError = null
                     scope.launch {
                         val prNote = info.proposalId?.let { LocalCache.getOrCreateNote(it) }
+                        val description = draft?.description.orEmpty().trim()
+                        // Patches carry their commits: nothing to push first.
+                        asPatches?.let { patches ->
+                            preparing = false
+                            proposals.sendPatches(t, prNote, patches, title.trim(), description, info.branch)
+                            return@launch
+                        }
+                        // A patch series whose new version is too big for patches: a pull request replaces it, as ngit does.
+                        (prNote?.event as? GitPatchEvent)?.let { series ->
+                            val branch = t.defaultBranch
+                            val head = branch?.let { t.signedState?.commitFor(it) }
+                            val tip = viewModel.localTip(head, t.targets.grasp.map { it.cloneUrl } + t.targets.others, branch)
+                            preparing = false
+                            if (tip == null) return@launch
+                            proposals.replacePatchesFromLocal(
+                                target = t,
+                                proposal = prNote,
+                                objects = { viewModel.objects(tip) },
+                                tip = tip.tip,
+                                mergeBase = tip.mergeBase,
+                                title = series.title() ?: title.trim(),
+                                description = series.description() ?: description,
+                                branchName = info.branch,
+                            )
+                            return@launch
+                        }
                         if (noGrasp) {
                             val pushTo = remote
                             val branchName = info.branch
@@ -406,39 +449,6 @@ private fun ProposeForm(
                 },
             ) {
                 Text(stringRes(if (isUpdate) Res.string.claude_code_publish_new_version else Res.string.claude_code_publish))
-            }
-
-            // The same branch through the user's own ngit, signed by their ngit account.
-            ngitAccount?.let { account ->
-                val canSend = readDiff && tested && gateOk && target != null && (isUpdate || title.isNotBlank()) && !preparing && publishState !is GitProposalUiState.Working
-                OutlinedButton(
-                    enabled = canSend,
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = {
-                        val t = target ?: return@OutlinedButton
-                        preparing = true
-                        ngitError = null
-                        scope.launch {
-                            val branch = t.defaultBranch
-                            val head = branch?.let { t.signedState?.commitFor(it) }
-                            val tip = viewModel.localTip(head, t.targets.grasp.map { it.cloneUrl } + t.targets.others, branch)
-                            val result = viewModel.sendWithNgit(repoNote.toNAddr(), tip?.mergeBase, title.trim(), draft?.description.orEmpty().trim())
-                            preparing = false
-                            when (result) {
-                                is Ngit.SendResult.Failed -> ngitError = result.reason
-                                is Ngit.SendResult.Published -> {
-                                    val id = info.proposalId ?: result.eventId
-                                    result.eventId?.let { viewModel.published(it) }
-                                    nav.popBack()
-                                    if (id != null) nav.nav(Route.Note(id))
-                                }
-                            }
-                        }
-                    },
-                ) {
-                    Text(stringRes(Res.string.claude_code_publish_ngit, ngitAccountName(account, accountViewModel)))
-                }
-                ngitError?.let { Text(stringRes(Res.string.claude_code_publish_failed, it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
         }
     }
@@ -506,22 +516,6 @@ private fun PushSection(
             }
         }
     }
-}
-
-/**
- * Who ngit signs as, by the name Amethyst knows for that key (its profile, loaded or cached), so
- * the user sees whether it is the account they are logged in with; ngit's own name, else the npub.
- */
-@Composable
-private fun ngitAccountName(
-    account: Ngit.Account,
-    accountViewModel: AccountViewModel,
-): String {
-    val user = remember(account.npub) { decodePublicKeyAsHexOrNull(account.npub)?.let { LocalCache.checkGetOrCreateUser(it) } }
-    val fallback = account.name.ifBlank { account.npub.take(16) + "…" }
-    if (user == null) return fallback
-    val info by observeUserInfo(user, accountViewModel)
-    return info?.info?.bestName()?.takeIf { it.isNotBlank() } ?: fallback
 }
 
 /**

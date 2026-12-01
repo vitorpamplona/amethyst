@@ -9942,7 +9942,6 @@
     <string name="claude_code_edit_message">Bearbeiten und ab hier erneut fragen</string>
     <string name="claude_code_model_tooltip">Das Modell für die nächste Nachricht</string>
     <string name="claude_code_subagent_running">Arbeitet im Hintergrund</string>
-    <string name="claude_code_publish_ngit">Mit ngit als %1$s veröffentlichen</string>
     <string name="claude_code_attach">Bilder anhängen</string>
     <string name="claude_code_attach_pick">Bilder zum Senden auswählen</string>
     <string name="claude_code_attach_remove">%1$s entfernen</string>

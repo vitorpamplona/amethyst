@@ -10293,7 +10293,6 @@
         <item quantity="few">%1$d koraki</item>
         <item quantity="other">%1$d korakov</item>
     </plurals>
-    <string name="claude_code_publish_ngit">Objavi z ngit kot %1$s</string>
     <string name="claude_code_attach">Priloži slike</string>
     <string name="claude_code_attach_pick">Izberi slike za pošiljanje</string>
     <string name="claude_code_attach_remove">Odstrani %1$s</string>

@@ -9637,7 +9637,6 @@
         <item quantity="one">%1$d étape</item>
         <item quantity="other">%1$d étapes</item>
     </plurals>
-    <string name="claude_code_publish_ngit">Publier avec ngit en tant que %1$s</string>
     <string name="claude_code_attach">Joindre des images</string>
     <string name="claude_code_attach_pick">Choisir des images à envoyer</string>
     <string name="claude_code_attach_remove">Retirer %1$s</string>

@@ -9319,7 +9319,6 @@
     <plurals name="claude_code_subagent_steps">
         <item quantity="other">%1$d 个步骤</item>
     </plurals>
-    <string name="claude_code_publish_ngit">以 %1$s 身份通过 ngit 发布</string>
     <string name="claude_code_attach">附加图片</string>
     <string name="claude_code_attach_pick">选择要发送的图片</string>
     <string name="claude_code_attach_remove">移除 %1$s</string>

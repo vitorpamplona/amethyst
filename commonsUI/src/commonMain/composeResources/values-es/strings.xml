@@ -9654,7 +9654,6 @@
         <item quantity="one">%1$d paso</item>
         <item quantity="other">%1$d pasos</item>
     </plurals>
-    <string name="claude_code_publish_ngit">Publicar con ngit como %1$s</string>
     <string name="claude_code_attach">Adjuntar imágenes</string>
     <string name="claude_code_attach_pick">Elige las imágenes que quieres enviar</string>
     <string name="claude_code_attach_remove">Quitar %1$s</string>

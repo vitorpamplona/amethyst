@@ -9585,7 +9585,6 @@
         <item quantity="one">%1$d lépés</item>
         <item quantity="other">%1$d lépés</item>
     </plurals>
-    <string name="claude_code_publish_ngit">Közzététel ngittel mint %1$s</string>
     <string name="claude_code_attach">Képek csatolása</string>
     <string name="claude_code_attach_pick">Küldendő képek kiválasztása</string>
     <string name="claude_code_attach_remove">%1$s eltávolítása</string>

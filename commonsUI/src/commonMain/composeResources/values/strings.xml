@@ -10024,7 +10024,6 @@
         <item quantity="one">%1$d item on claude.ai</item>
         <item quantity="other">%1$d items on claude.ai</item>
     </plurals>
-    <string name="claude_code_publish_ngit">Publish with ngit as %1$s</string>
     <string name="claude_code_attach">Attach images</string>
     <string name="claude_code_attach_pick">Choose images to send</string>
     <string name="claude_code_attach_remove">Remove %1$s</string>
