@@ -29,7 +29,6 @@ import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.PermissionRequest
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -174,94 +173,28 @@ class ClaudeCodeSessionsViewModel(
     /** The agents installed on this computer, to start a session with. */
     val installed = service.installed
 
-    private val savedGroups = MutableStateFlow(service.agentWorkspaces.groups())
+    /** The repositories to pick from for a new workstream, shared with "Add repository" ([RepoPickerModel]). */
+    val repoPicker = RepoPickerModel(service, viewModelScope)
 
     /** The repository groups saved before, the last used first. */
-    val repoGroups: StateFlow<List<RepoGroup>> = savedGroups.asStateFlow()
+    val repoGroups: StateFlow<List<RepoGroup>> get() = repoPicker.repoGroups
 
-    /** Saves [urls] under [name], to pick together next time. */
+    /** Whether GitHub is being searched for what was typed. */
+    val searchingGitHub: StateFlow<Boolean> get() = repoPicker.searchingGitHub
+
+    /** The repositories to pick from for what is typed ([RepoPickerModel.repoCandidates]). */
+    val repoCandidates: StateFlow<List<RepoCandidate>> get() = repoPicker.repoCandidates
+
     fun saveGroup(
         name: String,
         urls: List<String>,
-    ) {
-        val clean = name.trim().ifEmpty { return }
-        try {
-            service.agentWorkspaces.saveGroup(RepoGroup(clean, urls))
-        } catch (e: IOException) {
-            Log.w(TAG, "Could not save the group", e)
-        }
-        savedGroups.value = service.agentWorkspaces.groups()
-    }
+    ) = repoPicker.saveGroup(name, urls)
 
-    fun deleteGroup(name: String) {
-        try {
-            service.agentWorkspaces.deleteGroup(name)
-        } catch (e: IOException) {
-            Log.w(TAG, "Could not remove the group", e)
-        }
-        savedGroups.value = service.agentWorkspaces.groups()
-    }
+    fun deleteGroup(name: String) = repoPicker.deleteGroup(name)
 
-    private val repoQuery = MutableStateFlow("")
-    private val localRepos = MutableStateFlow<List<RepoCandidate>>(emptyList())
-    private val myGitHubRepos = MutableStateFlow<List<RepoCandidate>>(emptyList())
-    private val foundGitHubRepos = MutableStateFlow<List<RepoCandidate>>(emptyList())
-    private val nostrRepos = MutableStateFlow<List<RepoCandidate>>(emptyList())
-    private var searchJob: Job? = null
+    fun loadRepoCatalog() = repoPicker.loadRepoCatalog()
 
-    /** When [loadRepoCatalog] last read the sources, to read them again only after [CATALOG_TTL_MS]. */
-    private var catalogLoadedAt = 0L
-
-    private val _searchingGitHub = MutableStateFlow(false)
-
-    /** Whether GitHub is being searched for what was typed. */
-    val searchingGitHub: StateFlow<Boolean> = _searchingGitHub.asStateFlow()
-
-    /**
-     * The repositories to pick from for what is typed: the ones cloned here first, most used
-     * first; then the user's GitHub repositories and GitHub's search; then NIP-34 ones.
-     */
-    val repoCandidates: StateFlow<List<RepoCandidate>> =
-        combine(repoQuery, localRepos, myGitHubRepos, foundGitHubRepos, nostrRepos) { query, local, mine, found, nostr ->
-            RepoCatalog.merge(query, local, mine, nostr, found)
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-
-    /** Reads what the picker offers: the mirrors and their use, the NIP-34 repositories seen, the user's GitHub ones. */
-    fun loadRepoCatalog() {
-        // `gh repo list` goes to the network: once in a while, not on every New workstream.
-        val now = System.currentTimeMillis()
-        if (now - catalogLoadedAt < CATALOG_TTL_MS) return
-        catalogLoadedAt = now
-        viewModelScope.launch {
-            localRepos.value = withContext(Dispatchers.IO) { RepoCatalog.local(service.agentWorkspaces) }
-            nostrRepos.value = withContext(Dispatchers.Default) { RepoCatalog.nostr() }
-            myGitHubRepos.value = RepoCatalog.github()
-        }
-    }
-
-    /** Filters the picker by [text], and searches GitHub for it once the typing pauses. */
-    fun searchRepos(text: String) {
-        repoQuery.value = text
-        searchJob?.cancel()
-        foundGitHubRepos.value = emptyList()
-        val query = text.trim()
-        // A URL is added as it is; a short word would match half of GitHub.
-        if (query.length < 3 || query.contains("://") || query.contains('@')) {
-            _searchingGitHub.value = false
-            return
-        }
-        searchJob =
-            viewModelScope.launch {
-                delay(SEARCH_DELAY_MS)
-                _searchingGitHub.value = true
-                try {
-                    foundGitHubRepos.value = RepoCatalog.searchGitHub(query)
-                } finally {
-                    // A search the typing replaced must not hide the spinner of the one now running.
-                    if (searchJob === currentCoroutineContext()[Job]) _searchingGitHub.value = false
-                }
-            }
-    }
+    fun searchRepos(text: String) = repoPicker.searchRepos(text)
 
     /** The agent a new session starts with unless the user picks another: the last one used. */
     fun preferredAgentId(): String? = service.preferredAgent()?.id
@@ -352,8 +285,6 @@ class ClaudeCodeSessionsViewModel(
     companion object {
         private const val TAG = "ClaudeCodeSessions"
         private const val REFRESH_MS = 5_000L
-        private const val SEARCH_DELAY_MS = 400L
-        private const val CATALOG_TTL_MS = 5 * 60_000L
     }
 }
 
