@@ -350,7 +350,10 @@ class CodexConnectionTest {
         assertEquals(null, history[0].parentUuid)
         // The second prompt is cut by forking through the first turn.
         assertEquals("turn-1", history[4].parentUuid)
-        assertIs<ContentBlock.Image>(history[4].content[0])
+        val image = assertIs<ContentBlock.Image>(history[4].content[0])
+        // The image itself is kept, for a reopened chat to show it.
+        assertEquals("image/png", image.mediaType)
+        assertEquals("AA", image.base64)
         assertEquals(TranscriptEntry.Role.USER, history[2].role)
     }
 
