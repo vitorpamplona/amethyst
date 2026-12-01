@@ -179,58 +179,60 @@ private fun StripIcon(
     val hovered by interaction.collectIsHoveredAsState()
     Box {
         HoverTooltip(label) {
-            Box(
-                Modifier
-                    .padding(vertical = 2.dp)
-                    .size(StripButtonSize)
-                    .clip(RoundedCornerShape(8.dp))
-                    // Quiet by default, as an IDE's tool window bar: a faint wash for the shown panel
-                    // and under the pointer, a soft flash when something waits.
-                    .background(
-                        when {
-                            flash.value > 0f -> colors.primary.copy(alpha = 0.22f * flash.value)
-                            showing -> colors.onSurface.copy(alpha = 0.08f)
-                            hovered -> colors.onSurface.copy(alpha = 0.05f)
-                            else -> Color.Transparent
-                        },
-                    ).hoverable(interaction)
-                    .pointerInput(spec.id) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
-                                    val at = event.changes.first().position
-                                    menuAt =
-                                        with(density) {
-                                            IntOffset(
-                                                at.x
-                                                    .toDp()
-                                                    .value
-                                                    .roundToInt(),
-                                                at.y
-                                                    .toDp()
-                                                    .value
-                                                    .roundToInt(),
-                                            )
-                                        }
+            // The badge sits outside the clipped button, so its rounded corner does not cut the count.
+            Box(Modifier.padding(vertical = 2.dp)) {
+                Box(
+                    Modifier
+                        .size(StripButtonSize)
+                        .clip(RoundedCornerShape(8.dp))
+                        // Quiet by default, as an IDE's tool window bar: a faint wash for the shown panel
+                        // and under the pointer, a soft flash when something waits.
+                        .background(
+                            when {
+                                flash.value > 0f -> colors.primary.copy(alpha = 0.22f * flash.value)
+                                showing -> colors.onSurface.copy(alpha = 0.08f)
+                                hovered -> colors.onSurface.copy(alpha = 0.05f)
+                                else -> Color.Transparent
+                            },
+                        ).hoverable(interaction)
+                        .pointerInput(spec.id) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+                                        val at = event.changes.first().position
+                                        menuAt =
+                                            with(density) {
+                                                IntOffset(
+                                                    at.x
+                                                        .toDp()
+                                                        .value
+                                                        .roundToInt(),
+                                                    at.y
+                                                        .toDp()
+                                                        .value
+                                                        .roundToInt(),
+                                                )
+                                            }
+                                    }
                                 }
                             }
-                        }
-                    }.dockDragSource(controller, spec.id)
-                    .clickable(interactionSource = interaction, indication = null) { controller.toggle(spec.id) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    symbol = spec.icon,
-                    contentDescription = label,
-                    modifier = Modifier.size(18.dp),
-                    tint =
-                        when {
-                            showing -> colors.onSurface
-                            hovered -> colors.onSurface.copy(alpha = 0.85f)
-                            else -> colors.onSurfaceVariant.copy(alpha = 0.7f)
-                        },
-                )
+                        }.dockDragSource(controller, spec.id)
+                        .clickable(interactionSource = interaction, indication = null) { controller.toggle(spec.id) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        symbol = spec.icon,
+                        contentDescription = label,
+                        modifier = Modifier.size(18.dp),
+                        tint =
+                            when {
+                                showing -> colors.onSurface
+                                hovered -> colors.onSurface.copy(alpha = 0.85f)
+                                else -> colors.onSurfaceVariant.copy(alpha = 0.7f)
+                            },
+                    )
+                }
                 StripBadge(badge, Modifier.align(Alignment.TopEnd))
             }
         }
