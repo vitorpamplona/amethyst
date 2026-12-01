@@ -89,11 +89,18 @@ class RepoAgentHooksTest {
             assertEquals(root.canonicalPath, File(File(root, "dir.txt").readText().trim()).canonicalPath)
         }
 
-    /** Runs [script] as git runs a config hook: `sh -c '<script> "$@"' <script> <remote> <url>`, in [dir]. */
+    /**
+     * Runs [script] in [dir] with git's pre-push arguments, `<remote> <url>`. Git itself runs it as
+     * `sh -c '<script> "$@"'`, where the trailing comment eats the `"$@"`; read from a file here
+     * instead, because on Windows the JVM would cut a script full of quotes passed as an argument.
+     */
     private fun runAsGitHook(
         script: String,
         dir: File,
-    ) = GitWorkspace.run(dir, listOf("sh", "-c", "$script \"\$@\"", script, "origin", "https://example.invalid/r.git"), input = "")
+    ): GitWorkspace.Result {
+        val file = File(root, "hook.sh").apply { writeText("$script \"\$@\"\n") }
+        return GitWorkspace.run(dir, listOf("sh", file.absolutePath, "origin", "https://example.invalid/r.git"), input = "")
+    }
 
     @Test
     fun theGitHookRunsTheHooksOfTheRepositoryThatPushes() {
@@ -131,6 +138,35 @@ class RepoAgentHooksTest {
             "{\"hooks\":{\"PreToolUse\":[{\"matcher\":\"Bash\",\"hooks\":[{\"type\":\"command\",\"command\":\"echo '{\\\"decision\\\": \\\"block\\\", \\\"reason\\\": \\\"no\\\"}'\"}]}]}}",
         )
         assertEquals(1, runAsGitHook(assertNotNull(RepoAgentHooks.gitHookScript(listOf(lib))), lib).code)
+    }
+
+    @Test
+    fun aHookNeverTravelsAsACommandLineArgument() {
+        // On Windows the JVM doesn't escape `"` inside an argument: the hook goes in a file instead.
+        val script = File(root, "h.sh")
+        val line = RepoAgentHooks.hookCommandLine("bash", script)
+        assertEquals(listOf("bash", script.absolutePath), line)
+        assertTrue(line.none { '"' in it || '\'' in it }, line.toString())
+    }
+
+    @Test
+    fun theGitHookFindsTheRepositoryUnderAnotherSpellingOfItsPath() {
+        // Git may name the top level differently from the JVM (`C:/x` vs `C:\x`, a symlink, `..`).
+        val app = File(root, "app").apply { mkdirs() }
+        GitWorkspace.run(app, listOf("git", "init", "--quiet"))
+        File(app, ".claude").mkdirs()
+        File(app, ".claude/settings.json").writeText("{\"hooks\":{\"PreToolUse\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"exit 2\"}]}]}}")
+        val link = File(root, "link")
+        val linked =
+            try {
+                Files.createSymbolicLink(link.toPath(), app.toPath())
+                true
+            } catch (e: Exception) {
+                false // Windows without the symlink privilege
+            }
+        val spelled = if (linked) File(link, "../link") else File(app, "../app")
+        val script = assertNotNull(RepoAgentHooks.gitHookScript(listOf(spelled)))
+        assertEquals(1, runAsGitHook(script, app).code)
     }
 
     @Test
