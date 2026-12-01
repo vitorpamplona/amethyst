@@ -28,6 +28,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.io.SequenceInputStream
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.URI
@@ -178,10 +179,27 @@ class GitHubProxy(
         repo: String,
         target: String,
     ) {
-        val body = readBody(exchange)
-        val request = ReceivePackRequest.parse(body)
+        // The ref updates in memory, the pack on disk: a push can be gigabytes, and several run at once.
+        val pack = Files.createTempFile("amethyst-push", ".pack").toFile()
+        try {
+            val head = spoolBody(exchange, pack)
+            pushSpooled(exchange, grant, repo, target, head, pack)
+        } finally {
+            if (!pack.delete()) pack.deleteOnExit()
+        }
+    }
+
+    private fun pushSpooled(
+        exchange: HttpExchange,
+        grant: Grant,
+        repo: String,
+        target: String,
+        head: ByteArray,
+        pack: File,
+    ) {
+        val request = ReceivePackRequest.parse(head)
         val refusals = LinkedHashMap<String, String>()
-        val history = if (PushRules.needsHistory(grant.scope, request.updates)) PushedHistory.open(mirrorOf("https://github.com/$repo.git"), request.pack) else null
+        val history = if (PushRules.needsHistory(grant.scope, request.updates)) PushedHistory.open(mirrorOf("https://github.com/$repo.git"), pack) else null
         try {
             request.updates.forEach { update ->
                 PushRules.refusal(grant.scope, update) { old, new -> history?.isAncestor(old, new) ?: false }?.let { refusals[update.ref] = it }
@@ -198,7 +216,7 @@ class GitHubProxy(
             exchange.responseBody.write(response)
             return
         }
-        val status = forward(exchange, target, body.inputStream(), decoded = true)
+        val status = forward(exchange, target, SequenceInputStream(head.inputStream(), pack.inputStream()), decoded = true)
         grant.onPush(ProxiedPush(repo, request.updates, emptyMap(), status))
     }
 
@@ -223,20 +241,44 @@ class GitHubProxy(
         return response.statusCode()
     }
 
-    private fun readBody(exchange: HttpExchange): ByteArray {
+    /**
+     * Reads a receive-pack request: its pkt-lines up to the flush that ends them (and the push
+     * options' flush, when there are some) are returned; the pack after them goes to [pack].
+     */
+    private fun spoolBody(
+        exchange: HttpExchange,
+        pack: File,
+    ): ByteArray {
         val raw = exchange.requestBody
         val stream = if (exchange.requestHeaders.getFirst("Content-Encoding")?.equals("gzip", ignoreCase = true) == true) GZIPInputStream(raw) else raw
-        val out = ByteArrayOutputStream()
-        val buffer = ByteArray(64 * 1024)
-        var total = 0L
+        val head = ByteArrayOutputStream()
+        var flushes = 0
+        var pushOptions = false
         while (true) {
-            val n = stream.read(buffer)
-            if (n < 0) break
-            total += n
-            if (total > MAX_PUSH_BYTES) throw IOException("a push over ${MAX_PUSH_BYTES shr 20} MB")
-            out.write(buffer, 0, n)
+            val len = String(stream.readNBytes(4)).takeIf { it.length == 4 }?.toIntOrNull(16) ?: break
+            head.write("%04x".format(len).toByteArray())
+            if (len == 0) {
+                flushes++
+                if (flushes == 1 && pushOptions) continue
+                break
+            }
+            if (len > MAX_PKT) throw IOException("a pkt-line of $len bytes")
+            val line = stream.readNBytes(len - 4)
+            if (flushes == 0 && line.contains(0)) pushOptions = "push-options" in String(line).substringAfter('\u0000')
+            head.write(line)
         }
-        return out.toByteArray()
+        var total = 0L
+        pack.outputStream().use { out ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val n = stream.read(buffer)
+                if (n < 0) break
+                total += n
+                if (total > MAX_PUSH_BYTES) throw IOException("a push over ${MAX_PUSH_BYTES shr 20} MB")
+                out.write(buffer, 0, n)
+            }
+        }
+        return head.toByteArray()
     }
 
     private fun reply(
@@ -253,6 +295,7 @@ class GitHubProxy(
     companion object {
         private const val TAG = "GitHubProxy"
         private const val MAX_PUSH_BYTES = 2L shl 30
+        private const val MAX_PKT = 65_520
         private val FORWARDED_HEADERS = listOf("Content-Type", "Content-Encoding", "Accept", "Git-Protocol", "User-Agent")
         private val RETURNED_HEADERS = listOf("Content-Type", "Cache-Control", "Expires", "Pragma")
 
@@ -356,23 +399,23 @@ class PushedHistory private constructor(
     companion object {
         fun open(
             mirror: File?,
-            pack: ByteArray,
+            pack: File,
         ): PushedHistory {
             val dir = Files.createTempDirectory("amethyst-push").toFile()
             git(dir, listOf("init", "--quiet", "--bare", dir.absolutePath))
             if (mirror != null) File(dir, "objects/info/alternates").writeText(File(mirror, "objects").absolutePath + "\n")
-            if (pack.size > 12) git(dir, listOf("index-pack", "--stdin", "--fix-thin"), pack)
+            if (pack.length() > 12) git(dir, listOf("index-pack", "--stdin", "--fix-thin"), pack)
             return PushedHistory(dir)
         }
 
         private fun git(
             dir: File,
             args: List<String>,
-            input: ByteArray? = null,
+            input: File? = null,
         ): Pair<Int, String> {
             val p = ProcessBuilder(listOf("git") + args).directory(dir).redirectErrorStream(true).start()
             val reader = Thread { p.inputStream.readAllBytes() }.apply { start() }
-            p.outputStream.use { out -> input?.let { out.write(it) } }
+            p.outputStream.use { out -> input?.inputStream()?.use { it.copyTo(out) } }
             if (!p.waitFor(5, TimeUnit.MINUTES)) {
                 p.destroyForcibly()
                 return -1 to "timed out"

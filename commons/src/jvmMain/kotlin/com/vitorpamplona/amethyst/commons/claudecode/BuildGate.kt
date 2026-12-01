@@ -89,12 +89,21 @@ class BuildGate(
     /** The container the checkout lives in, for a container workstream: the checks run there. */
     private val container = ContainerFolders.of(root)
 
-    /** Whether the checkout has checks: asked of the container once, for a container workstream. */
-    private val hasScript: Boolean by lazy {
-        container?.let { it.runtime.exec(it.container, listOf("test", "-f", script.path)).ok } ?: false
+    /**
+     * Whether a container workstream's checkout has checks, as last asked ([recheck], off the main
+     * thread). Null until asked: the gate shows nothing rather than block a screen on docker.
+     */
+    @Volatile
+    private var containerScript: Boolean? = null
+
+    /** Asks the container, starting it when it is stopped; an answer it couldn't give isn't kept. */
+    private fun askContainer() {
+        val c = container ?: return
+        if (!c.ensureStarted()) return
+        containerScript = c.runtime.exec(c.container, listOf("test", "-f", script.path)).ok
     }
 
-    private fun scriptExists() = if (container != null) hasScript else script.isFile
+    private fun scriptExists() = if (container != null) containerScript == true else script.isFile
 
     /** The last run, and the work it checked ([workKey]). */
     private data class Run(
@@ -126,6 +135,7 @@ class BuildGate(
 
     /** Looks at the work again: a commit or an edit since the last run outdates it. */
     suspend fun recheck() {
+        if (container != null) withContext(Dispatchers.IO) { askContainer() }
         workNow.value = workKey(root)
     }
 
@@ -171,6 +181,7 @@ class BuildGate(
     /** Runs the checks on the work as it is now; a run already going goes on. */
     @Synchronized
     fun start() {
+        if (container != null && containerScript == null) askContainer()
         if (job?.isActive == true || !scriptExists()) return
         run.value = Run(GateState.Running(""), null)
         synchronized(log) {
@@ -197,7 +208,7 @@ class BuildGate(
                         val started =
                             container?.let {
                                 // In the container, as root with its own SDK; its leftovers end with the run.
-                                it.runtime.execTarget(it.container).start(root.path, mapOf("PREPUSH_KMP_METADATA" to "1"), listOf("sh", "-c", "exec bash \"$0\" 2>&1", script.path))
+                                it.runtime.execTarget(it.container).start(root.path, it.environment() + ("PREPUSH_KMP_METADATA" to "1"), listOf("sh", "-c", "exec bash \"$0\" 2>&1", script.path))
                             } ?: ProcessBuilder(bash(), script.absolutePath)
                                 .directory(root)
                                 .redirectErrorStream(true)

@@ -259,4 +259,26 @@ class ClaudeSessionStoreTest {
         assertEquals(emptyList(), store.transcript(session))
         assertEquals(mapOf("toolu_parent" to emptyList<TranscriptEntry>()), store.subagentTranscripts(session))
     }
+
+    @Test
+    fun sessionsUnderALinkedProjectsFolderAreListed() {
+        // A container's whole projects folder, linked in as one "project": its sessions sit a level down.
+        val config = Files.createTempDirectory("linked-config").toFile()
+        val other = Files.createTempDirectory("container-projects").toFile()
+        try {
+            val id = "33333333-2222-3333-4444-555555555555"
+            File(other, "-work-ws").mkdirs()
+            File(other, "-work-ws/$id.jsonl").writeText(
+                """{"type":"user","uuid":"u1","parentUuid":null,"sessionId":"$id","cwd":"/work/ws","message":{"role":"user","content":"hi"}}""" + "\n",
+            )
+            File(config, "projects").mkdirs()
+            Files.createSymbolicLink(File(config, "projects/amethyst-container-ws").toPath(), other.toPath())
+            val linked = ClaudeSessionStore(config)
+            assertEquals(listOf(id), linked.listSessions("/work/ws").map { it.sessionId })
+            assertEquals(File(other, "-work-ws/$id.jsonl").canonicalPath, linked.sessionFile(id)?.canonicalPath)
+        } finally {
+            config.deleteRecursively()
+            other.deleteRecursively()
+        }
+    }
 }

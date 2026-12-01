@@ -40,6 +40,7 @@ import java.nio.file.attribute.PosixFilePermissions
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.time.Instant
+import java.util.concurrent.TimeUnit
 
 /** The container a workstream runs in, as its record keeps it. */
 @Immutable
@@ -206,7 +207,7 @@ class AgentContainers(
                 grantNetwork(id, container)
                 applyNetwork(runtime, name, env)
                 configureGit(runtime, name, id)
-                ContainerFolders.bind(dir, runtime, name)
+                ContainerFolders.bind(dir, runtime, name) { appEnvironment(id, container.environment) }
                 container
             }
         }
@@ -219,13 +220,13 @@ class AgentContainers(
         withContext(Dispatchers.IO) {
             val container = workspace.container ?: return@withContext
             val runtime = runtime() ?: throw IOException("No container runtime is installed")
-            ContainerFolders.bind(File(workspace.dir), runtime, container.name)
+            ContainerFolders.bind(File(workspace.dir), runtime, container.name) { appEnvironment(workspace.id, container.environment) }
             when (runtime.state(container.name)) {
                 "running" -> Unit
                 null -> throw IOException("The workstream's container is gone")
                 else -> runtime.start(container.name).let { if (!it.ok) throw IOException(it.output.trim()) }
             }
-            ensureGateway(runtime, container.image)
+            ensureGateway(runtime, gatewayImage(runtime, container.image))
             applyNetwork(runtime, container.name, environments.get(container.environment))
             grant(workspace)
             grantNetwork(workspace.id, container)
@@ -250,24 +251,31 @@ class AgentContainers(
         val folder = workspace.repos.firstOrNull()?.let { File(workspace.dir, it.name).path } ?: workspace.dir
         val log = StringBuilder()
         val started = System.currentTimeMillis()
-        val proxy = proxyEnvironment(workspace.id).map { "${it.key}=${it.value}" }
-        val result =
-            runtime.exec(
-                container.name,
-                listOf("env") + proxy + listOf("bash", "-e", "-c", env.setupScript),
-                workDir = folder,
-                user = "0",
-                timeoutSeconds = SETUP_TIMEOUT_SECONDS,
-                onLine = { line ->
-                    synchronized(log) {
-                        log.appendLine(line)
-                        if (log.length > SETUP_LOG_KEEP) log.delete(0, log.length - SETUP_LOG_KEEP)
+        val proxy = proxyEnvironment(workspace.id)
+        // Through ContainerExec: the proxy's credentials go by name, never on a command line, and
+        // what the script leaves running ends with it.
+        val process = runtime.execTarget(container.name, user = "0").start(folder, proxy, listOf("bash", "-e", "-c", "exec 2>&1; " + env.setupScript))
+        process.outputStream.close()
+        val reader =
+            Thread({
+                process.inputStream.bufferedReader().useLines { lines ->
+                    lines.forEach { line ->
+                        synchronized(log) {
+                            log.appendLine(line)
+                            if (log.length > SETUP_LOG_KEEP) log.delete(0, log.length - SETUP_LOG_KEEP)
+                        }
+                        onLine(line)
                     }
-                    onLine(line)
-                },
-            )
+                }
+            }, "setup-output").apply {
+                isDaemon = true
+                start()
+            }
+        val finished = process.waitFor(SETUP_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        if (!finished) process.destroyForcibly()
+        reader.join(5_000)
         File(metaDir(workspace.id), "setup.log").writeText(synchronized(log) { log.toString() })
-        if (!result.ok) throw SetupFailedException(synchronized(log) { log.toString() }.takeLast(SETUP_LOG_SHOWN))
+        if (!finished || process.exitValue() != 0) throw SetupFailedException(synchronized(log) { log.toString() }.takeLast(SETUP_LOG_SHOWN))
         if (System.currentTimeMillis() - started < SETUP_CACHE_LIMIT_MS) {
             container.setupImage?.let { tag ->
                 // The system as setup left it; the clones are in the volume, which a commit doesn't take.
@@ -289,6 +297,26 @@ class AgentContainers(
     fun execEnvironment(workspace: AgentWorkspace): Map<String, String> {
         val env = environments.get(workspace.container?.environment)
         return environment(workspace.id) + env.variableMap() + proxyEnvironment(workspace.id)
+    }
+
+    /** What the app's own processes in the container get (the build gate, hooks): the way out and the environment's variables. */
+    private fun appEnvironment(
+        id: String,
+        environmentId: String,
+    ): Map<String, String> = environments.get(environmentId).variableMap() + proxyEnvironment(id)
+
+    /**
+     * The image to make the gateway from: [preferred] when the runtime still has it (a saved setup
+     * can be cleared), else any base image of the app's, else the base image built now.
+     */
+    private fun gatewayImage(
+        runtime: ContainerRuntime,
+        preferred: String,
+    ): String {
+        if (runtime.imageExists(preferred)) return preferred
+        runtime.images("${AgentImage.LABEL}=base").firstOrNull()?.let { return it }
+        val arch = runtime.info()?.let { AgentImage.Arch.native(it.architecture) } ?: AgentImage.Arch.ARM64
+        return AgentImage.ensure(runtime, arch)
     }
 
     /** `HTTPS_PROXY` and friends: the egress proxy through the gateway, with the workstream's credentials. */
@@ -322,6 +350,7 @@ class AgentContainers(
      * The one container on both networks: it relays the internal network's two ports to the app's
      * proxies on this computer. Made again when the proxies' ports changed (a new app run).
      */
+    @Synchronized
     private fun ensureGateway(
         runtime: ContainerRuntime,
         image: String,
@@ -476,7 +505,7 @@ class AgentContainers(
         dir: File,
         container: WorkstreamContainer,
     ) {
-        runtime()?.let { ContainerFolders.bind(dir, it, container.name) }
+        runtime()?.let { ContainerFolders.bind(dir, it, container.name) { appEnvironment(dir.name, container.environment) } }
     }
 
     /** The containers and volumes of workstreams that are gone (a crash, a folder removed by hand), by name. */

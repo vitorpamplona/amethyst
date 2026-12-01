@@ -36,7 +36,15 @@ object ContainerFolders {
         val root: File,
         val runtime: ContainerRuntime,
         val container: String,
-    )
+        /** What processes the app runs there get: the way out through the proxy, the environment's variables. */
+        val environment: () -> Map<String, String> = { emptyMap() },
+    ) {
+        /** Starts the container when it is stopped (idle, or the app restarted): the app's own commands need it too. */
+        fun ensureStarted(): Boolean {
+            if (runtime.state(container) == "running") return true
+            return runtime.start(container).ok
+        }
+    }
 
     private val bindings = ConcurrentHashMap<String, Binding>()
 
@@ -44,9 +52,10 @@ object ContainerFolders {
         root: File,
         runtime: ContainerRuntime,
         container: String,
+        environment: () -> Map<String, String> = { emptyMap() },
     ) {
         val key = key(root)
-        bindings[key] = Binding(File(key), runtime, container)
+        bindings[key] = Binding(File(key), runtime, container, environment)
     }
 
     fun unbind(root: File) {
@@ -61,6 +70,12 @@ object ContainerFolders {
     }
 
     private fun key(dir: File) = dir.absoluteFile.normalize().path
+
+    /** Whether [command] reads or runs the checkout's files, so runs where they are: git, or a shell (a repository's hooks). */
+    fun runsInside(command: List<String>): Boolean {
+        val program = File(command.firstOrNull() ?: return false).name.removeSuffix(".exe")
+        return isGit(command) || program == "bash" || program == "sh"
+    }
 
     /** Whether [command] is a git command, which runs where the files are. */
     fun isGit(command: List<String>): Boolean {

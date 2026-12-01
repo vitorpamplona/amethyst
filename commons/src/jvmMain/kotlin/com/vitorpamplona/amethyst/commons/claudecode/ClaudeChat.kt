@@ -771,6 +771,10 @@ class ClaudeChat internal constructor(
             val container =
                 try {
                     containerFor(workDir)
+                } catch (e: SetupFailedException) {
+                    // Settled before only by the user's Retry or Go on without it: the card that offers them.
+                    publish { it.copy(preparing = null, status = ChatStatus.ENDED, error = ChatError.SetupFailed(e.log)) }
+                    return@withLock null
                 } catch (e: IOException) {
                     Log.w(TAG, "Could not start the workstream's container", e)
                     endTurnWithError(ChatError.StartFailed(e.message))

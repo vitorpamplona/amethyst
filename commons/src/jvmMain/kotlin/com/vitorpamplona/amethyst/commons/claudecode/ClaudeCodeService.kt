@@ -281,6 +281,21 @@ class ClaudeCodeService(
     /** When a chat last worked in each container workstream, by its id. */
     private val containerActivity = ConcurrentHashMap<String, Long>()
 
+    /** Container workstreams whose setup script is running: busy, though no chat is. */
+    private val settingUp = ConcurrentHashMap.newKeySet<String>()
+
+    /** Whether anything of the app's runs in [workspace]'s container: a chat's turn, its setup, a build gate. */
+    private fun containerBusy(workspace: AgentWorkspace): Boolean =
+        isBusy(workspace) ||
+            workspace.id in settingUp ||
+            gates.values.any { gate ->
+                val path =
+                    gate.root.absoluteFile
+                        .normalize()
+                        .path
+                (path == workspace.dir || path.startsWith(workspace.dir + File.separator)) && gate.stateNow() is GateState.Running
+            }
+
     @Volatile
     private var idleWatch: Job? = null
 
@@ -297,7 +312,7 @@ class ClaudeCodeService(
                     delay(IDLE_CHECK_MS)
                     val now = System.currentTimeMillis()
                     workspacesState.value.filter { it.container != null }.forEach { ws ->
-                        if (isBusy(ws)) {
+                        if (containerBusy(ws)) {
                             containerActivity[ws.id] = now
                             return@forEach
                         }
@@ -915,6 +930,7 @@ class ClaudeCodeService(
         chat: ClaudeChat,
     ) {
         chat.preparing(PrepareStep.SETUP)
+        settingUp.add(workspace.id)
         try {
             agentContainers.runSetup(workspace) { line -> chat.preparing(PrepareStep.SETUP, line) }
             agentWorkspaces.updateContainer(workspace.id) { it.copy(setup = SetupState.DONE) }?.let(::replaceWorkspace)
@@ -922,6 +938,8 @@ class ClaudeCodeService(
             agentWorkspaces.updateContainer(workspace.id) { it.copy(setup = SetupState.FAILED) }?.let(::replaceWorkspace)
             throw e
         } finally {
+            settingUp.remove(workspace.id)
+            containerActivity[workspace.id] = System.currentTimeMillis()
             chat.preparing(null)
         }
     }

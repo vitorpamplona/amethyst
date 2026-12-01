@@ -125,7 +125,9 @@ class EgressProxy(
                 }
                 val (host, port) = if (method == "CONNECT") hostPort(target, 443) else URI.create(target).let { (it.host ?: "") to (if (it.port > 0) it.port else 80) }
                 val environment = grant.environment()
-                val allowed = host.isNotEmpty() && environment.allows(host)
+                // The proxy dials from this computer: its own loopback (local databases, dev servers, a
+                // Docker API) stays out at every level, as it would be from inside the container.
+                val allowed = host.isNotEmpty() && environment.allows(host) && !isThisComputer(host)
                 grant.onAttempt(EgressAttempt(host, port, allowed))
                 if (!allowed) {
                     respond(out, "403 Forbidden", "amethyst: $host is not reachable from environment \"${environment.name}\" (network: ${environment.network.name.lowercase()}). Add it to the environment's allowed domains in Amethyst.\n")
@@ -236,6 +238,16 @@ class EgressProxy(
         out.write(head.toByteArray())
         out.write(bytes)
         out.flush()
+    }
+
+    private fun isThisComputer(host: String): Boolean {
+        val h = host.lowercase().trimEnd('.')
+        if (h == "localhost" || h.endsWith(".localhost")) return true
+        return try {
+            InetAddress.getAllByName(h).any { it.isLoopbackAddress || it.isAnyLocalAddress }
+        } catch (_: IOException) {
+            false
+        }
     }
 
     private fun hostPort(

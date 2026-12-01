@@ -420,7 +420,7 @@ object GitWorkspace {
         environment: Map<String, String> = emptyMap(),
     ): Result {
         val binding = ContainerFolders.of(dir)
-        if (binding != null && ContainerFolders.isGit(command)) return runInContainer(binding, dir, command, timeoutSeconds, input, environment)
+        if (binding != null && ContainerFolders.runsInside(command)) return runInContainer(binding, dir, command, timeoutSeconds, input, environment)
         val process =
             try {
                 ProcessBuilder(command)
@@ -490,9 +490,12 @@ object GitWorkspace {
         input: String?,
         environment: Map<String, String>,
     ): Result {
-        val variables = mapOf("GIT_TERMINAL_PROMPT" to "0") + environment
-        val inContainer = listOf("env") + variables.map { "${it.key}=${it.value}" } + listOf("git") + command.drop(1)
-        val result =
+        // This computer's SDK and tool paths mean nothing in there: the container has its own.
+        val variables = mapOf("GIT_TERMINAL_PROMPT" to "0") + environment.filterKeys { it !in HOST_ONLY_VARIABLES }
+        val program = if (ContainerFolders.isGit(command)) "git" else File(command.first()).name
+        val inContainer = listOf("env") + variables.map { "${it.key}=${it.value}" } + listOf(program) + command.drop(1)
+
+        fun once() =
             binding.runtime.exec(
                 binding.container,
                 inContainer,
@@ -500,8 +503,14 @@ object GitWorkspace {
                 input = input,
                 timeoutSeconds = timeoutSeconds,
             )
+        var result = once()
+        // Stopped while idle or since the app last ran: started for this, as a chat's message would.
+        if (!result.ok && "is not running" in result.output && binding.ensureStarted()) result = once()
         return Result(result.code, result.output)
     }
+
+    /** Variables of this computer that would point a container's tools at paths it doesn't have. */
+    private val HOST_ONLY_VARIABLES = setOf("ANDROID_HOME", "ANDROID_SDK_ROOT", "JAVA_HOME", "PATH")
 
     /**
      * Stops [process] and everything it started. The parent goes first: a shell or a git that sees
