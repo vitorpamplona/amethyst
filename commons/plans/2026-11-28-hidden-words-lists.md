@@ -3,8 +3,8 @@
 _2026-11-28, updated 2026-11-30. Built and integration-tested: every build
 step (1 to 12), the multi-pattern matcher and three state fixes are on
 `feat/hidden-words-lists`, and local integration (step 13) passed on
-2026-11-30. The two kind numbers are proposed, not agreed (step 14). See "How
-it gets built"._
+2026-11-30. The two kinds, 30029 and 10026, are in quartz since 2.33.1; neither
+is a row in NIP-51 yet (step 14). See "How it gets built"._
 
 ## Summary
 
@@ -83,11 +83,10 @@ pair near the other sets is free of use on relays (see "Protocol").
 
 ## Protocol
 
-**Kinds 30029 (the set) and 10026 (the subscription list) below are
-placeholders.** The local build uses them, and only fresh throwaway accounts
-ever publish them, never a real one. They are the numbers to propose; the real
-ones are agreed with the maintainer through a NIP-51 pull request before
-anything is pushed.
+**The kinds are 30029 (the set) and 10026 (the subscription list).** Neither is
+a row in NIP-51 yet. The maintainer's rule was to pick numbers nobody uses, so
+they were chosen by what relays hold, and quartz has carried them since 2.33.1.
+A NIP-51 pull request proposes the two rows.
 
 How they were chosen (2026-11-28). A number is free only if it is in no
 registry **and** nobody publishes it, so three things were checked: the NIPs
@@ -111,6 +110,12 @@ asked through `amy`, and the kind census in `tools/kind-census/data/2026-10-08`,
   pull request 2489 claims 30027. Quartz also uses list numbers the README does
   not show (10023, 10044, 10058, 10081, 10086 to 10090), so check both before
   proposing another.
+
+A second look on 2026-11-30, at the relays the kind crawler at
+kinds.amethyst.social asks (820 asked, 288 answered): 10026 held nothing but
+this feature's own test accounts, and 30029 one event of another author, seed
+data of an unrelated project from July 2026. The other free set numbers asked
+then (30011, 30012, 30013, 30021) were each in use by eight or more authors.
 
 The relay check is a sample, not proof that a number is unused.
 
@@ -391,9 +396,9 @@ the "read-only user" message Hidden Words shows.
   removing a subscription leaves every other entry of the list in place; the
   same address added twice is kept once.
 
-During the local build these live on a local branch of a checkout at
-`../quartz`, used here through `-PquartzDir=../quartz`. The release and the
-bump in `gradle/libs.versions.toml` come in the going-upstream phase.
+Both were released in quartz 2.33.1, which `gradle/libs.versions.toml` names.
+While the feature was being built they lived on a local branch of a checkout at
+`../quartz`, used through `-PquartzDir=../quartz`.
 
 ### `commons`
 
@@ -758,8 +763,9 @@ unblocks 9 and 10. Step 6 unblocks 11.
 
 ## Open items
 
-- The two kind numbers are chosen (30029 and 10026) but not agreed: that
-  happens in the NIP-51 pull request. So does the subscription list's name.
+- The two kinds (30029 and 10026) are in quartz but not in NIP-51: the pull
+  request for the two rows is still to be opened. It also settles the
+  subscription list's name.
 - Going upstream: `HiddenWordsMatcher` is self-contained and could move to
   quartz beside `containsAny`. Its profile check repeats the nine fields of
   `UserMetadata.anyPropertyContains` (a test pins them to quartz's); in
