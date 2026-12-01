@@ -20,14 +20,19 @@
  */
 package com.vitorpamplona.amethyst.commons.devices
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -57,6 +62,15 @@ class DevicesTest {
         @Volatile var fail: Exception? = null
 
         @Volatile var hang = false
+
+        /** Set, a start lists its device as starting and waits for this before it is up. */
+        @Volatile var boot: CompletableDeferred<Unit>? = null
+
+        /** Set, the start is first listed under a stand-in serial and renamed to the real one when this completes. */
+        @Volatile var named: CompletableDeferred<String>? = null
+
+        /** Set, a start that was listed fails with this once [boot] completes, its device gone. */
+        @Volatile var failWith: IOException? = null
         val calls = mutableListOf<String>()
 
         override fun claims(serial: String) = claim(serial)
@@ -76,6 +90,23 @@ class DevicesTest {
             ownerLabel: String?,
         ): String {
             calls += "start $id $owner"
+            boot?.let { gate ->
+                var serial = "started-$id"
+                named?.let { serial = "avd:$id@$owner" }
+                devices = devices + DeviceInfo(serial, id, platform, DeviceKind.EMULATOR, DeviceStatus.STARTING, source = id, owner = owner)
+                named?.let { rename ->
+                    val real = rename.await()
+                    devices = devices.map { if (it.serial == serial) it.copy(serial = real) else it }
+                    serial = real
+                }
+                gate.await()
+                failWith?.let { error ->
+                    devices = devices.filterNot { it.serial == serial }
+                    throw error
+                }
+                devices = devices.map { if (it.serial == serial) it.copy(status = DeviceStatus.ONLINE) else it }
+                return serial
+            }
             return "started-$id"
         }
 
@@ -136,6 +167,100 @@ class DevicesTest {
                 devices.state.value.startable
                     .map { it.id },
             )
+        }
+
+    @Test
+    fun aWorkstreamNeverBorrowsADeviceItDidNotPickOrStart() =
+        runBlocking {
+            // A shared simulator is up, and another workstream's copy.
+            ios.devices = listOf(device("AAAA-1", DevicePlatform.IOS), device("BBBB-2", DevicePlatform.IOS, owner = "other"))
+            val devices = Devices(listOf(android, ios), scope)
+            devices.refresh()
+
+            // A stream that started nothing shows nothing: not the shared one, not another's copy.
+            assertNull(devices.selected("stream"))
+            // Its own copy is its device; another stream's copy stays that stream's.
+            assertEquals("BBBB-2", devices.selected("other")?.serial)
+            // Picked by hand, a shared device is the stream's.
+            devices.select("stream", "AAAA-1")
+            assertEquals("AAAA-1", devices.selected("stream")?.serial)
+            // The Devices screen, no stream's, still shows the one shared device online.
+            assertEquals("AAAA-1", devices.selected(null)?.serial)
+        }
+
+    @Test
+    fun aStartListedUnderAStandInSerialMovesThePickToItsRealSerial(): Unit =
+        runBlocking {
+            val devices = Devices(listOf(android, ios), scope)
+            devices.refresh()
+            val gate = CompletableDeferred<Unit>()
+            val rename = CompletableDeferred<String>()
+            android.boot = gate
+            android.named = rename
+
+            devices.startInBackground("v-ANDROID", owner = "chat", onListed = { devices.select("chat", it) })
+
+            // An emulator is listed under a stand-in until adb names it.
+            withTimeout(5_000) { devices.selection.first { it["chat"] == "avd:v-ANDROID@chat" } }
+            rename.complete("emulator-5556")
+            devices.refresh()
+            // The pick follows it to its real serial, while it is still starting.
+            withTimeout(5_000) { devices.selection.first { it["chat"] == "emulator-5556" } }
+            gate.complete(Unit)
+        }
+
+    @Test
+    fun aFailedStartPutsThePickBackWhereItWas(): Unit =
+        runBlocking {
+            // The panel's ViewModel runs on Main, which a JVM test has none of.
+            Dispatchers.setMain(Dispatchers.Unconfined)
+            try {
+                failedStartPutsThePickBack()
+            } finally {
+                Dispatchers.resetMain()
+            }
+        }
+
+    private suspend fun failedStartPutsThePickBack() {
+        run {
+            ios.devices = listOf(device("AAAA-1", DevicePlatform.IOS))
+            val devices = Devices(listOf(android, ios), scope)
+            devices.refresh()
+            val panel = DevicePanelViewModel(devices, emptyList(), "chat", null, owner = "chat")
+            devices.select("chat", "AAAA-1")
+            val gate = CompletableDeferred<Unit>()
+            ios.boot = gate
+            ios.failWith = IOException("simulator failed to boot")
+
+            panel.start("v-IOS")
+            withTimeout(5_000) { devices.selection.first { it["chat"] == "started-v-IOS" } }
+            gate.complete(Unit)
+            // The start failed: the chat is back on the device it had, not on one that is gone.
+            withTimeout(5_000) { devices.selection.first { it["chat"] == "AAAA-1" } }
+        }
+    }
+
+    @Test
+    fun aDeviceStillStartingIsPickedAsSoonAsItIsListed() =
+        runBlocking {
+            android.devices = listOf(device("emulator-5554", DevicePlatform.ANDROID))
+            val devices = Devices(listOf(android, ios), scope)
+            devices.refresh()
+            devices.select("chat", "emulator-5554")
+            val gate = CompletableDeferred<Unit>()
+            ios.boot = gate
+            var booted: String? = null
+
+            devices.startInBackground("v-IOS", owner = "chat", onListed = { devices.select("chat", it) }) { booted = it }
+
+            // The chat moves to the new simulator while it is still booting, not when the boot ends.
+            withTimeout(5_000) { devices.selection.first { it["chat"] == "started-v-IOS" } }
+            assertEquals(DeviceStatus.STARTING, devices.selected("chat")?.status)
+            assertNull(booted)
+
+            gate.complete(Unit)
+            withTimeout(5_000) { while (booted == null) delay(20) }
+            assertEquals("started-v-IOS", booted)
         }
 
     @Test

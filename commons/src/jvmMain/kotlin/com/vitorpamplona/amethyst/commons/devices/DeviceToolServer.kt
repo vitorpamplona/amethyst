@@ -442,10 +442,11 @@ class DeviceToolServer(
         }
         devices.selected(owner())?.let { return it }
         val online = all.filter { it.isOnline }
+        // A chat only uses a device it picked or started, never one it happens to see online.
         throw IOException(
             when {
                 online.isEmpty() -> "No device is running for this chat. $START_DEVICE starts its own copy of a virtual device (an Android emulator or an iOS simulator); $LIST shows them."
-                else -> "Several devices are online; pass device (one of ${online.joinToString { it.serial }}), or select_device."
+                else -> "This chat has no device yet. $START_DEVICE starts its own copy, or select_device picks one of the devices online (${online.joinToString { it.serial }})."
             },
         )
     }

@@ -48,6 +48,8 @@ import java.io.File
 fun DevicesScreen(
     chatKey: String?,
     nav: INav,
+    // An extra view of the chat's devices (a dock panel of its own): its own pick.
+    view: String? = null,
 ) {
     val chat = remember(chatKey) { chatKey?.let { ClaudeCodeService.shared.chat(it) } }
     val folder =
@@ -62,6 +64,7 @@ fun DevicesScreen(
         Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             DevicePanel(
                 chatKey = chatKey,
+                view = view,
                 folder = folder,
                 agentName = chat?.backend?.shortName ?: "Claude",
                 // From a chat, its workstream's device and copies; alone, the virtual devices themselves.

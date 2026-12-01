@@ -85,7 +85,7 @@ class IosAppRunner(
         val log = File(root, "build/amethyst-ios-run.log")
         try {
             set(root, AppRunState.Building(target.label, scheme))
-            val built = XcodeBuilder(xcrun, runner).build(target, scheme, udid, log)
+            val built = XcodeBuilder(xcrun, runner, tools.xcodegen).build(target, scheme, udid, log)
             set(root, AppRunState.Installing(built.bundleId))
             // simctl alone: Run works without idb, which only the live screen and input need.
             backend.installAndLaunch(udid, built.app, built.bundleId)

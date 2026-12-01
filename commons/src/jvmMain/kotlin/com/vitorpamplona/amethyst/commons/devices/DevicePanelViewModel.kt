@@ -65,6 +65,11 @@ class DevicePanelViewModel(
      */
     private val owner: String? = chatKey,
     private val ownerLabel: String? = null,
+    /**
+     * An extra view of the same devices (another dock panel): it keeps a device pick of its own, so
+     * two views can show two devices. Starts still make the owner's copies.
+     */
+    private val view: String? = null,
 ) : ViewModel() {
     /**
      * How many panels show this ViewModel now ([shown]). It outlives the panel (it lives as long as
@@ -77,7 +82,7 @@ class DevicePanelViewModel(
     val state: StateFlow<DevicesState> = devices.state
 
     /** The key the device pick is kept under: the chat's workstream, or the Devices screen's own. */
-    private val pickKey = owner ?: SCREEN_PICK
+    private val pickKey = (owner ?: SCREEN_PICK) + (view?.let { "#$it" } ?: "")
 
     /**
      * The device shown: the one picked here, else the only one online, else the first online
@@ -86,12 +91,17 @@ class DevicePanelViewModel(
      */
     val selected: StateFlow<DeviceInfo?> =
         combine(devices.state, devices.selection) { state, _ ->
-            devices.selected(pickKey)
-                ?: state.devices
-                    // Another workstream's copy is never a chat's by default; the Devices screen shows any.
-                    .filter { it.isOnline && (owner == null || it.owner == null) }
-                    .sortedBy { it.kind == DeviceKind.PHYSICAL }
-                    .firstOrNull()
+            if (owner != null) {
+                // A workstream's panel shows only the device it picked or started: none until then,
+                // so switching streams never shows another stream's (or a shared) device as its own.
+                devices.selected(pickKey)
+            } else {
+                devices.selected(pickKey)
+                    ?: state.devices
+                        .filter { it.isOnline }
+                        .sortedBy { it.kind == DeviceKind.PHYSICAL }
+                        .firstOrNull()
+            }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, devices.selected(pickKey))
 
     /** What agents do on the device shown, as it happens. */
@@ -189,7 +199,26 @@ class DevicePanelViewModel(
     }
 
     /** Starts a virtual device ([StartableDevice.id]): this chat's own copy, or on the Devices screen the device itself. */
-    fun start(id: String) = devices.startInBackground(id, StartOptions(), owner = owner, ownerLabel = ownerLabel) { serial -> select(serial) }
+    fun start(id: String) {
+        // A failed start puts the pick back where it was, if it is still the one the start made.
+        val before = devices.selection.value[pickKey]
+        var listed: String? = null
+        devices.startInBackground(
+            id,
+            StartOptions(),
+            owner = owner,
+            ownerLabel = ownerLabel,
+            onListed = { serial ->
+                listed = serial
+                select(serial)
+            },
+            onFailed = {
+                if (listed != null && devices.selection.value[pickKey] == listed) {
+                    if (before != null) select(before) else devices.unselect(pickKey)
+                }
+            },
+        ) { serial -> select(serial) }
+    }
 
     /** Whether a start from here makes this chat's own copy (a chat) or starts the AVD itself (the Devices screen). */
     val startsCopies: Boolean get() = owner != null
@@ -294,6 +323,11 @@ class DevicePanelViewModel(
     /** The device's latest log lines while [showLogcat] is on: the app's own, when it runs. */
     val logcat: StateFlow<List<String>> = _logcat.asStateFlow()
 
+    private val _logcatLoading = MutableStateFlow(false)
+
+    /** True from [showLogcat] on until the first read lands: a simulator's `log show` takes seconds. */
+    val logcatLoading: StateFlow<Boolean> = _logcatLoading.asStateFlow()
+
     private var logcatJob: Job? = null
 
     fun showLogcat(
@@ -302,25 +336,43 @@ class DevicePanelViewModel(
     ) {
         logcatJob?.cancel()
         logcatJob = null
+        _logcatLoading.value = show
         if (!show) return
         logcatJob =
             viewModelScope.launch {
                 while (true) {
                     val serial = selected.value?.serial
                     if (serial != null && selected.value?.isOnline == true) {
-                        try {
-                            val connection = devices.connection(serial)
-                            val pkg = (runState.value as? AppRunState.Done)?.packageName ?: (runState.value as? AppRunState.Installing)?.packageName
-                            val app = pkg?.takeIf { appOnly && connection.isRunning(it) == true }
-                            _logcat.value =
-                                connection
-                                    .log(LOGCAT_LINES, app, if (app == null) 'W' else 'V', crashesOnly = false)
-                                    .text
-                                    .lines()
-                                    .filter { it.isNotBlank() && !it.startsWith("---------") }
-                        } catch (e: IOException) {
-                            _logcat.value = listOf(e.message ?: "logcat failed")
-                        }
+                        val pkg = (runState.value as? AppRunState.Done)?.packageName ?: (runState.value as? AppRunState.Installing)?.packageName
+                        // Off the UI thread, all of it: a simulator's log of two minutes is megabytes,
+                        // and decoding, splitting and filtering it on the main thread froze the window.
+                        _logcat.value =
+                            withContext(Dispatchers.IO) {
+                                try {
+                                    val connection = devices.connection(serial)
+                                    val app = pkg?.takeIf { appOnly && connection.isRunning(it) == true }
+                                    connection
+                                        .log(LOGCAT_LINES, app, if (app == null) 'W' else 'V', crashesOnly = false)
+                                        .text
+                                        .lines()
+                                        .filter { it.isNotBlank() && !it.startsWith("---------") }
+                                } catch (e: IOException) {
+                                    listOf(e.message ?: "logcat failed")
+                                } catch (e: CancellationException) {
+                                    // A RuntimeException too: closing the log must stop the poll, not print a line.
+                                    throw e
+                                } catch (e: RuntimeException) {
+                                    // An unexpected failure shows as a line and the next poll tries again,
+                                    // instead of ending the polling with the spinner left on.
+                                    Log.w(TAG, "Could not read the log of $serial", e)
+                                    listOf(e.message ?: e::class.simpleName ?: "logcat failed")
+                                }
+                            }
+                        // Not in a finally: a cancelled poll (the toggle restarts it) mustn't clear its successor's spinner.
+                        _logcatLoading.value = false
+                    } else {
+                        // Nothing to read (no device, or not up yet): the empty log, not a spinner forever.
+                        _logcatLoading.value = false
                     }
                     // An iOS simulator's log is read with `log show`, which takes a second or two.
                     delay(if (selected.value?.isIos == true) IOS_LOG_POLL_MS else LOGCAT_POLL_MS)
