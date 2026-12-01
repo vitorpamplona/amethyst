@@ -545,6 +545,7 @@ private fun TileGrid(
     // either way.
     var taken = 0
     val rows = balancedRowSizes(actions.size, MAX_TILE_COLUMNS).map { size -> actions.subList(taken, taken + size).also { taken += size } }
+    val columns = rows.maxOfOrNull { it.size } ?: MAX_TILE_COLUMNS
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEach { rowActions ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -568,7 +569,7 @@ private fun TileGrid(
                     )
                 }
                 // Keep every row's tiles the same width, whatever the row holds.
-                repeat(MAX_TILE_COLUMNS - rowActions.size) { Spacer(Modifier.weight(1f)) }
+                repeat(columns - rowActions.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
