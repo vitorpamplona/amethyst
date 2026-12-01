@@ -47,6 +47,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -123,6 +124,7 @@ class ClaudeChatTest {
         title: String? = null,
         /** How many starts fail, as a CLI that can't run would, before one works. */
         failedStarts: Int = 0,
+        clock: () -> Long = System::currentTimeMillis,
     ): ClaudeChat {
         chatScope = CoroutineScope(StandardTestDispatcher(testScheduler) + SupervisorJob())
         var failuresLeft = failedStarts
@@ -143,6 +145,7 @@ class ClaudeChatTest {
             scope = chatScope,
             onSessionChanged = {},
             inspectGit = { null },
+            clock = clock,
         )
     }
 
@@ -307,6 +310,76 @@ class ClaudeChatTest {
             assertFalse(chat.state.value.lastTurnFailed)
             assertNotNull(chat.state.value.turnStartedAt)
             assertTrue(chat.state.value.turnStartedAt!! >= failed.turnEndedAt!!)
+            chatScope.cancel()
+        }
+
+    @Test
+    fun comingBackMarksWhatArrivedWhileAway() =
+        runTest {
+            val cli = ScriptedCli()
+            var now = 1_000_000L
+            val chat = newChat(cli, clock = { now })
+            val release = chat.viewing()
+            chat.send("Create hello.txt")
+            advanceUntilIdle()
+            // The user leaves while the agent waits for an approval given elsewhere.
+            val lastSeen =
+                chat.state.value.items
+                    .last()
+                    .id
+            release()
+            chat.approve(
+                chat.state.value.pendingPermissions
+                    .single(),
+                always = false,
+            )
+            advanceUntilIdle()
+            assertTrue(
+                chat.state.value.items
+                    .last()
+                    .id > lastSeen,
+                "nothing arrived while away",
+            )
+            assertNull(chat.state.value.newSince, "marked before the user came back")
+
+            now += ClaudeChat.AWAY_MS + 1_000
+            val back = chat.viewing()
+            assertEquals(NewSince(afterId = lastSeen, leftAt = 1_000_000L), chat.state.value.newSince)
+
+            // A short absence keeps the mark; writing again clears it.
+            back()
+            now += 2_000
+            val again = chat.viewing()
+            assertEquals(
+                lastSeen,
+                chat.state.value.newSince
+                    ?.afterId,
+            )
+            chat.send("Thanks")
+            advanceUntilIdle()
+            assertNull(chat.state.value.newSince)
+            again()
+            chatScope.cancel()
+        }
+
+    @Test
+    fun aShortAbsenceOrNothingNewMarksNothing() =
+        runTest {
+            val cli = ScriptedCli()
+            var now = 1_000_000L
+            val chat = newChat(cli, clock = { now })
+            chat.viewing()()
+            chat.send("Create hello.txt")
+            advanceUntilIdle()
+            // Rows came in, but the user was gone for less than AWAY_MS.
+            now += ClaudeChat.AWAY_MS - 1
+            val back = chat.viewing()
+            assertNull(chat.state.value.newSince)
+            // Long gone, but nothing came in.
+            back()
+            now += ClaudeChat.AWAY_MS * 10
+            chat.viewing()
+            assertNull(chat.state.value.newSince)
             chatScope.cancel()
         }
 
