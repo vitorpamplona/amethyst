@@ -133,13 +133,15 @@ object RepoAgentHooks {
         for (hook in hooks) {
             val result =
                 runInterruptible(Dispatchers.IO) {
-                    GitWorkspace.run(
-                        root,
-                        listOf(BuildGate.bash(), "-c", hook.command),
-                        timeoutSeconds = hook.timeoutSeconds,
-                        input = payload,
-                        environment = AndroidSdk.environment() + ("CLAUDE_PROJECT_DIR" to root.absolutePath),
-                    )
+                    withScriptFile(hook.command) { script ->
+                        GitWorkspace.run(
+                            root,
+                            listOf(BuildGate.bash(), script),
+                            timeoutSeconds = hook.timeoutSeconds,
+                            input = payload,
+                            environment = AndroidSdk.environment() + ("CLAUDE_PROJECT_DIR" to root.absolutePath),
+                        )
+                    }
                 }
             val said = result.output.trim().takeLast(SAID_CHARS)
             val answer = answerIn(said)
@@ -190,6 +192,30 @@ object RepoAgentHooks {
             |exit 0
             |#
             """.trimMargin()
+    }
+
+    /**
+     * Runs [block] with [command] written to a script file, for bash to read. Never `bash -c
+     * <command>`: on Windows the JVM joins a process's arguments into one command line without
+     * escaping the quotes inside them, so a hook like `echo '{"decision": …}'` reached bash cut
+     * apart. A path has no quotes to lose. Forward slashes, which Git for Windows' bash reads.
+     */
+    private fun withScriptFile(
+        command: String,
+        block: (String) -> GitWorkspace.Result,
+    ): GitWorkspace.Result {
+        val file =
+            try {
+                File.createTempFile("amethyst-hook-", ".sh").also { it.writeText(command + "\n") }
+            } catch (e: IOException) {
+                // As a command that could not start: reported, and it doesn't block.
+                return GitWorkspace.Result(-1, "Could not write the hook to a script: ${e.message}")
+            }
+        try {
+            return block(file.absolutePath.replace('\\', '/'))
+        } finally {
+            if (!file.delete() && file.exists()) Log.w(TAG) { "Could not delete $file" }
+        }
     }
 
     private fun canonical(dir: File): String =

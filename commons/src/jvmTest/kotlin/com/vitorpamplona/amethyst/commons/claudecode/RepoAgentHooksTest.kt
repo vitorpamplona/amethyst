@@ -89,11 +89,18 @@ class RepoAgentHooksTest {
             assertEquals(root.canonicalPath, File(File(root, "dir.txt").readText().trim()).canonicalPath)
         }
 
-    /** Runs [script] as git runs a config hook: `sh -c '<script> "$@"' <script> <remote> <url>`, in [dir]. */
+    /**
+     * Runs [script] as git runs a config hook, in [dir], with the remote and its URL as `$1` and
+     * `$2`. From a file, not `sh -c <script>`: on Windows the JVM would pass the script's quotes
+     * to sh unescaped, which git, starting it itself, doesn't.
+     */
     private fun runAsGitHook(
         script: String,
         dir: File,
-    ) = GitWorkspace.run(dir, listOf("sh", "-c", "$script \"\$@\"", script, "origin", "https://example.invalid/r.git"), input = "")
+    ): GitWorkspace.Result {
+        val file = File(root, "hook-${System.nanoTime()}.sh").apply { writeText(script) }
+        return GitWorkspace.run(dir, listOf("sh", file.absolutePath.replace('\\', '/'), "origin", "https://example.invalid/r.git"), input = "")
+    }
 
     @Test
     fun theGitHookRunsTheHooksOfTheRepositoryThatPushes() {
