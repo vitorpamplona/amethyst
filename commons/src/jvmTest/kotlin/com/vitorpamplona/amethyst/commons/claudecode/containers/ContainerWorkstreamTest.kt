@@ -96,6 +96,9 @@ class ContainerWorkstreamTest {
                 // The app's git reads it there.
                 val info = assertNotNull(GitWorkspace.inspect(clone))
                 assertEquals("agent/boxed", info.branch)
+                // Its git sends github.com to the app's proxy, which holds the credential.
+                val urls = containers.runtime()!!.exec(container.name, listOf("git", "config", "--get-regexp", "^url\\."))
+                assertTrue("host.docker.internal:${containers.github.port()}/" in urls.output && "insteadof https://github.com/" in urls.output, urls.output)
                 // The history folder is linked where the session list reads.
                 assertTrue(File(config, "projects/amethyst-container-boxed").isDirectory)
 

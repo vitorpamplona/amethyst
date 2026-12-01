@@ -22,6 +22,9 @@ package com.vitorpamplona.amethyst.commons.claudecode.containers
 
 import androidx.compose.runtime.Immutable
 import com.vitorpamplona.agents.ContainerExec
+import com.vitorpamplona.amethyst.commons.claudecode.AgentWorkspace
+import com.vitorpamplona.amethyst.commons.claudecode.AgentWorkspaces
+import com.vitorpamplona.amethyst.commons.claudecode.PushScope
 import com.vitorpamplona.claudecode.session.ClaudeSessionStore
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +37,8 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.attribute.PosixFilePermissions
+import java.security.SecureRandom
+import java.time.Instant
 
 /** The container a workstream runs in, as its record keeps it. */
 @Immutable
@@ -65,6 +70,10 @@ class AgentContainers(
     private val claudeConfigDir: File = ClaudeSessionStore.defaultConfigDir(),
     /** The agent's login inside containers. */
     val credentials: ContainerCredentials = ContainerCredentials(agentsRoot),
+    /** The bare mirror of a repository URL, brought up to date: what a push is checked against. */
+    private val mirrorOf: (String) -> File? = { null },
+    /** GitHub for the agents, with the user's `gh` login; never inside the containers. */
+    val github: GitHubProxy = GitHubProxy(token = GhLogin::token, login = GhLogin::login, mirrorOf = mirrorOf),
 ) {
     private val lock = Mutex()
 
@@ -118,6 +127,8 @@ class AgentContainers(
                         cpus = DEFAULT_CPUS.coerceAtMost(info.cpus.toDouble().coerceAtLeast(1.0)),
                         memoryBytes = DEFAULT_MEMORY.coerceAtMost(info.memoryBytes.takeIf { it > 0 } ?: DEFAULT_MEMORY),
                         workDir = dir.absolutePath,
+                        // The app's proxies, on this computer: Docker Desktop and OrbStack name it already, Linux runtimes need it.
+                        extraHosts = listOf("$PROXY_HOST:host-gateway"),
                     )
                 val made = runtime.create(spec)
                 if (!made.ok) {
@@ -129,22 +140,121 @@ class AgentContainers(
                     runtime.exec(name, listOf("git", "config", "--global", "user.email", email))
                 }
                 linkHistory(id)
+                configureGit(runtime, name, id)
                 ContainerFolders.bind(dir, runtime, name)
                 WorkstreamContainer(name, image)
             }
         }
 
-    /** Binds [dir] to [container] and starts it when it is stopped. Throws [IOException] when it can't. */
-    suspend fun ensureRunning(
-        dir: File,
-        container: WorkstreamContainer,
-    ) = withContext(Dispatchers.IO) {
-        val runtime = runtime() ?: throw IOException("No container runtime is installed")
-        ContainerFolders.bind(dir, runtime, container.name)
-        when (runtime.state(container.name)) {
-            "running" -> Unit
-            null -> throw IOException("The workstream's container is gone")
-            else -> runtime.start(container.name).let { if (!it.ok) throw IOException(it.output.trim()) }
+    /**
+     * Binds [workspace]'s folder to its container, starts the container when it is stopped, and
+     * points its git at this run of the GitHub proxy. Throws [IOException] when it can't.
+     */
+    suspend fun ensureRunning(workspace: AgentWorkspace) =
+        withContext(Dispatchers.IO) {
+            val container = workspace.container ?: return@withContext
+            val runtime = runtime() ?: throw IOException("No container runtime is installed")
+            ContainerFolders.bind(File(workspace.dir), runtime, container.name)
+            when (runtime.state(container.name)) {
+                "running" -> Unit
+                null -> throw IOException("The workstream's container is gone")
+                else -> runtime.start(container.name).let { if (!it.ok) throw IOException(it.output.trim()) }
+            }
+            grant(workspace)
+            configureGit(runtime, container.name, workspace.id)
+        }
+
+    /**
+     * Lets [workspace]'s container reach its repositories on GitHub through the proxy, and push to
+     * the branches the workstream made, under the push guard's rules.
+     */
+    fun grant(workspace: AgentWorkspace) {
+        val repos =
+            workspace.repos
+                .map { it.url }
+                .filter { isGitHub(it) }
+                .map { AgentWorkspaces.ownerAndName(it).lowercase() }
+                .toSet()
+        val protected = linkedSetOf("main", "master") + workspace.repos.map { it.baseBranch }
+        val scope =
+            PushScope(
+                urls = workspace.repos.map { it.url }.toSet(),
+                ownBranches =
+                    workspace.repos
+                        .map { it.branch }
+                        .filter { it !in protected }
+                        .toSet(),
+                protectedBranches = protected,
+            )
+        github.grant(secret(workspace.id), GitHubProxy.Grant(workspace.id, repos, scope) { push -> recordPush(workspace.id, push) })
+    }
+
+    /** Points git in [container] at the GitHub proxy for [id]: every github.com URL, https or ssh, goes there. */
+    private fun configureGit(
+        runtime: ContainerRuntime,
+        container: String,
+        id: String,
+    ) {
+        val base = "http://$PROXY_HOST:${github.port()}/${secret(id)}/github.com/"
+        val config =
+            buildString {
+                appendLine("# Written by Amethyst at each start: GitHub through the app's proxy, which holds the credential.")
+                appendLine("[url \"$base\"]")
+                GITHUB_URLS.forEach { appendLine("\tinsteadOf = $it") }
+            }
+        val result =
+            runtime.exec(
+                container,
+                listOf("sh", "-c", "cat > $PROXY_GITCONFIG && git config --system --replace-all include.path $PROXY_GITCONFIG"),
+                user = "0",
+                input = config,
+            )
+        if (!result.ok) Log.w(TAG) { "Could not point $container's git at the proxy: ${result.output}" }
+    }
+
+    /** Workstream [id]'s proxy secret, made on first use; kept on this computer only. */
+    private fun secret(id: String): String {
+        val file = File(metaDir(id), "proxy-secret")
+        if (file.isFile) {
+            file
+                .readText()
+                .trim()
+                .takeIf { it.length >= 32 }
+                ?.let { return it }
+        }
+        val bytes = ByteArray(24).also { SecureRandom().nextBytes(it) }
+        val secret = bytes.joinToString("") { "%02x".format(it) }
+        if (!metaDir(id).mkdirs() && !metaDir(id).isDirectory) throw IOException("Could not create ${metaDir(id)}")
+        file.writeText(secret)
+        try {
+            Files.setPosixFilePermissions(file.toPath(), PosixFilePermissions.fromString("rw-------"))
+        } catch (_: UnsupportedOperationException) {
+        }
+        return secret
+    }
+
+    /** The pushes the proxy saw for [id], newest last: what the Pull requests screen shows. */
+    fun pushes(id: String): List<String> = File(metaDir(id), "pushes.log").takeIf { it.isFile }?.readLines().orEmpty()
+
+    private fun recordPush(
+        id: String,
+        push: ProxiedPush,
+    ) {
+        val line =
+            buildString {
+                append(Instant.ofEpochMilli(push.at))
+                append(' ')
+                append(push.repo)
+                push.updates.forEach { u ->
+                    append(' ')
+                    append(u.ref.removePrefix("refs/heads/"))
+                    append(push.refusals[u.ref]?.let { " (refused: $it)" } ?: if (push.refusals.isEmpty()) " (pushed)" else " (not pushed)")
+                }
+            }
+        try {
+            File(metaDir(id), "pushes.log").appendText(line + "\n")
+        } catch (e: IOException) {
+            Log.w(TAG, "Could not record a push of $id", e)
         }
     }
 
@@ -168,6 +278,7 @@ class AgentContainers(
         container: WorkstreamContainer,
     ) = withContext(Dispatchers.IO) {
         ContainerFolders.unbind(dir)
+        github.revoke(secret(dir.name))
         val runtime = runtime() ?: return@withContext
         runtime.remove(container.name)
         runtime.removeVolume(container.name)
@@ -218,6 +329,13 @@ class AgentContainers(
 
         /** On every workstream container and volume: its workstream's id. */
         const val LABEL = "amethyst.workstream"
+
+        /** How containers name this computer. */
+        const val PROXY_HOST = "host.docker.internal"
+        private const val PROXY_GITCONFIG = "/etc/amethyst-proxy.gitconfig"
+        private val GITHUB_URLS = listOf("https://github.com/", "git@github.com:", "ssh://git@github.com/")
+
+        fun isGitHub(url: String) = GITHUB_URLS.any { url.startsWith(it) } || url.startsWith("http://github.com/")
 
         private const val DEFAULT_CPUS = 4.0
         private const val DEFAULT_MEMORY = 16L shl 30

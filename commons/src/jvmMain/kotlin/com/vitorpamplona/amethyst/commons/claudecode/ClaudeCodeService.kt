@@ -60,6 +60,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -174,7 +175,8 @@ class ClaudeCodeService(
     /** Whether coding chats get the Android device tools: when an Android SDK is installed here. */
     private val deviceTools: Boolean = Devices.supported,
     /** The containers workstreams run in, when the user picks one for a new workstream. */
-    val agentContainers: AgentContainers = AgentContainers(agentWorkspaces.root),
+    val agentContainers: AgentContainers =
+        AgentContainers(agentWorkspaces.root, mirrorOf = { url -> runBlocking { agentWorkspaces.refreshMirror(url) } }),
 ) {
     /** Every agent whose sessions the list shows: the coding agents, and the assistant's online one. */
     private val allAgents: List<AgentBackend> get() = backends + online
@@ -280,7 +282,7 @@ class ClaudeCodeService(
     private suspend fun containerFor(dir: File): ContainerLaunch? {
         val workspace = agentWorkspaces.of(dir) ?: return null
         val container = workspace.container ?: return null
-        agentContainers.ensureRunning(File(workspace.dir), container)
+        agentContainers.ensureRunning(workspace)
         return ContainerLaunch(
             exec = agentContainers.execTarget(container),
             clones = workspace.repos.map { File(workspace.dir, it.name) },
@@ -551,6 +553,8 @@ class ClaudeCodeService(
                     // Saved first: a chat that restarts reads its scope from memory, else from here.
                     sessions.forEach { id -> pushScopeStore.load(id)?.let { pushScopeStore.save(id, grant(it)) } }
                     live.forEach { it.regrantPush(grant) }
+                    // In a container, the GitHub proxy is what lets the new repository through.
+                    if (updated.container != null) agentContainers.grant(updated)
                     replaceWorkspace(updated)
                     updated
                 }
@@ -845,6 +849,7 @@ class ClaudeCodeService(
                         container?.let { agentContainers.remove(dir, it) }
                         throw e
                     }
+                if (container != null) agentContainers.grant(workspace)
                 // Offered first next time; only once they cloned, so a mistyped URL isn't.
                 agentWorkspaces.saveGroup(RepoGroup(LAST_GROUP, workspace.repos.map { it.url }))
                 workspacesState.update { list -> listOf(workspace) + list.filter { it.id != workspace.id } }

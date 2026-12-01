@@ -419,13 +419,13 @@ object GitWorkspace {
         input: String? = null,
         environment: Map<String, String> = emptyMap(),
     ): Result {
-        ContainerFolders.of(dir)?.takeIf { ContainerFolders.isGit(command) }?.let { binding ->
-            return runInContainer(binding, dir, command, timeoutSeconds, input, environment)
-        }
+        val binding = ContainerFolders.of(dir)
+        if (binding != null && ContainerFolders.isGit(command)) return runInContainer(binding, dir, command, timeoutSeconds, input, environment)
         val process =
             try {
                 ProcessBuilder(command)
-                    .directory(dir)
+                    // A container workstream's clones aren't here: anything else (gh) runs from its folder, which is.
+                    .directory(if (binding != null && !dir.isDirectory) binding.root else dir)
                     .redirectErrorStream(true)
                     .apply {
                         environment().forgetInheritedRepository()

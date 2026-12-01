@@ -96,6 +96,8 @@ data class ContainerSpec(
     /** `linux/arm64`, `linux/amd64`; null for the runtime's own. */
     val platform: String? = null,
     val workDir: String? = null,
+    /** `name:address` entries for the container's hosts file, e.g. `host.docker.internal:host-gateway`. */
+    val extraHosts: List<String> = emptyList(),
     val command: List<String> = listOf("sleep", "infinity"),
 )
 
@@ -216,6 +218,10 @@ class ContainerRuntime(
             }
             spec.workDir?.let {
                 add("-w")
+                add(it)
+            }
+            spec.extraHosts.forEach {
+                add("--add-host")
                 add(it)
             }
             add(spec.image)
