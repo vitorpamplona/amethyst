@@ -9881,9 +9881,12 @@
     <string name="claude_code_check_tested">I tried the change myself, by hand</string>
     <string name="claude_code_publish">Publish proposal</string>
     <string name="claude_code_add_repository">Add repository</string>
-    <string name="claude_code_add_repository_hint">Clone URL</string>
     <string name="claude_code_add_repository_note">Cloned on a new branch of this workstream's own. Its chats may push there from their next message.</string>
     <string name="claude_code_add_repository_failed">Couldn't add it: %1$s</string>
+    <plurals name="claude_code_add_repositories">
+        <item quantity="one">Add %1$d repository</item>
+        <item quantity="other">Add %1$d repositories</item>
+    </plurals>
     <string name="claude_code_publish_new_version">Publish new version</string>
     <string name="claude_code_publish_failed">Couldn't publish: %1$s</string>
     <string name="claude_code_publish_no_repo">This folder isn't linked to a nostr repository. Start the session from the repository's page in Amethyst, or add its nostr:// remote with ngit.</string>
