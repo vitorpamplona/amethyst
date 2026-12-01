@@ -120,6 +120,35 @@ class BrowserChromeTest {
     }
 
     @Test
+    fun switchAccountAppearsBeforePrivacyOnlyWhenOffered() {
+        assertFalse(BrowserChrome.sections(web()).any { it.kind == SectionKind.ACCOUNT })
+
+        val webSections = BrowserChrome.sections(web(torOn = true).copy(hasAccountSwitch = true))
+        assertEquals(
+            listOf(SectionKind.PAGE, SectionKind.ACCOUNT, SectionKind.PRIVACY, SectionKind.DEVELOPER),
+            webSections.map { it.kind },
+        )
+        assertEquals(listOf(Action.SWITCH_ACCOUNT), webSections[1].actions)
+
+        val sandboxState =
+            State(
+                Surface.NSITE,
+                Presentation.FULL_SCREEN,
+                "https://a.napplet.local/",
+                "https://a.napplet.local/",
+                torOn = false,
+                hasAccessInfo = true,
+                hasAccountSwitch = true,
+            )
+        val sandboxSections = BrowserChrome.sections(sandboxState)
+        assertEquals(
+            listOf(SectionKind.PAGE, SectionKind.ACCOUNT, SectionKind.PRIVACY, SectionKind.DEVELOPER),
+            sandboxSections.map { it.kind },
+        )
+        assertEquals(listOf(Action.SWITCH_ACCOUNT), sandboxSections[1].actions)
+    }
+
+    @Test
     fun reportIsTheLastPrivacyRowOnlyWhereOffered() {
         val base = State(Surface.NAPPLET, Presentation.FULL_SCREEN, "", "", hasAccessInfo = true)
         assertEquals(listOf(Action.ACCESS_INFO, Action.SITE_SETTINGS), BrowserChrome.sections(base)[1].actions)

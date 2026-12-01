@@ -383,6 +383,17 @@ private fun AppNavigation(
     ) {
         val chrome = rememberLayoutChrome(layout, nav, accountViewModel, root)
 
+        val savedAccounts by sessionManager.localPreferences
+            .accountsFlow()
+            .collectAsStateWithLifecycle()
+        // Populate the saved-account list once so nested browser pills know whether to offer account switching.
+        LaunchedEffect(sessionManager) {
+            if (savedAccounts == null) {
+                sessionManager.localPreferences.allSavedAccounts()
+            }
+        }
+        val hasMultipleAccounts = (savedAccounts?.size ?: 0) > 1
+
         // A Ctrl/Cmd-click opens what it reaches in the background (tabs and windows layouts).
         Box(Modifier.fillMaxSize().openInBackgroundOnModifiedClick(nav)) {
             AppShellLayout(
@@ -394,7 +405,18 @@ private fun AppNavigation(
                         AccountSwitchMenu(expanded, onDismiss, accountViewModel, sessionManager)
                     }
                 },
-                accountSwitcherContent = { AccountSwitchBottomSheet(accountViewModel, sessionManager) },
+                accountSwitcherContent = { afterSwitchRoute, dismiss ->
+                    AccountSwitchBottomSheet(accountViewModel, sessionManager) { acc ->
+                        dismiss()
+                        if (acc.npub != accountViewModel.account.userProfile().pubkeyNpub()) {
+                            sessionManager.switchUser(
+                                acc,
+                                routeBuilder = afterSwitchRoute?.let { target -> { target } },
+                            )
+                        }
+                    }
+                },
+                hasMultipleAccounts = hasMultipleAccounts,
                 suspendEdgeSwipe = root::suspendEdgeSwipe,
                 chrome = chrome,
             ) {

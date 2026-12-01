@@ -110,6 +110,7 @@ import com.vitorpamplona.amethyst.commons.resources.save
 import com.vitorpamplona.amethyst.commons.resources.tor_waiting
 import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.navigation.shell.LocalAccountSwitcher
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -218,6 +219,7 @@ private fun WebPage(
     val sitePermissions = remember(siteDecisions, origin) { origin?.let { siteDecisions[it] }.orEmpty() }
     val errors = remember(console) { console.count { it.level == ConsoleLine.Level.ERROR } }
 
+    val accountSwitcher = LocalAccountSwitcher.current
     val ui =
         BrowserPillUi(
             title = info.title ?: BrowserChrome.displayHost(currentUrl),
@@ -235,6 +237,7 @@ private fun WebPage(
                     hasSiteSettings = origin != null,
                     // iOS gives apps no way to put a web page on the home screen.
                     hasAddToHomeScreen = false,
+                    hasAccountSwitch = accountSwitcher?.hasMultipleAccounts == true,
                 ),
             isFavorite = isFavorite,
             desktopSite = info.desktopSite,
@@ -295,6 +298,15 @@ private fun WebPage(
             BrowserChrome.Action.OPEN_IN_BROWSER_APP -> IosBrowserFiles.openInSystemBrowser(page.currentUrl())
             // The page the user is looking at, not the one the tab was pinned with.
             BrowserChrome.Action.OPEN_FULL_SCREEN -> nav.nav(Route.WebPage(page.currentUrl(), useTor, IosBrowserHost.newPageId()))
+            BrowserChrome.Action.SWITCH_ACCOUNT -> {
+                val target =
+                    if (presentation == BrowserChrome.Presentation.EMBEDDED) {
+                        Route.WebApp(page.currentUrl())
+                    } else {
+                        Route.WebPage(page.currentUrl(), useTor, IosBrowserHost.newPageId())
+                    }
+                accountSwitcher?.open(target)
+            }
             BrowserChrome.Action.TOR -> page.setNetworkMode(!useTor)
             // NIP-07 grants for a web page are kept per origin as `browser:<origin>`, as on Android.
             BrowserChrome.Action.SITE_SETTINGS -> origin?.let { nav.nav(Route.ConnectedAppDetail(BrowserOriginPolicy.identityOf(it).coordinate)) }

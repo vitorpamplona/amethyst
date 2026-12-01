@@ -111,6 +111,12 @@ object NappletHostContract {
     const val EXTRA_WEBVIEW_PROFILE = "napplet_webview_profile"
 
     /**
+     * Boolean: whether the user has more than one saved account so the browser pill may offer
+     * "Switch account". Only a boolean crosses into `:napplet` — never account metadata or pubkeys.
+     */
+    const val EXTRA_HAS_ACCOUNT_SWITCH = "napplet_has_account_switch"
+
+    /**
      * A webxdc launch ([HostProfile.WEBXDC]): its archive URL and sha256 (absent when the post gives
      * none), and the user as its `webxdc.js` shows them. Absent for a napplet or site.
      */

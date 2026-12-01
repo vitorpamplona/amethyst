@@ -47,6 +47,8 @@ class NappletSandboxLaunch(
     val webViewProfile: String?,
     /** Pre-localized labels for the "what it can access" sheet. */
     val capabilityLabels: List<String>,
+    /** Whether the user has multiple saved accounts and the pill may offer account switching. */
+    val hasAccountSwitch: Boolean = false,
 ) {
     val profile: HostProfile get() = launch.profile
     val author: String get() = launch.identity.authorPubKey
@@ -113,6 +115,7 @@ class NappletSandboxLaunch(
                 themeType = data.getString(NappletHostContract.EXTRA_THEME).orEmpty().ifBlank { "SYSTEM" },
                 webViewProfile = data.getString(NappletHostContract.EXTRA_WEBVIEW_PROFILE),
                 capabilityLabels = data.getStringArrayList(NappletHostContract.EXTRA_CAP_LABELS) ?: emptyList(),
+                hasAccountSwitch = data.getBoolean(NappletHostContract.EXTRA_HAS_ACCOUNT_SWITCH, false),
             )
         }
     }

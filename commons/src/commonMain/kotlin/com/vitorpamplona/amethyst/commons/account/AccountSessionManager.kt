@@ -567,9 +567,12 @@ class AccountSessionManager(
         )
     }
 
-    fun switchUser(accountInfo: AccountInfo) {
+    fun switchUser(
+        accountInfo: AccountInfo,
+        routeBuilder: ((account: Account) -> Route?)? = null,
+    ) {
         scope.launch(Dispatchers.IO) {
-            switchUserSync(accountInfo)
+            switchUserSync(accountInfo, routeBuilder)
         }
     }
 

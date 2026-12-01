@@ -115,6 +115,13 @@ object FavoriteAppLauncher {
                     // into another. Derived here (the sandbox never sees the pubkey).
                     webViewProfile = NappletWebViewProfiles.current(),
                     searchEngine = Amethyst.instance.uiPrefs.value.searchEngine.value,
+                    hasAccountSwitch =
+                        (
+                            Amethyst.instance.sessionManager.localPreferences
+                                .accountsFlow()
+                                .value
+                                ?.size ?: 0
+                        ) > 1,
                 ).apply {
                     if (context !is Activity) addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                 }

@@ -142,6 +142,7 @@ class NappletBrowserActivity : ComponentActivity() {
     private var useTor: Boolean = true
     private var themeType: String = "SYSTEM"
     private var webViewProfile: String? = null
+    private var hasAccountSwitch: Boolean = false
 
     // SearchEngines id from the main process (the sandbox can't read the user's settings itself).
     private var searchEngine: String? = null
@@ -320,6 +321,26 @@ class NappletBrowserActivity : ComponentActivity() {
     // The chrome sees touches first, so a swipe down on its handle opens it over the page.
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean = chrome?.dispatchTouchEvent(ev) { super.dispatchTouchEvent(it) } ?: super.dispatchTouchEvent(ev)
 
+    /**
+     * With `documentLaunchMode="intoExisting"`, re-opening a URL after switching accounts in the main
+     * app delivers the new intent here instead of starting a new window. If the storage profile changed,
+     * rebuild the activity so the page loads cleanly under the new account's jar.
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val incomingProfile = intent.getStringExtra(NappletHostContract.EXTRA_WEBVIEW_PROFILE)
+        val incomingHasSwitch = intent.getBooleanExtra(NappletHostContract.EXTRA_HAS_ACCOUNT_SWITCH, hasAccountSwitch)
+        if (incomingProfile != webViewProfile) {
+            setIntent(intent)
+            recreate()
+            return
+        }
+        if (incomingHasSwitch != hasAccountSwitch) {
+            hasAccountSwitch = incomingHasSwitch
+            updateChromeState { copy(hasAccountSwitch = incomingHasSwitch) }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         SandboxComposeResources.ensure(this)
@@ -338,6 +359,7 @@ class NappletBrowserActivity : ComponentActivity() {
             themeType = popup.themeType
             webViewProfile = popup.webViewProfile
             searchEngine = popup.searchEngine
+            hasAccountSwitch = popup.hasAccountSwitch
             leaseKey = "popup:$popupToken"
         } else {
             startUrl = intent.getStringExtra(EXTRA_URL)?.takeIf { it.isNotBlank() } ?: run {
@@ -349,6 +371,7 @@ class NappletBrowserActivity : ComponentActivity() {
             themeType = intent.getStringExtra(EXTRA_THEME).orEmpty().ifBlank { "SYSTEM" }
             webViewProfile = intent.getStringExtra(NappletHostContract.EXTRA_WEBVIEW_PROFILE)
             searchEngine = intent.getStringExtra(EXTRA_SEARCH_ENGINE)
+            hasAccountSwitch = intent.getBooleanExtra(NappletHostContract.EXTRA_HAS_ACCOUNT_SWITCH, false)
             leaseKey = startUrl
         }
         title = intent.getStringExtra(EXTRA_TITLE).orEmpty()
@@ -697,7 +720,7 @@ class NappletBrowserActivity : ComponentActivity() {
         ): Boolean {
             if (!isUserGesture) return false
             val transport = resultMsg.obj as? WebView.WebViewTransport ?: return false
-            val (token, child) = BrowserPopups.create(this@NappletBrowserActivity, shimJs, proxyPort, useTor, themeType, webViewProfile, searchEngine)
+            val (token, child) = BrowserPopups.create(this@NappletBrowserActivity, shimJs, proxyPort, useTor, themeType, webViewProfile, searchEngine, hasAccountSwitch)
             transport.webView = child
             resultMsg.sendToTarget()
             startActivity(popupIntent(this@NappletBrowserActivity, token))
@@ -1275,6 +1298,24 @@ class NappletBrowserActivity : ComponentActivity() {
                     },
                 )
             }
+            NappletIpc.MSG_ACCOUNT_SWITCHED -> {
+                val newProfile = data.getString(NappletIpc.KEY_WEBVIEW_PROFILE)
+                val isFavorite = data.getBoolean(NappletIpc.KEY_FAVORITE_IS_FAVORITE, false)
+                val reloadUrl = currentUrl().takeIf { it.isNotBlank() && it != "about:blank" } ?: startUrl
+                if (reloadUrl.isBlank()) return true
+                intent.removeExtra(EXTRA_POPUP_TOKEN)
+                intent.putExtra(EXTRA_URL, reloadUrl)
+                intent.putExtra(EXTRA_PROXY_PORT, proxyPort)
+                intent.putExtra(EXTRA_USE_TOR, useTor)
+                intent.putExtra(EXTRA_TITLE, pageTitle ?: title)
+                intent.putExtra(EXTRA_THEME, themeType)
+                intent.putExtra(EXTRA_IS_FAVORITE, isFavorite)
+                intent.putExtra(NappletHostContract.EXTRA_WEBVIEW_PROFILE, newProfile)
+                intent.putExtra(EXTRA_SEARCH_ENGINE, searchEngine)
+                intent.putExtra(NappletHostContract.EXTRA_HAS_ACCOUNT_SWITCH, hasAccountSwitch)
+                intent.data = reloadUrl.toUri()
+                recreate()
+            }
             NappletIpc.MSG_BROWSER_TOKEN -> {
                 val origin = data.getString(NappletIpc.KEY_BROWSER_ORIGIN) ?: return true
                 val token = data.getString(NappletIpc.KEY_LAUNCH_TOKEN)
@@ -1578,7 +1619,7 @@ class NappletBrowserActivity : ComponentActivity() {
     }
 
     /** A plain new browser window for [url], sharing this one's route, theme and account storage. */
-    private fun newWindowIntent(url: String): Intent = intent(this, url, proxyPort, useTor, theme = themeType, webViewProfile = webViewProfile).addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+    private fun newWindowIntent(url: String): Intent = intent(this, url, proxyPort, useTor, theme = themeType, webViewProfile = webViewProfile, searchEngine = searchEngine, hasAccountSwitch = hasAccountSwitch).addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
 
     // ---- network ----
 
@@ -1656,6 +1697,7 @@ class NappletBrowserActivity : ComponentActivity() {
                             startUrl = startUrl,
                             torOn = if (proxyPort > 0) useTor else null,
                             torForced = !useTor && routedOverTor,
+                            hasAccountSwitch = hasAccountSwitch,
                         ),
                     isFavorite = intent.getBooleanExtra(EXTRA_IS_FAVORITE, false),
                     defaultBrowserName = DefaultBrowser.label(this),
@@ -1746,6 +1788,7 @@ class NappletBrowserActivity : ComponentActivity() {
             Action.ADD_TO_HOME_SCREEN -> addToHomeScreen()
             Action.OPEN_IN_BROWSER_APP -> BrowserWebTools.openInOtherBrowser(this, currentUrl())
             Action.TOR -> setNetworkMode(!useTor)
+            Action.SWITCH_ACCOUNT -> requestAccountSwitch()
             Action.SITE_SETTINGS -> openPermissions()
             else -> Unit
         }
@@ -1820,6 +1863,17 @@ class NappletBrowserActivity : ComponentActivity() {
                         putString(NappletIpc.KEY_FAVORITE_URL, url)
                         putString(NappletIpc.KEY_FAVORITE_LABEL, pageTitle ?: BrowserChrome.displayHost(url))
                     }
+            }
+        queueToBroker(msg)
+    }
+
+    /** Asks the main-process broker to show the account picker and reload this page if the user switches. */
+    private fun requestAccountSwitch() {
+        val url = currentUrl().takeIf { it.isNotBlank() && it != "about:blank" } ?: startUrl
+        val msg =
+            Message.obtain(null, NappletIpc.MSG_SWITCH_ACCOUNT).apply {
+                replyTo = replyMessenger
+                data = Bundle().apply { putString(NappletIpc.KEY_FAVORITE_URL, url) }
             }
         queueToBroker(msg)
     }
@@ -2058,6 +2112,7 @@ class NappletBrowserActivity : ComponentActivity() {
             isFavorite: Boolean = false,
             webViewProfile: String? = null,
             searchEngine: String? = null,
+            hasAccountSwitch: Boolean = false,
         ): Intent =
             Intent()
                 .setClassName(context, ACTIVITY_CLASS)
@@ -2071,6 +2126,7 @@ class NappletBrowserActivity : ComponentActivity() {
                 // name for the concept across every WebView creation site.
                 .putExtra(NappletHostContract.EXTRA_WEBVIEW_PROFILE, webViewProfile)
                 .putExtra(EXTRA_SEARCH_ENGINE, searchEngine)
+                .putExtra(NappletHostContract.EXTRA_HAS_ACCOUNT_SWITCH, hasAccountSwitch)
                 // Distinct task identity per URL for documentLaunchMode=intoExisting.
                 .setData(url.toUri())
 

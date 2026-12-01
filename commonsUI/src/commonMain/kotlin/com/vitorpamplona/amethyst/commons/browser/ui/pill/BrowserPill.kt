@@ -89,6 +89,7 @@ import com.vitorpamplona.amethyst.commons.resources.browser_pill_privacy
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_report_desc
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_site_data_desc
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_site_settings_none
+import com.vitorpamplona.amethyst.commons.resources.browser_pill_switch_account_desc
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_text_larger
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_text_reset
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_text_smaller
@@ -255,6 +256,7 @@ fun BrowserPillSheet(
     var textSizeOpen by rememberSaveable { mutableStateOf(initiallyTextSizeOpen) }
     val sections = remember(ui.chrome) { BrowserChrome.sections(ui.chrome) }
     val page = sections.firstOrNull { it.kind == SectionKind.PAGE }?.actions.orEmpty()
+    val account = sections.firstOrNull { it.kind == SectionKind.ACCOUNT }?.actions.orEmpty()
     val privacy = sections.firstOrNull { it.kind == SectionKind.PRIVACY }?.actions.orEmpty()
     val developer = sections.firstOrNull { it.kind == SectionKind.DEVELOPER }?.actions.orEmpty()
 
@@ -311,6 +313,9 @@ fun BrowserPillSheet(
                 }
                 AnimatedVisibility(visible = textSizeOpen) {
                     TextSizeControl(ui.textZoom) { onEvent(BrowserPillEvent.TextZoom(it)) }
+                }
+                if (Action.SWITCH_ACCOUNT in account) {
+                    SwitchAccountRow { onEvent(BrowserPillEvent.Action(Action.SWITCH_ACCOUNT)) }
                 }
                 if (privacy.isNotEmpty()) {
                     // The cookies row opens page info, where the site's data (or every site's) is cleared.
@@ -573,6 +578,20 @@ private fun permissionSummary(decisions: Map<BrowserSitePermission, BrowserSiteP
                 stringRes(if (decision == BrowserSitePermission.Decision.ALLOW) Res.string.browser_pill_decision_allowed else Res.string.browser_pill_decision_blocked),
             )
         }.joinToString(" · ")
+}
+
+/** Account switching: one row, shown only when more than one saved account exists. */
+@Composable
+private fun SwitchAccountRow(onClick: () -> Unit) {
+    Surface(shape = PillDefaults.CardShape, color = MaterialTheme.colorScheme.surfaceContainer) {
+        GroupRow(
+            icon = { PillActionIcon(Action.SWITCH_ACCOUNT, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 22.dp) },
+            iconContainer = MaterialTheme.colorScheme.surfaceContainerHighest,
+            title = stringRes(pillLabelFor(Action.SWITCH_ACCOUNT)),
+            supporting = stringRes(Res.string.browser_pill_switch_account_desc),
+            onClick = onClick,
+        ) { Icon(MaterialSymbols.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
 }
 
 /** The developer console: one row, with an error count badge and its on/off switch. */
