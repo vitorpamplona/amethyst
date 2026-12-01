@@ -162,7 +162,7 @@ class SubscribedMuteSetsState(
      * collector listened (the cache keeps no bundle for a late collector). A set that arrives fills
      * the note the rows already watch, so only a deletion (the address's note dropped) needs this.
      */
-    fun rereadCache() {
+    fun forceRefresh() {
         savedCopy.dropDeleted()
         resolveAgainIfAnyMoved()
     }

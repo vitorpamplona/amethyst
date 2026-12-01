@@ -117,8 +117,10 @@ class OwnedMuteSetsState(
         }
         // A deletion made here or on another device drops the saved set, or it would come back at
         // the next start: the cache does not keep deletions across restarts.
-        if (deleted) savedCopy.dropDeleted()
-        if (changed || deleted) muteSetVersions.update { it + 1 }
+        when {
+            deleted -> forceRefresh()
+            changed -> muteSetVersions.update { it + 1 }
+        }
     }
 
     fun newNotes(newNotes: Set<Note>) = refreshIfAnyOwnSetIn(newNotes)
@@ -131,7 +133,7 @@ class OwnedMuteSetsState(
      * bundle for a late collector), or the account's own edit, in the cache as soon as it is sent
      * and passed on by the cache's batcher up to a second later.
      */
-    fun rereadCache() {
+    fun forceRefresh() {
         savedCopy.dropDeleted()
         muteSetVersions.update { it + 1 }
     }

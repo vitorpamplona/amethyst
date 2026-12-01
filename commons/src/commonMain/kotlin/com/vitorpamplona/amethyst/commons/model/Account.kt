@@ -3921,7 +3921,7 @@ class Account(
         logOwnSetFailure { edit() }.also {
             if (it is MuteSetEditResult.Signed) {
                 send(it.event)
-                ownedMuteSets.rereadCache()
+                ownedMuteSets.forceRefresh()
             }
         }
     }
@@ -3960,7 +3960,7 @@ class Account(
             when (val created = logOwnSetFailure { ownedMuteSets.create(title, description, initialWords) }) {
                 is MuteSetEditResult.Signed -> {
                     sendMyPublicAndPrivateOutbox(created.event)
-                    ownedMuteSets.rereadCache()
+                    ownedMuteSets.forceRefresh()
                     val subscription = subscribeToMuteSetLocked(created.event.address(), userProfile().bestRelayHint())
                     // The failure itself was logged where it happened. No d tag: the set is a subscribed one now.
                     if (subscription is MuteSetSubscriptionResult.Failed) Log.i(MuteSetsLog.TAG, "New own mute set published, but subscribing to it failed: it stays published and hides nothing")
@@ -5133,8 +5133,8 @@ class Account(
             // be listed. They read again once it listens; later ones come in bundles.
             val newBundles =
                 cache.live.newEventBundles.onSubscription {
-                    ownedMuteSets.rereadCache()
-                    subscribedMuteSets.rereadCache()
+                    ownedMuteSets.forceRefresh()
+                    subscribedMuteSets.forceRefresh()
                 }
             newBundles.collect { newNotes ->
                 logTime("Account ${userProfile().toBestDisplayName()} newEventBundle Update with ${newNotes.size} new notes") {

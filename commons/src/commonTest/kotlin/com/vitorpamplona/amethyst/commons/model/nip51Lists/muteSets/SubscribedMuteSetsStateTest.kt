@@ -272,7 +272,7 @@ class SubscribedMuteSetsStateTest {
             state.awaitRows { it.singleOrNull()?.state == Loaded }
 
             pins.consume(cache, bob.sign(DeletionRequestEvent.build(listOf(v1), createdAt = 2_000)))
-            state.rereadCache()
+            state.forceRefresh()
 
             assertEquals(Unavailable, state.awaitRows { it.singleOrNull()?.state == Unavailable }.single().state)
         }

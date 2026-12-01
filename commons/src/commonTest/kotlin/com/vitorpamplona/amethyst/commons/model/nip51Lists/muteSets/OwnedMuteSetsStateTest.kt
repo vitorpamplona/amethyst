@@ -261,7 +261,7 @@ class OwnedMuteSetsStateTest {
             state.awaitSets { it.size == 1 }
 
             pins.consume(cache, alice.sign(MuteSetEvent.build("Scams", null, dTag = "s2", createdAt = 1_000)))
-            state.rereadCache()
+            state.forceRefresh()
 
             assertEquals(listOf("s2", "s1"), state.awaitSets { it.size == 2 }.map { it.identifier })
         }
@@ -296,7 +296,7 @@ class OwnedMuteSetsStateTest {
                 val collector =
                     launch {
                         cache.live.newEventBundles
-                            .onSubscription { state.rereadCache() }
+                            .onSubscription { state.forceRefresh() }
                             .collect(state::newNotes)
                     }
                 try {
