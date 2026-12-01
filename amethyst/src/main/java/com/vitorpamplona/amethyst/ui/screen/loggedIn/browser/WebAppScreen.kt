@@ -79,6 +79,7 @@ import com.vitorpamplona.amethyst.commons.resources.browser_unsupported
 import com.vitorpamplona.amethyst.commons.tor.TorType
 import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.navigation.shell.LocalAccountSwitcher
 import com.vitorpamplona.amethyst.commons.ui.platform.AppBottomBar
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -188,6 +189,8 @@ private fun EmbeddedWebAppTab(
 
     // NIP-07 grants for a plain web client are keyed per visited origin as `browser:<origin>` (see
     // BrowserOriginPolicy.BROWSER_AUTHOR); site settings jump straight to that detail screen.
+    val accountSwitcher = LocalAccountSwitcher.current
+
     fun openSiteSettings() {
         browserOrigin(currentUrl)?.let { origin -> nav.nav(Route.ConnectedAppDetail("browser:$origin")) }
     }
@@ -215,6 +218,7 @@ private fun EmbeddedWebAppTab(
                 controller.setTor(torOn)
                 WebAppNetworkRegistry.set(currentUrl, torOn)
             }
+            BrowserChrome.Action.SWITCH_ACCOUNT -> accountSwitcher?.open(Route.WebApp(currentUrl))
             BrowserChrome.Action.SITE_SETTINGS -> openSiteSettings()
             else -> Unit
         }
@@ -252,7 +256,7 @@ private fun EmbeddedWebAppTab(
 
     // Rebuilt only when a displayed value changes, so the tab layer isn't recomposed every frame.
     val chrome =
-        remember(currentUrl, pageTitle, canGoBack, canGoForward, isLoading, torOn, torForced, proxyAvailable, isFavorite, desktopSite, textZoom, sitePermissions, candidates, controller) {
+        remember(currentUrl, pageTitle, canGoBack, canGoForward, isLoading, torOn, torForced, proxyAvailable, isFavorite, desktopSite, textZoom, sitePermissions, candidates, controller, accountSwitcher) {
             EmbeddedTabChrome(
                 ui =
                     BrowserPillUi(
@@ -269,6 +273,7 @@ private fun EmbeddedWebAppTab(
                                 torOn = if (proxyAvailable) torOn else null,
                                 torForced = torForced,
                                 hasSiteSettings = browserOrigin(currentUrl) != null,
+                                hasAccountSwitch = accountSwitcher?.hasMultipleAccounts == true,
                             ),
                         isFavorite = isFavorite,
                         desktopSite = desktopSite,

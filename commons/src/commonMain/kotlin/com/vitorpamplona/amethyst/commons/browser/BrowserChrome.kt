@@ -61,6 +61,9 @@ object BrowserChrome {
         OPEN_IN_BROWSER_APP,
         OPEN_FULL_SCREEN,
 
+        // Account
+        SWITCH_ACCOUNT,
+
         // Privacy
         TOR,
         ACCESS_INFO,
@@ -80,7 +83,7 @@ object BrowserChrome {
         val actions: List<Action>,
     )
 
-    enum class SectionKind { PAGE, PRIVACY, DEVELOPER }
+    enum class SectionKind { PAGE, ACCOUNT, PRIVACY, DEVELOPER }
 
     /** Everything the menu layout depends on. Pure data, so the layout is testable off-device. */
     data class State(
@@ -119,6 +122,11 @@ object BrowserChrome {
          * it reachable from the app itself; Android and the desktop offer it on the app's card.
          */
         val hasReport: Boolean = false,
+        /**
+         * Whether the menu offers switching to another saved account. Only true when the user has more
+         * than one saved account and the surface supports reloading under a different account session.
+         */
+        val hasAccountSwitch: Boolean = false,
     ) {
         val isSandbox: Boolean get() = surface != Surface.WEB
     }
@@ -173,9 +181,11 @@ object BrowserChrome {
                 if (web) add(Action.SITE_DATA)
                 if (state.hasReport) add(Action.REPORT)
             }
+        val account = if (state.hasAccountSwitch) listOf(Action.SWITCH_ACCOUNT) else emptyList()
         val developer = if (state.hasConsole) listOf(Action.CONSOLE) else emptyList()
         return listOf(
             Section(SectionKind.PAGE, page),
+            Section(SectionKind.ACCOUNT, account),
             Section(SectionKind.PRIVACY, privacy),
             Section(SectionKind.DEVELOPER, developer),
         ).filter { it.actions.isNotEmpty() }

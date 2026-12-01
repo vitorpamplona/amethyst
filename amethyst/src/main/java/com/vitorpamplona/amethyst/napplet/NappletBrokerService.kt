@@ -54,6 +54,7 @@ import com.vitorpamplona.amethyst.commons.napplet.protocol.NappletProtocolJson
 import com.vitorpamplona.amethyst.commons.napplet.protocol.NappletResponse
 import com.vitorpamplona.amethyst.commons.napplet.session.NappletSessionRouting
 import com.vitorpamplona.amethyst.commons.napplet.session.NappletSessionServices
+import com.vitorpamplona.amethyst.favorites.FavoriteAppLauncher
 import com.vitorpamplona.amethyst.favorites.WebShortcuts
 import com.vitorpamplona.amethyst.napplet.gateways.AndroidNappletFilePort
 import com.vitorpamplona.amethyst.napplet.gateways.AndroidNappletGateways
@@ -490,6 +491,21 @@ class NappletBrokerService : Service() {
             return true
         }
 
+        // A full-screen `:napplet` browser or napplet asks to switch accounts. The picker runs in
+        // this trusted main process; the sandbox only ever receives the new opaque storage profile
+        // (and, for a napplet/nSite, a freshly minted launch token bound to the new account).
+        if (msg.what == NappletIpc.MSG_SWITCH_ACCOUNT) {
+            val data = msg.data ?: return true
+            val replyTo = msg.replyTo ?: return true
+            val launchToken = data.getString(NappletIpc.KEY_LAUNCH_TOKEN)?.takeIf { it.isNotBlank() }
+            val pageUrl = data.getString(NappletIpc.KEY_FAVORITE_URL)?.takeIf { it.isNotBlank() }
+            if (NappletAccountSwitchCoordinator.hasPending()) return true
+            scope.launch {
+                handleSwitchAccount(replyTo, launchToken, pageUrl)
+            }
+            return true
+        }
+
         // Browser mode mints a fresh launch token per visited origin, so NIP-07 consent is scoped to the
         // one site the request came from. The origin is the trusted source origin the WebView reported
         // (the sandbox can't forge it), and the synthetic identity keys the permission ledger per host.
@@ -634,6 +650,57 @@ class NappletBrokerService : Service() {
      * via the in-process `connectedapp?coordinate=` deep link that [com.vitorpamplona.amethyst.commons.model.navigation.uri.uriToRoute]
      * resolves. Used when a full-screen sandbox surface taps "Manage permissions".
      */
+    private suspend fun handleSwitchAccount(
+        replyTo: Messenger,
+        launchToken: String?,
+        pageUrl: String?,
+    ) {
+        val chosen = NappletAccountSwitchCoordinator.requestSwitch(applicationContext) ?: return
+        val sessionManager = Amethyst.instance.sessionManager
+        if (chosen.npub == sessionManager.currentAccountNPub()) return
+        if (!sessionManager.checkAndSwitchUserSync(chosen.npub)) return
+        val newAccount = sessionManager.loggedInAccount() ?: return
+        val newProfile = NappletWebViewProfiles.forPubKey(newAccount.pubKey)
+
+        if (launchToken != null) {
+            val oldSession = NappletLaunchRegistry.resolve(launchToken) ?: return
+            val newToken =
+                NappletLaunchRegistry.register(
+                    identity = oldSession.identity.copy(instanceId = null),
+                    declared = oldSession.declared,
+                    accountPubKey = newAccount.pubKey,
+                )
+            val reply =
+                Message.obtain(null, NappletIpc.MSG_ACCOUNT_SWITCHED).apply {
+                    data =
+                        Bundle().apply {
+                            putString(NappletIpc.KEY_LAUNCH_TOKEN, newToken)
+                            putString(NappletIpc.KEY_WEBVIEW_PROFILE, newProfile)
+                        }
+                }
+            val delivered = runCatching { replyTo.send(reply) }.isSuccess
+            if (!delivered) {
+                NappletLaunchRegistry.unregister(newToken)
+            }
+        } else {
+            val isFavorite = pageUrl != null && Amethyst.instance.favoriteApps.isFavorite("url:$pageUrl")
+            val reply =
+                Message.obtain(null, NappletIpc.MSG_ACCOUNT_SWITCHED).apply {
+                    data =
+                        Bundle().apply {
+                            putString(NappletIpc.KEY_WEBVIEW_PROFILE, newProfile)
+                            putBoolean(NappletIpc.KEY_FAVORITE_IS_FAVORITE, isFavorite)
+                        }
+                }
+            val delivered = runCatching { replyTo.send(reply) }.isSuccess
+            if (!delivered && pageUrl != null) {
+                withContext(Dispatchers.Main) {
+                    FavoriteAppLauncher.launchUrl(applicationContext, pageUrl)
+                }
+            }
+        }
+    }
+
     private fun openConnectedAppDetail(coordinate: String) {
         val intent =
             Intent(applicationContext, MainActivity::class.java).apply {

@@ -178,6 +178,22 @@ object NappletIpc {
      */
     const val MSG_SET_ATTENDED = 21
 
+    /**
+     * Host → broker: the user tapped "Switch account" in the browser pill. Carries [KEY_FAVORITE_URL]
+     * (browser mode) or [KEY_LAUNCH_TOKEN] (napplet/nSite mode) and a `replyTo` [android.os.Messenger].
+     * The broker shows the main-process account picker; if the user picks a different account, it
+     * switches the active account and replies with [MSG_ACCOUNT_SWITCHED].
+     */
+    const val MSG_SWITCH_ACCOUNT = 22
+
+    /**
+     * Broker → host: the active account was switched in response to [MSG_SWITCH_ACCOUNT]. Carries the
+     * new opaque [KEY_WEBVIEW_PROFILE], plus [KEY_FAVORITE_IS_FAVORITE] (browser mode) or a fresh
+     * [KEY_LAUNCH_TOKEN] bound to the new account (napplet/nSite mode). The sandbox never receives any
+     * account identity — only the opaque hash and token.
+     */
+    const val MSG_ACCOUNT_SWITCHED = 23
+
     /** Boolean for [MSG_SET_ATTENDED]. */
     const val KEY_ATTENDED = "attended"
 
