@@ -242,7 +242,7 @@ class SubscribedMuteSetsSavedCopyTest {
             val set = bobSet("a", listOf("airdrop"))
             repository.sets = listOf(set)
             val device = OwnedAndSubscribed(set)
-            awaitUntil { device.copy.isRemembered(device.cache.getAddressableNoteIfExists(set.address())!!) }
+            awaitUntil { device.cache.getAddressableNoteIfExists(set.address())?.let(device.copy::isRemembered) == true }
 
             device.subscribe()
 
