@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.ios.napplet
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -348,6 +349,7 @@ private fun BoxScope.AppPill(
         Box(
             Modifier
                 .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.42f))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { expanded = false },
         )
     }

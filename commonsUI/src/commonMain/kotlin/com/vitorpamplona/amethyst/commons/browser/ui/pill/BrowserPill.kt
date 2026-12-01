@@ -22,14 +22,10 @@ package com.vitorpamplona.amethyst.commons.browser.ui.pill
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +34,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -55,19 +52,29 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vitorpamplona.amethyst.commons.browser.BrowserChrome
@@ -79,10 +86,12 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_access_desc
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_back_to_app
-import com.vitorpamplona.amethyst.commons.resources.browser_pill_close
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_decision_allowed
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_decision_blocked
+import com.vitorpamplona.amethyst.commons.resources.browser_pill_exit
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_left_site
+import com.vitorpamplona.amethyst.commons.resources.browser_pill_menu_close
+import com.vitorpamplona.amethyst.commons.resources.browser_pill_menu_open
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_other_browser_named
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_permission_state
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_privacy
@@ -98,6 +107,8 @@ import com.vitorpamplona.amethyst.commons.resources.browser_pill_tor_forced
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_tor_off
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_tor_on
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * The redesigned browser pill (see `amethyst/plans/2026-09-26-browser-ui-review.md`): a grabber at the
@@ -123,11 +134,31 @@ fun BrowserPill(
     handleTapToOpen: Boolean = true,
     handleModifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    var containerWidthPx by remember { mutableIntStateOf(0) }
+    var handleWidthPx by remember { mutableIntStateOf(0) }
+    var handleOffsetX by rememberSaveable { mutableFloatStateOf(0f) }
+    // Inset by the sheet's 28.dp bottom corner radius so the handle stays flush under its flat edge.
+    val edgeMarginPx = with(LocalDensity.current) { 28.dp.toPx() }
+    val maxOffsetPx =
+        if (containerWidthPx > 0 && handleWidthPx > 0) {
+            ((containerWidthPx - handleWidthPx) / 2f - edgeMarginPx).coerceAtLeast(0f)
+        } else {
+            0f
+        }
+    val clampedOffsetX = handleOffsetX.coerceIn(-maxOffsetPx, maxOffsetPx)
+
+    Column(
+        modifier
+            .fillMaxWidth()
+            .onSizeChanged { containerWidthPx = it.width }
+            .then(if (expanded) Modifier.padding(bottom = 24.dp) else Modifier),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         AnimatedVisibility(
             visible = expanded,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut(),
+            modifier = Modifier.weight(1f, fill = false),
+            enter = expandVertically(expandFrom = Alignment.Bottom),
+            exit = shrinkVertically(shrinkTowards = Alignment.Bottom),
         ) {
             BrowserPillSheet(
                 ui = ui,
@@ -142,27 +173,48 @@ fun BrowserPill(
                 initiallyEditing = initiallyEditing,
                 initiallyTextSizeOpen = initiallyTextSizeOpen,
                 onPasteAndGo = onPasteAndGo,
+                onDismiss = { onExpandedChange(false) },
             )
         }
-        PillHandle(ui, expanded, onExpandedChange, handleModifier, tapToOpen = handleTapToOpen)
+        PillHandle(
+            ui = ui,
+            expanded = expanded,
+            onExpandedChange = onExpandedChange,
+            modifier =
+                handleModifier
+                    .onSizeChanged { handleWidthPx = it.width }
+                    .then(
+                        if (maxOffsetPx > 0f) {
+                            Modifier.offset { IntOffset(clampedOffsetX.roundToInt(), 0) }
+                        } else {
+                            Modifier
+                        },
+                    ),
+            // Once expanded, the handle always stays tappable/draggable so the user can collapse back to the page.
+            tapToOpen = handleTapToOpen || expanded,
+            onHorizontalDrag =
+                if (!expanded) {
+                    { delta ->
+                        if (maxOffsetPx > 0f) {
+                            handleOffsetX = (handleOffsetX + delta).coerceIn(-maxOffsetPx, maxOffsetPx)
+                        }
+                    }
+                } else {
+                    null
+                },
+        )
     }
 }
 
 /**
- * The collapsed grabber.
+ * The browser pill grabber tab.
  *
- * It is on screen the whole time a page is, and almost nobody pulls it down: it is there for when you
- * are stuck on a site, not as a status display. So it stays quiet, and spends colour only on the states
- * a reader should act on.
+ * Stays compact at the top edge with a hairline border so it remains legible over both pure-black and
+ * bright pages. Tapping (or dragging vertically) opens and closes the sheet without fighting Android's
+ * top-edge notification shade gesture, and dragging the collapsed tab horizontally slides it out of the
+ * way of any page or game controls sitting near the top centre.
  *
- * Onion routing is not one of them. It is the normal case here rather than an exception, and an accent
- * that is always lit is one nobody reads — it just makes the handle loud on every page. Tor keeps its
- * badge inside the pill, where the address and "Onion-routed" say it in words for anyone who opens it.
- * What is left in the handle is plain HTTP, which is a warning, and a dot for console errors.
- *
- * With [tapToOpen] off the handle takes no touches at all, so a tap on it reaches the page beneath (a
- * game's buttons can sit right there); the host then opens the pill on a downward swipe that starts on
- * it, and accessibility services still get a click action.
+ * Plain HTTP stays highlighted as a warning, and a small dot indicates console errors.
  */
 @Composable
 fun PillHandle(
@@ -171,70 +223,132 @@ fun PillHandle(
     onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     tapToOpen: Boolean = true,
+    onHorizontalDrag: ((Float) -> Unit)? = null,
 ) {
     val barColor =
         when (ui.security) {
             BrowserChrome.Security.HTTP -> MaterialTheme.colorScheme.error
-            else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+            else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
         }
-    Box(
-        modifier
-            .clip(RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
-            .then(
-                if (tapToOpen) {
-                    Modifier
-                        .clickable { onExpandedChange(!expanded) }
-                        .draggable(
-                            orientation = Orientation.Vertical,
-                            state =
-                                rememberDraggableState { delta ->
-                                    if (delta > 1f) {
-                                        onExpandedChange(true)
-                                    } else if (delta < -1f) {
-                                        onExpandedChange(false)
+    val actionLabel = stringRes(if (expanded) Res.string.browser_pill_menu_close else Res.string.browser_pill_menu_open)
+    val shape = RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp)
+    val currentOnExpandedChange by rememberUpdatedState(onExpandedChange)
+    val currentOnHorizontalDrag by rememberUpdatedState(onHorizontalDrag)
+    val canSlideHorizontally = !expanded && onHorizontalDrag != null
+
+    val gestureModifier =
+        if (tapToOpen) {
+            Modifier
+                .semantics {
+                    contentDescription = actionLabel
+                    role = Role.Button
+                    onClick {
+                        currentOnExpandedChange(!expanded)
+                        true
+                    }
+                }.pointerInput(expanded, canSlideHorizontally) {
+                    val touchSlop = viewConfiguration.touchSlop
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        down.consume()
+                        var totalX = 0f
+                        var totalY = 0f
+                        var mode = 0 // 0 = undecided, 1 = horizontal slide, 2 = vertical toggle
+                        var toggled = false
+                        var cancelled = false
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) {
+                                if (change.isConsumed && mode == 0) cancelled = true
+                                change.consume()
+                                break
+                            }
+                            val delta = change.positionChange()
+                            totalX += delta.x
+                            totalY += delta.y
+                            if (mode == 0) {
+                                if (canSlideHorizontally && abs(totalX) > touchSlop && abs(totalX) > abs(totalY)) {
+                                    mode = 1
+                                    currentOnHorizontalDrag?.invoke(totalX)
+                                } else if (abs(totalY) > touchSlop && abs(totalY) >= abs(totalX)) {
+                                    mode = 2
+                                    toggled = true
+                                    if (totalY > 0f) {
+                                        currentOnExpandedChange(true)
+                                    } else {
+                                        currentOnExpandedChange(false)
                                     }
-                                },
-                        )
-                } else {
-                    Modifier.semantics {
-                        onClick {
-                            onExpandedChange(!expanded)
-                            true
+                                }
+                            } else if (mode == 1) {
+                                currentOnHorizontalDrag?.invoke(delta.x)
+                            }
+                            change.consume()
+                        }
+                        if (mode == 0 && !toggled && !cancelled) {
+                            currentOnExpandedChange(!expanded)
                         }
                     }
-                },
-            ).padding(horizontal = 12.dp, vertical = 4.dp),
-        contentAlignment = Alignment.Center,
+                }
+        } else {
+            Modifier.semantics {
+                contentDescription = actionLabel
+                role = Role.Button
+                onClick {
+                    onExpandedChange(!expanded)
+                    true
+                }
+            }
+        }
+
+    Surface(
+        modifier = modifier.then(gestureModifier),
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
+        tonalElevation = 0.dp,
+        shadowElevation = 4.dp,
+        border = PillDefaults.hairline(),
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                Modifier
-                    .width(36.dp)
-                    .height(5.dp)
-                    .clip(CircleShape)
-                    .background(barColor),
-            )
+        Column(
+            Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Box(
+                    Modifier
+                        .width(32.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(barColor),
+                )
+                Icon(
+                    if (expanded) MaterialSymbols.KeyboardArrowUp else MaterialSymbols.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = barColor,
+                    modifier = Modifier.size(16.dp),
+                )
+                if (ui.consoleErrors > 0) {
+                    Box(
+                        Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.error),
+                    )
+                }
+            }
             val progress = ui.loadProgress
             if (progress != null) {
                 Spacer(Modifier.height(3.dp))
                 LinearProgressIndicator(
                     progress = { progress },
-                    modifier = Modifier.width(36.dp).height(2.dp).clip(CircleShape),
+                    modifier = Modifier.width(48.dp).height(2.dp).clip(CircleShape),
                     trackColor = Color.Transparent,
                     drawStopIndicator = {},
                 )
             }
-        }
-        if (ui.consoleErrors > 0) {
-            Box(
-                Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(start = 44.dp)
-                    .size(5.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.error.copy(alpha = 0.8f)),
-            )
         }
     }
 }
@@ -251,6 +365,7 @@ fun BrowserPillSheet(
     initiallyEditing: Boolean = false,
     initiallyTextSizeOpen: Boolean = false,
     onPasteAndGo: (() -> Unit)? = null,
+    onDismiss: (() -> Unit)? = null,
 ) {
     var editing by rememberSaveable { mutableStateOf(initiallyEditing) }
     var textSizeOpen by rememberSaveable { mutableStateOf(initiallyTextSizeOpen) }
@@ -286,7 +401,7 @@ fun BrowserPillSheet(
                     onPasteAndGo = onPasteAndGo,
                 )
             } else {
-                PillHeader(ui, showClose, onClose = { onEvent(BrowserPillEvent.Close) })
+                PillHeader(ui, showClose, onClose = { onEvent(BrowserPillEvent.Close) }, onDismiss = onDismiss)
                 OriginField(
                     ui = ui,
                     onEdit = if (Action.EDIT_ADDRESS in page) ({ editing = true }) else null,
@@ -334,6 +449,7 @@ private fun PillHeader(
     ui: BrowserPillUi,
     showClose: Boolean,
     onClose: () -> Unit,
+    onDismiss: (() -> Unit)? = null,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         SiteMonogram(ui.title.ifBlank { ui.host })
@@ -347,8 +463,39 @@ private fun PillHeader(
             modifier = Modifier.weight(1f),
         )
         if (showClose) {
-            IconButton(onClick = onClose) {
-                Icon(MaterialSymbols.Close, contentDescription = stringRes(Res.string.browser_pill_close), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(8.dp))
+            Surface(
+                onClick = onClose,
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = PillDefaults.hairline(),
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(
+                        MaterialSymbols.AutoMirrored.ExitToApp,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        stringRes(Res.string.browser_pill_exit),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        if (onDismiss != null) {
+            IconButton(onClick = onDismiss) {
+                Icon(
+                    MaterialSymbols.KeyboardArrowUp,
+                    contentDescription = stringRes(Res.string.browser_pill_menu_close),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

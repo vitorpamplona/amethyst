@@ -35,7 +35,6 @@ import android.os.Messenger
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
@@ -199,9 +198,6 @@ class NappletHostActivity : ComponentActivity() {
         setIntent(intent)
         recreate()
     }
-
-    // The chrome sees touches first, so a swipe down on its handle opens it over the page.
-    override fun dispatchTouchEvent(ev: MotionEvent): Boolean = chrome?.dispatchTouchEvent(ev) { super.dispatchTouchEvent(it) } ?: super.dispatchTouchEvent(ev)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

@@ -248,7 +248,7 @@ fun BrowserPillSwitchAccountPreview() {
         )
     PreviewFrame {
         Box(Modifier.padding(16.dp).width(380.dp)) {
-            BrowserPillSheet(withSwitch, onEvent = {}, showClose = true)
+            BrowserPillSheet(withSwitch, onEvent = {}, showClose = true, onDismiss = {})
         }
     }
 }

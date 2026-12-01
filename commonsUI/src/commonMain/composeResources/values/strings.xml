@@ -6802,6 +6802,9 @@
     <string name="browser_pill_text_value">%1$d%</string>
     <string name="browser_pill_switch_account">Switch account</string>
     <string name="browser_pill_switch_account_desc">Reloads this page with another account's session</string>
+    <string name="browser_pill_exit">Exit</string>
+    <string name="browser_pill_menu_open">Open browser menu</string>
+    <string name="browser_pill_menu_close">Return to page</string>
     <string name="browser_pill_privacy">Privacy</string>
     <string name="browser_pill_tor_title">Onion routing</string>
     <string name="browser_download_ask">Save %1$s from %2$s?</string>

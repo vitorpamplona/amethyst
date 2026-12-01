@@ -390,6 +390,7 @@ private fun WebPage(
             Box(
                 Modifier
                     .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.42f))
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { expanded = false },
             )
         }
