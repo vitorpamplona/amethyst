@@ -62,8 +62,20 @@ class HomeFeedTypeTest {
     @Test
     fun decodeNullOrBlankIsEmpty() {
         assertEquals(emptySet<HomeFeedType>(), HomeFeedType.decode(null))
-        // Absence of a stored value means "nothing disabled" -> everything enabled.
-        assertEquals(HomeFeedType.ALL, HomeFeedType.ALL - HomeFeedType.decode(null))
+    }
+
+    @Test
+    fun neverSavedAccountGetsDefaultsWithGitOff() {
+        val enabled = HomeFeedType.enabledFromStored(null)
+        assertEquals(HomeFeedType.DEFAULT_ENABLED, enabled)
+        assertTrue(HomeFeedType.GIT !in enabled)
+        assertTrue(HomeFeedType.TEXT_NOTES in enabled)
+    }
+
+    @Test
+    fun savedEmptyListStillMeansEverythingOn() {
+        // An account that already saved "nothing disabled" keeps Git on.
+        assertEquals(HomeFeedType.ALL, HomeFeedType.enabledFromStored(""))
     }
 
     @Test

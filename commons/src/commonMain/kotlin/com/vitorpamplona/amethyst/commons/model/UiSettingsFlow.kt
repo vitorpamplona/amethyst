@@ -44,7 +44,7 @@ class UiSettingsFlow(
     val useTrackedBroadcasts: MutableStateFlow<BooleanType> = MutableStateFlow(BooleanType.ALWAYS),
     val automaticallyCreateDrafts: MutableStateFlow<BooleanType> = MutableStateFlow(BooleanType.ALWAYS),
     val showHomeNewThreadsTab: MutableStateFlow<Boolean> = MutableStateFlow(true),
-    val showHomeConversationsTab: MutableStateFlow<Boolean> = MutableStateFlow(true),
+    val showHomeConversationsTab: MutableStateFlow<Boolean> = MutableStateFlow(false),
     val showHomeEverythingTab: MutableStateFlow<Boolean> = MutableStateFlow(false),
     val showProfileBadges: MutableStateFlow<Boolean> = MutableStateFlow(true),
     val showProfileAppRecommendations: MutableStateFlow<Boolean> = MutableStateFlow(true),

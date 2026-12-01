@@ -829,7 +829,7 @@ private fun readInboxPrefs(
     relayGroupViewMode = RelayGroupViewMode.fromName(feedVisibility.relayGroupViewMode),
     concordViewMode = ConcordViewMode.fromName(feedVisibility.concordViewMode),
     enabledChatFeeds = ChatFeedType.ALL - ChatFeedType.decode(feedVisibility.disabledChatFeeds),
-    enabledHomeFeedTypes = HomeFeedType.ALL - HomeFeedType.decode(feedVisibility.disabledHomeFeedTypes),
+    enabledHomeFeedTypes = HomeFeedType.enabledFromStored(feedVisibility.disabledHomeFeedTypes),
     relayAuthTrustMyRelays = relayAuth.trustMyRelays,
     relayAuthTrustReadFollows = relayAuth.trustReadFollows,
     relayAuthTrustMessageFollows = relayAuth.trustMessageFollows,
