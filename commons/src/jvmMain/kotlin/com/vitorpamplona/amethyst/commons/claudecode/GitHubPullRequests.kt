@@ -62,6 +62,12 @@ object GitHubPullRequests {
     /** How [open] says the fork it needed couldn't be made. */
     const val FORK_FAILED = "Could not fork"
 
+    /**
+     * How long a push may take: the repository's own git pre-push hook runs with it (Amethyst's
+     * runs the tests and Android lint), and its builds need the Android SDK ([AndroidSdk]).
+     */
+    const val PUSH_TIMEOUT_SECONDS = 60 * 60L
+
     sealed interface Result {
         data class Opened(
             val url: String,
@@ -118,9 +124,9 @@ object GitHubPullRequests {
                     if (GitWorkspace.run(dir, listOf("git", "remote", "set-url", FORK_REMOTE, url)).code != 0) {
                         GitWorkspace.run(dir, listOf("git", "remote", "add", FORK_REMOTE, url))
                     }
-                    GitWorkspace.run(dir, listOf("git", "push", "--set-upstream", FORK_REMOTE, "refs/heads/$branch:refs/heads/$branch"), timeoutSeconds = 300)
+                    GitWorkspace.run(dir, listOf("git", "push", "--set-upstream", FORK_REMOTE, "refs/heads/$branch:refs/heads/$branch"), timeoutSeconds = PUSH_TIMEOUT_SECONDS, environment = AndroidSdk.environment())
                 } else {
-                    GitWorkspace.run(dir, listOf("git", "push", "--set-upstream", "origin", "refs/heads/$branch:refs/heads/$branch"), timeoutSeconds = 300)
+                    GitWorkspace.run(dir, listOf("git", "push", "--set-upstream", "origin", "refs/heads/$branch:refs/heads/$branch"), timeoutSeconds = PUSH_TIMEOUT_SECONDS, environment = AndroidSdk.environment())
                 }
             if (push.code != 0) return@withContext Result.Failed(push.output.trim().takeLast(2000))
             val command =

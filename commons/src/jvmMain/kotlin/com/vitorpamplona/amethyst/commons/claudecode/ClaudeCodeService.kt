@@ -1141,7 +1141,7 @@ class ClaudeCodeService(
                     // the agent's to write, and must not move another branch with the user's git.
                     val remote = GitWorkspace.git(dir, "config", "--get", "branch.${repo.branch}.remote")?.trim()?.takeIf { it.isNotEmpty() && it != "." } ?: "origin"
                     val ref = "refs/heads/${repo.branch}"
-                    GitWorkspace.run(dir, listOf("git", "push", "--set-upstream", remote, "$ref:$ref"), timeoutSeconds = 300)
+                    GitWorkspace.run(dir, listOf("git", "push", "--set-upstream", remote, "$ref:$ref"), timeoutSeconds = GitHubPullRequests.PUSH_TIMEOUT_SECONDS, environment = AndroidSdk.environment())
                 }
             if (push.code != 0) PublishOutcome.Blocked("the push", push.output.trim().takeLast(GATE_TAIL_CHARS)) else PublishOutcome.Opened(url, notes = checked.notes, updated = true)
         }
