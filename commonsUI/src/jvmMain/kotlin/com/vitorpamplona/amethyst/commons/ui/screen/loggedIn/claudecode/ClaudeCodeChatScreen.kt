@@ -394,8 +394,8 @@ fun ClaudeCodeChatScreen(
     val pending = state.pendingPermissions.firstOrNull()
     // The answers being filled in for [pending]'s questions: the key handler reads them too.
     val questionForm = remember(pending?.requestId) { pending?.questions?.let { QuestionForm(it) } }
-    // Sends the failed message again; a saved session's message with images can't be, so its text
-    // goes back into the composer to send with them by hand.
+    // Sends the failed message again; one whose images the saved session didn't keep can't be, so
+    // its text goes back into the composer to send with them by hand.
     val retry: (() -> Unit)? =
         if (openElsewhere || folderGone) {
             null

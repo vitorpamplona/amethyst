@@ -43,8 +43,12 @@ class SavedImages(
         return try {
             val bytes = Base64.getMimeDecoder().decode(base64)
             val file = File(dir, hash(bytes) + "." + extension(image.mediaType))
-            if (!file.isFile || file.length() != bytes.size.toLong()) {
+            if (file.isFile && file.length() == bytes.size.toLong()) {
+                // Still in use: kept from the sweep.
+                if (!file.setLastModified(System.currentTimeMillis())) Log.w(TAG) { "Could not touch $file" }
+            } else {
                 if (!dir.isDirectory && !dir.mkdirs()) throw IOException("Could not create $dir")
+                sweepOnce()
                 // Written aside and moved in, so a chat opening at the same time never reads half of it.
                 val part = File.createTempFile(file.nameWithoutExtension, ".part", dir)
                 part.writeBytes(bytes)
@@ -61,6 +65,19 @@ class SavedImages(
         } catch (e: IOException) {
             Log.w(TAG, "Could not write a saved image", e)
             null
+        }
+    }
+
+    @Volatile
+    private var swept = false
+
+    /** Once a run: removes images no chat has shown in [KEPT_MS], and parts a crash left behind. */
+    private fun sweepOnce() {
+        if (swept) return
+        swept = true
+        val cutoff = System.currentTimeMillis() - KEPT_MS
+        dir.listFiles().orEmpty().filter { it.isFile && it.lastModified() < cutoff }.forEach { old ->
+            if (!old.delete() && old.exists()) Log.w(TAG) { "Could not delete $old" }
         }
     }
 
@@ -81,6 +98,9 @@ class SavedImages(
 
     companion object {
         private const val TAG = "SavedImages"
+
+        /** A month: a chat reopened since then writes its images out again. */
+        const val KEPT_MS = 30L * 24 * 60 * 60 * 1000
 
         val DEFAULT = SavedImages()
     }

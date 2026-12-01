@@ -367,8 +367,9 @@ class ClaudeChat internal constructor(
 
     /**
      * Sends the user's last message again, for a turn that ended in an error: as it went out, images
-     * included. False when it can't go out the same way (a saved session keeps no images): the
-     * caller offers its text to send by hand. A retry while one is already on its way does nothing.
+     * included. False when it can't go out the same way (a saved session that kept no image, or an
+     * image that can't be read): the caller offers its text to send by hand. A retry while one is
+     * already on its way does nothing.
      */
     fun retry(): Boolean {
         if (_state.value.isBusy || sendsInFlight.get() > 0) return true
@@ -377,8 +378,26 @@ class ClaudeChat internal constructor(
             return true
         }
         val last = _state.value.items.lastOrNull { it is ChatItem.UserText } as? ChatItem.UserText ?: return true
-        if (last.images.isNotEmpty()) return false
-        send(last.text)
+        if (last.images.isEmpty()) {
+            send(last.text)
+            return true
+        }
+        // A reopened chat shows its images from files written out of the session: they go again.
+        val files = last.images.map { image -> image.file?.let(::File)?.takeIf { it.isFile } ?: return false }
+        // Counted from now, so a second retry before the images are read does nothing.
+        sendsInFlight.incrementAndGet()
+        scope.launch {
+            try {
+                // Reading can shrink a large image: never on the caller's (the UI's) thread.
+                val images = withContext(Dispatchers.IO) { files.map(ImageInput::fromFile) }
+                send(last.text, images, files)
+            } catch (e: IOException) {
+                // The turn stays failed, so Try again is still offered.
+                Log.w(TAG, "Could not read a saved image to send again", e)
+            } finally {
+                sendsInFlight.decrementAndGet()
+            }
+        }
         return true
     }
 

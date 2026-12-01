@@ -38,11 +38,15 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -307,6 +311,56 @@ class ClaudeChatTest {
             assertFalse(chat.state.value.lastTurnFailed)
             assertNotNull(chat.state.value.turnStartedAt)
             assertTrue(chat.state.value.turnStartedAt!! >= failed.turnEndedAt!!)
+            chatScope.cancel()
+        }
+
+    @Test
+    fun aReopenedChatSendsItsSavedImagesAgain() =
+        runTest {
+            val png = ByteArrayOutputStream().also { ImageIO.write(BufferedImage(4, 4, BufferedImage.TYPE_INT_RGB), "png", it) }.toByteArray()
+            val base64 = Base64.getEncoder().encodeToString(png)
+            val config = Files.createTempDirectory("claude-config").toFile()
+            val project = File(config, "projects/-work").also { it.mkdirs() }
+            File(project, "s-1.jsonl").writeText(
+                """{"type":"user","uuid":"u0","parentUuid":null,"sessionId":"s-1","message":{"role":"user","content":[{"type":"image","source":{"type":"base64","media_type":"image/png","data":"$base64"}},{"type":"text","text":"what is this?"}]}}""" + "\n",
+            )
+            val cli = ScriptedCli().apply { failTurns = true }
+            chatScope = CoroutineScope(StandardTestDispatcher(testScheduler) + SupervisorJob())
+            val chat =
+                ClaudeChat(
+                    key = "s-1",
+                    resumeSessionId = "s-1",
+                    cwd = File("."),
+                    title = null,
+                    permissionMode = PermissionMode.DEFAULT,
+                    model = null,
+                    backend = ClaudeBackend(ClaudeSessionStore(config), ClaudeCodeStarter { _, scope -> ClaudeCodeConnection(cli, scope).also { it.initialize() } }),
+                    scope = chatScope,
+                    onSessionChanged = {},
+                    inspectGit = { null },
+                )
+
+            // The history and the images are read on the IO dispatcher, which the test clock doesn't drive.
+            suspend fun settle(done: () -> Boolean) {
+                repeat(400) {
+                    advanceUntilIdle()
+                    if (done()) return
+                    Thread.sleep(10)
+                }
+            }
+            settle { chat.state.value.historyLoaded }
+            val shown =
+                (
+                    chat.state.value.items
+                        .single() as ChatItem.UserText
+                ).images.single()
+            assertTrue(File(assertNotNull(shown.file)).isFile)
+
+            assertTrue(chat.retry())
+            settle { cli.written.any { it.contains("\"type\":\"user\"") } }
+            val sent = cli.written.single { it.contains("\"type\":\"user\"") }
+            assertTrue(sent.contains("\"type\":\"image\""), "the image did not go again: $sent")
+            assertTrue(sent.contains("what is this?"))
             chatScope.cancel()
         }
 
