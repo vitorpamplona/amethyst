@@ -44,6 +44,10 @@ import java.io.IOException
 class RepoPickerModel(
     private val service: ClaudeCodeService,
     private val scope: CoroutineScope,
+    /** The user's own GitHub repositories ([RepoCatalog.github]). */
+    private val github: suspend () -> List<RepoCandidate> = { RepoCatalog.github() },
+    /** GitHub's search for what was typed ([RepoCatalog.searchGitHub]). */
+    private val searchGitHub: suspend (String) -> List<RepoCandidate> = { RepoCatalog.searchGitHub(it) },
 ) {
     private val savedGroups = MutableStateFlow(service.agentWorkspaces.groups())
 
@@ -106,7 +110,7 @@ class RepoPickerModel(
         scope.launch {
             localRepos.value = withContext(Dispatchers.IO) { RepoCatalog.local(service.agentWorkspaces) }
             nostrRepos.value = withContext(Dispatchers.Default) { RepoCatalog.nostr() }
-            myGitHubRepos.value = RepoCatalog.github()
+            myGitHubRepos.value = github()
         }
     }
 
@@ -126,7 +130,7 @@ class RepoPickerModel(
                 delay(SEARCH_DELAY_MS)
                 _searchingGitHub.value = true
                 try {
-                    foundGitHubRepos.value = RepoCatalog.searchGitHub(query)
+                    foundGitHubRepos.value = searchGitHub(query)
                 } finally {
                     // A search the typing replaced must not hide the spinner of the one now running.
                     if (searchJob === currentCoroutineContext()[Job]) _searchingGitHub.value = false

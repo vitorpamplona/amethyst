@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -113,7 +114,9 @@ internal fun RepoPicker(
 ) {
     var naming by remember { mutableStateOf(false) }
     var groupName by remember { mutableStateOf("") }
-    val chosen = remember(repos) { repos.map { NostrWorkspaces.normalize(it) }.toSet() }
+    // Derived, not remembered by the list: [repos] is one mutable list whose instance never changes,
+    // so a set keyed on it went stale and a picked repository stayed among the suggestions.
+    val chosen by remember(repos) { derivedStateOf { repos.map { NostrWorkspaces.normalize(it) }.toSet() } }
     // Names for the chips: the catalog knows them even when the search no longer shows them.
     val names = remember { mutableStateMapOf<String, String>() }
     LaunchedEffect(candidates) { candidates.forEach { names[NostrWorkspaces.normalize(it.url)] = it.label } }

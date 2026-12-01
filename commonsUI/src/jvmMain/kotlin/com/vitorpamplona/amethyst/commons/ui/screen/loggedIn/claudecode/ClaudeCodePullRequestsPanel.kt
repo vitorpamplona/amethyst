@@ -65,6 +65,7 @@ import com.vitorpamplona.amethyst.commons.claudecode.ChatItem
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeWorkspaceViewModel
 import com.vitorpamplona.amethyst.commons.claudecode.NostrWorkspaces
+import com.vitorpamplona.amethyst.commons.claudecode.RepoPickerModel
 import com.vitorpamplona.amethyst.commons.claudecode.WorkspaceRepoRow
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -213,11 +214,11 @@ internal fun PullRequestsPanel(
  * same picker as a new workstream's, less the repositories the workstream already has.
  */
 @Composable
-private fun AddRepositoryRow(
+internal fun AddRepositoryRow(
     viewModel: ClaudeCodeWorkspaceViewModel,
+    picker: RepoPickerModel = viewModel.repoPicker,
     onDone: () -> Unit,
 ) {
-    val picker = viewModel.repoPicker
     val picked = remember { mutableStateListOf<String>() }
     var typing by remember { mutableStateOf("") }
     val adding by viewModel.addingRepository.collectAsStateWithLifecycle()
@@ -277,7 +278,7 @@ private fun AddRepositoryRow(
             modifier = Modifier.align(Alignment.End),
         ) {
             val count = picked.size + if (looksLikeUrl(typing)) splitUrls(typing).size else 0
-            Text(pluralStringRes(Res.plurals.claude_code_add_repositories, count.coerceAtLeast(1), count.coerceAtLeast(1)))
+            Text(if (count == 0) stringRes(Res.string.claude_code_add_repository) else pluralStringRes(Res.plurals.claude_code_add_repositories, count, count))
         }
         if (adding) LinearProgressIndicator(Modifier.fillMaxWidth())
         Text(stringRes(Res.string.claude_code_add_repository_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText)
