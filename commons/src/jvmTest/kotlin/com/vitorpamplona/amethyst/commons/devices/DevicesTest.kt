@@ -203,9 +203,14 @@ class DevicesTest {
             // An emulator is listed under a stand-in until adb names it.
             withTimeout(5_000) { devices.selection.first { it["chat"] == "avd:v-ANDROID@chat" } }
             rename.complete("emulator-5556")
-            devices.refresh()
-            // The pick follows it to its real serial, while it is still starting.
-            withTimeout(5_000) { devices.selection.first { it["chat"] == "emulator-5556" } }
+            // The pick follows it to its real serial, while it is still starting. Looked again until it
+            // does: the fake renames on its own thread, so a single look can come before the rename.
+            withTimeout(5_000) {
+                while (devices.selection.value["chat"] != "emulator-5556") {
+                    devices.refresh()
+                    delay(20)
+                }
+            }
             gate.complete(Unit)
         }
 
