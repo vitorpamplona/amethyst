@@ -104,8 +104,9 @@ class IosAppPlatform(
     override val supportsExternalTor: Boolean get() = false
 
     // The Cashu and on-chain wallets hold the user's funds in the app, which the App Store allows
-    // only from an organization account (3.1.5(i)): off unless the build turns them on
-    // (iosApp/build.gradle.kts, IN_APP_WALLETS). NWC and external wallets are unaffected.
+    // only from an organization account (3.1.5(i)): on by default, a build for an individual
+    // account turns them off (iosApp/build.gradle.kts, IN_APP_WALLETS). NWC and external wallets
+    // are unaffected.
     override val offersInAppWallets: Boolean get() = IosBuildInfo.IN_APP_WALLETS
 
     // NIP-46 remote signers: a bunker:// address in the key field, or a nostrconnect:// code a
