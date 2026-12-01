@@ -148,7 +148,6 @@ fun ZapZapPollNotePreview() {
                     arrayOf("poll_option", "2", "OP3"),
                     arrayOf("value_maximum", "2"),
                     arrayOf("value_minimum", "2"),
-                    arrayOf("alt", "Poll event"),
                 ),
         )
 

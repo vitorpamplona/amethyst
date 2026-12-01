@@ -130,7 +130,8 @@ class UnknownEventDigestTest {
         assertEquals("my-thing", digest.identifier)
         assertEquals("Sourdough", digest.title)
         assertEquals("Bread that takes three days", digest.summary)
-        assertEquals("A recipe for sourdough bread", digest.alt)
+        // The deprecated NIP-31 alt is dropped: not a field, and not left among the other tags.
+        assertTrue(digest.otherTags.none { it.name == "alt" })
         assertEquals(listOf("https://example.com/bread.jpg", "https://example.com/crumb.jpg"), digest.media.map { it.url })
         assertEquals("image/jpeg", digest.media[1].mimeType)
         assertEquals(listOf(DigestPerson(alice, "author")), digest.people)
@@ -224,9 +225,10 @@ class UnknownEventDigestTest {
     }
 
     @Test
-    fun altStandsInForUnreadableContent() {
+    fun altIsNotReadAsText() {
         val digest = UnknownEventDigest.of(event(9_999, arrayOf(arrayOf("alt", "Encrypted wallet backup")), noteId))
-        assertEquals("Encrypted wallet backup", digest.readableText)
+        assertNull(digest.readableText)
         assertNull(digest.title)
+        assertTrue(digest.otherTags.isEmpty())
     }
 }

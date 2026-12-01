@@ -95,7 +95,6 @@ import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip04Dm.crypto.EncryptedInfo
-import com.vitorpamplona.quartz.nip31Alts.alt
 
 /*
  * Building blocks for the cards of the kinds that are records rather than posts: protocol
@@ -750,7 +749,7 @@ fun KindCardQuoteAddress(
 
 /**
  * The card for a kind whose payload is encrypted or meant only for software: one quiet line with
- * the kind's name, a "Private" pill and the NIP-31 `alt` description when the author wrote one.
+ * the kind's name and a "Private" pill.
  * Never the raw content, which is ciphertext or JSON for a machine.
  */
 @Composable
@@ -759,11 +758,9 @@ fun RenderPrivateKindCard(
     icon: MaterialSymbol = MaterialSymbols.Lock,
 ) {
     val event = note.event ?: return
-    val alt = remember(event) { event.alt()?.takeIf { !looksLikeOpaquePayload(it) } }
     KindCard(
         icon = icon,
         title = kindName(event.kind),
-        subtitle = alt,
         tone = KindTone.Neutral,
         status = stringRes(Res.string.kind_card_private_pill),
     )

@@ -163,7 +163,6 @@ import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
 import com.vitorpamplona.quartz.nip23LongContent.draft.LongFormDraftEvent
-import com.vitorpamplona.quartz.nip31Alts.alt
 import com.vitorpamplona.quartz.nip32Labeling.LabelEvent
 import com.vitorpamplona.quartz.nip62RequestToVanish.RequestToVanishEvent
 import com.vitorpamplona.quartz.nip64Chess.ChessPosition
@@ -434,7 +433,6 @@ fun RenderOts(
 
 @Immutable
 private class MiscBlobInfo(
-    val alt: String?,
     val mimeType: String?,
     val bytes: Long,
 )
@@ -452,7 +450,6 @@ fun RenderFileStorage(baseNote: Note) {
                     .takeLast(2)
                     .count { it == '=' }
             MiscBlobInfo(
-                alt = event.alt(),
                 mimeType = event.tags.firstNotNullOfOrNull(MimeTypeTag::parse),
                 bytes = (chars * 3 / 4 - padding).coerceAtLeast(0),
             )
@@ -461,7 +458,6 @@ fun RenderFileStorage(baseNote: Note) {
     KindCard(
         icon = MaterialSymbols.AutoMirrored.InsertDriveFile,
         title = kindName(event.kind),
-        subtitle = info.alt?.takeIf { !looksLikeOpaquePayload(it) },
     ) {
         KindCardMeta(listOf(info.mimeType, info.bytes.takeIf { it > 0 }?.let { formatBytes(it) }))
     }

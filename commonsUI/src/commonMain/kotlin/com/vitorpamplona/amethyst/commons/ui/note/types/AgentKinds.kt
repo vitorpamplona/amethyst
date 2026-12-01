@@ -155,7 +155,6 @@ import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.isValid
-import com.vitorpamplona.quartz.nip31Alts.alt
 import com.vitorpamplona.quartz.openagents.nipCapCapabilities.discovery.CapabilityDiscoveryEvent
 import com.vitorpamplona.quartz.openagents.nipExtExtensions.listing.ExtensionListingEvent
 import com.vitorpamplona.quartz.openagents.nipExtExtensions.release.ExtensionReleaseEvent
@@ -781,12 +780,9 @@ fun RenderCvmToolsList(
 fun RenderEventReminder(baseNote: Note) {
     val event = baseNote.event as? EventReminderEvent ?: return
     val notBefore = remember(event) { event.notBefore() }
-    val alt = remember(event) { event.alt()?.takeIf { !looksLikeOpaquePayload(it) } }
-
     KindCard(
         icon = MaterialSymbols.Notifications,
         title = kindName(event.kind),
-        subtitle = alt,
         tone = KindTone.Neutral,
         status = stringRes(Res.string.kind_card_private_pill),
     ) {
