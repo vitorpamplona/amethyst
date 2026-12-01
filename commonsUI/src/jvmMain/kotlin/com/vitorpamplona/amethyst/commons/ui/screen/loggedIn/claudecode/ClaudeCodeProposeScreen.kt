@@ -75,6 +75,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitPatchSend
 import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitProposalResult
+import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitProposalTarget
 import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitProposalUiState
 import com.vitorpamplona.amethyst.commons.nip34Git.proposal.LocalPatch
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -123,6 +124,7 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
 import kotlinx.coroutines.launch
@@ -235,15 +237,7 @@ private fun ProposeForm(
     var asPatches by remember { mutableStateOf<List<LocalPatch>?>(null) }
     LaunchedEffect(target, info) {
         val t = target ?: return@LaunchedEffect
-        val proposal = existing?.event
-        if (proposal is GitPullRequestEvent || (proposal !is GitPatchEvent && !noGrasp)) {
-            asPatches = null
-            return@LaunchedEffect
-        }
-        val branch = t.defaultBranch
-        val head = branch?.let { t.signedState?.commitFor(it) }
-        val tip = viewModel.localTip(head, t.targets.grasp.map { it.cloneUrl } + t.targets.others, branch)
-        asPatches = viewModel.patches(tip?.mergeBase, withCoverLetter = proposal !is GitPatchEvent)?.takeIf(GitPatchSend::fitsAsPatches)
+        asPatches = patchesToSend(viewModel, t, existing?.event, noGrasp)
     }
     val pushReady = !noGrasp || asPatches != null || (remote != null && cloneUrl.isNotBlank())
     val commitPrompt = stringRes(Res.string.claude_code_commit_prompt)
@@ -384,8 +378,11 @@ private fun ProposeForm(
                     scope.launch {
                         val prNote = info.proposalId?.let { LocalCache.getOrCreateNote(it) }
                         val description = draft?.description.orEmpty().trim()
+                        // Decided again now, on the proposal as the cache has it: the screen's guess may
+                        // predate its event arriving, and a wrong one would close a series.
+                        val fresh = patchesToSend(viewModel, t, prNote?.event, noGrasp)
                         // Patches carry their commits: nothing to push first.
-                        asPatches?.let { patches ->
+                        fresh?.let { patches ->
                             preparing = false
                             proposals.sendPatches(t, prNote, patches, title.trim(), description, info.branch)
                             return@launch
@@ -452,6 +449,24 @@ private fun ProposeForm(
             }
         }
     }
+}
+
+/**
+ * The branch as the patches ngit would send for [proposal] (null: a new one), or null when it goes
+ * as a pull request: a proposal that is one stays one, a new proposal is one where the repository
+ * has a GRASP server, and patches that don't fit (too big, a submodule, a merge) make one too.
+ */
+private suspend fun patchesToSend(
+    viewModel: ClaudeCodeProposeViewModel,
+    target: GitProposalTarget,
+    proposal: Event?,
+    noGrasp: Boolean,
+): List<LocalPatch>? {
+    if (proposal is GitPullRequestEvent || (proposal !is GitPatchEvent && !noGrasp)) return null
+    val branch = target.defaultBranch
+    val head = branch?.let { target.signedState?.commitFor(it) }
+    val tip = viewModel.localTip(head, target.targets.grasp.map { it.cloneUrl } + target.targets.others, branch)
+    return viewModel.patches(tip?.mergeBase, withCoverLetter = proposal !is GitPatchEvent)?.takeIf(GitPatchSend::fitsAsPatches)
 }
 
 /** One numbered step of publishing; its number turns into a check once it is done. */

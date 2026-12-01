@@ -507,8 +507,7 @@ class ClaudeCodeProposeViewModel(
     ): List<LocalPatch>? {
         val dir = dir ?: return null
         val base = mergeBase ?: withContext(Dispatchers.IO) { GitWorkspace.git(dir, "merge-base", "HEAD", "@{upstream}")?.trim() } ?: return null
-        val count = withContext(Dispatchers.IO) { GitWorkspace.git(dir, "rev-list", "--count", "$base..HEAD")?.trim()?.toIntOrNull() } ?: return null
-        return LocalPatches.read(dir, base, numbered = withCoverLetter || count > 1)
+        return LocalPatches.read(dir, base, numbered = if (withCoverLetter) true else null)
     }
 
     suspend fun objects(tip: LocalTip) = LocalGitObjects.between(dir ?: throw IOException("no folder"), tip.mergeBase, tip.tip)

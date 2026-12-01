@@ -28,7 +28,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import java.io.File
-import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * What a workstream's agent may ask of the workstream itself: [ADD_REPOSITORY], another
@@ -73,8 +73,10 @@ class WorkstreamToolServer(
                     "After this turn the app restarts your session: then you may push ${repo.branch}, and the repository's own " +
                     "instructions for agents load. Read them before changing more there.",
             )
-        } catch (e: IOException) {
-            HostToolResult("Could not add $url: ${e.message}", isError = true)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            HostToolResult("Could not add $url: ${e.message ?: e::class.simpleName}", isError = true)
         }
     }
 

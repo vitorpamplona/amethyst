@@ -185,8 +185,12 @@ class GitPatchSendTest {
         assertFalse(GitPatchSend.fitsAsPatches(emptyList()))
         val big = LocalPatch(small.commit, small.parent, "x".repeat(GitPatchSend.MAX_PATCH_BYTES + 1), "", "", null, null, "")
         assertFalse(GitPatchSend.fitsAsPatches(listOf(small, big)))
-        val submodule = LocalPatch(small.commit, small.parent, "new file mode 160000\nindex 0000000..abc", "", "", null, null, "")
+        val submodule = LocalPatch(small.commit, small.parent, "diff --git a/lib b/lib\nnew file mode 160000\nindex 0000000..abc\n", "", "", null, null, "")
         assertFalse(GitPatchSend.fitsAsPatches(listOf(submodule)))
+        // The number in code is no submodule.
+        val number = LocalPatch(small.commit, small.parent, "+val limit = 160000\n+    timeout 160000ms\n", "", "", null, null, "")
+        assertTrue(GitPatchSend.fitsAsPatches(listOf(number)))
+        assertFalse(GitPatchSend.fitsAsPatches(listOf(LocalPatch(small.commit, small.parent, "", "", "", null, null, ""))))
         assertFalse(GitPatchSend.fitsAsPatches(List(GitPatchSend.MAX_PATCHES + 1) { small }))
         assertEquals("feat/x", GitPatchSend.branchNameTag("pr/feat/x"))
         assertNull(GitPatchSend.branchNameTag("main"))
@@ -222,6 +226,21 @@ class GitPatchSendTest {
                 assertEquals("Ann", patches[0].author?.name)
                 assertEquals("", patches[0].pgpSignature)
                 assertTrue(assertNotNull(LocalPatches.read(dir, patches[0].commit, numbered = false)).single().content.contains("Subject: [PATCH] third"))
+                // Unset, a series of more than one is numbered and a lone commit isn't.
+                assertTrue(assertNotNull(LocalPatches.read(dir, base, numbered = null))[0].content.contains("[PATCH 1/2]"))
+                assertTrue(assertNotNull(LocalPatches.read(dir, patches[0].commit, numbered = null)).single().content.contains("Subject: [PATCH] third"))
+                // Each mail is its own commit's, whole.
+                assertTrue(patches[1].content.startsWith("From ${patches[1].commit} ") && !patches[1].content.contains("second"))
+
+                // A merge in the range has no single parent to send a patch against: no series.
+                val third = git("rev-parse", "HEAD").trim()
+                git("checkout", "--quiet", "-b", "side", base)
+                File(dir, "c.txt").writeText("side\n")
+                git("add", ".")
+                git("commit", "--quiet", "-m", "side")
+                git("checkout", "--quiet", "main")
+                git("merge", "--quiet", "--no-edit", "side")
+                assertNull(LocalPatches.read(dir, third, numbered = null))
             } finally {
                 dir.deleteRecursively()
             }

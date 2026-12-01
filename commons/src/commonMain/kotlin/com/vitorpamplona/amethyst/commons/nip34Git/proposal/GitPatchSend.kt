@@ -59,7 +59,10 @@ object GitPatchSend {
     fun fitsAsPatches(patches: List<LocalPatch>): Boolean =
         patches.isNotEmpty() &&
             patches.size <= MAX_PATCHES &&
-            patches.all { it.content.encodeToByteArray().size <= MAX_PATCH_BYTES && !it.content.contains(" 160000") }
+            patches.all { it.content.isNotEmpty() && it.content.encodeToByteArray().size <= MAX_PATCH_BYTES && !GITLINK.containsMatchIn(it.content) }
+
+    /** A diff header that adds, removes or changes a submodule (a gitlink, mode 160000); not the number in code. */
+    private val GITLINK = Regex("(?m)^(?:(?:new|deleted) file mode|old mode|new mode) 160000$|^index \\S+ 160000$")
 
     /** The `branch-name` ngit sends: without a `pr/` prefix, at most 60 characters, none for main or master. */
     fun branchNameTag(branch: String?): String? {

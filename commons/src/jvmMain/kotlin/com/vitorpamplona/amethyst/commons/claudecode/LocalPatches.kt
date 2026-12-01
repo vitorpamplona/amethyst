@@ -31,61 +31,103 @@ object LocalPatches {
     /**
      * The commits of [dir] after [base] up to HEAD, oldest first, each as a git email with `a/`
      * and `b/` prefixes. As ngit numbers them: `[PATCH i/n]` when [numbered] (a series with a
-     * cover letter, or of more than one), `[PATCH]` otherwise. Null when git can't say, or a
-     * commit has no parent (a root commit can't be sent as a patch).
+     * cover letter, or of more than one), `[PATCH]` otherwise; null [numbered] numbers a series of
+     * more than one. Null when git can't say, or the range holds a merge or a root commit, which
+     * have no single parent to send a patch against. Three git runs, however long the branch.
      */
     suspend fun read(
         dir: File,
         base: String,
-        numbered: Boolean,
+        numbered: Boolean?,
     ): List<LocalPatch>? =
         withContext(Dispatchers.IO) {
-            val commits =
+            val records =
                 GitWorkspace
-                    .git(dir, "rev-list", "--reverse", "$base..HEAD")
-                    ?.lines()
-                    ?.map { it.trim() }
-                    ?.filter { it.isNotEmpty() } ?: return@withContext null
-            commits.mapIndexed { i, sha ->
-                val prefix = if (numbered) "PATCH ${i + 1}/${commits.size}" else "PATCH"
-                val content =
-                    GitWorkspace.git(
+                    .git(dir, "log", "--reverse", "--format=$FORMAT%x1e", "$base..HEAD")
+                    ?.split(RECORD)
+                    ?.map { it.trimStart('\n') }
+                    ?.filter { it.isNotEmpty() }
+                    ?.map { it.split(SEP) } ?: return@withContext null
+            if (records.isEmpty() || records.any { it.size < 12 }) return@withContext null
+            // A merge (two parents) or a root (none) can't go as a patch.
+            if (records.any {
+                    it[1]
+                        .trim()
+                        .split(' ')
+                        .filter(String::isNotEmpty)
+                        .size != 1
+                }
+            ) {
+                return@withContext null
+            }
+            val number = numbered ?: (records.size > 1)
+            val mails =
+                GitWorkspace
+                    .git(
                         dir,
                         "-c",
                         "diff.noprefix=false",
                         "format-patch",
-                        "-1",
                         "--stdout",
+                        if (number) "--numbered" else "--no-numbered",
+                        "--subject-prefix=PATCH",
                         "--src-prefix=a/",
                         "--dst-prefix=b/",
-                        "--subject-prefix=$prefix",
-                        sha,
-                    ) ?: return@withContext null
-                val fields = GitWorkspace.git(dir, "log", "-1", "--format=$FORMAT", sha)?.split(SEP) ?: return@withContext null
-                if (fields.size < 11) return@withContext null
-                val parent =
-                    fields[0]
-                        .trim()
-                        .split(' ')
-                        .firstOrNull()
-                        ?.takeIf { it.isNotEmpty() } ?: return@withContext null
+                        "$base..HEAD",
+                    )?.let(::splitMails) ?: return@withContext null
+            val signatures = signatures(dir, records.map { it[0] })
+            records.map { f ->
+                val sha = f[0]
                 LocalPatch(
                     commit = sha,
-                    parent = parent,
-                    content = content,
-                    summary = fields[1],
-                    message = fields[2].trimEnd('\n'),
-                    author = Committer(fields[3], fields[4], fields[5], offsetMinutes(fields[6])),
-                    committer = Committer(fields[7], fields[8], fields[9], offsetMinutes(fields[10])),
-                    pgpSignature = GitWorkspace.git(dir, "cat-file", "commit", sha)?.let(::pgpSignature).orEmpty(),
+                    parent = f[1].trim(),
+                    content = mails[sha] ?: return@withContext null,
+                    summary = f[2],
+                    message = f[3].trimEnd('\n'),
+                    author = Committer(f[4], f[5], f[6], offsetMinutes(f[7])),
+                    committer = Committer(f[8], f[9], f[10], offsetMinutes(f[11])),
+                    pgpSignature = signatures[sha].orEmpty(),
                 )
             }
         }
 
     private const val SEP = "\u0000"
+    private const val RECORD = "\u001e"
 
-    /** Parents, subject, message, author name, email, time, ISO date, then the committer's. */
-    private const val FORMAT = "%P%x00%s%x00%B%x00%an%x00%ae%x00%at%x00%ai%x00%cn%x00%ce%x00%ct%x00%ci"
+    /** Hash, parents, subject, message, author name, email, time, ISO date, then the committer's. */
+    private const val FORMAT = "%H%x00%P%x00%s%x00%B%x00%an%x00%ae%x00%at%x00%ai%x00%cn%x00%ce%x00%ct%x00%ci"
+
+    /** Where each mail of `format-patch --stdout` starts: its commit's hash, git's fixed date. */
+    private val MAIL_START = Regex("(?m)^From ([0-9a-f]{40}) Mon Sep 17 00:00:00 2001$")
+
+    /** `format-patch --stdout` output split back into one mail per commit, by hash. */
+    internal fun splitMails(output: String): Map<String, String> {
+        val starts = MAIL_START.findAll(output).toList()
+        return starts.withIndex().associate { (i, m) ->
+            val end = starts.getOrNull(i + 1)?.range?.first ?: output.length
+            m.groupValues[1] to output.substring(m.range.first, end)
+        }
+    }
+
+    /** Each commit's PGP signature, read in one `cat-file --batch`. */
+    private fun signatures(
+        dir: File,
+        commits: List<String>,
+    ): Map<String, String> {
+        val out = GitWorkspace.run(dir, listOf("git", "cat-file", "--batch"), input = commits.joinToString("\n", postfix = "\n"))
+        if (out.code != 0) return emptyMap()
+        val result = HashMap<String, String>()
+        var rest = out.output
+        while (rest.isNotEmpty()) {
+            val header = rest.substringBefore('\n')
+            val parts = header.split(' ')
+            val size = parts.getOrNull(2)?.toIntOrNull() ?: break
+            val body = rest.substring(header.length + 1).take(size)
+            pgpSignature(body)?.let { result[parts[0]] = it }
+            rest = rest.substring((header.length + 1 + size).coerceAtMost(rest.length)).removePrefix("\n")
+        }
+        return result
+    }
 
     /** `+0200` at the end of git's ISO date as minutes east of UTC (`120`), as the patch tags write it. */
     internal fun offsetMinutes(isoDate: String): String? {

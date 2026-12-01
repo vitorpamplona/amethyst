@@ -62,6 +62,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -1064,7 +1065,9 @@ class ClaudeCodeService(
             gate.recheck()
             if (gate.stateNow().allowsPublishing) return Checked(null, hooks.notes)
             gate.start()
-            while (gate.stateNow() is GateState.Running) delay(GATE_POLL_MS)
+            // Bounded: a hung check would otherwise hold the clone's publish lock, and the screen's button, forever.
+            val ended = withTimeoutOrNull(GATE_LIMIT_MS) { while (gate.stateNow() is GateState.Running) delay(GATE_POLL_MS) }
+            if (ended == null) return Checked(PublishOutcome.Blocked("the pre-push checks", "They ran past ${GATE_LIMIT_MS / 60_000} minutes; they keep running on the Pull requests screen.", forUser = true))
             when (val state = gate.stateNow()) {
                 is GateState.Failed -> return Checked(PublishOutcome.Blocked("the pre-push checks (.git-hooks/pre-push)", state.tail.trim().takeLast(GATE_TAIL_CHARS)))
                 is GateState.Cancelled -> return Checked(PublishOutcome.Blocked("the pre-push checks", "The user stopped them.", forUser = true))
@@ -1091,6 +1094,10 @@ class ClaudeCodeService(
         if (!dir.isDirectory) return PublishOutcome.Blocked("the workstream", "${repo.name} has no clone here: the workstream was freed.", forUser = true)
         gh ?: return PublishOutcome.Blocked("gh", "The GitHub CLI (gh) is not installed on this computer, so no pull request can be opened from here.", forUser = true)
         return publishLock(dir).withLock {
+            // Opened meanwhile, by the agent or the screen: there is no second one to open.
+            latest(workspace).pullRequests[repo.name]?.takeIf { it.isOpen }?.let { open ->
+                return@withLock PublishOutcome.Blocked("an open pull request", "${repo.name} already has one: ${open.url}", forUser = true)
+            }
             val checked = checksBeforePush(dir, repo.branch)
             checked.blocked?.let { return@withLock it }
             val upstream = GitHubPullRequests.gitHubRepo(repo.url)
@@ -1129,9 +1136,12 @@ class ClaudeCodeService(
             checked.blocked?.let { return@withLock it }
             val push =
                 withContext(Dispatchers.IO) {
-                    val tracked = GitWorkspace.git(dir, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}") != null
-                    val command = if (tracked) listOf("git", "push") else listOf("git", "push", "--set-upstream", "origin", repo.branch)
-                    GitWorkspace.run(dir, command, timeoutSeconds = 300)
+                    // To the remote the branch went to before (the user's fork, maybe), and only the
+                    // workstream's own branch, named here: a push refspec the clone's config holds is
+                    // the agent's to write, and must not move another branch with the user's git.
+                    val remote = GitWorkspace.git(dir, "config", "--get", "branch.${repo.branch}.remote")?.trim()?.takeIf { it.isNotEmpty() && it != "." } ?: "origin"
+                    val ref = "refs/heads/${repo.branch}"
+                    GitWorkspace.run(dir, listOf("git", "push", "--set-upstream", remote, "$ref:$ref"), timeoutSeconds = 300)
                 }
             if (push.code != 0) PublishOutcome.Blocked("the push", push.output.trim().takeLast(GATE_TAIL_CHARS)) else PublishOutcome.Opened(url, notes = checked.notes, updated = true)
         }
@@ -1655,6 +1665,9 @@ class ClaudeCodeService(
 
         /** A run on older work, then one on this work. */
         private const val GATE_RUNS = 2
+
+        /** How long a publish waits on the pre-push checks. */
+        private const val GATE_LIMIT_MS = 60 * 60_000L
         private const val GATE_TAIL_CHARS = 4_000
         private const val SIZE_CHECK_MS = 10 * 60_000L
         private const val AUTO_CLEANUP_EVERY_MS = 60 * 60_000L

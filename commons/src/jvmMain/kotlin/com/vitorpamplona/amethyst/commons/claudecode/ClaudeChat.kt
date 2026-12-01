@@ -626,8 +626,14 @@ class ClaudeChat internal constructor(
      */
     internal fun regrantPush(change: (PushScope) -> PushScope) {
         pushScope = pushScope?.let(change)
-        close()
+        // Closing the process's input mid-turn would lose the answers the turn still waits on: the
+        // reply to the tool call that asked for this, a permission prompt. A running turn ends first.
+        if (_state.value.isBusy) restartAfterTurn = true else close()
     }
+
+    /** [regrantPush] came during a turn: the process ends once it does. */
+    @Volatile
+    private var restartAfterTurn = false
 
     /** Ends the process after the running turn. */
     fun close() {
@@ -850,6 +856,10 @@ class ClaudeChat internal constructor(
                 }
                 refreshGit()
                 onSessionChanged()
+                if (restartAfterTurn) {
+                    restartAfterTurn = false
+                    close()
+                }
             }
         }
     }
