@@ -38,6 +38,9 @@ class PublishToolServerTest {
     private lateinit var tmp: File
     private lateinit var workspaces: AgentWorkspaces
     private val asked = mutableListOf<Pair<String, PublishRequest>>()
+    private val opened = mutableListOf<Pair<String, PublishRequest>>()
+    private val updated = mutableListOf<Pair<String, String>>()
+    private var outcome: PublishOutcome = PublishOutcome.Opened("https://github.com/o/app/pull/7")
 
     private fun git(
         dir: File,
@@ -66,6 +69,14 @@ class PublishToolServerTest {
             workspaceOf = { workspaces.of(it) },
             status = { workspaces.status(it) },
             request = { _, repo, request -> asked.add(repo.name to request) },
+            open = { _, repo, request ->
+                opened.add(repo.name to request)
+                outcome
+            },
+            update = { _, repo, url ->
+                updated.add(repo.name to url)
+                PublishOutcome.Opened(url, updated = true)
+            },
         )
 
     private fun args(vararg pairs: Pair<String, Any>) =
@@ -104,10 +115,81 @@ class PublishToolServerTest {
 
             val done = publish.call(PublishToolServer.REQUEST, args("title" to "Fix the relay list", "body" to "Why and how", "draft" to true))
             assertFalse(done.isError, done.text)
-            assertTrue(done.text.contains("don't push"))
+            assertTrue(done.text.contains("Pull requests screen"))
+            assertTrue(opened.isEmpty())
             val (repo, request) = asked.single()
             assertEquals("app", repo)
             assertEquals(Triple("Fix the relay list", "Why and how", true), Triple(request.title, request.body, request.draft))
+        }
+
+    @Test
+    fun openingChecksTheWorkThenOpensAndGivesTheAgentTheLink() =
+        runBlocking {
+            val ws = workspaces.create(listOf(remote("app")), null, branch = "agent/n")
+            val app = File(ws.dir, "app")
+            val publish = tool(File(ws.dir))
+
+            // The same checks as a request: nothing to open, then work not committed.
+            assertTrue(publish.call(PublishToolServer.OPEN, args("title" to "Fix")).isError)
+            File(app, "fix.txt").writeText("fixed\n")
+            assertTrue(publish.call(PublishToolServer.OPEN, args("title" to "Fix")).text.contains("not committed"))
+            assertTrue(opened.isEmpty())
+            git(app, "add", ".")
+            git(app, "commit", "--quiet", "-m", "fix")
+
+            outcome = PublishOutcome.Opened("https://github.com/o/app/pull/7", notes = listOf("Consider a plural for wallet_count"))
+            val done = publish.call(PublishToolServer.OPEN, args("title" to "Fix it", "body" to "Why"))
+            assertFalse(done.isError, done.text)
+            assertTrue(done.text.contains("https://github.com/o/app/pull/7"), done.text)
+            assertTrue(done.text.contains("wallet_count"), done.text)
+            // Not a draft unless asked, and nothing left waiting for the user.
+            val (repo, request) = opened.single()
+            assertEquals("app", repo)
+            assertEquals(Triple("Fix it", "Why", false), Triple(request.title, request.body, request.draft))
+            assertTrue(asked.isEmpty())
+        }
+
+    @Test
+    fun aBlockedOpeningTellsTheAgentWhatToFix() =
+        runBlocking {
+            val ws = workspaces.create(listOf(remote("app")), null, branch = "agent/b")
+            val app = File(ws.dir, "app")
+            File(app, "fix.txt").writeText("fixed\n")
+            git(app, "add", ".")
+            git(app, "commit", "--quiet", "-m", "fix")
+            outcome = PublishOutcome.Blocked("the repository's agent hooks", "BLOCKED: spotlessApply reformatted Kotlin files")
+            val blocked = tool(File(ws.dir)).call(PublishToolServer.OPEN, args("title" to "Fix"))
+            assertTrue(blocked.isError)
+            assertTrue(blocked.text.contains("spotlessApply reformatted"), blocked.text)
+            assertTrue(blocked.text.contains(PublishToolServer.OPEN), blocked.text)
+
+            outcome = PublishOutcome.Blocked("gh pr create", "a pull request for branch agent/b already exists", pushed = true)
+            val pushed = tool(File(ws.dir)).call(PublishToolServer.OPEN, args("title" to "Fix"))
+            assertTrue(pushed.isError)
+            assertTrue(pushed.text.startsWith("Pushed agent/b"), pushed.text)
+
+            outcome = PublishOutcome.Blocked("gh", "The GitHub CLI (gh) is not installed on this computer", forUser = true)
+            val forUser = tool(File(ws.dir)).call(PublishToolServer.OPEN, args("title" to "Fix"))
+            assertTrue(forUser.isError)
+            assertTrue(forUser.text.contains("for the user to sort out"), forUser.text)
+        }
+
+    @Test
+    fun theBriefPointsAtEachClonesInstructionsTheAgentWontLoadItself() =
+        runBlocking {
+            val ws = workspaces.create(listOf(remote("app"), remote("lib"), remote("bare")), null, branch = "agent/i")
+            File(ws.dir, "app/.claude").mkdirs()
+            File(ws.dir, "app/.claude/CLAUDE.md").writeText("@../AGENTS.md\n")
+            File(ws.dir, "app/AGENTS.md").writeText("rules\n")
+            File(ws.dir, "lib/AGENTS.md").writeText("rules\n")
+            // Claude Code loads app's CLAUDE.md (and the AGENTS.md it imports), not lib's lone AGENTS.md.
+            assertEquals(
+                "Each repository has its own instructions for agents, and they apply to your work there. Read them before you plan or change anything in that repository: lib/AGENTS.md.",
+                ws.instructionsBrief(loadsClaudeMd = true),
+            )
+            // An agent that loads neither reads both.
+            assertTrue(ws.instructionsBrief(loadsClaudeMd = false).orEmpty().contains("app/AGENTS.md, app/.claude/CLAUDE.md, lib/AGENTS.md"))
+            assertTrue(ws.brief.endsWith(AgentWorkspace.VERIFY))
         }
 
     @Test
@@ -168,6 +250,12 @@ class PublishToolServerTest {
             assertTrue(refused.isError)
             assertTrue(refused.text.contains("https://github.com/o/app/pull/4"), refused.text)
             assertTrue(asked.isEmpty())
+            // Asked to open it, the agent's new commits go to the open one instead, pushed by the app (a fork the agent can't reach included).
+            val pushed = tool(File(ws.dir)).call(PublishToolServer.OPEN, args("title" to "More"))
+            assertFalse(pushed.isError, pushed.text)
+            assertTrue(pushed.text.startsWith("Pushed agent/o to its open pull request https://github.com/o/app/pull/4"), pushed.text)
+            assertEquals(listOf("app" to "https://github.com/o/app/pull/4"), updated)
+            assertTrue(opened.isEmpty())
             // Merged since: new work needs a new pull request, and the agent may ask for it.
             workspaces.recordPullRequest(ws.id, "app", PullRequestInfo("https://github.com/o/app/pull/4", "MERGED", isDraft = false))
             assertFalse(tool(File(ws.dir)).call(PublishToolServer.REQUEST, args("title" to "More")).isError)
@@ -197,4 +285,27 @@ class PublishToolServerTest {
             pr?.createdAt,
         )
     }
+
+    @Test
+    fun askingForAnotherRepositoryNamesItAndHandsItToTheApp() =
+        runBlocking {
+            val ws = workspaces.create(listOf(remote("app")), null, branch = "agent/w")
+            val asked = mutableListOf<String>()
+            val tools =
+                WorkstreamToolServer(File(ws.dir), { workspaces.of(it) }) { workspace, url ->
+                    asked.add(url)
+                    workspaces.addRepo(workspace, url)
+                }
+            val url = remote("lib")
+            val args = JsonObject(mapOf("url" to JsonPrimitive(url)))
+            assertEquals("Add $url to this workstream, with push access to a new agent/ branch there", tools.describe(WorkstreamToolServer.ADD_REPOSITORY, args))
+            val added = tools.call(WorkstreamToolServer.ADD_REPOSITORY, args)
+            assertFalse(added.isError, added.text)
+            assertTrue(added.text.contains("lib/") && added.text.contains("After this turn"), added.text)
+            assertEquals(listOf(url), asked)
+            // A second time: refused by the workstream, said to the agent.
+            val again = tools.call(WorkstreamToolServer.ADD_REPOSITORY, args)
+            assertTrue(again.isError && again.text.contains("already"), again.text)
+            assertTrue(tools.call(WorkstreamToolServer.ADD_REPOSITORY, JsonObject(emptyMap())).isError)
+        }
 }

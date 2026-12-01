@@ -143,7 +143,7 @@ private fun UnknownKindCard(
     KindCard(
         icon = MaterialSymbols.Extension,
         title = digest.title?.clip() ?: kindLabel,
-        subtitle = if (digest.title != null) kindLabel else digest.alt?.takeIf { digest.content !is ContentShape.Prose }?.clip(),
+        subtitle = if (digest.title != null) kindLabel else null,
         tone = KindTone.Neutral,
         status = stringRes(Res.string.unknown_kind_unsupported),
         framed = false,
@@ -179,8 +179,6 @@ private fun UnknownKindCard(
             }
 
             else -> {
-                // With no title, the alt is already the subtitle.
-                if (digest.title != null) digest.alt?.let { Text(it.clip(), style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis) }
                 UnknownContentLine(content)
             }
         }

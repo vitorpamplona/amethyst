@@ -9880,6 +9880,10 @@
     <string name="claude_code_check_read_diff">I read the whole diff and can explain every line</string>
     <string name="claude_code_check_tested">I tried the change myself, by hand</string>
     <string name="claude_code_publish">Publish proposal</string>
+    <string name="claude_code_add_repository">Add repository</string>
+    <string name="claude_code_add_repository_hint">Clone URL</string>
+    <string name="claude_code_add_repository_note">Cloned on a new branch of this workstream's own. Its chats may push there from their next message.</string>
+    <string name="claude_code_add_repository_failed">Couldn't add it: %1$s</string>
     <string name="claude_code_publish_new_version">Publish new version</string>
     <string name="claude_code_publish_failed">Couldn't publish: %1$s</string>
     <string name="claude_code_publish_no_repo">This folder isn't linked to a nostr repository. Start the session from the repository's page in Amethyst, or add its nostr:// remote with ngit.</string>
@@ -10030,7 +10034,6 @@
         <item quantity="one">%1$d item on claude.ai</item>
         <item quantity="other">%1$d items on claude.ai</item>
     </plurals>
-    <string name="claude_code_publish_ngit">Publish with ngit as %1$s</string>
     <string name="claude_code_attach">Attach images</string>
     <string name="claude_code_attach_pick">Choose images to send</string>
     <string name="claude_code_attach_remove">Remove %1$s</string>

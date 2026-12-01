@@ -160,7 +160,7 @@ private fun DrssShowForm(
                     )
                 val account = accountViewModel.account
                 accountViewModel.launchSigner {
-                    account.drss.updateShow(show, content, name.trim(), if (onAir) DrssShowEvent.ACTIVE else DrssState.SHOW_RETIRED, account)
+                    account.drss.updateShow(show, content, if (onAir) DrssShowEvent.ACTIVE else DrssState.SHOW_RETIRED, account)
                 }
                 nav.popBack()
             },

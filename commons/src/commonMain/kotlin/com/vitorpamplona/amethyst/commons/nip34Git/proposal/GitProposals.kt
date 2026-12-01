@@ -38,6 +38,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
+import com.vitorpamplona.quartz.nip10Notes.tags.MarkedETag
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpAuth
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpTransport
 import com.vitorpamplona.quartz.nip34Git.git.GitObject
@@ -49,12 +50,17 @@ import com.vitorpamplona.quartz.nip34Git.merge.GitObjectSource
 import com.vitorpamplona.quartz.nip34Git.merge.GraspProposalPusher
 import com.vitorpamplona.quartz.nip34Git.merge.commitChanges
 import com.vitorpamplona.quartz.nip34Git.merge.mergeBaseOf
+import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
+import com.vitorpamplona.quartz.nip34Git.patch.tags.AuthorTag
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestUpdateEvent
 import com.vitorpamplona.quartz.nip34Git.pr.repository
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
+import com.vitorpamplona.quartz.nip34Git.status.GitStatusClosedEvent
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlin.coroutines.cancellation.CancellationException
+import com.vitorpamplona.quartz.nip34Git.patch.repository as patchRepository
 
 /** A repository a pull request is opened against: its announcement and where its servers are. */
 class GitProposalTarget(
@@ -332,6 +338,11 @@ class GitProposals(
     }
 
     companion object {
+        /** The patch tags ngit writes that quartz's builders don't. */
+        private const val COVER_LETTER = "cover-letter"
+        private const val BRANCH_NAME = "branch-name"
+        private const val DESCRIPTION = "description"
+
         /**
          * A file path a commit may write: segments, none empty, `.` or `..`, and none named `.git`
          * in any case (git refuses trees with those, and a checkout of one could write outside the
@@ -377,6 +388,143 @@ class GitProposals(
             } catch (e: Exception) {
                 null
             }
+    }
+
+    /**
+     * Sends [patches] (oldest first) as a NIP-34 patch series, as `ngit send` does: a new
+     * proposal opens with a cover letter carrying [title] and [description] (`t root`), its patches
+     * replying in order; a new version of [revisionOf] (a patch series root) has no cover letter,
+     * and its first patch carries `t root`, `t root-revision` and a reply to the original. Every
+     * event shares one timestamp, a revision's later than the original's. Nothing is pushed: the
+     * commits travel in the events.
+     */
+    suspend fun sendPatches(
+        target: GitProposalTarget,
+        patches: List<LocalPatch>,
+        title: String,
+        description: String,
+        branchName: String?,
+        revisionOf: EventHintBundle<GitPatchEvent>? = null,
+        createdAt: Long = TimeUtils.now(),
+    ): GitProposalResult {
+        if (patches.isEmpty()) return GitProposalResult.Failed("no commits to send")
+        val setup = Setup(target, emptyList(), target.defaultBranch)
+        val coMaintainers = setup.coMaintainers
+        val notify = coMaintainers.map { PTag(it.pubKeyHex) }
+        val branch = GitPatchSend.branchNameTag(branchName)
+        val at = revisionOf?.let { maxOf(createdAt, it.event.createdAt + 1) } ?: createdAt
+        val events = ArrayList<Event>()
+
+        val cover =
+            if (revisionOf == null) {
+                host.signer
+                    .sign(
+                        GitPatchEvent.build(
+                            patch = GitPatchSend.coverLetter(patches.last().commit, patches.size, title, description),
+                            repository = setup.repositoryHint,
+                            earliestUniqueCommit = setup.earliestUniqueCommit,
+                            notify = notify,
+                            root = true,
+                            createdAt = at,
+                        ) {
+                            coMaintainers.forEach { patchRepository(ATag(it)) }
+                            add(arrayOf("t", COVER_LETTER))
+                            branch?.let { add(arrayOf(BRANCH_NAME, it)) }
+                        },
+                    ).also(events::add)
+            } else {
+                null
+            }
+
+        var root: Event? = cover
+        var previous: Event? = cover
+        patches.forEachIndexed { i, patch ->
+            val first = i == 0
+            val template =
+                GitPatchEvent.build(
+                    patch = patch.content,
+                    repository = setup.repositoryHint,
+                    earliestUniqueCommit = setup.earliestUniqueCommit,
+                    commit = patch.commit,
+                    parentCommit = patch.parent,
+                    commitPgpSig = patch.pgpSignature,
+                    committer = patch.committer,
+                    notify = notify,
+                    // The series' first event is its root: the cover letter, or the first patch.
+                    root = root == null,
+                    rootRevision = root == null && revisionOf != null,
+                    createdAt = at,
+                ) {
+                    coMaintainers.forEach { patchRepository(ATag(it)) }
+                    add(arrayOf("r", patch.commit))
+                    root?.let { add(MarkedETag.assemble(it.id, null, MarkedETag.MARKER.ROOT, it.pubKey)) }
+                    if (root == null && revisionOf != null) add(MarkedETag.assemble(revisionOf.event.id, revisionOf.relay, MarkedETag.MARKER.REPLY, revisionOf.event.pubKey))
+                    previous?.let { add(MarkedETag.assemble(it.id, null, MarkedETag.MARKER.REPLY, it.pubKey)) }
+                    if (first && cover == null) branch?.let { add(arrayOf(BRANCH_NAME, it)) }
+                    add(arrayOf(DESCRIPTION, patch.message))
+                    patch.author?.let { add(AuthorTag.assemble(it.name, it.email, it.timestamp, it.timezoneInMinutes)) }
+                }
+            val signed = host.signer.sign(template)
+            events.add(signed)
+            if (root == null) root = signed
+            previous = signed
+        }
+        // Signed all before any goes out: a signer that refuses midway leaves nothing half sent.
+        events.forEach { publish(target, it) }
+        return GitProposalResult.Published(events.first(), emptyList())
+    }
+
+    /**
+     * Replaces the patch series [patchRoot] with a pull request of [tip], as ngit does when its new
+     * version can't go as patches (too big, a submodule): a kind 1618 naming the series root,
+     * its commits pushed like [openPullRequestFromLocal]'s, and a closed status on the series.
+     */
+    suspend fun replacePatchesFromLocal(
+        patchRoot: EventHintBundle<GitPatchEvent>,
+        target: GitProposalTarget,
+        objects: List<GitObject>,
+        tip: String,
+        mergeBase: String?,
+        title: String,
+        description: String,
+        branchName: String?,
+    ): GitProposalResult {
+        val setup = Setup(target, emptyList(), target.defaultBranch)
+        val coMaintainers = setup.coMaintainers
+        val notify = coMaintainers.map { PTag(it.pubKeyHex) }
+        val opened =
+            publishWithCommits(
+                target = target,
+                graspClones = setup.graspClones,
+                fallbackClones = emptyList(),
+                tip = tip,
+                newObjects = objects,
+                branchObjects = null,
+            ) { clones ->
+                GitPullRequestEvent.build(
+                    description = description,
+                    repository = setup.repositoryHint,
+                    earliestUniqueCommit = setup.earliestUniqueCommit,
+                    currentCommit = tip,
+                    cloneUrls = clones,
+                    subject = title,
+                    branchName = GitPatchSend.branchNameTag(branchName),
+                    mergeBase = mergeBase,
+                    rootPatch = patchRoot,
+                    notify = notify + PTag(patchRoot.event.pubKey),
+                ) {
+                    coMaintainers.forEach { repository(ATag(it)) }
+                }
+            }
+        if (opened !is GitProposalResult.Published) return opened
+        val closed =
+            host.signer.sign(
+                GitStatusClosedEvent.build("", patchRoot, notify = notify + PTag(patchRoot.event.pubKey)) {
+                    coMaintainers.forEach { add(ATag(it).toATagArray()) }
+                },
+            )
+        publish(target, closed)
+        return opened
     }
 
     /** The user as git writes them: their name, and NIP-05 address (or npub) as the email. */

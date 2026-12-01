@@ -9939,7 +9939,6 @@
     <string name="claude_code_edit_message">Redigera och fråga igen härifrån</string>
     <string name="claude_code_model_tooltip">Modellen för nästa meddelande</string>
     <string name="claude_code_subagent_running">Arbetar i bakgrunden</string>
-    <string name="claude_code_publish_ngit">Publicera med ngit som %1$s</string>
     <string name="claude_code_attach">Bifoga bilder</string>
     <string name="claude_code_attach_pick">Välj bilder att skicka</string>
     <string name="claude_code_attach_remove">Ta bort %1$s</string>

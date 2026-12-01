@@ -46,6 +46,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -61,6 +62,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -485,6 +487,42 @@ class ClaudeCodeService(
         }
 
     /**
+     * Adds [url] to [workspace] on the user's word, with push access: a clone on a branch of the
+     * workstream's own ([AgentWorkspaces.addRepo]), and every session in the workstream granted
+     * its remotes and branch ([PushGuard.extend]). A session that has a scope keeps it saved,
+     * and a live one restarts after its running turn, so its next message resumes with the clone
+     * as a folder of its own, its instructions, and a guard that lets it push there.
+     */
+    suspend fun addRepository(
+        workspace: AgentWorkspace,
+        url: String,
+    ): AgentWorkspace =
+        scope
+            .async(Dispatchers.IO) {
+                lockOf(workspace).withLock {
+                    val updated = agentWorkspaces.addRepo(latest(workspace), url, RepoCatalog.nostrRepoOf(url.trim()))
+                    val repo = updated.repos.last()
+                    val clone = File(updated.dir, repo.name)
+                    val grant = { scope: PushScope -> PushGuard.extend(scope, clone, repo) }
+                    val live = chatsIn(updated)
+                    val sessions =
+                        (
+                            saved.value.filter { workspaceOf(it.cwd)?.id == updated.id }.map { it.sessionId } +
+                                live.mapNotNull { it.state.value.sessionId }
+                        ).toSet()
+                    // Saved first: a chat that restarts reads its scope from memory, else from here.
+                    sessions.forEach { id -> pushScopeStore.load(id)?.let { pushScopeStore.save(id, grant(it)) } }
+                    live.forEach { it.regrantPush(grant) }
+                    replaceWorkspace(updated)
+                    updated
+                }
+            }.await()
+            .also {
+                rebuildRows()
+                measureWorkspaces()
+            }
+
+    /**
      * Makes a freed [workspace]'s clones again ([AgentWorkspaces.restore]), on the service's scope:
      * a screen closed meanwhile doesn't stop it halfway. Under the workstream's lock: a second
      * caller waits for the first, then finds it restored. Throws [IOException] when it can't.
@@ -862,6 +900,9 @@ class ClaudeCodeService(
     ): ClaudeChat {
         // In a workstream, an agent that takes the app's tools can ask the user to publish its work.
         val publish = if (agent.capabilities.hostTools && agentWorkspaces.isInWorkstreams(cwd)) publishTool(key, cwd) else null
+        // ...and ask for another repository, which the user approves each time (never pre-approved).
+        val workstreamTools =
+            if (publish != null) WorkstreamToolServer(cwd, { dir -> workspaceOf(dir.path) ?: agentWorkspaces.of(dir) }, ::addRepository) else null
         // With an Android SDK or Xcode here, a coding agent can drive the device panel's emulator, phone or simulator.
         val device =
             if (kind == ChatKind.CODE && agent.capabilities.hostTools && deviceTools) {
@@ -869,7 +910,7 @@ class ClaudeCodeService(
             } else {
                 null
             }
-        val preApproved = listOfNotNull(publish?.qualifiedName(PublishToolServer.REQUEST)) + device?.let { DeviceToolServer.PRE_APPROVED.map(it::qualifiedName) }.orEmpty()
+        val preApproved = listOfNotNull(publish?.qualifiedName(PublishToolServer.REQUEST), publish?.qualifiedName(PublishToolServer.OPEN)) + device?.let { DeviceToolServer.PRE_APPROVED.map(it::qualifiedName) }.orEmpty()
         val chat =
             ClaudeChat(
                 key,
@@ -883,12 +924,12 @@ class ClaudeCodeService(
                 onSessionChanged = { refreshInBackground() },
                 fork = fork,
                 heldElsewhere = ::isHeldElsewhere,
-                mcpServers = mcpServers + listOfNotNull(publish, device),
+                mcpServers = mcpServers + listOfNotNull(publish, workstreamTools, device),
                 launchOptions =
                     if (preApproved.isEmpty()) {
                         launchOptions
                     } else {
-                        // Publishing only asks: the user decides on the Pull requests screen, so the agent needn't ask to ask.
+                        // Publishing runs only when the user asked for it in the chat (the brief says so): asking again adds nothing.
                         // The device's looking and touching need no asking either: the user gave the chat that device.
                         { options -> launchOptions(options).let { it.copy(preApprovedTools = it.preApprovedTools + preApproved) } }
                     },
@@ -898,7 +939,16 @@ class ClaudeCodeService(
                 pushScopes = pushScopeStore,
                 restoreFolder = ::restoreBeforeStart,
                 folderBrief = { dir ->
-                    val workspace = agentWorkspaces.of(dir)?.brief?.let { if (publish != null) it + "\n" + PublishToolServer.BRIEF else it }
+                    val workspace =
+                        agentWorkspaces.of(dir)?.let { ws ->
+                            listOfNotNull(
+                                ws.brief,
+                                // Claude Code loads a clone's CLAUDE.md, the clones being folders of its session ([ClaudeChat]).
+                                ws.instructionsBrief(loadsClaudeMd = agent.id == ClaudeBackend.ID),
+                                publish?.let { PublishToolServer.BRIEF },
+                                workstreamTools?.let { WorkstreamToolServer.BRIEF },
+                            ).joinToString("\n")
+                        }
                     listOfNotNull(workspace, device?.let { DeviceToolServer.BRIEF }).joinToString("\n").ifEmpty { null }
                 },
                 folderKnown = folderKnown,
@@ -976,7 +1026,126 @@ class ClaudeCodeService(
             val chat = chats.value[key]
             _attention.tryEmit(ChatAttention(key, chat?.state?.value?.let(::titleOf) ?: workspace.title, ChatAttention.Kind.REQUESTS_PUBLISH, chat?.backend?.shortName ?: "Claude"))
         },
+        open = { workspace, repo, request -> openPullRequest(workspace, repo, request) },
+        update = { workspace, repo, url -> updatePullRequest(workspace, repo, url) },
     )
+
+    /** One publish at a time per clone, whoever starts it: the agent's tool or the Pull requests screen. */
+    private val publishLocks = ConcurrentHashMap<String, Mutex>()
+
+    internal fun publishLock(dir: File): Mutex =
+        publishLocks.computeIfAbsent(
+            try {
+                dir.canonicalPath
+            } catch (_: IOException) {
+                dir.absolutePath
+            },
+        ) { Mutex() }
+
+    /** What the repository's own checks said before its branch leaves: what blocked it, or what to pass on. */
+    internal class Checked(
+        val blocked: PublishOutcome.Blocked?,
+        val notes: List<String> = emptyList(),
+    )
+
+    /**
+     * The repository's own checks on [dir]'s work before [branch] is pushed: its agent hooks
+     * ([RepoAgentHooks]), then its pre-push checks ([BuildGate]), the ones the screen waits for.
+     * A pass on this work counts; a run already going on older work (started from the screen) is
+     * waited for, then the checks run again on this work.
+     */
+    internal suspend fun checksBeforePush(
+        dir: File,
+        branch: String,
+    ): Checked {
+        val hooks = RepoAgentHooks.runBeforePush(dir, "origin", branch)
+        hooks.blocked?.let { return Checked(PublishOutcome.Blocked("the repository's agent hooks", it)) }
+        val gate = buildGateAt(dir)
+        repeat(GATE_RUNS) {
+            gate.recheck()
+            if (gate.stateNow().allowsPublishing) return Checked(null, hooks.notes)
+            gate.start()
+            // Bounded: a hung check would otherwise hold the clone's publish lock, and the screen's button, forever.
+            val ended = withTimeoutOrNull(GATE_LIMIT_MS) { while (gate.stateNow() is GateState.Running) delay(GATE_POLL_MS) }
+            if (ended == null) return Checked(PublishOutcome.Blocked("the pre-push checks", "They ran past ${GATE_LIMIT_MS / 60_000} minutes; they keep running on the Pull requests screen.", forUser = true))
+            when (val state = gate.stateNow()) {
+                is GateState.Failed -> return Checked(PublishOutcome.Blocked("the pre-push checks (.git-hooks/pre-push)", state.tail.trim().takeLast(GATE_TAIL_CHARS)))
+                is GateState.Cancelled -> return Checked(PublishOutcome.Blocked("the pre-push checks", "The user stopped them.", forUser = true))
+                // Passed, or Outdated: the run checked other work, and the next one checks this.
+                else -> if (state.allowsPublishing) return Checked(null, hooks.notes)
+            }
+        }
+        return Checked(PublishOutcome.Blocked("the pre-push checks", "The work kept changing while they ran: commit everything, leave it be, and call again."))
+    }
+
+    /**
+     * Opens [repo]'s pull request for the agent, as the user's click on the Pull requests screen
+     * would, once the user asked the agent to: the repository's checks ([checksBeforePush]) first,
+     * then the user's push and `gh`. The pull request is recorded, and answers any request the
+     * agent made before.
+     */
+    internal suspend fun openPullRequest(
+        workspace: AgentWorkspace,
+        repo: WorkspaceRepo,
+        request: PublishRequest,
+        gh: File? = GitHubPullRequests.find(),
+    ): PublishOutcome {
+        val dir = File(workspace.dir, repo.name)
+        if (!dir.isDirectory) return PublishOutcome.Blocked("the workstream", "${repo.name} has no clone here: the workstream was freed.", forUser = true)
+        gh ?: return PublishOutcome.Blocked("gh", "The GitHub CLI (gh) is not installed on this computer, so no pull request can be opened from here.", forUser = true)
+        return publishLock(dir).withLock {
+            // Opened meanwhile, by the agent or the screen: there is no second one to open.
+            latest(workspace).pullRequests[repo.name]?.takeIf { it.isOpen }?.let { open ->
+                return@withLock PublishOutcome.Blocked("an open pull request", "${repo.name} already has one: ${open.url}", forUser = true)
+            }
+            val checked = checksBeforePush(dir, repo.branch)
+            checked.blocked?.let { return@withLock it }
+            val upstream = GitHubPullRequests.gitHubRepo(repo.url)
+            when (val result = GitHubPullRequests.open(dir, repo.baseBranch, repo.branch, request.title, request.body, request.draft, upstream = upstream, gh = gh)) {
+                is GitHubPullRequests.Result.Failed ->
+                    when {
+                        result.pushed -> PublishOutcome.Blocked("gh pr create", result.reason, pushed = true)
+                        // Forking is done on the user's GitHub account: nothing the agent can mend.
+                        result.reason.startsWith(GitHubPullRequests.FORK_FAILED) -> PublishOutcome.Blocked("forking the repository", result.reason, forUser = true)
+                        else -> PublishOutcome.Blocked("the push", result.reason)
+                    }
+                is GitHubPullRequests.Result.Opened -> {
+                    // The new one is the branch's now, over any merged or closed before it, and answers any request.
+                    recordPullRequest(workspace.id, repo.name, PullRequestInfo(result.url, "OPEN", request.draft, System.currentTimeMillis()))
+                    recordPublishRequest(workspace.id, repo.name, null)
+                    PublishOutcome.Opened(result.url, result.fork, checked.notes)
+                }
+            }
+        }
+    }
+
+    /**
+     * Sends [repo]'s new commits to its open pull request ([url]): the same checks, then a push of
+     * the branch to where it went before (the user's fork, when it went there), as the user's own
+     * git. The agent's own push can't reach a fork added after its session started.
+     */
+    internal suspend fun updatePullRequest(
+        workspace: AgentWorkspace,
+        repo: WorkspaceRepo,
+        url: String,
+    ): PublishOutcome {
+        val dir = File(workspace.dir, repo.name)
+        if (!dir.isDirectory) return PublishOutcome.Blocked("the workstream", "${repo.name} has no clone here: the workstream was freed.", forUser = true)
+        return publishLock(dir).withLock {
+            val checked = checksBeforePush(dir, repo.branch)
+            checked.blocked?.let { return@withLock it }
+            val push =
+                withContext(Dispatchers.IO) {
+                    // To the remote the branch went to before (the user's fork, maybe), and only the
+                    // workstream's own branch, named here: a push refspec the clone's config holds is
+                    // the agent's to write, and must not move another branch with the user's git.
+                    val remote = GitWorkspace.git(dir, "config", "--get", "branch.${repo.branch}.remote")?.trim()?.takeIf { it.isNotEmpty() && it != "." } ?: "origin"
+                    val ref = "refs/heads/${repo.branch}"
+                    GitWorkspace.run(dir, listOf("git", "push", "--set-upstream", remote, "$ref:$ref"), timeoutSeconds = 300)
+                }
+            if (push.code != 0) PublishOutcome.Blocked("the push", push.output.trim().takeLast(GATE_TAIL_CHARS)) else PublishOutcome.Opened(url, notes = checked.notes, updated = true)
+        }
+    }
 
     private fun recountNeedsYou() {
         _needsYou.value = chats.value.values.count { it.state.value.needsUser }
@@ -1492,6 +1661,14 @@ class ClaudeCodeService(
         const val LAST_GROUP = "Last used"
         private const val WORKTREES_SUFFIX = "-worktrees"
         private const val PR_CHECK_MS = 10 * 60_000L
+        private const val GATE_POLL_MS = 1_000L
+
+        /** A run on older work, then one on this work. */
+        private const val GATE_RUNS = 2
+
+        /** How long a publish waits on the pre-push checks. */
+        private const val GATE_LIMIT_MS = 60 * 60_000L
+        private const val GATE_TAIL_CHARS = 4_000
         private const val SIZE_CHECK_MS = 10 * 60_000L
         private const val AUTO_CLEANUP_EVERY_MS = 60 * 60_000L
 

@@ -56,7 +56,6 @@ import com.vitorpamplona.quartz.nip01Core.signers.update
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
-import com.vitorpamplona.quartz.nip31Alts.alt
 import com.vitorpamplona.quartz.nip51Lists.articleCurationSet.ArticleCurationSetEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 import com.vitorpamplona.quartz.nip51Lists.followSet.FollowSetEvent
@@ -618,11 +617,10 @@ class DrssState(
 
     // ---- shows ----
 
-    /** Republishes the user's [show] with new [settings] (the JSON content), [name] and [status]. */
+    /** Republishes the user's [show] with new [settings] (the JSON content, which holds its name) and [status]. */
     suspend fun updateShow(
         show: DrssShowEvent,
         settings: String,
-        name: String,
         status: String,
         account: Account,
     ) {
@@ -631,7 +629,8 @@ class DrssState(
         val template =
             show.update<DrssShowEvent>(nextCreatedAt(show)) {
                 status(status)
-                alt(DrssShowEvent.ALT_PREFIX + name)
+                // The deprecated NIP-31 tag an earlier version kept the name in: not carried over.
+                remove("alt")
             }
         signAndPublish(EventTemplate(template.createdAt, template.kind, template.tags, settings), note, account)
     }

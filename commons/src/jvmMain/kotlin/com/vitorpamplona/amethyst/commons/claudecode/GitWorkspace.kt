@@ -407,8 +407,8 @@ object GitWorkspace {
      * waits on a terminal password prompt here: there is no terminal to answer it. With
      * [noLoginWindow] it opens no login window either (Git Credential Manager): for hosts named
      * in events, which anyone can publish. The user's own push keeps it. [input] goes to the
-     * command's standard input. Git works on [dir] whatever repository the app was started in
-     * ([forgetInheritedRepository]).
+     * command's standard input, and [environment] is added to its environment. Git works on [dir]
+     * whatever repository the app was started in ([forgetInheritedRepository]).
      */
     internal fun run(
         dir: File,
@@ -416,6 +416,7 @@ object GitWorkspace {
         timeoutSeconds: Long = 60,
         noLoginWindow: Boolean = false,
         input: String? = null,
+        environment: Map<String, String> = emptyMap(),
     ): Result {
         val process =
             try {
@@ -426,6 +427,7 @@ object GitWorkspace {
                         environment().forgetInheritedRepository()
                         environment()["GIT_TERMINAL_PROMPT"] = "0"
                         if (noLoginWindow) environment()["GCM_INTERACTIVE"] = "never"
+                        environment().putAll(environment)
                     }.start()
             } catch (e: IOException) {
                 return Result(-1, e.message ?: "${command.first()} could not run")

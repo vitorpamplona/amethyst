@@ -201,7 +201,9 @@ class ClaudeChat internal constructor(
     /** The push scope each session first started with, kept across app restarts. */
     private val pushScopes: PushScopeStore = PushScopeStore.NONE,
     /** The push rules a guarded session starts with, for its repositories and its scope; tests replace it. */
-    private val pushRulesFor: (repos: List<File>, scope: PushScope) -> PushGuard.PushRules = { repos, scope -> PushGuard.environment(repos = repos, scope = scope) },
+    private val pushRulesFor: (repos: List<File>, scope: PushScope, hooksOf: List<File>) -> PushGuard.PushRules = { repos, scope, hooksOf ->
+        PushGuard.environment(repos = repos, scope = scope, repoHooks = RepoAgentHooks.gitHookScript(hooksOf))
+    },
     /** What to tell the agent about the folder it works in (a workstream's clones), if anything. */
     private val folderBrief: (File) -> String? = { null },
     /** Starts as a copy of [resumeSessionId]: its history, and a session of its own from the first message. */
@@ -617,6 +619,22 @@ class ClaudeChat internal constructor(
         publish { it.copy(title = title) }
     }
 
+    /**
+     * Gives the session the push scope [change] makes of its own, and ends its process after the
+     * running turn: the next message resumes the session with a guard that knows it. The scope
+     * lives in the process's environment, where the agent can't change it.
+     */
+    internal fun regrantPush(change: (PushScope) -> PushScope) {
+        pushScope = pushScope?.let(change)
+        // Closing the process's input mid-turn would lose the answers the turn still waits on: the
+        // reply to the tool call that asked for this, a permission prompt. A running turn ends first.
+        if (_state.value.isBusy) restartAfterTurn = true else close()
+    }
+
+    /** [regrantPush] came during a turn: the process ends once it does. */
+    @Volatile
+    private var restartAfterTurn = false
+
     /** Ends the process after the running turn. */
     fun close() {
         scope.launch { connection?.close() }
@@ -648,13 +666,18 @@ class ClaudeChat internal constructor(
             val workstream = workstreamOf(workDir)
             val known = pushScope ?: current.sessionId?.let { id -> withContext(Dispatchers.IO) { pushScopes.load(id) } }
             val nostrCheckout = known != null || workstream != null || (current.git ?: inspectGit(workDir))?.repo != null
+            // Clones below the folder the agent starts in: Claude Code loads neither their instructions nor their hooks itself.
+            // Listed with the push rules, the only sessions that have any (a workstream is always guarded).
+            var clones = emptyList<File>()
             val pushRules =
                 if (nostrCheckout) {
                     withContext(Dispatchers.IO) {
                         val repos = repos(workDir)
+                        clones = repos.filter { it != workDir }
                         val scope = PushGuard.scopeFor(known, current.sessionId, pushScopes) { PushGuard.capture(repos, workstream) }
                         pushScope = scope
-                        pushRulesFor(repos, scope)
+                        // The folder's own hooks Claude Code already runs before the push: only the clones' run from git.
+                        pushRulesFor(repos, scope, clones)
                     }
                 } else {
                     null
@@ -676,6 +699,9 @@ class ClaudeChat internal constructor(
                     environment = AndroidSdk.environment() + pushRules?.environment.orEmpty(),
                     // The git the guard was checked with, ahead of an older one the agent's PATH may find first.
                     pathFirst = pushRules?.pathFirst.orEmpty(),
+                    // A workstream's chat runs above its clones, where the agent would never load their own
+                    // instructions and skills: each clone is added as a folder of the session's own.
+                    additionalDirectories = if (workstream != null) clones else emptyList(),
                     hostTools = mcpServers,
                     instructions = listOfNotNull(folderBrief(workDir), pushRules?.note).joinToString("\n\n").ifEmpty { null },
                 ).let(launchOptions)
@@ -830,6 +856,10 @@ class ClaudeChat internal constructor(
                 }
                 refreshGit()
                 onSessionChanged()
+                if (restartAfterTurn) {
+                    restartAfterTurn = false
+                    close()
+                }
             }
         }
     }

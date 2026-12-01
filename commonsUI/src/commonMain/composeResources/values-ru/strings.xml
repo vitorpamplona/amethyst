@@ -10346,7 +10346,6 @@
         <item quantity="many">%1$d шагов</item>
         <item quantity="other">%1$d шага</item>
     </plurals>
-    <string name="claude_code_publish_ngit">Опубликовать через ngit как %1$s</string>
     <string name="claude_code_attach">Прикрепить изображения</string>
     <string name="claude_code_attach_pick">Выберите изображения для отправки</string>
     <string name="claude_code_attach_remove">Удалить %1$s</string>

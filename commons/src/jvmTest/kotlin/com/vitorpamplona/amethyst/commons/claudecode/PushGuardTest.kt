@@ -96,10 +96,11 @@ class PushGuardTest {
         env: Map<String, String>,
         command: String,
         extra: Map<String, String> = emptyMap(),
+        where: File = dir,
     ): Int {
         val p =
             ProcessBuilder("sh", "-c", command)
-                .directory(dir)
+                .directory(where)
                 .apply { environment().forgetInheritedRepository() }
                 .apply { environment().keys.removeAll { it.startsWith("GIT_CONFIG_") } }
                 .apply { environment().putAll(env + extra) }
@@ -197,6 +198,36 @@ class PushGuardTest {
         assertEquals(run(dir, "rev-parse", "main").trim(), originHas("refs/heads/main"))
         assertNotNull(originHas("refs/heads/agent/w"))
         assertEquals(head(), originHas("refs/heads/agent/second"))
+    }
+
+    @Test
+    fun aRepositoryAddedLaterIsPushableOnlyOnceGranted() {
+        val workspace = AgentWorkspace("w", "w", root.absolutePath, listOf(WorkspaceRepo(origin.absolutePath, "work", "main", "agent/w")), 0)
+        val scope = rules(workspace).scope!!
+        // A second repository, cloned into the workstream after the session started.
+        val libOrigin = File(root, "lib.git")
+        run(root, "init", "-q", "--bare", "-b", "main", libOrigin.absolutePath)
+        val lib = File(root, "lib").apply { mkdirs() }
+        run(lib, "init", "-q", "-b", "main")
+        File(lib, "l.txt").writeText("lib\n")
+        run(lib, "add", ".")
+        run(lib, "commit", "-q", "-m", "lib")
+        run(lib, "remote", "add", "origin", libOrigin.absolutePath)
+        run(lib, "push", "-q", "origin", "main")
+        run(lib, "checkout", "-q", "-b", "agent/w-lib")
+        File(lib, "l.txt").appendText("work\n")
+        run(lib, "commit", "-q", "-am", "work")
+        val repo = WorkspaceRepo(libOrigin.absolutePath, "lib", "main", "agent/w-lib")
+
+        val before = PushGuard.environment(emptyMap(), listOf(dir, lib), scope).environment
+        assertTrue(asTheSession(before, "git push -q origin agent/w-lib", where = lib) != 0, "pushed to a remote the session never had")
+
+        val granted = PushGuard.extend(scope, lib, repo)
+        val after = PushGuard.environment(emptyMap(), listOf(dir, lib), granted).environment
+        assertEquals(0, asTheSession(after, "git push -q origin agent/w-lib", where = lib))
+        assertTrue(asTheSession(after, "git push -q origin HEAD:main", where = lib) != 0, "moved the added repository's main")
+        // What the session had stays.
+        assertTrue(scope.ownBranches.all { it in granted.ownBranches } && scope.urls.all { it in granted.urls })
     }
 
     @Test

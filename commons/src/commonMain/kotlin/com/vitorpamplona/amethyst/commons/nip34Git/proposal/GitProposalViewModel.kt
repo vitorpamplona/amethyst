@@ -25,6 +25,7 @@ import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.quartz.nip34Git.git.GitObject
+import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -157,6 +158,37 @@ class GitProposalViewModel(
         } else {
             proposals.openPullRequestFromLocal(target, objects(), tip, mergeBase, title, description, branchName = sourceBranch)
         }
+    }
+
+    /**
+     * Sends [patches] as a patch series, as ngit does ([GitProposals.sendPatches]): a new proposal
+     * with a cover letter, or with [proposal] (a patch series root) a new version of it.
+     */
+    fun sendPatches(
+        target: GitProposalTarget,
+        proposal: Note?,
+        patches: List<LocalPatch>,
+        title: String,
+        description: String,
+        branchName: String?,
+    ) = launchWork {
+        val root = proposal?.let { it.toEventHint<GitPatchEvent>() ?: return@launchWork GitProposalResult.Failed("not a patch") }
+        proposals.sendPatches(target, patches, title, description, branchName, root)
+    }
+
+    /** A new version of the patch series [proposal] too big for patches: a pull request in its place ([GitProposals.replacePatchesFromLocal]). */
+    fun replacePatchesFromLocal(
+        target: GitProposalTarget,
+        proposal: Note,
+        objects: suspend () -> List<GitObject>,
+        tip: String,
+        mergeBase: String?,
+        title: String,
+        description: String,
+        branchName: String?,
+    ) = launchWork {
+        val root = proposal.toEventHint<GitPatchEvent>() ?: return@launchWork GitProposalResult.Failed("not a patch")
+        proposals.replacePatchesFromLocal(root, target, objects(), tip, mergeBase, title, description, branchName)
     }
 
     fun reset() {

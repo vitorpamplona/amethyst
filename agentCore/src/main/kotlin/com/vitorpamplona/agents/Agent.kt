@@ -183,6 +183,11 @@ data class AgentStartOptions(
     val environment: Map<String, String> = emptyMap(),
     /** Folders put first on the PATH of the process and the commands it runs, ahead of [environment]'s. */
     val pathFirst: List<File> = emptyList(),
+    /**
+     * More folders the agent works in besides [cwd], whose own instructions and skills it should
+     * load (a workstream's clones). Agents with no such notion ignore it.
+     */
+    val additionalDirectories: List<File> = emptyList(),
     /** Tools the host app runs itself. */
     val hostTools: List<HostToolServer> = emptyList(),
     /** Only [hostTools]: no files, shell or web, and none of the user's own tool servers. */

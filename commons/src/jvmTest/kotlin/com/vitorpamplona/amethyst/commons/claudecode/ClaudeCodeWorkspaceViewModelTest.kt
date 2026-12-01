@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.claudecode
 
 import androidx.lifecycle.viewModelScope
+import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.claudecode.ClaudeBackend
 import com.vitorpamplona.claudecode.process.ClaudeCodeStarter
 import com.vitorpamplona.claudecode.session.ClaudeSessionStore
@@ -33,6 +34,7 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
@@ -169,5 +171,31 @@ class ClaudeCodeWorkspaceViewModelTest {
             assertFalse(opened)
             assertFalse(vm.restoring.value)
             assertTrue(assertNotNull(service.workspaceAt(ws.dir)).isFreed)
+        }
+
+    @Test
+    fun thePublishScreenReadsTheBranchAgainAfterNewCommits() =
+        runBlocking {
+            val ws = service.agentWorkspaces.create(listOf(remote()), "Grows", branch = "agent/g", agentId = "claude")
+            val app = File(ws.dir, "app")
+            File(app, "one.txt").writeText("1\n")
+            git(app, "add", ".")
+            git(app, "commit", "--quiet", "-m", "one")
+            service.refresh()
+            val chat = service.newChat(File(ws.dir), PermissionMode.AUTO)
+            val propose = ClaudeCodeProposeViewModel(service, chat.key, "app")
+            try {
+                withTimeout(30_000) { propose.info.first { it?.commits?.size == 1 } }
+                // The agent commits more while the screen's model lives on.
+                File(app, "two.txt").writeText("2\n")
+                git(app, "add", ".")
+                git(app, "commit", "--quiet", "-m", "two")
+                propose.reloadInfo()
+                val info = withTimeout(30_000) { propose.info.first { it?.commits?.size == 2 } }
+                assertEquals(listOf("two", "one"), info?.commits?.map { it.subject })
+            } finally {
+                propose.viewModelScope.coroutineContext.job
+                    .cancelAndJoin()
+            }
         }
 }

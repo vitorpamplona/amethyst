@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,6 +39,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -66,6 +68,10 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.claude_code_add_repository
+import com.vitorpamplona.amethyst.commons.resources.claude_code_add_repository_failed
+import com.vitorpamplona.amethyst.commons.resources.claude_code_add_repository_hint
+import com.vitorpamplona.amethyst.commons.resources.claude_code_add_repository_note
 import com.vitorpamplona.amethyst.commons.resources.claude_code_artifact_open_failed
 import com.vitorpamplona.amethyst.commons.resources.claude_code_changes
 import com.vitorpamplona.amethyst.commons.resources.claude_code_pr_ask_commit
@@ -82,6 +88,7 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_pr_view
 import com.vitorpamplona.amethyst.commons.resources.claude_code_published_section
 import com.vitorpamplona.amethyst.commons.resources.claude_code_session_panel
 import com.vitorpamplona.amethyst.commons.resources.refresh
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
@@ -122,6 +129,7 @@ internal fun PullRequestsPanel(
     val viewModel = rememberViewModel(key = "ClaudeCodePullRequestsPanel-$key") { ClaudeCodeWorkspaceViewModel(ClaudeCodeService.shared, key) }
     val rows by viewModel.rows.collectAsStateWithLifecycle()
     val loading by viewModel.loading.collectAsStateWithLifecycle()
+    var addingRepository by remember { mutableStateOf(false) }
 
     // A turn that ends may have committed, pushed by the user's hand meanwhile, or both: look again.
     var wasBusy by remember { mutableStateOf(busy) }
@@ -140,6 +148,13 @@ internal fun PullRequestsPanel(
         // The repositories' part: its refresh and its pull requests page are git's, so they head it.
         Row(Modifier.fillMaxWidth().padding(start = Gutter, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             PanelSectionLabel(stringRes(Res.string.claude_code_changes), Modifier.weight(1f))
+            if (viewModel.workspace != null) {
+                HoverTooltip(stringRes(Res.string.claude_code_add_repository)) {
+                    IconButton(onClick = { addingRepository = !addingRepository }, modifier = Modifier.size(32.dp)) {
+                        Icon(MaterialSymbols.Add, contentDescription = stringRes(Res.string.claude_code_add_repository), tint = MaterialTheme.colorScheme.grayText, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
             HoverTooltip(stringRes(Res.string.refresh)) {
                 IconButton(onClick = { viewModel.refresh() }, modifier = Modifier.size(32.dp)) {
                     Icon(MaterialSymbols.Refresh, contentDescription = stringRes(Res.string.refresh), tint = MaterialTheme.colorScheme.grayText, modifier = Modifier.size(18.dp))
@@ -151,6 +166,7 @@ internal fun PullRequestsPanel(
                 }
             }
         }
+        if (addingRepository) AddRepositoryRow(viewModel) { addingRepository = false }
         // The line keeps its height either way, so the list doesn't jump on each refresh.
         Box(Modifier.fillMaxWidth().height(2.dp)) {
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -187,6 +203,34 @@ internal fun PullRequestsPanel(
                 modifier = Modifier.padding(horizontal = Gutter, vertical = 8.dp),
             )
         }
+    }
+}
+
+/** A clone URL to add to the workstream, with push access for its chats: the user's grant. */
+@Composable
+private fun AddRepositoryRow(
+    viewModel: ClaudeCodeWorkspaceViewModel,
+    onDone: () -> Unit,
+) {
+    var url by remember { mutableStateOf("") }
+    val adding by viewModel.addingRepository.collectAsStateWithLifecycle()
+    val error by viewModel.addRepositoryError.collectAsStateWithLifecycle()
+    Column(Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FormTextField(
+                value = url,
+                onValueChange = { url = it },
+                placeholder = stringRes(Res.string.claude_code_add_repository_hint),
+                textStyle = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            Button(onClick = { viewModel.addRepository(url.trim(), onDone) }, enabled = url.isNotBlank() && !adding) {
+                Text(stringRes(Res.string.claude_code_add_repository))
+            }
+        }
+        if (adding) LinearProgressIndicator(Modifier.fillMaxWidth())
+        Text(stringRes(Res.string.claude_code_add_repository_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText)
+        error?.let { Text(stringRes(Res.string.claude_code_add_repository_failed, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
     }
 }
 

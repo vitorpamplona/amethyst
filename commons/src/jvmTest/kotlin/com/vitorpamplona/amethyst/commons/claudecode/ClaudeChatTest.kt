@@ -98,7 +98,10 @@ class ClaudeChatTest {
             out.trySend(line)
         }
 
+        @Volatile var inputClosed = false
+
         override fun closeInput() {
+            inputClosed = true
             out.close()
         }
 
@@ -180,6 +183,29 @@ class ClaudeChatTest {
 
             // The approval went back for the request the CLI asked.
             assertNotNull(cli.written.firstOrNull { it.contains("\"request_id\":\"p1\"") && it.contains("\"behavior\":\"allow\"") })
+            chatScope.cancel()
+        }
+
+    @Test
+    fun aPushGrantDuringATurnRestartsTheProcessOnlyOnceTheTurnEnds() =
+        runTest {
+            val cli = ScriptedCli()
+            val chat = newChat(cli)
+            chat.send("Create hello.txt")
+            advanceUntilIdle()
+            // Mid-turn, waiting on a permission: the grant must not close the input the answer goes through.
+            chat.regrantPush { it }
+            advanceUntilIdle()
+            assertFalse(cli.inputClosed)
+            chat.approve(
+                chat.state.value.pendingPermissions
+                    .single(),
+                always = false,
+            )
+            advanceUntilIdle()
+            assertTrue(cli.written.any { it.contains("\"behavior\":\"allow\"") })
+            // The turn ended: now the process goes, and the next message resumes with the new scope.
+            assertTrue(cli.inputClosed)
             chatScope.cancel()
         }
 
@@ -549,7 +575,7 @@ class ClaudeChatTest {
                         inspectGit = { null },
                         workstreamOf = { workspace },
                         pushScopes = store,
-                        pushRulesFor = { _, scope ->
+                        pushRulesFor = { _, scope, _ ->
                             scopes.add(scope)
                             PushGuard.PushRules(emptyMap(), guarded = true, scope = scope)
                         },

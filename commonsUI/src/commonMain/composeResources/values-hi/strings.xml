@@ -9584,7 +9584,6 @@
         <item quantity="one">%1$d चरण</item>
         <item quantity="other">%1$d चरण</item>
     </plurals>
-    <string name="claude_code_publish_ngit">ngit द्वारा %1$s के रूप में प्रकाशित करें</string>
     <string name="claude_code_attach">चित्र संलग्न करें</string>
     <string name="claude_code_attach_pick">भेजने हेतु चित्र चुनें</string>
     <string name="claude_code_attach_remove">%1$s हटाएँ</string>

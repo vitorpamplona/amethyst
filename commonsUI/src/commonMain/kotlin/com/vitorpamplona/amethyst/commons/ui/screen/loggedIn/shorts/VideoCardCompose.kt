@@ -60,7 +60,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.platform.ZoomableContentView
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.video.UserCardHeader
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip31Alts.alt
 import com.vitorpamplona.quartz.nip36SensitiveContent.isSensitiveOrNSFW
 import com.vitorpamplona.quartz.nip71Video.AddressableShortVideoEvent
 import com.vitorpamplona.quartz.nip71Video.VideoEvent
@@ -118,7 +117,7 @@ private fun VideoCardImage(
 
     val content by
         remember(note) {
-            val description = event.content.ifEmpty { null } ?: imeta.alt ?: event.alt()
+            val description = event.content.ifEmpty { null } ?: imeta.alt
 
             mutableStateOf<BaseMediaContent>(
                 if (isImage) {

@@ -90,8 +90,9 @@ class WebxdcAppTest {
         assertNull(WebxdcApp.hashFromUrl("https://content.hl2dm.org/xdc/hl.xdc"))
         val bad = WebxdcApp.from("https://blossom.ditto.pub/$quakeHash.xdc") { if (it == "x") "not-a-hash" else null }
         assertEquals(quakeHash, bad?.hash, "a malformed x falls back to the URL's hash")
+        // The deprecated NIP-31 alt names nothing.
         val alt = WebxdcApp.from("https://x.com/a.xdc") { if (it == "alt") "Webxdc app: MachStrike" else null }
-        assertEquals("MachStrike", alt?.title)
+        assertNull(alt?.title)
     }
 
     @Test

@@ -10292,7 +10292,6 @@
         <item quantity="many">%1$d kroków</item>
         <item quantity="other">%1$d kroku</item>
     </plurals>
-    <string name="claude_code_publish_ngit">Opublikuj przez ngit jako %1$s</string>
     <string name="claude_code_attach">Załącz obrazy</string>
     <string name="claude_code_attach_pick">Wybierz obrazy do wysłania</string>
     <string name="claude_code_attach_remove">Usuń %1$s</string>

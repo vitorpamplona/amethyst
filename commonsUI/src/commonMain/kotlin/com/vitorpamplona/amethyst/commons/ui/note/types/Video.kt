@@ -65,7 +65,6 @@ import com.vitorpamplona.amethyst.commons.ui.theme.imageModifier
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hasHashtags
-import com.vitorpamplona.quartz.nip31Alts.alt
 import com.vitorpamplona.quartz.nip71Video.VideoEvent
 
 @Composable
@@ -95,7 +94,7 @@ fun VideoDisplay(
         // Keyed on the captions too: an addressable `text-track` resolves after the first frame,
         // and the player only picks up a track that is in the MediaItemData it was handed.
         remember(note, captions) {
-            val description = videoEvent.content.ifBlank { null } ?: event.alt()
+            val description = videoEvent.content.ifBlank { null }
             // A NIP-71 event asserts its own type, so only an explicit image imeta diverts to the
             // viewer; an unclassifiable one still belongs in the player. See classifyMedia.
             val isImage = RichTextParser.classifyMedia(imeta.url, imeta.mimeType) == MediaContentKind.IMAGE

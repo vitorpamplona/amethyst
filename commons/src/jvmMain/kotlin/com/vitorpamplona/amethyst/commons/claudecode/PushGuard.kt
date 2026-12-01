@@ -195,6 +195,26 @@ object PushGuard {
         return PushScope(urls, own, protected, forward - own)
     }
 
+    /**
+     * [scope] with [repo] (cloned at [clone]) added, as the user grants it: its remotes become
+     * pushable, its branch the session's own, and its base and its remotes' default branches
+     * protected. [capture] would make the same from scratch; a session's scope is never captured
+     * again ([scopeFor]), so a repository added later is granted here.
+     */
+    fun extend(
+        scope: PushScope,
+        clone: File,
+        repo: WorkspaceRepo,
+    ): PushScope {
+        val added = capture(listOf(clone), AgentWorkspace(id = "", title = "", dir = clone.parent.orEmpty(), repos = listOf(repo), createdAt = 0))
+        val protected = scope.protectedBranches + added.protectedBranches
+        return scope.copy(
+            urls = scope.urls + added.urls,
+            ownBranches = scope.ownBranches + added.ownBranches.filter { it !in protected },
+            protectedBranches = protected,
+        )
+    }
+
     /** What the git servers said: their default branches, and whether any has the branch asked about. */
     private class RemoteAnswer(
         val defaults: Set<String>,
@@ -243,6 +263,8 @@ object PushGuard {
         parent: Map<String, String> = System.getenv(),
         repos: List<File>,
         scope: PushScope,
+        /** A second pre-push hook, after the guard: the repositories' own agent push hooks ([RepoAgentHooks.gitHookScript]). */
+        repoHooks: String? = null,
     ): PushRules {
         if (!configHooksWork(repos)) {
             return PushRules(ClaudeChat.noPushEnvironment(parent, repos.flatMap { GitWorkspace.remoteUrls(it) }.distinct()), guarded = false)
@@ -254,7 +276,16 @@ object PushGuard {
                 "hook.$GUARD_NAME.event" to "pre-push",
                 "hook.$GUARD_NAME.enabled" to "true",
                 "hook.pre-push.enabled" to "true",
-            )
+            ) +
+                if (repoHooks != null) {
+                    listOf(
+                        "hook.$REPO_HOOKS_NAME.command" to repoHooks,
+                        "hook.$REPO_HOOKS_NAME.event" to "pre-push",
+                        "hook.$REPO_HOOKS_NAME.enabled" to "true",
+                    )
+                } else {
+                    emptyList()
+                }
         val environment =
             buildMap {
                 put("GIT_CONFIG_COUNT", (n + entries.size).toString())
@@ -267,6 +298,7 @@ object PushGuard {
     }
 
     const val GUARD_NAME = "amethyst-push-guard"
+    const val REPO_HOOKS_NAME = "amethyst-repo-agent-hooks"
 
     /** Whether the app's git runs hooks named in config: the binary doesn't change while the app runs. */
     @Volatile

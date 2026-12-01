@@ -9281,7 +9281,6 @@
     <plurals name="claude_code_subagent_steps">
         <item quantity="other">%1$d ステップ</item>
     </plurals>
-    <string name="claude_code_publish_ngit">%1$s として ngit で公開</string>
     <string name="claude_code_attach">画像を添付</string>
     <string name="claude_code_attach_pick">送信する画像を選択</string>
     <string name="claude_code_attach_remove">%1$s を削除</string>

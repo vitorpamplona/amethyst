@@ -35,6 +35,7 @@ import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryMembership
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class GitMergeStatusesTest {
     private val sig = "0".repeat(128)
@@ -115,7 +116,8 @@ class GitMergeStatusesTest {
         val tags = template.tags.toList()
         assertEquals("c".repeat(40), tags.first { it[0] == "c" }[1])
         assertEquals(pr.id, tags.first { it[0] == "q" }[1])
-        assertEquals("issue resolved from commit message", tags.first { it[0] == "alt" }[1])
+        // No deprecated NIP-31 alt.
+        assertTrue(tags.none { it[0] == "alt" })
         assertEquals(issue.id, tags.first { it[0] == "e" }[1])
     }
 

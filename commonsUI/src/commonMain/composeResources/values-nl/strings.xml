@@ -9584,7 +9584,6 @@
         <item quantity="one">%1$d stap</item>
         <item quantity="other">%1$d stappen</item>
     </plurals>
-    <string name="claude_code_publish_ngit">Publiceren met ngit als %1$s</string>
     <string name="claude_code_attach">Afbeeldingen bijvoegen</string>
     <string name="claude_code_attach_pick">Kies afbeeldingen om te versturen</string>
     <string name="claude_code_attach_remove">%1$s verwijderen</string>

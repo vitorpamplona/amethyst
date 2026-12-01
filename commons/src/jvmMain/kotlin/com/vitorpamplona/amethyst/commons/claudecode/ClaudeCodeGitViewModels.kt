@@ -24,6 +24,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.agents.PermissionMode
+import com.vitorpamplona.amethyst.commons.nip34Git.proposal.LocalPatch
 import com.vitorpamplona.quartz.nip34Git.patch.ParsedPatch
 import com.vitorpamplona.quartz.nip34Git.patch.UnifiedDiffParser
 import com.vitorpamplona.quartz.utils.Log
@@ -423,17 +424,7 @@ class ClaudeCodeProposeViewModel(
         buildGate.value?.cancel()
     }
 
-    private val _ngitAccount = MutableStateFlow<Ngit.Account?>(null)
-
-    /** The account the user's own ngit signs with, when ngit is installed and logged in. */
-    val ngitAccount: StateFlow<Ngit.Account?> = _ngitAccount.asStateFlow()
-
     init {
-        viewModelScope.launch {
-            val dir = dir ?: return@launch
-            val accounts = Ngit.accounts(dir)
-            _ngitAccount.value = accounts.firstOrNull { it.active } ?: accounts.firstOrNull()
-        }
         viewModelScope.launch {
             val dir = dir ?: return@launch
             val info = GitWorkspace.inspect(dir)
@@ -446,6 +437,33 @@ class ClaudeCodeProposeViewModel(
             // A new proposal is described as the screen opens; an update keeps its description.
             if (request == null && info != null && info.proposalId == null && info.commits.isNotEmpty()) draftWithAgent()
         }
+        // The branch moves under the screen: each turn the agent ends may have committed. The model
+        // outlives the screen, so it reads the branch again then, not only when it was made.
+        chat?.let { chat ->
+            viewModelScope.launch {
+                chat.state
+                    .map { it.isBusy }
+                    .distinctUntilChanged()
+                    .drop(1)
+                    .collect { busy -> if (!busy) reloadInfo() }
+            }
+        }
+    }
+
+    private var reading: Job? = null
+
+    /**
+     * Reads the branch again (its commits, what isn't committed, its proposal) and has the gate
+     * look again, so a pass on older work no longer counts. The draft stays as written.
+     */
+    fun reloadInfo() {
+        val dir = dir ?: return
+        reading?.cancel()
+        reading =
+            viewModelScope.launch {
+                GitWorkspace.inspect(dir)?.let { _info.value = it }
+                buildGate.value?.recheck()
+            }
     }
 
     /** The user's own text. An agent draft still being written stops: what was typed stays. */
@@ -507,19 +525,16 @@ class ClaudeCodeProposeViewModel(
     }
 
     /**
-     * Sends the branch through the user's ngit, signed by their ngit account: the commits after
-     * [mergeBase] (null: what ngit works out itself) as a proposal to [repo], or a new version of
-     * the branch's own proposal.
+     * The commits after [mergeBase] (null: the branch's upstream) as patches ([LocalPatches]),
+     * numbered as ngit numbers a series [withCoverLetter] or not; null when git can't make them.
      */
-    suspend fun sendWithNgit(
-        repo: String,
+    suspend fun patches(
         mergeBase: String?,
-        title: String,
-        description: String,
-    ): Ngit.SendResult {
-        val dir = dir ?: return Ngit.SendResult.Failed("no folder")
-        val base = mergeBase ?: GitWorkspace.git(dir, "merge-base", "HEAD", "@{upstream}")?.trim() ?: return Ngit.SendResult.Failed("Can't tell where the branch starts")
-        return Ngit.send(dir, repo, base, title, description, _info.value?.proposalId)
+        withCoverLetter: Boolean,
+    ): List<LocalPatch>? {
+        val dir = dir ?: return null
+        val base = mergeBase ?: withContext(Dispatchers.IO) { GitWorkspace.git(dir, "merge-base", "HEAD", "@{upstream}")?.trim() } ?: return null
+        return LocalPatches.read(dir, base, numbered = if (withCoverLetter) true else null)
     }
 
     suspend fun objects(tip: LocalTip) = LocalGitObjects.between(dir ?: throw IOException("no folder"), tip.mergeBase, tip.tip)

@@ -53,11 +53,15 @@ data class PullRequestInfo(
 }
 
 /**
- * GitHub pull requests through the user's own `gh` (GitHub CLI), signed in as them. Only the
- * user's click runs these. An agent may push its branch and open a pull request itself, but
- * never merge one ([ClaudeChat.NO_MERGING]).
+ * GitHub pull requests through the user's own `gh` (GitHub CLI), signed in as them: run on the
+ * user's click, or for a workstream's agent the user asked to open one ([PublishToolServer.OPEN]).
+ * An agent may push its branch and open a pull request itself, but never merge one
+ * ([ClaudeChat.NO_MERGING]).
  */
 object GitHubPullRequests {
+    /** How [open] says the fork it needed couldn't be made. */
+    const val FORK_FAILED = "Could not fork"
+
     sealed interface Result {
         data class Opened(
             val url: String,
@@ -103,7 +107,7 @@ object GitHubPullRequests {
             gh ?: return@withContext Result.Failed("The GitHub CLI (gh) is not installed")
             val fork =
                 if (upstream != null && needsFork(permission(dir, upstream, gh))) {
-                    fork(dir, upstream, gh) ?: return@withContext Result.Failed("Could not fork $upstream")
+                    fork(dir, upstream, gh) ?: return@withContext Result.Failed("$FORK_FAILED $upstream")
                 } else {
                     null
                 }
@@ -114,9 +118,9 @@ object GitHubPullRequests {
                     if (GitWorkspace.run(dir, listOf("git", "remote", "set-url", FORK_REMOTE, url)).code != 0) {
                         GitWorkspace.run(dir, listOf("git", "remote", "add", FORK_REMOTE, url))
                     }
-                    GitWorkspace.run(dir, listOf("git", "push", "--set-upstream", FORK_REMOTE, branch), timeoutSeconds = 300)
+                    GitWorkspace.run(dir, listOf("git", "push", "--set-upstream", FORK_REMOTE, "refs/heads/$branch:refs/heads/$branch"), timeoutSeconds = 300)
                 } else {
-                    GitWorkspace.run(dir, listOf("git", "push", "--set-upstream", "origin", branch), timeoutSeconds = 300)
+                    GitWorkspace.run(dir, listOf("git", "push", "--set-upstream", "origin", "refs/heads/$branch:refs/heads/$branch"), timeoutSeconds = 300)
                 }
             if (push.code != 0) return@withContext Result.Failed(push.output.trim().takeLast(2000))
             val command =

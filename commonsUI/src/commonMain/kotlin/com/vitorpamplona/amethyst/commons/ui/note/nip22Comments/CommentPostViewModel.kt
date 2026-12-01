@@ -98,7 +98,6 @@ import com.vitorpamplona.quartz.nip29RelayGroups.groupId
 import com.vitorpamplona.quartz.nip29RelayGroups.hTag
 import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
 import com.vitorpamplona.quartz.nip30CustomEmoji.emojis
-import com.vitorpamplona.quartz.nip31Alts.alt
 import com.vitorpamplona.quartz.nip34Git.gitThreadRootId
 import com.vitorpamplona.quartz.nip34Git.review.GitCodeLocation
 import com.vitorpamplona.quartz.nip34Git.review.gitCodeLocation
@@ -743,7 +742,6 @@ open class CommentPostViewModel :
                         replyingToEvent?.let { item ->
                             LocalCache.gitAuthority.coordinatesToTag(item).forEach { add(QAddressableTag.assemble(it, null)) }
                         }
-                        alt("Inline code review comment on ${location.path}")
                     }
 
                     val notifyPTags = tagger.pTags?.let { pTagList -> pTagList.map { it.toPTag() } } ?: emptyList()

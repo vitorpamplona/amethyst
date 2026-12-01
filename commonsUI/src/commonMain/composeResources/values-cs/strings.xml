@@ -10645,7 +10645,6 @@
     <string name="claude_code_edit_message">Upravit a zeptat se znovu odsud</string>
     <string name="claude_code_model_tooltip">Model pro další zprávu</string>
     <string name="claude_code_subagent_running">Pracuje na pozadí</string>
-    <string name="claude_code_publish_ngit">Zveřejnit přes ngit jako %1$s</string>
     <string name="claude_code_attach">Připojit obrázky</string>
     <string name="claude_code_attach_pick">Vyberte obrázky k odeslání</string>
     <string name="claude_code_attach_remove">Odebrat %1$s</string>
