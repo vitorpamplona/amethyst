@@ -1,287 +1,358 @@
-# Coding agents in a container
+# Coding agents in a container, like Claude Code on the web
 
-**Date:** 2026-11-23
+**Date:** 2026-11-23 (revised 2026-11-30: modelled on Claude Code on the web's environments)
 **Status:** proposed, not started
 **Owning modules:** `agentCore` (how a process is launched), `claudeCodeClient` and `codexClient`
-(launch through it), `commons` (containers, environments, workstreams), `commonsUI` (screens)
+(launch through it), `commons` (environments, containers, the egress and GitHub proxies,
+workstreams), `commonsUI` (screens)
 
 ## Goal
 
-A new workstream can run its agent in a container instead of on this computer. The container
-works like a Claude Code on the web environment: a Linux image with the usual toolchains, the
-repository's own setup script run before the agent starts, full network access, and full
-permissions inside. The agent can do anything in the container and nothing on the host.
+A workstream can run in a container on this computer that behaves like a Claude Code on the web
+session. The user picks an **environment** under the message box, as on claude.ai/code. The
+environment is a saved configuration: network access, environment variables and a setup script.
+The session then runs in:
 
-Today the agent runs as the user on the host, kept in line by `SessionCommandGuard` (which says
-of itself that it is "not a sandbox"), blocked commands and the push guard. Those checks keep an
-agent that follows its instructions in line; they don't stop a determined one. A container does.
+- an Ubuntu 24.04 image with the same toolchains as the web's;
+- the setup script, run as root before the agent starts and cached afterwards;
+- the repository's own SessionStart hooks, which see `CLAUDE_CODE_REMOTE=true` as on the web;
+- an egress proxy that enforces the environment's network level;
+- a GitHub proxy that pushes with the user's credentials, which never enter the container.
 
-The host stays the default. The container is offered only when a container runtime is installed.
+The agent can do anything inside the container and nothing on the host. The test of "like the
+web" is Amethyst's own repository. Its `.claude/hooks/session-start.sh` only runs when
+`CLAUDE_CODE_REMOTE=true`, and it is written for the web's proxy, TLS inspection CA and JDK paths.
+It should run unchanged in a container session, and `./gradlew test` should pass afterwards.
+
+The host stays the default. Containers are offered only when a container runtime is installed.
+
+## What Claude Code on the web does, and what we copy
+
+Read from code.claude.com/docs (`claude-code-on-the-web`, `cloud-environments`) on 2026-11-30.
+
+| On the web | Here |
+|---|---|
+| An environment is per account: name, network access, environment variables, setup script, network secrets. **Default** has no variables and no script | The same fields, kept in `~/.amethyst/agents/environments.json`. A **Default** environment is created on first use. Secrets come in a later step |
+| Picked under the message box until the first message is sent. Its settings can be edited during a session ("Edit cloud environment") | The same selector in New Session and in an empty chat. A chip on a running chat opens the editor |
+| Network access: **None**, **Limited** (the default allowlist of package registries, GitHub and cloud SDKs while "Allow package managers" is checked, plus listed domains with `*.` wildcards), **Full**. A new environment starts at Limited | The same three levels, the same default list, the same default. A network change reaches a running session within seconds (the proxy rereads it) |
+| GitHub, the Anthropic API and MCP connectors work even at None | GitHub (through our GitHub proxy) and the Anthropic API work at every level. MCP servers are the app's host tools, which run on the host anyway |
+| Environment variables in `.env` format, readable by anyone using the environment | The same, passed to the container. Not set while the setup script runs, as on the web |
+| Setup script: Bash, run as root on Ubuntu 24.04 before Claude Code launches, on a new session only. It must exit 0; non-zero fails the session. Not run again when a paused VM is restored | The same |
+| After the first successful run under ~5 min, the filesystem is snapshotted and reused until the script or the allowed hosts change, or ~7 days pass | `docker commit` after setup gives an image per environment, keyed by the base image, the script and the network settings. It is reused for 7 days |
+| SessionStart hooks in the repo's `.claude/settings.json` run after launch, on every session including resumed ones. User-level hooks don't run in the cloud | The same. The CLI inside reads the repo's settings, and the host's `~/.claude` is never mounted |
+| `CLAUDE_CODE_REMOTE=true`, `CLAUDE_CODE_REMOTE_SESSION_ID` | Both set. The id is the workstream's (`amethyst_<name>`), not a claude.ai one |
+| Ubuntu 24.04 x86_64 with Python, Node 20/21/22, Ruby, PHP, JDK 21 with Maven and Gradle, Go, Rust, GCC, Clang, Docker, PostgreSQL 16, Redis 7, Chrome, git, gh, jq, yq, ripgrep, tmux. A `check-tools` command lists versions | The same list in our Dockerfile, plus the Android SDK. We ship our own `check-tools`. The image is built for the host's architecture (see "Architecture") |
+| About 4 vCPUs, 16 GB RAM, 30 GB disk | Defaults of 4 CPUs and 16 GB memory per container, changeable in Settings. Disk is the runtime's |
+| The VM pauses after a few minutes idle with files kept. A reclaimed session is restored from its conversation history | The container stops after 15 idle minutes and starts again on the next message. Files stay in the bind mount, and the history stays in the config folder |
+| GitHub through a proxy that attaches the credential server-side. It serves only the session's repositories, refuses branch deletion and tag pushes, and refuses GraphQL (so `gh pr` fails, `gh api` REST works) | A GitHub proxy on the host with the user's `gh` login. It serves only the workstream's repositories and applies the push guard's rules (below) |
+| `--teleport` pulls a cloud session into the terminal, one way | "Continue on this computer" and "Move to a container", both ways (below). Easy here, because the files and the history are already on this computer |
+| A self-hosted environment supplies its own git credentials | Not copied |
 
 ## What carries over unchanged
 
-The app talks to an agent only through the process's stdin and stdout: Claude's stream-json
-(`ClaudeCodeConnection`) and Codex's JSON-RPC (`CodexConnection`), carried by `ProcessTransport`.
-There is no terminal emulator. Everything goes through that pipe: approvals (`can_use_tool`),
-the PreToolUse hooks (`hook_callback`), the in-app tools (`mcp_message`, which is how
-`amethyst-publish` / `request_publish` works), interrupts, mode and model changes.
+The app talks to an agent only through the process's stdin and stdout. Claude uses stream-json
+(`ClaudeCodeConnection`) and Codex uses JSON-RPC (`CodexConnection`), both carried by
+`ProcessTransport`. Everything goes through that pipe: approvals, questions, PreToolUse hooks, the
+host tools, interrupts, mode and model changes. The host tools include `amethyst-publish`,
+`android-device`, the screen tools and the account tools.
 
-So `docker exec -i <container> claude --print …` behaves exactly like `claude --print …` to
-everything above the transport. The chat, transcript, approval card, publish tool and settings
-stay as they are.
+So `docker exec -i <container> claude --print …` behaves exactly like `claude --print …` to everything above
+the transport. Host tools still run on the host. The device panel's tools drive the host's
+emulator for an agent in a container, and `install_app` reads the APK the agent built from the
+mounted folder.
 
 ## Decisions
 
-### One long-lived container per workstream
+### One container per workstream
 
-The container is created with the workstream (`docker run -d … sleep infinity`), and each chat,
-resume or fork starts its agent with `docker exec -i`. Why:
+On the web, a session is one VM with one clone. Here a workstream is the closest match: its
+clones and every chat in it share one container. The container is created with the workstream
+from the environment's cached image. The first chat starts it, and each chat, resume or fork runs
+its agent with `docker exec -i`.
 
-- the setup script runs once per workstream, not once per chat;
-- a resumed chat finds the packages, caches and services the last one left;
-- several chats in one workstream share one environment, as they share one folder today.
+| Event | Container |
+|---|---|
+| New workstream | `docker run -d` from the environment's image (setup cached) or the base image (setup runs now) |
+| 15 minutes with no agent running | Stopped. Files stay; processes such as dev servers end, as on the web |
+| A message to a chat in it, or the app opens a chat | Started again. The setup script does **not** run again |
+| App quits | Stopped |
+| Workstream deleted (by the user or auto-cleanup) | Removed |
+| App start | Containers labelled `amethyst.workstream=<name>` that have no workstream are removed |
 
-The container is stopped when the app quits and started again when a chat opens. It is removed
-with the workstream, when the user deletes it or auto-cleanup removes it in the storage dialog. Every container
-carries the label `amethyst.workstream=<name>`, so containers left behind by a crash are found
-and removed at start.
+### Files: the workstream folder, mounted at the same path
 
-### The workstream folder is mounted at the same path
+`~/.amethyst/agents/workstreams/<name>` is bind-mounted read-write at the same absolute path, and
+the agent's working directory is that path. Much of the app assumes the host path:
 
-`~/.amethyst/agents/workstreams/<name>` is bind-mounted read-write at the same absolute path
-inside the container, and the agent's working directory is that path. Much of the app assumes
-the host path:
-
-- sessions are listed and matched by their exact `cwd` (`ClaudeSessionStore`,
-  `ClaudeCodeService.workspaceOf`, `AgentWorkspaces.of`);
+- sessions are matched by their exact `cwd` (`ClaudeSessionStore`, `ClaudeCodeService.workspaceOf`,
+  `AgentWorkspaces.of`);
 - `--add-dir` passes host paths;
-- the Changes, Propose and Pull requests screens run the host's `git` and `gh` in that folder;
-- `request_publish` reads the clones from the host.
+- the Changes, Pull requests and build gate screens run the host's `git` and `gh` there;
+- `request_publish` and the device tools read the clones from the host.
 
-Mounting at the same path keeps all of that working. Nothing else of the host is mounted: no
-home folder, no `~/.ssh`, no `~/.gitconfig`, no Docker socket.
+Nothing else of the host is mounted: no home folder, no `~/.ssh`, no `~/.gitconfig`, no Docker
+socket. On the web the repository is cloned into the VM. Here the clone stays on the host so the
+app's git screens keep working, which brings in "The host still touches the agent's folder" below.
 
-Rejected: cloning into a container volume and running every git command through `docker exec`.
-It isolates more, but every screen that reads the folder would have to change, and the session
-history would have to be copied out.
+Containers are for workstreams only. Folders picked under Advanced (an existing checkout or a git
+worktree) stay on the host. Mounting them would hand the agent the user's own `.git`.
 
-### Claude's files live in a config folder per workstream
+### Claude's history: a config folder per workstream
 
-The CLI writes its history to `$CLAUDE_CONFIG_DIR/projects/…`. A container session gets
-`CLAUDE_CONFIG_DIR=~/.amethyst/agents/meta/<name>/claude`, mounted at the same path. The host's
-`~/.claude` is never mounted: it holds the user's login, global settings and hooks, and the
-host's own `claude` runs those hooks. An agent writing there would get out of the container.
+`CLAUDE_CONFIG_DIR=~/.amethyst/agents/meta/<name>/claude`, mounted at the same path. The CLI writes
+the history there, and the host's `ClaudeSessionStore(configDir)` reads it. The backend keeps one
+store for the host plus one per container workstream, picked by the session's folder. The
+host's `~/.claude` holds the login, user settings and user hooks. It is never mounted, which also
+matches the web, where user-level hooks don't run. Codex gets the same with `CODEX_HOME`.
 
-`ClaudeSessionStore` already takes a `configDir`. The backend gets one store for the host plus
-one per container workstream, chosen by the session's folder. A session's folder is inside its
-workstream, so the lookup has one answer.
+### Login
 
-Sharing one config folder across all container workstreams was rejected: one container could
-then read and rewrite another's history.
+The web signs in with the user's claude.ai account. On macOS the CLI keeps its login in the
+keychain, which a container can't reach. Container sessions get `CLAUDE_CODE_OAUTH_TOKEN`, made
+once with `claude setup-token` from Settings and kept in the app's secret store, or
+`ANTHROPIC_API_KEY`. The token is visible inside the container. That is the cost of an agent that
+calls the API from inside, and it can be revoked.
 
-The same applies to Codex with `CODEX_HOME`. The host's short-lived `codex app-server`, which
-lists and reads threads, is started with that `CODEX_HOME`.
+### Network: an egress proxy with the web's three levels
 
-### Login by token, not by the host's keychain
+Containers join an internal network (`docker network create --internal amethyst-agents`) that has
+no route out. Their only exits are two proxies, run by the app on the host and reached through a
+small forwarder on that network:
 
-On macOS the CLI keeps its login in the keychain, which a container can't reach. Container
-sessions get `CLAUDE_CODE_OAUTH_TOKEN`, made once with `claude setup-token` and kept in the app's
-secret store, or `ANTHROPIC_API_KEY` if the user has one. Settings shows which one is set and
-offers to make the token. Codex gets `OPENAI_API_KEY` or its own login, copied into its
-`CODEX_HOME` with the user's consent.
+- **Egress proxy:** `HTTP_PROXY` / `HTTPS_PROXY`, credentials included in the URL as on the web, so
+  hooks written for the web's authenticated proxy (Amethyst's included) configure Gradle and Maven
+  as they do there. It reads the environment's level on every connection:
+  - **None:** only the Anthropic API, the GitHub proxy, and hosts that secrets are attached to;
+  - **Limited:** the default allowlist (copied from the web's list, kept in one file) while
+    "Allow package managers" is checked, plus the environment's domains;
+  - **Full:** any domain except private, loopback and link-local addresses, so the container can't
+    reach the user's LAN or the host's other services.
+- **The allowlist works on hostnames:** the `CONNECT` host for HTTPS, the `Host` header for HTTP.
+  This needs no TLS interception. Traffic that ignores the proxy has nowhere to go.
+- **TLS inspection (later, with secrets):** attaching a secret to requests needs the proxy to read
+  HTTPS. That step adds a CA made per installation and installed in the image's trust store, as the
+  web's TLS inspection CA is. Hooks written for the web already import system CAs into the JVM
+  trust stores.
 
-The token stays visible to anything running in the container. That is the cost of an agent that
-calls the API from inside. The token can be revoked, and it never reaches the host's files.
+The proxy is written in Kotlin in `commons`, about 300 lines of `CONNECT` and forward handling. A
+new dependency would need a licence check under the repo's rules.
 
-### No git credentials in the container
+### GitHub: a proxy that holds the credential
 
-The container has no SSH keys, no credential helper and no `gh` login, so the agent can commit
-but not push. Publishing is the user's step and happens on the host: the agent calls
-`request_publish`, and the user pushes from the Pull requests screen with their own `git` and
-`gh`. In container sessions:
+On the web, git goes through a GitHub proxy that attaches the credential server-side. Here the
+**GitHub proxy** runs on the host:
 
-- the push guard's environment (`PushGuard.environment`) and the git it puts first on PATH are
-  not passed; they would need git 2.54+ in the image and guard nothing;
-- `SessionCommandGuard` and `NO_MERGING` stay on. They cost nothing and still give the agent clear
-  reasons when it tries to push or merge.
+- In the container, git's config rewrites `https://github.com/` to the proxy
+  (`url.<proxy>/github/.insteadOf`). The proxy speaks git's smart HTTP and forwards to GitHub with
+  the user's `gh auth token`. `GH_TOKEN` is set to a placeholder, as on the web, and `gh`'s host is
+  pointed at the proxy for REST calls.
+- It serves only the workstream's repositories (and the user's fork of them). Anything else gets
+  403 "GitHub access to … is not enabled for this workstream", in the web's wording.
+- For pushes it parses the ref updates in the receive-pack request and applies `PushGuard`'s rules,
+  taken out of the shell script into Kotlin: no deletions, no tags, nothing to a protected branch.
+  The session's own branches can be updated at will, other branches only forward, and new
+  `agent/…` or `claude/…` branches can be made. These are the rules the host's push guard applies
+  today, so pushing behaves the same on the host and in a container.
+- It refuses GraphQL (`gh pr` fails) and allows REST, as on the web. Pull requests stay the
+  user's step: `request_publish`, then the Pull requests screen.
+- The proxy logs every push to the workstream's meta, and the Pull requests screen shows it.
 
-Later, as an opt-in: a token scoped to the workstream's repositories, so the agent can push its
-own `agent/…` branch the way the host's push guard allows today.
-
-### Full permissions and full network inside
-
-Container sessions start in `bypassPermissions` for Claude and with Codex's sandbox off
-(`danger-full-access`, never asking). The agent runs as a non-root user (`agent`, with the host
-user's uid on Linux so the files it writes are the user's), because the CLI refuses
-`bypassPermissions` as root unless `IS_SANDBOX=1` is set. It has `sudo` inside, as on the web.
-The mode can still be changed from the chat.
-
-The network is the runtime's default bridge, with full outbound access. On Docker Desktop that
-includes the LAN and `host.docker.internal`. This plan accepts that, and the New Session dialog
-says it in one line.
+The host's push guard environment and its git-first PATH are not passed to container sessions.
+The GitHub proxy guards pushes there instead, and the container never holds a credential.
 
 ### The image
 
-As far as we know, Anthropic does not publish the web environment's image, so we build our own
-close match:
+The web's image is not published, so we build our own match:
 
-- Ubuntu 24.04;
-- git, gh, ripgrep, jq, curl, build-essential;
-- JDK 21, Gradle's wrapper prerequisites, Node LTS, Python 3, Go, Rust;
-- the Android command-line tools and SDK (the host's macOS SDK can't be used);
-- `claude` (native installer) and `codex`.
+- **Base:** Ubuntu 24.04 with the web's toolchain list above. Node lives in `/opt/node20`, `/opt/node21`
+  and `/opt/node22` with 22 on PATH, and Chrome for Testing is at `/usr/bin/google-chrome` with
+  `CHROME_PATH` set.
+- **Additions:** the Android command-line tools and SDK, `claude`, `codex` and our `check-tools`.
+- **Users:** setup runs as root. The agent runs as `agent` with passwordless `sudo`, using the host
+  user's uid on Linux so the files it writes are the user's.
+- **Build:** the Dockerfile ships in the app's resources and is built on this computer on first use,
+  tagged `amethyst-agent:<hash>`. Settings has a "Rebuild image" button that picks up new CLI
+  versions. Nothing needs a registry; a prebuilt GHCR image can come later. On the web the base
+  image can't be replaced. We don't offer that either at first.
 
-The Dockerfile ships in the app's resources and is built on this computer the first time it is
-used, tagged `amethyst-agent:<hash of the Dockerfile>`. Nothing has to be published to a
-registry. A "Rebuild image" button picks up new CLI versions. Publishing a prebuilt image to
-GHCR can come later, to skip the first build.
+**Architecture.** The web is x86_64. On Apple Silicon an amd64 image runs under emulation, slowly
+enough to make Gradle painful. The image is built for the host's architecture, and the
+environment editor has an "x86_64 (like the web, slower here)" switch. Hooks that hardcode amd64
+paths need a look. For example, Amethyst's `session-start.sh` lists
+`/usr/lib/jvm/java-21-openjdk-amd64`. A symlink under that name in the arm64 image keeps such
+hooks working.
 
-A repository can name its own image or Dockerfile in its environment (below). When it does,
-`claude` must be on that image's PATH; the app checks this at container start and says so if it
-isn't.
+**Windows.** The app now supports Windows (`BuildGate.bash`). A `C:\…` path can't be mounted at the
+same path in a Linux container. Container sessions are macOS and Linux only at first.
 
-### Repository environments, like the web's
+### Setup script, caching and failure
 
-An **environment** belongs to a repository (keyed by its `owner/name`, as `RepoCatalog` names
-it) and is kept in `~/.amethyst/agents/environments.json`. It is the app's, not the
-repository's, the same as the web:
+- **What runs, and where:** a new workstream with an environment that has a script and no valid
+  cached image starts the base image and runs the script as root. It runs in the first
+  repository's folder with `bash -e`; the environment's variables are not set, and the network is
+  the environment's, as on the web.
+- **Output:** it streams into the chat where the cloning note is today, and is saved to
+  `meta/<name>/setup.log`.
+- **Success:** the container is committed as `amethyst-env:<env id>-<key>`, unless setup took over
+  5 minutes, as on the web. The key hashes the base image id, the script, the network level and
+  the allowed domains. A cached image is used for 7 days.
+- **Failure:** a non-zero exit stops the workstream before the agent starts. A card offers Retry,
+  Edit environment and Start without setup.
+- **A changed script:** reaches new workstreams only. Running ones keep what they have, as on the
+  web.
 
-- **Setup script:** bash, run as root in the clone's folder after the clone and before the first
-  agent starts, once per workstream. A workstream with several repositories runs each one's
-  script in its folder, in the picker's order. Output streams into the chat where the cloning note
-  is today, and is saved to `meta/<name>/setup.log`. A failing script stops the workstream before
-  the agent starts, and offers to retry, edit the script, or start anyway.
-- **Environment variables:** passed to the container, `KEY=value` lines.
-- **Image:** the default, an image name, or a Dockerfile path in the repository.
+### Moving a session between this computer and a container
 
-The repository's own `.claude/settings.json` SessionStart hooks need nothing from us: the CLI runs
-inside the container and runs them there.
+The files are in the same folder either way, and the history is a file the app can copy, so the
+web's one-way `--teleport` becomes two-way:
 
-Later: save the container after setup as a per-repository image (`docker commit`), so the next
-workstream on that repository starts without running setup.
-
-### Caches in volumes
-
-On macOS a bind mount crosses into the runtime's Linux VM and is slow for builds. Gradle, Maven,
-npm, cargo and pip caches go in named volumes (`amethyst-agent-gradle`, …), shared by every
-container workstream. The clones stay on the bind mount, because the host must see them.
+- **Continue on this computer:** stop the container's agent, copy the session file from the
+  workstream's config folder into `~/.claude/projects/<folder>/`, and resume on the host with the
+  host's guards.
+- **Move to a container:** the reverse, for a workstream. A container is made from the chosen
+  environment, and the next message runs there.
 
 ## The host still touches the agent's folder
 
-The container can't reach the host, but the host still works in the folder the agent writes. Each
-of these needs closing for container workstreams:
+The container can't reach the host, but the host still works in the folder the agent writes.
+For container workstreams:
 
-1. **Git hooks and config.** The agent can write `.git/hooks/*` and `.git/config` (for example
-   `core.fsmonitor`, `core.sshCommand` or a `diff.external`). The host's `git` would then run them
-   the next time the Changes or Pull requests screen reads the clone. Fix: every host git command
-   on a container workstream goes through one `GitWorkspace` entry point that adds
-   `-c core.hooksPath=/dev/null -c core.fsmonitor=false`. That entry point also gives the push its own remote
-   URL and refuses one the agent changed: the push uses the URL `AgentWorkspaces` recorded at
-   clone time, not `remote.origin.url`. `gh` gets the repository with `--repo`, not from the
-   clone's config.
-2. **Repository scripts run on the host.** The Propose screen's gate (`.git-hooks/pre-push`,
-   `runGate`) and `AmethystCheckout.runDesktopApp` (`./gradlew :desktopApp:run`) run code from the
-   clone on the host. For container workstreams the gate runs inside the container (`docker
-   exec`). Running the desktop app needs a display, so it stays on the host, and its button says
-   "Runs on this computer".
-3. **Hardlinks to the mirror.** A clone from the mirror hardlinks its packs. Through the bind
-   mount, the agent could rewrite a pack file that other workstreams share. Git's checksums
-   would catch the change, but those workstreams would break. Fix: container workstreams clone
-   with `--no-hardlinks`, which costs disk and a few seconds.
-4. **Symlinks out of the folder.** The agent can leave a symlink (`notes.txt →
-   ~/.ssh/id_ed25519`). The host's own reads of the clone must not follow links out of the
-   workstream. Today that means `PublishToolServer` and the Changes screen's file views, which
-   read files through git and diffs, not by opening paths. Check each one and keep them that way.
+1. **Git hooks and config.** The agent can write `.git/hooks/*` and `.git/config` (`core.fsmonitor`,
+   `core.sshCommand`, `diff.external`, `remote.*.url`). The host's `git` would then run them when
+   the Changes, Pull requests or build gate screens read the clone. Fix: every host git command on
+   a container workstream goes through one `GitWorkspace` entry point. It adds
+   `-c core.hooksPath=/dev/null -c core.fsmonitor=false`, uses no external diff, and pushes to the URL that
+   `AgentWorkspaces` recorded at clone time. `gh` is given `--repo`.
+2. **Repository scripts.** The build gate (`BuildGate`, the repo's `.git-hooks/pre-push`) runs inside
+   the container (`docker exec`), not on the host. Running the desktop app needs a display, so it
+   stays on the host, and its button says "Runs on this computer".
+3. **Hardlinks to the mirror.** A clone from the mirror hardlinks its packs. Through the bind mount,
+   the agent could rewrite a pack file that other workstreams share. Container workstreams clone
+   with `--no-hardlinks`.
+4. **Symlinks.** The agent can leave links out of the folder. The host's own reads of the clone
+   must not follow them: `PublishToolServer`, the Changes views, and `install_app`'s APK path,
+   which must resolve inside the workstream.
 
 ## Shape
 
 ```
 agentCore
-  ProcessLauncher      how a command starts: Host (today's ProcessBuilder) or
-                       Container(runtime, container, user); takes exe, args, cwd, env
-                       and returns the Process ProcessTransport already wraps
-  AgentStartOptions    + launcher (default Host)
+  ProcessLauncher       Host (today's ProcessBuilder) or Container(runtime, container, user);
+                        takes exe, args, cwd, env; returns the Process ProcessTransport wraps
+  AgentStartOptions     + launcher (default Host)
 
-commons/claudecode
-  ContainerRuntime     find docker / podman (`docker info`, `podman info`), its version,
-                       whether it is running; build, run, exec, stop, rm, ls by label
-  AgentContainers      one container per workstream: image, mounts, volumes, env, uid,
-                       start/stop with the app, removal with the workstream, orphan sweep
-  AgentEnvironments    per-repository setup script, env vars, image (environments.json)
-  WorkstreamSetup      runs the setup scripts once, streams output, records success
+commons/claudecode/containers/
+  ContainerRuntime      find docker / podman (`docker info`), start-up state; build, run, exec,
+                        commit, stop, rm, ls by label, networks
+  AgentEnvironments     the environments (environments.json): name, network level, package
+                        managers, domains, variables, script, architecture; Default
+  EnvironmentImages     base image build, per-environment cached images, keys, 7-day expiry
+  AgentContainers       one container per workstream: mounts, config folder, user, limits,
+                        idle stop, start on demand, removal, orphan sweep
+  WorkstreamSetup       runs the script, streams output, commits, reports failure
+  EgressProxy           the three levels; credentials in the proxy URL; private ranges refused
+  GitHubProxy           smart-HTTP and REST forwarding with the user's token; repository
+                        scope; PushGuard's rules on ref updates; GraphQL refused
 ```
 
-- `ClaudeCodeLauncher.launch` (`ClaudeCodeLauncher.kt:161`) and `CodexBackend`'s
-  `ProcessBuilder` (`CodexBackend.kt:106`) build their command, then hand it to the launcher.
-  Container passes environment as `docker exec -e` flags, not as the process's env. `pathFirst`
-  doesn't apply. `kill()` already ends the `docker exec` process and its descendants. A leftover
-  agent inside the container is ended with `docker exec pkill` on interrupt or close, or with
-  the container's own stop.
-- `ClaudeExecutable` is not used for container sessions; the agent is `claude` in the image.
-- `AgentWorkspaces` records each workstream's place (host or container) in its meta, with its
-  config folder. `ClaudeChat.ensureStarted` (`ClaudeChat.kt:611`) picks the launcher, mode and
-  environment from it.
-- `ClaudeSessionStore.liveSessions()` checks pids with `ProcessHandle` on the host, which means
-  nothing for container pids. For container stores, a session counts as live while its chat's
-  `docker exec` is running.
+- `ClaudeCodeLauncher.launch` and `CodexBackend`'s `ProcessBuilder` build their command and hand it
+  to the launcher. The container launcher passes environment as `docker exec -e` flags. `kill()`
+  already ends the `docker exec` process; a leftover agent inside is ended with `docker exec pkill`
+  or the container's stop.
+- `AgentWorkspaces` records each workstream's place (host, or container with its environment id)
+  and its config folder. `ClaudeChat.ensureStarted` picks the launcher, mode and environment from
+  them.
+- **Permission mode:** container sessions start in `bypassPermissions`, and Codex runs with its
+  sandbox off. The agent is not root, because the CLI refuses that mode as root unless
+  `IS_SANDBOX=1` is set. The mode can still be changed in the chat.
+- **Guards:** `SessionCommandGuard` and `NO_MERGING` stay on in containers. They cost nothing and give
+  the agent clear reasons.
+- **Live sessions:** `ClaudeSessionStore.liveSessions()` checks host pids. For container stores, a
+  session is live while its chat's `docker exec` runs.
+- **Reuse:** `PushGuard`'s rules move into a Kotlin `PushRules` that both the shell hook and
+  `GitHubProxy` use, so they can't drift.
 
 ## Screens
 
-- **New Session:** "Run on: This computer / Container" beside the repositories, not under
-  Advanced. It remembers the last choice per repository group. Container is disabled, with a hint
-  ("Install Docker Desktop, OrbStack or Podman"), when no runtime answers, and shows "Starting
-  Docker…" while the runtime is starting up. One line under it says: "Full network and
-  permissions inside the container. It can't reach your files."
-- **Repository environment:** from the repository's row in the picker and from Settings: setup
-  script editor, environment variables, image. Saved per repository.
-- **Chat:** a chip showing where the session runs ("Container" or "This computer"), and setup
-  output while it runs. A setup failure shows as a card with Retry, Edit script and Start anyway.
-- **Storage dialog:** container workstreams show their container and volumes. Deleting the
-  workstream removes the container. A separate action prunes the shared caches and old images.
-- **Settings:** the container runtime found, the image and its build time, Rebuild image, and the
-  token for container sessions.
+- **Environment selector:** under the message box in New Session and in a chat before its first
+  message. It lists "This computer", then the environments with a gear on each row to edit, and
+  "New environment". It is disabled with "Install Docker Desktop, OrbStack or Podman" when no
+  runtime answers, and shows "Starting Docker…" while one starts. The last choice is remembered.
+- **Environment editor**, the web's dialog:
+  - name;
+  - network access (None, Limited, Full), with "Allow package managers" and allowed domains under
+    Limited;
+  - environment variables (`.env`);
+  - setup script;
+  - architecture;
+  - Archive.
+
+  It is also in Settings › Agentic Coding › Environments.
+- **Chat:**
+  - a chip with the environment's name, which opens "Edit environment";
+  - setup output while it runs;
+  - the setup failure card;
+  - "Continue on this computer" or "Move to a container" in the chat's menu.
+- **Storage dialog:** each container workstream's container and cached images. Deleting a
+  workstream removes its container. "Clear environment caches" removes the cached images.
+- **Settings:** the runtime found, the base image and its build time, Rebuild image, the token for
+  container sessions, and CPU and memory limits.
 
 ## Steps
 
-1. `ProcessLauncher` in `agentCore`; `ClaudeCodeLauncher` and `CodexBackend` launch through it.
-   Host only; all tests pass and the app is unchanged.
-2. `ContainerRuntime` and the default Dockerfile. Build the image, run a container, and run
-   `claude --version` in it.
-3. `AgentContainers` and container workstreams: mounts at the same path, a config folder per
-   workstream, token login, no git credentials, `bypassPermissions`. One chat runs end to end:
-   the agent edits and commits, `request_publish` reaches the Pull requests screen, and the user
-   pushes from the host.
-4. Host hardening for container workstreams: the git entry point, the recorded push URL, clones
-   with `--no-hardlinks`, the gate run in the container, and a review of how the host reads files
-   from the clone.
-5. `AgentEnvironments` and `WorkstreamSetup`: setup script, environment variables and image per
-   repository, with output and failure handling in the chat.
-6. Screens: the Run on choice, the environment editor, the chip, storage and settings.
-7. Codex in containers (`CODEX_HOME`, sandbox off, listing threads with that home).
-8. Later: per-repository images after setup, a prebuilt image on GHCR, an opt-in push token.
+1. `ProcessLauncher` in `agentCore`; the Claude and Codex launchers go through it. Host only, all
+   tests pass, no visible change.
+2. `ContainerRuntime` and the base Dockerfile with `check-tools`. Build it, run it, and run
+   `claude --version` in it on macOS (Docker Desktop, OrbStack) and Linux (Podman).
+3. Container workstreams on the Default environment at Full network:
+   - mounts at the same path and a config folder per workstream;
+   - token login and `bypassPermissions`;
+   - `CLAUDE_CODE_REMOTE=true`.
+
+   One chat runs end to end: the agent edits and commits, and `request_publish` reaches the Pull
+   requests screen.
+4. Host hardening: the git entry point, the recorded push URL, `--no-hardlinks`, the build gate in
+   the container, and a review of symlink handling.
+5. `GitHubProxy` with `PushRules`: the agent pushes its branch from inside without a credential;
+   a tag, a deletion and another repository are refused.
+6. `EgressProxy` and the internal network: None, Limited and Full, with private ranges refused.
+7. `AgentEnvironments`, `WorkstreamSetup` and `EnvironmentImages`: the editor, setup with caching,
+   failure handling.
+8. Acceptance: a workstream on Amethyst with Limited network. Its `session-start.sh` runs unchanged
+   (proxy, JDK 25, CA import, Android SDK), and `./gradlew test` passes in the container.
+9. Moving a session both ways; idle stop and start; resource limits.
+10. Codex in containers (`CODEX_HOME`, sandbox off).
+11. Later: network secrets with TLS inspection, a prebuilt image on GHCR, per-environment custom
+    images, Windows through WSL.
 
 ## Testing
 
-- **Unit:** a fake `ContainerRuntime` records the commands it is given. Tests cover the
-  `docker run` and `docker exec` lines (mounts, labels, env, user), the store chosen by folder,
-  the orphan sweep, and setup ordering and failure.
-- **Host hardening:** a clone with a planted `.git/hooks/post-checkout`, a `core.fsmonitor`
-  setting, a changed `remote.origin.url` and an outward symlink. The Changes, Pull requests and
-  publish paths must run none of them and push to the recorded URL.
+- **Unit:** a fake `ContainerRuntime` records commands. Tests cover the `docker run` and
+  `docker exec` lines, the store picked by folder, the orphan sweep, setup ordering and failure,
+  and the cache key and its expiry.
+- **Proxies:**
+  - `EgressProxy` per level, against hostnames and private addresses.
+  - `GitHubProxy` against a local smart-HTTP git server standing in for GitHub: ref-update parsing,
+    each `PushRules` case, repository scope and GraphQL refusal.
+  - The same `PushRules` cases run against the shell hook, so the two agree.
+- **Host hardening:** a clone with a planted `post-checkout` hook, a `core.fsmonitor` setting, a
+  changed `remote.origin.url` and an outward symlink. The Changes, Pull requests, gate and publish
+  paths run none of them and push to the recorded URL.
 - **Live:** gated by `AGENT_CONTAINER_LIVE=1`; needs a runtime and a token. Build the image,
-  start a workstream on a local bare repository, run the setup script, send one message, commit,
-  publish, and delete the workstream. Then check that the container is gone.
-- **By hand:** Docker Desktop and OrbStack on macOS, Podman on Linux.
+  create an environment with a setup script, start a workstream on a local repository, send one
+  message, commit, push through the proxy, and delete it. Then check that the container is gone
+  and the cached image is reused the next time.
+- **By hand:** step 8's Amethyst workstream on Docker Desktop and OrbStack on macOS, and Podman
+  on Linux.
 
 ## Open questions
 
-- **`CLAUDE_CODE_REMOTE=true`:** set it in the container? Repositories use it in SessionStart hooks
-  to run web-only setup, which would then run here too. But it may change the CLI's own behaviour
-  in ways meant for the web.
-- **Apple's `container` CLI (macOS 26):** worth supporting next to Docker and Podman? It runs one
-  lightweight VM per container, which isolates more, but its CLI differs.
-- **Resource limits:** what default CPU and memory per container (`--cpus`, `--memory`)? With 15+
-  workstreams, a runaway build in one shouldn't slow the rest.
-- **Repositories on the host:** should the Advanced path (an existing folder or a worktree) offer
-  containers at all? Mounting a user's own checkout gives the agent the user's real `.git`. The
-  proposal is no: containers are for workstreams only.
+- **Apple's `container` CLI (macOS 26):** worth supporting next to Docker and Podman? It runs one VM
+  per container, which isolates more, but its CLI differs.
+- **Docker inside the container:** the web's image has Docker and docker compose. Do we run Docker
+  inside (privileged, or a rootless daemon), or leave it out? Mounting the host's socket is ruled
+  out.
+- **Organization environments:** shared environments, like the web's admin page. Would they be a
+  Nostr event the user's team follows, or out of scope?
+- **Session URL in commits:** the web adds a `Claude-Session:` trailer to commits. Add a workstream
+  link here, or nothing?
