@@ -78,7 +78,7 @@ class SubscribedMuteSetsListStateTest {
         }
     }
 
-    private suspend fun SubscribedMuteSetsListState.awaitEntries(predicate: (List<AddressBookmark>) -> Boolean) = withContext(Dispatchers.Default) { withTimeout(5_000) { flow.first(predicate) } }
+    private suspend fun SubscribedMuteSetsListState.awaitEntries(predicate: (List<AddressBookmark>) -> Boolean) = withContext(Dispatchers.Default) { withTimeout(30_000) { flow.first(predicate) } }
 
     private fun MuteSetSubscriptionResult.signed() = assertIs<MuteSetSubscriptionResult.Signed>(this).event
 

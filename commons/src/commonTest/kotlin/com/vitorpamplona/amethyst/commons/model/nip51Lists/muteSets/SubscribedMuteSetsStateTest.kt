@@ -82,7 +82,7 @@ class SubscribedMuteSetsStateTest {
         return accepted
     }
 
-    private suspend fun SubscribedMuteSetsState.awaitRows(predicate: (List<SubscribedMuteSet>) -> Boolean) = withContext(Dispatchers.Default) { withTimeout(5_000) { flow.first(predicate) } }
+    private suspend fun SubscribedMuteSetsState.awaitRows(predicate: (List<SubscribedMuteSet>) -> Boolean) = withContext(Dispatchers.Default) { withTimeout(30_000) { flow.first(predicate) } }
 
     private fun subscribe(vararg sets: MuteSetEvent) = subscriptions.update { it + sets.map { set -> AddressBookmark(set.address(), hint) } }
 

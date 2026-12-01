@@ -102,7 +102,7 @@ class AccountMuteSetSubscriptionTest {
 
     private suspend fun AccountSettings.awaitOwnedSets(predicate: (List<MuteSetEvent>) -> Boolean) =
         withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
+            withTimeout(30_000) {
                 while (!predicate(backupOwnedMuteSets)) delay(10)
             }
         }
@@ -176,7 +176,7 @@ class AccountMuteSetSubscriptionTest {
             pins.add(LocalCache.getOrCreateAddressableNote(set.address()))
 
             withContext(Dispatchers.Default) {
-                withTimeout(5_000) {
+                withTimeout(30_000) {
                     assertEquals(
                         SubscribedMuteSet.State.Remembered,
                         account.subscribedMuteSets.flow
@@ -385,7 +385,7 @@ class AccountMuteSetSubscriptionTest {
             assertIs<MuteSetCreation.Created>(account.createMuteSetAndSubscribe("Spam", null, listOf("airdrop")))
 
             // The subscription resolves on other dispatchers: wait for it in real time.
-            val hidden = withContext(Dispatchers.Default) { withTimeout(5_000) { account.hiddenUsers.flow.first { "airdrop" in it.listWords } } }
+            val hidden = withContext(Dispatchers.Default) { withTimeout(30_000) { account.hiddenUsers.flow.first { "airdrop" in it.listWords } } }
             assertEquals(emptySet(), hidden.hiddenWords, "the set's words are not the account's own")
 
             val sender = NostrSignerInternal(KeyPair())

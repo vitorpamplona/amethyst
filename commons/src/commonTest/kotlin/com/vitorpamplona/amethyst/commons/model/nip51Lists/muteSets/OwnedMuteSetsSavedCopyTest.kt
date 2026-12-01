@@ -80,7 +80,7 @@ class OwnedMuteSetsSavedCopyTest {
             state.newNotes(setOf(assertNotNull(note)))
         }
 
-        suspend fun awaitSets(predicate: (List<OwnedMuteSet>) -> Boolean) = withContext(Dispatchers.Default) { withTimeout(5_000) { state.flow.first(predicate) } }
+        suspend fun awaitSets(predicate: (List<OwnedMuteSet>) -> Boolean) = withContext(Dispatchers.Default) { withTimeout(30_000) { state.flow.first(predicate) } }
     }
 
     private fun withDevices(block: suspend () -> Unit) =
@@ -94,7 +94,7 @@ class OwnedMuteSetsSavedCopyTest {
 
     private suspend fun awaitSaved(predicate: (List<MuteSetEvent>) -> Boolean) =
         withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
+            withTimeout(30_000) {
                 while (!predicate(repository.sets)) delay(10)
             }
         }

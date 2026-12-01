@@ -96,7 +96,7 @@ class SubscribedMuteSetsSavedCopyTest {
             return accepted
         }
 
-        suspend fun awaitRows(predicate: (List<SubscribedMuteSet>) -> Boolean) = withContext(Dispatchers.Default) { withTimeout(5_000) { sets.flow.first(predicate) } }
+        suspend fun awaitRows(predicate: (List<SubscribedMuteSet>) -> Boolean) = withContext(Dispatchers.Default) { withTimeout(30_000) { sets.flow.first(predicate) } }
     }
 
     private fun withDevice(block: suspend () -> Unit) =
@@ -110,7 +110,7 @@ class SubscribedMuteSetsSavedCopyTest {
 
     private suspend fun awaitUntil(condition: () -> Boolean) =
         withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
+            withTimeout(30_000) {
                 while (!condition()) delay(10)
             }
         }

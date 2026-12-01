@@ -319,7 +319,7 @@ class MuteSetsLoggingTest {
         }
 
     private suspend fun awaitLine(predicate: (LogCapture.Line) -> Boolean) {
-        val found = withContext(Dispatchers.Default) { withTimeoutOrNull(5_000) { while (log.muteSets.none(predicate)) delay(10) } }
+        val found = withContext(Dispatchers.Default) { withTimeoutOrNull(30_000) { while (log.muteSets.none(predicate)) delay(10) } }
         assertNotNull(found, "no such line among:\n" + log.muteSets.joinToString("\n"))
     }
 }

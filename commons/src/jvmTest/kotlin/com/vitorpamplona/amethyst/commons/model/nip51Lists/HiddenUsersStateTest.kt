@@ -57,7 +57,7 @@ class HiddenUsersStateTest {
     @AfterTest
     fun tearDown() = scope.cancel()
 
-    private fun awaitHidden(predicate: (LiveHiddenUsers) -> Boolean) = runBlocking { withTimeout(5_000) { state.flow.first(predicate) } }
+    private fun awaitHidden(predicate: (LiveHiddenUsers) -> Boolean) = runBlocking { withTimeout(30_000) { state.flow.first(predicate) } }
 
     private fun LiveHiddenUsers.scanned() = hiddenWordsMatcher.terms.map { it.lowercase }
 

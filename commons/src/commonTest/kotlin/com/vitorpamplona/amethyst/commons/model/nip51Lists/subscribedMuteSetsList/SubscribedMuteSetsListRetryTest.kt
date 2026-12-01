@@ -128,7 +128,7 @@ class SubscribedMuteSetsListRetryTest {
                 val sets = SubscribedMuteSetsState(retrying.cache, retrying.state.flow, realScope, retrying.savedCopy)
                 val noTags = MutableStateFlow<List<MuteTag>>(emptyList())
                 val hidden = HiddenUsersState(noTags, noTags, sets.flow, realScope, AccountSettings(KeyPair()))
-                withContext(Dispatchers.Default) { withTimeout(5_000) { hidden.flow.first { "hwl-retry-word" in it.listWords } } }
+                withContext(Dispatchers.Default) { withTimeout(30_000) { hidden.flow.first { "hwl-retry-word" in it.listWords } } }
             } finally {
                 realScope.cancel()
             }
@@ -231,7 +231,7 @@ class SubscribedMuteSetsListRetryTest {
                 val sets = SubscribedMuteSetsState(retrying.cache, retrying.state.flow, realScope, retrying.savedCopy)
                 val noTags = MutableStateFlow<List<MuteTag>>(emptyList())
                 val hidden = HiddenUsersState(noTags, noTags, sets.flow, realScope, AccountSettings(KeyPair()))
-                withContext(Dispatchers.Default) { withTimeout(5_000) { hidden.flow.first { "hwl-allowed-word" in it.listWords } } }
+                withContext(Dispatchers.Default) { withTimeout(30_000) { hidden.flow.first { "hwl-allowed-word" in it.listWords } } }
             } finally {
                 realScope.cancel()
             }

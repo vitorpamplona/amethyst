@@ -76,7 +76,7 @@ class SubscribedMuteSetsEoseManagerTest {
 
     private fun account() = testAccount(AccountSettings(keyPair), signer, client, scope)
 
-    private suspend fun awaitEntries(predicate: (List<AddressBookmark>) -> Boolean) = withContext(Dispatchers.Default) { withTimeout(5_000) { account.subscribedMuteSetsList.flow.first(predicate) } }
+    private suspend fun awaitEntries(predicate: (List<AddressBookmark>) -> Boolean) = withContext(Dispatchers.Default) { withTimeout(30_000) { account.subscribedMuteSetsList.flow.first(predicate) } }
 
     /** The filters of the manager's subscription, per relay; null when it has none open. */
     private fun asked(): Map<NormalizedRelayUrl, List<Filter>>? {

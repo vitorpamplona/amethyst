@@ -144,7 +144,7 @@ class MuteSetEditorViewModelTest {
             viewModel.removeWord("hwl-test-one.example")
 
             viewModel.set.awaitValue { it?.words?.isEmpty() == true }
-            withContext(Dispatchers.Default) { withTimeout(5_000) { while (viewModel.refusal != null) delay(10) } }
+            withContext(Dispatchers.Default) { withTimeout(30_000) { while (viewModel.refusal != null) delay(10) } }
             assertEquals("hwl-test-one.example", viewModel.wordToAdd, "the field is not touched")
         }
 

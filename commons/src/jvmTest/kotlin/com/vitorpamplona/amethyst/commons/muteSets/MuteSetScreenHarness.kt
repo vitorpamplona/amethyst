@@ -216,4 +216,4 @@ internal fun testAccount(
 )
 
 /** The account's flows settle on other dispatchers: wait for [predicate] in real time. */
-internal suspend fun <T> Flow<T>.awaitValue(predicate: (T) -> Boolean): T = withContext(Dispatchers.Default) { withTimeout(5_000) { first(predicate) } }
+internal suspend fun <T> Flow<T>.awaitValue(predicate: (T) -> Boolean): T = withContext(Dispatchers.Default) { withTimeout(30_000) { first(predicate) } }

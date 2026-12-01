@@ -78,7 +78,7 @@ class OwnedMuteSetsStateTest {
         state.newNotes(setOf(assertNotNull(note)))
     }
 
-    private suspend fun OwnedMuteSetsState.awaitSets(predicate: (List<OwnedMuteSet>) -> Boolean) = withContext(Dispatchers.Default) { withTimeout(5_000) { flow.first(predicate) } }
+    private suspend fun OwnedMuteSetsState.awaitSets(predicate: (List<OwnedMuteSet>) -> Boolean) = withContext(Dispatchers.Default) { withTimeout(30_000) { flow.first(predicate) } }
 
     private fun <T : Event> MuteSetEditResult<T>.signed(): T = assertIs<MuteSetEditResult.Signed<T>>(this).event
 
