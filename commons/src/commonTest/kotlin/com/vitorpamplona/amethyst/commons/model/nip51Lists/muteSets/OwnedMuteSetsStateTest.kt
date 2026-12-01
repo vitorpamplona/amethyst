@@ -34,11 +34,15 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onSubscription
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -246,5 +250,60 @@ class OwnedMuteSetsStateTest {
 
             val sets = state.awaitSets { it.size == 4 }
             assertEquals(listOf("a", "a0", "z", "untitled"), sets.map { it.identifier })
+        }
+
+    /** A set that reached the cache while nothing told the state: consumed before Account's collector listened. */
+    @Test
+    fun aSetTheStateWasNotToldOfIsListedOnceItReadsTheCacheAgain() =
+        withState { cache, state ->
+            cache.consume(state, alice.sign(MuteSetEvent.build("Spam", null, dTag = "s1", createdAt = 1_000)))
+            // Listed: every read the state had to make is done, so only a new one can find the next set.
+            state.awaitSets { it.size == 1 }
+
+            pins.consume(cache, alice.sign(MuteSetEvent.build("Scams", null, dTag = "s2", createdAt = 1_000)))
+            state.rereadCache()
+
+            assertEquals(listOf("s2", "s1"), state.awaitSets { it.size == 2 }.map { it.identifier })
+        }
+
+    /**
+     * Account's collector of the cache's new notes, over a real cache: the flow keeps no bundle for
+     * a collector that is not listening yet, so a set consumed before it listens arrives only through
+     * the read it makes once it does. The chain is Account's; its place in Account's start is not.
+     */
+    @Test
+    fun aSetConsumedBeforeTheCollectorListensIsListedOnceItDoes() =
+        withState { cache, state ->
+            withContext(Dispatchers.Default) {
+                cache.consume(state, alice.sign(MuteSetEvent.build("Spam", null, dTag = "s1", createdAt = 1_000)))
+                state.awaitSets { it.size == 1 }
+
+                // Another collector sees the set's bundle go by; nothing keeps it for a later one.
+                val missed = alice.sign(MuteSetEvent.build("Scams", null, dTag = "s2", createdAt = 1_000))
+                val listening = CompletableDeferred<Unit>()
+                val bundled =
+                    async {
+                        withTimeout(30_000) {
+                            cache.live.newEventBundles
+                                .onSubscription { listening.complete(Unit) }
+                                .first { notes -> notes.any { it.event?.id == missed.id } }
+                        }
+                    }
+                listening.await()
+                pins.consume(cache, missed)
+                bundled.await()
+
+                val collector =
+                    launch {
+                        cache.live.newEventBundles
+                            .onSubscription { state.rereadCache() }
+                            .collect(state::newNotes)
+                    }
+                try {
+                    assertEquals(listOf("s2", "s1"), state.awaitSets { it.size == 2 }.map { it.identifier })
+                } finally {
+                    collector.cancel()
+                }
+            }
         }
 }

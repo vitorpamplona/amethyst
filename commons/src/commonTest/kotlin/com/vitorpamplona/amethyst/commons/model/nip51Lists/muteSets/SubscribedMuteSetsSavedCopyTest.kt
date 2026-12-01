@@ -48,6 +48,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -189,6 +190,63 @@ class SubscribedMuteSetsSavedCopyTest {
             assertEquals(Loaded, row.state)
             assertEquals(listOf("airdrop", "giveaway"), row.words)
             awaitSaved { it.map { set -> set.id } == listOf(v2.id) }
+        }
+
+    /** The rows over [copy], for [set] already in a cache, as a set the account also owns is: the owned sets' copy restored it, with no relay. */
+    private inner class OwnedAndSubscribed(
+        val set: MuteSetEvent,
+        copyRepository: SubscribedMuteSetsRepository = repository,
+    ) {
+        val cache = EventCache().also { pins.consume(it, set, relay = null) }
+        val copy = SubscribedMuteSetsSavedCopy(copyRepository, cache)
+        val subscriptions = MutableStateFlow<List<AddressBookmark>>(emptyList())
+        val sets = SubscribedMuteSetsState(cache, subscriptions, CoroutineScope(SupervisorJob() + Dispatchers.Default).also { scopes.add(it) }, copy)
+
+        fun subscribe() {
+            subscriptions.value = listOf(AddressBookmark(set.address(), hint))
+        }
+
+        suspend fun awaitState(state: SubscribedMuteSet.State) = withContext(Dispatchers.Default) { withTimeout(30_000) { sets.flow.first { it.singleOrNull()?.state == state } } }.single().state
+    }
+
+    /**
+     * Rows computed before the restore show the cached set Loaded. The restore then consumes an
+     * event the cache already holds, which moves no note: only the restored ids can make the rows
+     * computed again.
+     */
+    @Test
+    fun aCachedSetRestoredAfterTheRowsWereComputedTurnsRemembered() =
+        withDevice {
+            // Keeps no set the rows offer, so the restore launched at construction finds none.
+            val keepsNoSet =
+                object : SubscribedMuteSetsRepository by repository {
+                    override fun updateSubscribedMuteSetsTo(sets: List<MuteSetEvent>) = Unit
+                }
+            val device = OwnedAndSubscribed(bobSet("a", listOf("airdrop")), keepsNoSet)
+            device.subscribe()
+            assertEquals(Loaded, device.awaitState(Loaded))
+
+            repository.sets = listOf(device.set)
+            device.copy.restoreSets()
+
+            assertEquals(Remembered, device.awaitState(Remembered))
+
+            // Not pinned there: a relay delivering it still makes it Loaded.
+            pins.consume(device.cache, device.set, hint)
+            assertEquals(Loaded, device.awaitState(Loaded))
+        }
+
+    @Test
+    fun aCachedSetRestoredBeforeTheRowsAreComputedIsRemembered() =
+        withDevice {
+            val set = bobSet("a", listOf("airdrop"))
+            repository.sets = listOf(set)
+            val device = OwnedAndSubscribed(set)
+            awaitUntil { device.copy.isRemembered(device.cache.getAddressableNoteIfExists(set.address())!!) }
+
+            device.subscribe()
+
+            assertEquals(Remembered, device.awaitState(Remembered))
         }
 
     @Test

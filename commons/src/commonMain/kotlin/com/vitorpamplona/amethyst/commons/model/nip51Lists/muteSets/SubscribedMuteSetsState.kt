@@ -102,7 +102,11 @@ class SubscribedMuteSetsState(
                                         .map { state -> state.note.relays.isNotEmpty() }
                                         .distinctUntilChanged()
                                 listOf(flows.metadata.stateFlow, delivered)
-                            },
+                            } +
+                                // Whether a row is Remembered depends on what the restore put in the
+                                // cache. A set the account also owns was there before it, so the
+                                // restore moves no note: without this its row would stay Loaded.
+                                savedCopy.restoredIds,
                         ) {
                             val sets = subscriptions.map { it.entry to (it.note.event as? MuteSetEvent) }
                             sets.forEach { (_, set) -> set?.let(savedCopy::keepSet) }
@@ -140,6 +144,10 @@ class SubscribedMuteSetsState(
         if (notes.anyNotNullEvent { it is DeletionRequestEvent && savedCopy.hasSetBy(it.pubKey) }) savedCopy.dropDeleted()
 
         if (!notes.anyNotNullEvent { it is MuteSetEvent || it is DeletionRequestEvent }) return
+        resolveAgainIfAnyMoved()
+    }
+
+    private fun resolveAgainIfAnyMoved() {
         if (resolved.value.any { cache.getAddressableNoteIfExists(it.entry.address) !== it.note }) {
             resolutions.update { it + 1 }
         }
@@ -148,4 +156,14 @@ class SubscribedMuteSetsState(
     fun newNotes(newNotes: Set<Note>) = resolveAgainIfMoved(newNotes)
 
     fun deletedNotes(deletedNotes: Set<Note>) = resolveAgainIfMoved(deletedNotes)
+
+    /**
+     * Checks the cache again for what reached it without [newNotes] hearing of it, before Account's
+     * collector listened (the cache keeps no bundle for a late collector). A set that arrives fills
+     * the note the rows already watch, so only a deletion (the address's note dropped) needs this.
+     */
+    fun rereadCache() {
+        savedCopy.dropDeleted()
+        resolveAgainIfAnyMoved()
+    }
 }

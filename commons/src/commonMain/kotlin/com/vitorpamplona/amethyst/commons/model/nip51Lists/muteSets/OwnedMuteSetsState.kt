@@ -126,6 +126,17 @@ class OwnedMuteSetsState(
     fun deletedNotes(deletedNotes: Set<Note>) = refreshIfAnyOwnSetIn(deletedNotes)
 
     /**
+     * Reads the account's sets from the cache again, for what reached it without [newNotes] hearing
+     * of it: a set or deletion consumed before Account's collector listened (the cache keeps no
+     * bundle for a late collector), or the account's own edit, in the cache as soon as it is sent
+     * and passed on by the cache's batcher up to a second later.
+     */
+    fun rereadCache() {
+        savedCopy.dropDeleted()
+        muteSetVersions.update { it + 1 }
+    }
+
+    /**
      * A new set with [initialWords] run through [MuteSetWordRules.sanitize]. The caller sends the
      * result and reads the new set's address from it.
      */

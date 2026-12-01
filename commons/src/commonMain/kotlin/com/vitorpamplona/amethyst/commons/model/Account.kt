@@ -439,6 +439,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
@@ -3906,7 +3907,8 @@ class Account(
     // Each edit builds on the version in the cache, and a remote signer can take seconds. Without
     // the lock, two edits started in that window (a double tap, words pasted in a loop) would both
     // build on the same version and one of them would be lost. Sending consumes the new version
-    // into the cache before the lock is released, so the next edit builds on it. Subscription list
+    // into the cache before the lock is released, so the next edit builds on it, and the state reads
+    // it from there at once instead of waiting for the cache's batcher. Subscription list
     // edits share the lock, so creating a set and subscribing to it run as one operation. On a
     // device with no copy of the subscription list, the outbox lookup runs under it too: the edit
     // must build on what it finds.
@@ -3916,7 +3918,12 @@ class Account(
         send: (T) -> Unit = { sendMyPublicAndPrivateOutbox(it) },
         edit: suspend () -> MuteSetEditResult<T>,
     ) = muteSetEditLock.withLock {
-        logOwnSetFailure { edit() }.also { if (it is MuteSetEditResult.Signed) send(it.event) }
+        logOwnSetFailure { edit() }.also {
+            if (it is MuteSetEditResult.Signed) {
+                send(it.event)
+                ownedMuteSets.rereadCache()
+            }
+        }
     }
 
     // An own set's edit throws what the signer threw up to the screen's launchSigner, which shows a
@@ -3953,6 +3960,7 @@ class Account(
             when (val created = logOwnSetFailure { ownedMuteSets.create(title, description, initialWords) }) {
                 is MuteSetEditResult.Signed -> {
                     sendMyPublicAndPrivateOutbox(created.event)
+                    ownedMuteSets.rereadCache()
                     val subscription = subscribeToMuteSetLocked(created.event.address(), userProfile().bestRelayHint())
                     // The failure itself was logged where it happened. No d tag: the set is a subscribed one now.
                     if (subscription is MuteSetSubscriptionResult.Failed) Log.i(MuteSetsLog.TAG, "New own mute set published, but subscribing to it failed: it stays published and hides nothing")
@@ -5120,7 +5128,15 @@ class Account(
         }
 
         scope.launch {
-            cache.live.newEventBundles.collect { newNotes ->
+            // The flow keeps no bundle for a collector that is not listening yet, and this one starts
+            // after the mute set states first read the cache: a set consumed in between would never
+            // be listed. They read again once it listens; later ones come in bundles.
+            val newBundles =
+                cache.live.newEventBundles.onSubscription {
+                    ownedMuteSets.rereadCache()
+                    subscribedMuteSets.rereadCache()
+                }
+            newBundles.collect { newNotes ->
                 logTime("Account ${userProfile().toBestDisplayName()} newEventBundle Update with ${newNotes.size} new notes") {
                     upgradeAttestations()
                     // Cards fetched for profiles on screen keep the trust network fresh between syncs.

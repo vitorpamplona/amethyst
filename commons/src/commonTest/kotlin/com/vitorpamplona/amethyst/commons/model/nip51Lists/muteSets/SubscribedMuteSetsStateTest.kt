@@ -261,4 +261,19 @@ class SubscribedMuteSetsStateTest {
             assertEquals(v1.id, cache.getAddressableNoteIfExists(v1.address())?.event?.id)
             assertEquals(Loaded, state.awaitRows { it.singleOrNull() != null }.single().state)
         }
+
+    /** A curator's deletion that reached the cache while nothing told the state: consumed before Account's collector listened. */
+    @Test
+    fun aDeletionTheStateWasNotToldOfShowsOnceItReadsTheCacheAgain() =
+        withState { cache, state ->
+            val v1 = bobSet("a", listOf("airdrop"), createdAt = 1_000)
+            cache.consume(state, v1)
+            subscribe(v1)
+            state.awaitRows { it.singleOrNull()?.state == Loaded }
+
+            pins.consume(cache, bob.sign(DeletionRequestEvent.build(listOf(v1), createdAt = 2_000)))
+            state.rereadCache()
+
+            assertEquals(Unavailable, state.awaitRows { it.singleOrNull()?.state == Unavailable }.single().state)
+        }
 }

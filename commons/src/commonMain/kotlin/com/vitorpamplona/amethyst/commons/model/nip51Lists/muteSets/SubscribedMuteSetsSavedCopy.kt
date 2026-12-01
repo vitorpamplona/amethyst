@@ -30,6 +30,9 @@ import com.vitorpamplona.quartz.nip01Core.core.supersedes
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
 import com.vitorpamplona.quartz.utils.Log
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /** Where the saved copy of the subscription list and the subscribed sets lives: `AccountSettings`. */
 interface SubscribedMuteSetsRepository {
@@ -66,8 +69,10 @@ class SubscribedMuteSetsSavedCopy(
     // on IO threads.
     private val lock = KmpLock()
 
-    // The ids of the set versions restoreSets() put into the cache.
-    private var restoredIds: Set<HexKey> = emptySet()
+    private val restored = MutableStateFlow<Set<HexKey>>(emptySet())
+
+    /** The ids of the set versions [restoreSets] put into the cache; empty until it has run. */
+    val restoredIds: StateFlow<Set<HexKey>> = restored.asStateFlow()
 
     // The addresses of the saved list, as last read in full; null until it is.
     private var listedAddresses: Set<Address>? = null
@@ -92,7 +97,7 @@ class SubscribedMuteSetsSavedCopy(
         val sets =
             lock.withLock {
                 retainLocked(DELETED) { !cache.hasBeenDeleted(it) }
-                repository.subscribedMuteSets().also { restoredIds = it.mapTo(HashSet()) { set -> set.id } }
+                repository.subscribedMuteSets().also { restored.value = it.mapTo(HashSet()) { set -> set.id } }
             }
         if (sets.isNotEmpty()) Log.i(MuteSetsLog.TAG) { "Restored the saved subscribed sets: sets=${sets.size}" }
         sets.forEach { cache.justConsume(it, null, false) }
@@ -101,7 +106,7 @@ class SubscribedMuteSetsSavedCopy(
     /** Whether [note] shows the version [restoreSets] put there, and no relay has delivered it this session. */
     fun isRemembered(note: Note): Boolean {
         val id = note.event?.id ?: return false
-        return note.relays.isEmpty() && lock.withLock { id in restoredIds }
+        return note.relays.isEmpty() && id in restored.value
     }
 
     fun keepList(list: SubscribedMuteSetsListEvent) = repository.updateSubscribedMuteSetsListTo(list)
