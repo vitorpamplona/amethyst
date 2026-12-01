@@ -163,7 +163,8 @@ class SubscribedMuteSetsListStateTest {
             val list = state.unsubscribe(setB).sent(cache)
 
             assertEquals(listOf(setA, setC), list.privateSubscribedMuteSets(alice)!!.addresses())
-            assertEquals(listOf(setA, setC), state.awaitEntries { it.size == 2 }.addresses())
+            // Not just two entries: the flow passes through [A, B] on the way to [A, B, C].
+            state.awaitEntries { it.addresses() == listOf(setA, setC) }
 
             val signed = counting.signed
             assertEquals(MuteSetSubscriptionResult.NotSubscribed, state.unsubscribe(setB))
