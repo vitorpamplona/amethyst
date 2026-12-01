@@ -148,6 +148,8 @@ fun ClaudeCodeProposeScreen(
     val viewModel = rememberViewModel(key = "ClaudeCodePropose-$key-$folder") { ClaudeCodeProposeViewModel(ClaudeCodeService.shared, key, folder) }
     val info by viewModel.info.collectAsStateWithLifecycle()
     val isUpdate = info?.proposalId != null
+    // The model outlives the screen: coming back reads the branch as it is now, not as it was.
+    LaunchedEffect(viewModel) { viewModel.reloadInfo() }
 
     Scaffold(
         topBar = {

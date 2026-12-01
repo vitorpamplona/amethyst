@@ -437,6 +437,33 @@ class ClaudeCodeProposeViewModel(
             // A new proposal is described as the screen opens; an update keeps its description.
             if (request == null && info != null && info.proposalId == null && info.commits.isNotEmpty()) draftWithAgent()
         }
+        // The branch moves under the screen: each turn the agent ends may have committed. The model
+        // outlives the screen, so it reads the branch again then, not only when it was made.
+        chat?.let { chat ->
+            viewModelScope.launch {
+                chat.state
+                    .map { it.isBusy }
+                    .distinctUntilChanged()
+                    .drop(1)
+                    .collect { busy -> if (!busy) reloadInfo() }
+            }
+        }
+    }
+
+    private var reading: Job? = null
+
+    /**
+     * Reads the branch again (its commits, what isn't committed, its proposal) and has the gate
+     * look again, so a pass on older work no longer counts. The draft stays as written.
+     */
+    fun reloadInfo() {
+        val dir = dir ?: return
+        reading?.cancel()
+        reading =
+            viewModelScope.launch {
+                GitWorkspace.inspect(dir)?.let { _info.value = it }
+                buildGate.value?.recheck()
+            }
     }
 
     /** The user's own text. An agent draft still being written stops: what was typed stays. */
