@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class SplitSettledTest {
     @Test
@@ -64,5 +65,32 @@ class SplitSettledTest {
     fun tildeFenceNeedsATildeToClose() {
         val text = "~~~\n```\n\nstill code\n"
         assertEquals(0, splitSettled(text))
+    }
+
+    @Test
+    fun inlineCodeWithTripleBackticksIsNotAFence() {
+        val text = "```a``` is inline.\n\nNext"
+        assertEquals(text.indexOf("Next"), splitSettled(text))
+    }
+
+    @Test
+    fun shortReplyIsSettledPlusOpenBlock() {
+        val text = "One.\n\nTwo.\n\nThr"
+        assertEquals(listOf(0, text.indexOf("Thr")), streamingParts(text))
+        assertEquals(listOf(0), streamingParts("Just one"))
+    }
+
+    @Test
+    fun settledChunksNeverMoveAsTheReplyGrows() {
+        val paragraph = "word ".repeat(60).trim() + "\n\n"
+        val full = paragraph.repeat(40) + "tail"
+        val final = streamingParts(full)
+        assertTrue(final.size > 3, "a long reply is cut into several chunks: $final")
+        // Every earlier state of the stream cuts its closed chunks at the same places.
+        for (n in 1..full.length step 37) {
+            val parts = streamingParts(full.substring(0, n))
+            val closed = parts.dropLast(2)
+            assertEquals(final.take(closed.size), closed, "at $n chars")
+        }
     }
 }

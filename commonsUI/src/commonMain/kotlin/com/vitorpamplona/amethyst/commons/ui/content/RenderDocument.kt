@@ -88,6 +88,7 @@ import com.vitorpamplona.amethyst.commons.content.Quote
 import com.vitorpamplona.amethyst.commons.content.Table
 import com.vitorpamplona.amethyst.commons.content.Text
 import com.vitorpamplona.amethyst.commons.content.ThematicBreak
+import com.vitorpamplona.amethyst.commons.content.markdown.MarkdownToDocument
 import com.vitorpamplona.amethyst.commons.model.EmptyTagList
 import com.vitorpamplona.amethyst.commons.model.ImmutableListOfLists
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -255,7 +256,8 @@ fun RenderDocument(
 /**
  * Markdown that is not Nostr content (an agent's reply, a README), drawn by the same renderer: no
  * Nostr pass, bare URLs as links, links handed to [onLinkClick]. [style] and [textStyle] replace the
- * article look; [fontScale] scales the text.
+ * article look; [fontScale] scales the text. Text that won't be shown again (a reply still being
+ * written) passes [cached] false, so it does not push finished messages out of the cache.
  */
 @Composable
 fun RenderPlainMarkdown(
@@ -265,8 +267,9 @@ fun RenderPlainMarkdown(
     fontScale: Float = 1.0f,
     style: RichTextStyle? = null,
     textStyle: TextStyle? = null,
+    cached: Boolean = true,
 ) {
-    val document = remember(content) { CachedDocuments.plainMarkdown(content) }
+    val document = remember(content) { if (cached) CachedDocuments.plainMarkdown(content) else MarkdownToDocument(nostr = null).parse(content) }
     val context = remember { DocumentContext(null, false, 0, null, null, null, null, 0.dp) }
     val footnotes = rememberFootnoteTargets(document)
     val uriHandler = remember(onLinkClick, footnotes) { PlainUriHandler(onLinkClick, footnotes) }

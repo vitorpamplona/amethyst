@@ -68,6 +68,7 @@ internal fun ChatMarkdown(
     textStyle: TextStyle? = null,
     chips: Boolean = true,
     codeBlocks: Boolean = false,
+    cached: Boolean = true,
 ) {
     // The documents' own chip (null) or none at all.
     val chipColor = if (chips) null else Color.Transparent
@@ -75,7 +76,7 @@ internal fun ChatMarkdown(
         LocalDocumentChipColor provides chipColor,
         LocalDocumentCodeBlock provides if (codeBlocks) ChatCodeBlocks else null,
     ) {
-        RenderPlainMarkdown(text, onLink, modifier, style = style, textStyle = textStyle)
+        RenderPlainMarkdown(text, onLink, modifier, style = style, textStyle = textStyle, cached = cached)
     }
 }
 
