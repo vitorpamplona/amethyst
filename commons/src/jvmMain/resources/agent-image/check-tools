@@ -1,0 +1,37 @@
+#!/bin/bash
+# What this container has, like the `check-tools` of Claude Code on the web.
+v() { local name="$1"; shift; local out; out="$("$@" 2>&1 | head -1)" || out="not installed"; printf '%-12s %s\n' "$name" "$out"; }
+echo "Amethyst agent image on $(. /etc/os-release; echo "$PRETTY_NAME") $(uname -m)"
+v python python3 --version
+v pip pip3 --version
+v uv uv --version
+v poetry poetry --version
+for n in /opt/node*; do v "node${n#/opt/node}" "$n/bin/node" --version; done
+v npm npm --version
+v yarn yarn --version
+v pnpm pnpm --version
+v bun bun --version
+v ruby ruby --version
+v php php --version
+v composer composer --version
+v java java -version
+v maven sh -c "mvn --version -B | sed 's/\x1b\[[0-9;]*m//g'"
+v gradle sh -c "gradle --version | grep ^Gradle"
+v go go version
+v rust rustc --version
+v cargo cargo --version
+v gcc gcc --version
+v clang clang --version
+v cmake cmake --version
+v postgres /usr/lib/postgresql/16/bin/postgres --version
+v redis redis-server --version
+v chrome "$CHROME_PATH" --version
+v git git --version
+v gh gh --version
+v jq jq --version
+v yq yq --version
+v rg rg --version
+v sdkmanager sdkmanager --version
+v adb adb --version
+v claude claude --version
+v codex codex --version
