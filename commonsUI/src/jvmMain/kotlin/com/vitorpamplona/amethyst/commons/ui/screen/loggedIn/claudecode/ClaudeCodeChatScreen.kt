@@ -144,6 +144,7 @@ import com.vitorpamplona.amethyst.commons.claudecode.SentImage
 import com.vitorpamplona.amethyst.commons.claudecode.ToolKind
 import com.vitorpamplona.amethyst.commons.claudecode.ToolView
 import com.vitorpamplona.amethyst.commons.claudecode.ToolViews
+import com.vitorpamplona.amethyst.commons.claudecode.containers.AgentEnvironment
 import com.vitorpamplona.amethyst.commons.claudecode.firstPromptLine
 import com.vitorpamplona.amethyst.commons.claudecode.hasOpenWork
 import com.vitorpamplona.amethyst.commons.claudecode.toChatRows
@@ -178,6 +179,7 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_attach
 import com.vitorpamplona.amethyst.commons.resources.claude_code_attach_failed
 import com.vitorpamplona.amethyst.commons.resources.claude_code_attach_pick
 import com.vitorpamplona.amethyst.commons.resources.claude_code_changes
+import com.vitorpamplona.amethyst.commons.resources.claude_code_container_chip
 import com.vitorpamplona.amethyst.commons.resources.claude_code_context_tooltip
 import com.vitorpamplona.amethyst.commons.resources.claude_code_context_used
 import com.vitorpamplona.amethyst.commons.resources.claude_code_context_used_little
@@ -714,6 +716,8 @@ fun ClaudeCodeChatScreen(
                                     onMode = { viewModel.setPermissionMode(it) },
                                     onModel = { viewModel.setModel(it) },
                                     modes = chat.backend.capabilities.modes,
+                                    environment = viewModel.environment,
+                                    onEditEnvironment = viewModel::saveEnvironment,
                                 )
                             }
                         }
@@ -1820,12 +1824,16 @@ private fun ComposerFooter(
     onMode: (PermissionMode) -> Unit,
     onModel: (String?) -> Unit,
     modes: List<PermissionMode>,
+    /** The container's environment, for a chat that runs in one. */
+    environment: AgentEnvironment? = null,
+    onEditEnvironment: (AgentEnvironment) -> Unit = {},
 ) {
     Row(
         Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 8.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // The settings assistant asks before every change whatever the mode: no mode to pick.
+        environment?.let { ContainerChip(it, onEditEnvironment) }
         if (state.kind != ChatKind.SETTINGS) ModeChip(state.permissionMode, onMode, modes.filter { it in PICKABLE_MODES })
         ModelChip(state, onModel)
         Spacer(Modifier.weight(1f))
@@ -1916,6 +1924,39 @@ private fun OpenElsewhereBar(onFork: () -> Unit) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { fork() }
             }
         }
+    }
+}
+
+/** Where the chat runs: a container, from this environment; a click edits the environment. */
+@Composable
+private fun ContainerChip(
+    environment: AgentEnvironment,
+    onSave: (AgentEnvironment) -> Unit,
+) {
+    var editing by remember { mutableStateOf(false) }
+    val color = MaterialTheme.colorScheme.primary
+    Row(
+        Modifier
+            .padding(end = 6.dp)
+            .clip(RoundedCornerShape(50))
+            .background(color.copy(alpha = 0.12f))
+            .clickable { editing = true }
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringRes(Res.string.claude_code_container_chip, environment.name), style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)
+    }
+    if (editing) {
+        EnvironmentEditorDialog(
+            initial = environment,
+            onSave = {
+                onSave(it)
+                editing = false
+            },
+            onArchive = { editing = false },
+            onDismiss = { editing = false },
+            canArchive = false,
+        )
     }
 }
 

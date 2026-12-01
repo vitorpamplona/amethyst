@@ -384,6 +384,26 @@ class ClaudeCodeChatViewModel(
 
     private val chatKey = key
 
+    /** The environment this chat's container started from; null for a chat on this computer. */
+    val environment: AgentEnvironment? =
+        chat?.state?.value?.cwd?.let { cwd ->
+            service.agentWorkspaces
+                .of(File(cwd))
+                ?.container
+                ?.let { service.agentContainers.environments.get(it.environment) }
+        }
+
+    /** Saves a change to [environment]: its network level applies at the next connection, its variables at the next start. */
+    fun saveEnvironment(environment: AgentEnvironment) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                service.agentContainers.environments.save(environment)
+            } catch (e: IOException) {
+                Log.w(TAG, "Could not save the environment", e)
+            }
+        }
+    }
+
     /** Runs the container environment's setup again, after it failed. */
     fun retrySetup() = service.retrySetup(chatKey)
 

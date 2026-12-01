@@ -112,6 +112,8 @@ internal fun EnvironmentEditorDialog(
     onSave: (AgentEnvironment) -> Unit,
     onArchive: (String) -> Unit,
     onDismiss: () -> Unit,
+    /** False where archiving makes no sense: from a chat running in it. */
+    canArchive: Boolean = true,
 ) {
     val start = initial ?: AgentEnvironment(id = "", name = "")
     var name by remember { mutableStateOf(start.name) }
@@ -223,7 +225,7 @@ internal fun EnvironmentEditorDialog(
                         FormTextField(value = memory, onValueChange = { memory = it.filter(Char::isDigit) }, placeholder = stringRes(Res.string.claude_code_environment_memory), modifier = Modifier.weight(1f))
                     }
                 }
-                if (initial != null && initial.id != AgentEnvironment.DEFAULT_ID) {
+                if (canArchive && initial != null && initial.id != AgentEnvironment.DEFAULT_ID) {
                     TextButton(onClick = { onArchive(initial.id) }) { Text(stringRes(Res.string.claude_code_environment_archive), color = MaterialTheme.colorScheme.error) }
                 }
             }
