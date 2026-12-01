@@ -83,6 +83,8 @@ object AgentImage {
         runtime: ContainerRuntime,
         arch: Arch,
         onLine: ((String) -> Unit)? = null,
+        /** Download everything again: new versions of the agents and toolchains. */
+        noCache: Boolean = false,
     ): String {
         val files = FILES.associateWith(::resource)
         val tag = tag(arch, contentHash(files))
@@ -90,7 +92,7 @@ object AgentImage {
         val context = Files.createTempDirectory("amethyst-agent-image").toFile()
         try {
             files.forEach { (name, bytes) -> File(context, name).writeBytes(bytes) }
-            val result = runtime.build(context, tag, arch.platform, mapOf(LABEL to "base"), onLine)
+            val result = runtime.build(context, tag, arch.platform, mapOf(LABEL to "base"), onLine, noCache)
             if (!result.ok) throw IOException("The agent image did not build:\n${result.output.takeLast(4_000)}")
         } finally {
             context.deleteRecursively()

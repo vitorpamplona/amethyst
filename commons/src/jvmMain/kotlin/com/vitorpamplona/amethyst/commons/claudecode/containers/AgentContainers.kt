@@ -479,6 +479,40 @@ class AgentContainers(
         runtime()?.let { ContainerFolders.bind(dir, it, container.name) }
     }
 
+    /** The containers and volumes of workstreams that are gone (a crash, a folder removed by hand), by name. */
+    fun leftovers(known: Set<String>): List<String> {
+        val runtime = runtime() ?: return emptyList()
+        val names = runtime.list(LABEL).map { it.name } + runtime.volumes(LABEL)
+        return names.filter { it !in known }.distinct()
+    }
+
+    /** Removes what [leftovers] found: each name as a container and as a volume. */
+    fun removeLeftovers(names: List<String>) {
+        val runtime = runtime() ?: return
+        names.forEach {
+            runtime.remove(it)
+            runtime.removeVolume(it)
+        }
+    }
+
+    /** The saved setups ([runSetup]), as image tags. */
+    fun setupImages(): List<String> = runtime()?.images("${AgentImage.LABEL}=environment").orEmpty()
+
+    /** Removes the saved setups: the next workstream of each environment runs its script again. */
+    fun clearSetupImages() {
+        val runtime = runtime() ?: return
+        setupImages().forEach { runtime.removeImage(it) }
+    }
+
+    /** Builds the base image again from scratch, for new CLI versions; [onLine] gets the build's output. */
+    fun rebuildImage(onLine: (String) -> Unit): String {
+        val runtime = runtime() ?: throw IOException("No container runtime is installed")
+        val info = runtime.info() ?: throw IOException("The container runtime is not running")
+        val arch = AgentImage.Arch.native(info.architecture)
+        runtime.removeImage(AgentImage.tag(arch))
+        return AgentImage.ensure(runtime, arch, onLine, noCache = true)
+    }
+
     /** Stops [containers] and the gateway, and the proxies: the app is quitting. Their volumes and images stay. */
     fun stopAll(containers: List<WorkstreamContainer>) {
         val runtime = runtime()

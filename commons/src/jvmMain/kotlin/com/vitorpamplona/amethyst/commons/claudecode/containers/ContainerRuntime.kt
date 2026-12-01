@@ -153,11 +153,13 @@ class ContainerRuntime(
         platform: String? = null,
         labels: Map<String, String> = emptyMap(),
         onLine: ((String) -> Unit)? = null,
+        noCache: Boolean = false,
     ): DockerResult =
         runner.run(
             buildList {
                 add("build")
                 add("--progress=plain")
+                if (noCache) add("--no-cache")
                 platform?.let {
                     add("--platform")
                     add(it)
@@ -307,6 +309,17 @@ class ContainerRuntime(
         name: String,
         labels: Map<String, String> = emptyMap(),
     ) = runner.run(listOf("volume", "create") + labels.flatMap { listOf("--label", "${it.key}=${it.value}") } + name, null, 30, null)
+
+    /** The volumes carrying [label], by name. */
+    fun volumes(label: String): List<String> =
+        runner
+            .run(listOf("volume", "ls", "--filter", "label=$label", "--format", "{{.Name}}"), null, 20, null)
+            .takeIf { it.ok }
+            ?.output
+            ?.lines()
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            .orEmpty()
 
     fun removeVolume(name: String) = runner.run(listOf("volume", "rm", "-f", name), null, 60, null)
 
