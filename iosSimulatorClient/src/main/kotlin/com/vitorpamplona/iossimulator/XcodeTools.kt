@@ -68,6 +68,16 @@ class XcodeTools(
             ?: onPath("idb_companion")
     }
 
+    /**
+     * XcodeGen, for projects generated from a `project.yml` rather than committed: Homebrew's, else
+     * the PATH's, as [idbCompanion]. `AMETHYST_XCODEGEN` names another.
+     */
+    val xcodegen: File? by lazy {
+        override("AMETHYST_XCODEGEN")
+            ?: listOf("/opt/homebrew/bin/xcodegen", "/usr/local/bin/xcodegen").map(::File).firstOrNull { it.canExecute() }
+            ?: onPath("xcodegen")
+    }
+
     /** Whether simulators can be listed here at all: a Mac with Xcode, or a stand-in. */
     val available: Boolean get() = xcrun != null
 

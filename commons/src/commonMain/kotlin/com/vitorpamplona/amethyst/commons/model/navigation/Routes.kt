@@ -810,11 +810,14 @@ sealed class Route {
      * The devices on this computer (Android emulators and phones, iOS simulators), full size: the
      * screen of the one [chatKey]'s coding chat works on, or of the one picked here. Its serial name
      * is the one it had as `AndroidDevices`, so saved dock layouts still open it.
+     * [view] names an extra device view of the same chat (another dock panel): it keeps a device pick of
+     * its own, so two views can show two devices.
      */
     @Serializable
     @SerialName("com.vitorpamplona.amethyst.commons.model.navigation.Route.AndroidDevices")
     data class Devices(
         val chatKey: String? = null,
+        val view: String? = null,
     ) : Route()
 
     /**

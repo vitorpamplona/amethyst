@@ -9835,6 +9835,7 @@
     <string name="device_did_type">typed “%1$s”</string>
     <string name="device_did_open">opened %1$s</string>
     <string name="device_open_full">Open the device on its own screen</string>
+    <string name="device_open_another_view">Open another device view</string>
     <string name="device_start_copy">Start a copy</string>
     <string name="device_copy_hint">A chat starts its workstream’s own copy of a virtual device: it boots from what the device last saved, and its changes go when it stops. Set that starting state up from the Devices screen.</string>
     <string name="device_own_copy">This workstream’s copy</string>

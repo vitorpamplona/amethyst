@@ -96,6 +96,9 @@ import com.vitorpamplona.amethyst.commons.devices.StartableDevice
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.dock.DropTarget
+import com.vitorpamplona.amethyst.commons.model.dock.PanelId
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.close
 import com.vitorpamplona.amethyst.commons.resources.copy
@@ -134,6 +137,7 @@ import com.vitorpamplona.amethyst.commons.resources.device_no_permission
 import com.vitorpamplona.amethyst.commons.resources.device_none
 import com.vitorpamplona.amethyst.commons.resources.device_none_hint
 import com.vitorpamplona.amethyst.commons.resources.device_offline
+import com.vitorpamplona.amethyst.commons.resources.device_open_another_view
 import com.vitorpamplona.amethyst.commons.resources.device_open_full
 import com.vitorpamplona.amethyst.commons.resources.device_open_log
 import com.vitorpamplona.amethyst.commons.resources.device_other_copy
@@ -170,6 +174,8 @@ import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.navigation.dock.DockController
+import com.vitorpamplona.amethyst.commons.ui.navigation.dock.LocalDockController
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.allGoodColor
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
@@ -179,6 +185,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 import java.io.IOException
+import java.util.UUID
 
 /** How wide the device panel's dock column starts. */
 val DevicePanelWidth = 380.dp
@@ -212,10 +219,12 @@ fun DevicePanel(
     onAttachScreenshot: ((File) -> Unit)? = null,
     onOpenFull: (() -> Unit)? = null,
     onClose: (() -> Unit)? = null,
+    /** An extra view of the same devices (another dock panel), with a device pick of its own. */
+    view: String? = null,
 ) {
     val viewModel =
-        rememberViewModel(key = "DevicePanel-$chatKey-$owner-${folder?.path}") {
-            DevicePanelViewModel(Devices.shared, Devices.runners, chatKey, folder, owner, ownerLabel)
+        rememberViewModel(key = "DevicePanel-$chatKey-$owner-${folder?.path}-$view") {
+            DevicePanelViewModel(Devices.shared, Devices.runners, chatKey, folder, owner, ownerLabel, view)
         }
     // The ViewModel outlives the panel (it is the chat screen's): it polls adb only while shown.
     DisposableEffect(viewModel) {
@@ -341,6 +350,7 @@ private fun Header(
 ) {
     var picking by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
+    val dock = LocalDockController.current
     val targets by viewModel.targets.collectAsStateWithLifecycle()
     val run by viewModel.runState.collectAsStateWithLifecycle()
     val ios = selected?.isIos == true
@@ -459,7 +469,7 @@ private fun Header(
                 }
             }
         }
-        if (selected != null || runs.size > 1 || onOpenFull != null) {
+        if (selected != null || runs.size > 1 || onOpenFull != null || dock != null) {
             Box {
                 IconButton(onClick = { menu = true }, modifier = Modifier.size(36.dp)) {
                     Icon(MaterialSymbols.MoreVert, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
@@ -470,6 +480,16 @@ private fun Header(
                             MenuItem(stringRes(Res.string.device_open_full), leading = { MenuIcon(MaterialSymbols.AutoMirrored.OpenInNew) }) {
                                 menu = false
                                 open()
+                            }
+                        }
+                    }
+                    // Another view of these devices below this one, with a pick of its own: Android and iOS side by
+                    // side. Dragged onto this one's header, it becomes a tab.
+                    dock?.let { controller ->
+                        RoundedMenuSection {
+                            MenuItem(stringRes(Res.string.device_open_another_view), leading = { MenuIcon(MaterialSymbols.Add) }) {
+                                menu = false
+                                openAnotherDeviceView(controller, viewModel.chatKey)
                             }
                         }
                     }
@@ -947,6 +967,7 @@ private fun Logcat(
     }
     AnimatedVisibility(open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
         val lines by viewModel.logcat.collectAsStateWithLifecycle()
+        val loading by viewModel.logcatLoading.collectAsStateWithLifecycle()
         val list = rememberLazyListState()
         LaunchedEffect(lines.size) { if (lines.isNotEmpty()) list.scrollToItem(lines.size - 1) }
         Surface(
@@ -954,7 +975,11 @@ private fun Logcat(
             color = MaterialTheme.colorScheme.surfaceContainerLowest,
             modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp).heightIn(min = 80.dp, max = 220.dp),
         ) {
-            if (lines.isEmpty()) {
+            if (loading && lines.isEmpty()) {
+                Box(Modifier.fillMaxWidth().heightIn(min = 80.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                }
+            } else if (lines.isEmpty()) {
                 Text(stringRes(Res.string.device_logcat_empty), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText, modifier = Modifier.padding(12.dp))
             } else {
                 SelectionContainer {
@@ -1016,4 +1041,17 @@ private fun LogLine(line: String) {
             color = if (level == "E" || level == "F" || level == "W") color else MaterialTheme.colorScheme.onSurface,
         )
     }
+}
+
+/**
+ * Opens another view of [chatKey]'s devices as a dock panel of its own, below the Devices panel,
+ * with a device pick of its own. The dock's own moves make it a tab or put it anywhere else.
+ */
+private fun openAnotherDeviceView(
+    dock: DockController,
+    chatKey: String?,
+) {
+    val anchor = dock.layout().locate(PanelId.DEVICES)
+    val id = dock.pinScreen(Route.Devices(chatKey, view = UUID.randomUUID().toString()))
+    anchor?.let { dock.move(id, DropTarget.Split(it.column, it.slot, below = true)) }
 }

@@ -27,6 +27,7 @@ import com.vitorpamplona.iossimulator.crash.IosCrashReport
 import com.vitorpamplona.iossimulator.idb.IdbCrash
 import com.vitorpamplona.iossimulator.xcode.XcodeAppTargets
 import com.vitorpamplona.iossimulator.xcode.XcodeBuilder
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.Test
@@ -164,6 +165,177 @@ class XcodeAppTargetsTest {
             val target = XcodeAppTargets.find(root).single()
             assertTrue(target.isWorkspace)
             assertEquals(listOf("App"), target.schemes)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    // Amethyst's shape: the project is generated from iosApp/xcode/project.yml and never committed.
+    private val spec =
+        """
+        # XcodeGen spec
+        name: Amethyst
+        options:
+          bundleIdPrefix: com.example
+        targets:
+          Amethyst:
+            type: application
+            platform: iOS
+        """.trimIndent()
+
+    @Test
+    fun anXcodeGenSpecIsAnAppBeforeItsProjectIsGenerated() {
+        val root = Files.createTempDirectory("xcodegen-targets").toFile()
+        try {
+            File(root, "iosApp/xcode").mkdirs()
+            File(root, "iosApp/xcode/project.yml").writeText(spec)
+            // Another tool's project.yml is not an Xcode app.
+            File(root, "docs").mkdirs()
+            File(root, "docs/project.yml").writeText("name: Docs\nsections:\n  - intro\n")
+            val target = XcodeAppTargets.find(root).single()
+            assertEquals("Amethyst", target.label)
+            assertEquals(listOf("Amethyst"), target.schemes)
+            assertEquals(File(root, "iosApp/xcode/Amethyst.xcodeproj"), target.container)
+            assertEquals(File(root, "iosApp/xcode/project.yml"), target.spec)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun aSpecNamedWithSpacesBuildsItsAppTargetsSchemes() {
+        val root = Files.createTempDirectory("xcodegen-names").toFile()
+        try {
+            File(root, "project.yml").writeText(
+                """
+                name: "My App" # the project
+                targets:
+                  Notes:
+                    type: application
+                    platform: iOS
+                  NotesKit:
+                    type: framework
+                    platform: iOS
+                  NotesMac:
+                    type: application
+                    platform: macOS
+                """.trimIndent(),
+            )
+            val target = XcodeAppTargets.find(root).single()
+            assertEquals(File(root, "My App.xcodeproj"), target.container)
+            // XcodeGen names a scheme per target: the iOS app, not the project or its framework.
+            assertEquals(listOf("Notes"), target.schemes)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun specsWithPlatformListsDestinationsAndCommentsAreRead() {
+        val root = Files.createTempDirectory("xcodegen-forms").toFile()
+        try {
+            File(root, "a").mkdirs()
+            File(root, "a/project.yml").writeText(
+                """
+                name: Multi
+                targets:
+                  App: # the app
+                    type: application
+                    platform: [macOS, iOS]
+                """.trimIndent(),
+            )
+            File(root, "b").mkdirs()
+            File(root, "b/project.yml").writeText(
+                """
+                name: Dest
+                targets:
+                  Phone:
+                    type: application
+                    supportedDestinations: [iOS]
+                """.trimIndent(),
+            )
+            val targets = XcodeAppTargets.find(root).associateBy { it.label }
+            assertEquals(listOf("App"), targets.getValue("Multi").schemes)
+            assertEquals(listOf("Phone"), targets.getValue("Dest").schemes)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun aWorkspaceDoesNotHideAMissingGeneratedProject() {
+        val root = Files.createTempDirectory("xcodegen-pods").toFile()
+        try {
+            File(root, "project.yml").writeText(spec)
+            // CocoaPods' workspace is there; the project XcodeGen makes is not (deleted, or never made).
+            File(root, "Amethyst.xcworkspace").mkdirs()
+            val target = XcodeAppTargets.find(root).single()
+            assertTrue(target.isWorkspace)
+            val runner =
+                FakeRunner { command ->
+                    if (command.first().endsWith("xcodegen")) File(root, "Amethyst.xcodeproj").mkdirs()
+                    FakeRunner.ok()
+                }
+            runCatching { runBlocking { XcodeBuilder(File("/usr/bin/xcrun"), runner, File("/opt/homebrew/bin/xcodegen")).build(target, "Amethyst", "UDID", File(root, "build/run.log")) } }
+            // Generated from scratch: no --use-cache, whose cache can't see the project is gone.
+            assertEquals(listOf("/opt/homebrew/bin/xcodegen", "generate", "--spec", File(root, "project.yml").path), runner.commands.first())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun aWorkspaceOfRepositoriesFindsTheirXcodeGenApps() {
+        val root = Files.createTempDirectory("xcodegen-ws").toFile()
+        try {
+            File(root, "amethyst/iosApp/xcode").mkdirs()
+            File(root, "amethyst/iosApp/xcode/project.yml").writeText(spec)
+            assertEquals(listOf("Amethyst"), XcodeAppTargets.find(root).map { it.label })
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun theBuildGeneratesTheProjectBeforeBuildingIt() {
+        val root = Files.createTempDirectory("xcodegen-build").toFile()
+        try {
+            File(root, "project.yml").writeText(spec)
+            val target = XcodeAppTargets.find(root).single()
+            val app = File(root, "build/amethyst-ios/Build/Products/Debug-iphonesimulator/Amethyst.app")
+            val runner =
+                FakeRunner { command ->
+                    when {
+                        command.first().endsWith("xcodegen") -> target.container.mkdirs()
+                        "xcodebuild" in command -> {
+                            app.mkdirs()
+                            File(app, "Info.plist").writeText("<plist><dict><key>CFBundleIdentifier</key><string>com.example.amethyst</string></dict></plist>")
+                        }
+                    }
+                    FakeRunner.ok()
+                }
+            val built = runBlocking { XcodeBuilder(File("/usr/bin/xcrun"), runner, File("/opt/homebrew/bin/xcodegen")).build(target, "Amethyst", "UDID", File(root, "build/run.log")) }
+            assertEquals("com.example.amethyst", built.bundleId)
+            assertEquals(listOf("/opt/homebrew/bin/xcodegen", "generate", "--spec", File(root, "project.yml").path), runner.commands.first())
+            assertTrue("xcodebuild" in runner.commands[1])
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun withoutXcodeGenAnUngeneratedProjectSaysWhatToInstall() {
+        val root = Files.createTempDirectory("xcodegen-missing").toFile()
+        try {
+            File(root, "project.yml").writeText(spec)
+            val target = XcodeAppTargets.find(root).single()
+            val runner = FakeRunner { FakeRunner.ok() }
+            val error =
+                runCatching {
+                    runBlocking { XcodeBuilder(File("/usr/bin/xcrun"), runner, xcodegen = null).build(target, "Amethyst", "UDID", File(root, "build/run.log")) }
+                }.exceptionOrNull()
+            assertTrue(error?.message.orEmpty().contains("brew install xcodegen"), "got: ${error?.message}")
+            assertTrue(runner.commands.isEmpty())
         } finally {
             root.deleteRecursively()
         }
