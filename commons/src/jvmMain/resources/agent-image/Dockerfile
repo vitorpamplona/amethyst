@@ -94,6 +94,11 @@ RUN set -e; mkdir -p /opt/android-sdk/cmdline-tools \
 # Claude Code, through its native installer.
 RUN curl -fsSL https://claude.ai/install.sh | bash && claude --version
 
+# What a Compose desktop app loads on Xvfb (tools/desktop-run): Skiko's EGL, and GStreamer for video players.
+RUN apt-get update && apt-get install -y --no-install-recommends libegl1 libgles2 libgbm1 \
+      libgstreamer1.0-0 libgstreamer-plugins-base1.0-0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY check-tools /usr/local/bin/check-tools
 RUN chmod +x /usr/local/bin/check-tools \
     && git config --system safe.directory '*' \

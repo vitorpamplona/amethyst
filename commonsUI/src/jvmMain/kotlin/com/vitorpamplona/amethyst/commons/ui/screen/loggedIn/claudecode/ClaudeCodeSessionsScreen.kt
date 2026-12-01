@@ -1001,7 +1001,7 @@ private fun NewSessionDialog(
                         value = if (inContainer && readiness == ContainerReadiness.Ready && environment != null) viewModel.memoryPressure(environment) else null
                     }
                     pressure?.let { (running, gb) -> InlineHint(pluralStringRes(Res.plurals.claude_code_container_memory, running, running, gb)) }
-                    if (inContainer && environments.isNotEmpty()) {
+                    if (inContainer && environments.isNotEmpty() && readiness != ContainerReadiness.NotInstalled) {
                         EnvironmentPicker(
                             environments = environments,
                             selected = environment?.id,

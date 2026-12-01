@@ -215,8 +215,8 @@ private fun ContainersSection() {
     val current = state ?: return
     var token by remember { mutableStateOf("") }
     val hint = MaterialTheme.typography.bodySmall
-    Column(verticalArrangement = Arrangement.spacedBy(InlineGap)) {
-        Text(stringRes(Res.string.claude_code_containers), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 4.dp))
+    Column(Modifier.padding(start = 4.dp), verticalArrangement = Arrangement.spacedBy(InlineGap)) {
+        Text(stringRes(Res.string.claude_code_containers), style = MaterialTheme.typography.labelLarge)
         val info = current.runtime
         when {
             !current.installed -> Text(stringRes(Res.string.claude_code_containers_none), style = hint, color = MaterialTheme.colorScheme.grayText)

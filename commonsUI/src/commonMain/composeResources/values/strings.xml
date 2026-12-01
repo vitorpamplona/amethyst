@@ -10782,7 +10782,7 @@
     <string name="claude_code_environment_setup_desc">Bash, run as root after the clones and before the agent starts. Its result is saved and reused for 7 days.</string>
     <string name="claude_code_environment_arch">Architecture</string>
     <string name="claude_code_environment_arch_native">This computer's</string>
-    <string name="claude_code_environment_arch_x86">x86_64, like the web (slower here)</string>
+    <string name="claude_code_environment_arch_x86">x86_64, like the web</string>
     <string name="claude_code_environment_archive">Archive</string>
     <string name="claude_code_containers">Containers</string>
     <string name="claude_code_container_chip">Container · %1$s</string>
@@ -10806,9 +10806,10 @@
     </plurals>
     <string name="claude_code_containers_remove_leftovers">Remove</string>
     <string name="claude_code_containers_token_set">A Claude Code token for containers is saved. Paste a new one to replace it.</string>
+    <string name="claude_code_environment_limits">Limits</string>
     <string name="claude_code_environment_cpus">CPUs</string>
     <string name="claude_code_environment_memory">Memory (GB)</string>
-    <string name="claude_code_environment_limits_desc">What each container may use at most. Empty for 4 CPUs and 16 GB.</string>
+    <string name="claude_code_environment_limits_desc">What each container may use at most: empty for 4 CPUs and 16 GB. x86_64 runs emulated on Apple silicon, slower.</string>
     <plurals name="claude_code_container_memory">
         <item quantity="one">%1$d container workstream is running. With this one they could use more memory than Docker's %2$d GB.</item>
         <item quantity="other">%1$d container workstreams are running. With this one they could use more memory than Docker's %2$d GB.</item>

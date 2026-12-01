@@ -54,6 +54,7 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_environment_cpus
 import com.vitorpamplona.amethyst.commons.resources.claude_code_environment_domains
 import com.vitorpamplona.amethyst.commons.resources.claude_code_environment_domains_hint
 import com.vitorpamplona.amethyst.commons.resources.claude_code_environment_edit
+import com.vitorpamplona.amethyst.commons.resources.claude_code_environment_limits
 import com.vitorpamplona.amethyst.commons.resources.claude_code_environment_limits_desc
 import com.vitorpamplona.amethyst.commons.resources.claude_code_environment_memory
 import com.vitorpamplona.amethyst.commons.resources.claude_code_environment_name
@@ -219,9 +220,9 @@ internal fun EnvironmentEditorDialog(
                         onSelect = { platform = it },
                     )
                 }
-                LabeledField(Res.string.claude_code_environment_cpus, helper = stringRes(Res.string.claude_code_environment_limits_desc)) {
+                LabeledField(Res.string.claude_code_environment_limits, helper = stringRes(Res.string.claude_code_environment_limits_desc)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FormTextField(value = cpus, onValueChange = { cpus = it.filter { c -> c.isDigit() || c == '.' } }, placeholder = "4", modifier = Modifier.weight(1f))
+                        FormTextField(value = cpus, onValueChange = { cpus = it.filter { c -> c.isDigit() || c == '.' } }, placeholder = stringRes(Res.string.claude_code_environment_cpus), modifier = Modifier.weight(1f))
                         FormTextField(value = memory, onValueChange = { memory = it.filter(Char::isDigit) }, placeholder = stringRes(Res.string.claude_code_environment_memory), modifier = Modifier.weight(1f))
                     }
                 }
