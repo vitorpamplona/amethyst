@@ -164,7 +164,7 @@ object RepoAgentHooks {
      * the script. Null when none of [repos] has any.
      */
     fun gitHookScript(repos: List<File>): String? {
-        val withHooks = repos.map { canonical(it) to prePushHooks(it) }.filter { it.second.isNotEmpty() }
+        val withHooks = repos.map { gitPath(canonical(it)) to prePushHooks(it) }.filter { it.second.isNotEmpty() }
         if (withHooks.isEmpty()) return null
         val cases =
             withHooks.joinToString("\n") { (path, hooks) ->
@@ -217,6 +217,16 @@ object RepoAgentHooks {
             if (!file.delete() && file.exists()) Log.w(TAG) { "Could not delete $file" }
         }
     }
+
+    /**
+     * [path] as `git rev-parse --show-toplevel` prints it, for the script to match: Git for
+     * Windows writes `C:/Users/…` where Java writes `C:\Users\…`, and a backslash pattern never
+     * matched, so no hook ran on Windows. Only the platform's separator changes.
+     */
+    internal fun gitPath(
+        path: String,
+        separator: Char = File.separatorChar,
+    ): String = if (separator == '/') path else path.replace(separator, '/')
 
     private fun canonical(dir: File): String =
         try {

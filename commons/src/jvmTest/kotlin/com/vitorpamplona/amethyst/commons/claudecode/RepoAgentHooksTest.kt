@@ -141,6 +141,14 @@ class RepoAgentHooksTest {
     }
 
     @Test
+    fun theScriptMatchesRepositoriesAsGitNamesThem() {
+        // Git for Windows prints the top level with forward slashes.
+        assertEquals("C:/Users/me/work/app", RepoAgentHooks.gitPath("C:\\Users\\me\\work\\app", separator = '\\'))
+        // Elsewhere a backslash is part of a name, and stays.
+        assertEquals("/home/me/odd\\name", RepoAgentHooks.gitPath("/home/me/odd\\name", separator = '/'))
+    }
+
+    @Test
     fun exitTwoOrADenyBlocksAndContextIsPassedOn() =
         runBlocking {
             val context = "echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"maybe a plural\"}}'"
