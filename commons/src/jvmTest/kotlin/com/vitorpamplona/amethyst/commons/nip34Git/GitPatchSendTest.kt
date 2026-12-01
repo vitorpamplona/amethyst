@@ -202,7 +202,7 @@ class GitPatchSendTest {
         runBlocking {
             val dir = Files.createTempDirectory("patches").toFile()
             try {
-                fun git(vararg args: String) = assertNotNull(GitWorkspace.git(dir, "-c", "user.name=Ann", "-c", "user.email=ann@example.com", "-c", "diff.noprefix=true", *args), args.joinToString(" "))
+                fun git(vararg args: String) = assertNotNull(GitWorkspace.git(dir, "-c", "user.name=Ann", "-c", "user.email=ann@example.com", "-c", "diff.noprefix=true", "-c", "commit.gpgsign=false", *args), args.joinToString(" "))
                 git("init", "--quiet", "-b", "main")
                 File(dir, "a.txt").writeText("one\n")
                 git("add", ".")
