@@ -94,13 +94,23 @@ app that open the workstream's folder themselves, because that folder now lives 
 | `/workspace/<repo>` | The clones; the agent's working directory is `/workspace/<first repo>` | Volume `amethyst-ws-<name>`, one per workstream |
 | `$CLAUDE_CONFIG_DIR` = `/home/agent/.claude` | The CLI's history, which the host's session list reads | Bind mount of `~/.amethyst/agents/meta/<name>/claude` |
 | `$CODEX_HOME` = `/home/agent/.codex` | Codex's threads | Bind mount of `~/.amethyst/agents/meta/<name>/codex` |
-| `~/.gradle`, `~/.m2`, `~/.npm`, `~/.cargo`, `~/.cache/pip` | Build caches | Named volumes shared by every container workstream |
+| `~/.gradle`, `~/.m2`, `~/.npm`, `~/.cargo`, `~/.cache/pip` | Build caches, one set per workstream | Inside the workstream's volume |
+| `$GRADLE_RO_DEP_CACHE` = `/caches/gradle-ro` | Dependencies every workstream has downloaded before, read-only | Volume `amethyst-gradle-ro`, mounted read-only |
 | everything else | The environment's image | Image |
 
 The two meta folders are the only host folders mounted. They hold files the agent's CLI writes.
 The host reads them as data (`ClaudeSessionStore` parses leniently and executes nothing), and
 never runs anything from them. The host's `~/.claude` and `~/.codex` are never mounted. They hold
 the login, user settings and user hooks, and the web doesn't run user hooks either.
+
+**Why not one shared `~/.gradle`.** Gradle guards its user home with file locks. When a lock is
+busy, it asks the holder to release it over a localhost UDP message. Each container has its own
+network, so that message never arrives and builds stall until "Timeout waiting to lock … in use by
+another Gradle instance". The daemon registry in the same folder would also list daemons that other
+containers can't reach. Each workstream keeps its own Gradle home. What they share is Gradle's
+read-only dependency cache (`GRADLE_RO_DEP_CACHE`), which Gradle reads without locks. The app
+refreshes it now and then from the Gradle home of a stopped workstream (`modules-2` copied in), never
+while a container is writing it.
 
 ### Lifecycle
 
@@ -113,7 +123,13 @@ the login, user settings and user hooks, and the web doesn't run user hooks eith
 | Workstream deleted (by the user or auto-cleanup) | Container and volume removed, after a warning when a branch has commits that are not on any remote |
 | App start | Containers and volumes labelled `amethyst.workstream=<name>` with no workstream are listed in the storage dialog, never removed silently |
 
-Each chat, resume or fork runs its agent with `docker exec -i`. The agent runs as `agent` with
+Containers run with `--init`, so processes that end are reaped. Without an init, killed processes stay
+behind as zombies. Each chat, resume or fork runs its agent with `docker exec -i`. The agent runs under `setsid -w` in a process session of its own, with the
+session id written to `/tmp/amethyst-run-<id>`. Ending the docker client only closes the agent's
+stdin: the agent stops, but what it started that doesn't read stdin, such as a build or a dev server,
+would keep running. So when the client ends, the app runs `pkill -s <session>` in the container
+(`ContainerExec`, checked against Docker 29). `-w` matters: without it `setsid` forks, and the agent
+loses its pipe. The agent runs as `agent` with
 passwordless `sudo`. The CLI refuses `bypassPermissions` as root unless `IS_SANDBOX=1` is set.
 Container sessions start in `bypassPermissions`, and Codex runs with its sandbox off and never
 asks. The mode can be changed in the chat. `SessionCommandGuard` and `NO_MERGING` stay on: they
@@ -170,6 +186,20 @@ publishes them from the host (below).
 - **Failure:** a non-zero exit stops the workstream before the agent starts. A card offers
   Retry, Edit environment and Start without setup.
 - **A changed script:** reaches new workstreams only.
+
+### Several chats and several workstreams
+
+- **Workstreams** are separate containers. Each has its own files, processes, Gradle daemon, virtual
+  display and network, so tests and servers on fixed ports don't collide.
+- **Chats in one workstream** share the container. Each chat's agent gets a display and a run folder
+  of its own (`DISPLAY` and `AMETHYST_DISPLAY` = `:<100 + n>`, `AMETHYST_RUN_DIR`), so
+  `tools/desktop-run` in two chats draws on two virtual screens. They still share the clones, so two
+  Gradle builds in one checkout wait for each other, as they do on the host.
+- **Memory:** the CPU and memory limits are caps, not reservations. New Session compares what
+  running workstreams may use with what the runtime has (`docker info`'s memory) and warns before
+  going over. Three Amethyst test runs at once need about 8 GB each.
+- **Emulators** live on the host. With several workstreams using the device panel at once, each needs
+  its own emulator (the panel's per-workstream copies), at a few GB each on the host.
 
 ## Network
 
@@ -253,9 +283,9 @@ emulator.
 
 ```
 agentCore
-  ProcessLauncher       Host (today's ProcessBuilder) or Container(runtime, container, user, workdir);
-                        takes exe, args, cwd, env; returns the Process ProcessTransport wraps
-  AgentStartOptions     + launcher (default Host)
+  ContainerExec         docker exec -i in a session of its own, variables by name, cleanup of
+                        the session when the client ends
+  AgentStartOptions     + container (null: this machine)
 
 commons/claudecode/containers/
   ContainerRuntime      the docker CLI: info, build, run, exec, cp, commit, stop, rm, volumes,
@@ -327,8 +357,10 @@ inside, and the token can be revoked.
 
 ## Steps
 
-1. **Launcher:** `ProcessLauncher` in `agentCore`, with the Claude and Codex launchers going
-   through it. Host only, all tests pass, nothing changes visibly.
+1. **Launcher (done 2026-12-01):** `ContainerExec` in `agentCore` (`AgentStartOptions.container`).
+   When it is set, the Claude and Codex launchers run the image's agent through `docker exec -i`,
+   in its own session, cleaned up when the client ends. Variables are passed by name, never on the
+   command line. Live test: `AGENT_CONTAINER_LIVE=1 ./gradlew :agentCore:test`.
 2. **Runtime and image:** `ContainerRuntime` and the Dockerfile with `check-tools`, for arm64 and
    amd64. Build both, run `claude --version` and `codex --version` in them on Docker Desktop and
    OrbStack.

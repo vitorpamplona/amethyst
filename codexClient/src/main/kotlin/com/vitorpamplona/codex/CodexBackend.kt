@@ -26,6 +26,7 @@ import com.vitorpamplona.agents.AgentConnection
 import com.vitorpamplona.agents.AgentNotInstalledException
 import com.vitorpamplona.agents.AgentSessionInfo
 import com.vitorpamplona.agents.AgentStartOptions
+import com.vitorpamplona.agents.ContainerExec
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.ProcessTransport
 import com.vitorpamplona.agents.TranscriptEntry
@@ -84,7 +85,9 @@ class CodexBackend(
         options: AgentStartOptions,
         scope: CoroutineScope,
     ): AgentConnection {
-        val connection = launch(options.cwd, options.environment, options.pathFirst, scope)
+        val connection =
+            options.container?.let { launchIn(it, options.cwd.path, options.environment, scope) }
+                ?: launch(options.cwd, options.environment, options.pathFirst, scope)
         try {
             connection.open(options)
         } catch (e: IOException) {
@@ -110,6 +113,17 @@ class CodexBackend(
                         environment().putPathFirst(pathFirst)
                     }.start()
             }
+        return CodexConnection(ProcessTransport(process), scope)
+    }
+
+    /** The image's own `codex app-server`, in the container's [workDir], with only [environment]. */
+    private suspend fun launchIn(
+        container: ContainerExec,
+        workDir: String,
+        environment: Map<String, String>,
+        scope: CoroutineScope,
+    ): CodexConnection {
+        val process = withContext(Dispatchers.IO) { container.start(workDir, environment, CONTAINER_COMMAND) }
         return CodexConnection(ProcessTransport(process), scope)
     }
 
@@ -217,6 +231,9 @@ class CodexBackend(
         )["thread"] as? JsonObject
 
     companion object {
+        /** The agent inside a container: the image's `codex`, found on its PATH. */
+        val CONTAINER_COMMAND = listOf("codex", "app-server")
+
         const val ID = "codex"
         private const val LIST_LIMIT = 200
         private const val LIST_TTL_MS = 60_000L

@@ -184,6 +184,11 @@ data class AgentStartOptions(
     /** Folders put first on the PATH of the process and the commands it runs, ahead of [environment]'s. */
     val pathFirst: List<File> = emptyList(),
     /**
+     * Run inside this container instead of on this machine: [cwd] and the other folders are the
+     * container's paths, the agent is the one installed in its image, and [pathFirst] is ignored.
+     */
+    val container: ContainerExec? = null,
+    /**
      * More folders the agent works in besides [cwd], whose own instructions and skills it should
      * load (a workstream's clones). Agents with no such notion ignore it.
      */
