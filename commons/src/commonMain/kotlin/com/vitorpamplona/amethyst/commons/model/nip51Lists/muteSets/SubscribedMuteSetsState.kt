@@ -65,6 +65,10 @@ class SubscribedMuteSetsState(
     scope: CoroutineScope,
     private val savedCopy: SubscribedMuteSetsSavedCopy,
 ) {
+    // Which sets the copy held, read first: the rows below start at once and save the versions this
+    // session loads, which must not count as restored. Only putting them into the cache is launched (init).
+    private val toRestore = savedCopy.setsToRestore()
+
     private class Subscription(
         val entry: AddressBookmark,
         // Also keeps the note alive: the cache holds notes weakly.
@@ -118,7 +122,7 @@ class SubscribedMuteSetsState(
             .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     init {
-        scope.launch(Dispatchers.IO) { savedCopy.restoreSets() }
+        scope.launch(Dispatchers.IO) { savedCopy.restoreSets(toRestore) }
         // A line each time the counts change, from the first time there is a subscribed set: at
         // start, the line that says what a bug report needs to know. Counts only, no set named.
         scope.launch(Dispatchers.IO) {

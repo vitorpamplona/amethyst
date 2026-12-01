@@ -93,12 +93,22 @@ class SubscribedMuteSetsSavedCopy(
      * [SubscribedMuteSet.State.Remembered] until one delivers it. A saved set the cache already
      * knows a deletion of (another account's session saw it) is dropped instead.
      */
-    fun restoreSets() {
-        val sets =
-            lock.withLock {
-                retainLocked(DELETED) { !cache.hasBeenDeleted(it) }
-                repository.subscribedMuteSets().also { restored.value = it.mapTo(HashSet()) { set -> set.id } }
-            }
+    fun restoreSets() = restoreSets(setsToRestore())
+
+    /**
+     * The first half of [restoreSets]: what the copy held when the session started, now known as
+     * [restoredIds]. Take it before anything can save a set ([keepSet]): read later, a version this
+     * session loaded and saved would count as restored, and its row would show
+     * [SubscribedMuteSet.State.Remembered] instead of [SubscribedMuteSet.State.Loaded].
+     */
+    fun setsToRestore(): List<MuteSetEvent> =
+        lock.withLock {
+            retainLocked(DELETED) { !cache.hasBeenDeleted(it) }
+            repository.subscribedMuteSets().also { restored.value = it.mapTo(HashSet()) { set -> set.id } }
+        }
+
+    /** The second half of [restoreSets]: puts [sets], from [setsToRestore], into the cache. */
+    fun restoreSets(sets: List<MuteSetEvent>) {
         if (sets.isNotEmpty()) Log.i(MuteSetsLog.TAG) { "Restored the saved subscribed sets: sets=${sets.size}" }
         sets.forEach { cache.justConsume(it, null, false) }
     }
