@@ -195,6 +195,26 @@ object PushGuard {
         return PushScope(urls, own, protected, forward - own)
     }
 
+    /**
+     * [scope] with [repo] (cloned at [clone]) added, as the user grants it: its remotes become
+     * pushable, its branch the session's own, and its base and its remotes' default branches
+     * protected. [capture] would make the same from scratch; a session's scope is never captured
+     * again ([scopeFor]), so a repository added later is granted here.
+     */
+    fun extend(
+        scope: PushScope,
+        clone: File,
+        repo: WorkspaceRepo,
+    ): PushScope {
+        val added = capture(listOf(clone), AgentWorkspace(id = "", title = "", dir = clone.parent.orEmpty(), repos = listOf(repo), createdAt = 0))
+        val protected = scope.protectedBranches + added.protectedBranches
+        return scope.copy(
+            urls = scope.urls + added.urls,
+            ownBranches = scope.ownBranches + added.ownBranches.filter { it !in protected },
+            protectedBranches = protected,
+        )
+    }
+
     /** What the git servers said: their default branches, and whether any has the branch asked about. */
     private class RemoteAnswer(
         val defaults: Set<String>,

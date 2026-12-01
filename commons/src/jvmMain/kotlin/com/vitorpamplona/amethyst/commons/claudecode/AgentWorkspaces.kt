@@ -370,24 +370,7 @@ class AgentWorkspaces(
                         // Two repositories with the same name get distinct folders.
                         var name = repoName(url)
                         while (!names.add(name)) name += "-2"
-                        val target = File(dir, name)
-                        // Hardlinks the mirror's objects: seconds, so other sessions barely wait.
-                        val repoBranch =
-                            withMirror(url) { mirror ->
-                                git(dir, "clone", "--quiet", mirror.absolutePath, target.absolutePath, timeout = NETWORK_TIMEOUT)
-                                branch ?: unusedBranch(mirror, "agent/" + id)
-                            }
-                        git(target, "remote", "set-url", "origin", url)
-                        val base =
-                            GitWorkspace
-                                .git(target, "symbolic-ref", "--short", "HEAD")
-                                ?.trim()
-                                ?.takeIf { it.isNotEmpty() } ?: "main"
-                        git(target, "checkout", "--quiet", "-b", repoBranch)
-                        // A NIP-34 repository: the branch remembers it and its base, as a checkout
-                        // made from the repository's own screen does, so the Propose screen works here.
-                        nostrRepos[url]?.let { GitWorkspace.link(target, repoBranch, repo = it, base = "origin/$base") }
-                        WorkspaceRepo(url, name, base, repoBranch)
+                        cloneInto(dir, id, url, name, branch, nostrRepos[url])
                     }
                 val workspace =
                     AgentWorkspace(
@@ -512,6 +495,70 @@ class AgentWorkspaces(
 
     /** The workspace [id] as saved now, or null when it is gone. */
     fun get(id: String): AgentWorkspace? = read(File(metaDir, "$id.json"))
+
+    /**
+     * Clones [url] into [dir] as the folder [name], on [branch] (by default `agent/<id>`, made
+     * unique in the repository) from its default branch, through its local mirror.
+     */
+    private suspend fun cloneInto(
+        dir: File,
+        id: String,
+        url: String,
+        name: String,
+        branch: String?,
+        nostrRepo: NostrRepoRef?,
+    ): WorkspaceRepo {
+        val target = File(dir, name)
+        // Hardlinks the mirror's objects: seconds, so other sessions barely wait.
+        val repoBranch =
+            withMirror(url) { mirror ->
+                git(dir, "clone", "--quiet", mirror.absolutePath, target.absolutePath, timeout = NETWORK_TIMEOUT)
+                branch ?: unusedBranch(mirror, "agent/" + id)
+            }
+        git(target, "remote", "set-url", "origin", url)
+        val base =
+            GitWorkspace
+                .git(target, "symbolic-ref", "--short", "HEAD")
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() } ?: "main"
+        git(target, "checkout", "--quiet", "-b", repoBranch)
+        // A NIP-34 repository: the branch remembers it and its base, as a checkout
+        // made from the repository's own screen does, so the Propose screen works here.
+        nostrRepo?.let { GitWorkspace.link(target, repoBranch, repo = it, base = "origin/$base") }
+        return WorkspaceRepo(url, name, base, repoBranch)
+    }
+
+    /**
+     * Adds [url] to [workspace]: a clone beside the others, on a branch of the workstream's own
+     * (`agent/<id>`, made unique in that repository), saved with the record. A repository already
+     * there is refused, as is a freed workstream: restore it first. A failed clone leaves nothing.
+     */
+    suspend fun addRepo(
+        workspace: AgentWorkspace,
+        url: String,
+        nostrRepo: NostrRepoRef? = null,
+    ): AgentWorkspace {
+        val clean = url.trim()
+        if (!GitWorkspace.isSafeRemoteUrl(clean)) throw IOException("Not a repository URL: $clean")
+        val current = get(workspace.id) ?: throw IOException("The workstream is gone")
+        if (current.isFreed) throw IOException("The workstream's clones are freed: restore it first")
+        if (current.repos.any { it.url == clean }) throw IOException("$clean is already in this workstream")
+        val dir = File(current.dir)
+        return withContext(Dispatchers.IO) {
+            var name = repoName(clean)
+            while (current.repos.any { it.name == name } || File(dir, name).exists()) name += "-2"
+            val repo =
+                try {
+                    cloneInto(dir, current.id, clean, name, null, nostrRepo)
+                } catch (e: Throwable) {
+                    if (!deleteTree(File(dir, name))) Log.w(TAG) { "Could not remove the half-made clone $name" }
+                    throw e
+                }
+            val updated = update(current.id) { it.copy(repos = it.repos + repo) } ?: throw IOException("The workstream is gone")
+            countUses(listOf(clean))
+            updated
+        }
+    }
 
     /**
      * Re-reads the workspace [id] and saves what [change] makes of it, unless that is the same; the

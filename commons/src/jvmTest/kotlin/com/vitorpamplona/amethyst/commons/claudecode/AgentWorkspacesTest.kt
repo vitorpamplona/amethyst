@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.runInterruptible
 import java.io.File
+import java.io.IOException
 import java.net.URI
 import java.nio.file.FileSystems
 import java.nio.file.Files
@@ -37,6 +38,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -980,5 +983,34 @@ class AgentWorkspacesTest {
             }
             assertTrue(AgentWorkspaces.isRebuildable("!! app/build/"))
             assertFalse(AgentWorkspaces.isRebuildable("!! secrets/"))
+        }
+
+    @Test
+    fun aRepositoryAddedLaterIsClonedBesideTheOthersOnABranchOfItsOwn() =
+        runBlocking {
+            val ws = workspaces.create(listOf(appUrl), "Add later")
+            val added = workspaces.addRepo(ws, libUrl)
+            val lib = added.repos.last()
+            assertEquals(listOf(appUrl, libUrl), added.repos.map { it.url })
+            assertEquals("agent/${ws.id}", lib.branch)
+            assertEquals(lib.branch, git(File(ws.dir, lib.name), "branch", "--show-current").trim())
+            // Saved with the record, as every change to it is.
+            assertEquals(added, workspaces.get(ws.id))
+            // The same repository twice, a URL git would misread, and a freed workstream are refused.
+            assertFailsWith<IOException> { workspaces.addRepo(added, libUrl) }
+            assertFailsWith<IOException> { workspaces.addRepo(added, "-oProxyCommand=x") }
+            val freed = workspaces.free(added)
+            assertFailsWith<IOException> { workspaces.addRepo(freed, remote("other")) }
+            Unit
+        }
+
+    @Test
+    fun aRepositoryThatFailsToCloneLeavesNothingBehind() =
+        runBlocking {
+            val ws = workspaces.create(listOf(appUrl), "Bad add")
+            val missing = fileUrl(File(tmp, "remotes/missing.git"))
+            assertFails { workspaces.addRepo(ws, missing) }
+            assertEquals(listOf(appUrl), workspaces.get(ws.id)?.repos?.map { it.url })
+            assertEquals(listOf("app"), File(ws.dir).list()?.filter { !it.startsWith(".") })
         }
 }

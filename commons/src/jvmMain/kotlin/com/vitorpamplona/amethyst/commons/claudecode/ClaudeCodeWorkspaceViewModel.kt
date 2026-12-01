@@ -341,6 +341,41 @@ class ClaudeCodeWorkspaceViewModel(
         }
     }
 
+    private val _addingRepository = MutableStateFlow(false)
+
+    /** A repository is being cloned into the workstream ([addRepository]). */
+    val addingRepository: StateFlow<Boolean> = _addingRepository.asStateFlow()
+
+    private val _addRepositoryError = MutableStateFlow<String?>(null)
+
+    /** Why the last [addRepository] failed, in git's or the app's words. */
+    val addRepositoryError: StateFlow<String?> = _addRepositoryError.asStateFlow()
+
+    /**
+     * Adds [url] to the workstream with push access for its chats ([ClaudeCodeService.addRepository]),
+     * then shows it; [onAdded] once it is there.
+     */
+    fun addRepository(
+        url: String,
+        onAdded: () -> Unit,
+    ) {
+        val ws = workspace ?: return
+        if (_addingRepository.value || url.isBlank()) return
+        _addingRepository.value = true
+        _addRepositoryError.value = null
+        viewModelScope.launch {
+            try {
+                service.addRepository(ws, url)
+                refresh()
+                onAdded()
+            } catch (e: IOException) {
+                _addRepositoryError.value = e.message ?: url
+            } finally {
+                _addingRepository.value = false
+            }
+        }
+    }
+
     /** Asks the agent to commit what it changed in [repo], so the branch has something to propose. */
     fun askToCommit(repo: String) {
         chat?.send("Commit the changes in the `$repo` folder on the current branch, with a clear message. Don't push.")

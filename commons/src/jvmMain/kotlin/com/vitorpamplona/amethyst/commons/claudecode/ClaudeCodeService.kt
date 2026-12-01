@@ -486,6 +486,42 @@ class ClaudeCodeService(
         }
 
     /**
+     * Adds [url] to [workspace] on the user's word, with push access: a clone on a branch of the
+     * workstream's own ([AgentWorkspaces.addRepo]), and every session in the workstream granted
+     * its remotes and branch ([PushGuard.extend]). A session that has a scope keeps it saved,
+     * and a live one restarts after its running turn, so its next message resumes with the clone
+     * as a folder of its own, its instructions, and a guard that lets it push there.
+     */
+    suspend fun addRepository(
+        workspace: AgentWorkspace,
+        url: String,
+    ): AgentWorkspace =
+        scope
+            .async(Dispatchers.IO) {
+                lockOf(workspace).withLock {
+                    val updated = agentWorkspaces.addRepo(latest(workspace), url, RepoCatalog.nostrRepoOf(url.trim()))
+                    val repo = updated.repos.last()
+                    val clone = File(updated.dir, repo.name)
+                    val grant = { scope: PushScope -> PushGuard.extend(scope, clone, repo) }
+                    val live = chatsIn(updated)
+                    val sessions =
+                        (
+                            saved.value.filter { workspaceOf(it.cwd)?.id == updated.id }.map { it.sessionId } +
+                                live.mapNotNull { it.state.value.sessionId }
+                        ).toSet()
+                    // Saved first: a chat that restarts reads its scope from memory, else from here.
+                    sessions.forEach { id -> pushScopeStore.load(id)?.let { pushScopeStore.save(id, grant(it)) } }
+                    live.forEach { it.regrantPush(grant) }
+                    replaceWorkspace(updated)
+                    updated
+                }
+            }.await()
+            .also {
+                rebuildRows()
+                measureWorkspaces()
+            }
+
+    /**
      * Makes a freed [workspace]'s clones again ([AgentWorkspaces.restore]), on the service's scope:
      * a screen closed meanwhile doesn't stop it halfway. Under the workstream's lock: a second
      * caller waits for the first, then finds it restored. Throws [IOException] when it can't.
@@ -863,6 +899,9 @@ class ClaudeCodeService(
     ): ClaudeChat {
         // In a workstream, an agent that takes the app's tools can ask the user to publish its work.
         val publish = if (agent.capabilities.hostTools && agentWorkspaces.isInWorkstreams(cwd)) publishTool(key, cwd) else null
+        // ...and ask for another repository, which the user approves each time (never pre-approved).
+        val workstreamTools =
+            if (publish != null) WorkstreamToolServer(cwd, { dir -> workspaceOf(dir.path) ?: agentWorkspaces.of(dir) }, ::addRepository) else null
         // With an Android SDK or Xcode here, a coding agent can drive the device panel's emulator, phone or simulator.
         val device =
             if (kind == ChatKind.CODE && agent.capabilities.hostTools && deviceTools) {
@@ -884,7 +923,7 @@ class ClaudeCodeService(
                 onSessionChanged = { refreshInBackground() },
                 fork = fork,
                 heldElsewhere = ::isHeldElsewhere,
-                mcpServers = mcpServers + listOfNotNull(publish, device),
+                mcpServers = mcpServers + listOfNotNull(publish, workstreamTools, device),
                 launchOptions =
                     if (preApproved.isEmpty()) {
                         launchOptions
@@ -906,6 +945,7 @@ class ClaudeCodeService(
                                 // Claude Code loads a clone's CLAUDE.md, the clones being folders of its session ([ClaudeChat]).
                                 ws.instructionsBrief(loadsClaudeMd = agent.id == ClaudeBackend.ID),
                                 publish?.let { PublishToolServer.BRIEF },
+                                workstreamTools?.let { WorkstreamToolServer.BRIEF },
                             ).joinToString("\n")
                         }
                     listOfNotNull(workspace, device?.let { DeviceToolServer.BRIEF }).joinToString("\n").ifEmpty { null }

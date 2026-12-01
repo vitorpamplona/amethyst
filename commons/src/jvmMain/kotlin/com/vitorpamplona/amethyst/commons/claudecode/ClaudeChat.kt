@@ -619,6 +619,16 @@ class ClaudeChat internal constructor(
         publish { it.copy(title = title) }
     }
 
+    /**
+     * Gives the session the push scope [change] makes of its own, and ends its process after the
+     * running turn: the next message resumes the session with a guard that knows it. The scope
+     * lives in the process's environment, where the agent can't change it.
+     */
+    internal fun regrantPush(change: (PushScope) -> PushScope) {
+        pushScope = pushScope?.let(change)
+        close()
+    }
+
     /** Ends the process after the running turn. */
     fun close() {
         scope.launch { connection?.close() }

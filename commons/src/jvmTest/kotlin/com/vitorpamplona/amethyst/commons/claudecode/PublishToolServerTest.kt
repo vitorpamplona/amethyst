@@ -285,4 +285,27 @@ class PublishToolServerTest {
             pr?.createdAt,
         )
     }
+
+    @Test
+    fun askingForAnotherRepositoryNamesItAndHandsItToTheApp() =
+        runBlocking {
+            val ws = workspaces.create(listOf(remote("app")), null, branch = "agent/w")
+            val asked = mutableListOf<String>()
+            val tools =
+                WorkstreamToolServer(File(ws.dir), { workspaces.of(it) }) { workspace, url ->
+                    asked.add(url)
+                    workspaces.addRepo(workspace, url)
+                }
+            val url = remote("lib")
+            val args = JsonObject(mapOf("url" to JsonPrimitive(url)))
+            assertEquals("Add $url to this workstream, with push access to a new agent/ branch there", tools.describe(WorkstreamToolServer.ADD_REPOSITORY, args))
+            val added = tools.call(WorkstreamToolServer.ADD_REPOSITORY, args)
+            assertFalse(added.isError, added.text)
+            assertTrue(added.text.contains("lib/") && added.text.contains("After this turn"), added.text)
+            assertEquals(listOf(url), asked)
+            // A second time: refused by the workstream, said to the agent.
+            val again = tools.call(WorkstreamToolServer.ADD_REPOSITORY, args)
+            assertTrue(again.isError && again.text.contains("already"), again.text)
+            assertTrue(tools.call(WorkstreamToolServer.ADD_REPOSITORY, JsonObject(emptyMap())).isError)
+        }
 }
