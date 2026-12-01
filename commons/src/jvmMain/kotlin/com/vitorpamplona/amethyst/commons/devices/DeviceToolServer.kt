@@ -752,10 +752,10 @@ class DeviceToolServer(
         /** What runs without asking: looking, touching, typing on the device the user gave the chat. Building, installing, erasing and shutting down ask. */
         val PRE_APPROVED = listOf(LIST, START_DEVICE, SELECT, SCREENSHOT, UI_TREE, TAP, SWIPE, TYPE, KEY, ROTATE, WAIT_FOR, OPEN_URL, LAUNCH_APP, STOP_APP, LOG, RESET)
 
-        /** How the brief tells a coding agent about the device. */
         /** How a container chat reaches its own display: the variables its desktop-run already uses. */
         private const val DISPLAY_HINT = "the display your chat's DISPLAY variable names"
 
+        /** How the brief tells a coding agent about the device. */
         const val BRIEF =
             "A device panel sits beside this chat. The $NAME tools ($LIST, $START_DEVICE, $RUN_APP, $SCREENSHOT, $UI_TREE, $TAP, " +
                 "$TYPE, $SWIPE, $KEY, $WAIT_FOR, $LOG) drive the Android emulator or phone, or the iOS simulator, it shows, and the user watches what you do there. " +

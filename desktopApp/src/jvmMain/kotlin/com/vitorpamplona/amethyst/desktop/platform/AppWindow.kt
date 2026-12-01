@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.desktop.platform
 
-import com.vitorpamplona.amethyst.commons.devices.desktop.OffscreenProtocol
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -52,6 +51,7 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
+import com.vitorpamplona.amethyst.commons.devices.desktop.OffscreenProtocol
 import com.vitorpamplona.amethyst.commons.ui.render.SoftwareDrawing
 import com.vitorpamplona.quartz.utils.Log
 import org.jetbrains.skiko.GraphicsApi
@@ -167,8 +167,14 @@ private fun OffscreenWindow(
     val parentLocals by rememberUpdatedState(currentCompositionLocalContext)
     val frame = remember { JFrame(title) }
     DisposableEffect(frame) {
-        val width = state.size.width.value.takeIf { it.isFinite() && it > 0 }?.toInt() ?: OFFSCREEN_WIDTH
-        val height = state.size.height.value.takeIf { it.isFinite() && it > 0 }?.toInt() ?: OFFSCREEN_HEIGHT
+        val width =
+            state.size.width.value
+                .takeIf { it.isFinite() && it > 0 }
+                ?.toInt() ?: OFFSCREEN_WIDTH
+        val height =
+            state.size.height.value
+                .takeIf { it.isFinite() && it > 0 }
+                ?.toInt() ?: OFFSCREEN_HEIGHT
         val scope = AppWindowScope(frame, frameScope = null)
         val host =
             OffscreenHost(title, width, height, frame) {

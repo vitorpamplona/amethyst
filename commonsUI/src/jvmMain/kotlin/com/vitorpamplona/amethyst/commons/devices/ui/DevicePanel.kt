@@ -20,8 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.devices.ui
 
-import com.vitorpamplona.amethyst.commons.resources.device_desktop
-import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -82,6 +80,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -115,6 +114,7 @@ import com.vitorpamplona.amethyst.commons.resources.device_cold_boot
 import com.vitorpamplona.amethyst.commons.resources.device_copy_hint
 import com.vitorpamplona.amethyst.commons.resources.device_crashed
 import com.vitorpamplona.amethyst.commons.resources.device_crashed_native
+import com.vitorpamplona.amethyst.commons.resources.device_desktop
 import com.vitorpamplona.amethyst.commons.resources.device_emulator
 import com.vitorpamplona.amethyst.commons.resources.device_home
 import com.vitorpamplona.amethyst.commons.resources.device_installing
@@ -831,13 +831,13 @@ private fun DeviceKeys(
     onKey: (DeviceKey) -> Unit,
     onRotate: () -> Unit,
 ) {
-            ToolbarButton(MaterialSymbols.RadioButtonUnchecked, stringRes(Res.string.device_home), size = button) { onKey(DeviceKey.HOME) }
-            ToolbarButton(MaterialSymbols.CropSquare, stringRes(Res.string.device_recents), size = button) { onKey(DeviceKey.RECENTS) }
-            if (!compact) ToolbarDivider()
-            ToolbarButton(MaterialSymbols.ScreenRotation, stringRes(Res.string.device_rotate), size = button, onClick = onRotate)
-            ToolbarButton(MaterialSymbols.AutoMirrored.VolumeDown, stringRes(Res.string.device_volume_down), size = button) { onKey(DeviceKey.VOLUME_DOWN) }
-            ToolbarButton(MaterialSymbols.AutoMirrored.VolumeUp, stringRes(Res.string.device_volume_up), size = button) { onKey(DeviceKey.VOLUME_UP) }
-            ToolbarButton(MaterialSymbols.PowerSettingsNew, stringRes(if (ios) Res.string.device_ios_side_button else Res.string.device_power), size = button) { onKey(DeviceKey.POWER) }
+    ToolbarButton(MaterialSymbols.RadioButtonUnchecked, stringRes(Res.string.device_home), size = button) { onKey(DeviceKey.HOME) }
+    ToolbarButton(MaterialSymbols.CropSquare, stringRes(Res.string.device_recents), size = button) { onKey(DeviceKey.RECENTS) }
+    if (!compact) ToolbarDivider()
+    ToolbarButton(MaterialSymbols.ScreenRotation, stringRes(Res.string.device_rotate), size = button, onClick = onRotate)
+    ToolbarButton(MaterialSymbols.AutoMirrored.VolumeDown, stringRes(Res.string.device_volume_down), size = button) { onKey(DeviceKey.VOLUME_DOWN) }
+    ToolbarButton(MaterialSymbols.AutoMirrored.VolumeUp, stringRes(Res.string.device_volume_up), size = button) { onKey(DeviceKey.VOLUME_UP) }
+    ToolbarButton(MaterialSymbols.PowerSettingsNew, stringRes(if (ios) Res.string.device_ios_side_button else Res.string.device_power), size = button) { onKey(DeviceKey.POWER) }
 }
 
 /** A one-line note in a soft card: a run's progress or outcome, a failure. */
