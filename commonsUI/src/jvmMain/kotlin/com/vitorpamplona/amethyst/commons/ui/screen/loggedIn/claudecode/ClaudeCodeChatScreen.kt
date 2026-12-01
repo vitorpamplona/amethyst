@@ -971,8 +971,7 @@ private fun Messages(
                 }
             }
             if (state.streamingText.isNotEmpty()) {
-                // Plain until the message is complete: markdown would re-parse on every delta.
-                item(key = "streaming") { Text(state.streamingText, style = textStyle) }
+                item(key = "streaming") { StreamingMarkdown(state.streamingText, onLink, Modifier.fillMaxWidth(), style = markdownStyle, textStyle = textStyle) }
             }
             if (busy) {
                 item(key = "status") { LiveStatus(state) }
