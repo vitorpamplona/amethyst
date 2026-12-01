@@ -10743,6 +10743,15 @@
     <string name="claude_code_where">Where</string>
     <string name="claude_code_where_clones">Fresh clones</string>
     <string name="claude_code_where_folder">A local folder</string>
+    <string name="claude_code_run_on">Run on</string>
+    <string name="claude_code_run_here">This computer</string>
+    <string name="claude_code_run_container">Container</string>
+    <string name="claude_code_run_container_desc">Full network and permissions inside the container, as on Claude Code on the web. It can't reach your files.</string>
+    <string name="claude_code_container_missing">Install Docker Desktop, OrbStack or Podman to run workstreams in a container.</string>
+    <string name="claude_code_container_stopped">Start Docker (or your container runtime) to run workstreams in a container.</string>
+    <string name="claude_code_container_login">Agents in a container can't use this computer's Claude login. Run claude setup-token in a terminal and paste the token here.</string>
+    <string name="claude_code_container_token">Claude Code token</string>
+    <string name="claude_code_container_token_save">Save token</string>
     <plurals name="claude_code_workstream_cloning">
         <item quantity="one">Cloning %1$d repository. A message sent now goes out once it’s in.</item>
         <item quantity="other">Cloning %1$d repositories. A message sent now goes out once they’re in.</item>

@@ -176,6 +176,36 @@ class ClaudeCodeSessionsViewModel(
     /** The repositories to pick from for a new workstream, shared with "Add repository" ([RepoPickerModel]). */
     val repoPicker = RepoPickerModel(service, viewModelScope)
 
+    /** Whether a workstream can run in a container now, and what's missing when it can't. Blocking: asks the runtime. */
+    suspend fun containerReadiness(): ContainerReadiness =
+        withContext(Dispatchers.IO) {
+            val containers = service.agentContainers
+            when {
+                containers.runtime() == null -> ContainerReadiness.NotInstalled
+                containers.info() == null -> ContainerReadiness.NotRunning
+                !containers.credentials.hasClaudeLogin() -> ContainerReadiness.NoLogin
+                else -> ContainerReadiness.Ready
+            }
+        }
+
+    /** Keeps the Claude Code token agents in containers log in with (`claude setup-token`). */
+    suspend fun saveContainerToken(token: String) =
+        withContext(Dispatchers.IO) {
+            try {
+                service.agentContainers.credentials.saveClaudeToken(token)
+            } catch (e: IOException) {
+                Log.w(TAG, "Could not save the container token", e)
+            }
+        }
+
+    /** Where the last workstream ran: New Session offers the same. */
+    var lastInContainer: Boolean
+        get() = service.agentWorkspaces.lastInContainer
+        set(value) {
+            service.agentWorkspaces.lastInContainer = value
+        }
+
+
     /** The repository groups saved before, the last used first. */
     val repoGroups: StateFlow<List<RepoGroup>> get() = repoPicker.repoGroups
 
@@ -219,8 +249,10 @@ class ClaudeCodeSessionsViewModel(
         urls: List<String>,
         name: String,
         agentId: String? = null,
-        /** Null for the workstream's own hands-off mode ([workstreamModeOf]). */
+        /** Null for the workstream's own hands-off mode ([workstreamModeOf], [containerModeOf]). */
         permissionMode: PermissionMode? = null,
+        /** In a container of its own instead of on this computer. */
+        inContainer: Boolean = false,
         onReady: (String) -> Unit,
     ) {
         if (_creating.value) return
@@ -229,7 +261,8 @@ class ClaudeCodeSessionsViewModel(
         viewModelScope.launch {
             try {
                 val agent = agentId?.let { service.backend(it) } ?: service.backend
-                onReady(service.newWorkstream(urls, name.trim(), agent, permissionMode ?: workstreamModeOf(agent.capabilities.modes)).key)
+                val mode = permissionMode ?: if (inContainer) containerModeOf(agent) else workstreamModeOf(agent.capabilities.modes)
+                onReady(service.newWorkstream(urls, name.trim(), agent, inContainer, mode).key)
             } catch (e: IOException) {
                 Log.w(TAG, "Could not create the workstream", e)
                 _newChatError.value = NewChatError.CloneFailed(e.message)
@@ -435,4 +468,17 @@ class ClaudeCodeChatViewModel(
     companion object {
         private const val TAG = "ClaudeCodeChat"
     }
+}
+
+/** Whether a workstream can run in a container on this computer. */
+enum class ContainerReadiness {
+    /** No docker or podman here. */
+    NotInstalled,
+
+    /** Installed, but its daemon doesn't answer. */
+    NotRunning,
+
+    /** Running, but agents inside have no way to log in yet. */
+    NoLogin,
+    Ready,
 }

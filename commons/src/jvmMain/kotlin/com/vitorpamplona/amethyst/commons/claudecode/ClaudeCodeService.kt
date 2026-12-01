@@ -31,6 +31,8 @@ import com.vitorpamplona.agents.HostToolServer
 import com.vitorpamplona.agents.PermissionDecision
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.TranscriptEntry
+import com.vitorpamplona.amethyst.commons.claudecode.containers.AgentContainers
+import com.vitorpamplona.amethyst.commons.claudecode.containers.ContainerLaunch
 import com.vitorpamplona.amethyst.commons.devices.DeviceToolServer
 import com.vitorpamplona.amethyst.commons.devices.Devices
 import com.vitorpamplona.amethyst.commons.util.appDataDir
@@ -148,6 +150,14 @@ fun workstreamModeOf(modes: List<PermissionMode>): PermissionMode =
     }
 
 /**
+ * The mode a container workstream's agent starts in: it can do anything inside the container and
+ * nothing outside it, so nothing needs asking, as on Claude Code on the web.
+ */
+fun containerModeOf(agent: AgentBackend): PermissionMode =
+    // Claude Code keeps bypass off its picker on this computer, but takes it at start: inside a container it is the web's mode.
+    if (agent.id == ClaudeBackend.ID || PermissionMode.BYPASS in agent.capabilities.modes) PermissionMode.BYPASS else workstreamModeOf(agent.capabilities.modes)
+
+/**
  * Claude Code on this computer: the sessions it saved and the chats open in the app. One per
  * process ([shared]), so the chats outlive the screens that show them.
  */
@@ -163,6 +173,8 @@ class ClaudeCodeService(
     val online: OnlineAgentBackend = OnlineAgentBackend(OnlineSessionStore(File(appDataDir, ONLINE_SESSIONS_FOLDER))),
     /** Whether coding chats get the Android device tools: when an Android SDK is installed here. */
     private val deviceTools: Boolean = Devices.supported,
+    /** The containers workstreams run in, when the user picks one for a new workstream. */
+    val agentContainers: AgentContainers = AgentContainers(agentWorkspaces.root),
 ) {
     /** Every agent whose sessions the list shows: the coding agents, and the assistant's online one. */
     private val allAgents: List<AgentBackend> get() = backends + online
@@ -253,6 +265,28 @@ class ClaudeCodeService(
      * change it from several threads, and none may undo another's change.
      */
     private val workspacesState = MutableStateFlow<List<AgentWorkspace>>(emptyList())
+
+    /** Workstreams whose clones live in a container, bound once so the app's git finds them there. */
+    private val boundContainers = ConcurrentHashMap.newKeySet<String>()
+
+    private fun bindContainers(list: List<AgentWorkspace>) {
+        list.forEach { ws -> ws.container?.let { if (boundContainers.add(ws.id)) agentContainers.bind(File(ws.dir), it) } }
+    }
+
+    /**
+     * The container a chat in [dir] starts its agent in, started when it was stopped; null for a
+     * folder whose files are on this computer.
+     */
+    private suspend fun containerFor(dir: File): ContainerLaunch? {
+        val workspace = agentWorkspaces.of(dir) ?: return null
+        val container = workspace.container ?: return null
+        agentContainers.ensureRunning(File(workspace.dir), container)
+        return ContainerLaunch(
+            exec = agentContainers.execTarget(container),
+            clones = workspace.repos.map { File(workspace.dir, it.name) },
+            environment = agentContainers.environment(workspace.id),
+        )
+    }
 
     private val knownWorkspaces: List<AgentWorkspace> get() = workspacesState.value
 
@@ -363,6 +397,8 @@ class ClaudeCodeService(
             chats.update { it - chat.key }
         }
         recountNeedsYou()
+        // Its clones are in the container's volume: they go with it.
+        workspace.container?.let { agentContainers.remove(File(workspace.dir), it) }
         agentWorkspaces.delete(workspace)
         workspacesState.update { list -> list.filter { it.id != workspace.id } }
         // Its emulator copies held only its work.
@@ -464,6 +500,8 @@ class ClaudeCodeService(
         lockOf(workspace).withLock {
             val current = latest(workspace)
             if (current.isFreed) return@withLock true
+            // A container's clones aren't on this computer to free: the container stops when idle instead.
+            if (current.container != null) return@withLock false
             // A message sent meanwhile marks its chat busy before it waits for this lock.
             if (isBusy(current) || agentWorkspaces.cannotFree(current)) return@withLock false
             // Idle, each ends at once; the folder they started in stays, only the clones go.
@@ -691,7 +729,7 @@ class ClaudeCodeService(
                 .filter { !projects.containsKey(it) }
                 .forEach { cwd -> computeProject(cwd)?.let { projects[cwd] = it } }
             elsewhere.value = liveSessions()
-            workspacesState.value = agentWorkspaces.list()
+            workspacesState.value = agentWorkspaces.list().also(::bindContainers)
             _preferences.value = agentWorkspaces.preferences()
         }
         _loaded.value = true
@@ -774,7 +812,9 @@ class ClaudeCodeService(
         urls: List<String>,
         name: String,
         agent: AgentBackend = backend,
-        permissionMode: PermissionMode = workstreamModeOf(agent.capabilities.modes),
+        /** In a container of its own, its clones in the container's volume, instead of on this computer. */
+        inContainer: Boolean = false,
+        permissionMode: PermissionMode = if (inContainer) containerModeOf(agent) else workstreamModeOf(agent.capabilities.modes),
     ): ClaudeChat {
         val clean = urls.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         if (clean.isEmpty()) throw IOException("No repositories")
@@ -785,7 +825,26 @@ class ClaudeCodeService(
             scope.async(Dispatchers.IO) {
                 // A repository Amethyst knows from a NIP-34 announcement can take a proposal back.
                 val nostrRepos = clean.mapNotNull { url -> RepoCatalog.nostrRepoOf(url)?.let { url to it } }.toMap()
-                val workspace = agentWorkspaces.create(clean, name, agentId = agent.id, nostrRepos = nostrRepos, claimed = dir)
+                val container =
+                    if (inContainer) {
+                        try {
+                            agentContainers.create(dir.name, dir)
+                        } catch (e: Throwable) {
+                            // Nothing was cloned yet: the folder goes, as a failed clone's does.
+                            if (!dir.deleteRecursively()) Log.w(TAG) { "Could not remove $dir" }
+                            throw e
+                        }
+                    } else {
+                        null
+                    }
+                if (container != null) boundContainers.add(dir.name)
+                val workspace =
+                    try {
+                        agentWorkspaces.create(clean, name, agentId = agent.id, nostrRepos = nostrRepos, claimed = dir, container = container)
+                    } catch (e: Throwable) {
+                        container?.let { agentContainers.remove(dir, it) }
+                        throw e
+                    }
                 // Offered first next time; only once they cloned, so a mistyped URL isn't.
                 agentWorkspaces.saveGroup(RepoGroup(LAST_GROUP, workspace.repos.map { it.url }))
                 workspacesState.update { list -> listOf(workspace) + list.filter { it.id != workspace.id } }
@@ -938,6 +997,7 @@ class ClaudeCodeService(
                 workstreamOf = { agentWorkspaces.of(it) },
                 pushScopes = pushScopeStore,
                 restoreFolder = ::restoreBeforeStart,
+                containerFor = ::containerFor,
                 folderBrief = { dir ->
                     val workspace =
                         agentWorkspaces.of(dir)?.let { ws ->
