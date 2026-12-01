@@ -90,8 +90,8 @@ fun WatchBlockAndReport(
         }
 
         showHiddenWarning -> {
-            // if it is a quoted or boosted note, how the hidden warning.
-            HiddenNoteByMe {
+            // A quoted or boosted note shows the hidden warning. For a boost, [note] is the boosted note.
+            HiddenNoteByMe(note, accountViewModel, nav) {
                 showAnyway.value = true
             }
         }

@@ -61,6 +61,7 @@ import com.vitorpamplona.amethyst.cli.commands.MarmotDevicesCommands
 import com.vitorpamplona.amethyst.cli.commands.MarmotMediaCommands
 import com.vitorpamplona.amethyst.cli.commands.MarmotResetCommand
 import com.vitorpamplona.amethyst.cli.commands.MessageCommands
+import com.vitorpamplona.amethyst.cli.commands.MuteSetCommands
 import com.vitorpamplona.amethyst.cli.commands.NamecoinCommand
 import com.vitorpamplona.amethyst.cli.commands.NappletCommands
 import com.vitorpamplona.amethyst.cli.commands.NipCommand
@@ -340,6 +341,7 @@ private suspend fun dispatch(argv: Array<String>): Int {
         "outbox" -> OutboxCommand.run(dataDir, tail)
         "blossom" -> BlossomCommands.dispatch(dataDir, tail)
         "emoji" -> EmojiCommands.dispatch(dataDir, tail)
+        "muteset" -> MuteSetCommands.dispatch(dataDir, tail)
         "sync" -> SyncCommand.run(dataDir, tail)
         "git" -> GitCommands.dispatch(dataDir, tail)
         "admin" -> AdminCommand.run(dataDir, tail)
@@ -382,7 +384,7 @@ private fun printVerbList() {
         |  identity:    init create login logoff whoami use status
         |  primitives:  decode encode verify key filter nip kind pow namecoin
         |  events:      event publish fetch subscribe count sync encrypt decrypt gift
-        |  social:      notes delete notifications profile follow unfollow search zap dm outbox
+        |  social:      notes delete notifications profile follow unfollow search zap dm outbox muteset
         |  groups:      marmot relaygroup concord cordn geochat
         |  relays:      relay admin serve store
         |  trust:       trust graperank fof
@@ -689,6 +691,18 @@ private fun printUsage() {
         |      [--replace] [--server URL] [--dry-run]     (uploaded to Blossom, named by file) or a
         |                                                 `shortcode url` text list
         |  emoji list | use PACK | unuse PACK           your kind:10030 emoji list
+        |
+        |Mute sets (NIP-51 sets of words to hide, and your subscriptions to them):
+        |  muteset list [USER]                          a user's mute sets (default self)
+        |  muteset show SET                             one set, its words, and whether you subscribe
+        |                                                (SET: your d tag, naddr1…, or <kind>:<pubkey>:<d>)
+        |  muteset create --title T [--description D]   publish a new set; --subscribe also subscribes
+        |      [--words W[,W…]] [--d DTAG] [--subscribe]
+        |  muteset edit SET [--title T] [--description D]
+        |  muteset add SET WORD[,…] | remove SET WORD[,…]
+        |  muteset delete SET                           NIP-09 delete one of your sets
+        |  muteset subscriptions                        the sets you subscribe to and whether each applies
+        |  muteset subscribe SET [--relay URL] | unsubscribe SET
         |
         |Git (NIP-34):
         |  git init [--name N] [--clone URL]            bootstrap a repo from the local git checkout

@@ -14,6 +14,7 @@ buzz/state-agent-exec/
 marmot/state-repro/
 notes/state-notes-headless/
 emoji/state-emoji-headless/
+muteset/state-muteset-headless/
 chess/state-chess-headless/
 chess/state-chess-ui/
 git/state-git-grasp/

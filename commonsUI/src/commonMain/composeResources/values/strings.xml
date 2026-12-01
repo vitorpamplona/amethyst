@@ -3602,6 +3602,7 @@
     <string name="emoji_copy_shortcode">Copy</string>
     <string name="emoji_list_not_loaded_title">Emoji list not loaded yet</string>
     <string name="emoji_list_not_loaded_description">Your emoji list has not arrived from your relays, and adding a pack now could replace it. Try again once your relays connect.</string>
+    <string name="mute_set_subscriptions_not_loaded_description">Your subscriptions have not arrived from your relays, and changing them now could replace them. Try again once your relays connect.</string>
     <string name="emoji_from_pack">From %1$s</string>
     <string name="emoji_pack_add">Add pack</string>
     <string name="emoji_pack_added">Added</string>
@@ -4726,6 +4727,74 @@
     <string name="hash_verification_passed">This content is the same since the post</string>
     <string name="hi_seller_is_this_still_available">Hi %1$s, is this still available?</string>
     <string name="hidden_words">Hidden Words</string>
+    <string name="hidden_words_lists_title">Hidden Words Lists</string>
+    <string name="hidden_words_lists_your_lists">Your lists</string>
+    <string name="hidden_words_lists_subscribed">Subscribed</string>
+    <string name="hidden_words_lists_hint">To subscribe to a list, open one that someone has shared and tap Subscribe.</string>
+    <string name="hidden_words_lists_new_list">New list</string>
+    <string name="hidden_words_lists_untitled">Untitled list</string>
+    <plurals name="hidden_words_lists_word_count_updated">
+        <item quantity="one">%1$d word · updated %2$s</item>
+        <item quantity="other">%1$d words · updated %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_by_curator_word_count_updated">
+        <item quantity="one">by %1$s · %2$d word · updated %3$s</item>
+        <item quantity="other">by %1$s · %2$d words · updated %3$s</item>
+    </plurals>
+    <string name="hidden_words_lists_by_curator_over_limit">by %1$s · Not applied: word limit reached</string>
+    <string name="hidden_words_lists_unavailable_title">Unavailable list</string>
+    <string name="hidden_words_lists_by_curator_identifier">by %1$s · %2$s</string>
+    <string name="hidden_words_lists_unavailable_explainer">Deleted by its owner, or not found</string>
+    <string name="hidden_words_lists_edit_list">Edit list</string>
+    <string name="hidden_words_lists_name">Name</string>
+    <string name="hidden_words_lists_description_optional">Description (optional)</string>
+    <string name="hidden_words_lists_description_hint">Say what this list hides and how a word gets added to it.</string>
+    <string name="hidden_words_lists_start_from_my_hidden_words">Start from my hidden words</string>
+    <plurals name="hidden_words_lists_copies_your_hidden_words">
+        <item quantity="one">Copies your %1$d hidden word into the list.</item>
+        <item quantity="other">Copies your %1$d hidden words into the list.</item>
+    </plurals>
+    <string name="hidden_words_lists_public_notice">Lists are public. Anyone can read the words, and people who subscribe will have matching posts hidden.</string>
+    <string name="hidden_words_lists_hide_for_me_too">Hide these for me too</string>
+    <plurals name="hidden_words_lists_word_count">
+        <item quantity="one">%1$d word</item>
+        <item quantity="other">%1$d words</item>
+    </plurals>
+    <string name="hidden_words_lists_add_word">Add a word or link</string>
+    <plurals name="hidden_words_lists_word_too_short">
+        <item quantity="one">Words need at least %1$d character.</item>
+        <item quantity="other">Words need at least %1$d characters.</item>
+    </plurals>
+    <string name="hidden_words_lists_word_already_there">This word is already in the list.</string>
+    <plurals name="hidden_words_lists_list_full">
+        <item quantity="one">This list is full. A list holds at most %1$s word.</item>
+        <item quantity="other">This list is full. A list holds at most %1$s words.</item>
+    </plurals>
+    <string name="hidden_words_lists_rename_or_edit_description">Rename or edit description</string>
+    <string name="hidden_words_lists_delete_list">Delete list</string>
+    <string name="hidden_words_lists_delete_title">Delete this list?</string>
+    <string name="hidden_words_lists_delete_explainer">It stops hiding posts for you and for everyone who subscribes to it.</string>
+    <string name="hidden_words_lists_not_found">This list was not found. It may have been deleted, or it has not loaded yet.</string>
+    <string name="hidden_words_lists_card_label">Hidden words list</string>
+    <string name="hidden_words_lists_by_curator">by %1$s</string>
+    <string name="hidden_words_lists_by_curator_updated">by %1$s · updated %2$s</string>
+    <string name="hidden_words_lists_subscribe">Subscribe</string>
+    <string name="hidden_words_lists_unsubscribe">Unsubscribe</string>
+    <string name="hidden_words_lists_subscribe_explainer">Posts containing any of these words will be hidden. %1$s can change the list at any time, and you'll get each change automatically.</string>
+    <plurals name="hidden_words_lists_subscribed_hiding">
+        <item quantity="one">Subscribed · hiding %1$d word</item>
+        <item quantity="other">Subscribed · hiding %1$d words</item>
+    </plurals>
+    <string name="hidden_words_lists_subscribed_over_limit">Subscribed, but not applied: word limit reached</string>
+    <plurals name="hidden_words_lists_too_long">
+        <item quantity="one">This list is too long to apply in full: only its first %1$s word applies.</item>
+        <item quantity="other">This list is too long to apply in full: only its first %1$s words apply.</item>
+    </plurals>
+    <string name="hidden_words_lists_copy_link">Copy link</string>
+    <string name="hidden_words_lists_share_in_a_note">Share in a note</string>
+    <string name="hidden_words_lists_hidden_by_list">This post was hidden by the list %1$s</string>
+    <string name="hidden_words_lists_matched">Matched: %1$s</string>
+    <string name="hidden_words_lists_view_list">View list</string>
     <string name="hide_community_rules_violations_explainer">Drops posts from community feeds when the community publishes a NIP-9B rules document and an event would fail it. No effect when a community has no structured rules.</string>
     <string name="hide_community_rules_violations_title">Hide posts that violate community rules</string>
     <string name="hide_password">Hide Password</string>

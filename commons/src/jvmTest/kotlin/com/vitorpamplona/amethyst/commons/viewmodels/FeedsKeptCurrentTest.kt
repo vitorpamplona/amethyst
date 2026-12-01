@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.feeds.FeedState
 import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.StubCache
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
 import com.vitorpamplona.amethyst.commons.viewmodels.FeedsKeptCurrent.Companion.hiddenFuture
 import com.vitorpamplona.amethyst.commons.viewmodels.FeedsKeptCurrent.Companion.onlyHidesMoreThan
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
@@ -50,15 +51,17 @@ class FeedsKeptCurrentTest {
         users: Set<String> = emptySet(),
         spammers: Set<String> = emptySet(),
         threads: Set<String> = emptySet(),
+        listWords: Set<String> = emptySet(),
         showSensitive: Boolean? = null,
     ) = LiveHiddenUsers(
         showSensitiveContent = showSensitive,
-        hiddenWordsCase = emptyList(),
+        hiddenWordsMatcher = HiddenWordsMatcher.EMPTY,
         hiddenUsersHashCodes = emptySet(),
         spammersHashCodes = emptySet(),
         hiddenUsers = users,
         spammers = spammers,
         mutedThreads = threads,
+        listWords = listWords,
     )
 
     @Test
@@ -76,6 +79,16 @@ class FeedsKeptCurrentTest {
         assertFalse(hidden(users = setOf("a"), spammers = setOf("s")).onlyHidesMoreThan(before))
         assertFalse(hidden(users = setOf("a", "b")).onlyHidesMoreThan(before))
         assertFalse(hidden(users = setOf("a", "b"), spammers = setOf("s"), showSensitive = true).onlyHidesMoreThan(before))
+    }
+
+    @Test
+    fun aSubscribedWordAddedOnlyHidesMore() = assertTrue(hidden(listWords = setOf("airdrop", "giveaway")).onlyHidesMoreThan(hidden(listWords = setOf("airdrop"))))
+
+    @Test
+    fun aSubscribedWordRemovedOrAnUnsubscribeNeedsARebuild() {
+        val before = hidden(listWords = setOf("airdrop", "giveaway"))
+        assertFalse(hidden(listWords = setOf("airdrop")).onlyHidesMoreThan(before), "posts the removed word hid must come back")
+        assertFalse(hidden().onlyHidesMoreThan(before), "posts the unsubscribed set hid must come back")
     }
 
     private fun noteAt(

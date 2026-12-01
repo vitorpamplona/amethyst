@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.buzz.Bu
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.drafts.AccountDraftsEoseManager
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.marmot.MarmotGroupEventsEoseManager
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.metadata.AccountMetadataEoseManager
+import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.metadata.SubscribedMuteSetsEoseManager
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.nip01Notifications.AccountNotificationsEoseFromInboxRelaysManager
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.nip01Notifications.AccountNotificationsHistoryEoseManager
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.nip47WalletConnect.NwcNotificationsEoseManager
@@ -110,7 +111,7 @@ class AccountUiQueryState(
 }
 
 /**
- * Always-on account loaders: metadata, gift wraps, drafts, inbox-relay
+ * Always-on account loaders: metadata, subscribed mute sets, gift wraps, drafts, inbox-relay
  * notifications, marmot group events. Foreground-only loaders live in
  * [AccountForegroundFilterAssembler].
  */
@@ -139,6 +140,8 @@ class AccountFilterAssembler(
     val group =
         listOf(
             AccountMetadataEoseManager(client, ::preferredKeys),
+            // The mute sets each account subscribes to, from their curators' relays.
+            SubscribedMuteSetsEoseManager(client, ::preferredKeys),
             giftWraps,
             giftWrapsHistory,
             AccountDraftsEoseManager(client, ::preferredKeys),

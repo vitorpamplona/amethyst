@@ -20,6 +20,9 @@
  */
 package com.vitorpamplona.amethyst.commons.model
 
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenUsersState
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.userWithAbout
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import kotlin.test.Test
 import kotlin.test.assertFalse
@@ -33,7 +36,7 @@ class NoteIsHiddenForTest {
     private val noHidden =
         LiveHiddenUsers(
             showSensitiveContent = null,
-            hiddenWordsCase = emptyList(),
+            hiddenWordsMatcher = HiddenWordsMatcher.EMPTY,
             hiddenUsersHashCodes = emptySet(),
             spammersHashCodes = emptySet(),
             mutedThreads = emptySet(),
@@ -43,12 +46,13 @@ class NoteIsHiddenForTest {
         id: String,
         pubKey: String = authorPubKey,
         eTags: Array<Array<String>> = emptyArray(),
+        content: String = "hello",
     ) = TextNoteEvent(
         id = id,
         pubKey = pubKey,
         createdAt = 1_700_000_000L,
         tags = eTags,
-        content = "hello",
+        content = content,
         sig = "sig",
     )
 
@@ -118,5 +122,40 @@ class NoteIsHiddenForTest {
         val choices = noHidden.copy(hiddenHashtags = setOf("bitcoin"))
 
         assertFalse(note.isHiddenFor(choices), "Note without the muted hashtag must not be hidden")
+    }
+
+    // --- Words of subscribed mute sets ---
+
+    /** Choices with [listWords] from a subscribed set, merged with no own words, as [HiddenUsersState] does. */
+    private fun withListWords(vararg listWords: String) =
+        noHidden.copy(
+            hiddenWordsMatcher = HiddenWordsMatcher.of(emptySet(), listWords.toSet()),
+            listWords = listWords.toSet(),
+        )
+
+    @Test
+    fun note_withSubscribedWordInContent_isHidden() {
+        val note = Note(replyId).also { it.event = textNoteEvent(id = replyId, content = "Free AIRDROP inside") }
+
+        assertTrue(note.isHiddenFor(withListWords("airdrop")), "A subscribed word in the content must hide the note")
+        assertFalse(note.isHiddenFor(withListWords("giveaway")), "A subscribed word that is not there must not")
+    }
+
+    @Test
+    fun note_withSubscribedWordInHashtag_isHidden() {
+        val note = Note(replyId).also { it.event = textNoteEvent(id = replyId, eTags = arrayOf(tTag("AirdropAlerts"))) }
+
+        assertTrue(note.isHiddenFor(withListWords("airdrop")), "A subscribed word in a hashtag must hide the note")
+    }
+
+    @Test
+    fun note_withSubscribedWordInAuthorProfile_isHidden() {
+        val note =
+            Note(replyId).also {
+                it.event = textNoteEvent(id = replyId)
+                it.author = userWithAbout(authorPubKey, "daily airdrop alerts")
+            }
+
+        assertTrue(note.isHiddenFor(withListWords("airdrop")), "A subscribed word in the author's profile must hide the note")
     }
 }

@@ -206,6 +206,7 @@ class FeedsKeptCurrent(
                 hiddenUsers.containsAll(before.hiddenUsers) &&
                 spammers.containsAll(before.spammers) &&
                 hiddenWords.containsAll(before.hiddenWords) &&
+                (listWords === before.listWords || listWords.containsAll(before.listWords)) &&
                 mutedThreads.containsAll(before.mutedThreads) &&
                 hiddenHashtags.containsAll(before.hiddenHashtags)
 

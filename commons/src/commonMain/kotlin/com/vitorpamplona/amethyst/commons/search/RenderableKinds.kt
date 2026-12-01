@@ -62,6 +62,7 @@ import com.vitorpamplona.quartz.nip51Lists.appCurationSet.AppCurationSetEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.BookmarkListEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.OldBookmarkListEvent
 import com.vitorpamplona.quartz.nip51Lists.followSet.FollowSetEvent
+import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.starterPack.StarterPackEvent
 import com.vitorpamplona.quartz.nip51Lists.videoCurationSet.VideoCurationSetEvent
 import com.vitorpamplona.quartz.nip52Calendar.appt.day.CalendarDateSlotEvent
@@ -265,6 +266,7 @@ object RenderableKinds {
             // everything else with a card
             BadgeDefinitionEvent.KIND,
             EmojiPackEvent.KIND,
+            MuteSetEvent.KIND,
             NNSEvent.KIND,
             WorkoutRecordEvent.KIND,
             // Routstr nodes: a card with "Use for The Observer"; their name and about are indexed.
