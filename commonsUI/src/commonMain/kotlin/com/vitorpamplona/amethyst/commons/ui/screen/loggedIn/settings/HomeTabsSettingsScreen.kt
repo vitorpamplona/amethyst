@@ -202,7 +202,7 @@ private val HOME_FEED_TYPES =
 /**
  * Per-content-type load toggles for the Home feed. Turning one off both drops its event kinds from
  * the always-on home relay filters AND hides them from the New Threads / Conversations / Everything
- * tabs. Everything is on by default.
+ * tabs. Everything but [HomeFeedType.DISABLED_BY_DEFAULT] (Git issues and PRs) is on by default.
  */
 @Composable
 private fun HomeContentTypesSection(accountViewModel: AccountViewModel) {
