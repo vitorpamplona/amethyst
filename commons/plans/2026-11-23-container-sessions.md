@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-23 (revised 2026-11-30 to follow the web's environments; decisions taken
 2026-12-01)
-**Status:** proposed, decisions taken, not started
+**Status:** in progress: a container workstream runs end to end (steps 1–3 and most of 5); proxies, environments and lifecycle next
 **Owning modules:**
 - `agentCore`: how a process is launched.
 - `claudeCodeClient` and `codexClient`: they launch through it.
@@ -47,6 +47,30 @@ paths. It must run unchanged in a container workstream, and `./gradlew test` mus
 | Where environments are kept | **This computer only**, `~/.amethyst/agents/environments.json` |
 | An idle container | **Stopped after 15 minutes** with no agent running. Its volume keeps the clones |
 | Commit trailer | **None** |
+
+## As built so far (2026-12-01)
+
+- **Paths:** the volume is mounted at the **same path** as the workstream's folder on this computer
+  (not `/workspace`). Agent paths, session `cwd`s, `--add-dir` and the app's lookups are then the
+  same strings on both sides. `ContainerFolders` binds the folder to its container, and
+  `GitWorkspace.run` sends `git` there through `docker exec`, so every git screen works unchanged.
+- **Clones:** the host's `mirrors/` folder is mounted read-only at its own path, and clones are made
+  inside from it by the existing `cloneInto`. The GitHub proxy will replace this for fetches.
+- **History:** the container's `/root/.claude/projects` is the workstream's
+  `meta/<id>/claude-projects`, linked from `~/.claude/projects/amethyst-container-<id>`. The session
+  list, resume and rename read it as they read any project.
+- **User:** the agent runs as root with `IS_SANDBOX=1`, as on the web. Amethyst's
+  `session-start.sh` installs into `/root`.
+- **Login:** `CLAUDE_CODE_OAUTH_TOKEN` / `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` come from the app's
+  environment or `~/.amethyst/agents/container-credentials.env` (mode 600). New Session asks for the
+  token when there is none. The desktop key store holds Nostr keys and is left alone; moving the
+  token into the OS keychain is a follow-up.
+- **arm64:** the image adds x86_64 libc and libstdc++, so the SDK's x86-only `adb` and `aapt2` run
+  under Rosetta.
+- **Not yet:** the egress proxy (containers use the runtime's default network, which is Full);
+  the GitHub proxy (no credential inside, so the agent can't push and the user pushes from the
+  host); environments and setup scripts; idle stop; Codex history listing; the build gate and
+  device tools inside.
 
 ## Claude Code on the web, and what we copy
 
