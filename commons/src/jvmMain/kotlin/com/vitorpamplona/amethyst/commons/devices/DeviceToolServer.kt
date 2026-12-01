@@ -314,6 +314,8 @@ class DeviceToolServer(
                                 DeviceKind.EMULATOR -> "Android emulator"
                                 DeviceKind.SIMULATOR -> "iOS simulator"
                                 DeviceKind.PHYSICAL -> "Android phone"
+                                DeviceKind.DISPLAY -> "Linux desktop in the container: where tools/desktop-run draws, use $DISPLAY_HINT"
+                                DeviceKind.OFFSCREEN -> "desktop app window drawn off screen"
                             }
                         append(" (").append(what)
                         d.osVersion?.let { append(", ").append(it) }
@@ -751,12 +753,17 @@ class DeviceToolServer(
         val PRE_APPROVED = listOf(LIST, START_DEVICE, SELECT, SCREENSHOT, UI_TREE, TAP, SWIPE, TYPE, KEY, ROTATE, WAIT_FOR, OPEN_URL, LAUNCH_APP, STOP_APP, LOG, RESET)
 
         /** How the brief tells a coding agent about the device. */
+        /** How a container chat reaches its own display: the variables its desktop-run already uses. */
+        private const val DISPLAY_HINT = "the display your chat's DISPLAY variable names"
+
         const val BRIEF =
             "A device panel sits beside this chat. The $NAME tools ($LIST, $START_DEVICE, $RUN_APP, $SCREENSHOT, $UI_TREE, $TAP, " +
                 "$TYPE, $SWIPE, $KEY, $WAIT_FOR, $LOG) drive the Android emulator or phone, or the iOS simulator, it shows, and the user watches what you do there. " +
                 "To check a change: $RUN_APP (Gradle for Android, xcodebuild for iOS; or build yourself and $INSTALL_APP), then look with $UI_TREE or $SCREENSHOT, and act. " +
                 "Every device tool's result starts with any crash or ANR since your last one, so a clean result means no app crashed. " +
-                "An emulator or simulator you start is this workstream's own copy; $RESET puts it back to where it started."
+                "An emulator or simulator you start is this workstream's own copy; $RESET puts it back to where it started. " +
+                "Desktop screens are listed too: a container's virtual display (a desktop app you run there with tools/desktop-run draws on it), " +
+                "and Compose desktop windows an app draws off screen (start it with AMETHYST_OFFSCREEN=1). On those, $SCREENSHOT, $TAP, $SWIPE, $KEY and $TYPE work; installing and logs don't."
 
         private fun schema(json: String) = Json.parseToJsonElement(json).jsonObject
 

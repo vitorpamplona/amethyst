@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.devices.ui
 
+import com.vitorpamplona.amethyst.commons.resources.device_desktop
+import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -313,6 +315,7 @@ fun DevicePanel(
                 }
                 KeysBar(
                     ios = device.isIos,
+                    desktop = device.isDesktop,
                     onKey = viewModel::press,
                     onRotate = viewModel::rotate,
                     onScreenshot =
@@ -573,6 +576,7 @@ private fun deviceDetails(
             DeviceKind.EMULATOR -> stringRes(Res.string.device_emulator)
             DeviceKind.SIMULATOR -> d.osVersion ?: stringRes(Res.string.device_ios_simulator)
             DeviceKind.PHYSICAL -> stringRes(Res.string.device_phone)
+            DeviceKind.DISPLAY, DeviceKind.OFFSCREEN -> d.osVersion ?: stringRes(Res.string.device_desktop)
         },
         when {
             d.owner == null -> null
@@ -586,6 +590,7 @@ private fun deviceIcon(device: DeviceInfo?) =
     when (device?.kind) {
         DeviceKind.SIMULATOR -> MaterialSymbols.PhoneIphone
         DeviceKind.PHYSICAL -> MaterialSymbols.Usb
+        DeviceKind.DISPLAY, DeviceKind.OFFSCREEN -> MaterialSymbols.DesktopWindows
         else -> MaterialSymbols.PhoneAndroid
     }
 
@@ -754,7 +759,12 @@ private fun startableHere(
     }
 
 /** An iPhone for iOS, an Android phone for Android. */
-private fun platformIcon(platform: DevicePlatform) = if (platform == DevicePlatform.IOS) MaterialSymbols.PhoneIphone else MaterialSymbols.PhoneAndroid
+private fun platformIcon(platform: DevicePlatform) =
+    when (platform) {
+        DevicePlatform.IOS -> MaterialSymbols.PhoneIphone
+        DevicePlatform.DESKTOP -> MaterialSymbols.DesktopWindows
+        DevicePlatform.ANDROID -> MaterialSymbols.PhoneAndroid
+    }
 
 /** A phone: whether agents may use it, the user's call. */
 @Composable
@@ -792,6 +802,8 @@ private fun KeysBar(
     ios: Boolean,
     onKey: (DeviceKey) -> Unit,
     onRotate: () -> Unit,
+    /** A desktop screen: only Escape and the screenshot; a desktop has no home, rotation, volume or power. */
+    desktop: Boolean = false,
     onScreenshot: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -801,6 +813,24 @@ private fun KeysBar(
         val button = if (compact) 30.dp else 36.dp
         ToolbarPill {
             ToolbarButton(MaterialSymbols.AutoMirrored.ArrowBack, stringRes(if (ios) Res.string.device_ios_back else Res.string.device_back), size = button) { onKey(DeviceKey.BACK) }
+            if (!desktop) DeviceKeys(ios, button, compact, onKey, onRotate)
+            onScreenshot?.let {
+                if (!compact) ToolbarDivider()
+                ToolbarButton(MaterialSymbols.CameraAlt, stringRes(Res.string.device_screenshot_to_chat), size = button, tint = MaterialTheme.colorScheme.primary, onClick = it)
+            }
+        }
+    }
+}
+
+/** A phone's own keys: home, recents, rotation, volume and power. */
+@Composable
+private fun DeviceKeys(
+    ios: Boolean,
+    button: Dp,
+    compact: Boolean,
+    onKey: (DeviceKey) -> Unit,
+    onRotate: () -> Unit,
+) {
             ToolbarButton(MaterialSymbols.RadioButtonUnchecked, stringRes(Res.string.device_home), size = button) { onKey(DeviceKey.HOME) }
             ToolbarButton(MaterialSymbols.CropSquare, stringRes(Res.string.device_recents), size = button) { onKey(DeviceKey.RECENTS) }
             if (!compact) ToolbarDivider()
@@ -808,12 +838,6 @@ private fun KeysBar(
             ToolbarButton(MaterialSymbols.AutoMirrored.VolumeDown, stringRes(Res.string.device_volume_down), size = button) { onKey(DeviceKey.VOLUME_DOWN) }
             ToolbarButton(MaterialSymbols.AutoMirrored.VolumeUp, stringRes(Res.string.device_volume_up), size = button) { onKey(DeviceKey.VOLUME_UP) }
             ToolbarButton(MaterialSymbols.PowerSettingsNew, stringRes(if (ios) Res.string.device_ios_side_button else Res.string.device_power), size = button) { onKey(DeviceKey.POWER) }
-            onScreenshot?.let {
-                if (!compact) ToolbarDivider()
-                ToolbarButton(MaterialSymbols.CameraAlt, stringRes(Res.string.device_screenshot_to_chat), size = button, tint = MaterialTheme.colorScheme.primary, onClick = it)
-            }
-        }
-    }
 }
 
 /** A one-line note in a soft card: a run's progress or outcome, a failure. */

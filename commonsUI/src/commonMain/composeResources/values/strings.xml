@@ -9806,6 +9806,7 @@
     <string name="device_pick">Choose a device</string>
     <string name="device_emulator">Emulator</string>
     <string name="device_phone">Phone</string>
+    <string name="device_desktop">Desktop</string>
     <string name="device_live">Live from the emulator</string>
     <string name="device_polled">Screenshots through adb: a few a second</string>
     <string name="device_back">Back</string>
