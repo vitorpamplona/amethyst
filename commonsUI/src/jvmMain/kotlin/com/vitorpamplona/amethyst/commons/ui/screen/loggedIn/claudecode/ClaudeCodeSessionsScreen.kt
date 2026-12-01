@@ -106,6 +106,7 @@ import com.vitorpamplona.amethyst.commons.claudecode.ContainerReadiness
 import com.vitorpamplona.amethyst.commons.claudecode.GitWorktrees
 import com.vitorpamplona.amethyst.commons.claudecode.NewChatError
 import com.vitorpamplona.amethyst.commons.claudecode.containerModeOf
+import com.vitorpamplona.amethyst.commons.claudecode.containers.AgentEnvironment
 import com.vitorpamplona.amethyst.commons.claudecode.expandHome
 import com.vitorpamplona.amethyst.commons.claudecode.workstreamModeOf
 import com.vitorpamplona.amethyst.commons.devices.Devices
@@ -846,6 +847,12 @@ private fun NewSessionDialog(
     val readiness by produceState<ContainerReadiness?>(null, readinessCheck) { value = viewModel.containerReadiness() }
     var token by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
+    val environments by viewModel.environments.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.loadEnvironments() }
+    var environmentId by remember { mutableStateOf(viewModel.lastEnvironment) }
+    val environment = environments.firstOrNull { it.id == environmentId } ?: environments.firstOrNull()
+    // The environment being edited: null while none is; a new one is an empty AgentEnvironment.
+    var editing by remember { mutableStateOf<AgentEnvironment?>(null) }
     val containerReady = readiness == ContainerReadiness.Ready
     val mode =
         pickedMode?.takeIf { it in modes } ?: when {
@@ -898,7 +905,7 @@ private fun NewSessionDialog(
             addTyped()
             // Simple: the workstream's own hands-off mode; Advanced: the one the user chose.
             viewModel.lastInContainer = inContainer
-            viewModel.newWorkstream(repos.toList(), name, agent?.id, mode.takeIf { advanced }, inContainer, onStarted)
+            viewModel.newWorkstream(repos.toList(), name, agent?.id, mode.takeIf { advanced }, inContainer, environment?.id, onStarted)
         }
     }
 
@@ -989,6 +996,14 @@ private fun NewSessionDialog(
                             viewModel.clearNewChatError()
                         },
                     )
+                    if (inContainer && environments.isNotEmpty()) {
+                        EnvironmentPicker(
+                            environments = environments,
+                            selected = environment?.id,
+                            onSelect = { environmentId = it },
+                            onEdit = { editing = it ?: AgentEnvironment(id = "", name = "") },
+                        )
+                    }
                     LabeledField(Res.string.claude_code_workstream_name, helper = stringRes(Res.string.claude_code_workstream_name_desc)) {
                         FormTextField(
                             value = name,
@@ -1013,6 +1028,21 @@ private fun NewSessionDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringRes(Res.string.cancel)) } },
     )
+    editing?.let { env ->
+        EnvironmentEditorDialog(
+            initial = env.takeIf { it.id.isNotEmpty() },
+            onSave = { changed ->
+                viewModel.saveEnvironment(changed) { saved -> environmentId = saved.id }
+                editing = null
+            },
+            onArchive = { id ->
+                viewModel.archiveEnvironment(id)
+                if (environmentId == id) environmentId = null
+                editing = null
+            },
+            onDismiss = { editing = null },
+        )
+    }
 }
 
 /**

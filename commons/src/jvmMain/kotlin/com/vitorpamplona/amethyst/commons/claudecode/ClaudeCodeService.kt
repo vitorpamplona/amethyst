@@ -41,7 +41,6 @@ import com.vitorpamplona.amethyst.commons.util.appDataDir
 import com.vitorpamplona.claudecode.ClaudeBackend
 import com.vitorpamplona.codex.CodexBackend
 import com.vitorpamplona.quartz.utils.Log
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -896,7 +895,7 @@ class ClaudeCodeService(
                 setUp(workspace, chat)
                 chat.setupSettled()
             } catch (e: SetupFailedException) {
-                chat.waitFor(CompletableDeferred<Unit>().apply { completeExceptionally(e) }, 0)
+                chat.setupFailed(e.log)
             } catch (e: IOException) {
                 Log.w(TAG, "Could not run the setup again", e)
             }

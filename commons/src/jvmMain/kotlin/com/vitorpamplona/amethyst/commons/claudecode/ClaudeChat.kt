@@ -503,6 +503,11 @@ class ClaudeChat internal constructor(
         }
     }
 
+    /** The environment's setup failed (again): the chat says so with its output, and waits for the user. */
+    fun setupFailed(log: String) {
+        publish { it.copy(preparing = null, status = ChatStatus.ENDED, error = ChatError.SetupFailed(log)) }
+    }
+
     /** The setup that ended the chat is settled (run again, or gone without): the chat can start. */
     fun setupSettled() {
         publish { if (it.error is ChatError.SetupFailed) it.copy(error = null, status = ChatStatus.READY, preparing = null) else it }

@@ -379,6 +379,14 @@ class ClaudeCodeChatViewModel(
     /** Null when [key] names no session (deleted, or from another machine's settings). */
     val chat: ClaudeChat? = service.chat(key)
 
+    private val chatKey = key
+
+    /** Runs the container environment's setup again, after it failed. */
+    fun retrySetup() = service.retrySetup(chatKey)
+
+    /** Goes on without the failed setup. */
+    fun skipSetup() = service.skipSetup(chatKey)
+
     private val _runningApp = MutableStateFlow(false)
 
     /** Whether a desktop app this chat started from its folder is still running. */
