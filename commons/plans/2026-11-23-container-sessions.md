@@ -105,9 +105,21 @@ paths. It must run unchanged in a container workstream, and `./gradlew test` mus
   - Docker inside the container.
   - Windows.
   - The token in the OS keychain.
-  - Codex threads in the host's session list.
   - The proxy's push log on the Pull requests screen (it is in `meta/<id>/pushes.log`).
-  - `gh` inside the container runs unauthenticated: the proxy only carries git.
+- **`gh` in containers (2026-12-01):**
+  - **How:** `GH_TOKEN=proxy-injected`, as on the web. The egress proxy terminates TLS for
+    `api.github.com` and `uploads.github.com` with a certificate from the installation's CA
+    (`AgentCertificates`, `~/.amethyst/agents/ca/`, made with `okhttp-tls`, Apache-2.0). The CA is
+    installed in every container (`update-ca-certificates`, plus `NODE_EXTRA_CA_CERTS`,
+    `REQUESTS_CA_BUNDLE` and `SSL_CERT_FILE`), and the proxy adds the user's `gh` token.
+  - **Rules (`GitHubApiRules`):** reads go anywhere the user can read. Writes are limited to pull
+    requests and issues of the workstream's repositories, and GraphQL mutations to a list.
+    Merging, deleting and everything else is the user's. It works at every network level, as
+    GitHub does on the web.
+- **Codex threads (2026-12-01):** `CodexBackend.otherHomes` adds each container workstream's
+  `meta/<id>/codex`. Listing asks one `codex app-server` per home, which needs `codex` on this
+  computer, and reading, renaming, archiving and deleting go to the thread's home. Not checked
+  live: no `codex` here.
 
 ## Claude Code on the web, and what we copy
 

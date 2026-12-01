@@ -100,8 +100,10 @@ class AgentContainers(
     private val mirrorOf: (String) -> File? = { null },
     /** GitHub for the agents, with the user's `gh` login; never inside the containers. */
     val github: GitHubProxy = GitHubProxy(token = GhLogin::token, login = GhLogin::login, mirrorOf = mirrorOf),
-    /** The rest of the network, as each environment allows. */
-    val egress: EgressProxy = EgressProxy(),
+    /** The CA the containers trust, which the egress proxy signs the GitHub API's names with. */
+    val certificates: AgentCertificates = AgentCertificates(agentsRoot),
+    /** The rest of the network, as each environment allows; `gh`'s calls with the user's token. */
+    val egress: EgressProxy = EgressProxy(certificates = certificates, token = GhLogin::token, login = GhLogin::login),
     val environments: AgentEnvironments = AgentEnvironments(agentsRoot),
 ) {
     private val lock = Mutex()
@@ -120,8 +122,10 @@ class AgentContainers(
     /** The workstream's Claude Code history, on this computer. */
     fun projectsDir(id: String) = File(metaDir(id), "claude-projects")
 
-    /** The workstream's Codex home (threads, its login), on this computer. */
-    private fun codexHome(id: String): File = File(metaDir(id), "codex").also { if (!it.mkdirs() && !it.isDirectory) throw IOException("Could not create $it") }
+    /** The workstream's Codex home (threads, its login), on this computer; the host's session list reads it. */
+    fun codexHomeOf(id: String): File = File(metaDir(id), "codex")
+
+    private fun codexHome(id: String): File = codexHomeOf(id).also { if (!it.mkdirs() && !it.isDirectory) throw IOException("Could not create $it") }
 
     /** The memory a container of [env] may use. */
     fun memoryOf(env: AgentEnvironment): Long = env.memoryGb?.let { it.toLong() shl 30 } ?: DEFAULT_MEMORY
@@ -323,14 +327,29 @@ class AgentContainers(
     private fun proxyEnvironment(id: String): Map<String, String> {
         val url = "http://$id:${secret(id)}@$GATEWAY:$GATEWAY_EGRESS_PORT"
         val noProxy = "localhost,127.0.0.1,::1,$GATEWAY"
-        return mapOf("HTTP_PROXY" to url, "HTTPS_PROXY" to url, "http_proxy" to url, "https_proxy" to url, "NO_PROXY" to noProxy, "no_proxy" to noProxy)
+        return mapOf(
+            "HTTP_PROXY" to url,
+            "HTTPS_PROXY" to url,
+            "http_proxy" to url,
+            "https_proxy" to url,
+            "NO_PROXY" to noProxy,
+            "no_proxy" to noProxy,
+            // gh is logged in by the proxy, which adds the user's token: a placeholder, as on the web.
+            "GH_TOKEN" to "proxy-injected",
+            "GH_PROMPT_DISABLED" to "1",
+            // Clients with their own CA bundles trust the app's CA too (the GitHub API is signed with it).
+            "NODE_EXTRA_CA_CERTS" to CA_PATH,
+            "REQUESTS_CA_BUNDLE" to SYSTEM_CA_BUNDLE,
+            "SSL_CERT_FILE" to SYSTEM_CA_BUNDLE,
+        )
     }
 
     private fun grantNetwork(
         id: String,
         container: WorkstreamContainer,
     ) {
-        egress.grant(secret(id), EgressProxy.Grant(id, { environments.get(container.environment) }))
+        val secret = secret(id)
+        egress.grant(secret, EgressProxy.Grant(id, { environments.get(container.environment) }, github = { github.grantOf(secret)?.repos }))
     }
 
     /** Full: the runtime's own network as well, as on the web. None and Limited: only the internal one, whose way out is the proxy. */
@@ -444,6 +463,16 @@ class AgentContainers(
                 appendLine("[url \"$base\"]")
                 GITHUB_URLS.forEach { appendLine("\tinsteadOf = $it") }
             }
+        // The app's CA, trusted system-wide (and by the JDK, through ca-certificates-java): written again only when it changed.
+        val ca =
+            runtime.exec(
+                container,
+                listOf("sh", "-c", "cat > /tmp/amethyst-ca.pem && if ! cmp -s /tmp/amethyst-ca.pem $CA_PATH; then cp /tmp/amethyst-ca.pem $CA_PATH && update-ca-certificates >/dev/null 2>&1; fi; rm -f /tmp/amethyst-ca.pem"),
+                user = "0",
+                input = certificates.authorityPem,
+                timeoutSeconds = 120,
+            )
+        if (!ca.ok) Log.w(TAG) { "Could not install the agents' CA in $container: ${ca.output}" }
         val result =
             runtime.exec(
                 container,
@@ -622,6 +651,10 @@ class AgentContainers(
 
         /** The internal network workstream containers are on: no way out but the gateway. */
         const val NETWORK = "amethyst-agents"
+
+        /** Where the app's CA is installed in containers. */
+        const val CA_PATH = "/usr/local/share/ca-certificates/amethyst-agents-ca.crt"
+        private const val SYSTEM_CA_BUNDLE = "/etc/ssl/certs/ca-certificates.crt"
         private const val BRIDGE = "bridge"
         const val GATEWAY = "amethyst-gateway"
         private const val GATEWAY_LABEL = "amethyst.gateway"

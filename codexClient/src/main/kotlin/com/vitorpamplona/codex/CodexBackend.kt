@@ -45,6 +45,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 
 /** Finds the `codex` program: `CODEX_EXECUTABLE`, PATH, then where its installers put it. */
 object CodexExecutable {
@@ -67,6 +68,16 @@ class CodexBackend(
 ) : AgentBackend {
     override val id = ID
     override val displayName = "Codex"
+
+    /**
+     * More Codex homes whose threads the list shows besides this computer's (`~/.codex`): the
+     * homes of agents that ran elsewhere and saved here, such as a container workstream's.
+     */
+    @Volatile
+    var otherHomes: () -> List<File> = { emptyList() }
+
+    /** Which other home each thread listed from one is in; a thread not here is in the default home. */
+    private val homeOf = ConcurrentHashMap<String, File>()
 
     override val capabilities =
         AgentCapabilities(
@@ -128,12 +139,16 @@ class CodexBackend(
     }
 
     /** Runs [block] against a short-lived `codex app-server`, for the calls outside a chat. Blocking. */
-    private fun <T> withServer(block: suspend (CodexConnection) -> T): T? {
+    private fun <T> withServer(
+        /** The Codex home to read; null for this computer's own. */
+        home: File? = null,
+        block: suspend (CodexConnection) -> T,
+    ): T? {
         if (executable() == null) return null
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         return try {
             runBlocking {
-                val connection = launch(File(System.getProperty("user.home")), emptyMap(), emptyList(), scope)
+                val connection = launch(File(System.getProperty("user.home")), home?.let { mapOf("CODEX_HOME" to it.absolutePath) } ?: emptyMap(), emptyList(), scope)
                 try {
                     connection.open(AgentStartOptions(cwd = File(System.getProperty("user.home")), probeOnly = true))
                     block(connection)
@@ -167,8 +182,21 @@ class CodexBackend(
 
     private fun forgetListings() = synchronized(listings) { listings.clear() }
 
-    private fun listFromServer(cwd: String?): List<AgentSessionInfo>? =
-        withServer { codex ->
+    private fun listFromServer(cwd: String?): List<AgentSessionInfo>? {
+        val own = listFrom(null, cwd)
+        val others =
+            otherHomes().filter { it.isDirectory }.flatMap { home ->
+                listFrom(home, cwd).orEmpty().onEach { homeOf[it.sessionId] = home }
+            }
+        return if (own == null && others.isEmpty()) null else own.orEmpty() + others
+    }
+
+    /** The threads saved in [home] (null: this computer's own), in [cwd] when given. */
+    private fun listFrom(
+        home: File?,
+        cwd: String?,
+    ): List<AgentSessionInfo>? =
+        withServer(home) { codex ->
             // Codex lists archived threads apart: both, so archived ones stay in reach.
             listOf(false, true).flatMap { archived ->
                 val params =
@@ -181,15 +209,15 @@ class CodexBackend(
             }
         }
 
-    override fun session(sessionId: String): AgentSessionInfo? = withServer { codex -> (read(codex, sessionId, turns = false))?.let(::info) }
+    override fun session(sessionId: String): AgentSessionInfo? = withServer(homeOf[sessionId]) { codex -> (read(codex, sessionId, turns = false))?.let(::info) }
 
-    override fun transcript(sessionId: String): List<TranscriptEntry> = withServer { codex -> read(codex, sessionId, turns = true)?.let { CodexItems.history(it) } }.orEmpty()
+    override fun transcript(sessionId: String): List<TranscriptEntry> = withServer(homeOf[sessionId]) { codex -> read(codex, sessionId, turns = true)?.let { CodexItems.history(it) } }.orEmpty()
 
     override fun rename(
         sessionId: String,
         title: String,
     ) {
-        withServer { codex ->
+        withServer(homeOf[sessionId]) { codex ->
             codex.call(
                 "thread/name/set",
                 buildJsonObject {
@@ -203,7 +231,7 @@ class CodexBackend(
     }
 
     override fun delete(sessionId: String): Boolean {
-        val deleted = withServer { codex -> codex.call("thread/delete", buildJsonObject { put("threadId", sessionId) }) } != null
+        val deleted = withServer(homeOf[sessionId]) { codex -> codex.call("thread/delete", buildJsonObject { put("threadId", sessionId) }) } != null
         forgetListings()
         return deleted
     }
@@ -212,7 +240,7 @@ class CodexBackend(
         sessionId: String,
         archived: Boolean,
     ): Boolean {
-        val done = withServer { codex -> codex.call(if (archived) "thread/archive" else "thread/unarchive", buildJsonObject { put("threadId", sessionId) }) } != null
+        val done = withServer(homeOf[sessionId]) { codex -> codex.call(if (archived) "thread/archive" else "thread/unarchive", buildJsonObject { put("threadId", sessionId) }) } != null
         forgetListings()
         return done
     }

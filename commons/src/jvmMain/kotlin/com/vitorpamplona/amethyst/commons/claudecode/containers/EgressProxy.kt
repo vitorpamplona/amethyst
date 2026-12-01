@@ -31,10 +31,16 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
 import java.security.MessageDigest
+import java.time.Duration
 import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLSocket
 
 /** One connection the proxy allowed or refused, for the workstream's network log. */
 data class EgressAttempt(
@@ -53,13 +59,24 @@ data class EgressAttempt(
  */
 class EgressProxy(
     private val bindAddress: InetAddress = GitHubProxy.defaultBindAddress(),
+    /** The CA the GitHub API's names are signed with, for [GitHubApi]; null to tunnel them like any host. */
+    private val certificates: AgentCertificates? = null,
+    /** The user's GitHub token, added to the API calls of a workstream that has GitHub ([Grant.github]). */
+    private val token: () -> String? = { null },
+    private val login: () -> String? = { null },
 ) {
     /** Who a secret is, and the environment that decides for it now. */
     class Grant(
         val workstream: String,
         val environment: () -> AgentEnvironment,
         val onAttempt: (EgressAttempt) -> Unit = {},
+        /** The workstream's repositories, `owner/name` lower case, when it may call the GitHub API with the user's token. */
+        val github: () -> Set<String>? = { null },
     )
+
+    private val http: HttpClient by lazy { HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20)).build() }
+
+    private val apiContext: SSLContext? by lazy { certificates?.serverContext(GITHUB_API_HOSTS) }
 
     private val grants = ConcurrentHashMap<String, Grant>()
 
@@ -124,6 +141,17 @@ class EgressProxy(
                     return
                 }
                 val (host, port) = if (method == "CONNECT") hostPort(target, 443) else URI.create(target).let { (it.host ?: "") to (if (it.port > 0) it.port else 80) }
+                // The GitHub API, for a workstream that has GitHub: read here, the user's token added, as the web's proxy does.
+                val repos = grant.github()
+                val context = apiContext
+                if (method == "CONNECT" && host.lowercase() in GITHUB_API_HOSTS && repos != null && context != null) {
+                    grant.onAttempt(EgressAttempt(host, port, true))
+                    socket.soTimeout = 0
+                    out.write("HTTP/1.1 200 Connection Established\r\n\r\n".toByteArray())
+                    out.flush()
+                    serveGitHubApi(socket, context, host.lowercase(), repos)
+                    return
+                }
                 val environment = grant.environment()
                 // The proxy dials from this computer: its own loopback (local databases, dev servers, a
                 // Docker API) stays out at every level, as it would be from inside the container.
@@ -160,6 +188,81 @@ class EgressProxy(
             }
         }
     }
+
+    /**
+     * Answers the GitHub API calls on [socket] as [host], over TLS signed by the app's CA: each
+     * request checked ([GitHubApiRules]) and sent on to the real API with the user's token, the
+     * container's placeholder dropped. HTTP/1.1, one request after another, until the client closes.
+     */
+    private fun serveGitHubApi(
+        socket: Socket,
+        context: SSLContext,
+        host: String,
+        repos: Set<String>,
+    ) {
+        val tls = context.socketFactory.createSocket(socket, host, socket.port, false) as SSLSocket
+        tls.useClientMode = false
+        tls.use { s ->
+            val input = BufferedInputStream(s.inputStream)
+            val out = s.outputStream
+            while (true) {
+                val head = readHead(input) ?: return
+                val lines = head.split("\r\n")
+                val parts = lines.first().split(' ')
+                val method = parts.getOrNull(0) ?: return
+                val path = parts.getOrNull(1) ?: return
+                val headers = lines.drop(1).filter { ':' in it }.map { it.substringBefore(':').trim() to it.substringAfter(':').trim() }
+                val length = headers.firstOrNull { it.first.equals("Content-Length", true) }?.second?.toLongOrNull() ?: 0
+                if (length > MAX_API_BODY) return
+                val body = if (length > 0) input.readNBytes(length.toInt()) else null
+                val close = headers.any { it.first.equals("Connection", true) && it.second.equals("close", true) }
+                val refusal = GitHubApiRules.refusal(method, path, body, repos, login())
+                if (refusal != null) {
+                    val text = "{\"message\":\"amethyst: ${refusal.replace("\"", "'")}\"}"
+                    respond(out, "403 Forbidden", text, contentType = "application/json")
+                    return
+                }
+                val request = HttpRequest.newBuilder(URI.create("https://$host$path")).timeout(Duration.ofMinutes(5))
+                headers.forEach { (name, value) ->
+                    if (name.lowercase() !in DROPPED_REQUEST_HEADERS) request.header(name, value)
+                }
+                token()?.let { request.header("Authorization", "token $it") }
+                request.method(method, if (body != null) HttpRequest.BodyPublishers.ofByteArray(body) else HttpRequest.BodyPublishers.noBody())
+                val response =
+                    try {
+                        http.send(request.build(), HttpResponse.BodyHandlers.ofByteArray())
+                    } catch (e: IOException) {
+                        respond(out, "502 Bad Gateway", "amethyst: could not reach $host: ${e.message}\n")
+                        return
+                    }
+                val bytes = response.body()
+                val reply = StringBuilder("HTTP/1.1 ${response.statusCode()} ${reason(response.statusCode())}\r\n")
+                response.headers().map().forEach { (name, values) ->
+                    if (name.lowercase() !in DROPPED_RESPONSE_HEADERS && !name.startsWith(":")) values.forEach { reply.append("$name: $it\r\n") }
+                }
+                reply.append("Content-Length: ${bytes.size}\r\n")
+                if (close) reply.append("Connection: close\r\n")
+                reply.append("\r\n")
+                out.write(reply.toString().toByteArray(Charsets.ISO_8859_1))
+                out.write(bytes)
+                out.flush()
+                if (close) return
+            }
+        }
+    }
+
+    private fun reason(code: Int) =
+        when (code) {
+            200 -> "OK"
+            201 -> "Created"
+            204 -> "No Content"
+            304 -> "Not Modified"
+            401 -> "Unauthorized"
+            403 -> "Forbidden"
+            404 -> "Not Found"
+            422 -> "Unprocessable Entity"
+            else -> "Status"
+        }
 
     private fun authorize(headers: List<String>): Grant? {
         val value = headers.firstOrNull { it.startsWith("Proxy-Authorization:", ignoreCase = true) }?.substringAfter(':')?.trim() ?: return null
@@ -232,9 +335,10 @@ class EgressProxy(
         status: String,
         body: String,
         extraHeader: String? = null,
+        contentType: String = "text/plain; charset=utf-8",
     ) {
         val bytes = body.toByteArray()
-        val head = "HTTP/1.1 $status\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n" + (extraHeader?.let { "$it\r\n" } ?: "") + "\r\n"
+        val head = "HTTP/1.1 $status\r\nContent-Type: $contentType\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n" + (extraHeader?.let { "$it\r\n" } ?: "") + "\r\n"
         out.write(head.toByteArray())
         out.write(bytes)
         out.flush()
@@ -264,6 +368,12 @@ class EgressProxy(
 
     companion object {
         private const val TAG = "EgressProxy"
+
+        /** The GitHub API's names: read by the proxy, the user's token added. */
+        val GITHUB_API_HOSTS = listOf("api.github.com", "uploads.github.com")
+        private const val MAX_API_BODY = 64L shl 20
+        private val DROPPED_REQUEST_HEADERS = setOf("authorization", "host", "connection", "content-length", "expect", "upgrade", "proxy-authorization", "proxy-connection", "keep-alive", "transfer-encoding", "te")
+        private val DROPPED_RESPONSE_HEADERS = setOf("content-length", "transfer-encoding", "connection", "keep-alive")
         private const val MAX_HEAD = 64 * 1024
         private const val HEAD_TIMEOUT_MS = 30_000
         private const val CONNECT_TIMEOUT_MS = 20_000

@@ -138,6 +138,9 @@ class GitHubProxy(
         grants.remove(secret)
     }
 
+    /** The grant [secret] stands for, for the GitHub API calls the egress proxy carries. */
+    fun grantOf(secret: String): Grant? = grants[secret]
+
     private fun handle(exchange: HttpExchange) {
         val path = exchange.requestURI.rawPath
         val parts = path.trimStart('/').split('/')

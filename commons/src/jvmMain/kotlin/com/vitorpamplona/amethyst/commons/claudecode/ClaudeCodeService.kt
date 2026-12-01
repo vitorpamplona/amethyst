@@ -278,6 +278,13 @@ class ClaudeCodeService(
         if (list.any { it.container != null }) watchIdleContainers()
     }
 
+    init {
+        // Codex threads that ran in a container are saved in its workstream's Codex home: listed beside the host's.
+        backends.filterIsInstance<CodexBackend>().forEach { codex ->
+            codex.otherHomes = { workspacesState.value.filter { it.container != null }.map { agentContainers.codexHomeOf(it.id) } }
+        }
+    }
+
     /** When a chat last worked in each container workstream, by its id. */
     private val containerActivity = ConcurrentHashMap<String, Long>()
 
