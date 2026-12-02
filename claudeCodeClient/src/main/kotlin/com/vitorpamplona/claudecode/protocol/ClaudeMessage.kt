@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.claudecode.protocol
 
+import com.vitorpamplona.agents.BackgroundTask
 import com.vitorpamplona.agents.ContentBlock
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.PermissionRequest
@@ -65,6 +66,19 @@ sealed interface ClaudeMessage {
 
         /** The tool call a background task (`task_started`, `task_notification`...) belongs to. */
         val toolUseId: String? get() = raw.string("tool_use_id")
+
+        /** Every task running in the background, for `background_tasks_changed`: the whole list each time. */
+        val backgroundTasks: List<BackgroundTask>?
+            get() =
+                raw.array("tasks")?.mapNotNull { element ->
+                    val task = element as? JsonObject ?: return@mapNotNull null
+                    BackgroundTask(
+                        id = task.string("task_id") ?: return@mapNotNull null,
+                        kind = task.string("task_type"),
+                        description = task.string("description"),
+                        parentId = task.string("parent_task_id"),
+                    )
+                }
     }
 
     /**

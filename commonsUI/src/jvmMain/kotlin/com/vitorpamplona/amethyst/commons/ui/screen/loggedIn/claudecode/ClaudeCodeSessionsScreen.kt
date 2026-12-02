@@ -158,6 +158,7 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_section_archived
 import com.vitorpamplona.amethyst.commons.resources.claude_code_section_workspaces
 import com.vitorpamplona.amethyst.commons.resources.claude_code_start
 import com.vitorpamplona.amethyst.commons.resources.claude_code_status_asks
+import com.vitorpamplona.amethyst.commons.resources.claude_code_status_background
 import com.vitorpamplona.amethyst.commons.resources.claude_code_status_failed
 import com.vitorpamplona.amethyst.commons.resources.claude_code_status_finished
 import com.vitorpamplona.amethyst.commons.resources.claude_code_status_in_terminal
@@ -782,6 +783,9 @@ private fun statusLabel(row: ClaudeSessionRow): Pair<String, Color>? =
         ChatStatus.READY, ChatStatus.ENDED, ChatStatus.NOT_STARTED, null ->
             when {
                 row.lastTurnFailed -> stringRes(Res.string.claude_code_status_failed) to MaterialTheme.colorScheme.error
+                // The turn ended, but the agent still waits on its own background work.
+                row.appStatus == ChatStatus.READY && row.backgroundTasks > 0 ->
+                    pluralStringRes(Res.plurals.claude_code_status_background, row.backgroundTasks, row.backgroundTasks) to MaterialTheme.colorScheme.primary
                 row.needsYou -> stringRes(Res.string.claude_code_status_finished) to MaterialTheme.colorScheme.primary
                 row.appStatus == ChatStatus.READY -> stringRes(Res.string.claude_code_status_your_turn) to MaterialTheme.colorScheme.primary
                 row.openElsewhere != null ->

@@ -107,9 +107,11 @@ data class ClaudeSessionRow(
     val lastTurnFailed: Boolean = false,
     /** It waits on the user's answers to its questions ([ChatState.isAsking]). */
     val asking: Boolean = false,
+    /** How many tasks its agent still runs in the background ([ChatState.backgroundTasks]). */
+    val backgroundTasks: Int = 0,
 ) {
     /** The agent waits on the user: for an approval, or to read how its turn ended. */
-    val needsYou: Boolean get() = needsUser(appStatus, unseenFinish)
+    val needsYou: Boolean get() = needsUser(appStatus, unseenFinish, backgroundTasks)
 }
 
 /** A chat that wants the user: it waits on an approval, or its turn ended. */
@@ -1764,6 +1766,12 @@ class ClaudeCodeService(
                     unseenFinish = chat?.state?.value?.unseenFinish == true,
                     lastTurnFailed = chat?.state?.value?.lastTurnFailed == true,
                     asking = chat?.state?.value?.isAsking == true,
+                    backgroundTasks =
+                        chat
+                            ?.state
+                            ?.value
+                            ?.backgroundTasks
+                            ?.size ?: 0,
                     openElsewhere = live[info.sessionId]?.takeIf { it.pid !in ownPids },
                     project = projectOf(info.cwd),
                     archived = info.cwd in gone || info.archived || info.sessionId in appArchived,
@@ -1798,6 +1806,7 @@ class ClaudeCodeService(
                         unseenFinish = state.unseenFinish,
                         lastTurnFailed = state.lastTurnFailed,
                         asking = state.isAsking,
+                        backgroundTasks = state.backgroundTasks.size,
                         openElsewhere = null,
                         project = projectOf(state.cwd),
                         workspace = workspaceOf(state.cwd),

@@ -27,6 +27,7 @@ import com.vitorpamplona.agents.AgentEvent
 import com.vitorpamplona.agents.AgentInfo
 import com.vitorpamplona.agents.AgentNotInstalledException
 import com.vitorpamplona.agents.AgentStartOptions
+import com.vitorpamplona.agents.BackgroundTask
 import com.vitorpamplona.agents.HostToolServer
 import com.vitorpamplona.agents.ImageInput
 import com.vitorpamplona.agents.ModelChoice
@@ -135,7 +136,11 @@ data class Preparing(
 fun needsUser(
     status: ChatStatus?,
     unseenFinish: Boolean,
-): Boolean = status == ChatStatus.NEEDS_APPROVAL || (unseenFinish && status != ChatStatus.WORKING && status != ChatStatus.STARTING)
+    backgroundTasks: Int = 0,
+): Boolean =
+    status == ChatStatus.NEEDS_APPROVAL ||
+        // A turn that ended on work still running in the background isn't the user's yet.
+        (unseenFinish && status != ChatStatus.WORKING && status != ChatStatus.STARTING && backgroundTasks == 0)
 
 /** What a chat is for: work on code in a folder, or the settings assistant (no files, only settings tools). */
 enum class ChatKind { CODE, SETTINGS }
@@ -208,13 +213,19 @@ data class ClaudeChatState(
     val lastTurnFailed: Boolean = false,
     /** Where the user left the chat, when rows came in while they were away: until they write again. */
     val newSince: NewSince? = null,
+    /**
+     * What the agent still runs in the background (subagents, shells), as it last said. A turn can
+     * end on these: then the agent is waiting on them, not on the user, and starts a turn of its own
+     * when one reports back.
+     */
+    val backgroundTasks: List<BackgroundTask> = emptyList(),
 ) {
     val isBusy: Boolean get() = status == ChatStatus.STARTING || status == ChatStatus.WORKING || status == ChatStatus.NEEDS_APPROVAL
 
     /** What the agent waits on is an answer to its questions, not an approval. */
     val isAsking: Boolean get() = pendingPermissions.firstOrNull()?.questions != null
 
-    val needsUser: Boolean get() = needsUser(status, unseenFinish)
+    val needsUser: Boolean get() = needsUser(status, unseenFinish, backgroundTasks.size)
 }
 
 /**
@@ -909,9 +920,10 @@ class ClaudeChat internal constructor(
             if (wasBusy) {
                 // A turn the process's end cut short is over too, and failed: the user has to look.
                 transcript.addNotice(NoticeKind.PROCESS_ENDED)
-                finishTurn(failed = true) { it.copy(status = ChatStatus.ENDED, error = error ?: it.error) }
+                finishTurn(failed = true) { it.copy(status = ChatStatus.ENDED, error = error ?: it.error, backgroundTasks = emptyList()) }
             } else {
-                publish { it.copy(status = ChatStatus.ENDED, pendingPermissions = emptyList(), streamingText = "", activity = null, turnStartedAt = null) }
+                // The background tasks lived in the process: they are gone with it.
+                publish { it.copy(status = ChatStatus.ENDED, pendingPermissions = emptyList(), streamingText = "", activity = null, turnStartedAt = null, backgroundTasks = emptyList()) }
             }
         }
         onSessionChanged()
@@ -1011,6 +1023,11 @@ class ClaudeChat internal constructor(
             is AgentEvent.SubagentRunning -> {
                 transcript.setSubagentRunning(event.toolUseId, event.running)
                 publish { it }
+            }
+            is AgentEvent.BackgroundTasks -> {
+                publish { it.copy(backgroundTasks = event.tasks) }
+                // The sessions list shows whether a finished turn still waits on these.
+                onSessionChanged()
             }
             is AgentEvent.TurnEnded -> {
                 when {

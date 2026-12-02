@@ -39,6 +39,27 @@ class ClaudeEventsTest {
     private val skillBody =
         """{"type":"user","message":{"role":"user","content":[{"type":"text","text":"Base directory for this skill: /work/.claude/skills/hello\n\nBase directory note. Reply with exactly: hi there\n"}]},"parent_tool_use_id":null,"session_id":"2887091f-a669-4216-b6fc-7a50f7616a44","uuid":"a5c9440e-565d-40e9-af78-6cdf8e03de56","timestamp":"2026-11-24T00:58:01.980Z","isSynthetic":true}"""
 
+    // Recorded from claude 2.1.334 (`--input-format stream-json --output-format stream-json --verbose`):
+    // a background subagent that started a background shell, after the turn's result had arrived.
+    private val twoTasksRunning =
+        """{"type":"system","subtype":"background_tasks_changed","tasks":[{"task_id":"a233f670c1054b14f","run_id":"0mx6c850b-4713d318","task_type":"local_agent","subagent_type":"general-purpose","description":"Background sleep subagent"},{"task_id":"b6zaym0bu","run_id":"0mx6c88rn-c8969943","task_type":"local_bash","description":"Sleep for 25 seconds in background","parent_task_id":"a233f670c1054b14f"}],"written_at":"2026-12-02T16:26:04.260Z","session_id":"0cae9b87-8da5-404f-9f61-874ae7eb98c3"}"""
+    private val noTasksRunning =
+        """{"type":"system","subtype":"background_tasks_changed","tasks":[],"written_at":"2026-12-02T16:26:29.296Z","session_id":"0cae9b87-8da5-404f-9f61-874ae7eb98c3"}"""
+
+    @Test
+    fun theBackgroundTaskListComesWhole() {
+        val tasks = assertIs<AgentEvent.BackgroundTasks>(event(twoTasksRunning)).tasks
+        assertEquals(listOf("a233f670c1054b14f", "b6zaym0bu"), tasks.map { it.id })
+        assertEquals(listOf(true, false), tasks.map { it.isSubagent })
+        assertEquals("a233f670c1054b14f", tasks[1].parentId)
+        assertEquals("Background sleep subagent", tasks[0].description)
+    }
+
+    @Test
+    fun anEmptyBackgroundTaskListSaysTheLastOneIsDone() {
+        assertEquals(emptyList(), assertIs<AgentEvent.BackgroundTasks>(event(noTasksRunning)).tasks)
+    }
+
     @Test
     fun aSkillsInstructionsStayOutOfTheChat() {
         assertNull(event(skillBody))
