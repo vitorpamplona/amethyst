@@ -1,0 +1,52 @@
+# nostr-bridge — publish GitHub PR/issue activity to nostr as NIP-34 events.
+#
+# TEMPLATE: copy this file into your repo at .github/workflows/nostr-bridge.yml,
+# and copy the bridge itself (bridge.mjs, src/, package.json,
+# package-lock.json) into .github/nostr-bridge/ of your repo.
+#
+# Then add:
+#   secret:    NOSTR_PRIVATE_KEY_HEX   (dedicated bot key, 64 hex chars)
+#   variables: NOSTR_REPO_OWNER_HEX, NOSTR_REPO_ID, NOSTR_REPO_EUC,
+#              NOSTR_RELAYS, NOSTR_USER_MAP
+# Until the secret exists the bridge prints "no signer configured, skipping"
+# and exits 0, so this workflow is safe to install before secrets are set.
+
+name: nostr-bridge
+
+on:
+  pull_request:
+    types: [opened, synchronize, closed, reopened, converted_to_draft, ready_for_review]
+  issues:
+    types: [opened, closed, reopened]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22 # live relay publishing needs Node >= 22 (WebSocket)
+
+      - name: Install bridge dependencies
+        working-directory: .github/nostr-bridge
+        run: npm ci --omit=dev
+
+      - name: Bridge event to nostr
+        working-directory: .github/nostr-bridge
+        env:
+          # GITHUB_EVENT_NAME / GITHUB_EVENT_PATH are picked up automatically.
+          NOSTR_PRIVATE_KEY_HEX: ${{ secrets.NOSTR_PRIVATE_KEY_HEX }}
+          NOSTR_REPO_OWNER_HEX: ${{ vars.NOSTR_REPO_OWNER_HEX }}
+          NOSTR_REPO_ID: ${{ vars.NOSTR_REPO_ID }}
+          NOSTR_REPO_EUC: ${{ vars.NOSTR_REPO_EUC }}
+          NOSTR_RELAYS: ${{ vars.NOSTR_RELAYS }}
+          NOSTR_USER_MAP: ${{ vars.NOSTR_USER_MAP }}
+        run: node bridge.mjs
