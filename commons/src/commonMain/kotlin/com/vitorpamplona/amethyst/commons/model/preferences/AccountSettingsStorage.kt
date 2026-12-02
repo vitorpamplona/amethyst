@@ -61,11 +61,13 @@ import com.vitorpamplona.quartz.nip51Lists.favoriteAlgoFeedsList.FavoriteAlgoFee
 import com.vitorpamplona.quartz.nip51Lists.geohashList.GeohashListEvent
 import com.vitorpamplona.quartz.nip51Lists.interestList.InterestListEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.MuteListEvent
+import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.BlockedRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.FavoriteRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.IndexerRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.TrustedRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.simpleGroupList.SimpleGroupListEvent
+import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
 import com.vitorpamplona.quartz.nip60Cashu.wallet.CashuWalletEvent
 import com.vitorpamplona.quartz.nip61Nutzaps.info.NutzapInfoEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
@@ -239,11 +241,7 @@ class AccountSettingsStores(
                 LatestEventSlot.EPHEMERAL_LIST to settings.backupEphemeralChatList?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.RELAY_GROUP_LIST to settings.backupRelayGroupList?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.CONCORD_LIST to settings.backupConcordList?.let { OptimizedJsonMapper.toJson(it) },
-                // Event JSON never holds a raw newline, so one event per line is unambiguous.
-                LatestEventSlot.CONCORD_LIST_FRAGMENTS to
-                    settings.backupConcordListFragments
-                        .takeIf { it.isNotEmpty() }
-                        ?.joinToString("\n") { OptimizedJsonMapper.toJson(it) },
+                LatestEventSlot.CONCORD_LIST_FRAGMENTS to settings.backupConcordListFragments.toEventLines(),
                 LatestEventSlot.TRUST_PROVIDER_LIST to settings.backupTrustProviderList?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.KEY_PACKAGE_RELAY_LIST to settings.backupKeyPackageRelayList?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.FAVORITE_ALGO_FEEDS_LIST to settings.backupFavoriteAlgoFeedsList?.let { OptimizedJsonMapper.toJson(it) },
@@ -251,6 +249,9 @@ class AccountSettingsStores(
                 LatestEventSlot.BOLT12_OFFERS to settings.backupBolt12Offers?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.CASHU_WALLET to settings.backupCashuWallet?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.NUTZAP_INFO to settings.backupNutzapInfo?.let { OptimizedJsonMapper.toJson(it) },
+                LatestEventSlot.SUBSCRIBED_MUTE_SETS_LIST to settings.backupSubscribedMuteSetsList?.let { OptimizedJsonMapper.toJson(it) },
+                LatestEventSlot.SUBSCRIBED_MUTE_SETS to settings.backupSubscribedMuteSets.toEventLines(),
+                LatestEventSlot.OWNED_MUTE_SETS to settings.backupOwnedMuteSets.toEventLines(),
             ),
         )
         followLists(npub).saveAll(
@@ -648,6 +649,7 @@ suspend fun AccountSettingsSource.toAccountSettings(): AccountSettings =
         ).also {
             it.restoreBackupConflicts(BackupConflictStorage.decode(openBackupConflictsStr))
             it.restoreNwcBackupPrefs(stores.nwcBackupPrefs)
+            it.restoreMuteSets(stores.latestEvents)
             it.composeSignature.value = stores.composePrefs.signature
         }
     }
@@ -757,14 +759,27 @@ private inline fun <reified T : Any> parseOrNull(value: String?): T? {
     }
 }
 
+/** Applied after construction, like [restoreNwcBackupPrefs], to keep the rebuild lambda under the JVM's method-size limit. */
+private fun AccountSettings.restoreMuteSets(latestEvents: Map<LatestEventSlot, String>) {
+    backupSubscribedMuteSetsList = parseEventOrNull<SubscribedMuteSetsListEvent>(latestEvents[LatestEventSlot.SUBSCRIBED_MUTE_SETS_LIST])
+    backupSubscribedMuteSets = parseEventLines<MuteSetEvent>(latestEvents[LatestEventSlot.SUBSCRIBED_MUTE_SETS])
+    backupOwnedMuteSets = parseEventLines<MuteSetEvent>(latestEvents[LatestEventSlot.OWNED_MUTE_SETS])
+}
+
 /**
- * The saved kind-33302 Community List fragments, one event JSON per line. Kept out of the
- * account loader's coroutine body, which already sits at the JVM's method-size limit.
+ * The saved kind-33302 Community List fragments. Not inline: kept out of the account loader's
+ * coroutine body, which already sits at the JVM's method-size limit.
  */
-private fun parseConcordListFragments(value: String?): List<ConcordCommunityListFragmentEvent> =
+private fun parseConcordListFragments(value: String?): List<ConcordCommunityListFragmentEvent> = parseEventLines(value)
+
+/** Several saved events in one slot, one event JSON per line: event JSON never holds a raw newline. Null when there are none. */
+private fun List<Event>.toEventLines(): String? = takeIf { it.isNotEmpty() }?.joinToString("\n") { OptimizedJsonMapper.toJson(it) }
+
+/** The events [toEventLines] wrote. */
+private inline fun <reified T : Event> parseEventLines(value: String?): List<T> =
     value
         ?.split('\n')
-        ?.mapNotNull { parseEventOrNull<ConcordCommunityListFragmentEvent>(it) }
+        ?.mapNotNull { parseEventOrNull<T>(it) }
         .orEmpty()
 
 private inline fun <reified T> parseEventOrNull(value: String?): T? {
@@ -814,7 +829,7 @@ private fun readInboxPrefs(
     relayGroupViewMode = RelayGroupViewMode.fromName(feedVisibility.relayGroupViewMode),
     concordViewMode = ConcordViewMode.fromName(feedVisibility.concordViewMode),
     enabledChatFeeds = ChatFeedType.ALL - ChatFeedType.decode(feedVisibility.disabledChatFeeds),
-    enabledHomeFeedTypes = HomeFeedType.ALL - HomeFeedType.decode(feedVisibility.disabledHomeFeedTypes),
+    enabledHomeFeedTypes = HomeFeedType.enabledFromStored(feedVisibility.disabledHomeFeedTypes),
     relayAuthTrustMyRelays = relayAuth.trustMyRelays,
     relayAuthTrustReadFollows = relayAuth.trustReadFollows,
     relayAuthTrustMessageFollows = relayAuth.trustMessageFollows,

@@ -469,7 +469,7 @@ fun RenderThreadFeed(
                 )
             } else if (item.idHex in hidden.placeholders && !showHiddenAnyway) {
                 // The modifier keeps the reply-level lines, so the answers below it line up.
-                HiddenNoteByMe(modifier = modifier) { showHiddenAnyway = true }
+                HiddenNoteByMe(item, accountViewModel, nav, modifier) { showHiddenAnyway = true }
             } else if (viewModel.isCollapsed(item.idHex, collapsedByDefault)) {
                 CollapsedNoteCompose(
                     baseNote = item,

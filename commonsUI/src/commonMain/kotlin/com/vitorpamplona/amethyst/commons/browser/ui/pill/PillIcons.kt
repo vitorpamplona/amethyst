@@ -64,6 +64,7 @@ import com.vitorpamplona.amethyst.commons.resources.browser_pill_security_tor
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_share
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_site_settings
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_stop
+import com.vitorpamplona.amethyst.commons.resources.browser_pill_switch_account
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_text_size
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_tile_copy
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_tile_desktop
@@ -104,6 +105,7 @@ fun pillSymbolFor(action: Action): MaterialSymbol? =
         Action.ADD_TO_HOME_SCREEN -> MaterialSymbols.AddToHomeScreen
         Action.OPEN_IN_BROWSER_APP -> MaterialSymbols.OpenInBrowser
         Action.OPEN_FULL_SCREEN -> MaterialSymbols.OpenInFull
+        Action.SWITCH_ACCOUNT -> MaterialSymbols.AccountCircle
         Action.TOR -> null
         Action.ACCESS_INFO -> MaterialSymbols.Shield
         Action.SITE_SETTINGS -> MaterialSymbols.Tune
@@ -132,6 +134,7 @@ fun pillLabelFor(
         Action.ADD_TO_HOME_SCREEN -> Res.string.browser_pill_add_home
         Action.OPEN_IN_BROWSER_APP -> Res.string.browser_pill_other_browser
         Action.OPEN_FULL_SCREEN -> Res.string.browser_pill_full_screen
+        Action.SWITCH_ACCOUNT -> Res.string.browser_pill_switch_account
         Action.TOR -> Res.string.browser_pill_tor_title
         Action.ACCESS_INFO -> Res.string.browser_pill_access
         Action.SITE_SETTINGS -> Res.string.browser_pill_site_settings

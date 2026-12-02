@@ -188,7 +188,8 @@ class DeviceToolServerTest {
         runBlocking {
             val result = server.call(DeviceToolServer.SCREENSHOT, args("{}"))
             assertTrue(result.isError)
-            assertTrue(result.text.contains("Several devices"), result.text)
+            // It never borrows a device online: it says how to start its own copy or pick one.
+            assertTrue(result.text.contains("no device yet") && result.text.contains("select_device"), result.text)
             // Once a tool names one, it is the chat's.
             server.call(DeviceToolServer.SELECT, args("""{"device":"emulator-5554"}"""))
             assertEquals("emulator-5554", devices.selected("chat-1")?.serial)

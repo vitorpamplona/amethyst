@@ -23,12 +23,16 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip19Bech32.decodeEventIdAsHexOrNull
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
+import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 
 /**
  * Shared helpers for the nak-style raw-event verbs (`event`, `publish`,
@@ -204,5 +208,56 @@ object RawEventSupport {
             limit = args.flag("limit")?.let { it.toIntOrNull() ?: throw IllegalArgumentException("--limit expects a number, got '$it'") },
             search = args.flag("search"),
         )
+    }
+
+    const val NO_RELAYS = "no outbox relays configured; run `amy relay add` or `amy create`"
+
+    /** The account's outbox, or null when it has none (the caller answers `no_relays` through [noRelays]). */
+    suspend fun requireOutbox(ctx: Context): Set<NormalizedRelayUrl>? = ctx.outboxRelays().ifEmpty { null }
+
+    fun noRelays() = Output.error("no_relays", NO_RELAYS)
+
+    /**
+     * Publishes [event] to [relays] and emits [fields] with `event_id`, `created_at` and the
+     * [ackFields], plus what [after] adds once a relay took it (a second write that depends on
+     * the first). A total rejection is reported through [publishGuard] and is the exit code.
+     */
+    suspend fun publishAndEmit(
+        ctx: Context,
+        event: Event,
+        relays: Set<NormalizedRelayUrl>,
+        fields: Map<String, Any?>,
+        after: suspend () -> Map<String, Any?> = { emptyMap() },
+    ): Int {
+        val ack = ctx.publish(event, relays)
+        publishGuard(ack, event.id)?.let { return it }
+        Output.emit(fields + mapOf("event_id" to event.id, "created_at" to event.createdAt) + ackFields(ack) + after())
+        return 0
+    }
+
+    /** An addressable event named on the command line, with the relays an `naddr1…` names. */
+    class AddressRef(
+        val address: Address,
+        val relays: Set<NormalizedRelayUrl>,
+    )
+
+    /**
+     * [input] as an address of [kind]: an `naddr1…`, a `<kind>:<pubkey>:<d>` coordinate, or else
+     * the `d` tag of [ownPubKey]'s own event. Null when it is empty or names another kind.
+     */
+    fun resolveAddress(
+        input: String,
+        kind: Int,
+        ownPubKey: HexKey,
+    ): AddressRef? {
+        val trimmed = input.trim().removePrefix("nostr:")
+        if (trimmed.isEmpty()) return null
+        val ref =
+            when {
+                trimmed.startsWith("naddr1") -> NAddress.parse(trimmed)?.let { AddressRef(it.address(), it.relay.toSet()) }
+                trimmed.startsWith("$kind:") -> Address.parse(trimmed)?.let { AddressRef(it, emptySet()) }
+                else -> AddressRef(Address(kind, ownPubKey, trimmed), emptySet())
+            }
+        return ref?.takeIf { it.address.kind == kind }
     }
 }

@@ -46,6 +46,9 @@ class Args(
     val booleans: Set<String>
     val positional: List<String>
 
+    /** Flags given more than once; [flags] and [booleans] keep only the last. See [rejectRepeated]. */
+    val repeated: Set<String>
+
     /** Flag names a command declared support for by reading them. */
     private val consumed = mutableSetOf<String>()
 
@@ -53,6 +56,7 @@ class Args(
         val f = mutableMapOf<String, String>()
         val b = mutableSetOf<String>()
         val p = mutableListOf<String>()
+        val r = mutableSetOf<String>()
         var i = 0
         var flagsEnded = false
         while (i < argv.size) {
@@ -63,10 +67,13 @@ class Args(
             } else if (!flagsEnded && a.startsWith("--")) {
                 val eq = a.indexOf('=')
                 if (eq >= 0) {
-                    f[a.substring(2, eq)] = a.substring(eq + 1)
+                    val key = a.substring(2, eq)
+                    if (key in f || key in b) r.add(key)
+                    f[key] = a.substring(eq + 1)
                     i++
                 } else {
                     val key = a.substring(2)
+                    if (key in f || key in b) r.add(key)
                     val next = argv.getOrNull(i + 1)
                     if (next == null || next.startsWith("--") || key in booleanFlags) {
                         b.add(key)
@@ -84,6 +91,7 @@ class Args(
         flags = f
         booleans = b
         positional = p
+        repeated = r
     }
 
     /** True when the caller asked for help (`--help`, or `-h` slipping in as a positional). */
@@ -158,6 +166,25 @@ class Args(
         require(unknown.isEmpty()) {
             "unknown flag${if (unknown.size > 1) "s" else ""}: ${unknown.joinToString(", ") { "--$it" }}"
         }
+    }
+
+    /**
+     * Fail with `bad_args` (exit 2) when a flag was given more than once. Without it the last one
+     * wins silently, which narrows a query without a word (`--kind 1 --kind 7` asks for kind 7
+     * alone). Opt-in per command: a comma-separated list is the way to give several values.
+     */
+    fun rejectRepeated() {
+        require(repeated.isEmpty()) {
+            "flag${if (repeated.size > 1) "s" else ""} given more than once: ${repeated.joinToString(", ") { "--$it" }} (give several values comma-separated)"
+        }
+    }
+
+    /**
+     * Fail with `bad_args` (exit 2) when more than [max] positionals were given: without it a
+     * stray word is dropped silently (`add SET free btc` would add only `free`). Opt-in per command.
+     */
+    fun rejectExtraPositionals(max: Int) {
+        require(positional.size <= max) { "unexpected argument${if (positional.size - max > 1) "s" else ""}: ${positional.drop(max).joinToString(" ")} (quote a value with spaces; give several values comma-separated)" }
     }
 
     fun positional(

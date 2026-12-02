@@ -22,9 +22,9 @@ audio rooms, git repositories and the in-app wallets are not in it.
 
 1. **Developer account.** The Apple Developer Program, as an individual or an organization. An
    individual account shows a person's name as the seller. The Cashu and on-chain wallets, which
-   hold the user's funds, are allowed only from an organization (guideline 3.1.5(i)), so builds
-   leave them out unless the workflow's `in_app_wallets` input is on
-   (`-Pamethyst.ios.inAppWallets`, `IosBuildInfo.IN_APP_WALLETS`).
+   hold the user's funds, are allowed only from an organization (guideline 3.1.5(i)). Builds
+   include them by default; for an individual account, run the workflow with its `in_app_wallets`
+   input off (`-Pamethyst.ios.inAppWallets=false`, `IosBuildInfo.IN_APP_WALLETS`).
 2. **App ID.** In Certificates, Identifiers & Profiles, register the explicit App ID
    `com.vitorpamplona.amethyst.ios`. It needs no capability: background audio is an Info.plist
    key, and the app has no push, iCloud, app groups or associated domains.
@@ -157,7 +157,7 @@ committed).
 | ATS (2.5.1 / App Store Connect's ATS question) | `NSAllowsArbitraryLoadsInWebContent` only: the browser opens any address the user types or taps, and plain `http://` sites are part of the web (shown "Not secure" in the pill). The app's own connections stay under ATS; the `.onion` exception covers Tor relays and sites. Justification for review: "Amethyst includes a general web browser; this key applies only to WKWebView content the user navigates to." |
 | 2.3.10 No other platforms | Neither the listing nor the iOS screens mention Android: the fallback notice and the camera-permission text have iOS wording |
 | 3.1.1 In-app purchase | Nothing is sold and nothing is unlocked. Zaps are gifts between users, paid from the user's own wallet (3.2.1(vii)); the developer donation card is off on iOS (`releaseNotesId` is null) |
-| 3.1.5(i) Wallets | The wallets that hold funds are off unless the build is for an organization (`offersInAppWallets`) |
+| 3.1.5(i) Wallets | The Cashu and on-chain wallets hold funds, so the app ships from an organization account; a build for an individual account turns them off (`offersInAppWallets`) |
 | 3.2.2(i) No store of other apps | The NIP-82 software catalogue ("App Store" in the menu) is withdrawn on iOS (`IosAppRoot.registerDestinations`); a software app note opens as a note |
 | 4.7 Mini apps and games | Napplets and nSites run as HTML5 in WKWebView, listed with names and descriptions, with every signing request confirmed by the user; carts run in a sandboxed interpreter |
 | 5.1.1(i) Privacy policy | Linked in the listing and in Settings > Legal (`storeLegalSettingsCategory`) |

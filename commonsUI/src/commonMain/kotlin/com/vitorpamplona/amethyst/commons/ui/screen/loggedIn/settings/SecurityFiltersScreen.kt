@@ -47,6 +47,7 @@ import com.vitorpamplona.amethyst.commons.resources.blocked_users
 import com.vitorpamplona.amethyst.commons.resources.filter_spam_from_strangers_explainer
 import com.vitorpamplona.amethyst.commons.resources.filter_spam_from_strangers_title
 import com.vitorpamplona.amethyst.commons.resources.hidden_words
+import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_title
 import com.vitorpamplona.amethyst.commons.resources.hide_community_rules_violations_explainer
 import com.vitorpamplona.amethyst.commons.resources.hide_community_rules_violations_title
 import com.vitorpamplona.amethyst.commons.resources.max_hashtag_limit_explainer
@@ -219,6 +220,9 @@ private fun BlockedContentSection(
 ) {
     val hidden by accountViewModel.account.hiddenUsers.flow
         .collectAsStateWithLifecycle()
+    // The subscription list itself, not the resolved sets: it changes only when a subscription does.
+    val subscribedMuteSets by accountViewModel.account.subscribedMuteSetsList.flow
+        .collectAsStateWithLifecycle()
 
     SettingsSection(Res.string.security_section_blocked_content) {
         SettingsItem(
@@ -240,6 +244,13 @@ private fun BlockedContentSection(
             icon = MaterialSymbols.VisibilityOff,
             trailing = { SettingsCountBadge(hidden.hiddenWords.size) },
             onClick = { nav.nav(Route.HiddenWords) },
+        )
+        SettingsDivider()
+        SettingsItem(
+            title = Res.string.hidden_words_lists_title,
+            icon = MaterialSymbols.AutoMirrored.FormatListBulleted,
+            trailing = { SettingsCountBadge(subscribedMuteSets.size) },
+            onClick = { nav.nav(Route.MuteSets) },
         )
         SettingsDivider()
         SettingsItem(

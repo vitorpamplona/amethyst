@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,12 +51,10 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -70,7 +67,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -92,6 +88,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -101,16 +98,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.agents.AgentBackend
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.amethyst.commons.claudecode.AgentWorkspace
-import com.vitorpamplona.amethyst.commons.claudecode.AgentWorkspaces
 import com.vitorpamplona.amethyst.commons.claudecode.ChatStatus
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeSessionsViewModel
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeSessionRow
+import com.vitorpamplona.amethyst.commons.claudecode.ContainerReadiness
 import com.vitorpamplona.amethyst.commons.claudecode.GitWorktrees
 import com.vitorpamplona.amethyst.commons.claudecode.NewChatError
-import com.vitorpamplona.amethyst.commons.claudecode.NostrWorkspaces
-import com.vitorpamplona.amethyst.commons.claudecode.RepoCandidate
-import com.vitorpamplona.amethyst.commons.claudecode.RepoGroup
+import com.vitorpamplona.amethyst.commons.claudecode.containerModeOf
+import com.vitorpamplona.amethyst.commons.claudecode.containers.AgentEnvironment
 import com.vitorpamplona.amethyst.commons.claudecode.expandHome
 import com.vitorpamplona.amethyst.commons.claudecode.workstreamModeOf
 import com.vitorpamplona.amethyst.commons.devices.Devices
@@ -126,6 +122,12 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_advanced
 import com.vitorpamplona.amethyst.commons.resources.claude_code_agent
 import com.vitorpamplona.amethyst.commons.resources.claude_code_archive
 import com.vitorpamplona.amethyst.commons.resources.claude_code_browse
+import com.vitorpamplona.amethyst.commons.resources.claude_code_container_login
+import com.vitorpamplona.amethyst.commons.resources.claude_code_container_memory
+import com.vitorpamplona.amethyst.commons.resources.claude_code_container_missing
+import com.vitorpamplona.amethyst.commons.resources.claude_code_container_stopped
+import com.vitorpamplona.amethyst.commons.resources.claude_code_container_token
+import com.vitorpamplona.amethyst.commons.resources.claude_code_container_token_save
 import com.vitorpamplona.amethyst.commons.resources.claude_code_delete
 import com.vitorpamplona.amethyst.commons.resources.claude_code_delete_body
 import com.vitorpamplona.amethyst.commons.resources.claude_code_delete_title
@@ -147,11 +149,10 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_pr_badge_request
 import com.vitorpamplona.amethyst.commons.resources.claude_code_pr_state_closed
 import com.vitorpamplona.amethyst.commons.resources.claude_code_pr_state_merged
 import com.vitorpamplona.amethyst.commons.resources.claude_code_rename_title
-import com.vitorpamplona.amethyst.commons.resources.claude_code_repo_add
-import com.vitorpamplona.amethyst.commons.resources.claude_code_repo_source_github
-import com.vitorpamplona.amethyst.commons.resources.claude_code_repo_source_local
-import com.vitorpamplona.amethyst.commons.resources.claude_code_repo_source_nostr
-import com.vitorpamplona.amethyst.commons.resources.claude_code_repo_uses
+import com.vitorpamplona.amethyst.commons.resources.claude_code_run_container
+import com.vitorpamplona.amethyst.commons.resources.claude_code_run_container_desc
+import com.vitorpamplona.amethyst.commons.resources.claude_code_run_here
+import com.vitorpamplona.amethyst.commons.resources.claude_code_run_on
 import com.vitorpamplona.amethyst.commons.resources.claude_code_search_hint
 import com.vitorpamplona.amethyst.commons.resources.claude_code_section_archived
 import com.vitorpamplona.amethyst.commons.resources.claude_code_section_workspaces
@@ -173,19 +174,12 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_unarchive
 import com.vitorpamplona.amethyst.commons.resources.claude_code_where
 import com.vitorpamplona.amethyst.commons.resources.claude_code_where_clones
 import com.vitorpamplona.amethyst.commons.resources.claude_code_where_folder
-import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_add
-import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_add_repo
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_clone_failed
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_delete
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_delete_body
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_delete_title
-import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_forget_group
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_freed
-import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_group_name
-import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_last_used
-import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_remove_repo
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_repos
-import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_save_group
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workstream_name
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workstream_name_desc
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workstream_name_hint
@@ -848,7 +842,25 @@ private fun NewSessionDialog(
     var inFolder by remember { mutableStateOf(false) }
     // Null until the user picks one: then the way a workstream or a folder starts on this agent.
     var pickedMode by remember { mutableStateOf<PermissionMode?>(null) }
-    val mode = pickedMode?.takeIf { it in modes } ?: if (inFolder) defaultModeOf(modes) else workstreamModeOf(modes)
+    // Where a workstream runs: as the last one did. A container needs a runtime and a login for the agent inside.
+    var inContainer by remember { mutableStateOf(viewModel.lastInContainer) }
+    var readinessCheck by remember { mutableStateOf(0) }
+    val readiness by produceState<ContainerReadiness?>(null, readinessCheck) { value = viewModel.containerReadiness() }
+    var token by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val environments by viewModel.environments.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.loadEnvironments() }
+    var environmentId by remember { mutableStateOf(viewModel.lastEnvironment) }
+    val environment = environments.firstOrNull { it.id == environmentId } ?: environments.firstOrNull()
+    // The environment being edited: null while none is; a new one is an empty AgentEnvironment.
+    var editing by remember { mutableStateOf<AgentEnvironment?>(null) }
+    val containerReady = readiness == ContainerReadiness.Ready
+    val mode =
+        pickedMode?.takeIf { it in modes } ?: when {
+            inFolder -> defaultModeOf(modes)
+            inContainer && agent != null -> containerModeOf(agent)
+            else -> workstreamModeOf(modes)
+        }
     val groups by viewModel.repoGroups.collectAsStateWithLifecycle()
     // The repositories of the last workstream to start with: most workstreams continue where the last left off.
     val repos = remember { mutableStateListOf<String>().apply { addAll((groups.firstOrNull { it.name == ClaudeCodeService.LAST_GROUP } ?: groups.firstOrNull())?.urls.orEmpty()) } }
@@ -884,7 +896,7 @@ private fun NewSessionDialog(
 
     // Where is always a choice in the open: working in one's own folder is common, not advanced.
     val folderMode = inFolder
-    val canGo = !creating && if (folderMode) folder.isNotBlank() else pendingRepos().isNotEmpty() && name.isNotBlank()
+    val canGo = !creating && if (folderMode) folder.isNotBlank() else pendingRepos().isNotEmpty() && name.isNotBlank() && (!inContainer || containerReady)
 
     fun go() {
         if (!canGo) return
@@ -893,7 +905,8 @@ private fun NewSessionDialog(
         } else {
             addTyped()
             // Simple: the workstream's own hands-off mode; Advanced: the one the user chose.
-            viewModel.newWorkstream(repos.toList(), name, agent?.id, mode.takeIf { advanced }, onStarted)
+            viewModel.lastInContainer = inContainer
+            viewModel.newWorkstream(repos.toList(), name, agent?.id, mode.takeIf { advanced }, inContainer, environment?.id, onStarted)
         }
     }
 
@@ -966,6 +979,36 @@ private fun NewSessionDialog(
                             },
                         )
                     }
+                    ContainerChoice(
+                        inContainer = inContainer,
+                        readiness = readiness,
+                        token = token,
+                        onTokenChange = { token = it },
+                        onSaveToken = {
+                            scope.launch {
+                                viewModel.saveContainerToken(token)
+                                token = ""
+                                readinessCheck++
+                            }
+                        },
+                        onSelect = {
+                            inContainer = it
+                            readinessCheck++
+                            viewModel.clearNewChatError()
+                        },
+                    )
+                    val pressure by produceState<Pair<Int, Int>?>(null, inContainer, environment, readiness) {
+                        value = if (inContainer && readiness == ContainerReadiness.Ready && environment != null) viewModel.memoryPressure(environment) else null
+                    }
+                    pressure?.let { (running, gb) -> InlineHint(pluralStringRes(Res.plurals.claude_code_container_memory, running, running, gb)) }
+                    if (inContainer && environments.isNotEmpty() && readiness != ContainerReadiness.NotInstalled) {
+                        EnvironmentPicker(
+                            environments = environments,
+                            selected = environment?.id,
+                            onSelect = { environmentId = it },
+                            onEdit = { editing = it ?: AgentEnvironment(id = "", name = "") },
+                        )
+                    }
                     LabeledField(Res.string.claude_code_workstream_name, helper = stringRes(Res.string.claude_code_workstream_name_desc)) {
                         FormTextField(
                             value = name,
@@ -990,6 +1033,75 @@ private fun NewSessionDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringRes(Res.string.cancel)) } },
     )
+    editing?.let { env ->
+        EnvironmentEditorDialog(
+            initial = env.takeIf { it.id.isNotEmpty() },
+            onSave = { changed ->
+                viewModel.saveEnvironment(changed) { saved -> environmentId = saved.id }
+                editing = null
+            },
+            onArchive = { id ->
+                viewModel.archiveEnvironment(id)
+                if (environmentId == id) environmentId = null
+                editing = null
+            },
+            onDismiss = { editing = null },
+        )
+    }
+}
+
+/**
+ * Where a new workstream runs: on this computer, or in a container of its own. Picking the
+ * container says what it still needs: a runtime, the runtime started, a login for the agent.
+ */
+@Composable
+private fun ContainerChoice(
+    inContainer: Boolean,
+    readiness: ContainerReadiness?,
+    token: String,
+    onTokenChange: (String) -> Unit,
+    onSaveToken: () -> Unit,
+    onSelect: (Boolean) -> Unit,
+) {
+    val helper =
+        if (!inContainer) {
+            null
+        } else {
+            when (readiness) {
+                ContainerReadiness.NotInstalled -> stringRes(Res.string.claude_code_container_missing)
+                ContainerReadiness.NotRunning -> stringRes(Res.string.claude_code_container_stopped)
+                ContainerReadiness.NoLogin -> stringRes(Res.string.claude_code_container_login)
+                ContainerReadiness.Ready -> stringRes(Res.string.claude_code_run_container_desc)
+                null -> null
+            }
+        }
+    val problem = inContainer && readiness != null && readiness != ContainerReadiness.Ready
+    LabeledField(Res.string.claude_code_run_on, helper = helper, isError = problem) {
+        SegmentedChoice(
+            options = listOf(false, true),
+            selected = inContainer,
+            label = { stringRes(if (it) Res.string.claude_code_run_container else Res.string.claude_code_run_here) },
+            onSelect = onSelect,
+        )
+    }
+    if (inContainer && readiness == ContainerReadiness.NoLogin) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FormTextField(
+                value = token,
+                onValueChange = onTokenChange,
+                placeholder = stringRes(Res.string.claude_code_container_token),
+                modifier = Modifier.weight(1f),
+                visualTransformation = PasswordVisualTransformation(),
+            )
+            TextButton(enabled = token.isNotBlank(), onClick = onSaveToken) { Text(stringRes(Res.string.claude_code_container_token_save)) }
+        }
+    }
+}
+
+/** A quiet warning under a field. */
+@Composable
+private fun InlineHint(text: String) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
 }
 
 /** The way to the rest of the options: faint until hovered, lit while they show. */
@@ -1089,234 +1201,6 @@ internal fun PermissionField(
     // The segment says the mode in a word; the line under it, what that means.
     LabeledField(Res.string.claude_code_permissions, helper = modeDescription(mode)) {
         SegmentedChoice(options = modes, selected = mode, label = { modeShortLabel(it) }, onSelect = onMode)
-    }
-}
-
-/** URLs typed or pasted into the field: one or many, split on spaces, commas and new lines. */
-private fun splitUrls(text: String): List<String> = text.split(Regex("[\\s,]+")).map { it.trim() }.filter { it.isNotEmpty() }
-
-/**
- * The repositories to clone: the chosen ones as chips (a tap removes one), the saved groups and
- * "Save as group" as actions, a field to search or paste a URL, and what fits it as rows to add.
- * With nothing typed, the rows are the repositories cloned here before, most used first.
- */
-@Composable
-private fun RepoPicker(
-    repos: List<String>,
-    candidates: List<RepoCandidate>,
-    groups: List<RepoGroup>,
-    searchingGitHub: Boolean,
-    adding: String,
-    onAddingChange: (String) -> Unit,
-    onAdd: () -> Unit,
-    onPick: (String) -> Unit,
-    onRemove: (String) -> Unit,
-    onUseGroup: (RepoGroup) -> Unit,
-    onForgetGroup: (RepoGroup) -> Unit,
-    onSaveGroup: (String) -> Unit,
-) {
-    var naming by remember { mutableStateOf(false) }
-    var groupName by remember { mutableStateOf("") }
-    val chosen = remember(repos) { repos.map { NostrWorkspaces.normalize(it) }.toSet() }
-    // Names for the chips: the catalog knows them even when the search no longer shows them.
-    val names = remember { mutableStateMapOf<String, String>() }
-    LaunchedEffect(candidates) { candidates.forEach { names[NostrWorkspaces.normalize(it.url)] = it.label } }
-    val offered = remember(candidates, chosen) { candidates.filter { NostrWorkspaces.normalize(it.url) !in chosen }.take(OFFERED_REPOS) }
-
-    fun saveGroup() {
-        if (groupName.isBlank()) return
-        onSaveGroup(groupName)
-        naming = false
-        groupName = ""
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (repos.isNotEmpty()) {
-            Dense {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(InlineGap), verticalArrangement = Arrangement.spacedBy(InlineGap)) {
-                    repos.forEach { url ->
-                        val label = names[NostrWorkspaces.normalize(url)] ?: AgentWorkspaces.ownerAndName(url)
-                        val remove = stringRes(Res.string.claude_code_workspace_remove_repo, label)
-                        HoverTooltip(url) {
-                            InputChip(
-                                selected = true,
-                                onClick = { onRemove(url) },
-                                label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                leadingIcon = { Icon(MaterialSymbols.Check, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                                trailingIcon = { Icon(MaterialSymbols.Close, contentDescription = remove, modifier = Modifier.size(16.dp)) },
-                                shape = RoundedCornerShape(50),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        RepoGroupActions(
-            groups = groups,
-            canSave = repos.isNotEmpty() && !naming,
-            onUse = onUseGroup,
-            onForget = onForgetGroup,
-            onSave = { naming = true },
-        )
-        if (naming) {
-            // Typing goes to the name as soon as the field appears; Enter saves.
-            val focus = remember { FocusRequester() }
-            LaunchedEffect(Unit) { focus.requestFocus() }
-            FormTextField(
-                value = groupName,
-                onValueChange = { groupName = it },
-                placeholder = stringRes(Res.string.claude_code_workspace_group_name),
-                leadingIcon = MaterialSymbols.BookmarkAdd,
-                trailingIcon = { TextButton(enabled = groupName.isNotBlank(), onClick = ::saveGroup) { Text(stringRes(Res.string.save)) } },
-                modifier =
-                    Modifier.focusRequester(focus).onPreviewKeyEvent { event ->
-                        if (event.type == KeyEventType.KeyDown && event.key == Key.Enter && groupName.isNotBlank()) {
-                            saveGroup()
-                            true
-                        } else {
-                            false
-                        }
-                    },
-            )
-        }
-        FormTextField(
-            value = adding,
-            onValueChange = onAddingChange,
-            placeholder = stringRes(Res.string.claude_code_workspace_add_repo),
-            leadingIcon = MaterialSymbols.Search,
-            // Only when it has something to show: an empty slot still takes the placeholder's room.
-            trailingIcon =
-                when {
-                    searchingGitHub -> {
-                        { CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) }
-                    }
-                    looksLikeUrl(adding) -> {
-                        { TextButton(onClick = onAdd) { Text(stringRes(Res.string.claude_code_workspace_add)) } }
-                    }
-                    else -> null
-                },
-            modifier =
-                Modifier.onPreviewKeyEvent { event ->
-                    if (event.type != KeyEventType.KeyDown || event.key != Key.Enter || adding.isBlank()) return@onPreviewKeyEvent false
-                    // A URL is added as it is; a word adds its first match.
-                    if (looksLikeUrl(adding)) onAdd() else offered.firstOrNull()?.let { onPick(it.url) }
-                    true
-                },
-        )
-        if (offered.isNotEmpty()) {
-            Column {
-                offered.forEach { candidate -> RepoSuggestionRow(candidate) { onPick(candidate.url) } }
-            }
-        }
-    }
-}
-
-/** How many unchosen repositories the picker lists at once: past that, typing narrows it. */
-private const val OFFERED_REPOS = 6
-
-/**
- * The saved groups as actions that fill the list ("Last used" first), then "Save as group":
- * action chips with icons, not filters, since a tap replaces the list rather than marking a state.
- */
-@Composable
-private fun RepoGroupActions(
-    groups: List<RepoGroup>,
-    canSave: Boolean,
-    onUse: (RepoGroup) -> Unit,
-    onForget: (RepoGroup) -> Unit,
-    onSave: () -> Unit,
-) {
-    if (groups.isEmpty() && !canSave) return
-    val last = stringRes(Res.string.claude_code_workspace_last_used)
-    Dense {
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(InlineGap), verticalAlignment = Alignment.CenterVertically) {
-            groups.sortedByDescending { it.name == ClaudeCodeService.LAST_GROUP }.forEach { group ->
-                val isLast = group.name == ClaudeCodeService.LAST_GROUP
-                HoverTooltip(group.urls.joinToString("\n") { AgentWorkspaces.ownerAndName(it) }) {
-                    AssistChip(
-                        onClick = { onUse(group) },
-                        label = { Text(if (isLast) last else group.name, maxLines = 1) },
-                        leadingIcon = { Icon(if (isLast) MaterialSymbols.History else MaterialSymbols.Bookmark, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                        trailingIcon =
-                            if (isLast) {
-                                null
-                            } else {
-                                {
-                                    val forget = stringRes(Res.string.claude_code_workspace_forget_group, group.name)
-                                    Icon(MaterialSymbols.Close, contentDescription = forget, modifier = Modifier.size(16.dp).clip(CircleShape).clickable { onForget(group) })
-                                }
-                            },
-                        shape = RoundedCornerShape(50),
-                    )
-                }
-            }
-            if (canSave) {
-                AssistChip(
-                    onClick = onSave,
-                    label = { Text(stringRes(Res.string.claude_code_workspace_save_group), maxLines = 1) },
-                    leadingIcon = { Icon(MaterialSymbols.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                    shape = RoundedCornerShape(50),
-                )
-            }
-        }
-    }
-}
-
-/** Whether the field holds a repository URL (or several) rather than words to search for. */
-private fun looksLikeUrl(text: String): Boolean = splitUrls(text).let { parts -> parts.isNotEmpty() && parts.all { it.contains("://") || it.contains('@') || it.startsWith("/") || it.matches(Regex("^[A-Za-z]:\\\\.*")) } }
-
-/** Where a repository is known from, and how often it was cloned here: the row's second line. */
-@Composable
-private fun repoDetail(candidate: RepoCandidate): String {
-    val source =
-        when (candidate.source) {
-            RepoCandidate.Source.LOCAL ->
-                if (candidate.uses > 0) {
-                    pluralStringRes(Res.plurals.claude_code_repo_uses, candidate.uses, candidate.uses)
-                } else {
-                    stringRes(Res.string.claude_code_repo_source_local)
-                }
-            RepoCandidate.Source.GITHUB -> stringRes(Res.string.claude_code_repo_source_github)
-            // Its tag already says Nostr: the server it clones from says more.
-            RepoCandidate.Source.NOSTR -> candidate.url.substringAfter("://").substringBefore('/')
-        }
-    return listOfNotNull(source, candidate.description).joinToString(" · ")
-}
-
-/** A repository to add: its name, where it is known from, and a plus; the whole row adds it. */
-@Composable
-private fun RepoSuggestionRow(
-    candidate: RepoCandidate,
-    onAdd: () -> Unit,
-) {
-    val add = stringRes(Res.string.claude_code_repo_add, candidate.label)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(onClickLabel = add, onClick = onAdd)
-            // The plus under the search field's magnifier: both sit 14 dp in.
-            .padding(start = 14.dp, end = RowPaddingH, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(MaterialSymbols.AddCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(candidate.label, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                // A NIP-34 repository: its changes can go back as a proposal.
-                if (candidate.nostr != null) {
-                    Text(
-                        stringRes(Res.string.claude_code_repo_source_nostr),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        modifier = Modifier.padding(start = 6.dp).border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), RoundedCornerShape(50)).padding(horizontal = 6.dp, vertical = 1.dp),
-                    )
-                }
-            }
-            Text(repoDetail(candidate), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
     }
 }
 

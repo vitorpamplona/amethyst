@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.claudecode
 
+import com.vitorpamplona.amethyst.commons.claudecode.containers.ContainerFolders
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
@@ -71,6 +72,22 @@ object RepoAgentHooks {
 
     /** The hooks [root] runs before its agent's shell commands, Claude Code's first. */
     fun prePushHooks(root: File): List<Hook> {
+        // A container workstream's checkout is in its container: its settings are read there.
+        val container = ContainerFolders.of(root)
+        if (container != null) {
+            fun read(path: String): List<Hook> {
+                val text = container.runtime.exec(container.container, listOf("cat", File(root, path).path))
+                if (!text.ok) return emptyList()
+                val tmp = File.createTempFile("amethyst-hooks", ".json")
+                return try {
+                    tmp.writeText(text.output)
+                    hooksIn(tmp)
+                } finally {
+                    if (!tmp.delete()) tmp.deleteOnExit()
+                }
+            }
+            return read(".claude/settings.json").ifEmpty { read(".codex/hooks.json") }
+        }
         val claude = hooksIn(File(root, ".claude/settings.json"))
         return claude.ifEmpty { hooksIn(File(root, ".codex/hooks.json")) }
     }
@@ -133,14 +150,22 @@ object RepoAgentHooks {
         for (hook in hooks) {
             val result =
                 runInterruptible(Dispatchers.IO) {
-                    withScriptFile(hook.command) { script ->
+                    val script =
+                        try {
+                            File.createTempFile("amethyst-hook", ".sh").apply { writeText(hook.command) }
+                        } catch (e: IOException) {
+                            return@runInterruptible GitWorkspace.Result(-1, "could not write ${hook.command} to a script: ${e.message}")
+                        }
+                    try {
                         GitWorkspace.run(
                             root,
-                            listOf(BuildGate.bash(), script),
+                            hookCommandLine(BuildGate.bash(), script),
                             timeoutSeconds = hook.timeoutSeconds,
                             input = payload,
                             environment = AndroidSdk.environment() + ("CLAUDE_PROJECT_DIR" to root.absolutePath),
                         )
+                    } finally {
+                        if (!script.delete() && script.exists()) Log.w(TAG) { "could not delete $script" }
                     }
                 }
             val said = result.output.trim().takeLast(SAID_CHARS)
@@ -157,6 +182,17 @@ object RepoAgentHooks {
     }
 
     /**
+     * How a hook runs: [bash] reading the hook's command from [script], never `bash -c <command>`.
+     * On Windows the JVM joins a process's arguments into one command line without escaping the
+     * double quotes inside them, so a command holding `"` reached bash cut into pieces
+     * ("unexpected EOF while looking for matching `'`") and its exit code 2 read as a block.
+     */
+    internal fun hookCommandLine(
+        bash: String,
+        script: File,
+    ): List<String> = listOf(bash, script.absolutePath)
+
+    /**
      * A git `pre-push` hook (run by git as `sh -c '<script> "$@"' <script> <remote> <url>`, like
      * [PushGuard.script]) that runs the agent push hooks of whichever of [repos] is pushing, as
      * [runBeforePush] does: so an agent's own `git push` from a clone it never loaded the settings
@@ -164,18 +200,20 @@ object RepoAgentHooks {
      * the script. Null when none of [repos] has any.
      */
     fun gitHookScript(repos: List<File>): String? {
-        val withHooks = repos.map { gitPath(canonical(it)) to prePushHooks(it) }.filter { it.second.isNotEmpty() }
+        val withHooks = repos.map { it.absolutePath.replace(File.separatorChar, '/') to prePushHooks(it) }.filter { it.second.isNotEmpty() }
         if (withHooks.isEmpty()) return null
+        // `-ef` (same file), not a string match: on Windows git names the top level `C:/x/y`, the JVM `C:\x\y`.
         val cases =
             withHooks.joinToString("\n") { (path, hooks) ->
-                shellWord(path) + ")" + hooks.joinToString("") { " run ${it.timeoutSeconds} " + shellWord(it.command) + ";" } + " ;;"
+                "if [ \"${'$'}top\" -ef " + shellWord(path) + " ]; then" + hooks.joinToString("") { " run ${it.timeoutSeconds} " + shellWord(it.command) + ";" } + " exit 0; fi"
             }
         return """
             |# Amethyst: the repository's own agent push hooks (RepoAgentHooks), as Claude Code would run them before a git push.
             |top=${'$'}(git rev-parse --show-toplevel 2>/dev/null)
             |payload=${'$'}(printf '{"hook_event_name":"PreToolUse","cwd":"%s","tool_name":"$SHELL_TOOL","tool_input":{"command":"git push %s"}}' "${'$'}top" "${'$'}1")
             |limit=
-            |command -v timeout > /dev/null 2>&1 && limit=timeout
+            |# Coreutils' timeout only: Windows' own timeout.exe, which can come first on the PATH, takes no command.
+            |timeout 5 true > /dev/null 2>&1 && limit=timeout
             |run() {
             |    # As Claude Code: past its timeout a hook is stopped, and that doesn't block.
             |    out=${'$'}(printf '%s' "${'$'}payload" | (cd "${'$'}top" && CLAUDE_PROJECT_DIR="${'$'}top" ${'$'}{limit:+${'$'}limit "${'$'}1"} bash -c "${'$'}2") 2>&1)
@@ -186,54 +224,12 @@ object RepoAgentHooks {
             |        exit 1
             |    fi
             |}
-            |case "${'$'}top" in
+            |[ -n "${'$'}top" ] || exit 0
             |$cases
-            |esac
             |exit 0
             |#
             """.trimMargin()
     }
-
-    /**
-     * Runs [block] with [command] written to a script file, for bash to read. Never `bash -c
-     * <command>`: on Windows the JVM joins a process's arguments into one command line without
-     * escaping the quotes inside them, so a hook like `echo '{"decision": …}'` reached bash cut
-     * apart. A path has no quotes to lose. Forward slashes, which Git for Windows' bash reads.
-     */
-    private fun withScriptFile(
-        command: String,
-        block: (String) -> GitWorkspace.Result,
-    ): GitWorkspace.Result {
-        val file =
-            try {
-                File.createTempFile("amethyst-hook-", ".sh").also { it.writeText(command + "\n") }
-            } catch (e: IOException) {
-                // As a command that could not start: reported, and it doesn't block.
-                return GitWorkspace.Result(-1, "Could not write the hook to a script: ${e.message}")
-            }
-        try {
-            return block(file.absolutePath.replace('\\', '/'))
-        } finally {
-            if (!file.delete() && file.exists()) Log.w(TAG) { "Could not delete $file" }
-        }
-    }
-
-    /**
-     * [path] as `git rev-parse --show-toplevel` prints it, for the script to match: Git for
-     * Windows writes `C:/Users/…` where Java writes `C:\Users\…`, and a backslash pattern never
-     * matched, so no hook ran on Windows. Only the platform's separator changes.
-     */
-    internal fun gitPath(
-        path: String,
-        separator: Char = File.separatorChar,
-    ): String = if (separator == '/') path else path.replace(separator, '/')
-
-    private fun canonical(dir: File): String =
-        try {
-            dir.canonicalPath
-        } catch (e: IOException) {
-            dir.absolutePath
-        }
 
     private fun shellWord(value: String) = "'" + value.replace("'", "'\\''") + "'"
 

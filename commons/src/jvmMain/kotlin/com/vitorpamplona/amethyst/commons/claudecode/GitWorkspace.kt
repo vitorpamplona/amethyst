@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.claudecode
 
 import androidx.compose.runtime.Immutable
+import com.vitorpamplona.amethyst.commons.claudecode.containers.ContainerFolders
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
@@ -418,10 +419,13 @@ object GitWorkspace {
         input: String? = null,
         environment: Map<String, String> = emptyMap(),
     ): Result {
+        val binding = ContainerFolders.of(dir)
+        if (binding != null && ContainerFolders.runsInside(command)) return runInContainer(binding, dir, command, timeoutSeconds, input, environment)
         val process =
             try {
                 ProcessBuilder(command)
-                    .directory(dir)
+                    // A container workstream's clones aren't here: anything else (gh) runs from its folder, which is.
+                    .directory(if (binding != null && !dir.isDirectory) binding.root else dir)
                     .redirectErrorStream(true)
                     .apply {
                         environment().forgetInheritedRepository()
@@ -472,6 +476,41 @@ object GitWorkspace {
         reader.join(5_000)
         return Result(process.exitValue(), synchronized(output) { output.toString() })
     }
+
+    /**
+     * [command] where [dir]'s files are: in the container of a container workstream, as root, in
+     * the same path. Git there sees the hooks and settings the agent left, but they run in the
+     * container, not on this computer.
+     */
+    private fun runInContainer(
+        binding: ContainerFolders.Binding,
+        dir: File,
+        command: List<String>,
+        timeoutSeconds: Long,
+        input: String?,
+        environment: Map<String, String>,
+    ): Result {
+        // This computer's SDK and tool paths mean nothing in there: the container has its own.
+        val variables = mapOf("GIT_TERMINAL_PROMPT" to "0") + environment.filterKeys { it !in HOST_ONLY_VARIABLES }
+        val program = if (ContainerFolders.isGit(command)) "git" else File(command.first()).name
+        val inContainer = listOf("env") + variables.map { "${it.key}=${it.value}" } + listOf(program) + command.drop(1)
+
+        fun once() =
+            binding.runtime.exec(
+                binding.container,
+                inContainer,
+                workDir = dir.absoluteFile.normalize().path,
+                input = input,
+                timeoutSeconds = timeoutSeconds,
+            )
+        var result = once()
+        // Stopped while idle or since the app last ran: started for this, as a chat's message would.
+        if (!result.ok && "is not running" in result.output && binding.ensureStarted()) result = once()
+        return Result(result.code, result.output)
+    }
+
+    /** Variables of this computer that would point a container's tools at paths it doesn't have. */
+    private val HOST_ONLY_VARIABLES = setOf("ANDROID_HOME", "ANDROID_SDK_ROOT", "JAVA_HOME", "PATH")
 
     /**
      * Stops [process] and everything it started. The parent goes first: a shell or a git that sees

@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model
 
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -33,15 +34,17 @@ class LiveHiddenUsersSpammersTest {
         users: Set<String> = setOf("muted"),
         spammers: Set<String> = setOf("s1"),
         words: Set<String> = setOf("word"),
+        listWords: Set<String> = setOf("airdrop"),
         sensitive: Boolean? = false,
     ) = LiveHiddenUsers(
         showSensitiveContent = sensitive,
-        hiddenWordsCase = emptyList(),
+        hiddenWordsMatcher = HiddenWordsMatcher.EMPTY,
         hiddenUsersHashCodes = users.mapTo(HashSet()) { it.hashCode() },
         spammersHashCodes = spammers.mapTo(HashSet()) { it.hashCode() },
         hiddenUsers = users,
         spammers = spammers,
         hiddenWords = words,
+        listWords = listWords,
     )
 
     @Test
@@ -61,4 +64,13 @@ class LiveHiddenUsersSpammersTest {
 
     @Test
     fun theSensitiveSettingIsNotOnlyAnAddition() = assertNull(hidden().spammersAddedOnly(hidden(sensitive = true)))
+
+    @Test
+    fun aSubscribedWordAddedIsNotOnlyAnAddition() = assertNull(hidden().spammersAddedOnly(hidden(listWords = setOf("airdrop", "giveaway"))))
+
+    @Test
+    fun aSubscribedWordRemovedIsNotOnlyAnAddition() = assertNull(hidden(listWords = setOf("airdrop", "giveaway")).spammersAddedOnly(hidden()))
+
+    @Test
+    fun anUnsubscribeIsNotOnlyAnAddition() = assertNull(hidden().spammersAddedOnly(hidden(listWords = emptySet())))
 }

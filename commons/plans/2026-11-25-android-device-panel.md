@@ -97,3 +97,32 @@ flag."). So:
 - A run on a GPU machine. The real-emulator checks (`androidDeviceClient/README.md`) ran in a
   container that renders in software, where each full-window redraw takes ~150 ms; the gRPC calls
   themselves measured in milliseconds.
+
+## Desktop screens (2026-12-01)
+
+A third platform, `DevicePlatform.DESKTOP` (`devices/desktop/DesktopBackend`), lists two kinds of
+screen that agents drive without the user's own screen, mouse or keyboard:
+
+- **A container workstream's X display** (`DeviceKind.DISPLAY`): the Xvfb a chat's
+  `tools/desktop-run` draws on, found through `docker exec ls /tmp/.X11-unix`.
+  - **Frames:** `ffmpeg` x11grab streams MJPEG on one `docker exec` pipe (`JpegStream`).
+  - **Input:** `xdotool` runs in a shell kept open in the container, so a click doesn't pay for a
+    new exec.
+  - **Image:** it adds `ffmpeg`, `xdotool` and the X utilities.
+- **A Compose window drawn off screen** (`DeviceKind.OFFSCREEN`): an app started with
+  `AMETHYST_OFFSCREEN=1` hosts each window in an `ImageComposeScene` (`desktopApp/platform/OffscreenHost`).
+  - The window answers `OffscreenProtocol` on localhost behind a token and registers in
+    `~/.amethyst/agents/offscreen/`.
+  - It works on macOS, Windows and Linux.
+  - Typed text goes as down, typed, up, because desktop text fields read AWT's KEY_TYPED.
+
+Neither kind is started from the panel; each appears when an app opens it. Both support
+screenshots, taps, swipes, keys and typing. Installing, launching and logs report that a desktop
+screen has none. The keys bar keeps only Escape and the screenshot.
+
+Checked:
+- `OffscreenHostTest`: the window is listed, screenshotted, clicked and typed into, then
+  unregisters.
+- `ContainerDisplayTest` (live): frames, size and a tap landing at exact coordinates in real Xvfb.
+
+Not yet: `tools/desktop-run` on macOS using the off-screen mode instead of the real screen.

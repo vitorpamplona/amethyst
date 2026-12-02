@@ -404,7 +404,10 @@ class IosNappletWebEngine(
     }
 
     private fun onToolsMessage(message: WKScriptMessage) {
-        if (closed || message.webView !== mutableWebView.value) return
+        // `!=`, not `!==`: a WebKit callback can hand Kotlin a new wrapper for the same web view, so reference
+        // identity said every message came from another view and dropped it (the tools panel heard nothing).
+        // On Objective-C objects `==` is `isEqual:`, which for a view is the object itself.
+        if (closed || message.webView != mutableWebView.value) return
         val body = message.body as? Map<*, *> ?: return
         when (body["kind"] as? String) {
             "frame" -> if (frames.size < MAX_FRAMES) frames.add(message.frameInfo)

@@ -70,6 +70,7 @@ object BrowserPopups {
         val themeType: String,
         val webViewProfile: String?,
         val searchEngine: String?,
+        val hasAccountSwitch: Boolean = false,
     ) {
         private var target: BridgeTarget? = null
         private val queued = mutableListOf<() -> Unit>()
@@ -112,6 +113,7 @@ object BrowserPopups {
         themeType: String,
         webViewProfile: String?,
         searchEngine: String?,
+        hasAccountSwitch: Boolean = false,
     ): Pair<String, WebView> {
         val app = context.applicationContext
         val wrapper = MutableContextWrapper(nightThemedContext(app, themeType))
@@ -122,7 +124,7 @@ object BrowserPopups {
         BrowserWebTools.applyBrowserSettings(webView)
         // A popup opened from a page on Tor is on Tor too: no WebRTC around the proxy.
         NappletWebRtcGuard.sync(webView, useTor)
-        val entry = Pending(webView, wrapper, proxyPort, useTor, themeType, webViewProfile, searchEngine)
+        val entry = Pending(webView, wrapper, proxyPort, useTor, themeType, webViewProfile, searchEngine, hasAccountSwitch)
         WebViewCompat.addWebMessageListener(webView, NappletWebContract.BRIDGE_NAME, setOf("*")) { view, message, origin, isMainFrame, reply ->
             entry.dispatch(view, message, origin, isMainFrame, reply)
         }

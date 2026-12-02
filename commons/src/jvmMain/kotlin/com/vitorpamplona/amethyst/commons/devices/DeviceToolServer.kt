@@ -24,6 +24,7 @@ import com.vitorpamplona.agents.HostTool
 import com.vitorpamplona.agents.HostToolResult
 import com.vitorpamplona.agents.HostToolServer
 import com.vitorpamplona.agents.ImageInput
+import com.vitorpamplona.amethyst.commons.claudecode.containers.ContainerFolders
 import com.vitorpamplona.amethyst.commons.devices.android.AndroidAppRunner
 import com.vitorpamplona.amethyst.commons.devices.ios.IosBackend
 import com.vitorpamplona.devicecore.input.DeviceKey
@@ -44,6 +45,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
@@ -240,7 +242,9 @@ class DeviceToolServer(
                 after(device, args, if (out.contains("Error", ignoreCase = true)) out else "Opened $url")
             }
             INSTALL_APP -> {
-                val file = args.str("path")?.let { p -> File(p).takeIf { it.isAbsolute } ?: File(folder, p) } ?: throw IllegalArgumentException("path is required")
+                val path = args.str("path")?.let { p -> File(p).takeIf { it.isAbsolute } ?: File(folder, p) } ?: throw IllegalArgumentException("path is required")
+                // A container workstream's build is in its container: copied out to be installed from here.
+                val file = ContainerFolders.of(path)?.let { copyOut(it, path) } ?: path
                 val out =
                     if (device.isIos) {
                         if (!file.exists()) throw IOException("No app at ${file.path}")
@@ -310,6 +314,8 @@ class DeviceToolServer(
                                 DeviceKind.EMULATOR -> "Android emulator"
                                 DeviceKind.SIMULATOR -> "iOS simulator"
                                 DeviceKind.PHYSICAL -> "Android phone"
+                                DeviceKind.DISPLAY -> "Linux desktop in the container: where tools/desktop-run draws, use $DISPLAY_HINT"
+                                DeviceKind.OFFSCREEN -> "desktop app window drawn off screen"
                             }
                         append(" (").append(what)
                         d.osVersion?.let { append(", ").append(it) }
@@ -442,10 +448,11 @@ class DeviceToolServer(
         }
         devices.selected(owner())?.let { return it }
         val online = all.filter { it.isOnline }
+        // A chat only uses a device it picked or started, never one it happens to see online.
         throw IOException(
             when {
                 online.isEmpty() -> "No device is running for this chat. $START_DEVICE starts its own copy of a virtual device (an Android emulator or an iOS simulator); $LIST shows them."
-                else -> "Several devices are online; pass device (one of ${online.joinToString { it.serial }}), or select_device."
+                else -> "This chat has no device yet. $START_DEVICE starts its own copy, or select_device picks one of the devices online (${online.joinToString { it.serial }})."
             },
         )
     }
@@ -643,10 +650,24 @@ class DeviceToolServer(
         return HostToolResult("\"$text\" ${if (gone) "is still on screen" else "didn't appear"} after ${timeout}ms${lastError?.let { " ($it)" }.orEmpty()}", isError = true)
     }
 
+    /** [path] in [binding]'s container, copied to a folder of this computer; its copy. */
+    private fun copyOut(
+        binding: ContainerFolders.Binding,
+        path: File,
+    ): File {
+        val dir = Files.createTempDirectory("amethyst-install").toFile()
+        val copied = binding.runtime.copyOut(binding.container, path.path, dir)
+        if (!copied.ok) throw IOException("Could not copy ${path.path} out of the container: ${copied.output.trim()}")
+        return File(dir, path.name)
+    }
+
     private suspend fun runApp(
         device: DeviceInfo,
         args: JsonObject,
     ): HostToolResult {
+        if (ContainerFolders.of(folder) != null) {
+            throw IOException("This workstream runs in a container: build the app there (for Android, ./gradlew :<module>:assembleDebug) and use $INSTALL_APP with the APK's path")
+        }
         val runner = runners.firstOrNull { it.platform == device.platform } ?: throw IOException("This computer can't build apps for ${device.name}")
         val targets = runner.targets(folder)
         if (targets.isEmpty()) {
@@ -731,13 +752,18 @@ class DeviceToolServer(
         /** What runs without asking: looking, touching, typing on the device the user gave the chat. Building, installing, erasing and shutting down ask. */
         val PRE_APPROVED = listOf(LIST, START_DEVICE, SELECT, SCREENSHOT, UI_TREE, TAP, SWIPE, TYPE, KEY, ROTATE, WAIT_FOR, OPEN_URL, LAUNCH_APP, STOP_APP, LOG, RESET)
 
+        /** How a container chat reaches its own display: the variables its desktop-run already uses. */
+        private const val DISPLAY_HINT = "the display your chat's DISPLAY variable names"
+
         /** How the brief tells a coding agent about the device. */
         const val BRIEF =
             "A device panel sits beside this chat. The $NAME tools ($LIST, $START_DEVICE, $RUN_APP, $SCREENSHOT, $UI_TREE, $TAP, " +
                 "$TYPE, $SWIPE, $KEY, $WAIT_FOR, $LOG) drive the Android emulator or phone, or the iOS simulator, it shows, and the user watches what you do there. " +
                 "To check a change: $RUN_APP (Gradle for Android, xcodebuild for iOS; or build yourself and $INSTALL_APP), then look with $UI_TREE or $SCREENSHOT, and act. " +
                 "Every device tool's result starts with any crash or ANR since your last one, so a clean result means no app crashed. " +
-                "An emulator or simulator you start is this workstream's own copy; $RESET puts it back to where it started."
+                "An emulator or simulator you start is this workstream's own copy; $RESET puts it back to where it started. " +
+                "Desktop screens are listed too: a container's virtual display (a desktop app you run there with tools/desktop-run draws on it), " +
+                "and Compose desktop windows an app draws off screen (start it with AMETHYST_OFFSCREEN=1). On those, $SCREENSHOT, $TAP, $SWIPE, $KEY and $TYPE work; installing and logs don't."
 
         private fun schema(json: String) = Json.parseToJsonElement(json).jsonObject
 

@@ -36,6 +36,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
+import java.nio.file.Files
 import java.time.Instant
 import java.time.format.DateTimeParseException
 import java.util.concurrent.ConcurrentHashMap
@@ -110,11 +111,7 @@ class ClaudeSessionStore(
 
     /** Every saved session, newest first; only those that ran in [cwd] when it is given. */
     fun listSessions(cwd: String? = null): List<ClaudeSessionInfo> {
-        val files =
-            projectsDir
-                .listFiles { f -> f.isDirectory }
-                .orEmpty()
-                .flatMap { dir -> dir.listFiles { f -> f.isFile && f.name.endsWith(".jsonl") }.orEmpty().toList() }
+        val files = projectDirs().flatMap { dir -> dir.listFiles { f -> f.isFile && f.name.endsWith(".jsonl") }.orEmpty().toList() }
         val seen = files.mapTo(HashSet()) { it.absolutePath }
         cache.keys.retainAll(seen)
         // Files are read side by side: a first look reads all of them, close to a gigabyte for
@@ -131,12 +128,22 @@ class ClaudeSessionStore(
     /** The session's file, wherever its folder is. */
     fun sessionFile(sessionId: String): File? {
         if (!isSafeId(sessionId)) return null
-        return projectsDir
-            .listFiles { f -> f.isDirectory }
-            .orEmpty()
+        return projectDirs()
             .map { File(it, "$sessionId.jsonl") }
             .firstOrNull { it.isFile }
     }
+
+    /**
+     * The folders sessions are saved in: each project's, and, under a project folder that is a
+     * link to another CLI's `projects` (a container's, say), each of its projects.
+     */
+    private fun projectDirs(): List<File> =
+        projectsDir
+            .listFiles { f -> f.isDirectory }
+            .orEmpty()
+            .flatMap { dir ->
+                if (Files.isSymbolicLink(dir.toPath())) listOf(dir) + dir.listFiles { f -> f.isDirectory }.orEmpty() else listOf(dir)
+            }
 
     fun session(sessionId: String): ClaudeSessionInfo? = sessionFile(sessionId)?.let { info(it) }
 

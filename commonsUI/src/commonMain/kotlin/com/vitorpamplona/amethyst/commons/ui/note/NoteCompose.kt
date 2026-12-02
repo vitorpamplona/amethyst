@@ -489,6 +489,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.lists.RenderKindMuteSet
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.RenderMediaFollowList
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.RenderMediaStarterPack
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.RenderMuteList
+import com.vitorpamplona.amethyst.commons.ui.note.types.lists.RenderMuteSet
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.RenderOldBookmarkList
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.RenderPictureCurationSet
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.RenderSimpleGroupList
@@ -838,6 +839,7 @@ import com.vitorpamplona.quartz.nip51Lists.kindMuteSet.KindMuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.mediaFollowList.MediaFollowListEvent
 import com.vitorpamplona.quartz.nip51Lists.mediaStarterPack.MediaStarterPackEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.MuteListEvent
+import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.pictureCurationSet.PictureCurationSetEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.BlockedRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.BroadcastRelayListEvent
@@ -2783,6 +2785,10 @@ internal fun RenderNoteRow(
 
             is InterestSetEvent -> {
                 RenderInterestSet(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is MuteSetEvent -> {
+                RenderMuteSet(baseNote, accountViewModel, nav)
             }
 
             is GeohashListEvent -> {

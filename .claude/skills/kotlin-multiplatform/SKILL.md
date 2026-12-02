@@ -96,6 +96,15 @@ after touching `commonMain`. Quartz has its own copy of the task and its own iOS
   `python3 tools/r8-verify/verify_reflection_contract.py amethyst/build/outputs/mapping/<variant>/`
   (the release workflow checks `playRelease` and `fdroidRelease`) and update
   `tools/r8-verify/reflection-contract.txt` when you move a listed class.
+- **Never `./gradlew --stop` to unstick a build.** It stops every Gradle daemon on the
+  machine: other worktrees' and workstreams' builds, and a running `:desktopApp:run`,
+  die with "daemon has been stopped". Gradle suggests it after a failed Kotlin daemon
+  compile; the real causes are these two, and the pre-push hook names them:
+  - `Backend Internal error: Exception during IR lowering` after a pull is a stale
+    incremental cache, not the code: `rm -rf */build/kotlin` in that checkout.
+  - `OutOfMemoryError: Java heap space`: `gradle.properties` sizes the heaps for a 16 GB
+    machine. On a bigger one raise them in `~/.gradle/gradle.properties`, which wins
+    (e.g. Kotlin `-Xmx12g`, Gradle `-Xmx8g`).
 
 ## Extracting Android code to shared modules
 

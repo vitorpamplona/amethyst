@@ -27,9 +27,9 @@ import com.vitorpamplona.agents.ImageInput
 import com.vitorpamplona.agents.PermissionDecision
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.PermissionRequest
+import com.vitorpamplona.amethyst.commons.claudecode.containers.AgentEnvironment
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -174,94 +174,106 @@ class ClaudeCodeSessionsViewModel(
     /** The agents installed on this computer, to start a session with. */
     val installed = service.installed
 
-    private val savedGroups = MutableStateFlow(service.agentWorkspaces.groups())
+    /** The repositories to pick from for a new workstream, shared with "Add repository" ([RepoPickerModel]). */
+    val repoPicker = RepoPickerModel(service, viewModelScope)
+
+    /** Whether a workstream can run in a container now, and what's missing when it can't. Blocking: asks the runtime. */
+    suspend fun containerReadiness(): ContainerReadiness =
+        withContext(Dispatchers.IO) {
+            val containers = service.agentContainers
+            when {
+                containers.runtime() == null -> ContainerReadiness.NotInstalled
+                containers.info() == null -> ContainerReadiness.NotRunning
+                !containers.credentials.hasClaudeLogin() -> ContainerReadiness.NoLogin
+                else -> ContainerReadiness.Ready
+            }
+        }
+
+    /** Keeps the Claude Code token agents in containers log in with (`claude setup-token`). */
+    suspend fun saveContainerToken(token: String) =
+        withContext(Dispatchers.IO) {
+            try {
+                service.agentContainers.credentials.saveClaudeToken(token)
+            } catch (e: IOException) {
+                Log.w(TAG, "Could not save the container token", e)
+            }
+        }
+
+    private val _environments = MutableStateFlow<List<AgentEnvironment>>(emptyList())
+
+    /** The container environments, archived ones out. */
+    val environments: StateFlow<List<AgentEnvironment>> = _environments.asStateFlow()
+
+    fun loadEnvironments() {
+        viewModelScope.launch(Dispatchers.IO) {
+            _environments.value =
+                service.agentContainers.environments
+                    .list()
+                    .filter { !it.archived }
+        }
+    }
+
+    /** Saves [environment], new or changed; [onSaved] gets it with its id. */
+    fun saveEnvironment(
+        environment: AgentEnvironment,
+        onSaved: (AgentEnvironment) -> Unit = {},
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val saved = service.agentContainers.environments.save(environment)
+                _environments.value =
+                    service.agentContainers.environments
+                        .list()
+                        .filter { !it.archived }
+                withContext(Dispatchers.Main) { onSaved(saved) }
+            } catch (e: IOException) {
+                Log.w(TAG, "Could not save the environment", e)
+            }
+        }
+    }
+
+    fun archiveEnvironment(id: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            service.agentContainers.environments.archive(id)
+            _environments.value =
+                service.agentContainers.environments
+                    .list()
+                    .filter { !it.archived }
+        }
+    }
+
+    /** Running container workstreams and the runtime's memory in GB, when one more of [environment] would overcommit it. */
+    suspend fun memoryPressure(environment: AgentEnvironment): Pair<Int, Int>? = withContext(Dispatchers.IO) { service.agentContainers.memoryPressure(environment) }
+
+    /** The environment the last container workstream used. */
+    val lastEnvironment: String? get() = service.agentWorkspaces.lastEnvironment
+
+    /** Where the last workstream ran: New Session offers the same. */
+    var lastInContainer: Boolean
+        get() = service.agentWorkspaces.lastInContainer
+        set(value) {
+            service.agentWorkspaces.lastInContainer = value
+        }
 
     /** The repository groups saved before, the last used first. */
-    val repoGroups: StateFlow<List<RepoGroup>> = savedGroups.asStateFlow()
+    val repoGroups: StateFlow<List<RepoGroup>> get() = repoPicker.repoGroups
 
-    /** Saves [urls] under [name], to pick together next time. */
+    /** Whether GitHub is being searched for what was typed. */
+    val searchingGitHub: StateFlow<Boolean> get() = repoPicker.searchingGitHub
+
+    /** The repositories to pick from for what is typed ([RepoPickerModel.repoCandidates]). */
+    val repoCandidates: StateFlow<List<RepoCandidate>> get() = repoPicker.repoCandidates
+
     fun saveGroup(
         name: String,
         urls: List<String>,
-    ) {
-        val clean = name.trim().ifEmpty { return }
-        try {
-            service.agentWorkspaces.saveGroup(RepoGroup(clean, urls))
-        } catch (e: IOException) {
-            Log.w(TAG, "Could not save the group", e)
-        }
-        savedGroups.value = service.agentWorkspaces.groups()
-    }
+    ) = repoPicker.saveGroup(name, urls)
 
-    fun deleteGroup(name: String) {
-        try {
-            service.agentWorkspaces.deleteGroup(name)
-        } catch (e: IOException) {
-            Log.w(TAG, "Could not remove the group", e)
-        }
-        savedGroups.value = service.agentWorkspaces.groups()
-    }
+    fun deleteGroup(name: String) = repoPicker.deleteGroup(name)
 
-    private val repoQuery = MutableStateFlow("")
-    private val localRepos = MutableStateFlow<List<RepoCandidate>>(emptyList())
-    private val myGitHubRepos = MutableStateFlow<List<RepoCandidate>>(emptyList())
-    private val foundGitHubRepos = MutableStateFlow<List<RepoCandidate>>(emptyList())
-    private val nostrRepos = MutableStateFlow<List<RepoCandidate>>(emptyList())
-    private var searchJob: Job? = null
+    fun loadRepoCatalog() = repoPicker.loadRepoCatalog()
 
-    /** When [loadRepoCatalog] last read the sources, to read them again only after [CATALOG_TTL_MS]. */
-    private var catalogLoadedAt = 0L
-
-    private val _searchingGitHub = MutableStateFlow(false)
-
-    /** Whether GitHub is being searched for what was typed. */
-    val searchingGitHub: StateFlow<Boolean> = _searchingGitHub.asStateFlow()
-
-    /**
-     * The repositories to pick from for what is typed: the ones cloned here first, most used
-     * first; then the user's GitHub repositories and GitHub's search; then NIP-34 ones.
-     */
-    val repoCandidates: StateFlow<List<RepoCandidate>> =
-        combine(repoQuery, localRepos, myGitHubRepos, foundGitHubRepos, nostrRepos) { query, local, mine, found, nostr ->
-            RepoCatalog.merge(query, local, mine, nostr, found)
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-
-    /** Reads what the picker offers: the mirrors and their use, the NIP-34 repositories seen, the user's GitHub ones. */
-    fun loadRepoCatalog() {
-        // `gh repo list` goes to the network: once in a while, not on every New workstream.
-        val now = System.currentTimeMillis()
-        if (now - catalogLoadedAt < CATALOG_TTL_MS) return
-        catalogLoadedAt = now
-        viewModelScope.launch {
-            localRepos.value = withContext(Dispatchers.IO) { RepoCatalog.local(service.agentWorkspaces) }
-            nostrRepos.value = withContext(Dispatchers.Default) { RepoCatalog.nostr() }
-            myGitHubRepos.value = RepoCatalog.github()
-        }
-    }
-
-    /** Filters the picker by [text], and searches GitHub for it once the typing pauses. */
-    fun searchRepos(text: String) {
-        repoQuery.value = text
-        searchJob?.cancel()
-        foundGitHubRepos.value = emptyList()
-        val query = text.trim()
-        // A URL is added as it is; a short word would match half of GitHub.
-        if (query.length < 3 || query.contains("://") || query.contains('@')) {
-            _searchingGitHub.value = false
-            return
-        }
-        searchJob =
-            viewModelScope.launch {
-                delay(SEARCH_DELAY_MS)
-                _searchingGitHub.value = true
-                try {
-                    foundGitHubRepos.value = RepoCatalog.searchGitHub(query)
-                } finally {
-                    // A search the typing replaced must not hide the spinner of the one now running.
-                    if (searchJob === currentCoroutineContext()[Job]) _searchingGitHub.value = false
-                }
-            }
-    }
+    fun searchRepos(text: String) = repoPicker.searchRepos(text)
 
     /** The agent a new session starts with unless the user picks another: the last one used. */
     fun preferredAgentId(): String? = service.preferredAgent()?.id
@@ -286,8 +298,12 @@ class ClaudeCodeSessionsViewModel(
         urls: List<String>,
         name: String,
         agentId: String? = null,
-        /** Null for the workstream's own hands-off mode ([workstreamModeOf]). */
+        /** Null for the workstream's own hands-off mode ([workstreamModeOf], [containerModeOf]). */
         permissionMode: PermissionMode? = null,
+        /** In a container of its own instead of on this computer. */
+        inContainer: Boolean = false,
+        /** The container's environment; null for Default. */
+        environmentId: String? = null,
         onReady: (String) -> Unit,
     ) {
         if (_creating.value) return
@@ -296,7 +312,9 @@ class ClaudeCodeSessionsViewModel(
         viewModelScope.launch {
             try {
                 val agent = agentId?.let { service.backend(it) } ?: service.backend
-                onReady(service.newWorkstream(urls, name.trim(), agent, permissionMode ?: workstreamModeOf(agent.capabilities.modes)).key)
+                val mode = permissionMode ?: if (inContainer) containerModeOf(agent) else workstreamModeOf(agent.capabilities.modes)
+                if (inContainer) service.agentWorkspaces.lastEnvironment = environmentId
+                onReady(service.newWorkstream(urls, name.trim(), agent, inContainer, mode, environmentId).key)
             } catch (e: IOException) {
                 Log.w(TAG, "Could not create the workstream", e)
                 _newChatError.value = NewChatError.CloneFailed(e.message)
@@ -352,8 +370,6 @@ class ClaudeCodeSessionsViewModel(
     companion object {
         private const val TAG = "ClaudeCodeSessions"
         private const val REFRESH_MS = 5_000L
-        private const val SEARCH_DELAY_MS = 400L
-        private const val CATALOG_TTL_MS = 5 * 60_000L
     }
 }
 
@@ -364,6 +380,34 @@ class ClaudeCodeChatViewModel(
 ) : ViewModel() {
     /** Null when [key] names no session (deleted, or from another machine's settings). */
     val chat: ClaudeChat? = service.chat(key)
+
+    private val chatKey = key
+
+    /** The environment this chat's container started from; null for a chat on this computer. */
+    val environment: AgentEnvironment? =
+        chat?.state?.value?.cwd?.let { cwd ->
+            service.agentWorkspaces
+                .of(File(cwd))
+                ?.container
+                ?.let { service.agentContainers.environments.get(it.environment) }
+        }
+
+    /** Saves a change to [environment]: its network level applies at the next connection, its variables at the next start. */
+    fun saveEnvironment(environment: AgentEnvironment) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                service.agentContainers.environments.save(environment)
+            } catch (e: IOException) {
+                Log.w(TAG, "Could not save the environment", e)
+            }
+        }
+    }
+
+    /** Runs the container environment's setup again, after it failed. */
+    fun retrySetup() = service.retrySetup(chatKey)
+
+    /** Goes on without the failed setup. */
+    fun skipSetup() = service.skipSetup(chatKey)
 
     private val _runningApp = MutableStateFlow(false)
 
@@ -504,4 +548,17 @@ class ClaudeCodeChatViewModel(
     companion object {
         private const val TAG = "ClaudeCodeChat"
     }
+}
+
+/** Whether a workstream can run in a container on this computer. */
+enum class ContainerReadiness {
+    /** No docker or podman here. */
+    NotInstalled,
+
+    /** Installed, but its daemon doesn't answer. */
+    NotRunning,
+
+    /** Running, but agents inside have no way to log in yet. */
+    NoLogin,
+    Ready,
 }

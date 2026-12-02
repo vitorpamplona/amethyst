@@ -116,6 +116,7 @@ import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcSignerStat
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.BookmarkListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.GitRepositoryListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenUsersState
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.OldBookmarkListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.PinListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.blockPeopleList.BlockPeopleListState
@@ -142,10 +143,21 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.interestLists.Interes
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.interestSets.InterestSetsState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteList.MuteListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteList.MuteListState
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetCreation
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetEditResult
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetsLog
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSetsSavedCopy
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSetsState
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSetsSavedCopy
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSetsState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.proxyRelays.ProxyRelayListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.proxyRelays.ProxyRelayListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.searchRelays.SearchRelayListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.searchRelays.SearchRelayListState
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.MuteSetSubscriptionResult
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListDecryptionCache
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListFinder
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.trustedRelays.TrustedRelayListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.trustedRelays.TrustedRelayListState
 import com.vitorpamplona.amethyst.commons.model.nip53NestsServers.NestsServerListState
@@ -197,6 +209,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.auth.RelayAuthPermissionCa
 import com.vitorpamplona.amethyst.commons.relayClient.auth.RelayAuthPermissionLedger
 import com.vitorpamplona.amethyst.commons.relayClient.auth.RelayAuthSessionGrants
 import com.vitorpamplona.amethyst.commons.relayClient.auth.RelayAuthVenues
+import com.vitorpamplona.amethyst.commons.relayClient.auth.authenticateSideClient
 import com.vitorpamplona.amethyst.commons.relayClient.chatDelivery.ChatDeliveryTracker
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.CursorHoldersByKey
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.HeldNotes
@@ -333,6 +346,8 @@ import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
 import com.vitorpamplona.quartz.nip47WalletConnect.events.NwcInfoEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.BookmarkListEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
+import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
+import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
 import com.vitorpamplona.quartz.nip56Reports.ReportEvent
 import com.vitorpamplona.quartz.nip56Reports.ReportType
 import com.vitorpamplona.quartz.nip57Zaps.PrivateZapCache
@@ -355,6 +370,7 @@ import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapTemplateConversion
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpTransport
 import com.vitorpamplona.quartz.nip62RequestToVanish.RequestToVanishEvent
+import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayInfo
 import com.vitorpamplona.quartz.nip68Picture.PictureEvent
 import com.vitorpamplona.quartz.nip68Picture.PictureMeta
@@ -400,10 +416,8 @@ import com.vitorpamplona.quartz.nipB0WebBookmarks.WebBookmarkEvent
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.nipFAAgentKeys.tags.AgentKeyTag
 import com.vitorpamplona.quartz.utils.BigDecimal
-import com.vitorpamplona.quartz.utils.DualCase
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
-import com.vitorpamplona.quartz.utils.containsAny
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -426,6 +440,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
@@ -447,6 +462,9 @@ private const val MARMOT_DEVICE_GROUP_TICK_MS = 60_000L
 
 /** How often to sweep the stock relays for Direct Invites while the account is loaded. */
 private const val DIRECT_INVITE_SWEEP_EVERY_MS = 15 * 60_000L
+
+/** The log tag of `Account.lookUpOwnReplaceable`, whichever kind it looks up. */
+private const val OWN_EVENT_LOOKUP_TAG = "OwnEventLookup"
 
 @OptIn(DelicateCoroutinesApi::class)
 @Stable
@@ -571,7 +589,7 @@ class Account(
     // IAccount interface properties
     override val pubKey: String get() = signer.pubKey
     override val showSensitiveContent: Boolean? get() = hiddenUsers.flow.value.showSensitiveContent
-    override val hiddenWordsCase: List<DualCase> get() = hiddenUsers.flow.value.hiddenWordsCase
+    override val hiddenWordsMatcher: HiddenWordsMatcher get() = hiddenUsers.flow.value.hiddenWordsMatcher
     override val hiddenUsersHashCodes: Set<Int> get() = hiddenUsers.flow.value.hiddenUsersHashCodes
     override val spammersHashCodes: Set<Int> get() = hiddenUsers.flow.value.spammersHashCodes
 
@@ -1022,7 +1040,9 @@ class Account(
             rankProvider = trustProviderList.resolvedRankProvider,
             minTrustScore = settings.syncedSettings.security.minTrustScore,
             store = trustNetworkDir?.let { TrustNetworkStore(it) },
-            source = trustNetworkClientBuilder?.let { RelayTrustNetworkSource(it) },
+            // Answers the provider relay's AUTH as this account, so a relay that ranks by the
+            // signed-in key (search.brainstorm.world) serves this account's network.
+            source = trustNetworkClientBuilder?.let { RelayTrustNetworkSource(it) { client, authScope -> authenticateSideClient(client, authScope) } },
             scope = scope,
             canDownloadLarge = canDownloadLargeFiles,
         )
@@ -1051,11 +1071,17 @@ class Account(
     val followSets = FollowSetsState(signer, cache, followSetDecryptionCache, scope)
     val starterPacks = StarterPacksState(signer, cache, scope)
 
-    val hiddenUsers = HiddenUsersState(muteList.flow, blockPeopleList.flow, scope, settings)
-
     val bookmarkSets = BookmarkSetsState(signer, cache, scope)
     val drss = DrssState(signer, cache, scope)
     val interestSets = InterestSetsState(signer, cache, scope)
+    val ownedMuteSets = OwnedMuteSetsState(signer, cache, scope, OwnedMuteSetsSavedCopy(settings, cache))
+    val subscribedMuteSetsListDecryptionCache = SubscribedMuteSetsListDecryptionCache(signer)
+    val subscribedMuteSetsSavedCopy = SubscribedMuteSetsSavedCopy(settings, cache)
+    val subscribedMuteSetsList = SubscribedMuteSetsListState(signer, cache, subscribedMuteSetsListDecryptionCache, scope, subscribedMuteSetsSavedCopy, SubscribedMuteSetsListFinder { findSubscribedMuteSetsListIntoCache() })
+    val subscribedMuteSets = SubscribedMuteSetsState(cache, subscribedMuteSetsList.flow, scope, subscribedMuteSetsSavedCopy)
+
+    val hiddenUsers = HiddenUsersState(muteList.flow, blockPeopleList.flow, subscribedMuteSets.flow, scope, settings)
+
     val appRecommendations = AppRecommendationsState(signer, cache, scope)
     val oldBookmarkState = OldBookmarkListState(signer, cache, scope)
     val bookmarkState = BookmarkListState(signer, cache, scope)
@@ -3715,22 +3741,102 @@ class Account(
      */
     private suspend fun loadOwnEmojiListIfMissing(): Boolean {
         if (emoji.getEmojiList() != null) return true
-        val relays = outboxRelays.flow.value
-        if (relays.isEmpty()) return false
-        val filter = Filter(kinds = listOf(EmojiListEvent.KIND), authors = listOf(signer.pubKey), limit = 1)
+        return lookUpOwnReplaceable(EmojiListEvent.KIND, consume = { _, newest -> cache.justConsumeMyOwnEvent(newest) }) { emoji.getEmojiList() != null }
+    }
+
+    /**
+     * The subscription list's [SubscribedMuteSetsListFinder]: the newest version on the outbox goes
+     * into the cache as any relay's would, so the backup guard still sees it as another client's.
+     */
+    private suspend fun findSubscribedMuteSetsListIntoCache(): Boolean =
+        lookUpOwnReplaceable(SubscribedMuteSetsListEvent.KIND, consume = { relay, newest -> cache.justConsume(newest, relay, wasVerified = true) }) {
+            subscribedMuteSetsList.getSubscribedMuteSetsList() != null
+        }
+
+    /**
+     * Asks the outbox for the account's own replaceable event of [kind], before a first write on
+     * a device that has not received it (a fresh login, or relays still connecting): building on
+     * nothing would replace the user's real one. The newest version that verifies goes to
+     * [consume]; then true when [isLoaded]. With none, true only when a relay of the account's
+     * own outbox answered, so a missing event can be told from one that has not arrived.
+     */
+    private suspend fun lookUpOwnReplaceable(
+        kind: Int,
+        consume: (NormalizedRelayUrl, Event) -> Unit,
+        isLoaded: () -> Boolean,
+    ): Boolean {
+        val outbox = knownOutbox(kind) ?: return false
+        val found = fetchNewestOwn(kind, outbox)
+        val (relay, newest) =
+            found.newest ?: run {
+                if (!found.anyRelayAnswered) logNotLookedUp(kind) { "no outbox relay answered (asked=${outbox.size})" }
+                return found.anyRelayAnswered
+            }
+        consume(relay, newest)
+        return isLoaded()
+    }
+
+    /**
+     * The relays the account writes to, for a lookup that may conclude it has no event of a kind.
+     * While its relay list (kind 10002) is unknown, the outbox is the app's defaults standing in
+     * for it, and a default relay answering "none" says nothing about the relays the account
+     * writes to: so the relay list is looked for first. Found, its write relays are the outbox.
+     * When a relay answers that the account has none, the defaults are its outbox (a key with no
+     * relay list anywhere still writes somewhere). Null when no relay answered. [forKind] is the
+     * kind the caller looks for, named in the log line when there is no outbox to ask.
+     */
+    private suspend fun knownOutbox(forKind: Int): Set<NormalizedRelayUrl>? {
+        if (!nip65RelayList.isOwnListKnown()) {
+            val relays = indexRelays() + Constants.eventFinderRelays
+            val found = fetchNewestOwn(AdvertisedRelayListEvent.KIND, relays)
+            val newest = found.newest
+            if (newest == null) {
+                if (!found.anyRelayAnswered) {
+                    logNotLookedUp(forKind) { "no relay answered for the relay list, kind ${AdvertisedRelayListEvent.KIND} (asked=${relays.size})" }
+                    return null
+                }
+            } else {
+                cache.justConsume(newest.second, newest.first, wasVerified = true)
+                if (!nip65RelayList.isOwnListKnown()) {
+                    logNotLookedUp(forKind) { "the relay list found on ${newest.first.url} did not take" }
+                    return null
+                }
+            }
+        }
+        return outboxRelays.current().ifEmpty {
+            logNotLookedUp(forKind) { "the account has no outbox relay" }
+            null
+        }
+    }
+
+    // Under a tag of its own: the mute sets' and the emoji list's lookups both write it.
+    private inline fun logNotLookedUp(
+        kind: Int,
+        why: () -> String,
+    ) = Log.w(OWN_EVENT_LOOKUP_TAG) { "Own kind $kind not looked up: ${why()}" }
+
+    private class OwnFetch(
+        /** The newest version that verifies, and the relay that sent it. */
+        val newest: Pair<NormalizedRelayUrl, Event>?,
+        /** Whether any relay reached EOSE: without one, "no version" cannot be told from "not arrived". */
+        val anyRelayAnswered: Boolean,
+    )
+
+    /** The newest verified event of [kind] by the account that [relays] hold, in one REQ. */
+    private suspend fun fetchNewestOwn(
+        kind: Int,
+        relays: Set<NormalizedRelayUrl>,
+    ): OwnFetch {
+        if (relays.isEmpty()) return OwnFetch(newest = null, anyRelayAnswered = false)
+        val filter = Filter(kinds = listOf(kind), authors = listOf(signer.pubKey), limit = 1)
         val result = client.fetchAllWithHooks(relays.associateWith { listOf(filter) }, idleTimeoutMs = 8_000) { _, _ -> true }
-        // The fetch neither verifies nor stores: newest first, the first that verifies.
+        // The fetch neither verifies nor stores: newest first (NIP-01's tie-break on the id), the first that verifies.
         val newest =
             result.events
-                .map { it.second }
-                .filter { it.kind == EmojiListEvent.KIND && it.pubKey == signer.pubKey }
-                .sortedByDescending { it.createdAt }
-                .firstOrNull { it.verify() }
-        if (newest != null) {
-            cache.justConsumeMyOwnEvent(newest)
-            return emoji.getEmojiList() != null
-        }
-        return result.anyRelayServed
+                .filter { (_, event) -> event.kind == kind && event.pubKey == signer.pubKey }
+                .sortedWith(compareByDescending<Pair<NormalizedRelayUrl, Event>> { it.second.createdAt }.thenBy { it.second.id })
+                .firstOrNull { it.second.verify() }
+        return OwnFetch(newest, result.anyRelayServed)
     }
 
     suspend fun createOwnedEmojiPack(
@@ -3766,6 +3872,118 @@ class Account(
     ) = ownedEmojiPacks.removeEmoji(dTag, shortcode, isPrivate, this)
 
     suspend fun deleteOwnedEmojiPack(dTag: String) = ownedEmojiPacks.deletePack(dTag, this)
+
+    /** Publishes a new mute set of this account; the result carries it, so the caller has its address. */
+    suspend fun createMuteSet(
+        title: String,
+        description: String?,
+        initialWords: List<String> = emptyList(),
+    ) = editMuteSet { ownedMuteSets.create(title, description, initialWords) }
+
+    suspend fun renameMuteSet(
+        identifier: String,
+        title: String,
+        description: String?,
+    ) = editMuteSet { ownedMuteSets.rename(identifier, title, description) }
+
+    /** A refused word ([MuteSetEditResult.WordRefused]) is neither signed nor sent. */
+    suspend fun addWordToMuteSet(
+        identifier: String,
+        word: String,
+    ) = editMuteSet { ownedMuteSets.addWord(identifier, word) }
+
+    suspend fun removeWordFromMuteSet(
+        identifier: String,
+        word: String,
+    ) = editMuteSet { ownedMuteSets.removeWord(identifier, word) }
+
+    /** Like [delete] of a note: to the outbox and to every relay the set was seen on. */
+    suspend fun deleteMuteSet(identifier: String) =
+        editMuteSet(
+            send = { deletion ->
+                val setNote = cache.getAddressableNoteIfExists(MuteSetEvent.createAddress(signer.pubKey, identifier))
+                client.publish(deletion, broadcaster.planner.computeDeletionRelays(listOfNotNull(setNote)))
+                cache.justConsumeMyOwnEvent(deletion)
+            },
+        ) { ownedMuteSets.delete(identifier) }
+
+    // Each edit builds on the version in the cache, and a remote signer can take seconds. Without
+    // the lock, two edits started in that window (a double tap, words pasted in a loop) would both
+    // build on the same version and one of them would be lost. Sending consumes the new version
+    // into the cache before the lock is released, so the next edit builds on it, and the state reads
+    // it from there at once instead of waiting for the cache's batcher. Subscription list
+    // edits share the lock, so creating a set and subscribing to it run as one operation. On a
+    // device with no copy of the subscription list, the outbox lookup runs under it too: the edit
+    // must build on what it finds.
+    private val muteSetEditLock = Mutex()
+
+    private suspend fun <T : Event> editMuteSet(
+        send: (T) -> Unit = { sendMyPublicAndPrivateOutbox(it) },
+        edit: suspend () -> MuteSetEditResult<T>,
+    ) = muteSetEditLock.withLock {
+        logOwnSetFailure { edit() }.also {
+            if (it is MuteSetEditResult.Signed) {
+                send(it.event)
+                ownedMuteSets.forceRefresh()
+            }
+        }
+    }
+
+    // An own set's edit throws what the signer threw up to the screen's launchSigner, which shows a
+    // notice and, for a read-only key or a missing signer app, logs nothing. This is its line.
+    private suspend inline fun <R> logOwnSetFailure(edit: () -> R): R = runCatchingCancellable(edit).onFailure { MuteSetsLog.failure("Own mute set edit not signed", it) }.getOrThrow()
+
+    /**
+     * Adds [address] to the subscription list, privately, and sends the list. The set's event does
+     * not have to be in the cache. A signer that refuses or times out gives
+     * [MuteSetSubscriptionResult.Failed], and nothing is sent.
+     */
+    suspend fun subscribeToMuteSet(
+        address: Address,
+        relayHint: NormalizedRelayUrl?,
+    ): MuteSetSubscriptionResult = muteSetEditLock.withLock { subscribeToMuteSetLocked(address, relayHint) }
+
+    /** Removes [address] from the subscription list and sends the list; the kind 10000 mute list is not touched. */
+    suspend fun unsubscribeFromMuteSet(address: Address): MuteSetSubscriptionResult =
+        muteSetEditLock.withLock {
+            subscribedMuteSetsList.unsubscribe(address).also(::sendIfSigned)
+        }
+
+    /**
+     * Publishes a new mute set, then subscribes to it: the editor's "Hide these for me too". The set
+     * stays published when the subscription fails; [MuteSetCreation.Created.subscription] says so,
+     * and retrying is an ordinary [subscribeToMuteSet]. One lock holds across both writes.
+     */
+    suspend fun createMuteSetAndSubscribe(
+        title: String,
+        description: String?,
+        initialWords: List<String> = emptyList(),
+    ): MuteSetCreation =
+        muteSetEditLock.withLock {
+            when (val created = logOwnSetFailure { ownedMuteSets.create(title, description, initialWords) }) {
+                is MuteSetEditResult.Signed -> {
+                    sendMyPublicAndPrivateOutbox(created.event)
+                    ownedMuteSets.forceRefresh()
+                    val subscription = subscribeToMuteSetLocked(created.event.address(), userProfile().bestRelayHint())
+                    // The failure itself was logged where it happened. No d tag: the set is a subscribed one now.
+                    if (subscription is MuteSetSubscriptionResult.Failed) Log.i(MuteSetsLog.TAG, "New own mute set published, but subscribing to it failed: it stays published and hides nothing")
+                    MuteSetCreation.Created(created.event, subscription)
+                }
+
+                else -> {
+                    MuteSetCreation.NotCreated(created)
+                }
+            }
+        }
+
+    private suspend fun subscribeToMuteSetLocked(
+        address: Address,
+        relayHint: NormalizedRelayUrl?,
+    ): MuteSetSubscriptionResult = subscribedMuteSetsList.subscribe(address, relayHint).also(::sendIfSigned)
+
+    private fun sendIfSigned(result: MuteSetSubscriptionResult) {
+        if (result is MuteSetSubscriptionResult.Signed) sendMyPublicAndPrivateOutbox(result.event)
+    }
 
     suspend fun addToGallery(
         idHex: HexKey,
@@ -4292,15 +4510,11 @@ class Account(
             note.countReportAuthorsBy(followingKeySet()) < reportWarningThreshold
     }
 
-    fun isDecryptedContentHidden(noteEvent: EncryptedDmEvent): Boolean =
-        if (hiddenUsers.flow.value.hiddenWordsCase
-                .isNotEmpty()
-        ) {
-            val decrypted = privateDMDecryptionCache.cachedDM(noteEvent)
-            decrypted?.containsAny(hiddenUsers.flow.value.hiddenWordsCase) == true
-        } else {
-            false
-        }
+    fun isDecryptedContentHidden(noteEvent: EncryptedDmEvent): Boolean {
+        val matcher = hiddenUsers.flow.value.hiddenWordsMatcher
+        if (matcher.isEmpty) return false
+        return privateDMDecryptionCache.cachedDM(noteEvent)?.let { matcher.matches(it) } == true
+    }
 
     fun isFollowing(user: User): Boolean = user.pubkeyHex in followingKeySet()
 
@@ -4917,7 +5131,15 @@ class Account(
         }
 
         scope.launch {
-            cache.live.newEventBundles.collect { newNotes ->
+            // The flow keeps no bundle for a collector that is not listening yet, and this one starts
+            // after the mute set states first read the cache: a set consumed in between would never
+            // be listed. They read again once it listens; later ones come in bundles.
+            val newBundles =
+                cache.live.newEventBundles.onSubscription {
+                    ownedMuteSets.forceRefresh()
+                    subscribedMuteSets.forceRefresh()
+                }
+            newBundles.collect { newNotes ->
                 logTime("Account ${userProfile().toBestDisplayName()} newEventBundle Update with ${newNotes.size} new notes") {
                     upgradeAttestations()
                     // Cards fetched for profiles on screen keep the trust network fresh between syncs.
@@ -4927,6 +5149,8 @@ class Account(
                     starterPacks.newNotes(newNotes)
                     bookmarkSets.newNotes(newNotes)
                     interestSets.newNotes(newNotes)
+                    ownedMuteSets.newNotes(newNotes)
+                    subscribedMuteSets.newNotes(newNotes)
                     ownedEmojiPacks.newNotes(newNotes)
                     drss.newNotes(newNotes)
                 }
@@ -4941,6 +5165,8 @@ class Account(
                     starterPacks.deletedNotes(deletedNotes)
                     bookmarkSets.deletedNotes(deletedNotes)
                     interestSets.deletedNotes(deletedNotes)
+                    ownedMuteSets.deletedNotes(deletedNotes)
+                    subscribedMuteSets.deletedNotes(deletedNotes)
                     ownedEmojiPacks.deletedNotes(deletedNotes)
                     drss.deletedNotes(deletedNotes)
                 }

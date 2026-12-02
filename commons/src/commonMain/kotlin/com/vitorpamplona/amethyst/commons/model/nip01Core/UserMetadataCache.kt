@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.model.nip01Core
 
 import androidx.compose.runtime.Stable
 import com.vitorpamplona.amethyst.commons.model.ImmutableListOfLists
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
 import com.vitorpamplona.amethyst.commons.model.toImmutableListOfLists
 import com.vitorpamplona.quartz.buzz.oaOwnerAttestation.OwnerAttestation
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -33,6 +34,7 @@ import com.vitorpamplona.quartz.nip39ExtIdentities.identityClaims
 import com.vitorpamplona.quartz.utils.DualCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlin.concurrent.Volatile
 
 @Stable
 class UserInfo(
@@ -55,6 +57,15 @@ class UserInfo(
     val imageMetas: ProfileImageMetas by lazy {
         ProfileImageMetas.parse(tags.lists, info.picture, info.banner)
     }
+
+    /**
+     * The last hidden-words result for this version: `matcher id shl 1`, plus 1 when it matched;
+     * 0 before any. One value, so a race costs a second scan, never a wrong answer, and a new
+     * version starts with none. One slot: a second account with other words checking this
+     * profile rescans, which is rare and correct.
+     */
+    @Volatile
+    internal var hiddenWordsResult: Long = 0L
 
     /** Alternative URLs to try, in order, when the profile picture fails to load. */
     fun pictureFallbacks(): List<String> = imageMetas.picture?.fallback ?: emptyList()
@@ -94,6 +105,18 @@ class UserMetadataCache {
         if (hiddenWordsCase.isEmpty()) return false
 
         return flow.value?.info?.anyPropertyContains(hiddenWordsCase) ?: false
+    }
+
+    /**
+     * Whether any of [words] is in a field of the current profile. A feed checks every note by
+     * this author against the same words, so the profile is scanned once per version and matcher.
+     */
+    fun anyPropertyContains(words: HiddenWordsMatcher): Boolean {
+        if (words.isEmpty) return false
+        val info = flow.value ?: return false
+        val last = info.hiddenWordsResult
+        if (last ushr 1 == words.id) return last and 1L == 1L
+        return words.matches(info.info).also { info.hiddenWordsResult = (words.id shl 1) or (if (it) 1L else 0L) }
     }
 
     fun bestName(): String? = flow.value?.info?.bestName()

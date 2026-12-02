@@ -105,6 +105,7 @@ import kotlinx.coroutines.launch
 fun AccountSwitchBottomSheet(
     accountViewModel: AccountViewModel,
     accountSessionManager: AccountSessionManager,
+    onAccountSelected: (AccountInfo) -> Unit = { accountSessionManager.switchUser(it) },
 ) {
     var popupExpanded by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
@@ -120,7 +121,7 @@ fun AccountSwitchBottomSheet(
         ) {
             Text(stringRes(Res.string.account_switch_select_account), fontWeight = FontWeight.Bold)
         }
-        DisplayAllAccounts(accountViewModel, accountSessionManager)
+        DisplayAllAccounts(accountViewModel, accountSessionManager, onAccountSelected)
         Row(
             modifier =
                 Modifier
@@ -144,6 +145,7 @@ fun AccountSwitchBottomSheet(
 private fun DisplayAllAccounts(
     accountViewModel: AccountViewModel,
     accountSessionManager: AccountSessionManager,
+    onAccountSelected: (AccountInfo) -> Unit,
 ) {
     val accounts by accountSessionManager.localPreferences
         .accountsFlow()
@@ -159,7 +161,7 @@ private fun DisplayAllAccounts(
 
     accounts?.forEach { acc ->
         // Keyed, so removing an account does not hand its row's remembered state to the next one.
-        key(acc.npub) { DisplayAccount(acc, accountViewModel, accountSessionManager) }
+        key(acc.npub) { DisplayAccount(acc, accountViewModel, accountSessionManager, onAccountSelected) }
     }
 }
 
@@ -168,6 +170,7 @@ fun DisplayAccount(
     acc: AccountInfo,
     accountViewModel: AccountViewModel,
     accountSessionManager: AccountSessionManager,
+    onAccountSelected: (AccountInfo) -> Unit = { accountSessionManager.switchUser(it) },
 ) {
     val baseUser = rememberAccountUser(acc)
 
@@ -176,7 +179,7 @@ fun DisplayAccount(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .clickable { accountSessionManager.switchUser(acc) }
+                    .clickable { onAccountSelected(acc) }
                     .padding(16.dp, 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

@@ -90,7 +90,6 @@ class UiSettingsStoreTest {
 
             // the ones that default on
             assertTrue(settings.showHomeNewThreadsTab)
-            assertTrue(settings.showHomeConversationsTab)
             assertTrue(settings.showProfileBadges)
             assertTrue(settings.showProfileAppRecommendations)
             assertTrue(settings.showProfileZapReceivedFeed)
@@ -99,6 +98,7 @@ class UiSettingsStoreTest {
             assertTrue(settings.showPayToZapChip)
 
             // and the ones that default off
+            assertFalse(settings.showHomeConversationsTab)
             assertFalse(settings.showHomeEverythingTab)
             assertFalse(settings.dontShowPushNotificationSelector)
             assertFalse(settings.dontAskForNotificationPermissions)

@@ -838,7 +838,10 @@ class IosBrowserPage internal constructor(
     // ---- the bridge ----
 
     private fun onScriptMessage(message: WKScriptMessage) {
-        if (closed || message.webView !== mutableWebView.value) return
+        // `!=`, not `!==`: a WebKit callback can hand Kotlin a new wrapper for the same web view, so reference
+        // identity said every message came from another view and dropped it (window.nostr never answered).
+        // On Objective-C objects `==` is `isEqual:`, which for a view is the object itself.
+        if (closed || message.webView != mutableWebView.value) return
         when (message.name) {
             CONSOLE_HANDLER -> onConsoleMessage(message)
             BRIDGE_HANDLER -> onBridgeMessage(message)
@@ -1180,7 +1183,8 @@ class IosBrowserPage internal constructor(
             for (wait in BrowserFaviconCapture.POLL_DELAYS_MS) {
                 delay(wait)
                 // The page moved on: its icon is no longer this host's to file.
-                if (closed || mutableWebView.value !== view || view.URL?.absoluteString != pageUrl) return@launch
+                // `!=`: [view] came from a WebKit callback (didFinishNavigation), a different wrapper of the same view.
+                if (closed || mutableWebView.value != view || view.URL?.absoluteString != pageUrl) return@launch
                 val polled = evaluate(view, BrowserFaviconCapture.pollScript(seq)) as? Map<*, *>
                 when (val outcome = BrowserFaviconCapture.outcome(polled?.get("state") as? String, polled?.get("data") as? String)) {
                     BrowserFaviconCapture.Outcome.Pending -> continue
@@ -1338,7 +1342,7 @@ class IosBrowserPage internal constructor(
         ticker?.cancel()
         ticker =
             scope.launch {
-                while (isActive && mutableWebView.value === view) {
+                while (isActive && mutableWebView.value == view) {
                     sync(view)
                     delay(
                         when {

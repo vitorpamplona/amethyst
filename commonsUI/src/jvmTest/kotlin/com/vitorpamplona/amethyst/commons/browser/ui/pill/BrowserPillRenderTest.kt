@@ -97,6 +97,8 @@ class BrowserPillRenderTest {
 
     @Test fun accessInfo() = render("12-access-info", 820, 610) { AccessInfoPreview() }
 
+    @Test fun switchAccount() = render("13-switch-account", 820, 1100) { BrowserPillSwitchAccountPreview() }
+
     private companion object {
         const val SETTLE_FRAMES = 12
         const val FRAME_MILLIS = 60L

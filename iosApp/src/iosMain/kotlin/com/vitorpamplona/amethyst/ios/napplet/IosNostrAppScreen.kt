@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.ios.napplet
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -93,6 +94,7 @@ import com.vitorpamplona.amethyst.commons.resources.tor_waiting
 import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.AppBottomBar
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.navigation.shell.LocalAccountSwitcher
 import com.vitorpamplona.amethyst.commons.ui.note.elements.NoteDropDownMenu
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -285,6 +287,7 @@ private fun BoxScope.AppPill(
             .orEmpty()
     val consoleErrors = remember(console) { console.count { it.level == ConsoleLine.Level.ERROR } }
 
+    val accountSwitcher = LocalAccountSwitcher.current
     val ui =
         BrowserPillUi(
             title = title,
@@ -306,6 +309,7 @@ private fun BoxScope.AppPill(
                     hasFind = session != null,
                     hasAddToHomeScreen = false,
                     hasReport = reported != null,
+                    hasAccountSwitch = accountSwitcher?.hasMultipleAccounts == true && !webxdc,
                 ),
             isFavorite = isFavorite,
             textZoom = textZoom,
@@ -324,6 +328,7 @@ private fun BoxScope.AppPill(
                     favoriteApps.add(FavoriteApp.NostrApp(route.coordinate, title, TimeUtils.nowMillis()))
                 }
             BrowserChrome.Action.OPEN_FULL_SCREEN -> nav.nav(Route.NostrApp(route.coordinate))
+            BrowserChrome.Action.SWITCH_ACCOUNT -> accountSwitcher?.open(Route.NostrApp(route.coordinate))
             BrowserChrome.Action.TOR -> viewModel.setNetworkMode(!useTor)
             BrowserChrome.Action.ACCESS_INFO -> accessShowing = true
             BrowserChrome.Action.SITE_SETTINGS -> session?.let { nav.nav(Route.ConnectedAppDetail(it.launch.identity.coordinate)) }
@@ -344,6 +349,7 @@ private fun BoxScope.AppPill(
         Box(
             Modifier
                 .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.42f))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { expanded = false },
         )
     }
