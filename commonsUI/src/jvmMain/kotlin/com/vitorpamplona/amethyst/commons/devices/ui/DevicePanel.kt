@@ -337,7 +337,8 @@ fun DevicePanel(
                 }
         notes.forEach { StatusCard(MaterialSymbols.Error, it, tint = MaterialTheme.colorScheme.error) }
         RunStatus(viewModel)
-        if (online) Logcat(viewModel, ios = device.isIos)
+        // A desktop screen has no device log: its app's output is in its own run log.
+        if (online && !device.isDesktop) Logcat(viewModel, ios = device.isIos)
     }
 }
 
@@ -560,7 +561,8 @@ private fun statusLine(
     if (device == null) return stringRes(Res.string.device_pick)
     val how =
         when (device.status) {
-            DeviceStatus.ONLINE -> stringRes(if (live) Res.string.device_status_live else Res.string.device_status_polled)
+            // A desktop screen says what it is (its details); the adb wording is Android's.
+            DeviceStatus.ONLINE -> if (device.isDesktop) null else stringRes(if (live) Res.string.device_status_live else Res.string.device_status_polled)
             else -> null
         }
     return listOfNotNull(how, deviceDetails(device, owner)).joinToString(" · ")
