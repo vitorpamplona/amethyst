@@ -541,6 +541,22 @@ class AccountFeedContentStates(
                 .sample(500)
                 .collect {
                     dmKnown.invalidateData()
+                    dmNew.invalidateData()
+                }
+        }
+
+        // Opening a Concord channel advances its last-read marker, which is what moves a
+        // never-opened community from New Requests to Known (the quiet gate). The write produces no
+        // cache event; this pulse is the signal. markAsRead fires once per message shown while the
+        // channel renders, so sample() coalesces the burst into one rebuild.
+        scope.launch(Dispatchers.IO) {
+            @OptIn(FlowPreview::class)
+            account.settings.concordLastReadUpdates
+                .drop(1)
+                .sample(1000)
+                .collect {
+                    dmKnown.invalidateData()
+                    dmNew.invalidateData()
                 }
         }
 
