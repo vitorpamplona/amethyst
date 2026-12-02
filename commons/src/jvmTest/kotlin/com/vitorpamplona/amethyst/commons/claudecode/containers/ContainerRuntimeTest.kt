@@ -118,6 +118,21 @@ class ContainerRuntimeTest {
     }
 
     @Test
+    fun aRelativeBindSourceReachesDockerAsAnAbsolutePath() {
+        val args =
+            runtime(RecordingDocker()).runArguments(
+                ContainerSpec(
+                    name = "amethyst-ws-demo",
+                    image = "amethyst-agent:abc",
+                    binds = listOf(BindMount(File("agents/claude"), "/root/.claude")),
+                ),
+            )
+        val source = args.single { it.startsWith("type=bind,") }.substringAfter("source=").substringBefore(",target=")
+        assertTrue(File(source).isAbsolute, source)
+        assertEquals(File("agents/claude").absoluteFile, File(source))
+    }
+
+    @Test
     fun listsContainersByLabel() {
         val docker =
             RecordingDocker {
