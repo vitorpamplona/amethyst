@@ -170,5 +170,7 @@ class PostingToolServerTest {
     @Test
     fun newPostingToolsAskEveryTime() {
         listOf("post_zap_poll", "vote_in_poll", "post_group_thread").forEach { assertTrue(it in PostingToolServer.ALWAYS_ASK, it) }
+        // Drafts are private text: reading them sends it to the AI, so it asks every time.
+        assertTrue(PostingToolServer.LIST_DRAFTS in PostingToolServer.ALWAYS_ASK)
     }
 }

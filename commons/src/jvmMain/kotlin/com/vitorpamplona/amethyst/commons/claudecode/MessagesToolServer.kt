@@ -176,7 +176,7 @@ class MessagesToolServer(
         } catch (e: CancellationException) {
             throw e
         } catch (e: UserNoticeException) {
-            HostToolResult(PRIVATE_REFUSAL, isError = true)
+            noticeRefusal(e, PRIVATE_REFUSAL, "Nothing was done.")
         } catch (e: SignerExceptions) {
             HostToolResult("The signer did not sign (${e.message ?: "refused or timed out"}), so nothing was done.", isError = true)
         }
@@ -249,8 +249,13 @@ class MessagesToolServer(
                 ?.takeIf { it.isNotEmpty() }
                 ?.joinToString { account.cache.getOrCreateUser(it).toBestDisplayName() }
         val named = name?.let { " “$it”" } ?: ""
-        val relays = relaysOf(arguments).joinToString()
+        val relayList = relaysOf(arguments)
+        val relays = relayList.joinToString()
         val community = arguments.string("community")?.let { communityIdOf(it) }
+        // start_conversation refuses these: the card says so rather than promising them.
+        if ((protocol == StartProtocol.NIP29 || protocol == StartProtocol.EPHEMERAL) && relayList.size > 1) {
+            return "Won't start: a ${protocol.label} lives on one relay, and ${relayList.size} were given ($relays)."
+        }
         return when (protocol) {
             StartProtocol.DM -> "Open a NIP-17 private conversation with ${who ?: "nobody (no members given)"}. Nothing is sent until you send a message."
             StartProtocol.MARMOT ->
@@ -457,7 +462,7 @@ class MessagesToolServer(
         if (lines.isEmpty()) {
             return HostToolResult("No messages in ${titleOf(id)} that the app has loaded. Opening it (open: ${screenOf(routeOf(id))}) loads more.")
         }
-        return HostToolResult("${titleOf(id)} (${protocolOf(id)}), ${lines.size} messages, oldest first:\n\n" + lines.joinToString("\n\n"))
+        return HostToolResult("${titleOf(id)} (${protocolOf(id)}), ${plural(lines.size, "message")}, oldest first:\n\n" + lines.joinToString("\n\n"))
     }
 
     private suspend fun noteLine(
@@ -725,8 +730,8 @@ class MessagesToolServer(
             val pubKey = keyPair.pubKey.toHexKey()
             val started = TimeSource.Monotonic.markNow()
             val mined =
-                runCatching { PoWMiner.mine(template, pubKey, GEOHASH_POW, account.powMinerWorkers(), isActive = { started.elapsedNow() < 2.seconds }) }
-                    .getOrDefault(template)
+                orNullUnlessCancelled { PoWMiner.mine(template, pubKey, GEOHASH_POW, account.powMinerWorkers(), isActive = { started.elapsedNow() < 2.seconds }) }
+                    ?: template
             account.signWithAndSendPrivately(mined, NostrSignerInternal(keyPair), relays)
             return HostToolResult("Sent to ${titleOf(id)} under this cell's anonymous identity (public: anyone near can read it).")
         }
@@ -1284,7 +1289,7 @@ class MessagesToolServer(
             }
         split?.requests?.forEach { (groupId, room) ->
             val id = ConversationId.Marmot(groupId)
-            lines += "${id.format()} · Marmot group ${titleOf(id)} · ${room.memberCount.value} members · already joined, waiting under message requests · join_conversation invitation=${id.format()}"
+            lines += "${id.format()} · Marmot group ${titleOf(id)} · ${plural(room.memberCount.value, "member")} · already joined, waiting under message requests · join_conversation invitation=${id.format()}"
         }
 
         account.cordnRuntime?.let { runtime ->
@@ -1296,9 +1301,9 @@ class MessagesToolServer(
                         invitation.welcome.metadata
                             ?.name
                             ?.takeIf { it.isNotBlank() } ?: invitation.welcome.gid
-                    lines += "${id.format()} · cordn group “$groupName” · ${invitation.welcome.members.size} members · join_conversation invitation=${id.format()}"
+                    lines += "${id.format()} · cordn group “$groupName” · ${plural(invitation.welcome.members.size, "member")} · join_conversation invitation=${id.format()}"
                 }
-                if (invitations.unreachable.isNotEmpty()) notes += "Could not ask ${invitations.unreachable.size} cordn coordinator(s), so their invitations aren't listed."
+                if (invitations.unreachable.isNotEmpty()) notes += "Could not ask ${plural(invitations.unreachable.size, "cordn coordinator")}, so their invitations aren't listed."
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -1873,6 +1878,7 @@ class MessagesToolServer(
                 protocol == StartProtocol.CONCORD && inCommunity && members > 0 -> "A new channel takes no `members`: everyone in the community sees it. Invite people to the community with add_members."
                 protocol != StartProtocol.DM && protocol != StartProtocol.MARMOT && protocol != StartProtocol.GEOHASH && name == null -> "Give a `name` for the ${protocol.label}."
                 (protocol == StartProtocol.NIP29 || protocol == StartProtocol.EPHEMERAL) && relays == 0 -> "Give the `relay` (wss://…) that will host the ${protocol.label}."
+                (protocol == StartProtocol.NIP29 || protocol == StartProtocol.EPHEMERAL) && relays > 1 -> "A ${protocol.label} lives on one relay: give just one `relay`."
                 else -> null
             }
         }

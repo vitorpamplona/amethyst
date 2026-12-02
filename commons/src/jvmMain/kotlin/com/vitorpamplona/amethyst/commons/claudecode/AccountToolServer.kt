@@ -138,7 +138,7 @@ class AccountToolServer(
             try {
                 account.signAndComputeBroadcast(TextNoteEvent.build(text.trim()) { messageTags(text.trim()) })
             } catch (e: UserNoticeException) {
-                return HostToolResult(PRIVATE_REFUSAL, isError = true)
+                return noticeRefusal(e, PRIVATE_REFUSAL)
             }
         return HostToolResult("Posted. Its id is ${noteIdOf(event)}.")
     }
@@ -303,7 +303,7 @@ class AccountToolServer(
                 ?.take(MAX_THREAD)
                 .orEmpty()
         if (notes.isEmpty()) return HostToolResult(explain(note))
-        return HostToolResult("${notes.size} notes, oldest first:\n\n" + notes.joinToString("\n\n") { noteLine(it, NOTE_CHARS) })
+        return HostToolResult("${plural(notes.size, "note")}, oldest first:\n\n" + notes.joinToString("\n\n") { noteLine(it, NOTE_CHARS) })
     }
 
     /**
@@ -331,7 +331,7 @@ class AccountToolServer(
         return if (wallets.isEmpty()) {
             "No wallet is connected, so zaps and payments would go to a wallet app instead. The user can connect one (Nostr Wallet Connect) in Settings › Zaps."
         } else {
-            "${wallets.size} wallet(s) connected over Nostr Wallet Connect. Zaps and invoices are paid from the default one."
+            "${plural(wallets.size, "wallet")} connected over Nostr Wallet Connect. Zaps and invoices are paid from the default one."
         }
     }
 

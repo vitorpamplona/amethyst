@@ -206,8 +206,8 @@ class WalletToolServer(
         if (!accountViewModel.settings.uiSettingsFlow.showOnchainWallet.value) return null
         val onchain = account.onchainWalletState
         val address = onchain.address ?: return "On-chain: no address could be derived for this account."
-        onchain.refresh()
-        withTimeoutOrNull(ONCHAIN_WAIT_MS) { onchain.status.first { it != OnchainBalanceStatus.LOADING } }
+        // Waits for the re-fetch itself: the status stays READY through one, so waiting on it read the last balance.
+        withTimeoutOrNull(ONCHAIN_WAIT_MS) { onchain.refreshAndWait() }
         val funds = onchain.funds.value
         return when {
             funds != null ->
@@ -281,8 +281,8 @@ class WalletToolServer(
         val lines =
             history.map { entry ->
                 // The amount and direction are encrypted to the user, as on the Cashu wallet screen.
-                val direction = runCatching { entry.direction(account.signer) }.getOrNull()
-                val amount = runCatching { entry.amount(account.signer) }.getOrNull()
+                val direction = orNullUnlessCancelled { entry.direction(account.signer) }
+                val amount = orNullUnlessCancelled { entry.amount(account.signer) }
                 val sender =
                     entry.redeemedReferences().firstNotNullOfOrNull { ref ->
                         (account.cache.getNoteIfExists(ref.eventId)?.event as? NutzapEvent)?.pubKey

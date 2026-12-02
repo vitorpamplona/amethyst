@@ -164,16 +164,29 @@ class OnchainWalletState(
      * calls inside the window are a no-op.
      */
     fun refresh(force: Boolean = false) {
-        if (address == null) return
+        if (needsLoad(force)) scope.launch(ioDispatcher) { load(force) }
+    }
+
+    /**
+     * [refresh], awaited: returns once a stale snapshot has been re-fetched or the fetch failed,
+     * so [funds] is current rather than whatever the last fetch left. [status] alone can't tell:
+     * it stays READY through a re-fetch. The fetch runs in the state's own scope, so a caller that
+     * stops waiting (a timeout) doesn't cancel it.
+     */
+    suspend fun refreshAndWait(force: Boolean = false) {
+        if (needsLoad(force)) scope.launch(ioDispatcher) { load(force) }.join()
+    }
+
+    private fun needsLoad(force: Boolean): Boolean {
+        if (address == null) return false
         if (backend() == null) {
             _status.value = OnchainBalanceStatus.UNAVAILABLE
-            return
+            return false
         }
         // The backend may have been wired up since the last attempt; move off
         // UNAVAILABLE/ERROR so the card shows a spinner rather than a stale "—".
         if (_funds.value == null) _status.value = OnchainBalanceStatus.LOADING
-        if (!force && !isStale()) return
-        scope.launch(ioDispatcher) { load(force) }
+        return force || isStale()
     }
 
     /**

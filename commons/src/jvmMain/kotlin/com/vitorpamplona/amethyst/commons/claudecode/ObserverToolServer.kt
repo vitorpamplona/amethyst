@@ -145,7 +145,7 @@ class ObserverToolServer(
             PUBLISH -> {
                 val pending = publishable(printer.editions.value)
                 val prefs = prefs()
-                "Publish ${pending.size} kept edition(s) (${pending.joinToString { it.day }}) to your public Observer site, where anyone can read them." +
+                "Publish ${plural(pending.size, "kept edition")} (${pending.joinToString { it.day }}) to your public Observer site, where anyone can read them." +
                     if (prefs.publish && !prefs.noticeSeen) " This also turns publishing on for every device: later editions go out too." else ""
             }
             CANCEL ->
@@ -195,16 +195,32 @@ class ObserverToolServer(
         if (time != null && enabled != true && task()?.takeUnless(::isSettingsOnly)?.cron == null) {
             return HostToolResult("There is no morning schedule yet, so there is no time to change: turn it on (enabled: true) with the time.", isError = true)
         }
+        // Two saves, one after the other: when the second fails the first stays saved, and the answer says so.
+        val saved = mutableListOf<String>()
         try {
-            enabled?.let { on -> editProblem(morning.setEnabled(account, on))?.let { return HostToolResult(it, isError = true) } }
-            time?.let { (hour, minute) -> editProblem(morning.setTime(account, hour, minute))?.let { return HostToolResult(it, isError = true) } }
+            if (enabled != null) {
+                editProblem(morning.setEnabled(account, enabled))?.let { return scheduleProblem(it, saved) }
+                saved += if (enabled) "turned on" else "turned off"
+            }
+            if (time != null) {
+                editProblem(morning.setTime(account, time.first, time.second))?.let { return scheduleProblem(it, saved) }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Could not save the Observer's schedule", e)
-            return HostToolResult("Not saved: ${e.message ?: e::class.simpleName}.", isError = true)
+            return scheduleProblem("Not saved: ${e.message ?: e::class.simpleName}.", saved)
         }
         return HostToolResult("Saved. Morning edition: $before → ${scheduleWords(task())}.")
+    }
+
+    /** [problem], and what was saved before it, if anything: that part stays saved. */
+    private fun scheduleProblem(
+        problem: String,
+        saved: List<String>,
+    ): HostToolResult {
+        val already = if (saved.isEmpty()) "" else " Already saved before that: the morning edition was ${saved.joinToString()}. Morning edition now: ${scheduleWords(task())}."
+        return HostToolResult(problem + already, isError = true)
     }
 
     /** The print view's model picker ([FrontPageMorning.setSettings]) and effort switch ([FrontPageMorning.setEffort]). */
@@ -240,7 +256,7 @@ class ObserverToolServer(
         }
         try {
             if (model != null && key != null) {
-                runCatching { printer.memory.set(key.url, model) }
+                orNullUnlessCancelled { printer.memory.set(key.url, model) }
                 editProblem(morning.setSettings(account, model, key))?.let { return HostToolResult(it, isError = true) }
             }
             effort?.let { editProblem(morning.setEffort(account, it))?.let { problem -> return HostToolResult(problem, isError = true) } }
@@ -268,7 +284,7 @@ class ObserverToolServer(
     // ---- status ------------------------------------------------------------------------------
 
     private suspend fun status(printer: FrontPagePrinter): String {
-        runCatching { printer.refresh() }
+        orNullUnlessCancelled { printer.refresh() }
         val key = key()
         val gate = gateOf(key, account.trustProviderList.liveUserRankProvider.value != null, printer.boundary)
         val schedule = scheduleView(printer)
@@ -343,7 +359,7 @@ class ObserverToolServer(
             }
         val pending = publishable(printer.editions.value).size
         return "Publishing: $state. Last publish: ${observerLine(printer.observer.value)}." +
-            (if (pending > 0) " $pending edition(s) not on the site yet." else "") + site
+            (if (pending > 0) " ${plural(pending, "edition")} not on the site yet." else "") + site
     }
 
     // ---- print -------------------------------------------------------------------------------
@@ -373,7 +389,7 @@ class ObserverToolServer(
         printer: FrontPagePrinter,
         day: String?,
     ): HostToolResult {
-        runCatching { printer.refresh() }
+        orNullUnlessCancelled { printer.refresh() }
         val kept = printer.editions.value
         if (kept.isEmpty()) return HostToolResult("No edition has been printed yet. $GENERATE_NAME prints one.")
         val edition =
@@ -409,23 +425,26 @@ class ObserverToolServer(
         if (!prefs.publish) return HostToolResult("Publishing is off in The Observer's settings. The user turns it on there (open_screen FrontPage).", isError = true)
         val pending = publishable(printer.editions.value)
         if (pending.isEmpty()) return HostToolResult("Nothing to publish: every edition printed here is on the site already (or names the user's place, and stays private).")
-        if (prefs.noticeSeen) {
-            printer.publishPending()
-        } else {
-            // The screen's "Publish" on its one-time notice: the yes is saved for every device, then the kept papers go out.
-            val yes = ObserverPrefs(publish = true, noticeSeen = true)
-            try {
-                printer.setObserverPrefs(yes)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "Could not save the publishing choice", e)
+        // What this call did, not printer.observer: that may still hold an earlier publish's status.
+        val outcome =
+            if (prefs.noticeSeen) {
+                printer.publishPending()
+            } else {
+                // The screen's "Publish" on its one-time notice: the yes is saved for every device, then the kept papers go out.
+                val yes = ObserverPrefs(publish = true, noticeSeen = true)
+                try {
+                    printer.setObserverPrefs(yes)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Could not save the publishing choice", e)
+                }
+                printer.publishPending(answered = yes)
             }
-            printer.publishPending(answered = yes)
-        }
-        return when (val outcome = printer.observer.value) {
-            is ObserverStatus.Published -> HostToolResult("Published ${pending.size} edition(s) to the user's Observer site." + publishLine(printer).substringAfter("Site:", "").let { if (it.isBlank()) "" else " Site:$it" })
+        return when (outcome) {
+            is ObserverStatus.Published -> HostToolResult("Published ${plural(pending.size, "edition")} to the user's Observer site." + publishLine(printer).substringAfter("Site:", "").let { if (it.isBlank()) "" else " Site:$it" })
             is ObserverStatus.Failed -> HostToolResult("The publish failed: ${observerLine(outcome)}. Nothing new is on the site.", isError = true)
+            null -> HostToolResult("Nothing was published: there was nothing left to send, or publishing is off. Last publish: ${observerLine(printer.observer.value)}.", isError = true)
             else -> HostToolResult("The publish didn't finish: ${observerLine(outcome)}.", isError = true)
         }
     }
@@ -600,7 +619,7 @@ class ObserverToolServer(
                                     else -> ""
                                 }
                         is PrintResult.NotReady -> "The last print stopped: the user's rankings aren't ready yet. Try again later."
-                        is PrintResult.Refused -> "The last print failed its checks (${result.violations.size} problem(s)): nothing was kept. Printing again usually works."
+                        is PrintResult.Refused -> "The last print failed its checks (${plural(result.violations.size, "problem")}): nothing was kept. Printing again usually works."
                     }
                 is FrontPageRun.Failed ->
                     "The last print failed: " +

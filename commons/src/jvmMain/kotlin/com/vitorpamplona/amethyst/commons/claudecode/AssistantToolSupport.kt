@@ -25,6 +25,8 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.rooms.isInRoom
+import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -124,6 +126,20 @@ internal fun agoOf(
     createdAt: Long,
     now: Long = TimeUtils.now(),
 ): String = ageOf(createdAt, now) + " ago"
+
+/**
+ * [block]'s value, or null when it throws. Unlike `runCatching`, a cancellation is rethrown: a
+ * tool call the user stopped (or a timeout around it) must not run on as if the step failed.
+ */
+internal inline fun <T> orNullUnlessCancelled(block: () -> T): T? =
+    try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.d(TAG) { "A best-effort step failed: ${e.message}" }
+        null
+    }
 
 // ---- people ----
 
@@ -291,6 +307,21 @@ internal suspend fun Account.findNote(text: String?): Note? {
 
 /** The refusal when the account holds only a public key: [nothing] says what didn't happen. */
 internal fun readOnlyRefusal(nothing: String = "Nothing was sent."): HostToolResult = HostToolResult("This account can't sign: it was opened with a public key only. $nothing", isError = true)
+
+/**
+ * The answer to an app refusal ([UserNoticeException]): [privateRefusal] when the broadcaster
+ * refused to cite a private note on a public path, otherwise the notice itself, and [nothing].
+ */
+internal fun noticeRefusal(
+    e: UserNoticeException,
+    privateRefusal: String,
+    nothing: String = "Nothing was sent.",
+): HostToolResult =
+    if (e.notice == NoteActionNotice.CitesPrivateNote) {
+        HostToolResult(privateRefusal, isError = true)
+    } else {
+        HostToolResult("The app refused: ${e.notice}. $nothing", isError = true)
+    }
 
 // ---- payments ----
 

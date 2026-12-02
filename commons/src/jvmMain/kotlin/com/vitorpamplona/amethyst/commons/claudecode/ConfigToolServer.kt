@@ -143,7 +143,7 @@ class ConfigToolServer(
                 if (targets.problem != null) {
                     null
                 } else {
-                    "Publish a test event signed by you to ${minOf(targets.relays.size, MAX_TEST_RELAYS)} relay(s), to see which accept your writes: " +
+                    "Publish a test event signed by you to ${plural(minOf(targets.relays.size, MAX_TEST_RELAYS), "relay")}, to see which accept your writes: " +
                         targets.relays.keys
                             .take(MAX_TEST_RELAYS)
                             .joinToString(", ") { it.url } + ".\n" +
@@ -242,11 +242,11 @@ class ConfigToolServer(
         if (relay in connected) {
             parts += "connected" + (stat.pingInMs.takeIf { it > 0 }?.let { ", $it ms ping" } ?: "")
         } else if (stat.hasNeverConnected) {
-            parts += "not connected: ${stat.connectionTentatives} connection attempt(s) this session, none got through"
+            parts += "not connected: ${plural(stat.connectionTentatives, "connection attempt")} this session, none got through"
         } else {
             parts += "not connected now (the app connects only when something needs it)"
         }
-        if (stat.errorCounter > 0) parts += "${stat.errorCounter} error(s) this session"
+        if (stat.errorCounter > 0) parts += "${plural(stat.errorCounter, "error")} this session"
         healthNote(relay)?.let { parts += it }
         return parts.joinToString("; ")
     }
@@ -935,7 +935,7 @@ class ConfigToolServer(
                 } else {
                     ""
                 }
-            return "Summary: $accepted of ${counted.size} relay(s) accepted the user's write." + warning
+            return "Summary: $accepted of ${plural(counted.size, "relay")} accepted the user's write." + warning
         }
 
         /** The `servers` argument as the Nests list, normalized like the edit screen does, first of each relay kept; null when malformed. */

@@ -139,9 +139,17 @@ class SocialToolServer(
             UNBOOKMARK -> "Remove $note from your bookmarks"
             PIN -> "Pin $note on your profile"
             UNPIN -> "Unpin $note from your profile"
-            ADD_TO_LIST ->
-                "Add $person to your list “${listTitle(arguments.string("list"))}”" +
-                    if (arguments.bool("private") == true) " as a private member (encrypted)" else " publicly"
+            ADD_TO_LIST -> {
+                val title = listTitle(arguments.string("list"))
+                val private = arguments.bool("private") == true
+                when {
+                    // A follow pack has public members only: edit_list refuses a private add to one.
+                    isFollowPack(arguments.string("list")) ->
+                        if (private) "Won't add $person to the follow pack “$title”: follow packs are public, it can't hold a private member." else "Add $person to the follow pack “$title” publicly"
+                    private -> "Add $person to your list “$title” as a private member (encrypted)"
+                    else -> "Add $person to your list “$title” publicly"
+                }
+            }
             REMOVE_FROM_LIST -> "Remove $person from your list “${listTitle(arguments.string("list"))}”"
             ZAP_PERSON -> {
                 val user = pubkeyOf(arguments.string("user"))?.let { account.cache.getUserIfExists(it) }
@@ -301,7 +309,7 @@ class SocialToolServer(
             }
         if (mine.isEmpty()) return HostToolResult("You have no ${wanted?.let { "“$it” " } ?: ""}reaction on that note to take back.", isError = true)
         val room = note.roomFor(account)
-        return act("Took back ${mine.size} reaction(s) on ${noteRef(note)}.") {
+        return act("Took back ${plural(mine.size, "reaction")} on ${noteRef(note)}.") {
             if (room != null) {
                 if (!room.delete(account, mine)) error("the group did not take the deletion")
             } else {
@@ -495,6 +503,9 @@ class SocialToolServer(
             }
         people.firstOrNull { it.identifierTag == list }?.let { return editPeopleList(it, user, add, arguments.bool("private") == true) }
         val pack = packs.first { it.identifierTag == list }
+        if (add && arguments.bool("private") == true) {
+            return HostToolResult("“${pack.title}” is a follow pack: its members are all public, so it can't hold a private member. Nothing changed. Add them publicly, or to a people list privately.", isError = true)
+        }
         val member = user in pack.publicMembers
         if (member == add) return HostToolResult(if (add) "${who(user)} is already in “${pack.title}”." else "${who(user)} isn't in “${pack.title}”.")
         return if (add) {
@@ -578,7 +589,7 @@ class SocialToolServer(
         } catch (e: SignerExceptions) {
             HostToolResult("The signer didn't sign it (${e.message ?: e::class.simpleName}). Nothing was sent.", isError = true)
         } catch (e: UserNoticeException) {
-            HostToolResult("The app refused: ${e.notice}. Nothing was sent.", isError = true)
+            noticeRefusal(e, PRIVATE_REFUSAL)
         } catch (e: Exception) {
             Log.w(TAG, "A social action failed", e)
             HostToolResult("It failed: ${e.message ?: e::class.simpleName}.", isError = true)
@@ -613,6 +624,14 @@ class SocialToolServer(
             is ListMatch.Found -> all.first { it.first == found.id }.second
             is ListMatch.Problem -> query
         }
+    }
+
+    /** Whether the list [text] names is a follow pack (public members only) rather than a people list. */
+    private fun isFollowPack(text: String?): Boolean {
+        val people = account.followSets.uiListFlow.value
+        val packs = account.starterPacks.uiListFlow.value
+        val found = matchList(people.map { it.identifierTag to it.title } + packs.map { it.identifierTag to it.title }, text?.trim().orEmpty()) as? ListMatch.Found ?: return false
+        return people.none { it.identifierTag == found.id } && packs.any { it.identifierTag == found.id }
     }
 
     private fun feedLabel(arguments: JsonObject): String =

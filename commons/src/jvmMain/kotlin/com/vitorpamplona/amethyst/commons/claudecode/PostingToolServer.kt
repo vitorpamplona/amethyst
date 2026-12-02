@@ -140,7 +140,7 @@ class PostingToolServer(
         tool: String,
         arguments: JsonObject,
     ): HostToolResult {
-        if ((tool in ALWAYS_ASK || tool == LIST_DRAFTS) && !account.isWriteable()) return readOnlyRefusal()
+        if (tool in ALWAYS_ASK && !account.isWriteable()) return readOnlyRefusal()
         return try {
             when (tool) {
                 POST_WITH_OPTIONS -> postNote(arguments, requireQuote = false)
@@ -164,8 +164,8 @@ class PostingToolServer(
                 else -> HostToolResult("No tool named $tool", isError = true)
             }
         } catch (e: UserNoticeException) {
-            // The broadcaster's refusal: the event would cite a private note on public relays.
-            HostToolResult(AccountToolServer.PRIVATE_REFUSAL, isError = true)
+            // The broadcaster's refusal to cite a private note on public relays, or another refusal of the app's.
+            noticeRefusal(e, AccountToolServer.PRIVATE_REFUSAL)
         }
     }
 
@@ -262,6 +262,8 @@ class PostingToolServer(
                 "Publish a public highlight from $source:\n“${arguments.string("quote").orEmpty()}”" +
                     (arguments.string("comment")?.takeIf { it.isNotBlank() }?.let { "\nYour comment: $it" } ?: "")
             }
+            LIST_DRAFTS ->
+                "Send your saved drafts to the AI: their text, which is encrypted on your relays and only you can read (up to ${arguments.long("limit") ?: DEFAULT_LIMIT})."
             DELETE_DRAFT -> {
                 val id = arguments.string("draft").orEmpty()
                 val text = draftNoteOf(id)?.let { (it.event as? DraftWrapEvent)?.let { e -> account.draftsDecryptionCache.preCachedDraft(e)?.content } }
@@ -703,7 +705,7 @@ class PostingToolServer(
         val notImages = known.filterValues { it.mimeType?.startsWith("image/") != true }.keys.filterNot { RichTextParser.isImageUrl(it) }
         if (notImages.isNotEmpty()) return HostToolResult("${notImages.joinToString()} is not a picture. Post it in a note instead.", isError = true)
         account.sendAllAsOnePictureEvent(urlHeaderInfo = known, caption = caption, contentWarningReason = warning)
-        return HostToolResult("Posted ${known.size} picture(s) in one picture post.")
+        return HostToolResult("Posted ${plural(known.size, "picture")} in one picture post.")
     }
 
     // --- Comments and highlights ---
@@ -1043,9 +1045,13 @@ class PostingToolServer(
         const val GROUP_THREAD = "post_group_thread"
         private const val TAG = "PostingToolServer"
 
-        /** Every call that publishes, pays (a zap vote), or changes the user's drafts or scheduled posts. */
+        /**
+         * Every call that publishes, pays (a zap vote), or changes the user's drafts or scheduled
+         * posts; and list_drafts, which sends the drafts' private text to the AI.
+         */
         val ALWAYS_ASK =
             setOf(
+                LIST_DRAFTS,
                 POST_WITH_OPTIONS,
                 QUOTE,
                 EDIT,
@@ -1151,8 +1157,8 @@ class PostingToolServer(
             return id.trim().takeIf { it.isNotEmpty() }?.let { url to it }
         }
 
-        /** The ones that only read: they run without asking. */
-        val READ_ONLY_TOOLS = listOf(LIST_DRAFTS, LIST_SCHEDULED)
+        /** The ones that only read what is public, or about to be: they run without asking. */
+        val READ_ONLY_TOOLS = listOf(LIST_SCHEDULED)
 
         private val ACTIVE_SCHEDULED = setOf(ScheduledPostStatus.PENDING, ScheduledPostStatus.PUBLISHING, ScheduledPostStatus.FAILED)
 
@@ -1330,7 +1336,7 @@ class PostingToolServer(
                 ),
                 HostTool(
                     LIST_DRAFTS,
-                    "Lists the user's saved drafts, newest first: each one's id, age, kind and text.",
+                    "Lists the user's saved drafts, newest first: each one's id, age, kind and text. Drafts are private, so the user approves each call.",
                     schema("""{"type":"object","properties":{"limit":{"type":"integer","minimum":1,"maximum":50,"description":"At most this many (20 by default)"}}}"""),
                 ),
                 HostTool(

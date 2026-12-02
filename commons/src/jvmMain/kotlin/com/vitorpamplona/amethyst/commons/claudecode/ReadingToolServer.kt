@@ -57,6 +57,7 @@ import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.filterIntoSet
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.followSets.PeopleList
+import com.vitorpamplona.amethyst.commons.model.rooms.isInRoom
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedTopNavPerRelayFilterSet
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.music.dal.MusicPlaylistsFeedFilter
@@ -150,7 +151,9 @@ import java.time.Instant
  * mutes, zaps, the user's own notes and mentions, trust scores, and every other feed the app has
  * (the top-bar selections and the screens' own feeds). Each read runs the feed filter the app's
  * screen runs and asks the relays what that screen would ask, once. Nothing here acts as the user,
- * so every tool runs without asking.
+ * so every read of public content runs without asking. What only the user can see (private
+ * bookmarks, private list members, gift-wrapped mentions, private zaps) stays out of those reads,
+ * which only count it; [READ_PRIVATE] sends it to the AI, and asks every time.
  */
 class ReadingToolServer(
     private val accountViewModel: BaseAccountViewModel,
@@ -160,6 +163,26 @@ class ReadingToolServer(
 
     private val account get() = accountViewModel.account
 
+    override fun alwaysAsks(tool: String): Boolean = tool in ALWAYS_ASK
+
+    /** For the approval card of [READ_PRIVATE]: which private things would go to the AI. */
+    override fun describe(
+        tool: String,
+        arguments: JsonObject,
+    ): String? {
+        if (tool != READ_PRIVATE) return null
+        val what =
+            when (privateWhatOf(arguments.string("what"))) {
+                PrivateWhat.BOOKMARKS -> "your private bookmarks" + (arguments.string("group")?.let { " in the group “$it”" } ?: "")
+                PrivateWhat.LISTS -> "the private members and hashtags of " + (arguments.string("list")?.let { "your list “$it”" } ?: "your lists")
+                PrivateWhat.MENTIONS -> "the private notes (gift-wrapped, or from encrypted groups) that mention or reply to you"
+                PrivateWhat.ZAPS_RECEIVED -> "your private zaps received: who sent them and their comments"
+                PrivateWhat.ZAPS_SENT -> "your private zaps sent: who you zapped and your comments"
+                null -> return "Read something private (no valid `what` given): nothing is sent."
+            }
+        return "Send $what to the AI. Only you can see these in the app; the AI provider will read them."
+    }
+
     override suspend fun call(
         tool: String,
         arguments: JsonObject,
@@ -167,20 +190,29 @@ class ReadingToolServer(
         when (tool) {
             LIST_FEEDS -> HostToolResult(listFeeds())
             READ_FEED -> readFeed(arguments)
-            READ_BOOKMARKS -> readBookmarks(arguments)
+            READ_BOOKMARKS -> readBookmarks(arguments, private = false)
             READ_PINNED -> readNotes("Pinned notes", PinnedNotesFeedFilter(account).feed(), limitOf(arguments), load = true)
-            READ_LISTS -> readLists(arguments)
+            READ_LISTS -> readLists(arguments, private = false)
             READ_FOLLOWS -> HostToolResult(readFollows(arguments))
             READ_FOLLOWERS -> readFollowers(arguments)
             READ_ARTICLES -> readScreenFeed(screenFeed("articles"), arguments)
             READ_LIVE -> readScreenFeed(screenFeed("live"), arguments) { (it.event as? LiveActivitiesEvent)?.status() == StatusTag.STATUS.LIVE }
             READ_COMMUNITIES -> HostToolResult(readCommunities())
             READ_CALENDAR -> readScreenFeed(screenFeed("calendar"), arguments)
-            READ_ZAPS_RECEIVED -> readZaps(arguments, received = true)
-            READ_ZAPS_SENT -> readZaps(arguments, received = false)
+            READ_ZAPS_RECEIVED -> readZaps(arguments, received = true, private = false)
+            READ_ZAPS_SENT -> readZaps(arguments, received = false, private = false)
             READ_MUTES -> HostToolResult(readMutes(arguments))
             READ_MY_NOTES -> readMyNotes(arguments)
-            READ_MENTIONS -> readMentions(arguments)
+            READ_MENTIONS -> readMentions(arguments, private = false)
+            READ_PRIVATE ->
+                when (privateWhatOf(arguments.string("what"))) {
+                    PrivateWhat.BOOKMARKS -> readBookmarks(arguments, private = true)
+                    PrivateWhat.LISTS -> readLists(arguments, private = true)
+                    PrivateWhat.MENTIONS -> readMentions(arguments, private = true)
+                    PrivateWhat.ZAPS_RECEIVED -> readZaps(arguments, received = true, private = true)
+                    PrivateWhat.ZAPS_SENT -> readZaps(arguments, received = false, private = true)
+                    null -> HostToolResult("`what` is one of ${PrivateWhat.entries.joinToString { it.word }}.", isError = true)
+                }
             READ_TRUST -> readTrust(arguments)
             else -> HostToolResult("No tool named $tool", isError = true)
         }
@@ -300,26 +332,44 @@ class ReadingToolServer(
 
     // ---- bookmarks, pins, lists ----
 
-    private suspend fun readBookmarks(arguments: JsonObject): HostToolResult {
+    /**
+     * The user's bookmarks: the public ones, with a count of the private ones, or ([private]) the
+     * private ones only, which read_private sends after the user approves.
+     */
+    private suspend fun readBookmarks(
+        arguments: JsonObject,
+        private: Boolean,
+    ): HostToolResult {
         val limit = limitOf(arguments)
         val groups = account.bookmarkSets.listFeedFlow.value
         arguments.string("group")?.trim()?.takeIf { it.isNotEmpty() }?.let { wanted ->
             val group =
                 groups.firstOrNull { it.title.equals(wanted, ignoreCase = true) || it.identifier == wanted }
                     ?: return HostToolResult("No bookmark group “$wanted”. Groups: ${groups.joinToString { it.title }.ifEmpty { "none" }}.", isError = true)
-            val public = group.publicPostBookmarks.map { account.cache.getOrCreateNote(it.eventId) } + group.publicArticleBookmarks.map { account.cache.getOrCreateAddressableNote(it.address) }
-            val private = group.privatePostBookmarks.map { account.cache.getOrCreateNote(it.eventId) } + group.privateArticleBookmarks.map { account.cache.getOrCreateAddressableNote(it.address) }
-            loadMissing(public + private)
-            return HostToolResult("Bookmark group “${group.title}”:\n\n" + section("Public", public, limit) + "\n\n" + section("Private (only the user sees this list)", private, limit))
+            if (private) {
+                val notes = group.privatePostBookmarks.map { account.cache.getOrCreateNote(it.eventId) } + group.privateArticleBookmarks.map { account.cache.getOrCreateAddressableNote(it.address) }
+                loadMissing(notes)
+                return HostToolResult("Bookmark group “${group.title}”:\n\n" + section("Private bookmarks (only the user sees these)", notes, limit))
+            }
+            val notes = group.publicPostBookmarks.map { account.cache.getOrCreateNote(it.eventId) } + group.publicArticleBookmarks.map { account.cache.getOrCreateAddressableNote(it.address) }
+            loadMissing(notes)
+            return HostToolResult(
+                "Bookmark group “${group.title}”:\n\n" + section("Public bookmarks", notes, limit) +
+                    privateHint(group.privateBookmarks.size, "private bookmark", PrivateWhat.BOOKMARKS),
+            )
         }
-        val public = BookmarkPublicFeedFilter(account).feed() + OldBookmarkPublicFeedFilter(account).feed()
-        val private = BookmarkPrivateFeedFilter(account).feed() + OldBookmarkPrivateFeedFilter(account).feed()
-        loadMissing((public + private).distinct())
+        if (private) {
+            val notes = (BookmarkPrivateFeedFilter(account).feed() + OldBookmarkPrivateFeedFilter(account).feed()).distinct()
+            loadMissing(notes)
+            return HostToolResult(section("Private bookmarks (only the user sees these)", notes, limit))
+        }
+        val public = (BookmarkPublicFeedFilter(account).feed() + OldBookmarkPublicFeedFilter(account).feed()).distinct()
+        loadMissing(public)
+        val privateCount = (BookmarkPrivateFeedFilter(account).feed() + OldBookmarkPrivateFeedFilter(account).feed()).distinct().size
         return HostToolResult(
             buildString {
-                append(section("Public bookmarks", public.distinct(), limit))
-                append("\n\n")
-                append(section("Private bookmarks (only the user sees this list)", private.distinct(), limit))
+                append(section("Public bookmarks", public, limit))
+                append(privateHint(privateCount, "private bookmark", PrivateWhat.BOOKMARKS))
                 if (groups.isNotEmpty()) {
                     append("\n\nBookmark groups (read_bookmarks with group to read one): ")
                     append(groups.joinToString { "${it.title} (${it.publicBookmarks.size + it.privateBookmarks.size})" })
@@ -327,6 +377,13 @@ class ReadingToolServer(
             },
         )
     }
+
+    /** Says how many private things a public read left out, and how to read them, or nothing when none were. */
+    private fun privateHint(
+        count: Int,
+        noun: String,
+        what: PrivateWhat,
+    ): String = if (count <= 0) "" else "\n\n${plural(count, noun)} not shown: they are private. $READ_PRIVATE with what=${what.word} reads them, after the user approves sending them to you."
 
     private fun section(
         title: String,
@@ -348,7 +405,14 @@ class ReadingToolServer(
         return HostToolResult(section(title, notes, limit))
     }
 
-    private fun readLists(arguments: JsonObject): HostToolResult {
+    /**
+     * The user's lists, their public members and hashtags, with counts of the private ones; or
+     * ([private]) only the private members and hashtags, which read_private sends after approval.
+     */
+    private fun readLists(
+        arguments: JsonObject,
+        private: Boolean,
+    ): HostToolResult {
         val members = memberLimitOf(arguments)
         val me = account.signer.pubKey
         val followSets = account.followSets.uiListFlow.value
@@ -366,36 +430,63 @@ class ReadingToolServer(
                 title: String?,
                 identifier: String,
             ) = identifier == dTag || title.equals(wanted, ignoreCase = true)
-            followSets.firstOrNull { matches(it.title, it.identifierTag) }?.let { return HostToolResult(people("Follow set", it, NAddress.create(FollowSetEvent.KIND, me, it.identifierTag, emptyList()), members)) }
-            packs.firstOrNull { matches(it.title, it.identifierTag) }?.let { return HostToolResult(people("Follow pack", it, NAddress.create(StarterPackEvent.KIND, me, it.identifierTag, emptyList()), members)) }
+            followSets.firstOrNull { matches(it.title, it.identifierTag) }?.let { return HostToolResult(people("Follow set", it, NAddress.create(FollowSetEvent.KIND, me, it.identifierTag, emptyList()), members, private)) }
+            packs.firstOrNull { matches(it.title, it.identifierTag) }?.let { return HostToolResult(people("Follow pack", it, NAddress.create(StarterPackEvent.KIND, me, it.identifierTag, emptyList()), members, private)) }
             favorites.firstOrNull { matches(PeopleListName(it).name(), it.dTag()) }?.let { note ->
+                if (private) return HostToolResult("“${PeopleListName(note).name()}” is someone else's list: it has nothing private of the user's.")
                 val keys = (note.event as? FollowSetEvent)?.publicUsersIdSet() ?: (note.event as? StarterPackEvent)?.followIdSet() ?: emptySet()
                 return HostToolResult("Favorite list “${PeopleListName(note).name()}” by ${note.author?.toBestDisplayName() ?: "someone"} (${note.toNAddr()}), ${keys.size} people:\n" + peopleLines(keys, members))
             }
             interestSets.firstOrNull { matches(it.title, it.identifier) }?.let {
+                val naddr = NAddress.create(InterestSetEvent.KIND, me, it.identifier, emptyList())
+                if (private) return HostToolResult("Interest set “${it.title}” ($naddr), private hashtags: " + it.privateHashtags.joinToString(" ") { tag -> "#$tag" }.ifEmpty { "none" })
                 return HostToolResult(
-                    "Interest set “${it.title}” (${NAddress.create(InterestSetEvent.KIND, me, it.identifier, emptyList())}): " +
-                        it.publicHashtags.joinToString(" ") { tag -> "#$tag" } +
-                        (if (it.privateHashtags.isNotEmpty()) "\nPrivate: " + it.privateHashtags.joinToString(" ") { tag -> "#$tag" } else ""),
+                    "Interest set “${it.title}” ($naddr): " + it.publicHashtags.joinToString(" ") { tag -> "#$tag" }.ifEmpty { "no public hashtags" } +
+                        privateHint(it.privateHashtags.size, "private hashtag", PrivateWhat.LISTS),
                 )
             }
-            ownedMuteSets.firstOrNull { matches(it.title, it.identifier) }?.let { return HostToolResult("Mute set “${it.title ?: it.identifier}”, ${it.distinctWords.size} words: " + it.distinctWords.take(members).joinToString(", ")) }
+            if (private) {
+                if (ownedMuteSets.any { matches(it.title, it.identifier) } || subscribedMuteSets.any { matches(it.title, it.address.dTag) }) {
+                    return HostToolResult("Mute sets have no private part: read_lists reads it.")
+                }
+            }
+            ownedMuteSets.firstOrNull { matches(it.title, it.identifier) }?.let { return HostToolResult("Mute set “${it.title ?: it.identifier}”, ${plural(it.distinctWords.size, "word")}: " + it.distinctWords.take(members).joinToString(", ")) }
             subscribedMuteSets.firstOrNull { matches(it.title, it.address.dTag) }?.let {
-                return HostToolResult("Subscribed mute set “${it.title ?: it.address.dTag}” by ${account.cache.getOrCreateUser(it.curator).toBestDisplayName()}, ${it.words.size} words: " + it.words.take(members).joinToString(", "))
+                return HostToolResult("Subscribed mute set “${it.title ?: it.address.dTag}” by ${account.cache.getOrCreateUser(it.curator).toBestDisplayName()}, ${plural(it.words.size, "word")}: " + it.words.take(members).joinToString(", "))
             }
             return HostToolResult("No list “$wanted”. read_lists without a name shows them all.", isError = true)
         }
 
+        if (private) {
+            return HostToolResult(
+                buildString {
+                    appendLine("Private members of the user's follow sets (only the user sees them):")
+                    followSets.filter { it.privateMembers.isNotEmpty() }.ifEmpty { null }?.forEach {
+                        appendLine("- ${it.title} (${it.privateMembers.size}):")
+                        appendLine(peopleLines(it.privateMembers.map { user -> user.pubkeyHex }, members))
+                    } ?: appendLine("none")
+                    appendLine("Private hashtags of the user's interest sets:")
+                    interestSets.filter { it.privateHashtags.isNotEmpty() }.ifEmpty { null }?.forEach {
+                        appendLine("- ${it.title}: " + it.privateHashtags.take(members).joinToString(" ") { tag -> "#$tag" })
+                    } ?: appendLine("none")
+                }.trimEnd(),
+            )
+        }
         return HostToolResult(
             buildString {
                 appendLine("Follow sets (${followSets.size}):")
                 followSets.forEach { appendLine("- ${it.title} · ${it.publicMembers.size} public, ${it.privateMembers.size} private members · ${NAddress.create(FollowSetEvent.KIND, me, it.identifierTag, emptyList())}") }
                 appendLine("Follow packs (${packs.size}):")
-                packs.forEach { appendLine("- ${it.title} · ${it.publicMembers.size} members · ${NAddress.create(StarterPackEvent.KIND, me, it.identifierTag, emptyList())}") }
+                packs.forEach { appendLine("- ${it.title} · ${plural(it.publicMembers.size, "member")} · ${NAddress.create(StarterPackEvent.KIND, me, it.identifierTag, emptyList())}") }
                 appendLine("Others' lists the user favorited (${favorites.size}):")
                 favorites.forEach { appendLine("- ${PeopleListName(it).name()} by ${it.author?.toBestDisplayName() ?: "someone"} · ${it.toNAddr()}") }
                 appendLine("Interest sets (${interestSets.size}):")
-                interestSets.forEach { appendLine("- ${it.title}: " + it.allHashtags.take(members).joinToString(" ") { tag -> "#$tag" }) }
+                interestSets.forEach {
+                    appendLine(
+                        "- ${it.title}: " + it.publicHashtags.take(members).joinToString(" ") { tag -> "#$tag" } +
+                            (if (it.privateHashtags.isNotEmpty()) " (+${plural(it.privateHashtags.size, "private hashtag")})" else ""),
+                    )
+                }
                 appendLine(
                     "Followed hashtags: " +
                         account.interestList.flow.value
@@ -416,9 +507,9 @@ class ReadingToolServer(
                             .ifEmpty { "none" },
                 )
                 appendLine("Mute sets: ${ownedMuteSets.size} own, ${subscribedMuteSets.size} subscribed")
-                ownedMuteSets.forEach { appendLine("- ${it.title ?: it.identifier} · ${it.distinctWords.size} words") }
-                subscribedMuteSets.forEach { appendLine("- ${it.title ?: it.address.dTag} (subscribed) · ${it.words.size} words") }
-                append("read_lists with a list's name or naddr shows its members.")
+                ownedMuteSets.forEach { appendLine("- ${it.title ?: it.identifier} · ${plural(it.distinctWords.size, "word")}") }
+                subscribedMuteSets.forEach { appendLine("- ${it.title ?: it.address.dTag} (subscribed) · ${plural(it.words.size, "word")}") }
+                append("read_lists with a list's name or naddr shows its public members; $READ_PRIVATE with what=${PrivateWhat.LISTS.word} shows the private ones, after the user approves.")
             },
         )
     }
@@ -428,14 +519,17 @@ class ReadingToolServer(
         list: PeopleList,
         naddr: String,
         members: Int,
+        private: Boolean,
     ): String =
         buildString {
             appendLine("$kind “${list.title}” ($naddr)" + (list.description?.let { ": " + oneLine(it).take(SNIPPET) } ?: ""))
-            appendLine("Public members (${list.publicMembers.size}):")
-            appendLine(peopleLines(list.publicMembers.map { it.pubkeyHex }, members))
-            if (list.privateMembers.isNotEmpty()) {
+            if (private) {
                 appendLine("Private members, only the user sees them (${list.privateMembers.size}):")
                 append(peopleLines(list.privateMembers.map { it.pubkeyHex }, members))
+            } else {
+                appendLine("Public members (${list.publicMembers.size}):")
+                append(peopleLines(list.publicMembers.map { it.pubkeyHex }, members))
+                append(privateHint(list.privateMembers.size, "private member", PrivateWhat.LISTS))
             }
         }.trimEnd()
 
@@ -505,7 +599,7 @@ class ReadingToolServer(
     private fun readCommunities(): String {
         val communities = account.communityList.flowNotes.value
         if (communities.isEmpty()) return "The user follows no communities. read_feed discover_communities shows some."
-        return "The user follows ${communities.size} communities (read_feed with the naddr reads one):\n" +
+        return "The user follows ${plural(communities.size, "community", "communities")} (read_feed with the naddr reads one):\n" +
             communities.joinToString("\n") { note ->
                 val definition = note.event as? CommunityDefinitionEvent
                 "${definition?.name()?.ifBlank { null } ?: note.dTag()} · ${note.toNAddr()}" + (definition?.description()?.let { " — " + oneLine(it).take(SNIPPET) } ?: "")
@@ -556,23 +650,33 @@ class ReadingToolServer(
         return HostToolResult("The user's $what, newest first, last $hours hours:\n\n" + notes.joinToString("\n\n") { line(it) })
     }
 
-    private suspend fun readMentions(arguments: JsonObject): HostToolResult {
+    /**
+     * Notes that mention or reply to the user: the public ones, with a count of the private ones
+     * (gift-wrapped notes, encrypted groups' messages), or ([private]) only those.
+     */
+    private suspend fun readMentions(
+        arguments: JsonObject,
+        private: Boolean,
+    ): HostToolResult {
         val limit = limitOf(arguments)
         val hours = arguments.long("hours")?.takeIf { it > 0 } ?: DEFAULT_HOURS
         val since = TimeUtils.now() - hours * HOUR
         val me = account.signer.pubKey
         val filter = Filter(kinds = NOTE_KINDS, tags = mapOf("p" to listOf(me)), since = since)
         fetch(account.notificationRelays.flow.value + account.homeRelays.flow.value, filter.copy(limit = FETCH_LIMIT))
-        val notes =
+        val (privateNotes, publicNotes) =
             withContext(Dispatchers.Default) {
                 account.cache
                     .filter(filter)
                     .filter { it.event?.pubKey != me && visible(it) }
                     .sortedByDefaultFeedOrder()
-                    .take(limit)
+                    .partition { it.isPrivateRumor() || it.isInRoom() }
             }
-        if (notes.isEmpty()) return HostToolResult("No one mentioned or replied to the user in the last $hours hours.")
-        return HostToolResult("Notes that mention or reply to the user, newest first, last $hours hours:\n\n" + notes.joinToString("\n\n") { line(it) })
+        val notes = (if (private) privateNotes else publicNotes).take(limit)
+        val kind = if (private) "Private notes" else "Notes"
+        val hint = if (private) "" else privateHint(privateNotes.size, "private note", PrivateWhat.MENTIONS)
+        if (notes.isEmpty()) return HostToolResult("No ${kind.lowercase()} mentioned or replied to the user in the last $hours hours.$hint")
+        return HostToolResult("$kind that mention or reply to the user, newest first, last $hours hours:\n\n" + notes.joinToString("\n\n") { line(it) } + hint)
     }
 
     private class Zap(
@@ -581,11 +685,18 @@ class ReadingToolServer(
         val createdAt: Long,
         val about: Note?,
         val comment: String?,
+        /** A private zap: its sender and comment are encrypted to the user. */
+        val isPrivate: Boolean,
     )
 
+    /**
+     * The user's zaps, received or sent: the public ones with a count of the private ones, or
+     * ([private]) only the private ones, opened as the profile's zap tab opens them.
+     */
     private suspend fun readZaps(
         arguments: JsonObject,
         received: Boolean,
+        private: Boolean,
     ): HostToolResult {
         val limit = limitOf(arguments)
         val hours = arguments.long("hours")?.takeIf { it > 0 } ?: ZAP_HOURS
@@ -603,24 +714,28 @@ class ReadingToolServer(
         } else {
             fetch(account.lookupRelays(), filter.copy(limit = FETCH_LIMIT))
         }
-        val zaps =
+        val (privateZaps, publicZaps) =
             account.cache
                 .filter(filter)
                 .mapNotNull { note -> note.event?.let { zapOf(it, received) } }
                 .filter { received || it.counterpart != me.pubkeyHex }
                 .filterNot { received && account.isHidden(it.counterpart) }
                 .sortedByDescending { it.createdAt }
-        val what = if (received) "received" else "sent"
-        if (zaps.isEmpty()) return HostToolResult("No zaps $what in the last $hours hours that the relays returned.")
+                .partition { it.isPrivate }
+        val zaps = if (private) privateZaps else publicZaps
+        val noun = if (private) "private zap" else "zap"
+        val direction = if (received) "received" else "sent"
+        val hint = if (private) "" else privateHint(privateZaps.size, "private zap", if (received) PrivateWhat.ZAPS_RECEIVED else PrivateWhat.ZAPS_SENT)
+        if (zaps.isEmpty()) return HostToolResult("No ${noun}s $direction in the last $hours hours that the relays returned.$hint")
         val total = zaps.sumOf { it.sats }
         return HostToolResult(
-            "${zaps.size} zaps $what in the last $hours hours, $total sats in all. Newest first:\n" +
+            "${plural(zaps.size, noun)} $direction in the last $hours hours, $total sats in all. Newest first:\n" +
                 zaps.take(limit).joinToString("\n") { zap ->
                     val who = account.cache.getOrCreateUser(zap.counterpart)
                     "${zap.sats} sats ${if (received) "from" else "to"} ${who.toBestDisplayName()} ${who.pubkeyNpub()} · ${agoOf(zap.createdAt)}" +
                         (zap.about?.event?.let { " · for ${noteIdOf(zap.about)} “${oneLine(it.content).take(SNIPPET)}”" } ?: "") +
                         (zap.comment?.takeIf { it.isNotBlank() }?.let { " · “${oneLine(it).take(SNIPPET)}”" } ?: "")
-                },
+                } + hint,
         )
     }
 
@@ -631,10 +746,11 @@ class ReadingToolServer(
         // The profile's zap tab's reading of who paid: both directions are the user's own zaps, so a private one is opened.
         val paid = zapSenderOf(event, account, canDecrypt = true) ?: return null
         val sats = paid.amount.toLong()
-        if (event !is ZapReceiptEvent) return Zap(paid.sender, sats, event.createdAt, null, paid.message)
+        if (event !is ZapReceiptEvent) return Zap(paid.sender, sats, event.createdAt, null, paid.message, isPrivate = false)
         val counterpart = if (received) paid.sender else event.zappedAuthor().firstOrNull() ?: return null
         if (!received && paid.sender != account.signer.pubKey) return null
-        return Zap(counterpart, sats, event.createdAt, event.zappedPost().firstOrNull()?.let { account.cache.getNoteIfExists(it) }, paid.message)
+        val isPrivate = event.zapRequest?.isPrivateZap() == true
+        return Zap(counterpart, sats, event.createdAt, event.zappedPost().firstOrNull()?.let { account.cache.getNoteIfExists(it) }, paid.message, isPrivate)
     }
 
     /** What the profile shows of a person's standing: the trust provider's rank and follower count, and its card. */
@@ -736,6 +852,17 @@ class ReadingToolServer(
         val filter: (Account) -> FeedFilter<Note>,
     )
 
+    /** What read_private reads: the private part a public read only counts. */
+    enum class PrivateWhat(
+        val word: String,
+    ) {
+        BOOKMARKS("bookmarks"),
+        LISTS("lists"),
+        MENTIONS("mentions"),
+        ZAPS_RECEIVED("zaps_received"),
+        ZAPS_SENT("zaps_sent"),
+    }
+
     companion object {
         const val NAME = "amethyst-reading"
         const val LIST_FEEDS = "list_feeds"
@@ -755,6 +882,7 @@ class ReadingToolServer(
         const val READ_MY_NOTES = "read_my_notes"
         const val READ_MENTIONS = "read_mentions"
         const val READ_TRUST = "read_trust"
+        const val READ_PRIVATE = "read_private"
         private const val TAG = "ReadingToolServer"
 
         private const val DEFAULT_LIMIT = 30
@@ -888,6 +1016,14 @@ class ReadingToolServer(
                 ?.get(1)
                 ?.takeIf { it.isNotBlank() }
 
+        /** Sends what only the user can see to the AI: it asks every time. */
+        val ALWAYS_ASK = setOf(READ_PRIVATE)
+
+        /** The reads of public content: they run without asking. */
+        val READ_ONLY_TOOLS: List<String> by lazy { TOOLS.map { it.name } - ALWAYS_ASK }
+
+        fun privateWhatOf(text: String?): PrivateWhat? = text?.trim()?.lowercase()?.let { word -> PrivateWhat.entries.firstOrNull { it.word == word } }
+
         private fun schema(json: String) = Json.parseToJsonElement(json).jsonObject
 
         private const val LIMIT_ARG = """"limit":{"type":"integer","minimum":1,"maximum":50,"description":"At most this many (30 by default)"}"""
@@ -910,13 +1046,13 @@ class ReadingToolServer(
                 ),
                 HostTool(
                     READ_BOOKMARKS,
-                    "Reads the user's bookmarks, public and private, and names their bookmark groups; give `group` to read one group.",
+                    "Reads the user's public bookmarks, counts the private ones, and names their bookmark groups; give `group` to read one group. read_private reads the private ones.",
                     schema("""{"type":"object","properties":{"group":{"type":"string","description":"A bookmark group's title"},$LIMIT_ARG}}"""),
                 ),
                 HostTool(READ_PINNED, "Reads the notes the user pinned to their profile.", schema("""{"type":"object","properties":{$LIMIT_ARG}}""")),
                 HostTool(
                     READ_LISTS,
-                    "Lists the user's follow sets, follow packs, favorited lists, interest sets, followed hashtags, places, relays and mute sets; give `list` (a title or naddr) to see its members.",
+                    "Lists the user's follow sets, follow packs, favorited lists, interest sets, followed hashtags, places, relays and mute sets; give `list` (a title or naddr) to see its public members. read_private reads private members.",
                     schema("""{"type":"object","properties":{"list":{"type":"string"},$MEMBERS_ARG}}"""),
                 ),
                 HostTool(
@@ -935,10 +1071,10 @@ class ReadingToolServer(
                 HostTool(READ_CALENDAR, "Reads the Calendar screen's events (appointments) under its selection, with their start times.", schema(NOTES_SCHEMA)),
                 HostTool(
                     READ_ZAPS_RECEIVED,
-                    "Who zapped the user over the last `hours` (168 by default): amount, sender, the note zapped and the comment, with the total.",
+                    "Who zapped the user over the last `hours` (168 by default): amount, sender, the note zapped and the comment, with the total. Private zaps are only counted; read_private reads them.",
                     schema(NOTES_SCHEMA),
                 ),
-                HostTool(READ_ZAPS_SENT, "Zaps the user sent over the last `hours` (168 by default): amount, recipient, note and comment, with the total.", schema(NOTES_SCHEMA)),
+                HostTool(READ_ZAPS_SENT, "Zaps the user sent over the last `hours` (168 by default): amount, recipient, note and comment, with the total. Private zaps are only counted; read_private reads them.", schema(NOTES_SCHEMA)),
                 HostTool(READ_MUTES, "Lists what the user muted: people, words, hashtags and threads, and the subscribed mute sets.", schema("""{"type":"object","properties":{$MEMBERS_ARG}}""")),
                 HostTool(
                     READ_MY_NOTES,
@@ -947,8 +1083,17 @@ class ReadingToolServer(
                 ),
                 HostTool(
                     READ_MENTIONS,
-                    "Reads the notes that mention or reply to the user (no reactions or zaps; read_notifications has those), over the last `hours` (24 by default).",
+                    "Reads the public notes that mention or reply to the user (no reactions or zaps; read_notifications has those), over the last `hours` (24 by default). Private ones are only counted; read_private reads them.",
                     schema(NOTES_SCHEMA),
+                ),
+                HostTool(
+                    READ_PRIVATE,
+                    "Reads what only the user can see, which the other reads leave out: private bookmarks, private list members and hashtags, " +
+                        "private (gift-wrapped) mentions, private zaps. It sends them to you, so the user approves each call. Ask only when they want them.",
+                    schema(
+                        """{"type":"object","properties":{"what":{"type":"string","enum":["bookmarks","lists","mentions","zaps_received","zaps_sent"]},""" +
+                            """"group":{"type":"string","description":"bookmarks: one group's title"},"list":{"type":"string","description":"lists: one list's title or naddr"},$HOURS_ARG,$LIMIT_ARG},"required":["what"]}""",
+                    ),
                 ),
                 HostTool(
                     READ_TRUST,
@@ -961,10 +1106,12 @@ class ReadingToolServer(
             AssistantToolSpec(
                 name = NAME,
                 tools = TOOLS,
-                readOnly = TOOLS.map { it.name },
+                readOnly = READ_ONLY_TOOLS,
+                alwaysAsk = ALWAYS_ASK,
                 brief =
                     "You can read the rest of the user's Amethyst (amethyst-reading): any feed by name (list_feeds, then read_feed), bookmarks, pins, lists, " +
-                        "follows, followers, mutes, zaps, their own notes, mentions and trust scores. Notes marked PRIVATE are only for the user: never quote them publicly.",
+                        "follows, followers, mutes, zaps, their own notes, mentions and trust scores. Notes marked PRIVATE are only for the user: never quote them publicly. " +
+                        "Those reads leave out what only the user sees (private bookmarks, list members, mentions, zaps) and say how many; read_private reads them, with the user's approval.",
             )
     }
 }

@@ -830,38 +830,44 @@ class FrontPagePrinter(
      * said yes, once, to a public site; until then a manual print asks ([ObserverStatus.AwaitingConsent])
      * and nothing is uploaded. A scheduled print publishes only with a signer that signs on its
      * own. Never anything that wasn't printed (and checked) here.
+     *
+     * Returns what this call ended in ([ObserverStatus.Published], [ObserverStatus.Failed] or
+     * [ObserverStatus.AwaitingConsent]), or null when it sent nothing: no publisher, publishing
+     * off, a scheduled print without an unattended signer, or nothing pending. [observer] may
+     * still hold an earlier call's status then, so a caller reporting on this publish reads the return.
      */
     suspend fun publishPending(
         trigger: PrintTrigger = PrintTrigger.MANUAL,
         onPublishing: () -> Unit = {},
         /** The reader's answer just given (the notice's Publish), before the schedule holding it is back; null reads the schedule. */
         answered: ObserverPrefs? = null,
-    ) {
-        val publisher = publisher ?: return
+    ): ObserverStatus? {
+        val publisher = publisher ?: return null
         // Read now, not when the print started: turning it off mid-print keeps that paper private.
         val prefs =
             answered ?: account.observerSchedule.flow.value
                 .observerPrefs()
-        if (!prefs.publish) return
+        if (!prefs.publish) return null
         if (!prefs.noticeSeen) {
-            if (trigger == PrintTrigger.MANUAL) _observer.value = ObserverStatus.AwaitingConsent
-            return
+            if (trigger != PrintTrigger.MANUAL) return null
+            _observer.value = ObserverStatus.AwaitingConsent
+            return ObserverStatus.AwaitingConsent
         }
-        if (trigger == PrintTrigger.SCHEDULED && !canPrintUnattended()) return
+        if (trigger == PrintTrigger.SCHEDULED && !canPrintUnattended()) return null
         // One at a time: a second request waits, then publishes whatever the first left pending.
         publishing.lock()
-        try {
+        return try {
             val pending =
                 publishable(localEditions.value)
                     .mapNotNull { kept -> store.html(pubKey, kept.day)?.let { kept to withPaperCsp(it) } }
                     .filter { (kept, html) -> ObserverPublisher.sha256Hex(html.encodeToByteArray()).equals(kept.sha256, ignoreCase = true) }
-            if (pending.isEmpty()) return
+            if (pending.isEmpty()) return null
             _observer.value = ObserverStatus.Publishing
             logBook.add(PrintLogKind.PUBLISHING)
             onPublishing()
             val result = publisher.publish(pending.map { (kept, html) -> ObserverPage(ObserverPublisher.entryFor(kept, kept.sha256!!.lowercase()), html) })
             logBook.add(if (result is ObserverPublishResult.Published) PrintLogKind.PUBLISHED else PrintLogKind.PUBLISH_FAILED)
-            _observer.value =
+            val status =
                 when (result) {
                     is ObserverPublishResult.Published -> {
                         pending.forEach { (kept, html) -> store.save(pubKey, kept.copy(published = true), html) }
@@ -871,11 +877,13 @@ class FrontPagePrinter(
                     }
                     is ObserverPublishResult.Failed -> ObserverStatus.Failed(result.reason)
                 }
+            _observer.value = status
+            status
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Publishing to the Observer site failed", e)
-            _observer.value = ObserverStatus.Failed(ObserverFailure.PUBLISH)
+            ObserverStatus.Failed(ObserverFailure.PUBLISH).also { _observer.value = it }
         } finally {
             publishing.unlock()
         }

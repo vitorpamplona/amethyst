@@ -209,6 +209,9 @@ class MessagesToolServerTest {
         assertNull(problem(StartProtocol.NIP29, name = "pizza", relays = 1, members = 2))
         assertTrue(problem(StartProtocol.EPHEMERAL, name = "_")!!.contains("relay"))
         assertNull(problem(StartProtocol.EPHEMERAL, name = "_", relays = 1))
+        // ...and only one: the group or room lives on that relay alone.
+        assertTrue(problem(StartProtocol.NIP29, name = "pizza", relays = 2)!!.contains("one relay"))
+        assertTrue(problem(StartProtocol.EPHEMERAL, name = "_", relays = 3)!!.contains("one relay"))
         assertNull(problem(StartProtocol.CHAT, name = "Kotlin"))
         // Public chats have no members; a geohash chat needs a valid cell.
         assertTrue(problem(StartProtocol.CHAT, name = "Kotlin", members = 1)!!.contains("public"))

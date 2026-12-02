@@ -75,19 +75,29 @@ class ReadingToolServerTest {
     }
 
     @Test
-    fun everyToolIsReadOnlyAndNamedOnce() {
+    fun publicReadsRunFreeAndPrivateOnesAsk() {
         val names = ReadingToolServer.TOOLS.map { it.name }
         assertEquals(names.size, names.toSet().size)
-        assertEquals(names, ReadingToolServer.SPEC.readOnly)
-        assertTrue(ReadingToolServer.SPEC.alwaysAsk.isEmpty())
+        // Only read_private sends what only the user sees, and it asks every time.
+        assertEquals(setOf(ReadingToolServer.READ_PRIVATE), ReadingToolServer.SPEC.alwaysAsk)
+        assertEquals(names - ReadingToolServer.READ_PRIVATE, ReadingToolServer.SPEC.readOnly)
         val taken = (AccountToolServer.TOOLS + NavigationToolServer.TOOLS).map { it.name }.toSet()
         assertTrue(names.none { it in taken }, names.filter { it in taken }.toString())
     }
 
     @Test
-    fun ageReads() {
-        assertEquals("5 min ago", agoOf(1_000, now = 1_300))
-        assertEquals("2 h ago", agoOf(0, now = 7_200))
-        assertEquals("3 d ago", agoOf(0, now = 3 * 86_400))
+    fun privateReadsAreNamedByWord() {
+        assertEquals(ReadingToolServer.PrivateWhat.BOOKMARKS, ReadingToolServer.privateWhatOf("bookmarks"))
+        assertEquals(ReadingToolServer.PrivateWhat.ZAPS_RECEIVED, ReadingToolServer.privateWhatOf(" Zaps_Received "))
+        assertEquals(ReadingToolServer.PrivateWhat.MENTIONS, ReadingToolServer.privateWhatOf("mentions"))
+        assertNull(ReadingToolServer.privateWhatOf("drafts"))
+        assertNull(ReadingToolServer.privateWhatOf(null))
+        // Every value read_private takes is in its schema's enum.
+        val schema =
+            ReadingToolServer.TOOLS
+                .first { it.name == ReadingToolServer.READ_PRIVATE }
+                .inputSchema
+                .toString()
+        ReadingToolServer.PrivateWhat.entries.forEach { assertTrue("\"${it.word}\"" in schema, it.word) }
     }
 }
