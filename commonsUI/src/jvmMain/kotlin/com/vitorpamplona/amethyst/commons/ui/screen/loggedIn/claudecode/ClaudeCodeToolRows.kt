@@ -195,6 +195,15 @@ internal fun ToolCallRow(
             expanded = expanded,
             onClick = { expanded = !expanded },
         )
+        // What the call returned to look at (a test's screenshot) shows without opening it.
+        if (call.images.isNotEmpty()) {
+            val open = LocalOpenImage.current
+            SentImageRow(
+                call.images,
+                Modifier.padding(start = 26.dp, top = 2.dp, bottom = 6.dp),
+                onOpen = open?.let { { index -> it(call.images, index) } },
+            )
+        }
         AnimatedVisibility(expanded) {
             Column(Modifier.padding(start = 26.dp, top = 2.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (call.subagent.isEmpty()) ToolBody(view, call) else SubagentBody(call, cwd, turnRunning || call.subagentRunning)

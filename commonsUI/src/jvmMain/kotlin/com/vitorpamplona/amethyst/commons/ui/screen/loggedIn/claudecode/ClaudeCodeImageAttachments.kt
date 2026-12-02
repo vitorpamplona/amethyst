@@ -43,6 +43,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -316,6 +317,12 @@ internal fun ComposerImageRow(
         }
     }
 }
+
+/**
+ * Opens a message's or a tool call's images full size, from the one at the index. The chat
+ * provides it; a row outside a chat shows the pictures without opening them.
+ */
+internal val LocalOpenImage = staticCompositionLocalOf<((List<SentImage>, Int) -> Unit)?> { null }
 
 /** The images a message carried: their pictures while the files are there, a placeholder after. */
 @Composable

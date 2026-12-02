@@ -60,6 +60,8 @@ sealed interface ChatItem {
         val subagent: List<ChatItem> = emptyList(),
         /** A subagent running in the background after its call returned. */
         val subagentRunning: Boolean = false,
+        /** The images the call returned (a screenshot it read), shown on its row. */
+        val images: List<SentImage> = emptyList(),
     ) : ChatItem {
         val isDone: Boolean get() = result != null
     }
@@ -94,7 +96,7 @@ enum class NoticeKind {
  * fills in the row of the call it answers.
  */
 class ChatTranscript(
-    /** Where a saved prompt's images are written out to be shown. */
+    /** Where a saved prompt's images, and the ones a tool returned, are written out to be shown. */
     private val savedImages: SavedImages = SavedImages.DEFAULT,
 ) {
     private val items = ArrayList<ChatItem>()
@@ -182,7 +184,7 @@ class ChatTranscript(
         toolUseId: String,
         blocks: List<ContentBlock>,
     ) {
-        subagents.getOrPut(toolUseId) { ChatTranscript() }.addAssistantBlocks(blocks)
+        subagents.getOrPut(toolUseId) { ChatTranscript(savedImages) }.addAssistantBlocks(blocks)
         refreshSubagent(toolUseId)
     }
 
@@ -194,7 +196,7 @@ class ChatTranscript(
     ) {
         val results = blocks.filterIsInstance<ContentBlock.ToolResult>()
         if (results.isEmpty()) return
-        subagents.getOrPut(toolUseId) { ChatTranscript() }.addUserBlocks(results, typedByUser = false)
+        subagents.getOrPut(toolUseId) { ChatTranscript(savedImages) }.addUserBlocks(results, typedByUser = false)
         refreshSubagent(toolUseId)
     }
 
@@ -308,7 +310,11 @@ class ChatTranscript(
         cached = null
     }
 
-    private fun attachResult(block: ContentBlock.ToolResult) = updateCall(block.toolUseId) { it.copy(result = block.text, isError = block.isError) }
+    private fun attachResult(block: ContentBlock.ToolResult) {
+        // Written out before the row changes, like a saved prompt's: the row shows them from files.
+        val images = block.images.map { SentImage(name = null, file = savedImages.file(it)) }
+        updateCall(block.toolUseId) { it.copy(result = block.text, isError = block.isError, images = images) }
+    }
 }
 
 /**
@@ -424,8 +430,9 @@ enum class ToolKind {
 
 /**
  * Folds every run of two or more tool calls into a [ChatRow.ToolGroup]. A single call stays on
- * its own row, so a turn that runs one command still shows it. Edits and questions are never
- * folded: what a turn changed, and what the user was asked, is what the chat is read for. Calls that keep the
+ * its own row, so a turn that runs one command still shows it. Edits, questions and calls that
+ * returned images are never folded: what a turn changed, what the user was asked, and what the
+ * agent looked at (a test's screenshot) is what the chat is read for. Calls that keep the
  * agent's task list are left out, unless refused: the task card shows what they did.
  */
 fun List<ChatItem>.toChatRows(): List<ChatRow> {
@@ -489,7 +496,7 @@ fun List<ChatItem>.toChatRows(): List<ChatRow> {
             rows.add(ChatRow.Published(item, artifact, repeat = earlier != null))
             artifact.url?.let { shown[it] = artifact }
             if (sameFile != null && artifact.url != null) shownFiles[sameFile] = artifact
-        } else if (item is ChatItem.ToolCall && (ToolKind.of(item.name) == ToolKind.EDIT || ToolKind.of(item.name) == ToolKind.QUESTION)) {
+        } else if (item is ChatItem.ToolCall && (ToolKind.of(item.name) == ToolKind.EDIT || ToolKind.of(item.name) == ToolKind.QUESTION || item.images.isNotEmpty())) {
             flush()
             rows.add(ChatRow.Single(item))
         } else if (item is ChatItem.ToolCall) {
@@ -504,9 +511,10 @@ fun List<ChatItem>.toChatRows(): List<ChatRow> {
 }
 
 /**
- * An image sent with a prompt: its file's [name] and, while it is still there, the [file] to show
- * it from. A saved history knows no name; its [file] is the image written out from the session
- * (see [SavedImages]), or null when the session kept no bytes.
+ * An image sent with a prompt, or returned by a tool: its file's [name] and, while it is still
+ * there, the [file] to show it from. A saved history and a tool's result know no name; their
+ * [file] is the image written out from the session (see [SavedImages]), or null when it kept no
+ * bytes.
  */
 @Immutable
 data class SentImage(

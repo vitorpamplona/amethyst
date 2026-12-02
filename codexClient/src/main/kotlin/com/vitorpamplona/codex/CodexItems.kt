@@ -135,10 +135,14 @@ object CodexItems {
             "fileChange" -> ContentBlock.ToolResult(id, if (failed) "The change was not applied ($status)." else "", failed)
             "mcpToolCall" -> {
                 val error = (item["error"] as? JsonObject)?.text("message")
-                val content = ((item["result"] as? JsonObject)?.get("content") as? JsonArray).orEmpty()
-                val text = content.mapNotNull { (it as? JsonObject)?.text("text") }.joinToString("\n")
-                ContentBlock.ToolResult(id, error ?: text, failed || error != null)
+                val content = ((item["result"] as? JsonObject)?.get("content") as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
+                val text = content.mapNotNull { it.text("text") }.joinToString("\n")
+                // MCP's image content: `{"type":"image","data":…,"mimeType":…}`.
+                val images = content.filter { it.text("type") == "image" }.map { ContentBlock.Image(it.text("mimeType"), base64 = it.text("data")) }
+                ContentBlock.ToolResult(id, error ?: text, failed || error != null, images)
             }
+            // The picture the agent looked at is the file it opened: shown from there.
+            "imageView" -> ContentBlock.ToolResult(id, "", failed, listOfNotNull(item.text("path")?.let { ContentBlock.Image(null, path = it) }))
             else -> ContentBlock.ToolResult(id, status.orEmpty(), failed)
         }
     }

@@ -84,4 +84,27 @@ class ClaudeEventsTest {
         val results = assertIs<AgentEvent.ToolResults>(event(interrupted))
         assertEquals("[Request interrupted by user]", (results.content.single() as ContentBlock.Text).text)
     }
+
+    @Test
+    fun aToolResultKeepsTheImagesItReturned() {
+        // A Read of a screenshot: the result is the picture, not text.
+        val read =
+            """{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","content":[{"type":"text","text":"Screenshot"},{"type":"image","source":{"type":"base64","media_type":"image/png","data":"iVBORw0K"}}]}]},"parent_tool_use_id":null,"session_id":"s","uuid":"u"}"""
+        val result = assertIs<ContentBlock.ToolResult>(assertIs<AgentEvent.ToolResults>(event(read)).content.single())
+        // The image is kept apart, not written into the text as a placeholder.
+        assertEquals("Screenshot", result.text)
+        val image = result.images.single()
+        assertEquals("image/png", image.mediaType)
+        assertEquals("iVBORw0K", image.base64)
+    }
+
+    @Test
+    fun anMcpImagePassedOnAsTheToolWroteItIsKept() {
+        val mcp =
+            """{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","content":[{"type":"image","data":"R0lGOD","mimeType":"image/gif"}]}]},"parent_tool_use_id":null,"session_id":"s","uuid":"u"}"""
+        val result = assertIs<ContentBlock.ToolResult>(assertIs<AgentEvent.ToolResults>(event(mcp)).content.single())
+        assertEquals("", result.text)
+        assertEquals("image/gif", result.images.single().mediaType)
+        assertEquals("R0lGOD", result.images.single().base64)
+    }
 }
