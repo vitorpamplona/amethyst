@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.model.composer.quoteMessage
 import com.vitorpamplona.amethyst.commons.model.rooms.roomFor
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.polls.PollNoteViewModel
+import com.vitorpamplona.amethyst.commons.polls.isZapPollClosed
 import com.vitorpamplona.amethyst.commons.richtext.RichTextParser
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPost
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStatus
@@ -588,7 +589,7 @@ class PostingToolServer(
         card.load(poll)
         if (!card.checkIfCanZap()) return HostToolResult("That is the user's own poll: they can't vote on it.", isError = true)
         if (account.zaps.calculateIfNoteWasZappedByAccount(poll, 0)) return HostToolResult("The user already zapped this poll: a zap poll takes one vote each.", isError = true)
-        if (event.closedAt()?.let { zapPollClosed(it, event.createdAt, TimeUtils.now()) } == true) return HostToolResult("That poll is closed: it takes no more votes.", isError = true)
+        if (event.closedAt()?.let { isZapPollClosed(it, event.createdAt, TimeUtils.now()) } == true) return HostToolResult("That poll is closed: it takes no more votes.", isError = true)
         if (!card.isValidInputVoteAmount(sats)) return HostToolResult("This poll takes votes of ${card.voteAmountPlaceHolderText("sats")}.", isError = true)
         val options =
             event
@@ -1236,19 +1237,6 @@ class PostingToolServer(
                 consensusPercent != null && consensusPercent !in 1..100 -> "consensus_percent is between 1 and 100."
                 else -> null
             }
-
-        /**
-         * Whether a zap poll whose `closed_at` is [closedAt] has closed by [now]. The composer writes a
-         * timestamp; the zap poll card reads small values as days after [createdAt], so both are read.
-         */
-        fun zapPollClosed(
-            closedAt: Long,
-            createdAt: Long,
-            now: Long,
-        ): Boolean = if (closedAt > TIMESTAMP_FLOOR) closedAt < now else createdAt + closedAt * (DAY + ZAP_LEEWAY) < now
-
-        private const val TIMESTAMP_FLOOR = 1_000_000_000L
-        private const val ZAP_LEEWAY = 120L
 
         /** A NIP-29 group as the tools take it: [relay] and [group], or `relay'id` in [group]. */
         fun groupRefOf(

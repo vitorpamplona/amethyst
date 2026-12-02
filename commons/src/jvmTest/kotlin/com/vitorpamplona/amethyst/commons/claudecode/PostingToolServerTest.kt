@@ -158,16 +158,6 @@ class PostingToolServerTest {
     }
 
     @Test
-    fun readsAZapPollsClosingTime() {
-        val now = 1_800_000_000L
-        assertTrue(PostingToolServer.zapPollClosed(now - 1, 0, now))
-        assertFalse(PostingToolServer.zapPollClosed(now + 60, 0, now))
-        // Small values are days after the poll, as the zap poll card reads them.
-        assertFalse(PostingToolServer.zapPollClosed(2, now - 86_400, now))
-        assertTrue(PostingToolServer.zapPollClosed(1, now - 3 * 86_400, now))
-    }
-
-    @Test
     fun readsARelayGroup() {
         val (relay, id) = PostingToolServer.groupRefOf("wss://groups.example.com", "pizza")!!
         assertEquals(RelayUrlNormalizer.normalizeOrNull("wss://groups.example.com"), relay)
