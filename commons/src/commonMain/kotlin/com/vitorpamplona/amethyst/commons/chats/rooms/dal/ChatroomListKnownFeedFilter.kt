@@ -283,7 +283,7 @@ class ChatroomListKnownFeedFilter(
             } else {
                 account.concordSessions
                     .sessions()
-                    .filter { session -> session.entry.id !in hiddenConcordCommunities && isCommunityOpened(session) }
+                    .filter { session -> session.entry.id !in hiddenConcordCommunities && account.isConcordCommunityOpened(session) }
                     .let { opened ->
                         when (account.settings.concordViewMode.value) {
                             ConcordViewMode.INLINE ->
@@ -537,11 +537,11 @@ class ChatroomListKnownFeedFilter(
         val hiddenCommunities = account.concordInboxStates.hidden.value
         // A message landing in a never-opened community must not graft a Known row in through the
         // additive path: the community stays a New Request until the user opens it (see
-        // [isCommunityOpened]), so this filter enforces the same gate feed() does.
+        // [isConcordCommunityOpened]), so this filter enforces the same gate feed() does.
         val quietCommunities =
             account.concordSessions
                 .sessions()
-                .filterNot { isCommunityOpened(it) }
+                .filterNot { account.isConcordCommunityOpened(it) }
                 .mapTo(HashSet()) { it.entry.id }
         // Newest new message per channel (INLINE) or per community (GROUPED).
         val grouped = account.settings.concordViewMode.value == ConcordViewMode.GROUPED
@@ -611,19 +611,6 @@ class ChatroomListKnownFeedFilter(
                 }
             }
         return newRelevantEphemeralChats
-    }
-
-    /**
-     * True when ANY channel of this community has an advanced last-read marker: the user has been
-     * inside it. This is the Known gate for a joined community — until it is true the community
-     * sorts under New Requests, exactly as a joined-but-never-replied Marmot group does. Only the
-     * open channel's read-marking advances these routes, so lurking-averse communities stay put
-     * without any new state to persist. An unfolded community (no Control Plane yet) has no
-     * channels and therefore reads as not opened.
-     */
-    private fun isCommunityOpened(session: ConcordCommunitySession): Boolean {
-        val state = session.state.value ?: return false
-        return state.channels.keys.any { channel -> account.loadLastRead(concordChannelLastReadRoute(session.entry.id, channel)) > 0 }
     }
 
     /**
@@ -783,4 +770,17 @@ class ChatroomListKnownFeedFilter(
     // metadata/create note for the same channel instead of duplicating it
     // (which would yield the same LazyColumn key twice).
     private fun publicChannelIdOf(note: Note): String? = publicChatChannelIdOf(note.event)
+}
+
+/**
+ * True when ANY channel of this community has an advanced last-read marker: the user has been
+ * inside it. Shared by [ChatroomListKnownFeedFilter] and [ChatroomListNewFeedFilter] so a joined
+ * community sits in strictly one tab: New Requests until opened, Known once any channel has been
+ * opened. Only the open channel's read-marking advances these routes, so never-opened communities
+ * stay put without any new state to persist. An unfolded community (no Control Plane yet) has no
+ * channels and therefore reads as not opened.
+ */
+internal fun Account.isConcordCommunityOpened(session: ConcordCommunitySession): Boolean {
+    val state = session.state.value ?: return false
+    return state.channels.keys.any { channel -> loadLastRead(concordChannelLastReadRoute(session.entry.id, channel)) > 0 }
 }
