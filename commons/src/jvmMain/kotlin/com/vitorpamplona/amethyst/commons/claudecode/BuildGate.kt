@@ -30,8 +30,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
@@ -111,36 +112,48 @@ class BuildGate(
         val work: String?,
     )
 
-    private val run = MutableStateFlow(Run(GateState.NotRun, null))
+    /**
+     * The last run and the work as last looked at ([recheck]; null before the first look). One flow,
+     * not two: [state] combining two flows could pair a run's end with the work as it was before
+     * the run's last look, and show a pass for work that has changed since.
+     */
+    private data class Known(
+        val run: Run,
+        val workNow: String?,
+    )
 
-    /** The work as last looked at ([recheck]); null before the first look. */
-    private val workNow = MutableStateFlow<String?>(null)
+    private val known = MutableStateFlow(Known(Run(GateState.NotRun, null), null))
 
     /** The checks' state for the work as it is now. */
-    val state: StateFlow<GateState> = combine(run, workNow, ::stateOf).stateIn(scope, SharingStarted.Eagerly, GateState.NotRun)
+    val state: StateFlow<GateState> = known.map(::stateOf).stateIn(scope, SharingStarted.Eagerly, GateState.NotRun)
 
     /** [state] from what is known this moment, without waiting for [state] to catch up. */
-    fun stateNow(): GateState = stateOf(run.value, workNow.value)
+    fun stateNow(): GateState = stateOf(known.value)
 
-    private fun stateOf(
-        run: Run,
-        work: String?,
-    ): GateState =
-        when {
+    private fun stateOf(known: Known): GateState {
+        val run = known.run
+        return when {
             !scriptExists() -> GateState.None
             // A finished run counts only for the work it checked.
-            (run.state is GateState.Passed || run.state is GateState.Failed) && (work == null || run.work != work) -> GateState.Outdated
+            (run.state is GateState.Passed || run.state is GateState.Failed) && (known.workNow == null || run.work != known.workNow) -> GateState.Outdated
             else -> run.state
         }
+    }
 
     /** Looks at the work again: a commit or an edit since the last run outdates it. */
     suspend fun recheck() {
         if (container != null) withContext(Dispatchers.IO) { askContainer() }
-        workNow.value = workKey(root)
+        val work = workKey(root)
+        known.update { it.copy(workNow = work) }
     }
 
     private var job: Job? = null
     private var process: Process? = null
+
+    /** Test hook: waits for the last run to end, its last state published. */
+    internal suspend fun awaitRunEndForTest() {
+        job?.join()
+    }
 
     /**
      * The last [LOG_MAX] characters of the run, as lines. Old lines drop off the front one at a
@@ -183,7 +196,7 @@ class BuildGate(
     fun start() {
         if (container != null && containerScript == null) askContainer()
         if (job?.isActive == true || !scriptExists()) return
-        run.value = Run(GateState.Running(""), null)
+        known.update { it.copy(run = Run(GateState.Running(""), null)) }
         synchronized(log) {
             log.clear()
             logChars = 0
@@ -192,7 +205,7 @@ class BuildGate(
             scope.launch(Dispatchers.IO) {
                 // The work as the run starts: what it checks. A commit made while it runs isn't.
                 val work = workKey(root)
-                workNow.value = work
+                known.update { it.copy(workNow = work) }
                 // In the git dir: a build/ folder the repository does not ignore would show as a change.
                 val file =
                     if (container != null) {
@@ -228,9 +241,11 @@ class BuildGate(
                                     out.newLine()
                                     appendLine(line)
                                     val now = System.currentTimeMillis()
-                                    if (now - shownAt >= SHOW_MS && run.value.state is GateState.Running) {
+                                    if (now - shownAt >= SHOW_MS && known.value.run.state is GateState.Running) {
                                         shownAt = now
-                                        run.value = Run(GateState.Running(tail()), null)
+                                        val tail = tail()
+                                        // Only while it still runs: a stop made meanwhile stays.
+                                        known.update { if (it.run.state is GateState.Running) it.copy(run = Run(GateState.Running(tail), null)) else it }
                                     }
                                 }
                             }
@@ -248,19 +263,24 @@ class BuildGate(
                 // makes a write to it fail ("a file with a user-mapped section open").
                 recheck()
                 val tail = tail()
-                run.value =
-                    when {
-                        run.value.state is GateState.Cancelled -> Run(GateState.Cancelled(tail), null)
-                        code == 0 -> Run(GateState.Passed(tail), work)
-                        else -> Run(GateState.Failed(tail), work)
-                    }
+                known.update {
+                    it.copy(
+                        run =
+                            when {
+                                it.run.state is GateState.Cancelled -> Run(GateState.Cancelled(tail), null)
+                                code == 0 -> Run(GateState.Passed(tail), work)
+                                else -> Run(GateState.Failed(tail), work)
+                            },
+                    )
+                }
             }
     }
 
     /** Stops the running checks and everything they started (Gradle and its workers included). */
     fun cancel() {
         val running = process ?: return
-        run.value = Run(GateState.Cancelled((run.value.state as? GateState.Running)?.tail.orEmpty()), null)
+        // Only a running state: a second press keeps the tail the first one kept.
+        known.update { now -> (now.run.state as? GateState.Running)?.let { now.copy(run = Run(GateState.Cancelled(it.tail), null)) } ?: now }
         // The script first, listing its children while they are still its own: stopped after them,
         // it would see its Gradle end and go on to its next step.
         val children = running.descendants().toList()
