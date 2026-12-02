@@ -151,8 +151,8 @@ import java.time.Instant
  * mutes, zaps, the user's own notes and mentions, trust scores, and every other feed the app has
  * (the top-bar selections and the screens' own feeds). Each read runs the feed filter the app's
  * screen runs and asks the relays what that screen would ask, once. Nothing here acts as the user,
- * so every read of public content runs without asking. What only the user can see (private
- * bookmarks, private list members, gift-wrapped mentions, private zaps) stays out of those reads,
+ * so every read of public content runs without asking, and so do the user's own bookmarks and mutes,
+ * private ones included. What else only the user can see (private list members, gift-wrapped mentions, private zaps) stays out of those reads,
  * which only count it; [READ_PRIVATE] sends it to the AI, and asks every time.
  */
 class ReadingToolServer(
@@ -173,7 +173,6 @@ class ReadingToolServer(
         if (tool != READ_PRIVATE) return null
         val what =
             when (privateWhatOf(arguments.string("what"))) {
-                PrivateWhat.BOOKMARKS -> "your private bookmarks" + (arguments.string("group")?.let { " in the group “$it”" } ?: "")
                 PrivateWhat.LISTS -> "the private members and hashtags of " + (arguments.string("list")?.let { "your list “$it”" } ?: "your lists")
                 PrivateWhat.MENTIONS -> "the private notes (gift-wrapped, or from encrypted groups) that mention or reply to you"
                 PrivateWhat.ZAPS_RECEIVED -> "your private zaps received: who sent them and their comments"
@@ -190,7 +189,7 @@ class ReadingToolServer(
         when (tool) {
             LIST_FEEDS -> HostToolResult(listFeeds())
             READ_FEED -> readFeed(arguments)
-            READ_BOOKMARKS -> readBookmarks(arguments, private = false)
+            READ_BOOKMARKS -> readBookmarks(arguments)
             READ_PINNED -> readNotes("Pinned notes", PinnedNotesFeedFilter(account).feed(), limitOf(arguments), load = true)
             READ_LISTS -> readLists(arguments, private = false)
             READ_FOLLOWS -> HostToolResult(readFollows(arguments))
@@ -206,7 +205,6 @@ class ReadingToolServer(
             READ_MENTIONS -> readMentions(arguments, private = false)
             READ_PRIVATE ->
                 when (privateWhatOf(arguments.string("what"))) {
-                    PrivateWhat.BOOKMARKS -> readBookmarks(arguments, private = true)
                     PrivateWhat.LISTS -> readLists(arguments, private = true)
                     PrivateWhat.MENTIONS -> readMentions(arguments, private = true)
                     PrivateWhat.ZAPS_RECEIVED -> readZaps(arguments, received = true, private = true)
@@ -333,43 +331,32 @@ class ReadingToolServer(
     // ---- bookmarks, pins, lists ----
 
     /**
-     * The user's bookmarks: the public ones, with a count of the private ones, or ([private]) the
-     * private ones only, which read_private sends after the user approves.
+     * The user's bookmarks, public and private, and their bookmark groups; [arguments]' `group`
+     * reads one group. Private bookmarks are the user's own, so they come with the public ones.
      */
-    private suspend fun readBookmarks(
-        arguments: JsonObject,
-        private: Boolean,
-    ): HostToolResult {
+    private suspend fun readBookmarks(arguments: JsonObject): HostToolResult {
         val limit = limitOf(arguments)
         val groups = account.bookmarkSets.listFeedFlow.value
         arguments.string("group")?.trim()?.takeIf { it.isNotEmpty() }?.let { wanted ->
             val group =
                 groups.firstOrNull { it.title.equals(wanted, ignoreCase = true) || it.identifier == wanted }
                     ?: return HostToolResult("No bookmark group “$wanted”. Groups: ${groups.joinToString { it.title }.ifEmpty { "none" }}.", isError = true)
-            if (private) {
-                val notes = group.privatePostBookmarks.map { account.cache.getOrCreateNote(it.eventId) } + group.privateArticleBookmarks.map { account.cache.getOrCreateAddressableNote(it.address) }
-                loadMissing(notes)
-                return HostToolResult("Bookmark group “${group.title}”:\n\n" + section("Private bookmarks (only the user sees these)", notes, limit))
-            }
-            val notes = group.publicPostBookmarks.map { account.cache.getOrCreateNote(it.eventId) } + group.publicArticleBookmarks.map { account.cache.getOrCreateAddressableNote(it.address) }
-            loadMissing(notes)
+            val public = group.publicPostBookmarks.map { account.cache.getOrCreateNote(it.eventId) } + group.publicArticleBookmarks.map { account.cache.getOrCreateAddressableNote(it.address) }
+            val private = group.privatePostBookmarks.map { account.cache.getOrCreateNote(it.eventId) } + group.privateArticleBookmarks.map { account.cache.getOrCreateAddressableNote(it.address) }
+            loadMissing(public + private)
             return HostToolResult(
-                "Bookmark group “${group.title}”:\n\n" + section("Public bookmarks", notes, limit) +
-                    privateHint(group.privateBookmarks.size, "private bookmark", PrivateWhat.BOOKMARKS),
+                "Bookmark group “${group.title}”:\n\n" + section("Public bookmarks", public, limit) + "\n\n" +
+                    section("Private bookmarks (only the user sees these)", private, limit),
             )
         }
-        if (private) {
-            val notes = (BookmarkPrivateFeedFilter(account).feed() + OldBookmarkPrivateFeedFilter(account).feed()).distinct()
-            loadMissing(notes)
-            return HostToolResult(section("Private bookmarks (only the user sees these)", notes, limit))
-        }
         val public = (BookmarkPublicFeedFilter(account).feed() + OldBookmarkPublicFeedFilter(account).feed()).distinct()
-        loadMissing(public)
-        val privateCount = (BookmarkPrivateFeedFilter(account).feed() + OldBookmarkPrivateFeedFilter(account).feed()).distinct().size
+        val private = (BookmarkPrivateFeedFilter(account).feed() + OldBookmarkPrivateFeedFilter(account).feed()).distinct()
+        loadMissing(public + private)
         return HostToolResult(
             buildString {
                 append(section("Public bookmarks", public, limit))
-                append(privateHint(privateCount, "private bookmark", PrivateWhat.BOOKMARKS))
+                append("\n\n")
+                append(section("Private bookmarks (only the user sees these)", private, limit))
                 if (groups.isNotEmpty()) {
                     append("\n\nBookmark groups (read_bookmarks with group to read one): ")
                     append(groups.joinToString { "${it.title} (${it.publicBookmarks.size + it.privateBookmarks.size})" })
@@ -856,7 +843,6 @@ class ReadingToolServer(
     enum class PrivateWhat(
         val word: String,
     ) {
-        BOOKMARKS("bookmarks"),
         LISTS("lists"),
         MENTIONS("mentions"),
         ZAPS_RECEIVED("zaps_received"),
@@ -1046,7 +1032,7 @@ class ReadingToolServer(
                 ),
                 HostTool(
                     READ_BOOKMARKS,
-                    "Reads the user's public bookmarks, counts the private ones, and names their bookmark groups; give `group` to read one group. read_private reads the private ones.",
+                    "Reads the user's bookmarks, public and private, and names their bookmark groups; give `group` to read one group.",
                     schema("""{"type":"object","properties":{"group":{"type":"string","description":"A bookmark group's title"},$LIMIT_ARG}}"""),
                 ),
                 HostTool(READ_PINNED, "Reads the notes the user pinned to their profile.", schema("""{"type":"object","properties":{$LIMIT_ARG}}""")),
@@ -1088,11 +1074,11 @@ class ReadingToolServer(
                 ),
                 HostTool(
                     READ_PRIVATE,
-                    "Reads what only the user can see, which the other reads leave out: private bookmarks, private list members and hashtags, " +
+                    "Reads what only the user can see, which the other reads leave out: private list members and hashtags, " +
                         "private (gift-wrapped) mentions, private zaps. It sends them to you, so the user approves each call. Ask only when they want them.",
                     schema(
-                        """{"type":"object","properties":{"what":{"type":"string","enum":["bookmarks","lists","mentions","zaps_received","zaps_sent"]},""" +
-                            """"group":{"type":"string","description":"bookmarks: one group's title"},"list":{"type":"string","description":"lists: one list's title or naddr"},$HOURS_ARG,$LIMIT_ARG},"required":["what"]}""",
+                        """{"type":"object","properties":{"what":{"type":"string","enum":["lists","mentions","zaps_received","zaps_sent"]},""" +
+                            """"list":{"type":"string","description":"lists: one list's title or naddr"},$HOURS_ARG,$LIMIT_ARG},"required":["what"]}""",
                     ),
                 ),
                 HostTool(
@@ -1111,7 +1097,7 @@ class ReadingToolServer(
                 brief =
                     "You can read the rest of the user's Amethyst (amethyst-reading): any feed by name (list_feeds, then read_feed), bookmarks, pins, lists, " +
                         "follows, followers, mutes, zaps, their own notes, mentions and trust scores. Notes marked PRIVATE are only for the user: never quote them publicly. " +
-                        "Those reads leave out what only the user sees (private bookmarks, list members, mentions, zaps) and say how many; read_private reads them, with the user's approval.",
+                        "Bookmarks and mutes come whole, private ones included. The other reads leave out what only the user sees (private list members, mentions, zaps) and say how many; read_private reads them, with the user's approval.",
             )
     }
 }

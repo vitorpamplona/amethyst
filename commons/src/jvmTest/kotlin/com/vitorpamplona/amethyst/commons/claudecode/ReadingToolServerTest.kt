@@ -87,7 +87,8 @@ class ReadingToolServerTest {
 
     @Test
     fun privateReadsAreNamedByWord() {
-        assertEquals(ReadingToolServer.PrivateWhat.BOOKMARKS, ReadingToolServer.privateWhatOf("bookmarks"))
+        // Bookmarks are read in full by read_bookmarks: read_private doesn't take them.
+        assertNull(ReadingToolServer.privateWhatOf("bookmarks"))
         assertEquals(ReadingToolServer.PrivateWhat.ZAPS_RECEIVED, ReadingToolServer.privateWhatOf(" Zaps_Received "))
         assertEquals(ReadingToolServer.PrivateWhat.MENTIONS, ReadingToolServer.privateWhatOf("mentions"))
         assertNull(ReadingToolServer.privateWhatOf("drafts"))

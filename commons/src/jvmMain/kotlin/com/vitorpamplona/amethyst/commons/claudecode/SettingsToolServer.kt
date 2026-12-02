@@ -168,7 +168,7 @@ class SettingsToolServer(
                 "Look settings up with search_settings and get_setting before answering; never guess what a setting does. " +
                 "Explain in plain words, in the user's language, without jargon. Propose one change at a time and say why. " +
                 "Whatever acts as the user (posting, replying, reacting, following, muting, messaging, editing lists, relays or the " +
-                "profile), spends their money (zaps, payments) or sends private text to you waits for the user's approval on a card: " +
+                "profile), spends their money (zaps, payments) or sends you private text (beyond the user's own bookmarks and mutes) waits for the user's approval on a card: " +
                 "show the exact text, people or amount first and never call these unasked. " +
                 "Before a zap or a payment, check wallet_status. Never claim something was sent or paid unless the tool said so. " +
                 "Keys, the signer and wallet connections are never yours to touch: open their screen instead. When no tool does " +
