@@ -34,6 +34,8 @@ import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.amethyst.commons.claudecode.AgentWorkspaces
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeWorkspaceViewModel
+import com.vitorpamplona.amethyst.commons.claudecode.GitHubPullRequests
+import com.vitorpamplona.amethyst.commons.claudecode.GitWorkspace
 import com.vitorpamplona.amethyst.commons.claudecode.RepoPickerModel
 import com.vitorpamplona.amethyst.commons.ui.theme.AmethystPreviewTheme
 import com.vitorpamplona.claudecode.ClaudeBackend
@@ -91,9 +93,13 @@ class AddRepositoryRowUiTest {
     private lateinit var tmp: File
     private lateinit var scope: CoroutineScope
     private lateinit var service: ClaudeCodeService
+    private val realGh = GitHubPullRequests.runGh
 
     @Before
     fun setUp() {
+        // No GitHub here: the panel's rows (`gh pr view`) and its picker (`gh repo list`, `gh search
+        // repos`) get "offline" at once, and whatever `gh` is installed is never asked.
+        GitHubPullRequests.runGh = { _, _, _ -> GitWorkspace.Result(1, "offline") }
         tmp = Files.createTempDirectory("add-repo-ui").toFile()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         service =
@@ -107,6 +113,7 @@ class AddRepositoryRowUiTest {
     @After
     fun tearDown() {
         scope.cancel()
+        GitHubPullRequests.runGh = realGh
         tmp.deleteRecursively()
     }
 
@@ -153,7 +160,7 @@ class AddRepositoryRowUiTest {
         val viewModel = ClaudeCodeWorkspaceViewModel(service, chat.key)
         viewModel.refresh()
         compose.waitUntil(30_000) { viewModel.rows.value.size == 1 }
-        val picker = RepoPickerModel(service, scope, github = { emptyList() }, searchGitHub = { emptyList() })
+        val picker = RepoPickerModel(service, scope)
         var done = false
 
         compose.setContent { AmethystPreviewTheme(dark = false) { AddRepositoryRow(viewModel, picker) { done = true } } }

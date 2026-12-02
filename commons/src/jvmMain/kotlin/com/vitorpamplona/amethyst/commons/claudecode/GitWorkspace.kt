@@ -396,7 +396,8 @@ object GitWorkspace {
         return if (result.code == 0) result.output else null
     }
 
-    internal class Result(
+    /** A command's exit code and output. Public for [GitHubPullRequests.runGh]'s stand-ins. */
+    class Result(
         val code: Int,
         val output: String,
     )

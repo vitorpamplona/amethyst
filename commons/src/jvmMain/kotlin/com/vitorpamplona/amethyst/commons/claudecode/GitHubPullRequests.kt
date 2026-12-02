@@ -82,8 +82,16 @@ object GitHubPullRequests {
         ) : Result
     }
 
-    /** The `gh` program: on PATH, or where its installers put it. */
+    /**
+     * Set to `1`, [find] finds no `gh`: the build sets it for every test JVM, so a test never runs
+     * the developer's `gh`, signed in as them, by accident. A test that means to exercise `gh`
+     * passes its own and stands in for it with [runGh].
+     */
+    const val NO_GH_ENV = "AMETHYST_NO_GH"
+
+    /** The `gh` program: on PATH, or where its installers put it. None when [NO_GH_ENV] is set. */
     fun find(environment: Map<String, String> = System.getenv()): File? {
+        if (environment[NO_GH_ENV] == "1") return null
         val windows = System.getProperty("os.name").orEmpty().startsWith("Windows")
         val names = if (windows) listOf("gh.exe", "gh") else listOf("gh")
         val dirs =
@@ -248,9 +256,13 @@ object GitHubPullRequests {
         return if (onGitHub) AgentWorkspaces.ownerAndName(url).takeIf { it.count { c -> c == '/' } == 1 } else null
     }
 
-    /** How `gh` runs: the user's program. Tests stand in for it; git itself always runs for real. */
+    /**
+     * How `gh` runs for pull requests and the repository picker ([RepoCatalog]): the user's
+     * program, signed in as them. Public so tests in any module can stand in for it ([NO_GH_ENV]
+     * keeps the real one out of their way). git itself always runs for real.
+     */
     @Volatile
-    internal var runGh: (File, List<String>, Long) -> GitWorkspace.Result = { dir, command, timeout -> GitWorkspace.run(dir, command, timeoutSeconds = timeout) }
+    var runGh: (File, List<String>, Long) -> GitWorkspace.Result = { dir, command, timeout -> GitWorkspace.run(dir, command, timeoutSeconds = timeout) }
 
     private fun headOwnerOf(pr: JsonObject): String? = ((pr["headRepositoryOwner"] as? JsonObject)?.get("login") as? JsonPrimitive)?.content
 
