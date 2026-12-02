@@ -132,11 +132,14 @@ subprojects {
         // No test runs `gh` as the developer: a `gh` a test forgot to stub sees a token GitHub
         // rejects (GH_TOKEN beats the keyring and hosts.yml) and an empty config, so it can't read
         // or write their account, and fails at once instead of prompting. Tests stub
-        // GitHubPullRequests.runGh; this is the net under them.
-        environment("GH_TOKEN", "amethyst-tests-run-no-github")
-        environment("GH_CONFIG_DIR", layout.buildDirectory.dir("tmp/gh-config").get().asFile.path)
-        environment("GH_PROMPT_DISABLED", "1")
-        environment("GH_NO_UPDATE_NOTIFIER", "1")
+        // GitHubPullRequests.runGh; this is the net under them. The opt-in live container tests
+        // (AGENT_CONTAINER_LIVE=1) are the exception: they check the GitHub proxy with the real login.
+        if (providers.environmentVariable("AGENT_CONTAINER_LIVE").orNull != "1") {
+            environment("GH_TOKEN", "amethyst-tests-run-no-github")
+            environment("GH_CONFIG_DIR", layout.buildDirectory.dir("tmp/gh-config").get().asFile.path)
+            environment("GH_PROMPT_DISABLED", "1")
+            environment("GH_NO_UPDATE_NOTIFIER", "1")
+        }
     }
 
     afterEvaluate {
