@@ -10787,7 +10787,7 @@
     <string name="claude_code_environment_archive">Archive</string>
     <string name="claude_code_containers">Containers</string>
     <string name="claude_code_container_chip">Container · %1$s</string>
-    <string name="claude_code_containers_runtime">%1$s %2$s · %3$d CPUs · %4$s</string>
+    <string name="claude_code_containers_runtime">%1$s %2$s · CPUs: %3$d · Memory: %4$s</string>
     <string name="claude_code_containers_none">No container runtime. Install Docker Desktop, OrbStack or Podman to run workstreams in containers.</string>
     <string name="claude_code_containers_stopped">The container runtime isn't running.</string>
     <plurals name="claude_code_containers_workstreams">
