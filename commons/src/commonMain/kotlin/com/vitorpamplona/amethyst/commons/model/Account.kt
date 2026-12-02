@@ -1443,25 +1443,33 @@ class Account(
     /** Builds a screen's top-nav flow and registers it in [selectedListAuthors]. */
     private fun selectedTopNavFilterFlow(listName: MutableStateFlow<TopFilter>): StateFlow<IFeedTopNavFilter> = topNavFilterFlow(listName).also(selectedLists::register)
 
-    fun topNavFilterFlow(listName: MutableStateFlow<TopFilter>) =
-        FeedTopNavFilterState(
-            feedFilterListName = listName,
-            kind3Follows = kind3FollowList.flow,
-            allFollows = allFollows.flow,
-            locationFlow = geolocationFlow,
-            followsRelays = defaultGlobalRelays.flow,
-            blockedRelays = blockedRelayList.flow,
-            proxyRelays = proxyRelayList.flow,
-            mineRelays = mineRelays.flow,
-            relayFeeds = favoriteRelayList.flow,
-            caches = feedDecryptionCaches,
-            signer = signer,
-            scope = scope,
-            favoriteAlgoFeedsOrchestrator = favoriteAlgoFeedsOrchestrator,
-            favoriteAlgoFeedAddresses = favoriteAlgoFeedsList.flow,
-            interestSetHashtags = interestSets.hashtagsByIdentifier,
-            customFeeds = settings.customFeeds,
-        ).flow
+    fun topNavFilterFlow(listName: MutableStateFlow<TopFilter>) = topNavFilterState(listName).flow
+
+    /**
+     * The feed selection behind [listName], running on [scope]. A one-off read (the assistant's
+     * feed tools) passes a scope it cancels when done, so nothing keeps collecting on the account.
+     */
+    fun topNavFilterState(
+        listName: MutableStateFlow<TopFilter>,
+        scope: CoroutineScope = this.scope,
+    ) = FeedTopNavFilterState(
+        feedFilterListName = listName,
+        kind3Follows = kind3FollowList.flow,
+        allFollows = allFollows.flow,
+        locationFlow = geolocationFlow,
+        followsRelays = defaultGlobalRelays.flow,
+        blockedRelays = blockedRelayList.flow,
+        proxyRelays = proxyRelayList.flow,
+        mineRelays = mineRelays.flow,
+        relayFeeds = favoriteRelayList.flow,
+        caches = feedDecryptionCaches,
+        signer = signer,
+        scope = scope,
+        favoriteAlgoFeedsOrchestrator = favoriteAlgoFeedsOrchestrator,
+        favoriteAlgoFeedAddresses = favoriteAlgoFeedsList.flow,
+        interestSetHashtags = interestSets.hashtagsByIdentifier,
+        customFeeds = settings.customFeeds,
+    )
 
     // App-ready Feeds
     val liveHomeFollowLists: StateFlow<IFeedTopNavFilter> = selectedTopNavFilterFlow(settings.defaultHomeFollowList)

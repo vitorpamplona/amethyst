@@ -1,0 +1,1028 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.claudecode
+
+import com.vitorpamplona.agents.HostTool
+import com.vitorpamplona.agents.HostToolResult
+import com.vitorpamplona.agents.HostToolServer
+import com.vitorpamplona.amethyst.commons.articles.dal.ArticlesFeedFilter
+import com.vitorpamplona.amethyst.commons.badges.dal.BadgesFeedFilter
+import com.vitorpamplona.amethyst.commons.bookmarkgroups.default.dal.BookmarkPrivateFeedFilter
+import com.vitorpamplona.amethyst.commons.bookmarkgroups.default.dal.BookmarkPublicFeedFilter
+import com.vitorpamplona.amethyst.commons.bookmarkgroups.old.dal.OldBookmarkPrivateFeedFilter
+import com.vitorpamplona.amethyst.commons.bookmarkgroups.old.dal.OldBookmarkPublicFeedFilter
+import com.vitorpamplona.amethyst.commons.calendars.dal.CalendarAppointmentsFeedFilter
+import com.vitorpamplona.amethyst.commons.communities.list.dal.CommunitiesFeedFilter
+import com.vitorpamplona.amethyst.commons.discover.nip23LongForm.DiscoverLongFormFeedFilter
+import com.vitorpamplona.amethyst.commons.discover.nip28Chats.DiscoverChatFeedFilter
+import com.vitorpamplona.amethyst.commons.discover.nip51FollowSets.DiscoverFollowSetsFeedFilter
+import com.vitorpamplona.amethyst.commons.discover.nip53LiveActivities.DiscoverLiveFeedFilter
+import com.vitorpamplona.amethyst.commons.discover.nip72Communities.DiscoverCommunityFeedFilter
+import com.vitorpamplona.amethyst.commons.discover.nip90DVMs.DiscoverNIP89FeedFilter
+import com.vitorpamplona.amethyst.commons.discover.nip99Classifieds.DiscoverMarketplaceFeedFilter
+import com.vitorpamplona.amethyst.commons.feeds.FeedFilter
+import com.vitorpamplona.amethyst.commons.feeds.FilterByListParams
+import com.vitorpamplona.amethyst.commons.feeds.LabelName
+import com.vitorpamplona.amethyst.commons.feeds.PeopleListName
+import com.vitorpamplona.amethyst.commons.feeds.TopNavLabel
+import com.vitorpamplona.amethyst.commons.feeds.sortedByDefaultFeedOrder
+import com.vitorpamplona.amethyst.commons.followPacks.list.dal.FollowPacksFeedFilter
+import com.vitorpamplona.amethyst.commons.geocaches.dal.GeocachesFeedFilter
+import com.vitorpamplona.amethyst.commons.highlights.dal.HighlightsFeedFilter
+import com.vitorpamplona.amethyst.commons.home.dal.HomeNewThreadFeedFilter
+import com.vitorpamplona.amethyst.commons.livestreams.dal.LiveStreamsFeedFilter
+import com.vitorpamplona.amethyst.commons.longs.dal.LongsFeedFilter
+import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.AddressableNote
+import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.User
+import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.cache.filterIntoSet
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.followSets.PeopleList
+import com.vitorpamplona.amethyst.commons.model.rooms.isInRoom
+import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedTopNavPerRelayFilterSet
+import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
+import com.vitorpamplona.amethyst.commons.music.dal.MusicPlaylistsFeedFilter
+import com.vitorpamplona.amethyst.commons.music.dal.MusicTracksFeedFilter
+import com.vitorpamplona.amethyst.commons.nests.dal.NestsFeedFilter
+import com.vitorpamplona.amethyst.commons.pictures.dal.PictureFeedFilter
+import com.vitorpamplona.amethyst.commons.pinnednotes.dal.PinnedNotesFeedFilter
+import com.vitorpamplona.amethyst.commons.podcasts.dal.PodcastEpisodesFeedFilter
+import com.vitorpamplona.amethyst.commons.podcasts.dal.PodcastsFeedFilter
+import com.vitorpamplona.amethyst.commons.polls.dal.PollsFeedFilter
+import com.vitorpamplona.amethyst.commons.products.dal.ProductsFeedFilter
+import com.vitorpamplona.amethyst.commons.profile.conversations.dal.UserProfileConversationsFeedFilter
+import com.vitorpamplona.amethyst.commons.profile.newthreads.dal.UserProfileNewThreadFeedFilter
+import com.vitorpamplona.amethyst.commons.publicChats.dal.PublicChatsFeedFilter
+import com.vitorpamplona.amethyst.commons.relayClient.badges.makeBadgesFilter
+import com.vitorpamplona.amethyst.commons.relayClient.calendars.makeCalendarsFilter
+import com.vitorpamplona.amethyst.commons.relayClient.discover.nip23LongForm.makeLongFormFilter
+import com.vitorpamplona.amethyst.commons.relayClient.discover.nip28Chats.makePublicChatsFilter
+import com.vitorpamplona.amethyst.commons.relayClient.discover.nip51FollowSets.makeFollowSetsFilter
+import com.vitorpamplona.amethyst.commons.relayClient.discover.nip53LiveActivities.makeLiveActivitiesFilter
+import com.vitorpamplona.amethyst.commons.relayClient.discover.nip72Communities.makeCommunitiesFilter
+import com.vitorpamplona.amethyst.commons.relayClient.discover.nip90DVMs.makeContentDVMsFilter
+import com.vitorpamplona.amethyst.commons.relayClient.discover.nip99Classifieds.makeClassifiedsFilter
+import com.vitorpamplona.amethyst.commons.relayClient.geocaches.makeGeocachesFilter
+import com.vitorpamplona.amethyst.commons.relayClient.highlights.makeHighlightsFilter
+import com.vitorpamplona.amethyst.commons.relayClient.home.nip65Follows.homeFeedFilters
+import com.vitorpamplona.amethyst.commons.relayClient.longs.makeLongsFilter
+import com.vitorpamplona.amethyst.commons.relayClient.music.makeMusicPlaylistsFilter
+import com.vitorpamplona.amethyst.commons.relayClient.music.makeMusicTracksFilter
+import com.vitorpamplona.amethyst.commons.relayClient.nests.makeNestsFilter
+import com.vitorpamplona.amethyst.commons.relayClient.pictures.makePicturesFilter
+import com.vitorpamplona.amethyst.commons.relayClient.podcasts.makePodcastEpisodesFilter
+import com.vitorpamplona.amethyst.commons.relayClient.podcasts.makePodcastsFilter
+import com.vitorpamplona.amethyst.commons.relayClient.polls.makePollsFilter
+import com.vitorpamplona.amethyst.commons.relayClient.profile.UserProfileZapReceiverKinds
+import com.vitorpamplona.amethyst.commons.relayClient.profile.filterUserProfileZapsReceived
+import com.vitorpamplona.amethyst.commons.relayClient.shorts.makeShortsFilter
+import com.vitorpamplona.amethyst.commons.relayClient.softwareapps.makeSoftwareAppsFilter
+import com.vitorpamplona.amethyst.commons.relayClient.topNavFeeds.TopNavFeedFilterMaker
+import com.vitorpamplona.amethyst.commons.relayClient.video.makePictureAndVideoFilter
+import com.vitorpamplona.amethyst.commons.relayClient.workouts.makeWorkoutsFilter
+import com.vitorpamplona.amethyst.commons.settings.dal.HiddenAccountsFeedFilter
+import com.vitorpamplona.amethyst.commons.settings.dal.HiddenWordsFeedFilter
+import com.vitorpamplona.amethyst.commons.settings.dal.MutedThreadsFeedFilter
+import com.vitorpamplona.amethyst.commons.settings.dal.SpammerAccountsFeedFilter
+import com.vitorpamplona.amethyst.commons.shorts.dal.ShortsFeedFilter
+import com.vitorpamplona.amethyst.commons.softwareapps.dal.SoftwareAppsFeedFilter
+import com.vitorpamplona.amethyst.commons.video.dal.VideoFeedFilter
+import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
+import com.vitorpamplona.amethyst.commons.workouts.dal.WorkoutFeedFilter
+import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
+import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
+import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
+import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
+import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
+import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
+import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
+import com.vitorpamplona.quartz.nip22Comments.CommentEvent
+import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
+import com.vitorpamplona.quartz.nip51Lists.followSet.FollowSetEvent
+import com.vitorpamplona.quartz.nip51Lists.interestSet.InterestSetEvent
+import com.vitorpamplona.quartz.nip51Lists.starterPack.StarterPackEvent
+import com.vitorpamplona.quartz.nip53LiveActivities.streaming.LiveActivitiesEvent
+import com.vitorpamplona.quartz.nip53LiveActivities.streaming.tags.StatusTag
+import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
+import com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefinitionEvent
+import com.vitorpamplona.quartz.nip85TrustedAssertions.users.UserAssertionEvent
+import com.vitorpamplona.quartz.nip89AppHandlers.definition.AppDefinitionEvent
+import com.vitorpamplona.quartz.nipB1Bolt12Zaps.zap.Bolt12ZapEvent
+import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
+import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import java.time.Instant
+
+/**
+ * Reads the parts of Amethyst that [AccountToolServer] doesn't: bookmarks, pins, lists, follows,
+ * mutes, zaps, the user's own notes and mentions, trust scores, and every other feed the app has
+ * (the top-bar selections and the screens' own feeds). Each read runs the feed filter the app's
+ * screen runs and asks the relays what that screen would ask, once. Nothing here acts as the user,
+ * so every tool runs without asking.
+ */
+class ReadingToolServer(
+    private val accountViewModel: BaseAccountViewModel,
+) : HostToolServer {
+    override val name = NAME
+    override val tools = TOOLS
+
+    private val account get() = accountViewModel.account
+
+    override suspend fun call(
+        tool: String,
+        arguments: JsonObject,
+    ): HostToolResult =
+        when (tool) {
+            LIST_FEEDS -> HostToolResult(listFeeds())
+            READ_FEED -> readFeed(arguments)
+            READ_BOOKMARKS -> readBookmarks(arguments)
+            READ_PINNED -> readNotes("Pinned notes", PinnedNotesFeedFilter(account).feed(), limitOf(arguments), load = true)
+            READ_LISTS -> readLists(arguments)
+            READ_FOLLOWS -> HostToolResult(readFollows(arguments))
+            READ_FOLLOWERS -> readFollowers(arguments)
+            READ_ARTICLES -> readScreenFeed(screenFeed("articles"), arguments)
+            READ_LIVE -> readScreenFeed(screenFeed("live"), arguments) { (it.event as? LiveActivitiesEvent)?.status() == StatusTag.STATUS.LIVE }
+            READ_COMMUNITIES -> HostToolResult(readCommunities())
+            READ_CALENDAR -> readScreenFeed(screenFeed("calendar"), arguments)
+            READ_ZAPS_RECEIVED -> readZaps(arguments, received = true)
+            READ_ZAPS_SENT -> readZaps(arguments, received = false)
+            READ_MUTES -> HostToolResult(readMutes(arguments))
+            READ_MY_NOTES -> readMyNotes(arguments)
+            READ_MENTIONS -> readMentions(arguments)
+            READ_TRUST -> readTrust(arguments)
+            else -> HostToolResult("No tool named $tool", isError = true)
+        }
+
+    // ---- feeds ----
+
+    /** The Home top bar's choices (follows, global, lists, hashtags, relays, communities, algo and custom feeds). */
+    private fun topBarFeeds(): List<Pair<TopFilter, String>> =
+        accountViewModel.feedStates.feedListOptions.homeRoutes.value
+            .filter { it.route == null && it.code != TopFilter.TeleportPicker && it.code != TopFilter.Selected }
+            .map { it.code to ((it.name as? LabelName)?.let { label -> labelOf(label.label) } ?: it.name.name().trim()) }
+
+    private fun listFeeds(): String =
+        buildString {
+            appendLine("Feeds by top-bar selection (the user's Home choices). Pass the id to read_feed:")
+            topBarFeeds().forEach { (filter, label) -> appendLine("${feedIdOf(filter)} — $label") }
+            appendLine()
+            appendLine("Screens, each showing the selection picked on that screen:")
+            SCREEN_FEEDS.forEach { appendLine("${it.id} — ${it.title} (showing: ${selectionLabel(it.selection(account))})") }
+            appendLine()
+            append(
+                "Also any #hashtag, geohash:<code>, a relay URL (wss://…), or the naddr of a community, follow set, follow pack or algo feed. " +
+                    "The Home feed itself is read_home_feed; notifications are read_notifications.",
+            )
+        }
+
+    private fun selectionLabel(filter: TopFilter): String = topBarFeeds().firstOrNull { it.first.code == filter.code }?.second ?: feedIdOf(filter)
+
+    private suspend fun readFeed(arguments: JsonObject): HostToolResult {
+        val text = arguments.string("feed")?.trim()?.takeIf { it.isNotEmpty() } ?: return HostToolResult("Give the feed's id, from list_feeds.", isError = true)
+        SCREEN_FEEDS.firstOrNull { it.id.equals(text, ignoreCase = true) }?.let { return readScreenFeed(it, arguments) }
+        val known = topBarFeeds()
+        val filter =
+            known.firstOrNull { feedIdOf(it.first).equals(text, ignoreCase = true) || it.second.equals(text, ignoreCase = true) }?.first
+                ?: topFilterOf(text, account.muteList.getMuteListAddress())
+                ?: return HostToolResult("No feed named “$text”. list_feeds names them.", isError = true)
+        val label = known.firstOrNull { it.first.code == filter.code }?.second ?: feedIdOf(filter)
+        return readTopBarFeed(filter, label, arguments)
+    }
+
+    /**
+     * A top-bar selection read the way Home reads it: the selection's authors, hashtags or relays,
+     * the REQs Home sends for them, and Home's new-thread kinds, the mutes applied.
+     */
+    private suspend fun readTopBarFeed(
+        filter: TopFilter,
+        label: String,
+        arguments: JsonObject,
+    ): HostToolResult {
+        val limit = limitOf(arguments)
+        val hours = arguments.long("hours")?.takeIf { it > 0 } ?: DEFAULT_HOURS
+        val since = TimeUtils.now() - hours * HOUR
+        loadDefinition(filter)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val notes =
+            try {
+                val state = account.topNavFilterState(MutableStateFlow(filter), scope)
+                val selection = withTimeoutOrNull(SELECTION_WAIT_MS) { state.loadFlowsFor(filter).flow().first() } ?: state.flow.value
+                val perRelay = withTimeoutOrNull(SELECTION_WAIT_MS) { selection.toPerRelayFlow(account.cache).first() } ?: selection.startValue(account.cache)
+                load(homeFeedFilters(perRelay, null, since, since))
+                val params = FilterByListParams.create(selection, account.hiddenUsers.flow.value)
+                withContext(Dispatchers.Default) {
+                    val accept = { note: Note ->
+                        val event = note.event
+                        event != null &&
+                            event.createdAt >= since &&
+                            HomeNewThreadFeedFilter.isThreadKind(event) &&
+                            params.match(event, note.relays) &&
+                            note.isNewThread()
+                    }
+                    val found =
+                        LocalCache.notes.filterIntoSet { _, note -> (note.event?.kind ?: Int.MAX_VALUE) < 10000 && accept(note) } +
+                            LocalCache.addressables.filterIntoSet(kinds = HomeNewThreadFeedFilter.ADDRESSABLE_KINDS) { _, note -> accept(note) }
+                    found.sortedByDefaultFeedOrder().take(limit)
+                }
+            } finally {
+                scope.cancel()
+            }
+        if (notes.isEmpty()) return HostToolResult("Nothing in $label over the last $hours hours, on the relays or in what the app holds.")
+        return HostToolResult("$label, newest first, last $hours hours:\n\n" + notes.joinToString("\n\n") { line(it) })
+    }
+
+    /** A community, list, pack or algo feed named by naddr that the app hasn't loaded yet. */
+    private suspend fun loadDefinition(filter: TopFilter) {
+        val address =
+            when (filter) {
+                is TopFilter.AddressableTopFilter -> filter.address
+                is TopFilter.FavoriteAlgoFeed -> filter.address
+                else -> return
+            }
+        if (account.cache.getAddressableNoteIfExists(address)?.event != null) return
+        fetch(lookupRelays(), Filter(kinds = listOf(address.kind), authors = listOf(address.pubKeyHex), tags = mapOf("d" to listOf(address.dTag)), limit = 1))
+    }
+
+    /** One of the app's screens: its feed filter over the selection picked there, after asking the relays as that screen does. */
+    private suspend fun readScreenFeed(
+        feed: ScreenFeed,
+        arguments: JsonObject,
+        keep: (Note) -> Boolean = { true },
+    ): HostToolResult {
+        val limit = limitOf(arguments)
+        val hours = arguments.long("hours")?.takeIf { it > 0 }
+        val since = hours?.let { TimeUtils.now() - it * HOUR }
+        load(feed.maker(feed.perRelay(account).value, null, since))
+        val notes =
+            withContext(Dispatchers.Default) {
+                feed
+                    .filter(account)
+                    .feed()
+                    .filter { note -> (since == null || (note.event?.createdAt ?: 0) >= since) && keep(note) }
+                    .take(limit)
+            }
+        val header = "${feed.title} (showing: ${selectionLabel(feed.selection(account))})"
+        if (notes.isEmpty()) return HostToolResult("$header: nothing found" + (hours?.let { " in the last $it hours" } ?: "") + ".")
+        return HostToolResult("$header:\n\n" + notes.joinToString("\n\n") { line(it) })
+    }
+
+    // ---- bookmarks, pins, lists ----
+
+    private suspend fun readBookmarks(arguments: JsonObject): HostToolResult {
+        val limit = limitOf(arguments)
+        val groups = account.bookmarkSets.listFeedFlow.value
+        arguments.string("group")?.trim()?.takeIf { it.isNotEmpty() }?.let { wanted ->
+            val group =
+                groups.firstOrNull { it.title.equals(wanted, ignoreCase = true) || it.identifier == wanted }
+                    ?: return HostToolResult("No bookmark group “$wanted”. Groups: ${groups.joinToString { it.title }.ifEmpty { "none" }}.", isError = true)
+            val public = group.publicPostBookmarks.map { account.cache.getOrCreateNote(it.eventId) } + group.publicArticleBookmarks.map { account.cache.getOrCreateAddressableNote(it.address) }
+            val private = group.privatePostBookmarks.map { account.cache.getOrCreateNote(it.eventId) } + group.privateArticleBookmarks.map { account.cache.getOrCreateAddressableNote(it.address) }
+            loadMissing(public + private)
+            return HostToolResult("Bookmark group “${group.title}”:\n\n" + section("Public", public, limit) + "\n\n" + section("Private (only the user sees this list)", private, limit))
+        }
+        val public = BookmarkPublicFeedFilter(account).feed() + OldBookmarkPublicFeedFilter(account).feed()
+        val private = BookmarkPrivateFeedFilter(account).feed() + OldBookmarkPrivateFeedFilter(account).feed()
+        loadMissing((public + private).distinct())
+        return HostToolResult(
+            buildString {
+                append(section("Public bookmarks", public.distinct(), limit))
+                append("\n\n")
+                append(section("Private bookmarks (only the user sees this list)", private.distinct(), limit))
+                if (groups.isNotEmpty()) {
+                    append("\n\nBookmark groups (read_bookmarks with group to read one): ")
+                    append(groups.joinToString { "${it.title} (${it.publicBookmarks.size + it.privateBookmarks.size})" })
+                }
+            },
+        )
+    }
+
+    private fun section(
+        title: String,
+        notes: List<Note>,
+        limit: Int,
+    ): String {
+        val shown = notes.filter(::visible).take(limit)
+        if (shown.isEmpty()) return "$title: none."
+        return "$title (${notes.size}" + (if (notes.size > shown.size) ", showing ${shown.size}" else "") + "):\n\n" + shown.joinToString("\n\n") { line(it) }
+    }
+
+    private suspend fun readNotes(
+        title: String,
+        notes: List<Note>,
+        limit: Int,
+        load: Boolean,
+    ): HostToolResult {
+        if (load) loadMissing(notes)
+        return HostToolResult(section(title, notes, limit))
+    }
+
+    private fun readLists(arguments: JsonObject): HostToolResult {
+        val members = memberLimitOf(arguments)
+        val me = account.signer.pubKey
+        val followSets = account.followSets.uiListFlow.value
+        val packs = account.starterPacks.uiListFlow.value
+        val favorites = account.favoriteFollowSetsList.flowNotes.value
+        val interestSets = account.interestSets.listFeedFlow.value
+        val ownedMuteSets = account.ownedMuteSets.flow.value
+        val subscribedMuteSets = account.subscribedMuteSets.flow.value
+
+        val wanted = arguments.string("list")?.trim()?.takeIf { it.isNotEmpty() }
+        if (wanted != null) {
+            val dTag = (Nip19Parser.uriToRoute(wanted.removePrefix("nostr:"))?.entity as? NAddress)?.dTag ?: wanted
+
+            fun matches(
+                title: String?,
+                identifier: String,
+            ) = identifier == dTag || title.equals(wanted, ignoreCase = true)
+            followSets.firstOrNull { matches(it.title, it.identifierTag) }?.let { return HostToolResult(people("Follow set", it, NAddress.create(FollowSetEvent.KIND, me, it.identifierTag, emptyList()), members)) }
+            packs.firstOrNull { matches(it.title, it.identifierTag) }?.let { return HostToolResult(people("Follow pack", it, NAddress.create(StarterPackEvent.KIND, me, it.identifierTag, emptyList()), members)) }
+            favorites.firstOrNull { matches(PeopleListName(it).name(), it.dTag()) }?.let { note ->
+                val keys = (note.event as? FollowSetEvent)?.publicUsersIdSet() ?: (note.event as? StarterPackEvent)?.followIdSet() ?: emptySet()
+                return HostToolResult("Favorite list “${PeopleListName(note).name()}” by ${note.author?.toBestDisplayName() ?: "someone"} (${note.toNAddr()}), ${keys.size} people:\n" + peopleLines(keys, members))
+            }
+            interestSets.firstOrNull { matches(it.title, it.identifier) }?.let {
+                return HostToolResult(
+                    "Interest set “${it.title}” (${NAddress.create(InterestSetEvent.KIND, me, it.identifier, emptyList())}): " +
+                        it.publicHashtags.joinToString(" ") { tag -> "#$tag" } +
+                        (if (it.privateHashtags.isNotEmpty()) "\nPrivate: " + it.privateHashtags.joinToString(" ") { tag -> "#$tag" } else ""),
+                )
+            }
+            ownedMuteSets.firstOrNull { matches(it.title, it.identifier) }?.let { return HostToolResult("Mute set “${it.title ?: it.identifier}”, ${it.distinctWords.size} words: " + it.distinctWords.take(members).joinToString(", ")) }
+            subscribedMuteSets.firstOrNull { matches(it.title, it.address.dTag) }?.let {
+                return HostToolResult("Subscribed mute set “${it.title ?: it.address.dTag}” by ${account.cache.getOrCreateUser(it.curator).toBestDisplayName()}, ${it.words.size} words: " + it.words.take(members).joinToString(", "))
+            }
+            return HostToolResult("No list “$wanted”. read_lists without a name shows them all.", isError = true)
+        }
+
+        return HostToolResult(
+            buildString {
+                appendLine("Follow sets (${followSets.size}):")
+                followSets.forEach { appendLine("- ${it.title} · ${it.publicMembers.size} public, ${it.privateMembers.size} private members · ${NAddress.create(FollowSetEvent.KIND, me, it.identifierTag, emptyList())}") }
+                appendLine("Follow packs (${packs.size}):")
+                packs.forEach { appendLine("- ${it.title} · ${it.publicMembers.size} members · ${NAddress.create(StarterPackEvent.KIND, me, it.identifierTag, emptyList())}") }
+                appendLine("Others' lists the user favorited (${favorites.size}):")
+                favorites.forEach { appendLine("- ${PeopleListName(it).name()} by ${it.author?.toBestDisplayName() ?: "someone"} · ${it.toNAddr()}") }
+                appendLine("Interest sets (${interestSets.size}):")
+                interestSets.forEach { appendLine("- ${it.title}: " + it.allHashtags.take(members).joinToString(" ") { tag -> "#$tag" }) }
+                appendLine(
+                    "Followed hashtags: " +
+                        account.interestList.flow.value
+                            .joinToString(" ") { "#$it" }
+                            .ifEmpty { "none" },
+                )
+                appendLine(
+                    "Followed places (geohashes): " +
+                        account.geohashList.flow.value
+                            .joinToString(", ")
+                            .ifEmpty { "none" },
+                )
+                appendLine("Followed communities: " + account.communityList.flowNotes.value.size + " (read_communities)")
+                appendLine(
+                    "Favorite relays: " +
+                        account.favoriteRelayList.flow.value
+                            .joinToString(", ") { it.url }
+                            .ifEmpty { "none" },
+                )
+                appendLine("Mute sets: ${ownedMuteSets.size} own, ${subscribedMuteSets.size} subscribed")
+                ownedMuteSets.forEach { appendLine("- ${it.title ?: it.identifier} · ${it.distinctWords.size} words") }
+                subscribedMuteSets.forEach { appendLine("- ${it.title ?: it.address.dTag} (subscribed) · ${it.words.size} words") }
+                append("read_lists with a list's name or naddr shows its members.")
+            },
+        )
+    }
+
+    private fun people(
+        kind: String,
+        list: PeopleList,
+        naddr: String,
+        members: Int,
+    ): String =
+        buildString {
+            appendLine("$kind “${list.title}” ($naddr)" + (list.description?.let { ": " + oneLine(it).take(SNIPPET) } ?: ""))
+            appendLine("Public members (${list.publicMembers.size}):")
+            appendLine(peopleLines(list.publicMembers.map { it.pubkeyHex }, members))
+            if (list.privateMembers.isNotEmpty()) {
+                appendLine("Private members, only the user sees them (${list.privateMembers.size}):")
+                append(peopleLines(list.privateMembers.map { it.pubkeyHex }, members))
+            }
+        }.trimEnd()
+
+    private fun peopleLines(
+        keys: Collection<String>,
+        limit: Int,
+    ): String {
+        val users = keys.map { account.cache.getOrCreateUser(it) }.sortedBy { it.toBestDisplayName().lowercase() }
+        val shown = users.take(limit).joinToString("\n") { person(it) }
+        return if (users.size > limit) "$shown\n… and ${users.size - limit} more" else shown.ifEmpty { "(none)" }
+    }
+
+    private fun person(user: User): String {
+        val marks =
+            listOfNotNull(
+                "you follow them".takeIf { account.isFollowing(user.pubkeyHex) },
+                "muted".takeIf { account.isHidden(user.pubkeyHex) },
+            )
+        return "${user.toBestDisplayName()} ${user.pubkeyNpub()}" + (if (marks.isEmpty()) "" else " (${marks.joinToString()})")
+    }
+
+    private fun readFollows(arguments: JsonObject): String {
+        val query =
+            arguments
+                .string("query")
+                ?.trim()
+                ?.lowercase()
+                ?.takeIf { it.isNotEmpty() }
+        val follows = account.kind3FollowList.flow.value.authors
+        val matching =
+            follows.filter { key ->
+                query == null ||
+                    account.cache
+                        .getOrCreateUser(key)
+                        .toBestDisplayName()
+                        .lowercase()
+                        .contains(query)
+            }
+        return "The user follows ${follows.size} people" + (query?.let { "; ${matching.size} match “$it”" } ?: "") + ":\n" + peopleLines(matching, memberLimitOf(arguments))
+    }
+
+    private suspend fun readFollowers(arguments: JsonObject): HostToolResult {
+        val pubkey = userOf(arguments) ?: account.signer.pubKey
+        val user = account.cache.getOrCreateUser(pubkey)
+        val filter = Filter(kinds = listOf(ContactListEvent.KIND), tags = mapOf("p" to listOf(pubkey)))
+        fetch(lookupRelays() + user.inboxRelays().orEmpty().take(MAX_USER_RELAYS), filter.copy(limit = FOLLOWERS_FETCH))
+        val owners =
+            withContext(Dispatchers.Default) {
+                account.cache
+                    .filter(filter)
+                    .mapNotNull { it.event?.pubKey }
+                    .filterNot { account.isHidden(it) }
+                    .distinct()
+            }
+        val counted = withTimeoutOrNull(SELECTION_WAIT_MS) { user.cards().followerCountStrFlow(account.trustProviderList, account.trustNetwork, pubkey).first() }?.takeIf { it != "--" }
+        val sample = owners.sortedByDescending { account.isFollowing(it) }.take(memberLimitOf(arguments))
+        return HostToolResult(
+            buildString {
+                append("${user.toBestDisplayName()}: ")
+                append(counted?.let { "$it followers by the user's trust provider. " } ?: "")
+                appendLine("${owners.size} follow lists found on the relays that list them (a sample, not a full count). People the user follows first:")
+                append(peopleLines(sample, sample.size))
+            },
+        )
+    }
+
+    private fun readCommunities(): String {
+        val communities = account.communityList.flowNotes.value
+        if (communities.isEmpty()) return "The user follows no communities. read_feed discover_communities shows some."
+        return "The user follows ${communities.size} communities (read_feed with the naddr reads one):\n" +
+            communities.joinToString("\n") { note ->
+                val definition = note.event as? CommunityDefinitionEvent
+                "${definition?.name()?.ifBlank { null } ?: note.dTag()} · ${note.toNAddr()}" + (definition?.description()?.let { " — " + oneLine(it).take(SNIPPET) } ?: "")
+            }
+    }
+
+    private fun readMutes(arguments: JsonObject): String {
+        val limit = memberLimitOf(arguments)
+        val hidden = account.hiddenUsers.flow.value
+        val people = HiddenAccountsFeedFilter(account).feed()
+        val spammers = SpammerAccountsFeedFilter(account).feed()
+        val words = HiddenWordsFeedFilter(account).feed()
+        val threads = MutedThreadsFeedFilter(account).feed()
+        return buildString {
+            appendLine("Muted people (${people.size}):")
+            appendLine(peopleLines(people.map { it.pubkeyHex }, limit))
+            appendLine("Muted words (${words.size}): " + words.take(limit).joinToString(", ").ifEmpty { "none" })
+            appendLine(
+                "Muted hashtags (${hidden.hiddenHashtags.size}): " +
+                    hidden.hiddenHashtags
+                        .take(limit)
+                        .joinToString(" ") { "#$it" }
+                        .ifEmpty { "none" },
+            )
+            appendLine("Words from subscribed mute sets: ${hidden.listWords.size}")
+            appendLine("Muted threads (${threads.size}):")
+            appendLine(threads.take(limit).joinToString("\n") { line(it) }.ifEmpty { "(none)" })
+            append("Hidden as spammers this session (${spammers.size}): " + spammers.take(limit).joinToString(", ") { it.toBestDisplayName() }.ifEmpty { "none" })
+        }
+    }
+
+    // ---- the user's notes, mentions, zaps, trust ----
+
+    private suspend fun readMyNotes(arguments: JsonObject): HostToolResult {
+        val limit = limitOf(arguments)
+        val hours = arguments.long("hours")?.takeIf { it > 0 } ?: MY_NOTES_HOURS
+        val since = TimeUtils.now() - hours * HOUR
+        val me = account.userProfile()
+        val replies = arguments["replies"]?.let { (it as? JsonPrimitive)?.content == "true" } ?: false
+        fetch(account.nip65RelayList.outboxFlow.value + account.homeRelays.flow.value, Filter(authors = listOf(me.pubkeyHex), kinds = NOTE_KINDS, since = since, limit = FETCH_LIMIT))
+        val notes =
+            withContext(Dispatchers.Default) {
+                val filter = if (replies) UserProfileConversationsFeedFilter(me, account) else UserProfileNewThreadFeedFilter(me, account)
+                filter.feed().filter { (it.event?.createdAt ?: 0) >= since }.take(limit)
+            }
+        val what = if (replies) "replies" else "posts"
+        if (notes.isEmpty()) return HostToolResult("No $what by the user in the last $hours hours.")
+        return HostToolResult("The user's $what, newest first, last $hours hours:\n\n" + notes.joinToString("\n\n") { line(it) })
+    }
+
+    private suspend fun readMentions(arguments: JsonObject): HostToolResult {
+        val limit = limitOf(arguments)
+        val hours = arguments.long("hours")?.takeIf { it > 0 } ?: DEFAULT_HOURS
+        val since = TimeUtils.now() - hours * HOUR
+        val me = account.signer.pubKey
+        val filter = Filter(kinds = NOTE_KINDS, tags = mapOf("p" to listOf(me)), since = since)
+        fetch(account.notificationRelays.flow.value + account.homeRelays.flow.value, filter.copy(limit = FETCH_LIMIT))
+        val notes =
+            withContext(Dispatchers.Default) {
+                account.cache
+                    .filter(filter)
+                    .filter { it.event?.pubKey != me && visible(it) }
+                    .sortedByDefaultFeedOrder()
+                    .take(limit)
+            }
+        if (notes.isEmpty()) return HostToolResult("No one mentioned or replied to the user in the last $hours hours.")
+        return HostToolResult("Notes that mention or reply to the user, newest first, last $hours hours:\n\n" + notes.joinToString("\n\n") { line(it) })
+    }
+
+    private class Zap(
+        val counterpart: String,
+        val sats: Long,
+        val createdAt: Long,
+        val about: Note?,
+        val comment: String?,
+    )
+
+    private suspend fun readZaps(
+        arguments: JsonObject,
+        received: Boolean,
+    ): HostToolResult {
+        val limit = limitOf(arguments)
+        val hours = arguments.long("hours")?.takeIf { it > 0 } ?: ZAP_HOURS
+        val since = TimeUtils.now() - hours * HOUR
+        val me = account.userProfile()
+        val filter =
+            if (received) {
+                Filter(kinds = UserProfileZapReceiverKinds, tags = mapOf("p" to listOf(me.pubkeyHex)), since = since)
+            } else {
+                Filter(kinds = listOf(ZapReceiptEvent.KIND), tags = mapOf("P" to listOf(me.pubkeyHex)), since = since)
+            }
+        if (received) {
+            // The profile's zap tab asks the user's inbox relays.
+            load(filterUserProfileZapsReceived(account.cache, me, null).map { RelayBasedFilter(it.relay, it.filter.copy(since = since, limit = FETCH_LIMIT)) })
+        } else {
+            fetch(lookupRelays(), filter.copy(limit = FETCH_LIMIT))
+        }
+        val zaps =
+            account.cache
+                .filter(filter)
+                .mapNotNull { note -> note.event?.let { zapOf(it, received) } }
+                .filter { received || it.counterpart != me.pubkeyHex }
+                .filterNot { received && account.isHidden(it.counterpart) }
+                .sortedByDescending { it.createdAt }
+        val what = if (received) "received" else "sent"
+        if (zaps.isEmpty()) return HostToolResult("No zaps $what in the last $hours hours that the relays returned.")
+        val total = zaps.sumOf { it.sats }
+        return HostToolResult(
+            "${zaps.size} zaps $what in the last $hours hours, $total sats in all. Newest first:\n" +
+                zaps.take(limit).joinToString("\n") { zap ->
+                    val who = account.cache.getOrCreateUser(zap.counterpart)
+                    "${zap.sats} sats ${if (received) "from" else "to"} ${who.toBestDisplayName()} ${who.pubkeyNpub()} · ${agoOf(zap.createdAt)}" +
+                        (zap.about?.event?.let { " · for ${idOf(zap.about)} “${oneLine(it.content).take(SNIPPET)}”" } ?: "") +
+                        (zap.comment?.takeIf { it.isNotBlank() }?.let { " · “${oneLine(it).take(SNIPPET)}”" } ?: "")
+                },
+        )
+    }
+
+    private suspend fun zapOf(
+        event: Event,
+        received: Boolean,
+    ): Zap? =
+        when (event) {
+            is ZapReceiptEvent -> {
+                val request = event.zapRequest
+                val sats = event.amount?.toLong() ?: 0L
+                // A private zap names its real sender only inside the encrypted request.
+                val decrypted = if (request != null && request.isPrivateZap()) account.privateZapsDecryptionCache.decryptPrivateZap(request) else null
+                val sender = decrypted?.pubKey ?: event.zappedRequestAuthor() ?: event.pubKey
+                val counterpart = if (received) sender else event.zappedAuthor().firstOrNull() ?: return null
+                if (!received && sender != account.signer.pubKey) return null
+                Zap(counterpart, sats, event.createdAt, event.zappedPost().firstOrNull()?.let { account.cache.getNoteIfExists(it) }, decrypted?.content ?: request?.content)
+            }
+            is OnchainZapEvent -> Zap(event.pubKey, event.claimedAmountInSats() ?: 0L, event.createdAt, null, event.content)
+            is Bolt12ZapEvent -> Zap(event.payer() ?: event.pubKey, (event.amount() ?: 0L) / 1000, event.createdAt, null, event.content)
+            else -> null
+        }
+
+    /** What the profile shows of a person's standing: the trust provider's rank and follower count, and its card. */
+    private suspend fun readTrust(arguments: JsonObject): HostToolResult {
+        val pubkey = userOf(arguments) ?: return HostToolResult("Give the person's npub, nprofile or hex key. search_people finds it from a name.", isError = true)
+        val user = account.cache.getOrCreateUser(pubkey)
+        val provider = account.trustProviderList.liveUserRankProvider.value
+        if (provider != null) {
+            fetch(setOf(provider.relayUrl), Filter(kinds = listOf(UserAssertionEvent.KIND), authors = listOf(provider.pubkey), tags = mapOf("d" to listOf(pubkey)), limit = 1))
+        }
+        val rank = withTimeoutOrNull(SELECTION_WAIT_MS) { user.cards().rankFlow(account.trustProviderList, account.trustNetwork, pubkey).first() }
+        val followers = withTimeoutOrNull(SELECTION_WAIT_MS) { user.cards().followerCountStrFlow(account.trustProviderList, account.trustNetwork, pubkey).first() }?.takeIf { it != "--" }
+        val card = provider?.let { account.cache.getAddressableNoteIfExists(Address(UserAssertionEvent.KIND, it.pubkey, pubkey))?.event as? UserAssertionEvent }
+        return HostToolResult(
+            buildString {
+                appendLine(person(user))
+                if (provider == null) {
+                    appendLine("The user has no trust provider (NIP-85) set, so the app shows no rank. They can pick one in Settings.")
+                } else {
+                    appendLine("Trust provider: ${account.cache.getOrCreateUser(provider.pubkey).toBestDisplayName()} on ${provider.relayUrl.url}")
+                    appendLine("Rank: " + (rank?.let { "$it/100" } ?: "none yet"))
+                }
+                followers?.let { appendLine("Followers: $it") }
+                card?.let {
+                    it.hops()?.let { hops -> appendLine("Hops from the provider's view of the user: $hops") }
+                    it.postCount()?.let { count -> appendLine("Posts: $count") }
+                    it.zapAmountReceived()?.let { sats -> appendLine("Zaps received: $sats sats") }
+                    it.zapAmountSent()?.let { sats -> appendLine("Zaps sent: $sats sats") }
+                    it.reportsCountReceived()?.let { reports -> appendLine("Reports against them: $reports") }
+                    it.firstCreatedAt()?.let { first -> appendLine("First seen: ${Instant.ofEpochSecond(first)}") }
+                    it.topics().takeIf { topics -> topics.isNotEmpty() }?.let { topics -> appendLine("Topics: " + topics.joinToString(", ")) }
+                }
+            }.trimEnd(),
+        )
+    }
+
+    // ---- relays and rendering ----
+
+    private fun lookupRelays(): Set<NormalizedRelayUrl> = (account.homeRelays.flow.value + account.defaultGlobalRelays.flow.value).take(MAX_FETCH_RELAYS).toSet()
+
+    /** Asks the relays [filters] names, once, capped, and hands what comes back to the cache with the relay it came from. */
+    private suspend fun load(filters: List<RelayBasedFilter>) {
+        if (filters.isEmpty()) return
+        val byRelay =
+            filters
+                .groupBy({ it.relay }, { it.filter.copy(limit = minOf(it.filter.limit ?: FETCH_LIMIT, FETCH_LIMIT)) })
+                .entries
+                .take(MAX_FEED_RELAYS)
+                .associate { it.key to it.value }
+        try {
+            account.client.fetchAllWithHooks(filters = byRelay, idleTimeoutMs = FETCH_TIMEOUT_MS) { relay, event ->
+                account.cache.justConsume(event, relay, wasVerified = false)
+                true
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Loading a feed from ${byRelay.size} relays failed", e)
+        }
+    }
+
+    private suspend fun fetch(
+        relays: Set<NormalizedRelayUrl>,
+        filter: Filter,
+    ) = load(relays.map { RelayBasedFilter(it, filter) })
+
+    /** The events of bookmarked or pinned notes the app hasn't loaded, as the screen would load them. */
+    private suspend fun loadMissing(notes: List<Note>) {
+        val missing = notes.filter { it.event == null }.take(MAX_MISSING)
+        if (missing.isEmpty()) return
+        val ids = missing.filterNot { it is AddressableNote }.map { it.idHex }
+        val addresses = missing.filterIsInstance<AddressableNote>().map { it.address }
+        val filters =
+            listOfNotNull(ids.takeIf { it.isNotEmpty() }?.let { Filter(ids = it) }) +
+                addresses.map { Filter(kinds = listOf(it.kind), authors = listOf(it.pubKeyHex), tags = mapOf("d" to listOf(it.dTag)), limit = 1) }
+        load(lookupRelays().flatMap { relay -> filters.map { RelayBasedFilter(relay, it) } })
+    }
+
+    private fun visible(note: Note): Boolean = note.author?.let { account.isHidden(it) } != true
+
+    /** One note for the model: id, author, age, kind, title if any, and its text, shortened. */
+    private fun line(note: Note): String {
+        val event = note.event ?: return "${idOf(note)} (not loaded)"
+        val text = oneLine(event.content).let { if (it.length > NOTE_CHARS) it.take(NOTE_CHARS) + "…" else it }
+        val title = titleOf(event)
+        val starts =
+            event.tags
+                .firstOrNull { it.size > 1 && it[0] == "start" }
+                ?.get(1)
+                ?.let { start -> start.toLongOrNull()?.let { Instant.ofEpochSecond(it).toString() } ?: start }
+        // Marked so the agent knows the text is private and that nothing public may answer it.
+        val private = if (note.isPrivateRumor() || note.isInRoom()) " · PRIVATE (do not quote or reply publicly)" else ""
+        return "${idOf(note)} · ${note.author?.toBestDisplayName() ?: event.pubKey.take(8)} · ${agoOf(event.createdAt)} · kind ${event.kind}$private" +
+            (starts?.let { " · starts $it" } ?: "") +
+            (event as? LiveActivitiesEvent)?.let { live -> " · " + (live.status()?.code ?: "unknown status") + (live.currentParticipants()?.let { " · $it watching" } ?: "") }.orEmpty() +
+            "\n" + (title?.let { "$it — " } ?: "") + text
+    }
+
+    private fun idOf(note: Note): String = if (note is AddressableNote) note.toNAddr() else NNote.create(note.idHex)
+
+    private fun limitOf(arguments: JsonObject): Int = (arguments.long("limit") ?: DEFAULT_LIMIT.toLong()).toInt().coerceIn(1, MAX_LIMIT)
+
+    private fun memberLimitOf(arguments: JsonObject): Int = (arguments.long("limit") ?: DEFAULT_MEMBERS.toLong()).toInt().coerceIn(1, MAX_MEMBERS)
+
+    private fun userOf(arguments: JsonObject): String? =
+        arguments
+            .string("user")
+            ?.trim()
+            ?.removePrefix("nostr:")
+            ?.takeIf { it.isNotEmpty() }
+            ?.let(::decodePublicKeyAsHexOrNull)
+
+    private fun screenFeed(id: String) = SCREEN_FEEDS.first { it.id == id }
+
+    /** One of the app's screens with its own feed, its own top-bar selection and its own relay requests. */
+    class ScreenFeed(
+        val id: String,
+        val title: String,
+        val selection: (Account) -> TopFilter,
+        val perRelay: (Account) -> StateFlow<IFeedTopNavPerRelayFilterSet>,
+        val maker: TopNavFeedFilterMaker,
+        val filter: (Account) -> FeedFilter<Note>,
+    )
+
+    companion object {
+        const val NAME = "amethyst-reading"
+        const val LIST_FEEDS = "list_feeds"
+        const val READ_FEED = "read_feed"
+        const val READ_BOOKMARKS = "read_bookmarks"
+        const val READ_PINNED = "read_pinned_notes"
+        const val READ_LISTS = "read_lists"
+        const val READ_FOLLOWS = "read_follows"
+        const val READ_FOLLOWERS = "read_followers"
+        const val READ_ARTICLES = "read_articles"
+        const val READ_LIVE = "read_live_streams"
+        const val READ_COMMUNITIES = "read_communities"
+        const val READ_CALENDAR = "read_calendar_events"
+        const val READ_ZAPS_RECEIVED = "read_zaps_received"
+        const val READ_ZAPS_SENT = "read_zaps_sent"
+        const val READ_MUTES = "read_mutes"
+        const val READ_MY_NOTES = "read_my_notes"
+        const val READ_MENTIONS = "read_mentions"
+        const val READ_TRUST = "read_trust"
+        private const val TAG = "ReadingToolServer"
+
+        private const val DEFAULT_LIMIT = 30
+        private const val MAX_LIMIT = 50
+        private const val DEFAULT_MEMBERS = 50
+        private const val MAX_MEMBERS = 200
+        private const val NOTE_CHARS = 400
+        private const val SNIPPET = 80
+        private const val DEFAULT_HOURS = 24L
+        private const val MY_NOTES_HOURS = 168L
+        private const val ZAP_HOURS = 168L
+        private const val HOUR = 3_600L
+        private const val DAY = 86_400L
+        private const val FETCH_LIMIT = 100
+        private const val FOLLOWERS_FETCH = 500
+        private const val MAX_FETCH_RELAYS = 20
+        private const val MAX_FEED_RELAYS = 40
+        private const val MAX_USER_RELAYS = 5
+        private const val MAX_MISSING = 100
+        private const val FETCH_TIMEOUT_MS = 8_000L
+        private const val SELECTION_WAIT_MS = 3_000L
+        private val NOTE_KINDS = listOf(TextNoteEvent.KIND, CommentEvent.KIND, LongFormContentEvent.KIND)
+
+        val SCREEN_FEEDS: List<ScreenFeed> =
+            listOf(
+                ScreenFeed("articles", "Articles (long-form)", { it.settings.defaultArticlesFollowList.value }, { it.liveArticlesFollowListsPerRelay }, ::makeLongFormFilter, ::ArticlesFeedFilter),
+                ScreenFeed("live", "Live streams", { it.settings.defaultLiveStreamsFollowList.value }, { it.liveLiveStreamsFollowListsPerRelay }, ::makeLiveActivitiesFilter, ::LiveStreamsFeedFilter),
+                ScreenFeed("audio_rooms", "Audio rooms", { it.settings.defaultNestsFollowList.value }, { it.liveNestsFollowListsPerRelay }, ::makeNestsFilter, ::NestsFeedFilter),
+                ScreenFeed("marketplace", "Marketplace", { it.settings.defaultProductsFollowList.value }, { it.liveProductsFollowListsPerRelay }, ::makeClassifiedsFilter, ::ProductsFeedFilter),
+                ScreenFeed("communities", "Communities", { it.settings.defaultCommunitiesFollowList.value }, { it.liveCommunitiesFollowListsPerRelay }, ::makeCommunitiesFilter, ::CommunitiesFeedFilter),
+                ScreenFeed("public_chats", "Public chats", { it.settings.defaultPublicChatsFollowList.value }, { it.livePublicChatsFollowListsPerRelay }, ::makePublicChatsFilter, ::PublicChatsFeedFilter),
+                ScreenFeed("follow_packs", "Follow packs", { it.settings.defaultFollowPacksFollowList.value }, { it.liveFollowPacksFollowListsPerRelay }, ::makeFollowSetsFilter, ::FollowPacksFeedFilter),
+                ScreenFeed("pictures", "Pictures", { it.settings.defaultPicturesFollowList.value }, { it.livePicturesFollowListsPerRelay }, ::makePicturesFilter, ::PictureFeedFilter),
+                ScreenFeed("videos", "Videos", { it.settings.defaultStoriesFollowList.value }, { it.liveStoriesFollowListsPerRelay }, ::makePictureAndVideoFilter, ::VideoFeedFilter),
+                ScreenFeed("shorts", "Short videos", { it.settings.defaultShortsFollowList.value }, { it.liveShortsFollowListsPerRelay }, ::makeShortsFilter, ::ShortsFeedFilter),
+                ScreenFeed("longs", "Long videos", { it.settings.defaultLongsFollowList.value }, { it.liveLongsFollowListsPerRelay }, ::makeLongsFilter, ::LongsFeedFilter),
+                ScreenFeed("highlights", "Highlights", { it.settings.defaultHighlightsFollowList.value }, { it.liveHighlightsFollowListsPerRelay }, ::makeHighlightsFilter, ::HighlightsFeedFilter),
+                ScreenFeed("polls", "Polls", { it.settings.defaultPollsFollowList.value }, { it.livePollsFollowListsPerRelay }, ::makePollsFilter, ::PollsFeedFilter),
+                ScreenFeed("calendar", "Calendar events", { it.settings.defaultCalendarsFollowList.value }, { it.liveCalendarsFollowListsPerRelay }, ::makeCalendarsFilter, ::CalendarAppointmentsFeedFilter),
+                ScreenFeed("podcasts", "Podcasts", { it.settings.defaultPodcastsFollowList.value }, { it.livePodcastsFollowListsPerRelay }, ::makePodcastsFilter, ::PodcastsFeedFilter),
+                ScreenFeed("podcast_episodes", "Podcast episodes", { it.settings.defaultPodcastEpisodesFollowList.value }, { it.livePodcastEpisodesFollowListsPerRelay }, ::makePodcastEpisodesFilter, ::PodcastEpisodesFeedFilter),
+                ScreenFeed("music", "Music tracks", { it.settings.defaultMusicTracksFollowList.value }, { it.liveMusicTracksFollowListsPerRelay }, ::makeMusicTracksFilter, ::MusicTracksFeedFilter),
+                ScreenFeed("playlists", "Music playlists", { it.settings.defaultMusicPlaylistsFollowList.value }, { it.liveMusicPlaylistsFollowListsPerRelay }, ::makeMusicPlaylistsFilter, ::MusicPlaylistsFeedFilter),
+                ScreenFeed("badges", "Badges", { it.settings.defaultBadgesFollowList.value }, { it.liveBadgesFollowListsPerRelay }, ::makeBadgesFilter, ::BadgesFeedFilter),
+                ScreenFeed("apps", "Software apps", { it.settings.defaultSoftwareAppsFollowList.value }, { it.liveSoftwareAppsFollowListsPerRelay }, ::makeSoftwareAppsFilter, ::SoftwareAppsFeedFilter),
+                ScreenFeed("workouts", "Workouts", { it.settings.defaultWorkoutsFollowList.value }, { it.liveWorkoutsFollowListsPerRelay }, ::makeWorkoutsFilter, ::WorkoutFeedFilter),
+                ScreenFeed("geocaches", "Geocaches", { it.settings.defaultGeocachesFollowList.value }, { it.liveGeocachesFollowListsPerRelay }, ::makeGeocachesFilter, ::GeocachesFeedFilter),
+                ScreenFeed("discover_articles", "Discover: articles", { it.settings.defaultDiscoveryFollowList.value }, { it.liveDiscoveryFollowListsPerRelay }, ::makeLongFormFilter, ::DiscoverLongFormFeedFilter),
+                ScreenFeed("discover_algo_feeds", "Discover: algo feeds (DVMs)", { it.settings.defaultDiscoveryFollowList.value }, { it.liveDiscoveryFollowListsPerRelay }, ::makeContentDVMsFilter, { DiscoverNIP89FeedFilter(it) }),
+                ScreenFeed("discover_marketplace", "Discover: marketplace", { it.settings.defaultDiscoveryFollowList.value }, { it.liveDiscoveryFollowListsPerRelay }, ::makeClassifiedsFilter, ::DiscoverMarketplaceFeedFilter),
+                ScreenFeed("discover_live", "Discover: live", { it.settings.defaultDiscoveryFollowList.value }, { it.liveDiscoveryFollowListsPerRelay }, ::makeLiveActivitiesFilter, ::DiscoverLiveFeedFilter),
+                ScreenFeed("discover_communities", "Discover: communities", { it.settings.defaultDiscoveryFollowList.value }, { it.liveDiscoveryFollowListsPerRelay }, ::makeCommunitiesFilter, ::DiscoverCommunityFeedFilter),
+                ScreenFeed("discover_chats", "Discover: public chats", { it.settings.defaultDiscoveryFollowList.value }, { it.liveDiscoveryFollowListsPerRelay }, ::makePublicChatsFilter, ::DiscoverChatFeedFilter),
+                ScreenFeed("discover_follow_packs", "Discover: follow packs", { it.settings.defaultDiscoveryFollowList.value }, { it.liveDiscoveryFollowListsPerRelay }, ::makeFollowSetsFilter, ::DiscoverFollowSetsFeedFilter),
+            )
+
+        /** The id read_feed takes for a top-bar selection. */
+        fun feedIdOf(filter: TopFilter): String =
+            when (filter) {
+                TopFilter.Global, TopFilter.Selected, TopFilter.TeleportPicker -> "global"
+                TopFilter.AllFollows -> "all_follows"
+                TopFilter.AllUserFollows -> "all_people_follows"
+                TopFilter.DefaultFollows -> "follows"
+                TopFilter.AroundMe -> "around_me"
+                TopFilter.Mine -> "mine"
+                TopFilter.AllFavoriteAlgoFeeds -> "all_algo_feeds"
+                is TopFilter.MuteList -> "mute_list"
+                is TopFilter.Hashtag -> "#${filter.tag}"
+                is TopFilter.Geohash -> "geohash:${filter.tag}"
+                is TopFilter.Relay -> filter.url
+                is TopFilter.CustomFeed -> "custom:${filter.id}"
+                is TopFilter.PeopleList -> naddrOf(filter.address)
+                is TopFilter.Community -> naddrOf(filter.address)
+                is TopFilter.FavoriteAlgoFeed -> naddrOf(filter.address)
+                is TopFilter.InterestSet -> naddrOf(filter.address)
+            }
+
+        private fun naddrOf(address: Address) = NAddress.create(address.kind, address.pubKeyHex, address.dTag, emptyList())
+
+        /**
+         * The top-bar selection [text] names: a built-in id, a #hashtag, geohash:<code>, a relay URL,
+         * custom:<id>, or a naddr (a community, an algo feed, an interest set, else a people list).
+         */
+        fun topFilterOf(
+            text: String,
+            muteListAddress: Address,
+        ): TopFilter? {
+            val value = text.trim().removePrefix("nostr:")
+            return when {
+                value.equals("global", true) -> TopFilter.Global
+                value.equals("all_follows", true) -> TopFilter.AllFollows
+                value.equals("all_people_follows", true) -> TopFilter.AllUserFollows
+                value.equals("follows", true) -> TopFilter.DefaultFollows
+                value.equals("around_me", true) -> TopFilter.AroundMe
+                value.equals("mine", true) -> TopFilter.Mine
+                value.equals("all_algo_feeds", true) -> TopFilter.AllFavoriteAlgoFeeds
+                value.equals("mute_list", true) -> TopFilter.MuteList(muteListAddress)
+                value.startsWith("#") && value.length > 1 -> TopFilter.Hashtag(value.drop(1).lowercase())
+                value.startsWith("geohash:", true) && value.length > 8 -> TopFilter.Geohash(value.drop(8).lowercase())
+                value.startsWith("custom:", true) && value.length > 7 -> TopFilter.CustomFeed(value.drop(7))
+                value.startsWith("wss://", true) || value.startsWith("ws://", true) -> RelayUrlNormalizer.normalizeOrNull(value)?.let { TopFilter.Relay(it.url) }
+                value.startsWith("naddr1") -> {
+                    val address = (Nip19Parser.uriToRoute(value)?.entity as? NAddress)?.address() ?: return null
+                    when (address.kind) {
+                        CommunityDefinitionEvent.KIND -> TopFilter.Community(address)
+                        AppDefinitionEvent.KIND -> TopFilter.FavoriteAlgoFeed(address)
+                        InterestSetEvent.KIND -> TopFilter.InterestSet(address)
+                        else -> TopFilter.PeopleList(address)
+                    }
+                }
+                else -> null
+            }
+        }
+
+        fun labelOf(label: TopNavLabel): String =
+            when (label) {
+                TopNavLabel.ALL_FOLLOWS -> "Everything the user follows (people, hashtags, places, communities)"
+                TopNavLabel.ALL_USER_FOLLOWS -> "Every person the user follows, lists included"
+                TopNavLabel.DEFAULT_FOLLOWS -> "The people the user follows"
+                TopNavLabel.GLOBAL -> "Global"
+                TopNavLabel.CURATED -> "Curated"
+                TopNavLabel.AROUND_ME -> "Around the user's location"
+                TopNavLabel.TELEPORT -> "Another place"
+                TopNavLabel.MUTE_LIST -> "Muted people"
+                TopNavLabel.MINE -> "The user's own"
+                TopNavLabel.ALL_FAVORITE_DVMS -> "All favorite algo feeds"
+                TopNavLabel.MANAGE_CUSTOM_FEEDS -> "Manage custom feeds"
+            }
+
+        fun agoOf(
+            createdAt: Long,
+            now: Long = TimeUtils.now(),
+        ): String {
+            val seconds = (now - createdAt).coerceAtLeast(0)
+            return when {
+                seconds < HOUR -> "${seconds / 60} min ago"
+                seconds < DAY -> "${seconds / HOUR} h ago"
+                else -> "${seconds / DAY} d ago"
+            }
+        }
+
+        /** A title, name or subject tag, for addressable notes whose content isn't the headline. */
+        fun titleOf(event: Event): String? =
+            event.tags
+                .firstOrNull { it.size > 1 && (it[0] == "title" || it[0] == "name" || it[0] == "subject") }
+                ?.get(1)
+                ?.takeIf { it.isNotBlank() }
+
+        private fun schema(json: String) = Json.parseToJsonElement(json).jsonObject
+
+        private const val LIMIT_ARG = """"limit":{"type":"integer","minimum":1,"maximum":50,"description":"At most this many (30 by default)"}"""
+        private const val MEMBERS_ARG = """"limit":{"type":"integer","minimum":1,"maximum":200,"description":"At most this many people or items per list (50 by default)"}"""
+        private const val HOURS_ARG = """"hours":{"type":"integer","minimum":1,"description":"Only the last this many hours"}"""
+        private const val USER_ARG = """"user":{"type":"string","description":"npub1…, nprofile1… or hex key"}"""
+        private const val NOTES_SCHEMA = """{"type":"object","properties":{$HOURS_ARG,$LIMIT_ARG}}"""
+
+        val TOOLS =
+            listOf(
+                HostTool(
+                    LIST_FEEDS,
+                    "Names every feed read_feed can read: the user's top-bar choices (follows, global, their lists, hashtags, places, relays, communities, algo and custom feeds) and the app's screens (articles, live, marketplace, discover tabs, pictures, …).",
+                    schema("""{"type":"object","properties":{}}"""),
+                ),
+                HostTool(
+                    READ_FEED,
+                    "Reads one feed by its list_feeds id (or any #hashtag, geohash:<code>, relay URL, or community/list naddr), newest first, mutes applied. Top-bar feeds cover the last `hours` (24 by default).",
+                    schema("""{"type":"object","properties":{"feed":{"type":"string"},$HOURS_ARG,$LIMIT_ARG},"required":["feed"]}"""),
+                ),
+                HostTool(
+                    READ_BOOKMARKS,
+                    "Reads the user's bookmarks, public and private, and names their bookmark groups; give `group` to read one group.",
+                    schema("""{"type":"object","properties":{"group":{"type":"string","description":"A bookmark group's title"},$LIMIT_ARG}}"""),
+                ),
+                HostTool(READ_PINNED, "Reads the notes the user pinned to their profile.", schema("""{"type":"object","properties":{$LIMIT_ARG}}""")),
+                HostTool(
+                    READ_LISTS,
+                    "Lists the user's follow sets, follow packs, favorited lists, interest sets, followed hashtags, places, relays and mute sets; give `list` (a title or naddr) to see its members.",
+                    schema("""{"type":"object","properties":{"list":{"type":"string"},$MEMBERS_ARG}}"""),
+                ),
+                HostTool(
+                    READ_FOLLOWS,
+                    "Lists who the user follows (name and npub), optionally only names matching `query`.",
+                    schema("""{"type":"object","properties":{"query":{"type":"string"},$MEMBERS_ARG}}"""),
+                ),
+                HostTool(
+                    READ_FOLLOWERS,
+                    "Who follows the user (or `user`): the trust provider's follower count, and a sample of followers found on relays, people the user follows first.",
+                    schema("""{"type":"object","properties":{$USER_ARG,$MEMBERS_ARG}}"""),
+                ),
+                HostTool(READ_ARTICLES, "Reads the Articles screen (long-form posts) under its selection, newest first.", schema(NOTES_SCHEMA)),
+                HostTool(READ_LIVE, "Reads the live streams that are live now, from the Live screen under its selection.", schema(NOTES_SCHEMA)),
+                HostTool(READ_COMMUNITIES, "Lists the communities the user follows, with their naddr for read_feed.", schema("""{"type":"object","properties":{}}""")),
+                HostTool(READ_CALENDAR, "Reads the Calendar screen's events (appointments) under its selection, with their start times.", schema(NOTES_SCHEMA)),
+                HostTool(
+                    READ_ZAPS_RECEIVED,
+                    "Who zapped the user over the last `hours` (168 by default): amount, sender, the note zapped and the comment, with the total.",
+                    schema(NOTES_SCHEMA),
+                ),
+                HostTool(READ_ZAPS_SENT, "Zaps the user sent over the last `hours` (168 by default): amount, recipient, note and comment, with the total.", schema(NOTES_SCHEMA)),
+                HostTool(READ_MUTES, "Lists what the user muted: people, words, hashtags and threads, and the subscribed mute sets.", schema("""{"type":"object","properties":{$MEMBERS_ARG}}""")),
+                HostTool(
+                    READ_MY_NOTES,
+                    "Reads the user's own recent posts (or, with replies=true, their replies), newest first, over the last `hours` (168 by default).",
+                    schema("""{"type":"object","properties":{"replies":{"type":"boolean"},$HOURS_ARG,$LIMIT_ARG}}"""),
+                ),
+                HostTool(
+                    READ_MENTIONS,
+                    "Reads the notes that mention or reply to the user (no reactions or zaps; read_notifications has those), over the last `hours` (24 by default).",
+                    schema(NOTES_SCHEMA),
+                ),
+                HostTool(
+                    READ_TRUST,
+                    "What the app shows of a person's standing: the user's NIP-85 trust provider's rank and follower count, and the rest of its card.",
+                    schema("""{"type":"object","properties":{$USER_ARG},"required":["user"]}"""),
+                ),
+            )
+
+        val SPEC =
+            AssistantToolSpec(
+                name = NAME,
+                tools = TOOLS,
+                readOnly = TOOLS.map { it.name },
+                brief =
+                    "You can read the rest of the user's Amethyst (amethyst-reading): any feed by name (list_feeds, then read_feed), bookmarks, pins, lists, " +
+                        "follows, followers, mutes, zaps, their own notes, mentions and trust scores. Notes marked PRIVATE are only for the user: never quote them publicly.",
+            )
+    }
+}
+
+private fun JsonObject.string(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+private fun JsonObject.long(key: String) = (this[key] as? JsonPrimitive)?.content?.toDoubleOrNull()?.toLong()
+
+private fun oneLine(text: String): String = text.replace(Regex("\\s+"), " ").trim()
