@@ -73,7 +73,8 @@ class IosConnectivityTest {
 
                 source.value = ConnectivityStatus.Off
                 withTimeout(5_000) { connectivity.isMobileOrNull.first { it == null } }
-                assertEquals(false, connectivity.isMobileOrFalse.value)
+                // Collected on its own, so it catches up on its own time: wait for it too.
+                withTimeout(5_000) { connectivity.isMobileOrFalse.first { it == false } }
                 assertTrue(connectivity.isMeteredOrMobileNow(), "no network counts as metered")
             } finally {
                 scope.cancel()

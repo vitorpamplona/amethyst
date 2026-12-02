@@ -65,10 +65,10 @@ import platform.Foundation.dateWithTimeIntervalSinceNow
 import platform.Foundation.runUntilDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
@@ -335,9 +335,10 @@ class HlsTorRelayTest {
             relay.recheck()
             assertEquals(port, relay.port(), "a listener that still accepts is left alone")
 
-            // As iOS reclaims a suspended app's listening socket.
+            // As iOS reclaims a suspended app's listening socket. A reclaim is at once, but ktor-network
+            // closes the descriptor later, on its selector's thread: until then the port still accepts.
             relay.closeListeningSocketForTest()
-            assertFalse(LoopbackProbe.isTcpListening(port), "nothing accepts on the port")
+            assertTrue(refusesWithin(port, 5.seconds), "nothing accepts on the port")
 
             relay.recheck()
             assertEquals(port, relay.port(), "listening again on the same port")
@@ -352,6 +353,19 @@ class HlsTorRelayTest {
         val clients = DualKtorClients(port, MutableStateFlow(false), scope, ::darwinHttpClient)
         val roles = RoleBasedKtorClients(clients, TorSettingsFlow.build(everythingThroughTor))
         return LoopbackMediaRelay(roles::ktorClientForTorVideoStream).also { relays += it }
+    }
+
+    /** Whether 127.0.0.1:[port] stops accepting connections within [limit]. */
+    private suspend fun refusesWithin(
+        port: Int,
+        limit: Duration,
+    ): Boolean {
+        val deadline = TimeSource.Monotonic.markNow() + limit
+        while (LoopbackProbe.isTcpListening(port)) {
+            if (deadline.hasPassedNow()) return false
+            delay(20)
+        }
+        return true
     }
 
     /** The URIs a playlist names: its URI lines and URI attributes, in order. */
