@@ -412,6 +412,9 @@ class AccountPoWPreferences(
 /** Upper bound of the "hide replies faster than" setting: past a minute it would hide people. */
 const val MAX_TOO_FAST_REPLY_SECONDS = 60
 
+/** Default of the "hide replies faster than" setting, in seconds. */
+const val DEFAULT_TOO_FAST_REPLY_SECONDS = 3
+
 fun AccountChatPreferencesInternal.toChatroomKeys(): Set<ChatroomKey> = pinnedRooms.mapTo(mutableSetOf()) { ChatroomKey(it.toSet()) }
 
 @Stable
@@ -425,7 +428,7 @@ class AccountSecurityPreferences(
     val addClientTag: MutableStateFlow<Boolean> = MutableStateFlow(true),
     val minTrustScore: MutableStateFlow<Int> = MutableStateFlow(DefaultMinTrustScore),
     /** Seconds; a stranger's reply this close to its parent is hidden. 0 = off. */
-    val hideRepliesFasterThanSeconds: MutableStateFlow<Int> = MutableStateFlow(0),
+    val hideRepliesFasterThanSeconds: MutableStateFlow<Int> = MutableStateFlow(DEFAULT_TOO_FAST_REPLY_SECONDS),
 ) {
     fun updateHideRepliesFasterThan(seconds: Int): Boolean {
         val clamped = seconds.coerceIn(0, MAX_TOO_FAST_REPLY_SECONDS)

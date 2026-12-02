@@ -20,6 +20,9 @@
  */
 package com.vitorpamplona.amethyst.commons.moderation
 
+import com.vitorpamplona.amethyst.commons.model.AccountSyncedSettingsInternal
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_TOO_FAST_REPLY_SECONDS
+import com.vitorpamplona.quartz.nip01Core.core.JsonMapper
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import kotlin.test.Test
@@ -91,5 +94,12 @@ class TooFastRepliesTest {
     @Test
     fun anAuthorAnsweringThemselvesIsNotABot() {
         assertFalse(TooFastReplies.isTooFast(replyAt(1_001, author = alice), parent, 5))
+    }
+
+    @Test
+    fun settingsSavedBeforeTheSettingExistedGetTheDefault() {
+        val settings = JsonMapper.fromJson<AccountSyncedSettingsInternal>("""{"security":{"maxHashtagLimit":8}}""")
+        assertEquals(3, DEFAULT_TOO_FAST_REPLY_SECONDS)
+        assertEquals(DEFAULT_TOO_FAST_REPLY_SECONDS, settings.security.hideRepliesFasterThanSeconds)
     }
 }

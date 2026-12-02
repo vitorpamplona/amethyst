@@ -305,7 +305,7 @@ class AccountSecurityPreferencesInternal(
      * Hides a stranger's reply posted this many seconds or less after the note it replies to:
      * faster than a person can read and type, so likely a bot. 0 turns it off.
      */
-    val hideRepliesFasterThanSeconds: Int = 0,
+    val hideRepliesFasterThanSeconds: Int = DEFAULT_TOO_FAST_REPLY_SECONDS,
 )
 
 @Serializable
