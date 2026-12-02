@@ -139,7 +139,9 @@ internal fun DockStrip(
     ) {
         panels.forEach { id ->
             val spec = controller.spec(id) ?: return@forEach
-            StripIcon(controller, spec, showing = controller.showingIn(id, view), foldedAt = folds[id], view, accountViewModel)
+            val showing = controller.showingIn(id, view)
+            if (!showing && !spec.available()) return@forEach
+            StripIcon(controller, spec, showing = showing, foldedAt = folds[id], view, accountViewModel)
         }
         Spacer(Modifier.weight(1f))
         DockStripFooter(controller, onPinScreen)
@@ -289,6 +291,7 @@ fun DockRailItems(accountViewModel: AccountViewModel) {
     controller.allIds(layout).forEach { id ->
         val spec = controller.spec(id) ?: return@forEach
         val showing = controller.overlay == spec.id || controller.maximized == spec.id || layout.isInWindow(spec.id)
+        if (!showing && !spec.available()) return@forEach
         val badge = if (showing) PanelBadge.None else spec.badge(PanelBadgeScope(accountViewModel, folds[spec.id]))
         val label = stringRes(Res.string.dock_toggle_panel, spec.label(accountViewModel))
         NavigationRailItem(

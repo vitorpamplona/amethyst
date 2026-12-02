@@ -61,6 +61,11 @@ class DockPanelSpec(
     val badge: @Composable (PanelBadgeScope) -> PanelBadge = { PanelBadge.None },
     val actions: @Composable RowScope.(DockPanelScope) -> Unit = {},
     val besideFullWidth: Boolean = false,
+    /**
+     * Whether the panel has anything to show here, which puts its icon on the strip and the rail.
+     * An open panel keeps its icon whatever this says, so it can still be folded.
+     */
+    val available: @Composable () -> Boolean = { true },
     val content: @Composable (DockPanelScope) -> Unit,
 )
 
