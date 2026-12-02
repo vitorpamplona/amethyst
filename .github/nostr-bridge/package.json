@@ -1,0 +1,19 @@
+{
+  "name": "github-nostr-bridge",
+  "version": "0.1.0",
+  "description": "Translate GitHub webhook events into signed NIP-34 (nostr git) events and publish them to relays.",
+  "type": "module",
+  "main": "bridge.mjs",
+  "scripts": {
+    "test": "node test/run-tests.mjs",
+    "start": "node bridge.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "nostr-tools": "2.26.1",
+    "ws": "8.20.0"
+  }
+}
