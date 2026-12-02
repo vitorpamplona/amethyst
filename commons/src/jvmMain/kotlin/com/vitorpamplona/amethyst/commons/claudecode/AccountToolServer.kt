@@ -39,35 +39,17 @@ import com.vitorpamplona.amethyst.commons.service.uploads.UploadingState
 import com.vitorpamplona.amethyst.commons.service.uploads.mediaUriOfFile
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
-import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAll
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchFirst
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
-import com.vitorpamplona.quartz.nip19Bech32.decodeEventIdAsHexOrNull
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
-import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.IErrorResponseLike
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PayInvoiceSuccessResponse
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.Response
-import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import okio.Path.Companion.toPath
 import java.io.File
@@ -80,7 +62,8 @@ import java.io.File
  */
 class AccountToolServer(
     private val accountViewModel: BaseAccountViewModel,
-) : HostToolServer {
+) : HostToolServer,
+    ApprovalCards {
     override val name = NAME
     override val tools = TOOLS
 
@@ -92,9 +75,9 @@ class AccountToolServer(
         tool: String,
         arguments: JsonObject,
     ): HostToolResult {
-        if (tool in ALWAYS_ASK && !account.isWriteable()) return HostToolResult(READ_ONLY, isError = true)
+        if (tool in ALWAYS_ASK && !account.isWriteable()) return readOnlyRefusal()
         return when (tool) {
-            GET_NOTE -> note(arguments)?.let { HostToolResult(explain(it)) } ?: unknownNote(arguments)
+            GET_NOTE -> note(arguments)?.let { HostToolResult(explain(it)) } ?: unknownNote(arguments.string("note"))
             POST -> post(arguments.string("text"))
             REPLY -> reply(arguments)
             UPLOAD -> upload(arguments)
@@ -117,36 +100,33 @@ class AccountToolServer(
     }
 
     /** For the approval card: the post as it would go out, the payment and who receives it. */
-    override fun describe(
+    override fun card(
         tool: String,
         arguments: JsonObject,
-    ): String? =
+    ): ApprovalCard? =
         when (tool) {
-            POST -> "Post publicly:\n${arguments.string("text").orEmpty()}"
-            REPLY -> {
-                val parent = cachedNote(arguments.string("note"))
-                "Reply publicly to ${parent?.author?.toBestDisplayName() ?: "a note"}" +
-                    (parent?.event?.content?.let { " (“${it.take(SNIPPET)}”)" } ?: "") +
-                    ":\n${arguments.string("text").orEmpty()}"
-            }
+            POST -> cardOf(phrase(CardKey.POST_PUBLICLY), verbatim(arguments.string("text").orEmpty()))
+            REPLY -> cardOf(phrase(CardKey.REPLY_PUBLICLY, noteCard(cachedNote(arguments.string("note")))), verbatim(arguments.string("text").orEmpty()))
             UPLOAD -> {
                 val file = arguments.string("path")?.let(::File)
-                "Upload ${file?.name ?: "a file"}" +
-                    (file?.takeIf { it.isFile }?.let { " (${it.length() / 1024} KB)" } ?: "") +
-                    " to ${account.settings.defaultFileServer.name}. Anyone with the link can see it."
+                val name = nameOr(file?.name, CardKey.A_FILE)
+                val server = verbatim(account.settings.defaultFileServer.name)
+                val kb = file?.takeIf { it.isFile }?.length()?.div(1024)
+                cardOf(if (kb != null) counted(CardCountKey.UPLOAD_SIZED, kb, name, server) else phrase(CardKey.UPLOAD, name, server))
             }
             ZAP -> {
                 val note = cachedNote(arguments.string("note"))
-                "Zap ${arguments.long("sats") ?: "?"} sats to ${note?.author?.toBestDisplayName() ?: "the note's author"}" +
-                    (note?.event?.content?.let { " for “${it.take(SNIPPET)}”" } ?: "") +
-                    (arguments.string("comment")?.takeIf { it.isNotBlank() }?.let { "\nComment: $it" } ?: "")
+                cardOf(
+                    phrase(CardKey.ZAP_NOTE, satsCard(arguments.long("sats")), noteCard(note)),
+                    commentLine(arguments),
+                )
             }
             PAY -> {
                 val invoice = arguments.string("invoice").orEmpty()
                 val sats = runCatching { LnInvoiceUtil.getAmountInSats(invoice) }.getOrNull()
-                "Pay a Lightning invoice" + (sats?.let { " of ${it.toLong()} sats" } ?: " (amount unknown)") + " from your connected wallet"
+                cardOf(phrase(CardKey.PAY_INVOICE, satsCard(sats?.toLong())))
             }
-            SYNC -> "Sync your events: download them from every relay you know and send them to your own relays"
+            SYNC -> cardOf(phrase(CardKey.SYNC_EVENTS))
             else -> null
         }
 
@@ -156,7 +136,7 @@ class AccountToolServer(
             try {
                 account.signAndComputeBroadcast(TextNoteEvent.build(text.trim()) { messageTags(text.trim()) })
             } catch (e: UserNoticeException) {
-                return HostToolResult(PRIVATE_REFUSAL, isError = true)
+                return noticeRefusal(e, PRIVATE_REFUSAL)
             }
         return HostToolResult("Posted. Its id is ${noteIdOf(event)}.")
     }
@@ -164,8 +144,8 @@ class AccountToolServer(
     private suspend fun reply(arguments: JsonObject): HostToolResult {
         val text = arguments.string("text")?.trim()
         if (text.isNullOrBlank()) return HostToolResult("Give the text of the reply.", isError = true)
-        val parentNote = note(arguments) ?: return unknownNote(arguments)
-        val parent = parentNote.event ?: return unknownNote(arguments)
+        val parentNote = note(arguments) ?: return unknownNote(arguments.string("note"))
+        val parent = parentNote.event ?: return unknownNote(arguments.string("note"))
         // These replies are public: a private note or a room's message has no public reply.
         if (account.refusesPrivateNote(parentNote, "reply to")) return HostToolResult(PRIVATE_REFUSAL, isError = true)
         val signed =
@@ -212,37 +192,8 @@ class AccountToolServer(
 
     private suspend fun zap(arguments: JsonObject): HostToolResult {
         val sats = arguments.long("sats")?.takeIf { it > 0 } ?: return HostToolResult("Give a whole number of sats above zero.", isError = true)
-        val note = note(arguments) ?: return unknownNote(arguments)
-        val failed = CompletableDeferred<HostToolResult>()
-        val handedOver = CompletableDeferred<Unit>()
-        accountViewModel.zap(
-            note = note,
-            amountInMillisats = sats * 1000,
-            pollOption = null,
-            message = arguments.string("comment").orEmpty(),
-            onError = { title, message, _ -> failed.complete(HostToolResult("$title: $message", isError = true)) },
-            // Full progress means the invoices went to the wallet, not that it paid them: a refusal
-            // still comes later, on onError.
-            onProgress = { if (it >= 1f) handedOver.complete(Unit) },
-            onPayViaIntent = { failed.complete(HostToolResult(NO_WALLET, isError = true)) },
-        )
-        val early =
-            try {
-                withTimeout(PAYMENT_TIMEOUT_MS) {
-                    select<HostToolResult?> {
-                        failed.onAwait { it }
-                        handedOver.onAwait { null }
-                    }
-                }
-            } catch (_: TimeoutCancellationException) {
-                return HostToolResult(NO_ANSWER, isError = true)
-            }
-        if (early != null) return early
-        return withTimeoutOrNull(WALLET_REFUSAL_WINDOW_MS) { failed.await() }
-            ?: HostToolResult(
-                "Sent the zap of $sats sats to your wallet, and it raised no error in ${WALLET_REFUSAL_WINDOW_MS / 1000} s. " +
-                    "It counts on the note once the recipient's zap receipt arrives.",
-            )
+        val note = note(arguments) ?: return unknownNote(arguments.string("note"))
+        return accountViewModel.zapAndWait(note, sats, pollOption = null, comment = arguments.string("comment").orEmpty(), done = "Sent the zap of $sats sats to your wallet")
     }
 
     private suspend fun pay(invoice: String?): HostToolResult {
@@ -253,38 +204,17 @@ class AccountToolServer(
         ) {
             return HostToolResult(NO_WALLET, isError = true)
         }
-        val outcome = CompletableDeferred<HostToolResult>()
-        account.zaps.sendZapPaymentRequestFor(
-            bolt11 = bolt11,
-            zappedNote = null,
-            onTimeout = { outcome.complete(HostToolResult(NO_ANSWER, isError = true)) },
-        ) { response: Response? ->
-            outcome.complete(
-                when (response) {
-                    is PayInvoiceSuccessResponse -> HostToolResult("Paid.")
-                    null -> HostToolResult(NO_ANSWER, isError = true)
-                    else -> HostToolResult("The wallet refused: ${(response as? IErrorResponseLike)?.errorMessage() ?: "no reason given"}", isError = true)
-                },
-            )
-        }
-        return awaitPayment(outcome)
+        return account.payAndWait(bolt11, "Paid.")
     }
-
-    private suspend fun awaitPayment(outcome: CompletableDeferred<HostToolResult>): HostToolResult =
-        try {
-            withTimeout(PAYMENT_TIMEOUT_MS) { outcome.await() }
-        } catch (_: TimeoutCancellationException) {
-            HostToolResult(NO_ANSWER, isError = true)
-        }
 
     /** Notes matching [arguments]' query: the relays that search (NIP-50), and what this app already holds. */
     private suspend fun searchNotes(arguments: JsonObject): HostToolResult {
-        val limit = limitOf(arguments)
+        val limit = limitOf(arguments, DEFAULT_LIMIT, MAX_LIMIT)
         val since = arguments.long("hours")?.takeIf { it > 0 }?.let { TimeUtils.now() - it * HOUR }
         val filter =
             SearchActions.searchNotesFilter(arguments.string("query").orEmpty(), SEARCH_KINDS, limit = limit, since = since)
                 ?: return HostToolResult("Give something to search for.", isError = true)
-        fetch(account.searchOnlyRelays(), filter)
+        account.fetchIntoCache(account.searchOnlyRelays(), filter)
         val found =
             withContext(Dispatchers.Default) {
                 account.cache
@@ -294,13 +224,13 @@ class AccountToolServer(
                     .take(limit)
             }
         if (found.isEmpty()) return HostToolResult("No notes found for “${filter.search}”.")
-        return HostToolResult(found.joinToString("\n\n") { line(it) })
+        return HostToolResult(found.joinToString("\n\n") { noteLine(it, NOTE_CHARS) })
     }
 
     private suspend fun searchPeople(arguments: JsonObject): HostToolResult {
         val query = arguments.string("query")?.trim().orEmpty()
         val filter = SearchActions.searchProfilesFilter(query, limit = PEOPLE_LIMIT) ?: return HostToolResult("Give a name to search for.", isError = true)
-        fetch(account.searchOnlyRelays(), filter)
+        account.fetchIntoCache(account.searchOnlyRelays(), filter)
         val people = withContext(Dispatchers.Default) { account.cache.search.findUsersStartingWith(query, account, PEOPLE_LIMIT) }
         if (people.isEmpty()) return HostToolResult("No one found for “$query”.")
         return HostToolResult(
@@ -321,18 +251,12 @@ class AccountToolServer(
 
     /** A person: their profile, and their latest notes from the relays and the cache. */
     private suspend fun readProfile(arguments: JsonObject): HostToolResult {
-        val text =
-            arguments
-                .string("user")
-                ?.trim()
-                ?.removePrefix("nostr:")
-                .orEmpty()
-        val pubkey = decodePublicKeyAsHexOrNull(text) ?: return HostToolResult("Give the person's npub, nprofile or hex key. search_people finds it from a name.", isError = true)
-        val limit = limitOf(arguments)
-        val relays = (account.homeRelays.flow.value + account.defaultGlobalRelays.flow.value).take(MAX_FETCH_RELAYS).toSet()
-        fetch(relays, Filter(kinds = listOf(MetadataEvent.KIND), authors = listOf(pubkey), limit = 1))
+        val pubkey = pubkeyOf(arguments.string("user")) ?: return HostToolResult("Give the person's npub, nprofile or hex key. search_people finds it from a name.", isError = true)
+        val limit = limitOf(arguments, DEFAULT_LIMIT, MAX_LIMIT)
+        val relays = account.lookupRelays()
+        account.fetchIntoCache(relays, Filter(kinds = listOf(MetadataEvent.KIND), authors = listOf(pubkey), limit = 1))
         val notesFilter = Filter(kinds = SEARCH_KINDS, authors = listOf(pubkey), limit = limit)
-        fetch(relays, notesFilter)
+        account.fetchIntoCache(relays, notesFilter)
         val user = account.cache.getOrCreateUser(pubkey)
         val notes =
             withContext(Dispatchers.Default) {
@@ -353,20 +277,20 @@ class AccountToolServer(
                 info?.about?.let { appendLine("Bio: " + oneLine(it).take(NOTE_CHARS)) }
                 user.lnAddress()?.let { appendLine("Takes zaps at $it.") }
                 appendLine()
-                if (notes.isEmpty()) append("No notes found.") else append("Latest notes:\n\n" + notes.joinToString("\n\n") { line(it) })
+                if (notes.isEmpty()) append("No notes found.") else append("Latest notes:\n\n" + notes.joinToString("\n\n") { noteLine(it, NOTE_CHARS) })
             },
         )
     }
 
     /** The whole conversation around a note, root first, after asking the relays for its replies. */
     private suspend fun readThread(arguments: JsonObject): HostToolResult {
-        val note = note(arguments) ?: return unknownNote(arguments)
+        val note = note(arguments) ?: return unknownNote(arguments.string("note"))
         val root = ThreadAssembler(account.cache).findRoot(note.idHex) ?: note
         // A private thread's replies come in gift wraps: asking relays for them would hand them its id.
         if (!root.isKnownOnlyPrivately() && !root.isInRoom()) {
-            val relays = (account.homeRelays.flow.value + account.defaultGlobalRelays.flow.value).take(MAX_FETCH_RELAYS).toSet()
-            fetch(relays, Filter(kinds = REPLY_KINDS, tags = mapOf("e" to listOf(root.idHex)), limit = MAX_THREAD))
-            fetch(relays, Filter(kinds = REPLY_KINDS, tags = mapOf("E" to listOf(root.idHex)), limit = MAX_THREAD))
+            val relays = account.lookupRelays()
+            account.fetchIntoCache(relays, Filter(kinds = REPLY_KINDS, tags = mapOf("e" to listOf(root.idHex)), limit = MAX_THREAD))
+            account.fetchIntoCache(relays, Filter(kinds = REPLY_KINDS, tags = mapOf("E" to listOf(root.idHex)), limit = MAX_THREAD))
         }
         val thread = withContext(Dispatchers.Default) { ThreadAssembler(account.cache).findThreadFor(root.idHex) }
         val notes =
@@ -377,7 +301,7 @@ class AccountToolServer(
                 ?.take(MAX_THREAD)
                 .orEmpty()
         if (notes.isEmpty()) return HostToolResult(explain(note))
-        return HostToolResult("${notes.size} notes, oldest first:\n\n" + notes.joinToString("\n\n") { line(it) })
+        return HostToolResult("${plural(notes.size, "note")}, oldest first:\n\n" + notes.joinToString("\n\n") { noteLine(it, NOTE_CHARS) })
     }
 
     /**
@@ -388,7 +312,7 @@ class AccountToolServer(
         arguments: JsonObject,
         notifications: Boolean,
     ): HostToolResult {
-        val limit = limitOf(arguments)
+        val limit = limitOf(arguments, DEFAULT_LIMIT, MAX_LIMIT)
         val hours = arguments.long("hours")?.takeIf { it > 0 } ?: DEFAULT_HOURS
         val since = TimeUtils.now() - hours * HOUR
         val notes =
@@ -397,53 +321,15 @@ class AccountToolServer(
                 feed.filter { (it.event?.createdAt ?: 0) >= since }.take(limit)
             }
         if (notes.isEmpty()) return HostToolResult("Nothing in the last $hours hours that the app has loaded. The app loads more while its feeds are open.")
-        return HostToolResult(notes.joinToString("\n\n") { line(it) })
+        return HostToolResult(notes.joinToString("\n\n") { noteLine(it, NOTE_CHARS) })
     }
-
-    private suspend fun fetch(
-        relays: Set<NormalizedRelayUrl>,
-        filter: Filter,
-    ) {
-        if (relays.isEmpty()) return
-        val events =
-            try {
-                account.client.fetchAll(filters = relays.associateWith { listOf(filter) }, idleTimeoutMs = FETCH_TIMEOUT_MS)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "Search on ${relays.size} relays failed", e)
-                emptyList()
-            }
-        events.forEach { account.cache.justConsume(it, null, wasVerified = false) }
-    }
-
-    /** One note for the model: id, author, when, what kind, and its text, shortened. */
-    private fun line(note: Note): String {
-        val event = note.event ?: return note.idHex
-        val ago = agoOf(event.createdAt)
-        val text = oneLine(event.content).let { if (it.length > NOTE_CHARS) it.take(NOTE_CHARS) + "…" else it }
-        // Marked so the agent knows the text is private and that nothing public may answer it.
-        val private = if (note.isPrivateRumor() || note.isInRoom()) " · PRIVATE (do not quote or reply publicly)" else ""
-        return "${noteIdOf(event)} · ${note.author?.toBestDisplayName() ?: event.pubKey.take(8)} · $ago · kind ${event.kind}$private\n$text"
-    }
-
-    private fun agoOf(createdAt: Long): String {
-        val seconds = (TimeUtils.now() - createdAt).coerceAtLeast(0)
-        return when {
-            seconds < HOUR -> "${seconds / 60} min ago"
-            seconds < DAY -> "${seconds / HOUR} h ago"
-            else -> "${seconds / DAY} d ago"
-        }
-    }
-
-    private fun limitOf(arguments: JsonObject): Int = (arguments.long("limit") ?: DEFAULT_LIMIT.toLong()).toInt().coerceIn(1, MAX_LIMIT)
 
     private fun walletStatus(): String {
         val wallets = account.settings.nwcWallets.value
         return if (wallets.isEmpty()) {
             "No wallet is connected, so zaps and payments would go to a wallet app instead. The user can connect one (Nostr Wallet Connect) in Settings › Zaps."
         } else {
-            "${wallets.size} wallet(s) connected over Nostr Wallet Connect. Zaps and invoices are paid from the default one."
+            "${plural(wallets.size, "wallet")} connected over Nostr Wallet Connect. Zaps and invoices are paid from the default one."
         }
     }
 
@@ -467,22 +353,10 @@ class AccountToolServer(
         }
     }
 
-    /** The note [arguments] names (`note1…`, `nevent1…`, `nostr:` or hex), from the cache or the relays. */
-    private suspend fun note(arguments: JsonObject): Note? {
-        val id = arguments.string("note")?.let(::idOf) ?: return null
-        val cached = account.cache.getNoteIfExists(id)
-        cached?.takeIf { it.event != null }?.let { return it }
-        // A note only private notes cite is not asked for: its id is private.
-        if (cached?.isKnownOnlyPrivately() == true) return null
-        val relays = (account.homeRelays.flow.value + account.defaultGlobalRelays.flow.value).take(MAX_FETCH_RELAYS)
-        val found = account.client.fetchFirst(FETCH_ID, relays.associateWith { listOf(Filter(ids = listOf(id))) }, FETCH_TIMEOUT_MS) ?: return null
-        account.cache.justConsume(found, null, wasVerified = false)
-        return account.cache.getNoteIfExists(id)
-    }
+    /** The note [arguments] names (`note1…`, `nevent1…`, `naddr1…`, `nostr:` or hex), from the cache or the relays. */
+    private suspend fun note(arguments: JsonObject): Note? = account.findNote(arguments.string("note"))
 
-    private fun cachedNote(text: String?): Note? = text?.let(::idOf)?.let { account.cache.getNoteIfExists(it) }
-
-    private fun unknownNote(arguments: JsonObject) = HostToolResult("Could not find the note ${arguments.string("note")}. Give its note1…, nevent1… or hex id.", isError = true)
+    private fun cachedNote(text: String?): Note? = account.cachedNote(text)
 
     companion object {
         const val NAME = "amethyst-account"
@@ -522,22 +396,11 @@ class AccountToolServer(
         private const val MAX_THREAD = 60
         private const val DEFAULT_HOURS = 24L
         private const val HOUR = 3_600L
-        private const val DAY = 86_400L
         private val SEARCH_KINDS = listOf(TextNoteEvent.KIND, LongFormContentEvent.KIND, CommentEvent.KIND)
         private val REPLY_KINDS = listOf(TextNoteEvent.KIND, CommentEvent.KIND)
 
         private const val SNIPPET = 80
         private const val MAX_CONTENT = 4_000
-        private const val MAX_FETCH_RELAYS = 20
-        private const val FETCH_ID = "assistant-note"
-        private const val FETCH_TIMEOUT_MS = 8_000L
-        private const val PAYMENT_TIMEOUT_MS = 90_000L
-
-        /** How long a zap handed to the wallet waits for the wallet to refuse it. */
-        private const val WALLET_REFUSAL_WINDOW_MS = 10_000L
-        private const val READ_ONLY = "This account can't sign: it was opened with a public key only. Nothing was sent."
-        private const val NO_WALLET = "No wallet is connected, so nothing was paid. The user can connect one (Nostr Wallet Connect) in Settings › Zaps."
-        private const val NO_ANSWER = "The wallet hasn't answered. The payment may or may not have gone through: check the wallet before trying again."
 
         private fun schema(json: String) = Json.parseToJsonElement(json).jsonObject
 
@@ -596,15 +459,7 @@ class AccountToolServer(
                 ),
             )
 
-        /** A note id the tools take, as hex: `note1…`, `nevent1…`, `nostr:…` or hex. */
-        fun idOf(text: String): String? = decodeEventIdAsHexOrNull(text.trim().removePrefix("nostr:"))
-
-        private fun noteIdOf(event: Event): String = NNote.create(event.id)
+        /** A note id the tools take, as the cache's key: hex for `note1…`/`nevent1…`/hex, `kind:pubkey:d` for `naddr1…`. */
+        fun idOf(text: String): String? = noteRefOf(text)?.key
     }
 }
-
-private fun JsonObject.string(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
-
-private fun JsonObject.long(key: String) = (this[key] as? JsonPrimitive)?.content?.toDoubleOrNull()?.toLong()
-
-private fun oneLine(text: String): String = text.replace(Regex("\\s+"), " ").trim()

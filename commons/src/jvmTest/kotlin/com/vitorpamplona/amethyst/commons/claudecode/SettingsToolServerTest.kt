@@ -35,6 +35,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SettingsToolServerTest {
@@ -97,9 +98,22 @@ class SettingsToolServerTest {
     @Test
     fun theApprovalSaysWhatWouldChange() {
         assertEquals(
-            "Theme: SYSTEM (follow the system) → DARK (always dark)",
-            server.describe(SettingsToolServer.CHANGE, args("""{"id":"app.theme","value":"DARK"}""")),
+            ApprovalCard(
+                listOf(
+                    CardText.Text(
+                        CardKey.SETTING_CHANGE,
+                        listOf(
+                            CardText.Verbatim("Theme"),
+                            CardText.Text(CardKey.SETTING_CHOICE, listOf(CardText.Verbatim("SYSTEM"), CardText.Verbatim("follow the system"))),
+                            CardText.Text(CardKey.SETTING_CHOICE, listOf(CardText.Verbatim("DARK"), CardText.Verbatim("always dark"))),
+                        ),
+                    ),
+                ),
+            ),
+            server.card(SettingsToolServer.CHANGE, args("""{"id":"app.theme","value":"DARK"}""")),
         )
+        // The English describe() is gone: the chat asks card() first, and nothing is left to describe.
+        assertNull(server.describe(SettingsToolServer.CHANGE, args("""{"id":"app.theme","value":"DARK"}""")))
         // Describing doesn't change anything.
         assertEquals(ThemeType.SYSTEM, ui.theme.value)
     }

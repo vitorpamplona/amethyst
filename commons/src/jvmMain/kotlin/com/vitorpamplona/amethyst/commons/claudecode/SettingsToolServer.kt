@@ -31,7 +31,6 @@ import com.vitorpamplona.amethyst.commons.settings.registry.SettingType
 import com.vitorpamplona.amethyst.commons.settings.registry.SettingsRegistry
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
 /**
@@ -42,7 +41,8 @@ import kotlinx.serialization.json.jsonObject
 class SettingsToolServer(
     private val registry: () -> SettingsRegistry,
     private val openScreen: (Route) -> Unit,
-) : HostToolServer {
+) : HostToolServer,
+    ApprovalCards {
     override val name = NAME
 
     override val tools = TOOLS
@@ -83,15 +83,15 @@ class SettingsToolServer(
         }
     }
 
-    /** For the approval prompt: "Theme: SYSTEM (follow the system) → DARK (always dark)". */
-    override fun describe(
+    /** For the approval card: "Theme: SYSTEM (follow the system) → DARK (always dark)". */
+    override fun card(
         tool: String,
         arguments: JsonObject,
-    ): String? {
+    ): ApprovalCard? {
         if (tool != CHANGE) return null
         val setting = registry().find(arguments.string("id").orEmpty()) ?: return null
         val value = arguments.string("value") ?: return null
-        return "${setting.title}: ${setting.describe(setting.current())} → ${setting.describe(value)}"
+        return cardOf(phrase(CardKey.SETTING_CHANGE, verbatim(setting.title), valueCard(setting, setting.current()), valueCard(setting, value)))
     }
 
     private fun explain(setting: SettingDefinition): String =
@@ -116,9 +116,19 @@ class SettingsToolServer(
 
     private fun unknown(arguments: JsonObject) = HostToolResult("No setting with id ${arguments.string("id")}. Use search_settings to find its id.", isError = true)
 
-    private fun JsonObject.string(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
-
     companion object {
+        /** [value] of [setting] for a card: on/off, a choice and its meaning, or the text. */
+        fun valueCard(
+            setting: SettingDefinition,
+            value: String,
+        ): CardText =
+            when (val type = setting.type) {
+                SettingType.OnOff -> phrase(if (value == "true") CardKey.SETTING_ON else CardKey.SETTING_OFF)
+                is SettingType.Choice ->
+                    type.options.firstOrNull { it.value == value }?.let { phrase(CardKey.SETTING_CHOICE, verbatim(it.value), verbatim(it.meaning)) } ?: verbatim(value)
+                is SettingType.Text -> if (value.isEmpty()) phrase(CardKey.SETTING_EMPTY) else quoted(value)
+            }
+
         const val NAME = "amethyst-settings"
         const val SEARCH = "search_settings"
         const val GET = "get_setting"
@@ -161,21 +171,21 @@ class SettingsToolServer(
          * shell or web: only Amethyst's settings ([NAME]) and the user's account ([AccountToolServer.NAME]).
          */
         const val SYSTEM_PROMPT =
-            "You are the Amethyst assistant, inside Amethyst, a Nostr client. You do in the app what the user asks: explain and " +
-                "change settings, search notes and people, read threads, their home feed and notifications and summarize them, " +
-                "post, reply, upload files, zap, pay Lightning invoices and sync their events across relays. " +
+            "You are the Amethyst assistant, inside Amethyst, a Nostr client. You do in the app what the user asks, with the " +
+                "app's own tools: anything the user could do by tapping through the app, you can do or open for them. " +
                 "When the user says \"this\", \"here\" or \"on my screen\", call what_is_on_screen first and read what it names; " +
                 "take a screenshot only when how something looks matters, since the user approves each one. " +
                 "Reads return a page of results: summarize from them, cite notes by their note1 id, and ask before reading many " +
                 "more pages, since every note read is sent to the model. " +
-                "You have no files, shell or web here: only the amethyst-settings and amethyst-account tools. " +
+                "You have no files, shell or web here: only the amethyst-* tools. " +
                 "Look settings up with search_settings and get_setting before answering; never guess what a setting does. " +
                 "Explain in plain words, in the user's language, without jargon. Propose one change at a time and say why. " +
-                "Posting, replying, uploading, zapping, paying and syncing act as the user in public or spend their money: the user " +
-                "approves each one on a card, so show the exact text or amount first and never call these unasked. " +
+                "Whatever acts as the user (posting, replying, reacting, following, muting, messaging, editing lists, relays or the " +
+                "profile), spends their money (zaps, payments) or sends you private text (beyond the user's own bookmarks and mutes) waits for the user's approval on a card: " +
+                "show the exact text, people or amount first and never call these unasked. " +
                 "Before a zap or a payment, check wallet_status. Never claim something was sent or paid unless the tool said so. " +
-                "When something isn't in the tools (keys, signer, relay lists, follows, messages), say so and offer open_settings_screen " +
-                "or point the user to the right screen. Keep answers short."
+                "Keys, the signer and wallet connections are never yours to touch: open their screen instead. When no tool does " +
+                "what the user wants, open the screen where they can do it themselves. Keep answers short."
     }
 }
 
@@ -189,7 +199,8 @@ class BoundToolServer(
     override val name: String,
     override val tools: List<HostTool>,
     private val alwaysAsking: Set<String> = emptySet(),
-) : HostToolServer {
+) : HostToolServer,
+    ApprovalCards {
     @Volatile
     var target: HostToolServer? = null
 
@@ -202,6 +213,11 @@ class BoundToolServer(
         tool: String,
         arguments: JsonObject,
     ): String? = target?.describe(tool, arguments)
+
+    override fun card(
+        tool: String,
+        arguments: JsonObject,
+    ): ApprovalCard? = (target as? ApprovalCards)?.card(tool, arguments)
 
     override fun alwaysAsks(tool: String): Boolean = tool in alwaysAsking || target?.alwaysAsks(tool) == true
 

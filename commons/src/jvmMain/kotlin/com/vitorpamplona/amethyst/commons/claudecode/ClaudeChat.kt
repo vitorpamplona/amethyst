@@ -188,9 +188,12 @@ data class ClaudeChatState(
     val contextTokens: Long? = null,
     val contextWindow: Long? = null,
     /**
-     * What a pending call to one of the chat's own tools would do, in words, by request id
-     * ("Theme: SYSTEM → DARK"): the approval card shows it in place of the tool's input.
+     * What a pending call to one of the chat's own tools would do, by request id ("Theme: SYSTEM →
+     * DARK"), as an [ApprovalCard] the UI words in the user's language: the approval card shows it
+     * in place of the tool's input.
      */
+    val permissionCards: Map<String, ApprovalCard> = emptyMap(),
+    /** [permissionCards] for a tool that only describes itself in English ([HostToolServer.describe]). */
     val permissionNotes: Map<String, String> = emptyMap(),
     val kind: ChatKind = ChatKind.CODE,
     /** The slash commands the CLI offers in this folder, once it said. */
@@ -992,7 +995,8 @@ class ClaudeChat internal constructor(
                         val prefix = server.qualifiedName("")
                         if (asked.toolName.startsWith(prefix)) server to asked.toolName.removePrefix(prefix) else null
                     }
-                val note = own?.let { (server, tool) -> server.describe(tool, asked.input) }
+                val card = own?.let { (server, tool) -> (server as? ApprovalCards)?.card(tool, asked.input) }
+                val note = if (card == null) own?.let { (server, tool) -> server.describe(tool, asked.input) } else null
                 // A post or a payment is asked about each time: no "don't ask again", and No by default.
                 val permission =
                     if (own != null && own.first.alwaysAsks(own.second)) {
@@ -1004,6 +1008,7 @@ class ClaudeChat internal constructor(
                     it.copy(
                         pendingPermissions = it.pendingPermissions + permission,
                         status = ChatStatus.NEEDS_APPROVAL,
+                        permissionCards = if (card != null) it.permissionCards + (permission.requestId to card) else it.permissionCards,
                         permissionNotes = if (note != null) it.permissionNotes + (permission.requestId to note) else it.permissionNotes,
                     )
                 }

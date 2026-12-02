@@ -68,59 +68,10 @@ class UserProfileZapsViewModel(
     val sortingModel: Comparator<ZapAmount> =
         Comparator<ZapAmount> { a, b -> b.amount.compareToValue(a.amount) }.thenBy { it.user.pubkeyHex }
 
-    suspend fun mapRequest(zapEvent: ZapReceiptEvent): ZapAmount? {
-        val zapRequest =
-            zapEvent.zapRequest ?: return ZapAmount(
-                LocalCache.getOrCreateUser(zapEvent.pubKey),
-                zapEvent.amount ?: BigDecimal(0),
-            )
+    /** A private zap's real sender can only be opened when this is the logged-in user's profile. */
+    suspend fun mapRequest(zapEvent: ZapReceiptEvent): ZapAmount? = zapSenderOf(zapEvent, account, canDecrypt = user.pubkeyHex == account.pubKey).toAmount()
 
-        return if (zapRequest.isPrivateZap()) {
-            // if user is not the logged in, we cannot decrypt.
-            if (user.pubkeyHex == account.pubKey) {
-                val cachedPrivateRequest = account.privateZapsDecryptionCache.decryptPrivateZap(zapRequest)
-                if (cachedPrivateRequest != null) {
-                    ZapAmount(
-                        LocalCache.getOrCreateUser(cachedPrivateRequest.pubKey),
-                        zapEvent.amount ?: BigDecimal(0),
-                    )
-                } else {
-                    ZapAmount(
-                        LocalCache.getOrCreateUser(zapRequest.pubKey),
-                        zapEvent.amount ?: BigDecimal(0),
-                    )
-                }
-            } else {
-                ZapAmount(
-                    LocalCache.getOrCreateUser(zapRequest.pubKey),
-                    zapEvent.amount ?: BigDecimal(0),
-                )
-            }
-        } else {
-            ZapAmount(
-                LocalCache.getOrCreateUser(zapRequest.pubKey),
-                zapEvent.amount ?: BigDecimal(0),
-            )
-        }
-    }
-
-    private fun mapOnchainZap(event: OnchainZapEvent): ZapAmount {
-        val amountSats = event.claimedAmountInSats() ?: 0L
-        return ZapAmount(
-            LocalCache.getOrCreateUser(event.pubKey),
-            BigDecimal(amountSats),
-        )
-    }
-
-    private fun mapBolt12Zap(event: Bolt12ZapEvent): ZapAmount {
-        // The payer is the `P` tag; anonymous zaps fall back to the event pubkey.
-        // amount() is in millisats — divide to sats for the profile total.
-        val amountSats = (event.amount() ?: 0L) / 1000
-        return ZapAmount(
-            LocalCache.getOrCreateUser(event.payer() ?: event.pubKey),
-            BigDecimal(amountSats),
-        )
-    }
+    private fun ZapSender.toAmount() = ZapAmount(LocalCache.getOrCreateUser(sender), amount)
 
     suspend fun List<Event>.sumAmountsByUser(): List<ZapAmount> {
         val results = mutableMapOf<User, BigDecimal>()
@@ -129,8 +80,8 @@ class UserProfileZapsViewModel(
             val zapAmount =
                 when (zapEvent) {
                     is ZapReceiptEvent -> mapRequest(zapEvent)
-                    is OnchainZapEvent -> mapOnchainZap(zapEvent)
-                    is Bolt12ZapEvent -> mapBolt12Zap(zapEvent)
+                    is OnchainZapEvent -> zapSenderOf(zapEvent).toAmount()
+                    is Bolt12ZapEvent -> zapSenderOf(zapEvent).toAmount()
                     else -> null
                 }
             if (zapAmount != null) {

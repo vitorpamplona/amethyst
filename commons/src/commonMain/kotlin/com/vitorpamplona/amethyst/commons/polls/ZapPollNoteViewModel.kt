@@ -134,11 +134,11 @@ class PollNoteViewModel : ViewModel() {
 
     fun isVoteAmountAtomic() = valueMaximum != null && valueMinimum != null && valueMinimum == valueMaximum
 
-    fun isPollClosed(): Boolean =
-        closedAt?.let {
-            // allow 2 minute leeway for zap to propagate
-            pollNote?.createdAt()?.plus(it * (86400 + 120))!! < TimeUtils.now()
-        } == true
+    fun isPollClosed(): Boolean {
+        val closes = closedAt ?: return false
+        val createdAt = pollNote?.createdAt() ?: return false
+        return isZapPollClosed(closes, createdAt, TimeUtils.now())
+    }
 
     fun voteAmountPlaceHolderText(sats: String): String =
         when {
