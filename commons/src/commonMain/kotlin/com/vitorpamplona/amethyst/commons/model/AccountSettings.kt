@@ -53,6 +53,8 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSet
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSetsSavedCopy
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSetsRepository
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSetsSavedCopy
+import com.vitorpamplona.amethyst.commons.model.payments.EXTERNAL_WALLET_APP_ID
+import com.vitorpamplona.amethyst.commons.model.payments.InAppWallets
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentSourceResolver
 import com.vitorpamplona.amethyst.commons.model.preferences.FollowListSlot
@@ -347,6 +349,13 @@ class AccountSettings(
     PublicChatListRepository,
     SubscribedMuteSetsRepository,
     OwnedMuteSetsRepository {
+    /**
+     * Whether a cashu wallet is configured: what [defaultPaymentSource] and every picker of a
+     * payment source read, as a flow so the Wallet tab's default marker recomputes when the
+     * wallet appears (created, or restored from relays) or is removed.
+     */
+    val cashuWalletConfigured = MutableStateFlow(backupCashuWallet != null)
+
     val saveable = MutableStateFlow(AccountSettingsUpdater(null))
     val syncedSettings: AccountSyncedSettings = AccountSyncedSettings(AccountSyncedSettingsInternal())
 
@@ -553,8 +562,23 @@ class AccountSettings(
         return false
     }
 
-    /** The selected default spend rail across both NWC wallets and CLINK debits. */
-    fun defaultPaymentSource(): PaymentSource? = PaymentSourceResolver.resolveDefault(nwcWallets.value, clinkDebitWallets.value, defaultPaymentSourceId.value)
+    /**
+     * The selected default spend rail across NWC wallets, CLINK debits and the cashu wallet;
+     * the one definition of "the default", which every payment path and the Wallet tab's
+     * marker resolve through. `null` is another wallet app: picked
+     * through [EXTERNAL_WALLET_APP_ID], or all that is left. The cashu wallet is the default
+     * only when it was picked ([PaymentSourceResolver]), and only on a front end that offers
+     * it ([InAppWallets]): one that hides the wallet has nothing to show for a payment from
+     * it, so a default pointing at it resolves to the next source there, and is kept for the
+     * front ends that offer it.
+     */
+    fun defaultPaymentSource(): PaymentSource? =
+        PaymentSourceResolver.resolveDefault(
+            nwcWallets.value,
+            clinkDebitWallets.value,
+            defaultPaymentSourceId.value,
+            cashuWalletConfigured = cashuWalletConfigured.value && InAppWallets.offered,
+        )
 
     /**
      * The NWC wallet to use for NWC-only flows (balance display, mint top-up). Resolves
@@ -693,22 +717,27 @@ class AccountSettings(
     /** Resets the default to the first remaining source if it no longer points at anything. */
     private fun reassignDefaultIfMissing() {
         val id = defaultPaymentSourceId.value ?: return
-        val exists = nwcWallets.value.any { it.id == id } || clinkDebitWallets.value.any { it.id == id }
-        if (!exists) {
+        if (!hasPaymentSource(id)) {
             defaultPaymentSourceId.tryEmit(PaymentSourceResolver.resolveDefault(nwcWallets.value, clinkDebitWallets.value, null)?.id)
         }
     }
 
-    /** Selects the unified default across both NWC wallets and CLINK debits. */
+    /** Selects the unified default across NWC wallets, CLINK debits, the cashu wallet and another wallet app. */
     fun setDefaultPaymentSource(sourceId: String): Boolean {
-        val exists = nwcWallets.value.any { it.id == sourceId } || clinkDebitWallets.value.any { it.id == sourceId }
-        if (defaultPaymentSourceId.value != sourceId && exists) {
+        if (defaultPaymentSourceId.value != sourceId && hasPaymentSource(sourceId)) {
             defaultPaymentSourceId.tryEmit(sourceId)
             saveAccountSettings()
             return true
         }
         return false
     }
+
+    /** Whether [sourceId] can be picked: a configured source, or another wallet app. */
+    private fun hasPaymentSource(sourceId: String): Boolean =
+        sourceId == EXTERNAL_WALLET_APP_ID ||
+            nwcWallets.value.any { it.id == sourceId } ||
+            clinkDebitWallets.value.any { it.id == sourceId } ||
+            (sourceId == PaymentSource.Cashu.ID && cashuWalletConfigured.value)
 
     fun renameNwcWallet(
         walletId: String,
@@ -1517,6 +1546,7 @@ class AccountSettings(
         // Replaceable: keep the latest by id (id changes on each re-sign).
         if (backupGuard.accept(backupCashuWallet, newWallet) { updateCashuWallet(newWallet) }) {
             backupCashuWallet = newWallet
+            cashuWalletConfigured.value = true
             saveAccountSettings()
         }
     }
@@ -1549,6 +1579,8 @@ class AccountSettings(
         backupGuard.drop(backupSlotOf(CashuWalletEvent.KIND))
         if (backupCashuWallet != null) {
             backupCashuWallet = null
+            cashuWalletConfigured.value = false
+            reassignDefaultIfRemoved(PaymentSource.Cashu.ID)
             saveAccountSettings()
         }
     }

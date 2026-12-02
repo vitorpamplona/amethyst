@@ -101,7 +101,7 @@ class AccountZapActions(
         afterTimeInSeconds: Long,
     ): Boolean = zappedNote?.isZappedBy(account.userProfile(), afterTimeInSeconds, account) == true
 
-    suspend fun calculateZappedAmount(zappedNote: Note): BigDecimal = zappedNote.zappedAmountWithNWCPayments(account.nip47SignerState)
+    suspend fun calculateZappedAmount(zappedNote: Note): BigDecimal = zappedNote.zappedAmountWithNWCPayments(account.nip47SignerState, account.userProfile())
 
     suspend fun sendNwcRequest(
         request: Request,

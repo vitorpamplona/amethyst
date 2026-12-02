@@ -74,6 +74,7 @@ import com.vitorpamplona.amethyst.commons.resources.amount_in_sats
 import com.vitorpamplona.amethyst.commons.resources.copied_to_clipboard
 import com.vitorpamplona.amethyst.commons.resources.copy_to_clipboard
 import com.vitorpamplona.amethyst.commons.resources.custom_zaps_add_a_message_example
+import com.vitorpamplona.amethyst.commons.resources.payment_not_confirmed
 import com.vitorpamplona.amethyst.commons.resources.sats
 import com.vitorpamplona.amethyst.commons.resources.send_payment_amount
 import com.vitorpamplona.amethyst.commons.resources.send_payment_done
@@ -178,6 +179,11 @@ sealed interface PaymentFlowStage {
     ) : PaymentFlowStage
 
     data class Failure(
+        val message: String,
+    ) : PaymentFlowStage
+
+    /** The mint has not confirmed the payment: it may still go out, so there is no "Try again". */
+    data class NotConfirmed(
         val message: String,
     ) : PaymentFlowStage
 }
@@ -425,6 +431,22 @@ fun SendPaymentContent(
                     ) {
                         Text(stringRes(Res.string.send_payment_message_recipient))
                     }
+                }
+            }
+
+            is PaymentFlowStage.NotConfirmed -> {
+                ResultCard(
+                    symbol = MaterialSymbols.Error,
+                    tint = MaterialTheme.colorScheme.error,
+                    title = stringRes(Res.string.payment_not_confirmed),
+                    detail = stage.message,
+                )
+                Button(
+                    onClick = onDone,
+                    shape = ButtonBorder,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringRes(Res.string.send_payment_done))
                 }
             }
         }
