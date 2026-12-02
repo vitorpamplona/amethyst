@@ -85,7 +85,7 @@ interface AppPlatform {
      * (the app keeps the ecash proofs) and the on-chain wallet (the app signs the spends). NWC and
      * external wallets, where the funds stay in the user's own wallet, are not affected. The App
      * Store allows such wallets only from developers enrolled as an organization (guideline
-     * 3.1.5(i)), so an iOS build turns them off unless it is built for one.
+     * 3.1.5(i)), so an iOS build for an individual account turns them off.
      */
     val offersInAppWallets: Boolean get() = true
 
