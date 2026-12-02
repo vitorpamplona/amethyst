@@ -57,7 +57,6 @@ import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.filterIntoSet
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.followSets.PeopleList
-import com.vitorpamplona.amethyst.commons.model.rooms.isInRoom
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedTopNavPerRelayFilterSet
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.music.dal.MusicPlaylistsFeedFilter
@@ -111,7 +110,6 @@ import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.amethyst.commons.workouts.dal.WorkoutFeedFilter
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -119,9 +117,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
-import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
 import com.vitorpamplona.quartz.nip51Lists.followSet.FollowSetEvent
@@ -133,9 +129,7 @@ import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefinitionEvent
 import com.vitorpamplona.quartz.nip85TrustedAssertions.users.UserAssertionEvent
 import com.vitorpamplona.quartz.nip89AppHandlers.definition.AppDefinitionEvent
-import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -278,7 +272,7 @@ class ReadingToolServer(
                 else -> return
             }
         if (account.cache.getAddressableNoteIfExists(address)?.event != null) return
-        fetch(lookupRelays(), Filter(kinds = listOf(address.kind), authors = listOf(address.pubKeyHex), tags = mapOf("d" to listOf(address.dTag)), limit = 1))
+        fetch(account.lookupRelays(), Filter(kinds = listOf(address.kind), authors = listOf(address.pubKeyHex), tags = mapOf("d" to listOf(address.dTag)), limit = 1))
     }
 
     /** One of the app's screens: its feed filter over the selection picked there, after asking the relays as that screen does. */
@@ -487,7 +481,7 @@ class ReadingToolServer(
         val pubkey = userOf(arguments) ?: account.signer.pubKey
         val user = account.cache.getOrCreateUser(pubkey)
         val filter = Filter(kinds = listOf(ContactListEvent.KIND), tags = mapOf("p" to listOf(pubkey)))
-        fetch(lookupRelays() + user.inboxRelays().orEmpty().take(MAX_USER_RELAYS), filter.copy(limit = FOLLOWERS_FETCH))
+        fetch(account.lookupRelays() + user.inboxRelays().orEmpty().take(MAX_USER_RELAYS), filter.copy(limit = FOLLOWERS_FETCH))
         val owners =
             withContext(Dispatchers.Default) {
                 account.cache
@@ -607,7 +601,7 @@ class ReadingToolServer(
             // The profile's zap tab asks the user's inbox relays.
             load(filterUserProfileZapsReceived(account.cache, me, null).map { RelayBasedFilter(it.relay, it.filter.copy(since = since, limit = FETCH_LIMIT)) })
         } else {
-            fetch(lookupRelays(), filter.copy(limit = FETCH_LIMIT))
+            fetch(account.lookupRelays(), filter.copy(limit = FETCH_LIMIT))
         }
         val zaps =
             account.cache
@@ -624,7 +618,7 @@ class ReadingToolServer(
                 zaps.take(limit).joinToString("\n") { zap ->
                     val who = account.cache.getOrCreateUser(zap.counterpart)
                     "${zap.sats} sats ${if (received) "from" else "to"} ${who.toBestDisplayName()} ${who.pubkeyNpub()} · ${agoOf(zap.createdAt)}" +
-                        (zap.about?.event?.let { " · for ${idOf(zap.about)} “${oneLine(it.content).take(SNIPPET)}”" } ?: "") +
+                        (zap.about?.event?.let { " · for ${noteIdOf(zap.about)} “${oneLine(it.content).take(SNIPPET)}”" } ?: "") +
                         (zap.comment?.takeIf { it.isNotBlank() }?.let { " · “${oneLine(it).take(SNIPPET)}”" } ?: "")
                 },
         )
@@ -679,8 +673,6 @@ class ReadingToolServer(
 
     // ---- relays and rendering ----
 
-    private fun lookupRelays(): Set<NormalizedRelayUrl> = (account.homeRelays.flow.value + account.defaultGlobalRelays.flow.value).take(MAX_FETCH_RELAYS).toSet()
-
     /** Asks the relays [filters] names, once, capped, and hands what comes back to the cache with the relay it came from. */
     private suspend fun load(filters: List<RelayBasedFilter>) {
         if (filters.isEmpty()) return
@@ -690,16 +682,7 @@ class ReadingToolServer(
                 .entries
                 .take(MAX_FEED_RELAYS)
                 .associate { it.key to it.value }
-        try {
-            account.client.fetchAllWithHooks(filters = byRelay, idleTimeoutMs = FETCH_TIMEOUT_MS) { relay, event ->
-                account.cache.justConsume(event, relay, wasVerified = false)
-                true
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "Loading a feed from ${byRelay.size} relays failed", e)
-        }
+        account.loadIntoCache(byRelay)
     }
 
     private suspend fun fetch(
@@ -716,42 +699,30 @@ class ReadingToolServer(
         val filters =
             listOfNotNull(ids.takeIf { it.isNotEmpty() }?.let { Filter(ids = it) }) +
                 addresses.map { Filter(kinds = listOf(it.kind), authors = listOf(it.pubKeyHex), tags = mapOf("d" to listOf(it.dTag)), limit = 1) }
-        load(lookupRelays().flatMap { relay -> filters.map { RelayBasedFilter(relay, it) } })
+        load(account.lookupRelays().flatMap { relay -> filters.map { RelayBasedFilter(relay, it) } })
     }
 
     private fun visible(note: Note): Boolean = note.author?.let { account.isHidden(it) } != true
 
-    /** One note for the model: id, author, age, kind, title if any, and its text, shortened. */
+    /** One note for the model: id, author, age, kind, when it starts, its live status, title if any, and its text, shortened. */
     private fun line(note: Note): String {
-        val event = note.event ?: return "${idOf(note)} (not loaded)"
-        val text = oneLine(event.content).let { if (it.length > NOTE_CHARS) it.take(NOTE_CHARS) + "…" else it }
-        val title = titleOf(event)
+        val event = note.event ?: return noteLine(note, NOTE_CHARS)
         val starts =
             event.tags
                 .firstOrNull { it.size > 1 && it[0] == "start" }
                 ?.get(1)
                 ?.let { start -> start.toLongOrNull()?.let { Instant.ofEpochSecond(it).toString() } ?: start }
-        // Marked so the agent knows the text is private and that nothing public may answer it.
-        val private = if (note.isPrivateRumor() || note.isInRoom()) " · PRIVATE (do not quote or reply publicly)" else ""
-        return "${idOf(note)} · ${note.author?.toBestDisplayName() ?: event.pubKey.take(8)} · ${agoOf(event.createdAt)} · kind ${event.kind}$private" +
+        val details =
             (starts?.let { " · starts $it" } ?: "") +
-            (event as? LiveActivitiesEvent)?.let { live -> " · " + (live.status()?.code ?: "unknown status") + (live.currentParticipants()?.let { " · $it watching" } ?: "") }.orEmpty() +
-            "\n" + (title?.let { "$it — " } ?: "") + text
+                (event as? LiveActivitiesEvent)?.let { live -> " · " + (live.status()?.code ?: "unknown status") + (live.currentParticipants()?.let { " · $it watching" } ?: "") }.orEmpty()
+        return noteLine(note, NOTE_CHARS, details, titleOf(event))
     }
 
-    private fun idOf(note: Note): String = if (note is AddressableNote) note.toNAddr() else NNote.create(note.idHex)
+    private fun limitOf(arguments: JsonObject): Int = limitOf(arguments, DEFAULT_LIMIT, MAX_LIMIT)
 
-    private fun limitOf(arguments: JsonObject): Int = (arguments.long("limit") ?: DEFAULT_LIMIT.toLong()).toInt().coerceIn(1, MAX_LIMIT)
+    private fun memberLimitOf(arguments: JsonObject): Int = limitOf(arguments, DEFAULT_MEMBERS, MAX_MEMBERS)
 
-    private fun memberLimitOf(arguments: JsonObject): Int = (arguments.long("limit") ?: DEFAULT_MEMBERS.toLong()).toInt().coerceIn(1, MAX_MEMBERS)
-
-    private fun userOf(arguments: JsonObject): String? =
-        arguments
-            .string("user")
-            ?.trim()
-            ?.removePrefix("nostr:")
-            ?.takeIf { it.isNotEmpty() }
-            ?.let(::decodePublicKeyAsHexOrNull)
+    private fun userOf(arguments: JsonObject): String? = pubkeyOf(arguments.string("user"))
 
     private fun screenFeed(id: String) = SCREEN_FEEDS.first { it.id == id }
 
@@ -796,14 +767,11 @@ class ReadingToolServer(
         private const val MY_NOTES_HOURS = 168L
         private const val ZAP_HOURS = 168L
         private const val HOUR = 3_600L
-        private const val DAY = 86_400L
         private const val FETCH_LIMIT = 100
         private const val FOLLOWERS_FETCH = 500
-        private const val MAX_FETCH_RELAYS = 20
         private const val MAX_FEED_RELAYS = 40
         private const val MAX_USER_RELAYS = 5
         private const val MAX_MISSING = 100
-        private const val FETCH_TIMEOUT_MS = 8_000L
         private const val SELECTION_WAIT_MS = 3_000L
         private val NOTE_KINDS = listOf(TextNoteEvent.KIND, CommentEvent.KIND, LongFormContentEvent.KIND)
 
@@ -913,18 +881,6 @@ class ReadingToolServer(
                 TopNavLabel.MANAGE_CUSTOM_FEEDS -> "Manage custom feeds"
             }
 
-        fun agoOf(
-            createdAt: Long,
-            now: Long = TimeUtils.now(),
-        ): String {
-            val seconds = (now - createdAt).coerceAtLeast(0)
-            return when {
-                seconds < HOUR -> "${seconds / 60} min ago"
-                seconds < DAY -> "${seconds / HOUR} h ago"
-                else -> "${seconds / DAY} d ago"
-            }
-        }
-
         /** A title, name or subject tag, for addressable notes whose content isn't the headline. */
         fun titleOf(event: Event): String? =
             event.tags
@@ -1012,9 +968,3 @@ class ReadingToolServer(
             )
     }
 }
-
-private fun JsonObject.string(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
-
-private fun JsonObject.long(key: String) = (this[key] as? JsonPrimitive)?.content?.toDoubleOrNull()?.toLong()
-
-private fun oneLine(text: String): String = text.replace(Regex("\\s+"), " ").trim()

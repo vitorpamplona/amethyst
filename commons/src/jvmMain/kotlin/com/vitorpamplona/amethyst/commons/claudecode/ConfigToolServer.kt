@@ -36,7 +36,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.DONE_REASON_A
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.DONE_REASON_EOSE
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchFirst
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndCollectResults
 import com.vitorpamplona.quartz.nip01Core.relay.client.listeners.RelayConnectionListener
 import com.vitorpamplona.quartz.nip01Core.relay.client.single.IRelayClient
@@ -51,7 +50,6 @@ import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip66RelayMonitor.reachability.RelayProbeWriteTest
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.Rfc3986
-import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -89,7 +87,7 @@ class ConfigToolServer(
         tool: String,
         arguments: JsonObject,
     ): HostToolResult {
-        if (tool in ALWAYS_ASK && !account.isWriteable()) return HostToolResult(READ_ONLY, isError = true)
+        if (tool in ALWAYS_ASK && !account.isWriteable()) return readOnlyRefusal("Nothing was changed.")
         return when (tool) {
             READ_RELAYS -> readRelayLists(arguments.string("list"))
             TEST_RELAYS -> testRelays(arguments)
@@ -257,7 +255,7 @@ class ConfigToolServer(
         val health = accountViewModel.host.relayHealth ?: return null
         health.unhealthy.value.firstOrNull { it.url == relay }?.let { bad ->
             val lastSeen = maxOf(bad.lastConnectAt, bad.lastIncomingAt)
-            return if (lastSeen == 0L) "the app has never reached it" else "the app hasn't heard from it in ${agoOf(lastSeen)}"
+            return if (lastSeen == 0L) "the app has never reached it" else "the app hasn't heard from it in ${ageOf(lastSeen)}"
         }
         health.slowRelays.value[relay]?.let { slow ->
             return "the app measures it as slow: ${slow.relayP50Ms} ms typical vs ${slow.cohortP50Ms} ms for your other relays"
@@ -616,7 +614,7 @@ class ConfigToolServer(
                 if (event == null) {
                     "Your profile (kind 0) hasn't loaded in the app yet."
                 } else {
-                    "Your profile (kind 0), last saved ${agoOf(event.createdAt)} ago:"
+                    "Your profile (kind 0), last saved ${ageOf(event.createdAt)} ago:"
                 },
             )
             PROFILE_FIELDS.forEach { field -> append("\n$field: ${profile[field] ?: "(empty)"}") }
@@ -659,19 +657,9 @@ class ConfigToolServer(
     }
 
     private suspend fun fetchOwnProfile() {
+        // Every relay's answer goes to the cache, which keeps the newest: the first to answer may be stale.
         val relays = (account.outboxRelays.flow.value + account.indexerRelayList.flow.value).take(MAX_FETCH_RELAYS)
-        if (relays.isEmpty()) return
-        val filter = Filter(kinds = listOf(MetadataEvent.KIND), authors = listOf(account.pubKey), limit = 1)
-        val found =
-            try {
-                account.client.fetchFirst(FETCH_ID, relays.associateWith { listOf(filter) }, FETCH_TIMEOUT_MS)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "Fetching the user's profile failed", e)
-                null
-            }
-        found?.let { account.cache.justConsume(it, null, wasVerified = false) }
+        account.fetchIntoCache(relays, Filter(kinds = listOf(MetadataEvent.KIND), authors = listOf(account.pubKey), limit = 1))
     }
 
     // ---- Media servers ----
@@ -984,13 +972,7 @@ class ConfigToolServer(
         const val SLOW_CONNECT_MS = 2_000
         const val SLOW_READ_MS = 5_000L
 
-        private const val MAX_FETCH_RELAYS = 20
-        private const val FETCH_ID = "assistant-own-profile"
-        private const val FETCH_TIMEOUT_MS = 8_000L
         private const val SNIPPET = 80
-        private const val HOUR = 3_600L
-        private const val DAY = 86_400L
-        private const val READ_ONLY = "This account can't sign: it was opened with a public key only. Nothing was changed."
 
         private fun readFilters(me: String) =
             listOf(
@@ -1172,15 +1154,6 @@ class ConfigToolServer(
 
         private fun short(text: String?) = text.orEmpty().replace(Regex("\\s+"), " ").let { if (it.length > SNIPPET) it.take(SNIPPET) + "…" else it }
 
-        private fun agoOf(createdAt: Long): String {
-            val seconds = (TimeUtils.now() - createdAt).coerceAtLeast(0)
-            return when {
-                seconds < HOUR -> "${seconds / 60} min"
-                seconds < DAY -> "${seconds / HOUR} h"
-                else -> "${seconds / DAY} d"
-            }
-        }
-
         /** A list of strings given as a JSON array, or as one comma-separated string. */
         fun stringsArg(
             arguments: JsonObject,
@@ -1290,7 +1263,3 @@ class ConfigToolServer(
             )
     }
 }
-
-private fun JsonObject.string(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
-
-private fun JsonObject.bool(key: String) = (this[key] as? JsonPrimitive)?.content?.toBooleanStrictOrNull()

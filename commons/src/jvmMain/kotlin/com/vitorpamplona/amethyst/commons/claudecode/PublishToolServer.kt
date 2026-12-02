@@ -218,8 +218,6 @@ class PublishToolServer(
         }
     }
 
-    private fun JsonObject.string(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
-
     companion object {
         const val NAME = "amethyst-publish"
         const val REQUEST = "request_publish"

@@ -77,7 +77,6 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.TagArrayBuilder
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAll
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
@@ -115,7 +114,6 @@ import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.utils.Log
-import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.concurrent.ConcurrentSet
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -159,7 +157,7 @@ class MessagesToolServer(
         tool: String,
         arguments: JsonObject,
     ): HostToolResult {
-        if (tool in WRITES && !account.isWriteable()) return HostToolResult(READ_ONLY, isError = true)
+        if (tool in WRITES && !account.isWriteable()) return readOnlyRefusal("Nothing was done.")
         return try {
             when (tool) {
                 LIST -> listConversations(arguments)
@@ -198,7 +196,7 @@ class MessagesToolServer(
             }
             SEND -> {
                 if (id == null) return "Send a message (no valid conversation or recipients given)."
-                val replyTo = arguments.string("reply_to")?.let(AccountToolServer::idOf)?.let { account.cache.getNoteIfExists(it) }
+                val replyTo = account.cachedNote(arguments.string("reply_to"))
                 val replying = replyTo?.let { ", replying to ${it.author?.toBestDisplayName() ?: "a message"}" } ?: ""
                 val audience = if (isPrivate(id)) "private: only its members can read it" else "public: anyone can read it"
                 "Send to ${titleOf(id)} over ${protocolOf(id, replyTo)} ($audience)$replying:\n${arguments.string("text").orEmpty()}"
@@ -467,7 +465,7 @@ class MessagesToolServer(
         private: Boolean,
     ): String {
         val event = note.event ?: return note.idHex
-        val text = oneLine(account.decryptContent(note) ?: "(could not decrypt)").let { if (it.length > MESSAGE_CHARS) it.take(MESSAGE_CHARS) + "…" else it }
+        val text = shorten(account.decryptContent(note) ?: "(could not decrypt)", MESSAGE_CHARS)
         val author = if (event.pubKey == account.signer.pubKey) "you" else note.author?.toBestDisplayName() ?: event.pubKey.take(8)
         val replyTo =
             event.tags
@@ -481,7 +479,7 @@ class MessagesToolServer(
     private fun cordnLine(message: CordnDeliveredMessage): String {
         val envelope = message.envelope
         val author = if (envelope.pubKey == account.signer.pubKey) "you" else account.cache.getOrCreateUser(envelope.pubKey).toBestDisplayName()
-        val text = oneLine(envelope.content).let { if (it.length > MESSAGE_CHARS) it.take(MESSAGE_CHARS) + "…" else it }
+        val text = shorten(envelope.content, MESSAGE_CHARS)
         return "${NNote.create(envelope.id)} · $author · ${agoOf(envelope.createdAt)}$PRIVATE_MARK\n$text"
     }
 
@@ -539,27 +537,8 @@ class MessagesToolServer(
                 // Private conversations arrive by the app's own subscriptions; geohash chats are ephemeral.
                 else -> return
             }
-        fetch(relays.take(MAX_FETCH_RELAYS).toSet(), filter)
-    }
-
-    private suspend fun fetch(
-        relays: Set<NormalizedRelayUrl>,
-        filter: Filter,
-    ) {
-        if (relays.isEmpty()) return
-        relays.forEach { relay ->
-            val events =
-                try {
-                    account.client.fetchAll(filters = mapOf(relay to listOf(filter)), idleTimeoutMs = FETCH_TIMEOUT_MS)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.w(TAG, "Fetch from $relay failed", e)
-                    emptyList()
-                }
-            // With its relay: a NIP-29 group message is filed under the relay it came from.
-            events.forEach { account.cache.justConsume(it, relay, wasVerified = false) }
-        }
+        // With its relay: a NIP-29 group message is filed under the relay it came from.
+        account.fetchIntoCache(relays.take(MAX_CHAT_RELAYS), filter, CHAT_FETCH_TIMEOUT_MS)
     }
 
     // ---------------------------------------------------------------- send
@@ -568,7 +547,7 @@ class MessagesToolServer(
         val text = arguments.string("text")?.trim()
         if (text.isNullOrEmpty()) return HostToolResult("Give the text to send.", isError = true)
         val id = targetOf(arguments) ?: return HostToolResult("Give a conversation id from list_conversations, or `to`: the npubs of the people to message.", isError = true)
-        val replyId = arguments.string("reply_to")?.let { AccountToolServer.idOf(it) ?: return HostToolResult("reply_to is not a message id.", isError = true) }
+        val replyId = arguments.string("reply_to")?.let { noteRefOf(it)?.key ?: return HostToolResult("reply_to is not a message id.", isError = true) }
         return when (id) {
             is ConversationId.Dm -> sendDm(id, text, replyId)
             is ConversationId.Marmot -> sendMarmot(id, text, replyId)
@@ -651,18 +630,8 @@ class MessagesToolServer(
     private suspend fun loadDmRelays(users: Set<HexKey>) {
         val missing = users.filter { it != account.signer.pubKey && account.cache.getOrCreateUser(it).dmInboxRelayList() == null }
         if (missing.isEmpty()) return
-        val relays = (account.homeRelays.flow.value + account.defaultGlobalRelays.flow.value).take(MAX_FETCH_RELAYS).toSet()
-        val filter = Filter(kinds = listOf(ChatMessageRelayListEvent.KIND, AdvertisedRelayListEvent.KIND), authors = missing)
-        val events =
-            try {
-                account.client.fetchAll(filters = relays.associateWith { listOf(filter) }, idleTimeoutMs = FETCH_TIMEOUT_MS)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "Relay list fetch failed", e)
-                emptyList()
-            }
-        events.forEach { account.cache.justConsume(it, null, wasVerified = false) }
+        val relays = (account.homeRelays.flow.value + account.defaultGlobalRelays.flow.value).take(MAX_CHAT_RELAYS)
+        account.fetchIntoCache(relays, Filter(kinds = listOf(ChatMessageRelayListEvent.KIND, AdvertisedRelayListEvent.KIND), authors = missing), CHAT_FETCH_TIMEOUT_MS)
     }
 
     private fun dmProtocolOf(
@@ -1596,7 +1565,7 @@ class MessagesToolServer(
             (arguments["to"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content }
                 ?: arguments.string("to")?.split(',')
                 ?: return null
-        val keys = to.map { decodePublicKeyAsHexOrNull(it.trim().removePrefix("nostr:")) ?: return null }
+        val keys = to.map { pubkeyOf(it) ?: return null }
         return dmOf(keys, account.signer.pubKey)
     }
 
@@ -1681,24 +1650,20 @@ class MessagesToolServer(
         val READ_ONLY_TOOLS = listOf(LIST, LIST_INVITES)
 
         const val PRIVATE_REFUSAL = "Not sent: it would cite a private note (a gift-wrapped note or an encrypted room's message) in a public chat."
-        private const val READ_ONLY = "This account can't sign: it was opened with a public key only. Nothing was done."
         private const val NO_CORDN = "cordn isn't running on this account, so nothing was done."
         private const val BAD_MEMBERS = "`members` must be npubs or hex public keys."
         private const val CONCORD_WAIT_MS = 8_000L
         private const val CONCORD_POLL_MS = 250L
         private const val INVITES_TIMEOUT_MS = 5_000L
         private const val NOT_IN_CONVERSATION = "reply_to is not a message of this conversation. read_conversation lists its messages' ids."
-        private const val PRIVATE_MARK = " · PRIVATE (do not quote or reply publicly)"
 
         private const val DEFAULT_LIST = 30
         private const val DEFAULT_READ = 20
         private const val MAX_LIMIT = 50
         private const val MESSAGE_CHARS = 1_000
-        private const val MAX_FETCH_RELAYS = 10
-        private const val FETCH_TIMEOUT_MS = 6_000L
+        private const val MAX_CHAT_RELAYS = 10
+        private const val CHAT_FETCH_TIMEOUT_MS = 6_000L
         private const val GEOHASH_POW = 8
-        private const val HOUR = 3_600L
-        private const val DAY = 86_400L
 
         /** The id prefixes, which are also list_conversations' protocol filter. */
         val PREFIXES = listOf("dm", "marmot", "cordn", "concord", "nip29", "chat", "ephemeral", "geohash", "live")
@@ -2010,7 +1975,7 @@ class MessagesToolServer(
                 (arguments["members"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content }
                     ?: arguments.string("members")?.split(',')
                     ?: return emptyList()
-            return raw.map { it.trim() }.filter { it.isNotEmpty() }.map { decodePublicKeyAsHexOrNull(it.removePrefix("nostr:")) ?: return null }
+            return raw.map { it.trim() }.filter { it.isNotEmpty() }.map { pubkeyOf(it) ?: return null }
         }
 
         /** The `relay` argument (one URL, a list, or comma-separated), as given. */
@@ -2096,19 +2061,10 @@ class MessagesToolServer(
             return "$name ${JsonObject(json - "type")}"
         }
 
-        private fun agoOf(createdAt: Long): String {
-            val seconds = (TimeUtils.now() - createdAt).coerceAtLeast(0)
-            return when {
-                seconds < HOUR -> "${seconds / 60} min ago"
-                seconds < DAY -> "${seconds / HOUR} h ago"
-                else -> "${seconds / DAY} d ago"
-            }
-        }
-
         private fun limitOf(
             arguments: JsonObject,
             default: Int,
-        ): Int = (arguments.long("limit") ?: default.toLong()).toInt().coerceIn(1, MAX_LIMIT)
+        ): Int = limitOf(arguments, default, MAX_LIMIT)
 
         private fun schema(json: String) = Json.parseToJsonElement(json).jsonObject
 
@@ -2223,11 +2179,3 @@ private fun <T : Event> TagArrayBuilder<T>.common(
     quotes(findNostrUris(message))
     emojis(emojis)
 }
-
-private fun JsonObject.string(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
-
-private fun JsonObject.long(key: String) = (this[key] as? JsonPrimitive)?.content?.toDoubleOrNull()?.toLong()
-
-private fun JsonObject.bool(key: String) = (this[key] as? JsonPrimitive)?.content?.toBooleanStrictOrNull()
-
-private fun oneLine(text: String): String = text.replace(Regex("\\s+"), " ").trim()

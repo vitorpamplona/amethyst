@@ -31,18 +31,13 @@ import com.vitorpamplona.amethyst.commons.model.rooms.roomFor
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchFirst
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
-import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.IErrorResponseLike
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PayInvoiceSuccessResponse
 import com.vitorpamplona.quartz.nip56Reports.ReportType
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
@@ -54,7 +49,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
 /**
@@ -78,7 +72,7 @@ class SocialToolServer(
         tool: String,
         arguments: JsonObject,
     ): HostToolResult {
-        if (tool in ALWAYS_ASK && !account.isWriteable()) return HostToolResult(READ_ONLY, isError = true)
+        if (tool in ALWAYS_ASK && !account.isWriteable()) return readOnlyRefusal()
         return when (tool) {
             RELATIONSHIP -> relationship(arguments)
             LISTS -> HostToolResult(myLists())
@@ -150,7 +144,7 @@ class SocialToolServer(
                     if (arguments.bool("private") == true) " as a private member (encrypted)" else " publicly"
             REMOVE_FROM_LIST -> "Remove $person from your list “${listTitle(arguments.string("list"))}”"
             ZAP_PERSON -> {
-                val user = userOf(arguments.string("user"))?.let { account.cache.getUserIfExists(it) }
+                val user = pubkeyOf(arguments.string("user"))?.let { account.cache.getUserIfExists(it) }
                 "Zap ${arguments.long("sats") ?: "?"} sats to $person" +
                     (user?.lnAddress()?.let { " at $it" } ?: "") + ", from your connected wallet" +
                     (arguments.string("comment")?.takeIf { it.isNotBlank() }?.let { "\nComment: $it" } ?: "")
@@ -162,7 +156,7 @@ class SocialToolServer(
     // ---- reads ----
 
     private suspend fun relationship(arguments: JsonObject): HostToolResult {
-        val pubkey = userOf(arguments.string("user")) ?: return unknownUser()
+        val pubkey = pubkeyOf(arguments.string("user")) ?: return unknownUser()
         val user = account.cache.getOrCreateUser(pubkey)
         if (pubkey == account.signer.pubKey) return HostToolResult("${who(user)} is the user themselves.")
         val followsMe = followsMe(pubkey)
@@ -185,28 +179,16 @@ class SocialToolServer(
         )
     }
 
-    /** Whether [pubkey]'s follow list has the user: the cached one, else the newest from the relays. */
+    /**
+     * Whether [pubkey]'s follow list has the user: the cached one, else the newest the relays
+     * have. Every answer goes to the cache, which keeps the newest, rather than the first to come.
+     */
     private suspend fun followsMe(pubkey: HexKey): Boolean? {
-        val cached = account.cache.getAddressableNoteIfExists(ContactListEvent.createAddress(pubkey))?.event as? ContactListEvent
-        val list =
-            cached ?: run {
-                val relays = (account.homeRelays.flow.value + account.defaultGlobalRelays.flow.value).take(MAX_FETCH_RELAYS)
-                val found =
-                    try {
-                        account.client.fetchFirst(
-                            FETCH_ID,
-                            relays.associateWith { listOf(Filter(kinds = listOf(ContactListEvent.KIND), authors = listOf(pubkey), limit = 1)) },
-                            FETCH_TIMEOUT_MS,
-                        )
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Fetching a follow list failed", e)
-                        null
-                    }
-                found?.let { account.cache.justConsume(it, null, wasVerified = false) }
-                found as? ContactListEvent
-            }
+        val address = ContactListEvent.createAddress(pubkey)
+        if (account.cache.getAddressableNoteIfExists(address)?.event == null) {
+            account.fetchIntoCache(account.lookupRelays(), Filter(kinds = listOf(ContactListEvent.KIND), authors = listOf(pubkey), limit = 1))
+        }
+        val list = account.cache.getAddressableNoteIfExists(address)?.event as? ContactListEvent
         return list?.isFollowing(account.signer.pubKey)
     }
 
@@ -253,12 +235,12 @@ class SocialToolServer(
     }
 
     private suspend fun noteState(arguments: JsonObject): HostToolResult {
-        val note = note(arguments) ?: return unknownNote(arguments)
+        val note = note(arguments) ?: return unknownNote(arguments.string("note"))
         val me = account.userProfile()
         val reactions = note.allReactionsByAuthor(me).map { EmojiUrlTag.decode(it)?.let { e -> ":${e.code}:" } ?: it }
         return HostToolResult(
             buildString {
-                appendLine(line(note))
+                appendLine(noteLine(note, SNIPPET))
                 appendLine("Yours: " + yesNo(isMine(note)))
                 appendLine("Your reactions: " + reactions.ifEmpty { listOf("none") }.joinToString(" "))
                 appendLine("Reposted by you: " + yesNo(note.boostedBy(me).isNotEmpty()))
@@ -279,7 +261,7 @@ class SocialToolServer(
     // ---- notes ----
 
     private suspend fun react(arguments: JsonObject): HostToolResult {
-        val note = note(arguments) ?: return unknownNote(arguments)
+        val note = note(arguments) ?: return unknownNote(arguments.string("note"))
         val reaction =
             reactionFor(
                 arguments.string("reaction"),
@@ -301,7 +283,7 @@ class SocialToolServer(
     }
 
     private suspend fun unreact(arguments: JsonObject): HostToolResult {
-        val note = note(arguments) ?: return unknownNote(arguments)
+        val note = note(arguments) ?: return unknownNote(arguments.string("note"))
         val me = account.userProfile()
         val wanted = arguments.string("reaction")?.takeIf { it.isNotBlank() }
         val mine =
@@ -331,14 +313,14 @@ class SocialToolServer(
     }
 
     private suspend fun repost(arguments: JsonObject): HostToolResult {
-        val note = note(arguments) ?: return unknownNote(arguments)
+        val note = note(arguments) ?: return unknownNote(arguments.string("note"))
         if (account.refusesPrivateNote(note, "repost")) return HostToolResult(PRIVATE_REFUSAL, isError = true)
         if (note.hasBoostedInTheLast5Minutes(account.userProfile())) return HostToolResult("You reposted it in the last five minutes already.")
         return act("Reposted ${noteRef(note)}.") { account.boost(note) }
     }
 
     private suspend fun delete(arguments: JsonObject): HostToolResult {
-        val note = note(arguments) ?: return unknownNote(arguments)
+        val note = note(arguments) ?: return unknownNote(arguments.string("note"))
         if (!isMine(note)) return HostToolResult("That note isn't the user's: only their own notes can be deleted. To hide someone else's, mute them or the thread.", isError = true)
         val room = note.roomFor(account)
         return act("Asked relays to delete ${noteRef(note)}.") {
@@ -354,7 +336,7 @@ class SocialToolServer(
         arguments: JsonObject,
         mute: Boolean,
     ): HostToolResult {
-        val note = note(arguments) ?: return unknownNote(arguments)
+        val note = note(arguments) ?: return unknownNote(arguments.string("note"))
         val root = account.resolveThreadRoot(note)
         if (account.isThreadMuted(root) == mute) return HostToolResult(if (mute) "That thread is already muted." else "That thread isn't muted.")
         return if (mute) {
@@ -370,7 +352,7 @@ class SocialToolServer(
                 ?: return HostToolResult("Give the report type, one of: ${REPORT_TYPES.joinToString { it.code }}.", isError = true)
         val reason = arguments.string("reason")?.trim().orEmpty()
         if (arguments.string("note") != null) {
-            val note = note(arguments) ?: return unknownNote(arguments)
+            val note = note(arguments) ?: return unknownNote(arguments.string("note"))
             if (isMine(note)) return HostToolResult("That is the user's own note.", isError = true)
             val room = note.roomFor(account)
             return act("Reported ${noteRef(note)} as ${type.code}.") {
@@ -381,7 +363,7 @@ class SocialToolServer(
                 }
             }
         }
-        val pubkey = userOf(arguments.string("user")) ?: return HostToolResult("Give the note or the person to report.", isError = true)
+        val pubkey = pubkeyOf(arguments.string("user")) ?: return HostToolResult("Give the note or the person to report.", isError = true)
         if (pubkey == account.signer.pubKey) return HostToolResult("That is the user themselves.", isError = true)
         val user = account.cache.getOrCreateUser(pubkey)
         // As the profile's report dialog does: the report, then the mute.
@@ -392,7 +374,7 @@ class SocialToolServer(
     }
 
     private suspend fun bookmark(arguments: JsonObject): HostToolResult {
-        val note = note(arguments) ?: return unknownNote(arguments)
+        val note = note(arguments) ?: return unknownNote(arguments.string("note"))
         if (note.isDraft()) return HostToolResult("That is a draft: drafts can't be bookmarked.", isError = true)
         val private = arguments.bool("private") != false
         if (!private && account.refusesPrivateNote(note, "bookmark publicly")) return HostToolResult(PRIVATE_REFUSAL + " Bookmark it privately instead.", isError = true)
@@ -402,7 +384,7 @@ class SocialToolServer(
     }
 
     private suspend fun unbookmark(arguments: JsonObject): HostToolResult {
-        val note = note(arguments) ?: return unknownNote(arguments)
+        val note = note(arguments) ?: return unknownNote(arguments.string("note"))
         val inPrivate = account.bookmarkState.isInPrivateBookmarks(note)
         val inPublic = account.bookmarkState.isInPublicBookmarks(note)
         if (!inPrivate && !inPublic) return HostToolResult("That note isn't in your bookmarks.", isError = true)
@@ -413,7 +395,7 @@ class SocialToolServer(
         arguments: JsonObject,
         pin: Boolean,
     ): HostToolResult {
-        val note = note(arguments) ?: return unknownNote(arguments)
+        val note = note(arguments) ?: return unknownNote(arguments.string("note"))
         val pinned = note.idHex in account.pinState.pinnedEventIdSet.value
         if (!pin) {
             if (!pinned) return HostToolResult("That note isn't pinned on your profile.", isError = true)
@@ -431,7 +413,7 @@ class SocialToolServer(
         arguments: JsonObject,
         follow: Boolean,
     ): HostToolResult {
-        val pubkey = userOf(arguments.string("user")) ?: return unknownUser()
+        val pubkey = pubkeyOf(arguments.string("user")) ?: return unknownUser()
         if (pubkey == account.signer.pubKey) return HostToolResult("That is the user themselves.", isError = true)
         val user = account.cache.getOrCreateUser(pubkey)
         if (account.isFollowing(pubkey) == follow) return HostToolResult(if (follow) "You already follow ${who(user)}." else "You don't follow ${who(user)}.")
@@ -446,7 +428,7 @@ class SocialToolServer(
         arguments: JsonObject,
         mute: Boolean,
     ): HostToolResult {
-        val pubkey = userOf(arguments.string("user")) ?: return unknownUser()
+        val pubkey = pubkeyOf(arguments.string("user")) ?: return unknownUser()
         if (pubkey == account.signer.pubKey) return HostToolResult("That is the user themselves.", isError = true)
         val user = account.cache.getOrCreateUser(pubkey)
         if (account.isHidden(pubkey) == mute) return HostToolResult(if (mute) "${who(user)} is already muted." else "${who(user)} isn't muted.")
@@ -501,7 +483,7 @@ class SocialToolServer(
         arguments: JsonObject,
         add: Boolean,
     ): HostToolResult {
-        val pubkey = userOf(arguments.string("user")) ?: return unknownUser()
+        val pubkey = pubkeyOf(arguments.string("user")) ?: return unknownUser()
         val user = account.cache.getOrCreateUser(pubkey)
         val query = arguments.string("list")?.trim().orEmpty()
         val people = account.followSets.uiListFlow.value
@@ -545,7 +527,7 @@ class SocialToolServer(
     /** The profile's zap: an invoice from their Lightning address, paid from the connected wallet. */
     private suspend fun zapPerson(arguments: JsonObject): HostToolResult {
         val sats = arguments.long("sats")?.takeIf { it > 0 } ?: return HostToolResult("Give a whole number of sats above zero.", isError = true)
-        val pubkey = userOf(arguments.string("user")) ?: return unknownUser()
+        val pubkey = pubkeyOf(arguments.string("user")) ?: return unknownUser()
         val user = account.cache.getOrCreateUser(pubkey)
         val lnAddress = user.lnAddress() ?: return HostToolResult("${who(user)} has no Lightning address, so they can't be zapped.", isError = true)
         if (account.settings.nwcWallets.value
@@ -575,32 +557,7 @@ class SocialToolServer(
             } catch (_: TimeoutCancellationException) {
                 return HostToolResult("$lnAddress didn't send an invoice. Nothing was paid.", isError = true)
             } ?: return failed.await()
-        val outcome = CompletableDeferred<HostToolResult>()
-        try {
-            account.zaps.sendZapPaymentRequestFor(
-                bolt11 = bolt11,
-                zappedNote = null,
-                onTimeout = { outcome.complete(HostToolResult(NO_ANSWER, isError = true)) },
-            ) { response ->
-                outcome.complete(
-                    when (response) {
-                        is PayInvoiceSuccessResponse -> HostToolResult("Zapped ${who(user)} $sats sats.")
-                        null -> HostToolResult(NO_ANSWER, isError = true)
-                        else -> HostToolResult("The wallet refused: ${(response as? IErrorResponseLike)?.errorMessage() ?: "no reason given"}", isError = true)
-                    },
-                )
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "Sending the zap payment failed", e)
-            return HostToolResult("Couldn't reach the wallet: ${e.message ?: e::class.simpleName}. Nothing was paid.", isError = true)
-        }
-        return try {
-            withTimeout(PAYMENT_TIMEOUT_MS) { outcome.await() }
-        } catch (_: TimeoutCancellationException) {
-            HostToolResult(NO_ANSWER, isError = true)
-        }
+        return account.payAndWait(bolt11, "Zapped ${who(user)} $sats sats.")
     }
 
     // ---- helpers ----
@@ -631,24 +588,17 @@ class SocialToolServer(
 
     private fun who(user: User): String = "${user.toBestDisplayName()} (${user.pubkeyNpub()})"
 
-    private fun noteRef(note: Note): String = (note.author?.let { "${it.toBestDisplayName()}'s note " } ?: "the note ") + NNote.create(note.idHex)
-
-    private fun line(note: Note): String {
-        val event = note.event ?: return NNote.create(note.idHex)
-        val text = oneLine(event.content).let { if (it.length > SNIPPET) it.take(SNIPPET) + "…" else it }
-        return "${NNote.create(event.id)} · ${note.author?.toBestDisplayName() ?: event.pubKey.take(8)} · kind ${event.kind}\n$text"
-    }
+    private fun noteRef(note: Note): String = (note.author?.let { "${it.toBestDisplayName()}'s note " } ?: "the note ") + noteIdOf(note)
 
     private fun describeUser(text: String?): String {
-        val pubkey = userOf(text) ?: return text ?: "someone"
+        val pubkey = pubkeyOf(text) ?: return text ?: "someone"
         val user = account.cache.getUserIfExists(pubkey)
         return if (user != null) who(user) else NPub.create(pubkey)
     }
 
     private fun describeNote(text: String?): String {
-        val id = text?.let(AccountToolServer::idOf) ?: return "a note"
-        val note = account.cache.getNoteIfExists(id)
-        val event = note?.event ?: return "the note ${NNote.create(id)}"
+        val note = account.cachedNote(text) ?: return "a note"
+        val event = note.event ?: return "the note ${noteIdOf(note)}"
         return "${note.author?.toBestDisplayName() ?: "someone"}'s note “${oneLine(event.content).take(SNIPPET)}”"
     }
 
@@ -674,26 +624,7 @@ class SocialToolServer(
         }
 
     /** The note [arguments] names, from the cache or the relays; a note only private notes cite is not asked for. */
-    private suspend fun note(arguments: JsonObject): Note? {
-        val id = arguments.string("note")?.let(AccountToolServer::idOf) ?: return null
-        val cached = account.cache.getNoteIfExists(id)
-        cached?.takeIf { it.event != null }?.let { return it }
-        if (cached?.isKnownOnlyPrivately() == true) return null
-        val relays = (account.homeRelays.flow.value + account.defaultGlobalRelays.flow.value).take(MAX_FETCH_RELAYS)
-        val found =
-            try {
-                account.client.fetchFirst(FETCH_ID, relays.associateWith { listOf(Filter(ids = listOf(id))) }, FETCH_TIMEOUT_MS)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "Fetching a note failed", e)
-                null
-            } ?: return null
-        account.cache.justConsume(found, null, wasVerified = false)
-        return account.cache.getNoteIfExists(id)
-    }
-
-    private fun unknownNote(arguments: JsonObject) = HostToolResult("Could not find the note ${arguments.string("note")}. Give its note1…, nevent1… or hex id.", isError = true)
+    private suspend fun note(arguments: JsonObject): Note? = account.findNote(arguments.string("note"))
 
     private fun unknownUser() = HostToolResult("Give the person's npub, nprofile or hex key. search_people finds it from a name.", isError = true)
 
@@ -790,19 +721,12 @@ class SocialToolServer(
         val REPORT_TYPES = ReportType.entries.filter { it != ReportType.EXPLICIT }
 
         private const val PRIVATE_REFUSAL = "Not done: it would name a private note (a gift-wrapped note or an encrypted group's message) on public relays."
-        private const val READ_ONLY = "This account can't sign: it was opened with a public key only. Nothing was sent."
-        private const val NO_WALLET = "No wallet is connected, so nothing was paid. The user can connect one (Nostr Wallet Connect) in Settings › Zaps."
-        private const val NO_ANSWER = "The wallet hasn't answered. The payment may or may not have gone through: check the wallet before trying again."
         private const val LIST_HINT = "list_my_people_lists shows the user's lists."
         private const val LIST_REACTIONS_HINT = "list_my_reactions shows what the user can react with."
         private const val SNIPPET = 100
         private const val MAX_LISTS = 50
         private const val MAX_EMOJIS = 60
-        private const val MAX_FETCH_RELAYS = 20
-        private const val FETCH_ID = "assistant-social"
-        private const val FETCH_TIMEOUT_MS = 8_000L
         private const val INVOICE_TIMEOUT_MS = 30_000L
-        private const val PAYMENT_TIMEOUT_MS = 90_000L
         private const val GEOHASH_CHARS = "0123456789bcdefghjkmnpqrstuvwxyz"
 
         /**
@@ -864,8 +788,6 @@ class SocialToolServer(
                 else -> Feed.Problem("The type is hashtag, geohash or relay.")
             }
         }
-
-        fun userOf(text: String?): String? = text?.trim()?.removePrefix("nostr:")?.let(::decodePublicKeyAsHexOrNull)
 
         private fun yesNo(value: Boolean) = if (value) "yes" else "no"
 
@@ -957,11 +879,3 @@ class SocialToolServer(
             )
     }
 }
-
-private fun JsonObject.string(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
-
-private fun JsonObject.long(key: String) = (this[key] as? JsonPrimitive)?.content?.toDoubleOrNull()?.toLong()
-
-private fun JsonObject.bool(key: String) = (this[key] as? JsonPrimitive)?.content?.toBooleanStrictOrNull()
-
-private fun oneLine(text: String): String = text.replace(Regex("\\s+"), " ").trim()

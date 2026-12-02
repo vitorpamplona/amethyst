@@ -28,7 +28,6 @@ import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeFor
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeToMessage
 import com.vitorpamplona.amethyst.commons.model.navigation.uri.uriToRoute
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -108,14 +107,15 @@ class NavigationToolServer(
     }
 
     private fun openNote(text: String?): HostToolResult {
-        val id = text?.let(AccountToolServer::idOf) ?: return HostToolResult("Give the note's note1…, nevent1… or hex id.", isError = true)
-        val note = account.cache.getOrCreateNote(id)
-        val route = note.event?.let { routeFor(note, account) } ?: Route.Note(id)
+        val ref = noteRefOf(text) ?: return HostToolResult("Give the note's note1…, nevent1…, naddr1… or hex id.", isError = true)
+        // checkGetOrCreateNote files an naddr under its address; getOrCreateNote takes hex only.
+        val note = account.cache.checkGetOrCreateNote(ref.key) ?: return HostToolResult("Give the note's note1…, nevent1…, naddr1… or hex id.", isError = true)
+        val route = note.event?.let { routeFor(note, account) } ?: Route.Note(ref.key)
         return open(route, "the note")
     }
 
     private fun openProfile(text: String?): HostToolResult {
-        val pubkey = userOf(text) ?: return HostToolResult("Give the person's npub, nprofile or hex key. search_people finds it from a name.", isError = true)
+        val pubkey = pubkeyOf(text) ?: return HostToolResult("Give the person's npub, nprofile or hex key. search_people finds it from a name.", isError = true)
         return open(Route.Profile(pubkey), "${account.cache.getOrCreateUser(pubkey).toBestDisplayName()}'s profile")
     }
 
@@ -135,8 +135,8 @@ class NavigationToolServer(
                 "hashtag" -> Route.HashtagPost(hashtag = arguments.string("hashtag")?.removePrefix("#"), message = text)
                 "message" -> {
                     val to =
-                        (arguments["to"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content?.let(::userOf) }
-                            ?: arguments.string("to")?.split(',')?.mapNotNull(::userOf)
+                        (arguments["to"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content?.let(::pubkeyOf) }
+                            ?: arguments.string("to")?.split(',')?.mapNotNull(::pubkeyOf)
                     if (to.isNullOrEmpty()) return HostToolResult("A message needs who it goes to: npubs or hex keys.", isError = true)
                     routeToMessage(to.toSet(), text, accountViewModel = accountViewModel)
                 }
@@ -144,8 +144,6 @@ class NavigationToolServer(
             }
         return open(route, "the composer with the text in it. The user sends it from there")
     }
-
-    private fun userOf(text: String?): String? = text?.trim()?.removePrefix("nostr:")?.let(::decodePublicKeyAsHexOrNull)
 
     /** One screen: its name, and what it takes, as open_screen's args. */
     class Screen(
@@ -313,5 +311,3 @@ class NavigationToolServer(
             )
     }
 }
-
-private fun JsonObject.string(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content

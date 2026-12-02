@@ -31,7 +31,6 @@ import com.vitorpamplona.amethyst.commons.settings.registry.SettingType
 import com.vitorpamplona.amethyst.commons.settings.registry.SettingsRegistry
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
 /**
@@ -115,8 +114,6 @@ class SettingsToolServer(
         }
 
     private fun unknown(arguments: JsonObject) = HostToolResult("No setting with id ${arguments.string("id")}. Use search_settings to find its id.", isError = true)
-
-    private fun JsonObject.string(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
     companion object {
         const val NAME = "amethyst-settings"

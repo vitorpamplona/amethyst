@@ -85,9 +85,9 @@ class ReadingToolServerTest {
     }
 
     @Test
-    fun ageAndTitleRead() {
-        assertEquals("5 min ago", ReadingToolServer.agoOf(1_000, now = 1_300))
-        assertEquals("2 h ago", ReadingToolServer.agoOf(0, now = 7_200))
-        assertEquals("3 d ago", ReadingToolServer.agoOf(0, now = 3 * 86_400))
+    fun ageReads() {
+        assertEquals("5 min ago", agoOf(1_000, now = 1_300))
+        assertEquals("2 h ago", agoOf(0, now = 7_200))
+        assertEquals("3 d ago", agoOf(0, now = 3 * 86_400))
     }
 }

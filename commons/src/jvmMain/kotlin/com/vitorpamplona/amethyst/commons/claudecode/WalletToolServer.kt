@@ -36,10 +36,7 @@ import com.vitorpamplona.amethyst.commons.wallet.CashuWalletViewModel
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchFirst
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
-import com.vitorpamplona.quartz.nip19Bech32.decodeEventIdAsHexOrNull
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.GetBalanceMethod
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.GetBalanceSuccessResponse
@@ -56,7 +53,6 @@ import com.vitorpamplona.quartz.nip60Cashu.history.SpendingDirection
 import com.vitorpamplona.quartz.nip61Nutzaps.info.NutzapInfoEvent
 import com.vitorpamplona.quartz.nip61Nutzaps.nutzap.NutzapEvent
 import com.vitorpamplona.quartz.utils.Log
-import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
@@ -68,7 +64,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlin.math.abs
 
@@ -93,7 +88,7 @@ class WalletToolServer(
         tool: String,
         arguments: JsonObject,
     ): HostToolResult {
-        if (tool in ALWAYS_ASK && !account.isWriteable()) return HostToolResult(READ_ONLY, isError = true)
+        if (tool in ALWAYS_ASK && !account.isWriteable()) return readOnlyRefusal()
         return when (tool) {
             BALANCE -> HostToolResult(balances())
             TRANSACTIONS -> transactions(arguments)
@@ -119,8 +114,8 @@ class WalletToolServer(
             }
             SEND_NUTZAP -> {
                 val sats = arguments.long("sats") ?: "?"
-                val note = arguments.string("note")?.let(::noteIdOf)?.let { account.cache.getNoteIfExists(it) }
-                val pubkey = note?.author?.pubkeyHex ?: arguments.string("user")?.let(::userOf)
+                val note = account.cachedNote(arguments.string("note"))
+                val pubkey = note?.author?.pubkeyHex ?: pubkeyOf(arguments.string("user"))
                 val who = pubkey?.let { account.cache.getOrCreateUser(it).toBestDisplayName() } ?: "the note's author"
                 val mint = pubkey?.let { account.cashuWalletState.peekNutzapTarget(it)?.mintUrl }
                 "Nutzap $sats sats of your Cashu ecash to $who" +
@@ -345,15 +340,12 @@ class WalletToolServer(
         val cashu = account.cashuWalletState
         if (cashu.walletEvent.value == null) return HostToolResult("The user has no Cashu wallet, so there is no ecash to nutzap. zap_note pays over Lightning instead.", isError = true)
         val note: Note? =
-            arguments.string("note")?.let { text ->
-                val id = noteIdOf(text) ?: return HostToolResult("Could not read the note id $text. Give its note1…, nevent1… or hex id.", isError = true)
-                account.cache.getNoteIfExists(id)?.takeIf { it.event != null } ?: return HostToolResult("That note hasn't loaded. Read it first (get_note).", isError = true)
-            }
+            arguments.string("note")?.let { text -> account.findNote(text) ?: return unknownNote(text) }
         // Nutzaps are public and cite the note: never one on a private note or a room's message.
         if (note != null && account.refusesPrivateNote(note, "nutzap")) return HostToolResult(PRIVATE_REFUSAL, isError = true)
         val recipient =
             note?.author?.pubkeyHex
-                ?: arguments.string("user")?.let(::userOf)
+                ?: pubkeyOf(arguments.string("user"))
                 ?: return HostToolResult("Give the note to nutzap, or the person's npub.", isError = true)
         if (recipient == account.signer.pubKey) return HostToolResult("That is the user's own key: a nutzap to themselves moves nothing.", isError = true)
         loadNutzapInfo(recipient)
@@ -495,17 +487,7 @@ class WalletToolServer(
     /** The recipient's kind 10019 (where they take nutzaps), from the relays when it hasn't loaded. */
     private suspend fun loadNutzapInfo(pubkey: HexKey) {
         if (account.cache.getOrCreateUser(pubkey).nutzapInfo() != null) return
-        val relays = (account.homeRelays.flow.value + account.defaultGlobalRelays.flow.value).take(MAX_FETCH_RELAYS)
-        if (relays.isEmpty()) return
-        try {
-            account.client
-                .fetchFirst(FETCH_ID, relays.associateWith { listOf(Filter(kinds = listOf(NutzapInfoEvent.KIND), authors = listOf(pubkey), limit = 1)) }, FETCH_TIMEOUT_MS)
-                ?.let { account.cache.justConsume(it, null, wasVerified = false) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "Could not load the nutzap info of $pubkey", e)
-        }
+        account.fetchIntoCache(account.lookupRelays(), Filter(kinds = listOf(NutzapInfoEvent.KIND), authors = listOf(pubkey), limit = 1))
     }
 
     // ---- NWC plumbing ------------------------------------------------------------------------
@@ -633,15 +615,9 @@ class WalletToolServer(
         private const val DEFAULT_LIMIT = 10
         private const val MAX_LIMIT = 30
         private const val SNIPPET = 80
-        private const val MAX_FETCH_RELAYS = 20
-        private const val FETCH_ID = "assistant-nutzap-info"
-        private const val FETCH_TIMEOUT_MS = 8_000L
         private const val NWC_TIMEOUT_MS = 30_000L
         private const val ONCHAIN_WAIT_MS = 10_000L
-        private const val HOUR = 3_600L
-        private const val DAY = 86_400L
 
-        private const val READ_ONLY = "This account can't sign: it was opened with a public key only. Nothing was sent."
         private const val NO_NWC = "No Lightning wallet is connected over Nostr Wallet Connect. The user connects one on the Wallet screen (open_screen Wallet)."
         private const val NO_ANSWER = "the wallet didn't answer in time"
         private const val PRIVATE_REFUSAL = "Not sent: a nutzap is public and would cite a private note (a gift-wrapped note or an encrypted room's message)."
@@ -666,19 +642,6 @@ class WalletToolServer(
                     .joinToString(",")
                     .reversed()
             return if (sats < 0) "-$digits" else digits
-        }
-
-        fun noteIdOf(text: String): String? = decodeEventIdAsHexOrNull(text.trim().removePrefix("nostr:"))
-
-        fun userOf(text: String): String? = decodePublicKeyAsHexOrNull(text.trim().removePrefix("nostr:"))
-
-        private fun agoOf(createdAt: Long): String {
-            val seconds = (TimeUtils.now() - createdAt).coerceAtLeast(0)
-            return when {
-                seconds < HOUR -> "${seconds / 60} min ago"
-                seconds < DAY -> "${seconds / HOUR} h ago"
-                else -> "${seconds / DAY} d ago"
-            }
         }
 
         private fun schema(json: String) = Json.parseToJsonElement(json).jsonObject
@@ -742,9 +705,3 @@ class WalletToolServer(
             )
     }
 }
-
-private fun JsonObject.string(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
-
-private fun JsonObject.long(key: String) = (this[key] as? JsonPrimitive)?.content?.toDoubleOrNull()?.toLong()
-
-private fun oneLine(text: String): String = text.replace(Regex("\\s+"), " ").trim()

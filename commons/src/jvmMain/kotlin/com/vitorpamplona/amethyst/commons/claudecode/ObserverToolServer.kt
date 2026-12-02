@@ -63,7 +63,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.jsoup.Jsoup
 import java.time.Instant
@@ -107,7 +106,7 @@ class ObserverToolServer(
         arguments: JsonObject,
     ): HostToolResult {
         val printer = printer() ?: return HostToolResult(UNSUPPORTED, isError = true)
-        if (tool in ALWAYS_ASK && !account.isWriteable()) return HostToolResult(READ_ONLY, isError = true)
+        if (tool in ALWAYS_ASK && !account.isWriteable()) return readOnlyRefusal("Nothing was printed or published.")
         return when (tool) {
             STATUS -> HostToolResult(status(printer))
             GENERATE -> generate(printer)
@@ -542,7 +541,6 @@ class ObserverToolServer(
         private const val SCHEDULE_WAIT_MS = 5_000L
 
         private const val UNSUPPORTED = "The Nostr Observer isn't available in this app."
-        private const val READ_ONLY = "This account can't sign: it was opened with a public key only. Nothing was printed or published."
 
         private val DATE = DateTimeFormatter.ofPattern("EEE MMM d, HH:mm", Locale.ENGLISH)
 
@@ -713,9 +711,3 @@ class ObserverToolServer(
             )
     }
 }
-
-private fun JsonObject.string(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
-
-private fun JsonObject.bool(key: String) = (this[key] as? JsonPrimitive)?.content?.toBooleanStrictOrNull()
-
-private fun oneLine(text: String): String = text.replace(Regex("\\s+"), " ").trim()

@@ -52,8 +52,6 @@ import com.vitorpamplona.quartz.experimental.zapPolls.tags.PollOptionTag
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchFirst
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
@@ -69,12 +67,7 @@ import com.vitorpamplona.quartz.nip10Notes.content.findNostrUris
 import com.vitorpamplona.quartz.nip10Notes.content.findURLs
 import com.vitorpamplona.quartz.nip10Notes.tags.notify
 import com.vitorpamplona.quartz.nip18Reposts.quotes.quotes
-import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
-import com.vitorpamplona.quartz.nip19Bech32.decodeEventIdAsHexOrNull
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip19Bech32.entities.Entity
-import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
-import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip22Comments.notify
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
@@ -108,10 +101,6 @@ import com.vitorpamplona.quartz.nip94FileMetadata.thumbhash
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.selects.select
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -151,7 +140,7 @@ class PostingToolServer(
         tool: String,
         arguments: JsonObject,
     ): HostToolResult {
-        if ((tool in ALWAYS_ASK || tool == LIST_DRAFTS) && !account.isWriteable()) return HostToolResult(READ_ONLY, isError = true)
+        if ((tool in ALWAYS_ASK || tool == LIST_DRAFTS) && !account.isWriteable()) return readOnlyRefusal()
         return try {
             when (tool) {
                 POST_WITH_OPTIONS -> postNote(arguments, requireQuote = false)
@@ -367,7 +356,7 @@ class PostingToolServer(
         }
         val (template, _) = noteTemplate(options, quoted)
         val event = account.signAnonymouslyAndBroadcast(template)
-        return HostToolResult("Posted anonymously, signed by a new key that isn't linked to the user. Its id is ${idOf(event)}.")
+        return HostToolResult("Posted anonymously, signed by a new key that isn't linked to the user. Its id is ${noteIdOf(event)}.")
     }
 
     /**
@@ -450,7 +439,7 @@ class PostingToolServer(
             return HostToolResult("$done. Your proof-of-work setting mines it first, so it goes out when mining ends, which can take minutes.$note")
         }
         val event = account.signAndComputeBroadcast(template)
-        return HostToolResult("$done. Its id is ${idOf(event)}.$note")
+        return HostToolResult("$done. Its id is ${noteIdOf(event)}.$note")
     }
 
     private suspend fun edit(arguments: JsonObject): HostToolResult {
@@ -600,43 +589,7 @@ class PostingToolServer(
         val choice = pollChoices(options, wanted, matchCodes = false, single = true)
         val option = choice.codes?.firstOrNull()?.toInt() ?: return HostToolResult(choice.problem ?: "Couldn't read the option.", isError = true)
         val label = event.pollOptions()[option]
-        return zapAndWait(poll, sats, option, arguments.string("comment").orEmpty(), "Voted “$label” with a zap of $sats sats")
-    }
-
-    /** [AccountToolServer]'s zap: hands the zap to the wallet and waits for a refusal for a moment. */
-    private suspend fun zapAndWait(
-        note: Note,
-        sats: Long,
-        pollOption: Int?,
-        comment: String,
-        done: String,
-    ): HostToolResult {
-        val failed = CompletableDeferred<HostToolResult>()
-        val handedOver = CompletableDeferred<Unit>()
-        accountViewModel.zap(
-            note = note,
-            amountInMillisats = sats * 1000,
-            pollOption = pollOption,
-            message = comment,
-            onError = { title, message, _ -> failed.complete(HostToolResult("$title: $message", isError = true)) },
-            // Full progress means the invoices went to the wallet, not that it paid them: a refusal still comes later.
-            onProgress = { if (it >= 1f) handedOver.complete(Unit) },
-            onPayViaIntent = { failed.complete(HostToolResult(NO_WALLET, isError = true)) },
-        )
-        val early =
-            try {
-                withTimeout(PAYMENT_TIMEOUT_MS) {
-                    select<HostToolResult?> {
-                        failed.onAwait { it }
-                        handedOver.onAwait { null }
-                    }
-                }
-            } catch (_: TimeoutCancellationException) {
-                return HostToolResult(NO_ANSWER, isError = true)
-            }
-        if (early != null) return early
-        return withTimeoutOrNull(WALLET_REFUSAL_WINDOW_MS) { failed.await() }
-            ?: HostToolResult("$done: the wallet raised no error in ${WALLET_REFUSAL_WINDOW_MS / 1000} s. It counts once the zap receipt arrives.")
+        return accountViewModel.zapAndWait(poll, sats, option, arguments.string("comment").orEmpty(), "Voted “$label” with a zap of $sats sats")
     }
 
     private fun describeVote(arguments: JsonObject): String {
@@ -686,7 +639,7 @@ class PostingToolServer(
         var sent: Event? = null
         account.sendMined(template, PoWReplay.ToRelays(relays)) { ready -> sent = account.signAndSendPrivatelyOrBroadcast(ready) { relays } }
         return HostToolResult(
-            sent?.let { "Started the thread in $groupId on ${relay.url}. Its id is ${idOf(it)}. The relay decides whether the user may post there." }
+            sent?.let { "Started the thread in $groupId on ${relay.url}. Its id is ${noteIdOf(it)}. The relay decides whether the user may post there." }
                 ?: "Your proof-of-work setting mines the thread first; it goes to ${relay.url} when mining ends.",
         )
     }
@@ -776,7 +729,7 @@ class PostingToolServer(
             account.broadcaster.refuseIfCitesPrivateNote(signed.tags, signed.content)
             account.cache.justConsumeMyOwnEvent(signed)
             account.client.publish(signed, account.computeRelayListToBroadcast(signed))
-            return HostToolResult("Commented. The comment's id is ${idOf(signed)}.")
+            return HostToolResult("Commented. The comment's id is ${noteIdOf(signed)}.")
         }
 
         val target =
@@ -1006,58 +959,9 @@ class PostingToolServer(
     }
 
     /** The note [text] names (`note1…`, `nevent1…`, `naddr1…`, `nostr:` or hex), from the cache or the relays. */
-    private suspend fun note(text: String): Note? {
-        val bare = text.trim().removePrefix("nostr:")
-        val address = (Nip19Parser.uriToRoute(bare)?.entity as? NAddress)
-        if (address != null) {
-            val note = account.cache.getOrCreateAddressableNote(address.address())
-            if (note.event == null) {
-                fetchInto(Filter(kinds = listOf(address.kind), authors = listOf(address.author), tags = mapOf("d" to listOf(address.dTag)), limit = 1))
-            }
-            return note.takeIf { it.event != null }
-        }
-        val id = decodeEventIdAsHexOrNull(bare) ?: return null
-        val cached = account.cache.getNoteIfExists(id)
-        cached?.takeIf { it.event != null }?.let { return it }
-        // A note only private notes cite is not asked for: its id is private.
-        if (cached?.isKnownOnlyPrivately() == true) return null
-        fetchInto(Filter(ids = listOf(id)))
-        return account.cache.getNoteIfExists(id)?.takeIf { it.event != null }
-    }
+    private suspend fun note(text: String): Note? = account.findNote(text)
 
-    private suspend fun fetchInto(filter: Filter) {
-        val relays = (account.homeRelays.flow.value + account.defaultGlobalRelays.flow.value).take(MAX_FETCH_RELAYS)
-        if (relays.isEmpty()) return
-        val found =
-            try {
-                account.client.fetchFirst(FETCH_ID, relays.associateWith { listOf(filter) }, FETCH_TIMEOUT_MS)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "Fetching a note failed", e)
-                null
-            } ?: return
-        account.cache.justConsume(found, null, wasVerified = false)
-    }
-
-    private fun cachedNote(text: String?): Note? {
-        val bare = text?.trim()?.removePrefix("nostr:") ?: return null
-        (Nip19Parser.uriToRoute(bare)?.entity as? NAddress)?.let { return account.cache.getOrCreateAddressableNote(it.address()) }
-        return decodeEventIdAsHexOrNull(bare)?.let { account.cache.getNoteIfExists(it) }
-    }
-
-    private fun unknownNote(text: String) = HostToolResult("Could not find the note $text. Give its note1…, nevent1…, naddr1… or hex id.", isError = true)
-
-    private fun idOf(event: Event): String = NNote.create(event.id)
-
-    private fun agoOf(createdAt: Long): String {
-        val seconds = (TimeUtils.now() - createdAt).coerceAtLeast(0)
-        return when {
-            seconds < HOUR -> "${seconds / 60} min ago"
-            seconds < DAY -> "${seconds / HOUR} h ago"
-            else -> "${seconds / DAY} d ago"
-        }
-    }
+    private fun cachedNote(text: String?): Note? = account.cachedNote(text)
 
     /**
      * What post_note_with_options, quote_note, save_draft and schedule_post take beyond the
@@ -1160,13 +1064,6 @@ class PostingToolServer(
                 SET_STATUS,
             )
 
-        private const val PAYMENT_TIMEOUT_MS = 90_000L
-
-        /** How long a zap handed to the wallet waits for the wallet to refuse it. */
-        private const val WALLET_REFUSAL_WINDOW_MS = 10_000L
-        private const val NO_WALLET = "No wallet is connected, so nothing was paid. The user can connect one (Nostr Wallet Connect) in Settings › Zaps."
-        private const val NO_ANSWER = "The wallet hasn't answered. The payment may or may not have gone through: check the wallet before trying again."
-
         /** How post_note_with_options goes out: in public, under a throwaway key, or gift-wrapped to some people. */
         sealed interface PostMode {
             data object Public : PostMode
@@ -1188,7 +1085,7 @@ class PostingToolServer(
             val people = arguments.strings("private_to").map { it.trim() }.filter { it.isNotEmpty() }
             if (people.isEmpty()) return if (anonymous) PostMode.Anonymous else PostMode.Public
             if (anonymous) return PostMode.Problem("A post is either private (private_to) or anonymous, not both: a private note is wrapped with the user's own key.")
-            val keys = people.map { decodePublicKeyAsHexOrNull(it.removePrefix("nostr:")) ?: return PostMode.Problem("$it is not a person's key: give npub1…, nprofile1… or hex.") }
+            val keys = people.map { pubkeyOf(it) ?: return PostMode.Problem("$it is not a person's key: give npub1…, nprofile1… or hex.") }
             return PostMode.Private(keys.distinct())
         }
 
@@ -1264,15 +1161,10 @@ class PostingToolServer(
         private const val NOTE_CHARS = 500
         private const val SNIPPET = 80
         private const val HOUR = 3_600L
-        private const val DAY = 86_400L
         private const val MIN_SCHEDULE_SECONDS = 30L
-        private const val MAX_FETCH_RELAYS = 20
-        private const val FETCH_ID = "assistant-posting-note"
-        private const val FETCH_TIMEOUT_MS = 8_000L
         private const val MEDIA_TIMEOUT_MS = 30_000L
         const val MIN_POLL_OPTIONS = 2
         const val MAX_POLL_OPTIONS = 20
-        private const val READ_ONLY = "This account can't sign: it was opened with a public key only. Nothing was sent."
 
         private val GEOHASH = Regex("^[0123456789bcdefghjkmnpqrstuvwxyz]{1,12}$")
 
@@ -1492,12 +1384,6 @@ private fun FileHeader.toIMeta(url: String): IMetaTag {
     }
 }
 
-private fun JsonObject.string(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
-
-private fun JsonObject.long(key: String) = (this[key] as? JsonPrimitive)?.content?.toDoubleOrNull()?.toLong()
-
-private fun JsonObject.bool(key: String) = (this[key] as? JsonPrimitive)?.content?.toBooleanStrictOrNull()
-
 /** A list argument, also when the model sends one string (split on new lines). */
 private fun JsonObject.strings(key: String): List<String> =
     when (val value = this[key]) {
@@ -1505,5 +1391,3 @@ private fun JsonObject.strings(key: String): List<String> =
         is JsonPrimitive -> if (value.isString) value.content.split('\n').filter { it.isNotBlank() } else emptyList()
         else -> emptyList()
     }
-
-private fun oneLine(text: String): String = text.replace(Regex("\\s+"), " ").trim()
