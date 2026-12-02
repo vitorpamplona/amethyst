@@ -446,16 +446,14 @@ fun RenderThreadFeed(
                     )
 
             if (index == 0) {
-                ProvideTextStyle(TextStyle(fontSize = 18.sp, lineHeight = 1.20.em)) {
-                    // A git item's tools (diff, clone, status buttons) belong to its own thread.
-                    CompositionLocalProvider(LocalGitThreadRoot provides item.idHex, LocalThreadReaderAnchors provides anchors) {
-                        NoteMaster(
-                            baseNote = item,
-                            modifier = modifier,
-                            accountViewModel = accountViewModel,
-                            nav = nav,
-                        )
-                    }
+                // A git item's tools (diff, clone, status buttons) belong to its own thread.
+                CompositionLocalProvider(LocalGitThreadRoot provides item.idHex, LocalThreadReaderAnchors provides anchors) {
+                    NoteMaster(
+                        baseNote = item,
+                        modifier = modifier,
+                        accountViewModel = accountViewModel,
+                        nav = nav,
+                    )
                 }
             } else if (item.idHex != noteId && isGitTimelineEvent(item.event) && item.replyTo?.lastOrNull()?.idHex in threadIds) {
                 // Before the out-of-network collapse: a maintainer outside the viewer's network
@@ -950,99 +948,85 @@ private fun FullBleedNoteCompose(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        // Keep in sync with hasThreadHeader(): these kinds get a thread-only header here and a
-        // plain text body below instead of their feed card.
-        when (noteEvent) {
-            is BadgeDefinitionEvent -> BadgeDisplay(baseNote = baseNote, accountViewModel)
-            is LongFormContentEvent -> RenderLongFormHeaderForThread(noteEvent, baseNote, accountViewModel, nav)
-            is ThreadEvent -> RenderThreadHeaderForThread(noteEvent)
-            is WikiArticleEvent -> RenderWikiHeaderForThread(noteEvent, accountViewModel, nav)
-            is NipTextEvent -> {
-                // A NIP is opened to be read: its body starts expanded, not cut at "Show More".
-                remember(baseNote.idHex) { ShowFullTextCache.cache.put(baseNote.idHex, true) }
-                // While it is read, a new version of the NIP arrives and replaces this one in place.
-                if (baseNote is AddressableNote) WatchNipSubscription(baseNote, accountViewModel)
-                RenderNipHeaderForThread(noteEvent, nav, LocalThreadReaderAnchors.current)
+        // Only the body reads larger in the thread; the author row, time, reactions
+        // and the rest of the note keep the feed's sizes.
+        ProvideTextStyle(TextStyle(fontSize = 18.sp, lineHeight = 1.20.em)) {
+            // Keep in sync with hasThreadHeader(): these kinds get a thread-only header here and a
+            // plain text body below instead of their feed card.
+            when (noteEvent) {
+                is BadgeDefinitionEvent -> BadgeDisplay(baseNote = baseNote, accountViewModel)
+                is LongFormContentEvent -> RenderLongFormHeaderForThread(noteEvent, baseNote, accountViewModel, nav)
+                is ThreadEvent -> RenderThreadHeaderForThread(noteEvent)
+                is WikiArticleEvent -> RenderWikiHeaderForThread(noteEvent, accountViewModel, nav)
+                is NipTextEvent -> {
+                    // A NIP is opened to be read: its body starts expanded, not cut at "Show More".
+                    remember(baseNote.idHex) { ShowFullTextCache.cache.put(baseNote.idHex, true) }
+                    // While it is read, a new version of the NIP arrives and replaces this one in place.
+                    if (baseNote is AddressableNote) WatchNipSubscription(baseNote, accountViewModel)
+                    RenderNipHeaderForThread(noteEvent, nav, LocalThreadReaderAnchors.current)
+                }
+                is ClassifiedsEvent -> RenderClassifiedsReaderForThread(noteEvent, baseNote, accountViewModel, nav)
+                is CodeSnippetEvent -> RenderCodeSnippetHeaderForThread(noteEvent)
             }
-            is ClassifiedsEvent -> RenderClassifiedsReaderForThread(noteEvent, baseNote, accountViewModel, nav)
-            is CodeSnippetEvent -> RenderCodeSnippetHeaderForThread(noteEvent)
-        }
 
-        Row(
-            modifier = PaddingHorizontal12Modifier,
-        ) {
-            Column {
-                // Only what the thread view draws differently from the feed is listed here. Every
-                // other kind goes through the feed's own per-kind dispatch (RenderNoteRow), so a
-                // kind that gets a card there gets it here too instead of falling back to text.
-                if (noteEvent is ChannelCreateEvent) {
-                    PublicChatChannelHeader(
-                        channelHex = noteEvent.id,
-                        sendToChannel = true,
-                        accountViewModel = accountViewModel,
-                        nav = nav,
-                    )
-                } else if (noteEvent is ChannelMetadataEvent) {
-                    noteEvent.channelId()?.let {
+            Row(
+                modifier = PaddingHorizontal12Modifier,
+            ) {
+                Column {
+                    // Only what the thread view draws differently from the feed is listed here. Every
+                    // other kind goes through the feed's own per-kind dispatch (RenderNoteRow), so a
+                    // kind that gets a card there gets it here too instead of falling back to text.
+                    if (noteEvent is ChannelCreateEvent) {
                         PublicChatChannelHeader(
-                            channelHex = it,
+                            channelHex = noteEvent.id,
                             sendToChannel = true,
                             accountViewModel = accountViewModel,
                             nav = nav,
                         )
-                    }
-                } else if (noteEvent is StarterPackEvent) {
-                    // The full pack here; the feed shows the short card.
-                    DisplayStarterPack(baseNote, false, accountViewModel, nav)
-                } else if (noteEvent is ReleaseArtifactSetEvent && noteEvent.isNip82SoftwareRelease()) {
-                    // A plain NIP-51 release set has nothing extra to show here, so it takes the feed's list card.
-                    RenderSoftwareRelease(baseNote, canPreview, quotesLeft = 3, backgroundColor, accountViewModel, nav, expanded = true)
-                } else if (noteEvent is ProductCollectionEvent) {
-                    // The collection's page: more of its products and shipping than a feed card.
-                    RenderProductCollection(baseNote, false, accountViewModel, nav, isPage = true)
-                } else if (isDListItemPage(noteEvent)) {
-                    // The item's own page: a concept with a view of its own draws it (tier three).
-                    RenderDListItem(baseNote, 3, backgroundColor, accountViewModel, nav, isPage = true)
-                } else if (noteEvent is DraftWrapEvent) {
-                    RenderDraft(baseNote, false, canPreview, 3, ReplyRenderType.FULL, backgroundColor, accountViewModel, nav)
-                } else if (noteEvent is PublicationIndexEvent) {
-                    // Uncapped here: the thread view is where a publication is actually read,
-                    // so the whole table of contents is listed rather than a feed-sized taste.
-                    PublicationHeader(noteEvent, baseNote, false, canPreview, quotesLeft = 3, backgroundColor, accountViewModel, nav, MAX_THREAD_SECTIONS)
-                } else if (noteEvent is ChatEvent) {
-                    RenderChat(
-                        note = baseNote,
-                        makeItShort = false,
-                        canPreview = canPreview,
-                        quotesLeft = 3,
-                        unPackReply = ReplyRenderType.NONE,
-                        backgroundColor = backgroundColor,
-                        accountViewModel = accountViewModel,
-                        nav = nav,
-                    )
-                } else if (noteEvent is CommentEvent) {
-                    // A comment that answers a scope rather than a note has no in-cache parent, so
-                    // it surfaces here as the thread's own "master" note. Show that scope for
-                    // context, same as the reply-context branch in RenderTextEvent does for
-                    // non-root occurrences of the same comment.
-                    DisplayCommentScope(noteEvent, accountViewModel, nav)
-                    RenderTextEvent(
-                        baseNote,
-                        false,
-                        canPreview,
-                        quotesLeft = 3,
-                        unPackReply = ReplyRenderType.NONE,
-                        backgroundColor,
-                        editState,
-                        accountViewModel,
-                        nav,
-                    )
-                } else if (hasThreadHeader(noteEvent)) {
-                    // The header above already drew the card's title/cover/summary; the body is the
-                    // full text, not the feed card, which would repeat that header. A NIP's body is
-                    // split at its headings so its table of contents and `#section` links can reach them.
-                    val anchors = if (noteEvent is NipTextEvent) LocalThreadReaderAnchors.current else null
-                    CompositionLocalProvider(LocalMarkdownAnchors provides anchors) {
+                    } else if (noteEvent is ChannelMetadataEvent) {
+                        noteEvent.channelId()?.let {
+                            PublicChatChannelHeader(
+                                channelHex = it,
+                                sendToChannel = true,
+                                accountViewModel = accountViewModel,
+                                nav = nav,
+                            )
+                        }
+                    } else if (noteEvent is StarterPackEvent) {
+                        // The full pack here; the feed shows the short card.
+                        DisplayStarterPack(baseNote, false, accountViewModel, nav)
+                    } else if (noteEvent is ReleaseArtifactSetEvent && noteEvent.isNip82SoftwareRelease()) {
+                        // A plain NIP-51 release set has nothing extra to show here, so it takes the feed's list card.
+                        RenderSoftwareRelease(baseNote, canPreview, quotesLeft = 3, backgroundColor, accountViewModel, nav, expanded = true)
+                    } else if (noteEvent is ProductCollectionEvent) {
+                        // The collection's page: more of its products and shipping than a feed card.
+                        RenderProductCollection(baseNote, false, accountViewModel, nav, isPage = true)
+                    } else if (isDListItemPage(noteEvent)) {
+                        // The item's own page: a concept with a view of its own draws it (tier three).
+                        RenderDListItem(baseNote, 3, backgroundColor, accountViewModel, nav, isPage = true)
+                    } else if (noteEvent is DraftWrapEvent) {
+                        RenderDraft(baseNote, false, canPreview, 3, ReplyRenderType.FULL, backgroundColor, accountViewModel, nav)
+                    } else if (noteEvent is PublicationIndexEvent) {
+                        // Uncapped here: the thread view is where a publication is actually read,
+                        // so the whole table of contents is listed rather than a feed-sized taste.
+                        PublicationHeader(noteEvent, baseNote, false, canPreview, quotesLeft = 3, backgroundColor, accountViewModel, nav, MAX_THREAD_SECTIONS)
+                    } else if (noteEvent is ChatEvent) {
+                        RenderChat(
+                            note = baseNote,
+                            makeItShort = false,
+                            canPreview = canPreview,
+                            quotesLeft = 3,
+                            unPackReply = ReplyRenderType.NONE,
+                            backgroundColor = backgroundColor,
+                            accountViewModel = accountViewModel,
+                            nav = nav,
+                        )
+                    } else if (noteEvent is CommentEvent) {
+                        // A comment that answers a scope rather than a note has no in-cache parent, so
+                        // it surfaces here as the thread's own "master" note. Show that scope for
+                        // context, same as the reply-context branch in RenderTextEvent does for
+                        // non-root occurrences of the same comment.
+                        DisplayCommentScope(noteEvent, accountViewModel, nav)
                         RenderTextEvent(
                             baseNote,
                             false,
@@ -1054,19 +1038,37 @@ private fun FullBleedNoteCompose(
                             accountViewModel,
                             nav,
                         )
+                    } else if (hasThreadHeader(noteEvent)) {
+                        // The header above already drew the card's title/cover/summary; the body is the
+                        // full text, not the feed card, which would repeat that header. A NIP's body is
+                        // split at its headings so its table of contents and `#section` links can reach them.
+                        val anchors = if (noteEvent is NipTextEvent) LocalThreadReaderAnchors.current else null
+                        CompositionLocalProvider(LocalMarkdownAnchors provides anchors) {
+                            RenderTextEvent(
+                                baseNote,
+                                false,
+                                canPreview,
+                                quotesLeft = 3,
+                                unPackReply = ReplyRenderType.NONE,
+                                backgroundColor,
+                                editState,
+                                accountViewModel,
+                                nav,
+                            )
+                        }
+                    } else {
+                        RenderNoteRow(
+                            baseNote = baseNote,
+                            backgroundColor = backgroundColor,
+                            makeItShort = false,
+                            canPreview = canPreview,
+                            quotesLeft = 3,
+                            unPackReply = ReplyRenderType.NONE,
+                            editState = editState,
+                            accountViewModel = accountViewModel,
+                            nav = nav,
+                        )
                     }
-                } else {
-                    RenderNoteRow(
-                        baseNote = baseNote,
-                        backgroundColor = backgroundColor,
-                        makeItShort = false,
-                        canPreview = canPreview,
-                        quotesLeft = 3,
-                        unPackReply = ReplyRenderType.NONE,
-                        editState = editState,
-                        accountViewModel = accountViewModel,
-                        nav = nav,
-                    )
                 }
             }
         }
