@@ -154,23 +154,6 @@ fun HiddenNoteExcessiveHashtagsPreview() {
     )
 }
 
-@Composable
-@Preview
-fun HiddenNoteTooFastReplyPreview() {
-    ThemeComparisonColumn(
-        toPreview = {
-            HiddenNote(
-                reports = persistentSetOf(),
-                isHiddenAuthor = false,
-                isTooFastReply = true,
-                tooFastReplySeconds = 5,
-                accountViewModel = mockAccountViewModel(),
-                nav = EmptyNav(),
-            ) {}
-        },
-    )
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HiddenNote(
@@ -181,12 +164,9 @@ fun HiddenNote(
     nav: INav,
     hasExcessiveHashtags: Boolean = false,
     hashtagLimit: Int = 0,
-    isTooFastReply: Boolean = false,
-    tooFastReplySeconds: Int = 0,
     onClick: () -> Unit,
 ) {
     val hasReporters = isHiddenAuthor || reports.isNotEmpty()
-    val hasOwnReason = hasExcessiveHashtags || isTooFastReply
     Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             modifier = Modifier.padding(horizontal = 20.dp),
@@ -205,21 +185,12 @@ fun HiddenNote(
                     )
                 }
 
-                if (isTooFastReply) {
-                    Text(
-                        text = pluralStringRes(Res.plurals.reply_was_hidden_for_being_too_fast, tooFastReplySeconds, tooFastReplySeconds),
-                        color = Color.Gray,
-                        textAlign = TextAlign.Center,
-                        modifier = if (hasExcessiveHashtags) Modifier.padding(top = 10.dp) else Modifier,
-                    )
-                }
-
-                if (hasReporters || !hasOwnReason) {
+                if (hasReporters || !hasExcessiveHashtags) {
                     Text(
                         text = stringRes(Res.string.post_was_flagged_as_inappropriate_by),
                         color = Color.Gray,
                         modifier =
-                            if (hasOwnReason) {
+                            if (hasExcessiveHashtags) {
                                 Modifier.padding(top = 10.dp)
                             } else {
                                 Modifier
@@ -334,10 +305,15 @@ fun HiddenNoteByMe(
     modifier: Modifier = Modifier,
     onShowAnyway: () -> Unit,
 ) {
+    val choices by accountViewModel.account.hiddenUsers.flow
+        .collectAsStateWithLifecycle()
+    // Hidden only for coming too fast: say so, not "mentions your hidden users or words".
+    val tooFastReply = remember(note, choices) { !note.isHiddenFor(choices) && accountViewModel.account.isTooFastReply(note) }
     HiddenNoteByMe(
         modifier = modifier,
         hiddenBy = rememberHiddenWordSource(note, accountViewModel),
         onViewList = { nav.nav(Route.MuteSetView(it.curator, it.address.dTag)) },
+        tooFastReply = tooFastReply,
         onClick = onShowAnyway,
     )
 }
@@ -390,6 +366,7 @@ fun HiddenNoteByMe(
     modifier: Modifier = Modifier,
     hiddenBy: HiddenWordSource? = null,
     onViewList: (SubscribedMuteSet) -> Unit = {},
+    tooFastReply: Boolean = false,
     onClick: () -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -404,7 +381,7 @@ fun HiddenNoteByMe(
             ) {
                 if (hiddenBy == null) {
                     Text(
-                        text = stringRes(Res.string.post_was_hidden),
+                        text = stringRes(if (tooFastReply) Res.string.reply_was_hidden_for_being_too_fast else Res.string.post_was_hidden),
                         color = Color.Gray,
                         textAlign = TextAlign.Center,
                     )

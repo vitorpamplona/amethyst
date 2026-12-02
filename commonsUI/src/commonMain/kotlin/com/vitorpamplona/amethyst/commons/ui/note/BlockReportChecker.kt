@@ -81,8 +81,6 @@ fun WatchBlockAndReport(
                     isHiddenAuthor = isHidden.isHiddenAuthor,
                     hasExcessiveHashtags = isHidden.hasExcessiveHashtags,
                     hashtagLimit = isHidden.hashtagLimit,
-                    isTooFastReply = isHidden.isTooFastReply,
-                    tooFastReplySeconds = isHidden.tooFastReplySeconds,
                     accountViewModel = accountViewModel,
                     modifier = modifier,
                     nav = nav,

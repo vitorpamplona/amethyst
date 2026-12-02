@@ -833,9 +833,6 @@ open class BaseAccountViewModel(
         val relevantReports: ImmutableSet<Note> = persistentSetOf(),
         val hasExcessiveHashtags: Boolean = false,
         val hashtagLimit: Int = 0,
-        /** A stranger's reply that came within [tooFastReplySeconds] of its parent. */
-        val isTooFastReply: Boolean = false,
-        val tooFastReplySeconds: Int = 0,
     )
 
     fun isNoteAcceptable(
@@ -845,7 +842,8 @@ open class BaseAccountViewModel(
     ): NoteComposeReportState {
         val isFromLoggedIn = note.author?.pubkeyHex == userProfile().pubkeyHex
         val isFromLoggedInFollow = note.author?.let { followUsers.contains(it.pubkeyHex) } ?: true
-        val isPostHidden = note.isHiddenFor(accountChoices)
+        // A stranger's reply too fast to be a person's is hidden like a muted post: no warning card.
+        val isPostHidden = note.isHiddenFor(accountChoices) || account.isTooFastReply(note)
         val isHiddenAuthor = note.author?.let { account.isHidden(it) } == true
 
         val noteEvent = note.event
@@ -876,8 +874,6 @@ open class BaseAccountViewModel(
                     relevantReports = account.getRelevantReports(note).toImmutableSet(),
                     hasExcessiveHashtags = hasExcessiveHashtags,
                     hashtagLimit = hashtagLimit,
-                    isTooFastReply = account.isTooFastReply(note),
-                    tooFastReplySeconds = account.hideRepliesFasterThanSeconds(),
                 )
             }
         }
