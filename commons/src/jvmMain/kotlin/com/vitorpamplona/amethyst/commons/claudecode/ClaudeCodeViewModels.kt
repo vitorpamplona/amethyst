@@ -255,7 +255,6 @@ class ClaudeCodeSessionsViewModel(
             service.agentWorkspaces.lastInContainer = value
         }
 
-
     /** The repository groups saved before, the last used first. */
     val repoGroups: StateFlow<List<RepoGroup>> get() = repoPicker.repoGroups
 
