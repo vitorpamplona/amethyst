@@ -67,13 +67,15 @@ class ContainerRuntimeTest {
 
     @Test
     fun aContainerRunsWithAnInitItsMountsAndLimits() {
+        // The runtime hands Docker the host's absolute path: on Windows that gains a drive and backslashes.
+        val claudeDir = File("/Users/me/.amethyst/agents/meta/demo/claude")
         val args =
             runtime(RecordingDocker()).runArguments(
                 ContainerSpec(
                     name = "amethyst-ws-demo",
                     image = "amethyst-agent:abc",
                     labels = mapOf("amethyst.workstream" to "demo"),
-                    binds = listOf(BindMount(File("/Users/me/.amethyst/agents/meta/demo/claude"), "/root/.claude")),
+                    binds = listOf(BindMount(claudeDir, "/root/.claude")),
                     volumes = listOf(VolumeMount("amethyst-ws-demo", "/workspace"), VolumeMount("amethyst-gradle-ro", "/caches/gradle-ro", readOnly = true)),
                     environment = mapOf("CLAUDE_CODE_REMOTE" to "true"),
                     network = "amethyst-agents",
@@ -92,7 +94,7 @@ class ContainerRuntimeTest {
                 "--label",
                 "amethyst.workstream=demo",
                 "--mount",
-                "type=bind,source=/Users/me/.amethyst/agents/meta/demo/claude,target=/root/.claude",
+                "type=bind,source=${claudeDir.absolutePath},target=/root/.claude",
                 "--mount",
                 "type=volume,source=amethyst-ws-demo,target=/workspace",
                 "--mount",
@@ -113,6 +115,21 @@ class ContainerRuntimeTest {
             ),
             args,
         )
+    }
+
+    @Test
+    fun aRelativeBindSourceReachesDockerAsAnAbsolutePath() {
+        val args =
+            runtime(RecordingDocker()).runArguments(
+                ContainerSpec(
+                    name = "amethyst-ws-demo",
+                    image = "amethyst-agent:abc",
+                    binds = listOf(BindMount(File("agents/claude"), "/root/.claude")),
+                ),
+            )
+        val source = args.single { it.startsWith("type=bind,") }.substringAfter("source=").substringBefore(",target=")
+        assertTrue(File(source).isAbsolute, source)
+        assertEquals(File("agents/claude").absoluteFile, File(source))
     }
 
     @Test
