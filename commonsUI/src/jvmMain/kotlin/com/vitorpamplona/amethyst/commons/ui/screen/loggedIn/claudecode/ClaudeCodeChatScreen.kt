@@ -119,6 +119,7 @@ import com.vitorpamplona.agents.SlashCommand
 import com.vitorpamplona.amethyst.commons.chats.ui.ThinSendButton
 import com.vitorpamplona.amethyst.commons.claudecode.AccountToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.AgentWorkspace
+import com.vitorpamplona.amethyst.commons.claudecode.AssistantTools
 import com.vitorpamplona.amethyst.commons.claudecode.ChatError
 import com.vitorpamplona.amethyst.commons.claudecode.ChatItem
 import com.vitorpamplona.amethyst.commons.claudecode.ChatKind
@@ -1622,7 +1623,7 @@ private fun PermissionCard(
                 Text(
                     when {
                         // A post, an upload or a payment from the assistant: it acts as the user, not on a setting.
-                        note != null && request.toolName.startsWith(ACCOUNT_TOOLS_PREFIX) -> stringRes(Res.string.amethyst_assistant_permission_act, LocalAgentName.current)
+                        note != null && (request.toolName.startsWith(ACCOUNT_TOOLS_PREFIX) || AssistantTools.isAssistantTool(request.toolName)) -> stringRes(Res.string.amethyst_assistant_permission_act, LocalAgentName.current)
                         note != null && request.toolName.startsWith(SCREEN_TOOLS_PREFIX) -> stringRes(Res.string.amethyst_assistant_permission_screen, LocalAgentName.current)
                         note != null -> stringRes(Res.string.claude_code_permission_setting)
                         publishing != null ->

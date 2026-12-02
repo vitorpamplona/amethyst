@@ -1584,8 +1584,9 @@ class ClaudeCodeService(
         account: AccountToolServer? = null,
         access: OnlineAgentBackend.Access? = null,
         screen: ScreenToolServer? = null,
+        extra: List<HostToolServer> = emptyList(),
     ): ClaudeChat {
-        bindAssistant(settings, account, access, screen)
+        bindAssistant(settings, account, access, screen, extra)
         settingsAssistantKey?.let { key -> chats.value[key]?.let { return it } }
         // Finding the agent program reads the disk (each PATH folder): not on the caller's thread.
         val agent = withContext(Dispatchers.IO) { assistantAgent() }
@@ -1618,10 +1619,12 @@ class ClaudeCodeService(
         account: AccountToolServer?,
         access: OnlineAgentBackend.Access? = null,
         screen: ScreenToolServer? = null,
+        extra: List<HostToolServer> = emptyList(),
     ) {
         settingsTools.target = settings
         accountTools.target = account
         screenTools.target = screen
+        extra.forEach { server -> extraTools.firstOrNull { it.name == server.name }?.target = server }
         if (access != null) online.access = access
     }
 
@@ -1666,7 +1669,7 @@ class ClaudeCodeService(
             PermissionMode.DEFAULT,
             null,
             kind = ChatKind.SETTINGS,
-            mcpServers = listOf(settingsTools, accountTools, screenTools),
+            mcpServers = listOf(settingsTools, accountTools, screenTools) + extraTools,
             agent = chosen ?: sessionId?.let { backendOf(it) }?.takeIf { it.capabilities.hostTools } ?: assistantAgent(),
             launchOptions = { options ->
                 options.copy(
@@ -1674,8 +1677,9 @@ class ClaudeCodeService(
                     preApprovedTools =
                         listOf(SettingsToolServer.SEARCH, SettingsToolServer.GET, SettingsToolServer.OPEN).map(settingsTools::qualifiedName) +
                             AccountToolServer.READ_ONLY_TOOLS.map(accountTools::qualifiedName) +
-                            ScreenToolServer.READ_ONLY_TOOLS.map(screenTools::qualifiedName),
-                    instructions = SettingsToolServer.SYSTEM_PROMPT,
+                            ScreenToolServer.READ_ONLY_TOOLS.map(screenTools::qualifiedName) +
+                            AssistantTools.SPECS.flatMap { spec -> spec.readOnly.map(spec::qualifiedName) },
+                    instructions = AssistantTools.SYSTEM_PROMPT,
                 )
             },
         )
@@ -1685,6 +1689,7 @@ class ClaudeCodeService(
     private val settingsTools = BoundToolServer(SettingsToolServer.NAME, SettingsToolServer.TOOLS)
     private val accountTools = BoundToolServer(AccountToolServer.NAME, AccountToolServer.TOOLS, AccountToolServer.ALWAYS_ASK)
     private val screenTools = BoundToolServer(ScreenToolServer.NAME, ScreenToolServer.TOOLS, ScreenToolServer.ALWAYS_ASK)
+    private val extraTools = AssistantTools.SPECS.map { BoundToolServer(it.name, it.tools, it.alwaysAsk) }
 
     @Volatile
     private var settingsAssistantKey: String? = null
