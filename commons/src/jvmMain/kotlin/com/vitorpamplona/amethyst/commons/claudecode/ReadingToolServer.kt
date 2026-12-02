@@ -157,7 +157,8 @@ import java.time.Instant
  */
 class ReadingToolServer(
     private val accountViewModel: BaseAccountViewModel,
-) : HostToolServer {
+) : HostToolServer,
+    ApprovalCards {
     override val name = NAME
     override val tools = TOOLS
 
@@ -166,20 +167,20 @@ class ReadingToolServer(
     override fun alwaysAsks(tool: String): Boolean = tool in ALWAYS_ASK
 
     /** For the approval card of [READ_PRIVATE]: which private things would go to the AI. */
-    override fun describe(
+    override fun card(
         tool: String,
         arguments: JsonObject,
-    ): String? {
+    ): ApprovalCard? {
         if (tool != READ_PRIVATE) return null
         val what =
             when (privateWhatOf(arguments.string("what"))) {
-                PrivateWhat.LISTS -> "the private members and hashtags of " + (arguments.string("list")?.let { "your list “$it”" } ?: "your lists")
-                PrivateWhat.MENTIONS -> "the private notes (gift-wrapped, or from encrypted groups) that mention or reply to you"
-                PrivateWhat.ZAPS_RECEIVED -> "your private zaps received: who sent them and their comments"
-                PrivateWhat.ZAPS_SENT -> "your private zaps sent: who you zapped and your comments"
-                null -> return "Read something private (no valid `what` given): nothing is sent."
+                PrivateWhat.LISTS -> arguments.string("list")?.let { phrase(CardKey.PRIVATE_LIST, verbatim(it)) } ?: phrase(CardKey.PRIVATE_LISTS)
+                PrivateWhat.MENTIONS -> phrase(CardKey.PRIVATE_MENTIONS)
+                PrivateWhat.ZAPS_RECEIVED -> phrase(CardKey.PRIVATE_ZAPS_RECEIVED)
+                PrivateWhat.ZAPS_SENT -> phrase(CardKey.PRIVATE_ZAPS_SENT)
+                null -> return cardOf(phrase(CardKey.PRIVATE_NOTHING))
             }
-        return "Send $what to the AI. Only you can see these in the app; the AI provider will read them."
+        return cardOf(phrase(CardKey.SEND_PRIVATE_TO_AI, what))
     }
 
     override suspend fun call(

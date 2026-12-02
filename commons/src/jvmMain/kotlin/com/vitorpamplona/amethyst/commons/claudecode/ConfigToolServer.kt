@@ -75,7 +75,8 @@ import kotlin.time.TimeSource
  */
 class ConfigToolServer(
     private val accountViewModel: BaseAccountViewModel,
-) : HostToolServer {
+) : HostToolServer,
+    ApprovalCards {
     override val name = NAME
     override val tools = TOOLS
 
@@ -104,10 +105,10 @@ class ConfigToolServer(
     }
 
     /** For the approval card: the list or profile as it is, and as it would be. */
-    override fun describe(
+    override fun card(
         tool: String,
         arguments: JsonObject,
-    ): String? =
+    ): ApprovalCard? =
         when (tool) {
             ADD_RELAY, REMOVE_RELAY -> {
                 val list = RelayList.of(arguments.string("list"))
@@ -117,48 +118,55 @@ class ConfigToolServer(
                 } else {
                     val before = relaysIn(list)
                     val after = if (tool == ADD_RELAY) (before + relay).distinct() else before - relay
-                    (if (tool == ADD_RELAY) "Add ${relay.url} to" else "Remove ${relay.url} from") +
-                        " your ${list.title}" + (if (list.published) "" else " (kept on this device)") + ".\n" +
-                        beforeAfter(before.map { it.url }, after.map { it.url })
+                    ApprovalCard(
+                        listOfNotNull(
+                            phrase(if (tool == ADD_RELAY) CardKey.RELAY_ADD else CardKey.RELAY_REMOVE, verbatim(relay.url), relayListCard(list)),
+                            if (list.published) null else phrase(CardKey.RELAY_LIST_KEPT_HERE),
+                        ) + beforeAfterCard(before.map { it.url }, after.map { it.url }),
+                    )
                 }
             }
             EDIT_PROFILE -> {
                 val changes = profileChanges(currentProfile(), arguments)
-                if (changes.isEmpty()) "No change to your profile." else "Change your public profile:\n" + changes.joinToString("\n") { it.describe() }
+                if (changes.isEmpty()) cardOf(phrase(CardKey.PROFILE_NO_CHANGE)) else ApprovalCard(listOf(phrase(CardKey.PROFILE_CHANGE)) + changes.map { it.card() })
             }
             SET_MEDIA -> {
-                buildString {
-                    serversArg(arguments)?.let { servers ->
-                        appendLine("Change your media servers (Blossom).")
-                        appendLine(beforeAfter(account.blossomServers.flow.value, servers))
-                    }
-                    arguments.string("default")?.let { wanted ->
-                        val current = account.settings.defaultFileServer
-                        append("Default upload server: ${current.name} → $wanted")
-                    }
-                }.trim().ifEmpty { null }
+                val lines =
+                    (
+                        serversArg(arguments)?.let { servers ->
+                            listOf(phrase(CardKey.MEDIA_SERVERS_CHANGE)) + beforeAfterCard(account.blossomServers.flow.value, servers)
+                        } ?: emptyList()
+                    ) +
+                        listOfNotNull(arguments.string("default")?.let { phrase(CardKey.MEDIA_DEFAULT_SERVER, verbatim(account.settings.defaultFileServer.name), verbatim(it)) })
+                lines.takeIf { it.isNotEmpty() }?.let(::ApprovalCard)
             }
             TEST_WRITE -> {
                 val targets = targetsOf(arguments, DEFAULT_WRITE_LISTS)
                 if (targets.problem != null) {
                     null
                 } else {
-                    "Publish a test event signed by you to ${plural(minOf(targets.relays.size, MAX_TEST_RELAYS), "relay")}, to see which accept your writes: " +
-                        targets.relays.keys
-                            .take(MAX_TEST_RELAYS)
-                            .joinToString(", ") { it.url } + ".\n" +
-                        "It is short-lived (ephemeral kind ${RelayProbeWriteTest.KIND}, expiring after ${RelayProbeWriteTest.EXPIRATION_SECONDS} s): " +
-                        "relays pass it to whoever is listening right now and don't store it, so there is nothing to delete afterwards."
+                    cardOf(
+                        counted(
+                            CardCountKey.TEST_WRITE,
+                            minOf(targets.relays.size, MAX_TEST_RELAYS),
+                            itemsOf(
+                                targets.relays.keys
+                                    .take(MAX_TEST_RELAYS)
+                                    .map { it.url },
+                            ),
+                        ),
+                        counted(CardCountKey.TEST_WRITE_EPHEMERAL, RelayProbeWriteTest.EXPIRATION_SECONDS.toLong(), verbatim(RelayProbeWriteTest.KIND.toString())),
+                    )
                 }
             }
             SET_NESTS ->
                 nestsServersOf(arguments)?.let { after ->
-                    "Change your audio-room (Nests) servers (kind 10112).\n" +
-                        beforeAfter(
-                            account.nestsServers.flow.value
-                                .map(::nestsLine),
-                            after.map(::nestsLine),
-                        )
+                    val before = account.nestsServers.flow.value
+                    cardOf(
+                        phrase(CardKey.NESTS_SERVERS_CHANGE),
+                        phrase(CardKey.BEFORE, CardText.Items(before.map(::nestsCard))),
+                        phrase(CardKey.AFTER, CardText.Items(after.map(::nestsCard))),
+                    )
                 }
             else -> null
         }
@@ -844,6 +852,16 @@ class ConfigToolServer(
                 before == null -> "set $field to “${short(after)}”"
                 else -> "$field: “${short(before)}” → “${short(after)}”"
             }
+
+        /** [describe] for an approval card. */
+        fun card(): CardText {
+            val name = profileFieldCard(field)
+            return when {
+                after == null -> phrase(CardKey.PROFILE_FIELD_REMOVE, name, verbatim(short(before)))
+                before == null -> phrase(CardKey.PROFILE_FIELD_SET, name, verbatim(short(after)))
+                else -> phrase(CardKey.PROFILE_FIELD_CHANGE, name, verbatim(short(before)), verbatim(short(after)))
+            }
+        }
     }
 
     companion object {
@@ -1016,10 +1034,47 @@ class ConfigToolServer(
             }
 
         /** A list before and after a change, one line each. */
-        fun beforeAfter(
+        fun beforeAfterCard(
             before: List<String>,
             after: List<String>,
-        ): String = "Before: ${before.joinToString(", ").ifEmpty { "(none)" }}\nAfter: ${after.joinToString(", ").ifEmpty { "(none)" }}"
+        ): List<CardText> = listOf(phrase(CardKey.BEFORE, itemsOf(before)), phrase(CardKey.AFTER, itemsOf(after)))
+
+        /** One audio-room server for a card: its relay and its auth server. */
+        fun nestsCard(server: NestsServer): CardText = phrase(CardKey.NESTS_SERVER, verbatim(server.relay), verbatim(server.auth))
+
+        /** A relay list's name for a card. */
+        fun relayListCard(list: RelayList): CardText =
+            phrase(
+                when (list) {
+                    RelayList.OUTBOX -> CardKey.RELAY_LIST_OUTBOX
+                    RelayList.INBOX -> CardKey.RELAY_LIST_INBOX
+                    RelayList.DM -> CardKey.RELAY_LIST_DM
+                    RelayList.SEARCH -> CardKey.RELAY_LIST_SEARCH
+                    RelayList.INDEXER -> CardKey.RELAY_LIST_INDEXER
+                    RelayList.PRIVATE -> CardKey.RELAY_LIST_PRIVATE
+                    RelayList.LOCAL -> CardKey.RELAY_LIST_LOCAL
+                    RelayList.BROADCAST -> CardKey.RELAY_LIST_BROADCAST
+                    RelayList.TRUSTED -> CardKey.RELAY_LIST_TRUSTED
+                    RelayList.PROXY -> CardKey.RELAY_LIST_PROXY
+                    RelayList.BLOCKED -> CardKey.RELAY_LIST_BLOCKED
+                    RelayList.RELAY_FEEDS -> CardKey.RELAY_LIST_RELAY_FEEDS
+                    RelayList.KEY_PACKAGE -> CardKey.RELAY_LIST_KEY_PACKAGE
+                },
+            )
+
+        /** A profile field's name for a card ([PROFILE_FIELDS]). */
+        fun profileFieldCard(field: String): CardText =
+            when (field) {
+                "name" -> phrase(CardKey.PROFILE_FIELD_NAME)
+                "display_name" -> phrase(CardKey.PROFILE_FIELD_DISPLAY_NAME)
+                "about" -> phrase(CardKey.PROFILE_FIELD_ABOUT)
+                "picture" -> phrase(CardKey.PROFILE_FIELD_PICTURE)
+                "banner" -> phrase(CardKey.PROFILE_FIELD_BANNER)
+                "website" -> phrase(CardKey.PROFILE_FIELD_WEBSITE)
+                "nip05" -> phrase(CardKey.PROFILE_FIELD_NIP05)
+                "lud16" -> phrase(CardKey.PROFILE_FIELD_LUD16)
+                else -> verbatim(field)
+            }
 
         fun verdictOf(test: RelayTest): Verdict =
             when (test.reach) {

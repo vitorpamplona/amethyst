@@ -77,7 +77,8 @@ class PublishToolServer(
     private val open: suspend (AgentWorkspace, WorkspaceRepo, PublishRequest) -> PublishOutcome,
     /** Checks and pushes new commits to the pull request already open at the URL given. */
     private val update: suspend (AgentWorkspace, WorkspaceRepo, String) -> PublishOutcome,
-) : HostToolServer {
+) : HostToolServer,
+    ApprovalCards {
     override val name = NAME
 
     private val schema =
@@ -206,14 +207,14 @@ class PublishToolServer(
                 )
         }
 
-    override fun describe(
+    override fun card(
         tool: String,
         arguments: JsonObject,
-    ): String? {
+    ): ApprovalCard? {
         val title = arguments.string("title") ?: return null
         return when (tool) {
-            OPEN -> "Open a pull request: $title"
-            REQUEST -> "Ask you to open a pull request: $title"
+            OPEN -> cardOf(phrase(CardKey.PUBLISH_OPEN_PR, verbatim(title)))
+            REQUEST -> cardOf(phrase(CardKey.PUBLISH_REQUEST_PR, verbatim(title)))
             else -> null
         }
     }

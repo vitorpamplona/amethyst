@@ -1,0 +1,619 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode
+
+import androidx.compose.runtime.Composable
+import com.vitorpamplona.amethyst.commons.claudecode.ApprovalCard
+import com.vitorpamplona.amethyst.commons.claudecode.CardCountKey
+import com.vitorpamplona.amethyst.commons.claudecode.CardKey
+import com.vitorpamplona.amethyst.commons.claudecode.CardText
+import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_a_community_not_in
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_a_concord_channel
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_a_cordn_group
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_a_file
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_a_live_chat
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_a_marmot_group
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_a_message
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_a_note
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_add_people
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_after
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_amount_unknown
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_an_unclear_time
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_any_amount
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_audience_private
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_audience_public
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_before
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_bookmark_private
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_bookmark_public
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_cancel_scheduled
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_cancel_scheduled_quoted
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_caption
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_cashu_pay
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_cashu_pay_at
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_cashu_receive_lightning
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_cashu_redeem_token
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_clear_status
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_closes_in_hours
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_comment
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_comment_on
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_cover_image
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_delete_draft
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_delete_draft_quoted
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_delete_note
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_device_clear_data
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_device_install
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_device_run_app
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_device_run_app_variant
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_device_stop
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_dm_with_subject
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_edit_note
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_edit_note_quoted
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_effort_deep
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_effort_standard
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_expires_after_hours
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_feed_hashtag
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_feed_place
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_feed_relay
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_follow
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_follow_feed
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_group_thread
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_highlight
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_invite
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_invite_concord
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_invite_cordn
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_invite_nowhere
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_invite_people
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_invite_relay_group
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_join
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_join_concord
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_join_cordn
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_join_geohash
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_join_invitation
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_join_link
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_join_marmot
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_join_nowhere
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_leave
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_leave_concord
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_list_add_pack
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_list_add_pack_private_refused
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_list_add_private
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_list_add_public
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_list_drafts
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_list_remove
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_make_invoice
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_make_invoice_for
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_marked_sensitive
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_marked_sensitive_because
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_media_default_server
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_media_servers_change
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_members_add
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_members_concord_invite
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_members_concord_kick
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_members_dm_add
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_members_dm_remove
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_members_nowhere
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_members_remove
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read_any
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read_private
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_send
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_send_nowhere
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_send_reply
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_mute
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_mute_thread
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_mute_word
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_nests_server
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_nests_servers_change
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_nip29_closed
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_nip29_open
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_nip29_private
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_nip29_public
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_nobody_no_members
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_nobody_no_valid_members
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_none
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_note_by
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_note_id
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_note_quoted
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_nothing_given
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_nutzap
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_nutzap_for
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_nutzap_from_mint
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_nutzap_is_public
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_observer_at_device_time
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_observer_cancel
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_observer_estimate
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_observer_goes_public
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_observer_last_cost
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_observer_model_deep
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_observer_picked_model
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_observer_print
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_observer_publish
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_observer_publish_turns_on
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_observer_saved_in_schedule
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_observer_schedule_change
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_observer_schedule_off_at
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_observer_schedule_on_at
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_observer_schedule_private
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_observer_set_effort
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_observer_set_model
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_observer_today_exists
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_pay_invoice
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_pin
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_post_anonymous
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_post_article
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_post_picture
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_post_poll
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_post_poll_multiple
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_post_private
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_post_publicly
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_post_quoting
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_post_zap_poll
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_private_list
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_private_lists
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_private_mentions
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_private_nothing
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_private_zaps_received
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_private_zaps_sent
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_profile_change
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_profile_field_about
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_profile_field_banner
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_profile_field_change
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_profile_field_display_name
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_profile_field_lud16
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_profile_field_name
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_profile_field_nip05
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_profile_field_picture
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_profile_field_remove
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_profile_field_set
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_profile_field_website
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_profile_no_change
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_protocol_concord
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_protocol_cordn
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_protocol_ephemeral
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_protocol_geohash
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_protocol_live
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_protocol_marmot
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_protocol_nip04_dm
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_protocol_nip17_dm
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_protocol_nip28
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_protocol_nip29
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_public_chat_id
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_publish_open_pr
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_publish_request_pr
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_quote_publicly
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_quoted
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_react_default
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_react_with
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_reason
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_relay_add
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_relay_list_blocked
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_relay_list_broadcast
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_relay_list_dm
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_relay_list_inbox
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_relay_list_indexer
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_relay_list_kept_here
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_relay_list_key_package
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_relay_list_local
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_relay_list_outbox
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_relay_list_private
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_relay_list_proxy
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_relay_list_relay_feeds
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_relay_list_search
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_relay_list_trusted
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_relay_remove
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_reply_publicly
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_report_note
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_report_person
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repost
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_room_on_relay
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_sats
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_save_draft
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_schedule_post
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_screen_screenshot
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_send_private_to_ai
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_set_status
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_setting_change
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_setting_choice
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_setting_empty
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_setting_off
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_setting_on
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_someone
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_start_chat
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_start_concord
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_start_concord_channel
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_start_concord_invite
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_start_concord_private_channel
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_start_cordn
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_start_cordn_coordinator_learns
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_start_dm
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_start_ephemeral
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_start_geohash
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_start_marmot
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_start_marmot_invite
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_start_marmot_relays
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_start_nip29
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_start_no_protocol
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_start_one_relay_only
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_summary
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_sync_events
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_tagged_place
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_test_write
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_test_write_ephemeral
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_the_app
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_the_apps_pick
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_the_best_coordinator
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_the_coordinator
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_the_device
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_the_hashtag
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_the_notes_author
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_the_place
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_the_web_page
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_title
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_topics
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_unbookmark
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_under_a_cent
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_unfollow
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_unfollow_feed
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_unmute
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_unmute_thread
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_unmute_word
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_unnamed
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_unpin
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_unreact
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_unreact_with
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_upload
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_upload_sized
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_vote_poll
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_vote_poll_room
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_vote_unknown_poll
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_vote_zap_poll
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_what_changed
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_workstream_add_repository
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_your_ai_key
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_your_cashu_mint
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_your_comment
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_your_lightning_wallet
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_your_outbox_relays
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_yourself
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_zap_note
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_zap_person
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_zap_person_at
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_zap_poll_consensus
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_zap_poll_range
+import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.stringRes
+import org.jetbrains.compose.resources.PluralStringResource
+import org.jetbrains.compose.resources.StringResource
+import java.text.NumberFormat
+
+/*
+ * The approval cards' words: each [CardKey] and [CardCountKey] the tool servers in commons name,
+ * mapped to its string resource, and a card put together from them in the user's language.
+ */
+
+/** [card] in words, one line per [ApprovalCard.lines] entry. */
+@Composable
+fun approvalCardText(card: ApprovalCard): String = card.lines.map { cardText(it) }.joinToString("\n")
+
+@Composable
+private fun cardText(text: CardText): String =
+    when (text) {
+        is CardText.Verbatim -> text.text
+        is CardText.Text -> {
+            val args = text.args.map { cardText(it) }
+            stringRes(text.key.resource(), *args.toTypedArray())
+        }
+        is CardText.Count -> {
+            val args = text.args.map { cardText(it) }
+            // The plural form follows the count; a count past Int's range takes the form of the largest.
+            pluralStringRes(text.key.resource(), text.count.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(), NumberFormat.getIntegerInstance().format(text.count), *args.toTypedArray())
+        }
+        is CardText.Items ->
+            if (text.items.isEmpty()) {
+                stringRes(CardKey.NONE.resource())
+            } else {
+                text.items.map { cardText(it) }.joinToString(", ")
+            }
+    }
+
+/** The string resource of each card sentence. Exhaustive: a new [CardKey] without one doesn't build. */
+fun CardKey.resource(): StringResource =
+    when (this) {
+        CardKey.A_COMMUNITY_NOT_IN -> Res.string.assistant_card_a_community_not_in
+        CardKey.A_CONCORD_CHANNEL -> Res.string.assistant_card_a_concord_channel
+        CardKey.A_CORDN_GROUP -> Res.string.assistant_card_a_cordn_group
+        CardKey.A_FILE -> Res.string.assistant_card_a_file
+        CardKey.A_LIVE_CHAT -> Res.string.assistant_card_a_live_chat
+        CardKey.A_MARMOT_GROUP -> Res.string.assistant_card_a_marmot_group
+        CardKey.A_MESSAGE -> Res.string.assistant_card_a_message
+        CardKey.A_NOTE -> Res.string.assistant_card_a_note
+        CardKey.ADD_PEOPLE -> Res.string.assistant_card_add_people
+        CardKey.AFTER -> Res.string.assistant_card_after
+        CardKey.AMOUNT_UNKNOWN -> Res.string.assistant_card_amount_unknown
+        CardKey.AN_UNCLEAR_TIME -> Res.string.assistant_card_an_unclear_time
+        CardKey.ANY_AMOUNT -> Res.string.assistant_card_any_amount
+        CardKey.AUDIENCE_PRIVATE -> Res.string.assistant_card_audience_private
+        CardKey.AUDIENCE_PUBLIC -> Res.string.assistant_card_audience_public
+        CardKey.BEFORE -> Res.string.assistant_card_before
+        CardKey.BOOKMARK_PRIVATE -> Res.string.assistant_card_bookmark_private
+        CardKey.BOOKMARK_PUBLIC -> Res.string.assistant_card_bookmark_public
+        CardKey.CANCEL_SCHEDULED -> Res.string.assistant_card_cancel_scheduled
+        CardKey.CANCEL_SCHEDULED_QUOTED -> Res.string.assistant_card_cancel_scheduled_quoted
+        CardKey.CAPTION -> Res.string.assistant_card_caption
+        CardKey.CASHU_PAY -> Res.string.assistant_card_cashu_pay
+        CardKey.CASHU_PAY_AT -> Res.string.assistant_card_cashu_pay_at
+        CardKey.CASHU_RECEIVE_LIGHTNING -> Res.string.assistant_card_cashu_receive_lightning
+        CardKey.CASHU_REDEEM_TOKEN -> Res.string.assistant_card_cashu_redeem_token
+        CardKey.CLEAR_STATUS -> Res.string.assistant_card_clear_status
+        CardKey.COMMENT -> Res.string.assistant_card_comment
+        CardKey.COMMENT_ON -> Res.string.assistant_card_comment_on
+        CardKey.COVER_IMAGE -> Res.string.assistant_card_cover_image
+        CardKey.DELETE_DRAFT -> Res.string.assistant_card_delete_draft
+        CardKey.DELETE_DRAFT_QUOTED -> Res.string.assistant_card_delete_draft_quoted
+        CardKey.DELETE_NOTE -> Res.string.assistant_card_delete_note
+        CardKey.DEVICE_CLEAR_DATA -> Res.string.assistant_card_device_clear_data
+        CardKey.DEVICE_INSTALL -> Res.string.assistant_card_device_install
+        CardKey.DEVICE_RUN_APP -> Res.string.assistant_card_device_run_app
+        CardKey.DEVICE_RUN_APP_VARIANT -> Res.string.assistant_card_device_run_app_variant
+        CardKey.DEVICE_STOP -> Res.string.assistant_card_device_stop
+        CardKey.DM_WITH_SUBJECT -> Res.string.assistant_card_dm_with_subject
+        CardKey.EDIT_NOTE -> Res.string.assistant_card_edit_note
+        CardKey.EDIT_NOTE_QUOTED -> Res.string.assistant_card_edit_note_quoted
+        CardKey.EFFORT_DEEP -> Res.string.assistant_card_effort_deep
+        CardKey.EFFORT_STANDARD -> Res.string.assistant_card_effort_standard
+        CardKey.FEED_HASHTAG -> Res.string.assistant_card_feed_hashtag
+        CardKey.FEED_PLACE -> Res.string.assistant_card_feed_place
+        CardKey.FEED_RELAY -> Res.string.assistant_card_feed_relay
+        CardKey.FOLLOW -> Res.string.assistant_card_follow
+        CardKey.FOLLOW_FEED -> Res.string.assistant_card_follow_feed
+        CardKey.GROUP_THREAD -> Res.string.assistant_card_group_thread
+        CardKey.HIGHLIGHT -> Res.string.assistant_card_highlight
+        CardKey.INVITE -> Res.string.assistant_card_invite
+        CardKey.INVITE_CONCORD -> Res.string.assistant_card_invite_concord
+        CardKey.INVITE_CORDN -> Res.string.assistant_card_invite_cordn
+        CardKey.INVITE_NOWHERE -> Res.string.assistant_card_invite_nowhere
+        CardKey.INVITE_PEOPLE -> Res.string.assistant_card_invite_people
+        CardKey.INVITE_RELAY_GROUP -> Res.string.assistant_card_invite_relay_group
+        CardKey.JOIN -> Res.string.assistant_card_join
+        CardKey.JOIN_CONCORD -> Res.string.assistant_card_join_concord
+        CardKey.JOIN_CORDN -> Res.string.assistant_card_join_cordn
+        CardKey.JOIN_GEOHASH -> Res.string.assistant_card_join_geohash
+        CardKey.JOIN_INVITATION -> Res.string.assistant_card_join_invitation
+        CardKey.JOIN_LINK -> Res.string.assistant_card_join_link
+        CardKey.JOIN_MARMOT -> Res.string.assistant_card_join_marmot
+        CardKey.JOIN_NOWHERE -> Res.string.assistant_card_join_nowhere
+        CardKey.LEAVE -> Res.string.assistant_card_leave
+        CardKey.LEAVE_CONCORD -> Res.string.assistant_card_leave_concord
+        CardKey.LIST_ADD_PACK -> Res.string.assistant_card_list_add_pack
+        CardKey.LIST_ADD_PACK_PRIVATE_REFUSED -> Res.string.assistant_card_list_add_pack_private_refused
+        CardKey.LIST_ADD_PRIVATE -> Res.string.assistant_card_list_add_private
+        CardKey.LIST_ADD_PUBLIC -> Res.string.assistant_card_list_add_public
+        CardKey.LIST_REMOVE -> Res.string.assistant_card_list_remove
+        CardKey.MAKE_INVOICE -> Res.string.assistant_card_make_invoice
+        CardKey.MAKE_INVOICE_FOR -> Res.string.assistant_card_make_invoice_for
+        CardKey.MARKED_SENSITIVE -> Res.string.assistant_card_marked_sensitive
+        CardKey.MARKED_SENSITIVE_BECAUSE -> Res.string.assistant_card_marked_sensitive_because
+        CardKey.MEDIA_DEFAULT_SERVER -> Res.string.assistant_card_media_default_server
+        CardKey.MEDIA_SERVERS_CHANGE -> Res.string.assistant_card_media_servers_change
+        CardKey.MEMBERS_ADD -> Res.string.assistant_card_members_add
+        CardKey.MEMBERS_CONCORD_INVITE -> Res.string.assistant_card_members_concord_invite
+        CardKey.MEMBERS_CONCORD_KICK -> Res.string.assistant_card_members_concord_kick
+        CardKey.MEMBERS_DM_ADD -> Res.string.assistant_card_members_dm_add
+        CardKey.MEMBERS_DM_REMOVE -> Res.string.assistant_card_members_dm_remove
+        CardKey.MEMBERS_NOWHERE -> Res.string.assistant_card_members_nowhere
+        CardKey.MEMBERS_REMOVE -> Res.string.assistant_card_members_remove
+        CardKey.MESSAGES_READ_ANY -> Res.string.assistant_card_messages_read_any
+        CardKey.MESSAGES_SEND -> Res.string.assistant_card_messages_send
+        CardKey.MESSAGES_SEND_NOWHERE -> Res.string.assistant_card_messages_send_nowhere
+        CardKey.MESSAGES_SEND_REPLY -> Res.string.assistant_card_messages_send_reply
+        CardKey.MUTE -> Res.string.assistant_card_mute
+        CardKey.MUTE_THREAD -> Res.string.assistant_card_mute_thread
+        CardKey.MUTE_WORD -> Res.string.assistant_card_mute_word
+        CardKey.NESTS_SERVER -> Res.string.assistant_card_nests_server
+        CardKey.NESTS_SERVERS_CHANGE -> Res.string.assistant_card_nests_servers_change
+        CardKey.NIP29_CLOSED -> Res.string.assistant_card_nip29_closed
+        CardKey.NIP29_OPEN -> Res.string.assistant_card_nip29_open
+        CardKey.NIP29_PRIVATE -> Res.string.assistant_card_nip29_private
+        CardKey.NIP29_PUBLIC -> Res.string.assistant_card_nip29_public
+        CardKey.NOBODY_NO_MEMBERS -> Res.string.assistant_card_nobody_no_members
+        CardKey.NOBODY_NO_VALID_MEMBERS -> Res.string.assistant_card_nobody_no_valid_members
+        CardKey.NONE -> Res.string.assistant_card_none
+        CardKey.NOTE_BY -> Res.string.assistant_card_note_by
+        CardKey.NOTE_ID -> Res.string.assistant_card_note_id
+        CardKey.NOTE_QUOTED -> Res.string.assistant_card_note_quoted
+        CardKey.NOTHING_GIVEN -> Res.string.assistant_card_nothing_given
+        CardKey.NUTZAP -> Res.string.assistant_card_nutzap
+        CardKey.NUTZAP_FOR -> Res.string.assistant_card_nutzap_for
+        CardKey.NUTZAP_FROM_MINT -> Res.string.assistant_card_nutzap_from_mint
+        CardKey.NUTZAP_IS_PUBLIC -> Res.string.assistant_card_nutzap_is_public
+        CardKey.OBSERVER_AT_DEVICE_TIME -> Res.string.assistant_card_observer_at_device_time
+        CardKey.OBSERVER_CANCEL -> Res.string.assistant_card_observer_cancel
+        CardKey.OBSERVER_ESTIMATE -> Res.string.assistant_card_observer_estimate
+        CardKey.OBSERVER_GOES_PUBLIC -> Res.string.assistant_card_observer_goes_public
+        CardKey.OBSERVER_LAST_COST -> Res.string.assistant_card_observer_last_cost
+        CardKey.OBSERVER_MODEL_DEEP -> Res.string.assistant_card_observer_model_deep
+        CardKey.OBSERVER_PICKED_MODEL -> Res.string.assistant_card_observer_picked_model
+        CardKey.OBSERVER_PRINT -> Res.string.assistant_card_observer_print
+        CardKey.OBSERVER_PUBLISH_TURNS_ON -> Res.string.assistant_card_observer_publish_turns_on
+        CardKey.OBSERVER_SAVED_IN_SCHEDULE -> Res.string.assistant_card_observer_saved_in_schedule
+        CardKey.OBSERVER_SCHEDULE_CHANGE -> Res.string.assistant_card_observer_schedule_change
+        CardKey.OBSERVER_SCHEDULE_OFF_AT -> Res.string.assistant_card_observer_schedule_off_at
+        CardKey.OBSERVER_SCHEDULE_ON_AT -> Res.string.assistant_card_observer_schedule_on_at
+        CardKey.OBSERVER_SCHEDULE_PRIVATE -> Res.string.assistant_card_observer_schedule_private
+        CardKey.OBSERVER_SET_EFFORT -> Res.string.assistant_card_observer_set_effort
+        CardKey.OBSERVER_SET_MODEL -> Res.string.assistant_card_observer_set_model
+        CardKey.OBSERVER_TODAY_EXISTS -> Res.string.assistant_card_observer_today_exists
+        CardKey.PAY_INVOICE -> Res.string.assistant_card_pay_invoice
+        CardKey.PIN -> Res.string.assistant_card_pin
+        CardKey.POST_ANONYMOUS -> Res.string.assistant_card_post_anonymous
+        CardKey.POST_ARTICLE -> Res.string.assistant_card_post_article
+        CardKey.POST_PICTURE -> Res.string.assistant_card_post_picture
+        CardKey.POST_POLL -> Res.string.assistant_card_post_poll
+        CardKey.POST_POLL_MULTIPLE -> Res.string.assistant_card_post_poll_multiple
+        CardKey.POST_PRIVATE -> Res.string.assistant_card_post_private
+        CardKey.POST_PUBLICLY -> Res.string.assistant_card_post_publicly
+        CardKey.POST_QUOTING -> Res.string.assistant_card_post_quoting
+        CardKey.POST_ZAP_POLL -> Res.string.assistant_card_post_zap_poll
+        CardKey.PRIVATE_LIST -> Res.string.assistant_card_private_list
+        CardKey.PRIVATE_LISTS -> Res.string.assistant_card_private_lists
+        CardKey.PRIVATE_MENTIONS -> Res.string.assistant_card_private_mentions
+        CardKey.PRIVATE_NOTHING -> Res.string.assistant_card_private_nothing
+        CardKey.PRIVATE_ZAPS_RECEIVED -> Res.string.assistant_card_private_zaps_received
+        CardKey.PRIVATE_ZAPS_SENT -> Res.string.assistant_card_private_zaps_sent
+        CardKey.PROFILE_CHANGE -> Res.string.assistant_card_profile_change
+        CardKey.PROFILE_FIELD_ABOUT -> Res.string.assistant_card_profile_field_about
+        CardKey.PROFILE_FIELD_BANNER -> Res.string.assistant_card_profile_field_banner
+        CardKey.PROFILE_FIELD_CHANGE -> Res.string.assistant_card_profile_field_change
+        CardKey.PROFILE_FIELD_DISPLAY_NAME -> Res.string.assistant_card_profile_field_display_name
+        CardKey.PROFILE_FIELD_LUD16 -> Res.string.assistant_card_profile_field_lud16
+        CardKey.PROFILE_FIELD_NAME -> Res.string.assistant_card_profile_field_name
+        CardKey.PROFILE_FIELD_NIP05 -> Res.string.assistant_card_profile_field_nip05
+        CardKey.PROFILE_FIELD_PICTURE -> Res.string.assistant_card_profile_field_picture
+        CardKey.PROFILE_FIELD_REMOVE -> Res.string.assistant_card_profile_field_remove
+        CardKey.PROFILE_FIELD_SET -> Res.string.assistant_card_profile_field_set
+        CardKey.PROFILE_FIELD_WEBSITE -> Res.string.assistant_card_profile_field_website
+        CardKey.PROFILE_NO_CHANGE -> Res.string.assistant_card_profile_no_change
+        CardKey.PROTOCOL_CONCORD -> Res.string.assistant_card_protocol_concord
+        CardKey.PROTOCOL_CORDN -> Res.string.assistant_card_protocol_cordn
+        CardKey.PROTOCOL_EPHEMERAL -> Res.string.assistant_card_protocol_ephemeral
+        CardKey.PROTOCOL_GEOHASH -> Res.string.assistant_card_protocol_geohash
+        CardKey.PROTOCOL_LIVE -> Res.string.assistant_card_protocol_live
+        CardKey.PROTOCOL_MARMOT -> Res.string.assistant_card_protocol_marmot
+        CardKey.PROTOCOL_NIP04_DM -> Res.string.assistant_card_protocol_nip04_dm
+        CardKey.PROTOCOL_NIP17_DM -> Res.string.assistant_card_protocol_nip17_dm
+        CardKey.PROTOCOL_NIP28 -> Res.string.assistant_card_protocol_nip28
+        CardKey.PROTOCOL_NIP29 -> Res.string.assistant_card_protocol_nip29
+        CardKey.PUBLIC_CHAT_ID -> Res.string.assistant_card_public_chat_id
+        CardKey.PUBLISH_OPEN_PR -> Res.string.assistant_card_publish_open_pr
+        CardKey.PUBLISH_REQUEST_PR -> Res.string.assistant_card_publish_request_pr
+        CardKey.QUOTE_PUBLICLY -> Res.string.assistant_card_quote_publicly
+        CardKey.QUOTED -> Res.string.assistant_card_quoted
+        CardKey.REACT_DEFAULT -> Res.string.assistant_card_react_default
+        CardKey.REACT_WITH -> Res.string.assistant_card_react_with
+        CardKey.REASON -> Res.string.assistant_card_reason
+        CardKey.RELAY_ADD -> Res.string.assistant_card_relay_add
+        CardKey.RELAY_LIST_BLOCKED -> Res.string.assistant_card_relay_list_blocked
+        CardKey.RELAY_LIST_BROADCAST -> Res.string.assistant_card_relay_list_broadcast
+        CardKey.RELAY_LIST_DM -> Res.string.assistant_card_relay_list_dm
+        CardKey.RELAY_LIST_INBOX -> Res.string.assistant_card_relay_list_inbox
+        CardKey.RELAY_LIST_INDEXER -> Res.string.assistant_card_relay_list_indexer
+        CardKey.RELAY_LIST_KEPT_HERE -> Res.string.assistant_card_relay_list_kept_here
+        CardKey.RELAY_LIST_KEY_PACKAGE -> Res.string.assistant_card_relay_list_key_package
+        CardKey.RELAY_LIST_LOCAL -> Res.string.assistant_card_relay_list_local
+        CardKey.RELAY_LIST_OUTBOX -> Res.string.assistant_card_relay_list_outbox
+        CardKey.RELAY_LIST_PRIVATE -> Res.string.assistant_card_relay_list_private
+        CardKey.RELAY_LIST_PROXY -> Res.string.assistant_card_relay_list_proxy
+        CardKey.RELAY_LIST_RELAY_FEEDS -> Res.string.assistant_card_relay_list_relay_feeds
+        CardKey.RELAY_LIST_SEARCH -> Res.string.assistant_card_relay_list_search
+        CardKey.RELAY_LIST_TRUSTED -> Res.string.assistant_card_relay_list_trusted
+        CardKey.RELAY_REMOVE -> Res.string.assistant_card_relay_remove
+        CardKey.REPLY_PUBLICLY -> Res.string.assistant_card_reply_publicly
+        CardKey.REPORT_NOTE -> Res.string.assistant_card_report_note
+        CardKey.REPORT_PERSON -> Res.string.assistant_card_report_person
+        CardKey.REPOST -> Res.string.assistant_card_repost
+        CardKey.ROOM_ON_RELAY -> Res.string.assistant_card_room_on_relay
+        CardKey.SAVE_DRAFT -> Res.string.assistant_card_save_draft
+        CardKey.SCHEDULE_POST -> Res.string.assistant_card_schedule_post
+        CardKey.SCREEN_SCREENSHOT -> Res.string.assistant_card_screen_screenshot
+        CardKey.SEND_PRIVATE_TO_AI -> Res.string.assistant_card_send_private_to_ai
+        CardKey.SET_STATUS -> Res.string.assistant_card_set_status
+        CardKey.SETTING_CHANGE -> Res.string.assistant_card_setting_change
+        CardKey.SETTING_CHOICE -> Res.string.assistant_card_setting_choice
+        CardKey.SETTING_EMPTY -> Res.string.assistant_card_setting_empty
+        CardKey.SETTING_OFF -> Res.string.assistant_card_setting_off
+        CardKey.SETTING_ON -> Res.string.assistant_card_setting_on
+        CardKey.SOMEONE -> Res.string.assistant_card_someone
+        CardKey.START_CHAT -> Res.string.assistant_card_start_chat
+        CardKey.START_CONCORD -> Res.string.assistant_card_start_concord
+        CardKey.START_CONCORD_CHANNEL -> Res.string.assistant_card_start_concord_channel
+        CardKey.START_CONCORD_INVITE -> Res.string.assistant_card_start_concord_invite
+        CardKey.START_CONCORD_PRIVATE_CHANNEL -> Res.string.assistant_card_start_concord_private_channel
+        CardKey.START_CORDN -> Res.string.assistant_card_start_cordn
+        CardKey.START_CORDN_COORDINATOR_LEARNS -> Res.string.assistant_card_start_cordn_coordinator_learns
+        CardKey.START_DM -> Res.string.assistant_card_start_dm
+        CardKey.START_EPHEMERAL -> Res.string.assistant_card_start_ephemeral
+        CardKey.START_GEOHASH -> Res.string.assistant_card_start_geohash
+        CardKey.START_MARMOT -> Res.string.assistant_card_start_marmot
+        CardKey.START_MARMOT_INVITE -> Res.string.assistant_card_start_marmot_invite
+        CardKey.START_MARMOT_RELAYS -> Res.string.assistant_card_start_marmot_relays
+        CardKey.START_NIP29 -> Res.string.assistant_card_start_nip29
+        CardKey.START_NO_PROTOCOL -> Res.string.assistant_card_start_no_protocol
+        CardKey.SUMMARY -> Res.string.assistant_card_summary
+        CardKey.SYNC_EVENTS -> Res.string.assistant_card_sync_events
+        CardKey.TAGGED_PLACE -> Res.string.assistant_card_tagged_place
+        CardKey.THE_APP -> Res.string.assistant_card_the_app
+        CardKey.THE_APPS_PICK -> Res.string.assistant_card_the_apps_pick
+        CardKey.THE_BEST_COORDINATOR -> Res.string.assistant_card_the_best_coordinator
+        CardKey.THE_COORDINATOR -> Res.string.assistant_card_the_coordinator
+        CardKey.THE_DEVICE -> Res.string.assistant_card_the_device
+        CardKey.THE_HASHTAG -> Res.string.assistant_card_the_hashtag
+        CardKey.THE_NOTES_AUTHOR -> Res.string.assistant_card_the_notes_author
+        CardKey.THE_PLACE -> Res.string.assistant_card_the_place
+        CardKey.THE_WEB_PAGE -> Res.string.assistant_card_the_web_page
+        CardKey.TITLE -> Res.string.assistant_card_title
+        CardKey.TOPICS -> Res.string.assistant_card_topics
+        CardKey.UNBOOKMARK -> Res.string.assistant_card_unbookmark
+        CardKey.UNDER_A_CENT -> Res.string.assistant_card_under_a_cent
+        CardKey.UNFOLLOW -> Res.string.assistant_card_unfollow
+        CardKey.UNFOLLOW_FEED -> Res.string.assistant_card_unfollow_feed
+        CardKey.UNMUTE -> Res.string.assistant_card_unmute
+        CardKey.UNMUTE_THREAD -> Res.string.assistant_card_unmute_thread
+        CardKey.UNMUTE_WORD -> Res.string.assistant_card_unmute_word
+        CardKey.UNNAMED -> Res.string.assistant_card_unnamed
+        CardKey.UNPIN -> Res.string.assistant_card_unpin
+        CardKey.UNREACT -> Res.string.assistant_card_unreact
+        CardKey.UNREACT_WITH -> Res.string.assistant_card_unreact_with
+        CardKey.UPLOAD -> Res.string.assistant_card_upload
+        CardKey.VOTE_POLL -> Res.string.assistant_card_vote_poll
+        CardKey.VOTE_POLL_ROOM -> Res.string.assistant_card_vote_poll_room
+        CardKey.VOTE_UNKNOWN_POLL -> Res.string.assistant_card_vote_unknown_poll
+        CardKey.VOTE_ZAP_POLL -> Res.string.assistant_card_vote_zap_poll
+        CardKey.WHAT_CHANGED -> Res.string.assistant_card_what_changed
+        CardKey.WORKSTREAM_ADD_REPOSITORY -> Res.string.assistant_card_workstream_add_repository
+        CardKey.YOUR_AI_KEY -> Res.string.assistant_card_your_ai_key
+        CardKey.YOUR_CASHU_MINT -> Res.string.assistant_card_your_cashu_mint
+        CardKey.YOUR_COMMENT -> Res.string.assistant_card_your_comment
+        CardKey.YOUR_LIGHTNING_WALLET -> Res.string.assistant_card_your_lightning_wallet
+        CardKey.YOUR_OUTBOX_RELAYS -> Res.string.assistant_card_your_outbox_relays
+        CardKey.YOURSELF -> Res.string.assistant_card_yourself
+        CardKey.ZAP_NOTE -> Res.string.assistant_card_zap_note
+        CardKey.ZAP_PERSON -> Res.string.assistant_card_zap_person
+        CardKey.ZAP_PERSON_AT -> Res.string.assistant_card_zap_person_at
+        CardKey.ZAP_POLL_CONSENSUS -> Res.string.assistant_card_zap_poll_consensus
+        CardKey.ZAP_POLL_RANGE -> Res.string.assistant_card_zap_poll_range
+    }
+
+/** The plural resource of each counted card sentence. Exhaustive, like [CardKey.resource]. */
+fun CardCountKey.resource(): PluralStringResource =
+    when (this) {
+        CardCountKey.CLOSES_IN_HOURS -> Res.plurals.assistant_card_closes_in_hours
+        CardCountKey.EXPIRES_AFTER_HOURS -> Res.plurals.assistant_card_expires_after_hours
+        CardCountKey.LIST_DRAFTS -> Res.plurals.assistant_card_list_drafts
+        CardCountKey.MESSAGES_READ -> Res.plurals.assistant_card_messages_read
+        CardCountKey.MESSAGES_READ_PRIVATE -> Res.plurals.assistant_card_messages_read_private
+        CardCountKey.OBSERVER_PUBLISH -> Res.plurals.assistant_card_observer_publish
+        CardCountKey.SATS -> Res.plurals.assistant_card_sats
+        CardCountKey.START_ONE_RELAY_ONLY -> Res.plurals.assistant_card_start_one_relay_only
+        CardCountKey.TEST_WRITE -> Res.plurals.assistant_card_test_write
+        CardCountKey.TEST_WRITE_EPHEMERAL -> Res.plurals.assistant_card_test_write_ephemeral
+        CardCountKey.UPLOAD_SIZED -> Res.plurals.assistant_card_upload_sized
+    }

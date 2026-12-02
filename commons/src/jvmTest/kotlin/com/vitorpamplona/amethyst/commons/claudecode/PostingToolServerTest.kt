@@ -90,9 +90,16 @@ class PostingToolServerTest {
         assertNull(options.problem())
         // A file already linked in the text isn't linked twice.
         assertEquals("Hello https://x.com/a.jpg\nhttps://x.com/b.png", options.textWithMedia())
-        val card = options.describeExtras()
-        assertTrue("https://x.com/b.png" in card && "spoilers" in card && "24 hours" in card && "6gkz" in card, card)
-        assertFalse("a.jpg" in card, card)
+        assertEquals(
+            listOf(
+                CardText.Verbatim("https://x.com/b.png"),
+                CardText.Text(CardKey.TOPICS, listOf(CardText.Verbatim("#Nostr #nostr"))),
+                CardText.Text(CardKey.MARKED_SENSITIVE_BECAUSE, listOf(CardText.Verbatim("spoilers"))),
+                CardText.Count(CardCountKey.EXPIRES_AFTER_HOURS, 24),
+                CardText.Text(CardKey.TAGGED_PLACE, listOf(CardText.Verbatim("6gkz"))),
+            ),
+            options.cardLines(),
+        )
     }
 
     @Test

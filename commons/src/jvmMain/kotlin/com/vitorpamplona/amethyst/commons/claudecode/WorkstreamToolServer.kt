@@ -40,7 +40,8 @@ class WorkstreamToolServer(
     private val workspaceOf: (File) -> AgentWorkspace?,
     /** Clones [url] into the workstream and grants its sessions push access to it. */
     private val add: suspend (AgentWorkspace, String) -> AgentWorkspace,
-) : HostToolServer {
+) : HostToolServer,
+    ApprovalCards {
     override val name = NAME
 
     override val tools =
@@ -80,10 +81,10 @@ class WorkstreamToolServer(
         }
     }
 
-    override fun describe(
+    override fun card(
         tool: String,
         arguments: JsonObject,
-    ): String? = if (tool == ADD_REPOSITORY) arguments.url()?.let { "Add $it to this workstream, with push access to a new agent/ branch there" } else null
+    ): ApprovalCard? = if (tool == ADD_REPOSITORY) arguments.url()?.let { cardOf(phrase(CardKey.WORKSTREAM_ADD_REPOSITORY, verbatim(it))) } else null
 
     /** Pushing anywhere new is the user's to grant, every time. */
     override fun alwaysAsks(tool: String) = tool == ADD_REPOSITORY

@@ -60,7 +60,8 @@ import kotlinx.serialization.json.jsonObject
  */
 class SocialToolServer(
     private val accountViewModel: BaseAccountViewModel,
-) : HostToolServer {
+) : HostToolServer,
+    ApprovalCards {
     override val name = NAME
     override val tools = TOOLS
 
@@ -105,60 +106,65 @@ class SocialToolServer(
     }
 
     /** For the approval card: who or which note, and what will change, in plain words. */
-    override fun describe(
+    override fun card(
         tool: String,
         arguments: JsonObject,
-    ): String? {
-        val note by lazy { describeNote(arguments.string("note")) }
-        val person by lazy { describeUser(arguments.string("user")) }
-        return when (tool) {
-            REACT -> "React ${arguments.string("reaction")?.takeIf { it.isNotBlank() } ?: "with your default reaction"} to $note"
-            UNREACT -> "Take back your ${arguments.string("reaction")?.takeIf { it.isNotBlank() }?.let { "“$it” " } ?: ""}reaction to $note"
-            REPOST -> "Repost $note to your followers"
-            DELETE -> "Delete your note $note. Relays and apps that honor deletions stop showing it; copies may remain."
-            FOLLOW -> "Follow $person"
-            UNFOLLOW -> "Unfollow $person"
-            FOLLOW_FEED -> "Follow the ${feedLabel(arguments)} feed"
-            UNFOLLOW_FEED -> "Unfollow the ${feedLabel(arguments)} feed"
-            MUTE -> "Mute $person: hide their notes and messages"
-            UNMUTE -> "Unmute $person"
-            MUTE_WORD -> "Mute “${arguments.string("word").orEmpty()}”: hide notes that contain it"
-            UNMUTE_WORD -> "Unmute “${arguments.string("word").orEmpty()}”"
-            MUTE_THREAD -> "Mute the thread of $note: stop notifications from it"
-            UNMUTE_THREAD -> "Unmute the thread of $note"
-            REPORT -> {
-                val type = arguments.string("type").orEmpty()
-                val reason = arguments.string("reason")?.takeIf { it.isNotBlank() }?.let { "\nReason: $it" } ?: ""
-                if (arguments.string("note") != null) {
-                    "Report $note as $type, publicly$reason"
-                } else {
-                    "Report $person as $type, publicly, and mute them$reason"
+    ): ApprovalCard? {
+        val note by lazy { noteCard(account.cachedNote(arguments.string("note"))) }
+        val person by lazy { personCard(arguments.string("user")) }
+        val reaction = arguments.string("reaction")?.takeIf { it.isNotBlank() }
+        val line =
+            when (tool) {
+                REACT -> if (reaction != null) phrase(CardKey.REACT_WITH, verbatim(reaction), note) else phrase(CardKey.REACT_DEFAULT, note)
+                UNREACT -> if (reaction != null) phrase(CardKey.UNREACT_WITH, verbatim(reaction), note) else phrase(CardKey.UNREACT, note)
+                REPOST -> phrase(CardKey.REPOST, note)
+                DELETE -> phrase(CardKey.DELETE_NOTE, note)
+                FOLLOW -> phrase(CardKey.FOLLOW, person)
+                UNFOLLOW -> phrase(CardKey.UNFOLLOW, person)
+                FOLLOW_FEED -> phrase(CardKey.FOLLOW_FEED, feedCard(arguments))
+                UNFOLLOW_FEED -> phrase(CardKey.UNFOLLOW_FEED, feedCard(arguments))
+                MUTE -> phrase(CardKey.MUTE, person)
+                UNMUTE -> phrase(CardKey.UNMUTE, person)
+                MUTE_WORD -> phrase(CardKey.MUTE_WORD, verbatim(arguments.string("word").orEmpty()))
+                UNMUTE_WORD -> phrase(CardKey.UNMUTE_WORD, verbatim(arguments.string("word").orEmpty()))
+                MUTE_THREAD -> phrase(CardKey.MUTE_THREAD, note)
+                UNMUTE_THREAD -> phrase(CardKey.UNMUTE_THREAD, note)
+                REPORT -> {
+                    val type = verbatim(arguments.string("type").orEmpty())
+                    val reason = arguments.string("reason")?.takeIf { it.isNotBlank() }?.let { phrase(CardKey.REASON, verbatim(it)) }
+                    return if (arguments.string("note") != null) {
+                        cardOf(phrase(CardKey.REPORT_NOTE, note, type), reason)
+                    } else {
+                        cardOf(phrase(CardKey.REPORT_PERSON, person, type), reason)
+                    }
                 }
-            }
-            BOOKMARK -> "Bookmark $note " + if (arguments.bool("private") == false) "publicly (others can see it)" else "privately (encrypted, only you see it)"
-            UNBOOKMARK -> "Remove $note from your bookmarks"
-            PIN -> "Pin $note on your profile"
-            UNPIN -> "Unpin $note from your profile"
-            ADD_TO_LIST -> {
-                val title = listTitle(arguments.string("list"))
-                val private = arguments.bool("private") == true
-                when {
-                    // A follow pack has public members only: edit_list refuses a private add to one.
-                    isFollowPack(arguments.string("list")) ->
-                        if (private) "Won't add $person to the follow pack “$title”: follow packs are public, it can't hold a private member." else "Add $person to the follow pack “$title” publicly"
-                    private -> "Add $person to your list “$title” as a private member (encrypted)"
-                    else -> "Add $person to your list “$title” publicly"
+                BOOKMARK -> phrase(if (arguments.bool("private") == false) CardKey.BOOKMARK_PUBLIC else CardKey.BOOKMARK_PRIVATE, note)
+                UNBOOKMARK -> phrase(CardKey.UNBOOKMARK, note)
+                PIN -> phrase(CardKey.PIN, note)
+                UNPIN -> phrase(CardKey.UNPIN, note)
+                ADD_TO_LIST -> {
+                    val title = verbatim(listTitle(arguments.string("list")))
+                    val private = arguments.bool("private") == true
+                    when {
+                        // A follow pack has public members only: edit_list refuses a private add to one.
+                        isFollowPack(arguments.string("list")) -> phrase(if (private) CardKey.LIST_ADD_PACK_PRIVATE_REFUSED else CardKey.LIST_ADD_PACK, person, title)
+                        private -> phrase(CardKey.LIST_ADD_PRIVATE, person, title)
+                        else -> phrase(CardKey.LIST_ADD_PUBLIC, person, title)
+                    }
                 }
+                REMOVE_FROM_LIST -> phrase(CardKey.LIST_REMOVE, person, verbatim(listTitle(arguments.string("list"))))
+                ZAP_PERSON -> {
+                    val user = pubkeyOf(arguments.string("user"))?.let { account.cache.getUserIfExists(it) }
+                    val sats = satsCard(arguments.long("sats"))
+                    val address = user?.lnAddress()
+                    return cardOf(
+                        if (address != null) phrase(CardKey.ZAP_PERSON_AT, sats, person, verbatim(address)) else phrase(CardKey.ZAP_PERSON, sats, person),
+                        commentLine(arguments),
+                    )
+                }
+                else -> null
             }
-            REMOVE_FROM_LIST -> "Remove $person from your list “${listTitle(arguments.string("list"))}”"
-            ZAP_PERSON -> {
-                val user = pubkeyOf(arguments.string("user"))?.let { account.cache.getUserIfExists(it) }
-                "Zap ${arguments.long("sats") ?: "?"} sats to $person" +
-                    (user?.lnAddress()?.let { " at $it" } ?: "") + ", from your connected wallet" +
-                    (arguments.string("comment")?.takeIf { it.isNotBlank() }?.let { "\nComment: $it" } ?: "")
-            }
-            else -> null
-        }
+        return line?.let { cardOf(it) }
     }
 
     // ---- reads ----
@@ -601,16 +607,11 @@ class SocialToolServer(
 
     private fun noteRef(note: Note): String = (note.author?.let { "${it.toBestDisplayName()}'s note " } ?: "the note ") + noteIdOf(note)
 
-    private fun describeUser(text: String?): String {
-        val pubkey = pubkeyOf(text) ?: return text ?: "someone"
+    /** A person for a card: name and npub when the cache knows them, else the npub, else what was given. */
+    private fun personCard(text: String?): CardText {
+        val pubkey = pubkeyOf(text) ?: return text?.let(::verbatim) ?: phrase(CardKey.SOMEONE)
         val user = account.cache.getUserIfExists(pubkey)
-        return if (user != null) who(user) else NPub.create(pubkey)
-    }
-
-    private fun describeNote(text: String?): String {
-        val note = account.cachedNote(text) ?: return "a note"
-        val event = note.event ?: return "the note ${noteIdOf(note)}"
-        return "${note.author?.toBestDisplayName() ?: "someone"}'s note “${oneLine(event.content).take(SNIPPET)}”"
+        return verbatim(if (user != null) who(user) else NPub.create(pubkey))
     }
 
     private fun listTitle(text: String?): String {
@@ -634,12 +635,12 @@ class SocialToolServer(
         return people.none { it.identifierTag == found.id } && packs.any { it.identifierTag == found.id }
     }
 
-    private fun feedLabel(arguments: JsonObject): String =
+    private fun feedCard(arguments: JsonObject): CardText =
         when (val feed = feedOf(arguments.string("type"), arguments.string("value")?.trim().orEmpty())) {
-            is Feed.Hashtag -> "#${feed.tag}"
-            is Feed.Geohash -> "place ${feed.geohash}"
-            is Feed.Relay -> "relay ${feed.url}"
-            is Feed.Problem -> arguments.string("value").orEmpty()
+            is Feed.Hashtag -> phrase(CardKey.FEED_HASHTAG, verbatim(feed.tag))
+            is Feed.Geohash -> phrase(CardKey.FEED_PLACE, verbatim(feed.geohash))
+            is Feed.Relay -> phrase(CardKey.FEED_RELAY, verbatim(feed.url))
+            is Feed.Problem -> verbatim(arguments.string("value").orEmpty())
         }
 
     /** The note [arguments] names, from the cache or the relays; a note only private notes cite is not asked for. */

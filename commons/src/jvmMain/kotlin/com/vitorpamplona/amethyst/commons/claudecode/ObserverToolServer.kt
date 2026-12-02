@@ -86,7 +86,8 @@ import kotlin.concurrent.Volatile
 class ObserverToolServer(
     private val accountViewModel: BaseAccountViewModel,
     private val printers: FrontPagePrinters?,
-) : HostToolServer {
+) : HostToolServer,
+    ApprovalCards {
     override val name = NAME
     override val tools = TOOLS
 
@@ -120,59 +121,74 @@ class ObserverToolServer(
         }
     }
 
-    override fun describe(
+    override fun card(
         tool: String,
         arguments: JsonObject,
-    ): String? {
+    ): ApprovalCard? {
         val printer = printer() ?: return null
         return when (tool) {
             GENERATE -> {
                 val key = key()
                 val plan = lastPlan?.takeIf { it.key == key }
-                val model = plan?.model?.let { it.name ?: it.id } ?: task()?.let(ObserverParams::model) ?: "the model picked on The Observer"
+                val model = nameOr(plan?.model?.let { it.name ?: it.id } ?: task()?.let(ObserverParams::model), CardKey.OBSERVER_PICKED_MODEL)
                 val last = printer.editions.value.firstOrNull { it.costUsd != null }
-                buildString {
-                    append("Print The Nostr Observer now, with ${key?.let { AgentProviderPresets.displayName(it.url) } ?: "your AI key"} ($model")
-                    if (effort() == WritingEffort.DEEP) append(", deep effort")
-                    append("). It reads today's posts, has the AI write the page and checks it: a few minutes, billed to your AI key")
-                    plan?.estimateUsd?.let { append(", about ${usd(it)}") } ?: plan?.estimateSats?.let { append(", about $it sats") }
-                    last?.costUsd?.let { append(" (the last edition cost ${usd(it)})") }
-                    append(".")
-                    if (todayPaper(printer) != null) append(" Today's paper exists already: this prints a new one for today.")
-                    if (task()?.let { FrontPageParams.publishing(it).publishes } == true) append(" When it's done it goes to your public Observer site.")
-                }
+                val estimate = plan?.estimateUsd?.let(::usdCard) ?: plan?.estimateSats?.let { satsCard(it) }
+                cardOf(
+                    phrase(
+                        CardKey.OBSERVER_PRINT,
+                        nameOr(key?.let { AgentProviderPresets.displayName(it.url) }, CardKey.YOUR_AI_KEY),
+                        if (effort() == WritingEffort.DEEP) phrase(CardKey.OBSERVER_MODEL_DEEP, model) else model,
+                    ),
+                    estimate?.let { phrase(CardKey.OBSERVER_ESTIMATE, it) },
+                    last?.costUsd?.let { phrase(CardKey.OBSERVER_LAST_COST, usdCard(it)) },
+                    if (todayPaper(printer) != null) phrase(CardKey.OBSERVER_TODAY_EXISTS) else null,
+                    if (task()?.let { FrontPageParams.publishing(it).publishes } == true) phrase(CardKey.OBSERVER_GOES_PUBLIC) else null,
+                )
             }
             PUBLISH -> {
                 val pending = publishable(printer.editions.value)
                 val prefs = prefs()
-                "Publish ${plural(pending.size, "kept edition")} (${pending.joinToString { it.day }}) to your public Observer site, where anyone can read them." +
-                    if (prefs.publish && !prefs.noticeSeen) " This also turns publishing on for every device: later editions go out too." else ""
+                cardOf(
+                    counted(CardCountKey.OBSERVER_PUBLISH, pending.size, itemsOf(pending.map { it.day })),
+                    if (prefs.publish && !prefs.noticeSeen) phrase(CardKey.OBSERVER_PUBLISH_TURNS_ON) else null,
+                )
             }
-            CANCEL ->
-                "Stop the print running now (${progress(printer)}) The AI's work so far is still billed to your AI key, and the edition isn't kept."
+            // The print's progress is the model's English (progressText); the card says what stopping costs.
+            CANCEL -> cardOf(phrase(CardKey.OBSERVER_CANCEL))
             SET_SCHEDULE -> {
                 val enabled = arguments.bool("enabled")
                 val time = arguments.string("time")?.let(::clockOf)
-                val before = scheduleWords(task())
                 val after =
-                    listOfNotNull(
-                        enabled?.let { if (it) "on" else "off" },
-                        time?.let { "at ${clockText(it)} on this device's clock" },
-                    ).joinToString(", ")
-                "Change The Observer's morning edition, for every device of yours: $before → $after." +
-                    if (enabled == true) " It is saved as a private schedule (NIP-FB) on your relays." else ""
+                    CardText.Items(
+                        listOfNotNull(
+                            enabled?.let { phrase(if (it) CardKey.SETTING_ON else CardKey.SETTING_OFF) },
+                            time?.let { phrase(CardKey.OBSERVER_AT_DEVICE_TIME, verbatim(clockText(it))) },
+                        ),
+                    )
+                cardOf(
+                    phrase(CardKey.OBSERVER_SCHEDULE_CHANGE, scheduleCard(task()), after),
+                    if (enabled == true) phrase(CardKey.OBSERVER_SCHEDULE_PRIVATE) else null,
+                )
             }
             SET_MODEL -> {
                 val model = arguments.string("model")?.trim()?.takeIf { it.isNotEmpty() }
                 val effort = arguments.string("effort")?.let(::effortOf)
-                val currentModel = task()?.let(ObserverParams::model) ?: lastPlan?.model?.id ?: "the app's pick"
-                listOfNotNull(
-                    model?.let { "Print The Nostr Observer with the model $it (now $currentModel)." },
-                    effort?.let { "Writing effort: ${effortWord(it)} (now ${effortWord(effort())})." },
-                ).joinToString(" ") + " Saved in your schedule, so every app of yours prints with it."
+                val currentModel = nameOr(task()?.let(ObserverParams::model) ?: lastPlan?.model?.id, CardKey.THE_APPS_PICK)
+                cardOf(
+                    model?.let { phrase(CardKey.OBSERVER_SET_MODEL, verbatim(it), currentModel) },
+                    effort?.let { phrase(CardKey.OBSERVER_SET_EFFORT, effortCard(it), effortCard(effort())) },
+                    phrase(CardKey.OBSERVER_SAVED_IN_SCHEDULE),
+                )
             }
             else -> null
         }
+    }
+
+    /** [scheduleWords] for a card. */
+    private fun scheduleCard(task: ScheduledTask?): CardText {
+        if (task == null || isSettingsOnly(task) || task.cron == null) return phrase(CardKey.NONE)
+        val at = (task.simple()?.let { clockText(it.hour to it.minute) } ?: "cron \"${task.cron}\"") + (task.tz?.let { " ($it)" } ?: "")
+        return phrase(if (task.enabled) CardKey.OBSERVER_SCHEDULE_ON_AT else CardKey.OBSERVER_SCHEDULE_OFF_AT, verbatim(at))
     }
 
     // ---- cancel and settings -----------------------------------------------------------------
@@ -538,6 +554,17 @@ class ObserverToolServer(
             }
 
         fun effortWord(effort: WritingEffort) = effort.name.lowercase()
+
+        fun effortCard(effort: WritingEffort): CardText =
+            phrase(
+                when (effort) {
+                    WritingEffort.STANDARD -> CardKey.EFFORT_STANDARD
+                    WritingEffort.DEEP -> CardKey.EFFORT_DEEP
+                },
+            )
+
+        /** A dollar amount for a card: `$0.42`, or "under $0.01". */
+        fun usdCard(value: Double): CardText = if (value < 0.01) phrase(CardKey.UNDER_A_CENT) else verbatim("$" + String.format(Locale.ENGLISH, "%.2f", value))
 
         /** Why a schedule edit didn't save, in words; null when it did (or needed no write). */
         fun editProblem(outcome: ScheduleEdit?): String? =

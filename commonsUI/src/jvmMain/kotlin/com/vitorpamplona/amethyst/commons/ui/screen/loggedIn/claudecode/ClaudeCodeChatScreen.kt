@@ -119,6 +119,7 @@ import com.vitorpamplona.agents.SlashCommand
 import com.vitorpamplona.amethyst.commons.chats.ui.ThinSendButton
 import com.vitorpamplona.amethyst.commons.claudecode.AccountToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.AgentWorkspace
+import com.vitorpamplona.amethyst.commons.claudecode.ApprovalCard
 import com.vitorpamplona.amethyst.commons.claudecode.AssistantTools
 import com.vitorpamplona.amethyst.commons.claudecode.ChatError
 import com.vitorpamplona.amethyst.commons.claudecode.ChatItem
@@ -669,6 +670,7 @@ fun ClaudeCodeChatScreen(
                                 }
                                 PermissionCard(
                                     request = request,
+                                    card = state.permissionCards[request.requestId],
                                     note = state.permissionNotes[request.requestId],
                                     cwd = state.cwd,
                                     onAllow = { viewModel.approve(request, always = false) },
@@ -1601,7 +1603,9 @@ private fun alwaysLabel(request: PermissionRequest): String? {
 @Composable
 private fun PermissionCard(
     request: PermissionRequest,
-    /** What the call would do, from the chat's own tool (a setting's before and after). */
+    /** What the call would do, from the chat's own tool (a setting's before and after), worded here. */
+    card: ApprovalCard?,
+    /** The same from a tool that words it itself, in English. */
     note: String?,
     cwd: String,
     onAllow: () -> Unit,
@@ -1609,6 +1613,7 @@ private fun PermissionCard(
     onDeny: () -> Unit,
 ) {
     val view = rememberToolView(request.toolName, request.input, cwd, pending = true)
+    val described = card?.let { approvalCardText(it) } ?: note
     // A page, deck or doc for claude.ai: asked as what it publishes, not as the tool's JSON.
     val publishing = remember(request.toolName, request.input) { PublishedArtifacts.of(request.toolName, request.input.toString(), null) }
     Surface(
@@ -1623,9 +1628,9 @@ private fun PermissionCard(
                 Text(
                     when {
                         // A post, an upload or a payment from the assistant: it acts as the user, not on a setting.
-                        note != null && (request.toolName.startsWith(ACCOUNT_TOOLS_PREFIX) || AssistantTools.isAssistantTool(request.toolName)) -> stringRes(Res.string.amethyst_assistant_permission_act, LocalAgentName.current)
-                        note != null && request.toolName.startsWith(SCREEN_TOOLS_PREFIX) -> stringRes(Res.string.amethyst_assistant_permission_screen, LocalAgentName.current)
-                        note != null -> stringRes(Res.string.claude_code_permission_setting)
+                        described != null && (request.toolName.startsWith(ACCOUNT_TOOLS_PREFIX) || AssistantTools.isAssistantTool(request.toolName)) -> stringRes(Res.string.amethyst_assistant_permission_act, LocalAgentName.current)
+                        described != null && request.toolName.startsWith(SCREEN_TOOLS_PREFIX) -> stringRes(Res.string.amethyst_assistant_permission_screen, LocalAgentName.current)
+                        described != null -> stringRes(Res.string.claude_code_permission_setting)
                         publishing != null ->
                             stringRes(
                                 when {
@@ -1648,9 +1653,9 @@ private fun PermissionCard(
                 )
             }
             when {
-                note != null ->
+                described != null ->
                     Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        Text(note, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(12.dp))
+                        Text(described, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(12.dp))
                     }
                 publishing != null -> PublishPreview(publishing, cwd)
                 view is ToolView.FileChange ->
@@ -1666,7 +1671,7 @@ private fun PermissionCard(
             }
             // The app's own tools (a setting) are approved one change at a time: "always" would let
             // the assistant change any setting unasked.
-            val always = if (note != null) null else alwaysLabel(request)
+            val always = if (described != null) null else alwaysLabel(request)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (request.defaultToNo) {
                     Button(onClick = onDeny) { Text(stringRes(Res.string.claude_code_deny)) }

@@ -37,7 +37,8 @@ import kotlinx.serialization.json.jsonObject
 class ScreenToolServer(
     private val onScreen: suspend () -> String,
     private val capture: (suspend () -> List<ImageInput>)? = null,
-) : HostToolServer {
+) : HostToolServer,
+    ApprovalCards {
     override val name = NAME
     override val tools = TOOLS
 
@@ -61,12 +62,12 @@ class ScreenToolServer(
             else -> HostToolResult("No tool named $tool", isError = true)
         }
 
-    override fun describe(
+    override fun card(
         tool: String,
         arguments: JsonObject,
-    ): String? =
+    ): ApprovalCard? =
         when (tool) {
-            SCREENSHOT -> "Send a picture of the Amethyst window to the AI. Everything on screen goes with it, messages included."
+            SCREENSHOT -> cardOf(phrase(CardKey.SCREEN_SCREENSHOT))
             else -> null
         }
 

@@ -24,7 +24,15 @@ import com.vitorpamplona.agents.HostTool
 import com.vitorpamplona.agents.HostToolResult
 import com.vitorpamplona.agents.HostToolServer
 import com.vitorpamplona.agents.ImageInput
+import com.vitorpamplona.amethyst.commons.claudecode.ApprovalCard
+import com.vitorpamplona.amethyst.commons.claudecode.ApprovalCards
+import com.vitorpamplona.amethyst.commons.claudecode.CardKey
+import com.vitorpamplona.amethyst.commons.claudecode.CardText
+import com.vitorpamplona.amethyst.commons.claudecode.cardOf
 import com.vitorpamplona.amethyst.commons.claudecode.containers.ContainerFolders
+import com.vitorpamplona.amethyst.commons.claudecode.nameOr
+import com.vitorpamplona.amethyst.commons.claudecode.phrase
+import com.vitorpamplona.amethyst.commons.claudecode.verbatim
 import com.vitorpamplona.amethyst.commons.devices.android.AndroidAppRunner
 import com.vitorpamplona.amethyst.commons.devices.ios.IosBackend
 import com.vitorpamplona.devicecore.input.DeviceKey
@@ -73,7 +81,8 @@ class DeviceToolServer(
     private val ownerLabel: () -> String? = { null },
     /** The chat's folder: where `run_app` finds the build and `install_app` the file. */
     private val folder: File,
-) : HostToolServer {
+) : HostToolServer,
+    ApprovalCards {
     override val name = NAME
     override val tools = TOOLS
 
@@ -88,19 +97,25 @@ class DeviceToolServer(
 
     override fun alwaysAsks(tool: String): Boolean = false
 
-    override fun describe(
+    override fun card(
         tool: String,
         arguments: JsonObject,
-    ): String? =
-        when (tool) {
-            RUN_APP -> "Build ${arguments.str("app") ?: arguments.str("module") ?: "the app"}${(arguments.str("variant") ?: arguments.str("scheme"))?.let { " ($it)" } ?: ""} and install it on ${deviceLabel(arguments)}"
-            INSTALL_APP -> "Install ${arguments.str("path")} on ${deviceLabel(arguments)}"
-            CLEAR_DATA -> "Erase all data of ${arguments.str("package")} on ${deviceLabel(arguments)}"
-            STOP_DEVICE -> "Shut down ${deviceLabel(arguments)}"
+    ): ApprovalCard? {
+        val device by lazy { deviceCard(arguments) }
+        return when (tool) {
+            RUN_APP -> {
+                val app = nameOr(arguments.str("app") ?: arguments.str("module"), CardKey.THE_APP)
+                val variant = arguments.str("variant") ?: arguments.str("scheme")
+                cardOf(if (variant != null) phrase(CardKey.DEVICE_RUN_APP_VARIANT, app, verbatim(variant), device) else phrase(CardKey.DEVICE_RUN_APP, app, device))
+            }
+            INSTALL_APP -> cardOf(phrase(CardKey.DEVICE_INSTALL, verbatim(arguments.str("path").orEmpty()), device))
+            CLEAR_DATA -> cardOf(phrase(CardKey.DEVICE_CLEAR_DATA, verbatim(arguments.str("package").orEmpty()), device))
+            STOP_DEVICE -> cardOf(phrase(CardKey.DEVICE_STOP, device))
             else -> null
         }
+    }
 
-    private fun deviceLabel(arguments: JsonObject): String = arguments.str("device") ?: devices.selected(owner())?.let { "${it.name} (${it.serial})" } ?: "the device"
+    private fun deviceCard(arguments: JsonObject): CardText = nameOr(arguments.str("device") ?: devices.selected(owner())?.let { "${it.name} (${it.serial})" }, CardKey.THE_DEVICE)
 
     override suspend fun call(
         tool: String,

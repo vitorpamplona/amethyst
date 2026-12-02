@@ -76,7 +76,8 @@ import kotlin.math.abs
  */
 class WalletToolServer(
     private val accountViewModel: BaseAccountViewModel,
-) : HostToolServer {
+) : HostToolServer,
+    ApprovalCards {
     override val name = NAME
     override val tools = TOOLS
 
@@ -101,44 +102,44 @@ class WalletToolServer(
         }
     }
 
-    override fun describe(
+    override fun card(
         tool: String,
         arguments: JsonObject,
-    ): String? =
+    ): ApprovalCard? =
         when (tool) {
             MAKE_INVOICE -> {
-                val wallet = account.settings.defaultNwcWallet()
-                "Ask ${wallet?.name ?: "your Lightning wallet"} for an invoice of ${arguments.long("sats") ?: "?"} sats" +
-                    (arguments.string("description")?.takeIf { it.isNotBlank() }?.let { " (“$it”)" } ?: "") +
-                    ", to receive a payment. Nothing is paid."
+                val wallet = nameOr(account.settings.defaultNwcWallet()?.name, CardKey.YOUR_LIGHTNING_WALLET)
+                val sats = satsCard(arguments.long("sats"))
+                val description = arguments.string("description")?.takeIf { it.isNotBlank() }
+                cardOf(if (description != null) phrase(CardKey.MAKE_INVOICE_FOR, wallet, sats, verbatim(description)) else phrase(CardKey.MAKE_INVOICE, wallet, sats))
             }
             SEND_NUTZAP -> {
-                val sats = arguments.long("sats") ?: "?"
+                val sats = satsCard(arguments.long("sats"))
                 val note = account.cachedNote(arguments.string("note"))
                 val pubkey = note?.author?.pubkeyHex ?: pubkeyOf(arguments.string("user"))
-                val who = pubkey?.let { account.cache.getOrCreateUser(it).toBestDisplayName() } ?: "the note's author"
+                val who = nameOr(pubkey?.let { account.cache.getOrCreateUser(it).toBestDisplayName() }, CardKey.THE_NOTES_AUTHOR)
                 val mint = pubkey?.let { account.cashuWalletState.peekNutzapTarget(it)?.mintUrl }
-                "Nutzap $sats sats of your Cashu ecash to $who" +
-                    (note?.event?.content?.let { " for “${oneLine(it).take(SNIPPET)}”" } ?: "") +
-                    (mint?.let { ", from your balance at $it" } ?: "") +
-                    ". It is public: anyone can see who sent it." +
-                    (arguments.string("comment")?.takeIf { it.isNotBlank() }?.let { "\nComment: $it" } ?: "")
+                val content = note?.event?.content
+                cardOf(
+                    if (content != null) phrase(CardKey.NUTZAP_FOR, sats, who, verbatim(snippetOf(content))) else phrase(CardKey.NUTZAP, sats, who),
+                    mint?.let { phrase(CardKey.NUTZAP_FROM_MINT, verbatim(it)) },
+                    phrase(CardKey.NUTZAP_IS_PUBLIC),
+                    commentLine(arguments),
+                )
             }
             CASHU_PAY -> {
                 val invoice = bolt11Of(arguments.string("invoice"))
                 val sats = invoice?.let(::invoiceSats)
                 val mint = pickSpendMint(account.cashuWalletState.mintBalances.value, sats ?: 0L, arguments.string("mint"))
-                "Pay a Lightning invoice" + (sats?.let { " of ${formatSats(it)} sats" } ?: " (amount unknown)") +
-                    " with your Cashu ecash" + (mint?.let { " at $it" } ?: "") + ", plus the mint's Lightning fee (at most its fee reserve)."
+                cardOf(if (mint != null) phrase(CardKey.CASHU_PAY_AT, satsCard(sats), verbatim(mint)) else phrase(CardKey.CASHU_PAY, satsCard(sats)))
             }
             CASHU_RECEIVE_LN -> {
                 val mint = pickMint(account.cashuWalletState.mints.value, arguments.string("mint"))
-                "Ask ${mint ?: "your Cashu mint"} for an invoice of ${arguments.long("sats") ?: "?"} sats: once it is paid, the mint issues that much ecash " +
-                    "to your Cashu wallet. Nothing is paid by you."
+                cardOf(phrase(CardKey.CASHU_RECEIVE_LIGHTNING, nameOr(mint, CardKey.YOUR_CASHU_MINT), satsCard(arguments.long("sats"))))
             }
             CASHU_RECEIVE_TOKEN -> {
                 val token = arguments.string("token")?.trim().orEmpty()
-                "Redeem a Cashu token (${token.take(TOKEN_PREVIEW)}…) into your Cashu wallet: the mint swaps it for new ecash only you hold, so whoever had the token can't spend it any more."
+                cardOf(phrase(CardKey.CASHU_REDEEM_TOKEN, verbatim(token.take(TOKEN_PREVIEW) + "…")))
             }
             else -> null
         }

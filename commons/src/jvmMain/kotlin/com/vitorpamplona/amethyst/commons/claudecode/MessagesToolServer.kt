@@ -145,7 +145,8 @@ import com.vitorpamplona.quartz.concord.cord02Community.ConcordChannel as Concor
  */
 class MessagesToolServer(
     private val accountViewModel: BaseAccountViewModel,
-) : HostToolServer {
+) : HostToolServer,
+    ApprovalCards {
     override val name = NAME
     override val tools = TOOLS
 
@@ -183,117 +184,146 @@ class MessagesToolServer(
     }
 
     /** For the approval card: what would be read or sent, where, and to whom. */
-    override fun describe(
+    override fun card(
         tool: String,
         arguments: JsonObject,
-    ): String? {
+    ): ApprovalCard? {
         val id = targetOf(arguments)
         return when (tool) {
             READ -> {
-                if (id == null) return "Read a conversation. Its messages' text will be sent to the AI."
-                "Read the last ${limitOf(arguments, DEFAULT_READ)} messages of ${titleOf(id)} (${protocolOf(id)}). " +
-                    "Their text, including what others wrote to you" + (if (isPrivate(id)) " in private" else "") + ", will be sent to the AI."
+                if (id == null) return cardOf(phrase(CardKey.MESSAGES_READ_ANY))
+                val key = if (isPrivate(id)) CardCountKey.MESSAGES_READ_PRIVATE else CardCountKey.MESSAGES_READ
+                cardOf(counted(key, limitOf(arguments, DEFAULT_READ), titleCard(id), protocolCard(id)))
             }
             SEND -> {
-                if (id == null) return "Send a message (no valid conversation or recipients given)."
+                if (id == null) return cardOf(phrase(CardKey.MESSAGES_SEND_NOWHERE))
                 val replyTo = account.cachedNote(arguments.string("reply_to"))
-                val replying = replyTo?.let { ", replying to ${it.author?.toBestDisplayName() ?: "a message"}" } ?: ""
-                val audience = if (isPrivate(id)) "private: only its members can read it" else "public: anyone can read it"
-                "Send to ${titleOf(id)} over ${protocolOf(id, replyTo)} ($audience)$replying:\n${arguments.string("text").orEmpty()}"
+                val audience = phrase(if (isPrivate(id)) CardKey.AUDIENCE_PRIVATE else CardKey.AUDIENCE_PUBLIC)
+                val head =
+                    if (replyTo != null) {
+                        phrase(CardKey.MESSAGES_SEND_REPLY, titleCard(id), protocolCard(id, replyTo), audience, nameOr(replyTo.author?.toBestDisplayName(), CardKey.A_MESSAGE))
+                    } else {
+                        phrase(CardKey.MESSAGES_SEND, titleCard(id), protocolCard(id), audience)
+                    }
+                cardOf(head, verbatim(arguments.string("text").orEmpty()))
             }
-            JOIN -> describeJoin(arguments, id)
+            JOIN -> cardOf(joinCard(arguments, id))
             LEAVE ->
                 id?.let {
                     when (it) {
-                        is ConversationId.Concord -> "Leave the whole Concord community of ${titleOf(it)}, every channel in it."
-                        else -> "Leave ${titleOf(it)} (${protocolOf(it)})."
+                        is ConversationId.Concord -> cardOf(phrase(CardKey.LEAVE_CONCORD, titleCard(it)))
+                        else -> cardOf(phrase(CardKey.LEAVE, titleCard(it), protocolCard(it)))
                     }
                 }
-            START -> describeStart(arguments)
-            ADD_MEMBERS, REMOVE_MEMBERS -> describeMembers(tool == ADD_MEMBERS, arguments)
+            START -> startCard(arguments)
+            ADD_MEMBERS, REMOVE_MEMBERS -> cardOf(membersCard(tool == ADD_MEMBERS, arguments))
             INVITE_LINK ->
-                when (val target = arguments.string("conversation")?.let { ConversationId.parse(it) }) {
-                    is ConversationId.Concord -> "Make an invite link to the Concord community of ${titleOf(target)} and publish its public bundle. Anyone holding the link can join the whole community."
-                    is ConversationId.RelayGroup -> "Make an invite link to ${titleOf(target)} on ${target.relay}. For a closed group this publishes a one-time invite code to the relay."
-                    is ConversationId.Cordn -> "Show the share link of ${titleOf(target)}. Nothing is published; someone holding it can ask to join."
-                    null -> "Make an invite link (no valid conversation given)."
-                    else -> "Make an invite link to ${titleOf(target)}."
-                }
+                cardOf(
+                    when (val target = arguments.string("conversation")?.let { ConversationId.parse(it) }) {
+                        is ConversationId.Concord -> phrase(CardKey.INVITE_CONCORD, titleCard(target))
+                        is ConversationId.RelayGroup -> phrase(CardKey.INVITE_RELAY_GROUP, titleCard(target), verbatim(target.relay))
+                        is ConversationId.Cordn -> phrase(CardKey.INVITE_CORDN, titleCard(target))
+                        null -> phrase(CardKey.INVITE_NOWHERE)
+                        else -> phrase(CardKey.INVITE, titleCard(target))
+                    },
+                )
             else -> null
         }
     }
 
-    private fun describeJoin(
+    private fun joinCard(
         arguments: JsonObject,
         id: ConversationId?,
-    ): String {
-        arguments.string("link")?.let { return "Join through this link: ${it.trim()}. Joining can publish a join request or a KeyPackage under your key, and tells the group's relays or coordinator that you joined." }
-        arguments.string("invitation")?.let { return "Accept the invitation ${it.trim()} and join that conversation. Its members see that you joined." }
-        if (id == null) return "Join a conversation (none given)."
+    ): CardText {
+        arguments.string("link")?.let { return phrase(CardKey.JOIN_LINK, verbatim(it.trim())) }
+        arguments.string("invitation")?.let { return phrase(CardKey.JOIN_INVITATION, verbatim(it.trim())) }
+        if (id == null) return phrase(CardKey.JOIN_NOWHERE)
         return when (id) {
-            is ConversationId.Geohash -> "Join the location chat of ${titleOf(id)}: it is added to your location channels list."
-            is ConversationId.Cordn -> "Join ${titleOf(id)} (cordn): accept its pending invitation, or ask its members to let you in, which publishes a KeyPackage on its coordinator."
-            is ConversationId.Concord -> "Join the Concord community of ${titleOf(id)} by accepting its pending direct invite. Its members see that you joined."
-            is ConversationId.Marmot -> "Accept the Marmot group ${titleOf(id)} you were added to, moving it from message requests to your conversations."
-            else -> "Join ${titleOf(id)} (${protocolOf(id)}). Your account is added to its member list and your joined-groups list."
+            is ConversationId.Geohash -> phrase(CardKey.JOIN_GEOHASH, titleCard(id))
+            is ConversationId.Cordn -> phrase(CardKey.JOIN_CORDN, titleCard(id))
+            is ConversationId.Concord -> phrase(CardKey.JOIN_CONCORD, titleCard(id))
+            is ConversationId.Marmot -> phrase(CardKey.JOIN_MARMOT, titleCard(id))
+            else -> phrase(CardKey.JOIN, titleCard(id), protocolCard(id))
         }
     }
 
-    private fun describeStart(arguments: JsonObject): String {
-        val protocol = arguments.string("protocol")?.let(::startProtocolOf) ?: return "Start a new conversation (no valid protocol given)."
-        val name = arguments.string("name")?.trim()?.takeIf { it.isNotEmpty() }
-        val members = membersOf(arguments)
-        val who =
-            members
+    private fun startCard(arguments: JsonObject): ApprovalCard {
+        val protocol = arguments.string("protocol")?.let(::startProtocolOf) ?: return cardOf(phrase(CardKey.START_NO_PROTOCOL))
+        val nameText = arguments.string("name")?.trim()?.takeIf { it.isNotEmpty() }
+        val name = nameText?.let(::quoted) ?: phrase(CardKey.UNNAMED)
+        val people =
+            membersOf(arguments)
                 ?.filter { it != account.signer.pubKey }
                 ?.takeIf { it.isNotEmpty() }
-                ?.joinToString { account.cache.getOrCreateUser(it).toBestDisplayName() }
-        val named = name?.let { " “$it”" } ?: ""
+                ?.let { list -> itemsOf(list.map { account.cache.getOrCreateUser(it).toBestDisplayName() }) }
         val relayList = relaysOf(arguments)
-        val relays = relayList.joinToString()
+        val relays = itemsOf(relayList)
+        val relaysOrOutbox = if (relayList.isEmpty()) phrase(CardKey.YOUR_OUTBOX_RELAYS) else relays
         val community = arguments.string("community")?.let { communityIdOf(it) }
         // start_conversation refuses these: the card says so rather than promising them.
         if ((protocol == StartProtocol.NIP29 || protocol == StartProtocol.EPHEMERAL) && relayList.size > 1) {
-            return "Won't start: a ${protocol.label} lives on one relay, and ${relayList.size} were given ($relays)."
+            val kind = phrase(if (protocol == StartProtocol.NIP29) CardKey.PROTOCOL_NIP29 else CardKey.PROTOCOL_EPHEMERAL)
+            return cardOf(counted(CardCountKey.START_ONE_RELAY_ONLY, relayList.size, kind, relays))
         }
         return when (protocol) {
-            StartProtocol.DM -> "Open a NIP-17 private conversation with ${who ?: "nobody (no members given)"}. Nothing is sent until you send a message."
+            StartProtocol.DM -> cardOf(phrase(CardKey.START_DM, people ?: phrase(CardKey.NOBODY_NO_MEMBERS)))
             StartProtocol.MARMOT ->
-                "Create the end-to-end encrypted Marmot group$named" + (who?.let { " and invite $it (each gets a Welcome)" } ?: "") +
-                    ". Your relays carry the group's encrypted messages."
+                cardOf(
+                    phrase(CardKey.START_MARMOT, name),
+                    people?.let { phrase(CardKey.START_MARMOT_INVITE, it) },
+                    phrase(CardKey.START_MARMOT_RELAYS),
+                )
             StartProtocol.CORDN ->
-                "Create the end-to-end encrypted cordn group$named on " + (arguments.string("coordinator")?.let { "the coordinator $it" } ?: "the coordinator that can reach the most of the people") +
-                    (who?.let { " and invite $it" } ?: "") + ". The coordinator learns the group's size and who is in it."
+                cardOf(
+                    phrase(CardKey.START_CORDN, name, arguments.string("coordinator")?.let { phrase(CardKey.THE_COORDINATOR, verbatim(it)) } ?: phrase(CardKey.THE_BEST_COORDINATOR)),
+                    people?.let { phrase(CardKey.INVITE_PEOPLE, it) },
+                    phrase(CardKey.START_CORDN_COORDINATOR_LEARNS),
+                )
             StartProtocol.CONCORD ->
                 if (community != null) {
-                    "Create the " + (if (arguments.bool("private") == true) "private " else "") + "channel$named in the Concord community of ${concordCommunityName(community)}."
+                    cardOf(phrase(if (arguments.bool("private") == true) CardKey.START_CONCORD_PRIVATE_CHANNEL else CardKey.START_CONCORD_CHANNEL, name, concordCommunityCard(community)))
                 } else {
-                    "Create the encrypted Concord community$named with its #general channel, published to ${relays.ifEmpty { "your outbox relays" }}" +
-                        (who?.let { ", and send a direct invite to $it" } ?: "") + "."
+                    cardOf(phrase(CardKey.START_CONCORD, name, relaysOrOutbox), people?.let { phrase(CardKey.START_CONCORD_INVITE, it) })
                 }
             StartProtocol.NIP29 ->
-                "Create the " + (if (arguments.bool("private") == true) "private" else "public") + ", " + (if (arguments.bool("closed") == true) "closed (invite-only)" else "open") +
-                    " NIP-29 group$named on $relays, with you as its admin" + (who?.let { ", and add $it" } ?: "") + "."
-            StartProtocol.CHAT -> "Create the public NIP-28 chat$named on ${relays.ifEmpty { "your outbox relays" }} and join it. Anyone can read and post."
-            StartProtocol.EPHEMERAL -> "Open the ephemeral chat room$named on $relays and add it to your chats. Anyone on that relay can read and post."
-            StartProtocol.GEOHASH -> "Join the location chat of #${arguments.string("geohash")?.trim()?.lowercase()}: it is added to your location channels list. Messages there are signed by an anonymous identity for the cell."
+                cardOf(
+                    phrase(CardKey.START_NIP29, name, relays),
+                    phrase(if (arguments.bool("private") == true) CardKey.NIP29_PRIVATE else CardKey.NIP29_PUBLIC),
+                    phrase(if (arguments.bool("closed") == true) CardKey.NIP29_CLOSED else CardKey.NIP29_OPEN),
+                    people?.let { phrase(CardKey.ADD_PEOPLE, it) },
+                )
+            StartProtocol.CHAT -> cardOf(phrase(CardKey.START_CHAT, name, relaysOrOutbox))
+            StartProtocol.EPHEMERAL -> cardOf(phrase(CardKey.START_EPHEMERAL, name, relays))
+            StartProtocol.GEOHASH ->
+                cardOf(
+                    phrase(
+                        CardKey.START_GEOHASH,
+                        verbatim(
+                            arguments
+                                .string("geohash")
+                                ?.trim()
+                                ?.lowercase()
+                                .orEmpty(),
+                        ),
+                    ),
+                )
         }
     }
 
-    private fun describeMembers(
+    private fun membersCard(
         adding: Boolean,
         arguments: JsonObject,
-    ): String {
-        val id = arguments.string("conversation")?.let { ConversationId.parse(it) } ?: return "Change a conversation's members (no valid conversation given)."
+    ): CardText {
+        val id = arguments.string("conversation")?.let { ConversationId.parse(it) } ?: return phrase(CardKey.MEMBERS_NOWHERE)
         val who =
             membersOf(arguments)
                 ?.takeIf { it.isNotEmpty() }
-                ?.joinToString { account.cache.getOrCreateUser(it).toBestDisplayName() } ?: "nobody (no valid members given)"
-        val title = titleOf(id)
+                ?.let { list -> itemsOf(list.map { account.cache.getOrCreateUser(it).toBestDisplayName() }) } ?: phrase(CardKey.NOBODY_NO_VALID_MEMBERS)
+        val title = titleCard(id)
         return when (id) {
-            is ConversationId.Dm -> "Start a new NIP-17 conversation with the members of $title " + (if (adding) "plus $who" else "minus $who") + ". Nothing is sent; the old conversation stays as it is."
-            is ConversationId.Concord -> if (adding) "Send $who a direct invite to the Concord community of $title, with the keys their roles allow." else "Kick $who from the Concord community of $title."
-            else -> (if (adding) "Add $who to $title" else "Remove $who from $title") + " (${protocolOf(id)})."
+            is ConversationId.Dm -> phrase(if (adding) CardKey.MEMBERS_DM_ADD else CardKey.MEMBERS_DM_REMOVE, title, who)
+            is ConversationId.Concord -> phrase(if (adding) CardKey.MEMBERS_CONCORD_INVITE else CardKey.MEMBERS_CONCORD_KICK, who, title)
+            else -> phrase(if (adding) CardKey.MEMBERS_ADD else CardKey.MEMBERS_REMOVE, who, title, protocolCard(id))
         }
     }
 
@@ -1547,6 +1577,8 @@ class MessagesToolServer(
 
     private fun concordCommunityName(community: String) = concordEntry(community)?.name?.takeIf { it.isNotBlank() }?.let { "“$it”" } ?: "a community you are not in"
 
+    private fun concordCommunityCard(community: String): CardText = concordEntry(community)?.name?.takeIf { it.isNotBlank() }?.let(::quoted) ?: phrase(CardKey.A_COMMUNITY_NOT_IN)
+
     /** The id of the first channel of [community] that [match]es, once the community's state has folded it. */
     private suspend fun awaitConcordChannel(
         community: String,
@@ -1591,30 +1623,60 @@ class MessagesToolServer(
         when (id) {
             is ConversationId.Dm -> {
                 val names = id.users.joinToString { if (it == account.signer.pubKey) "yourself" else account.cache.getOrCreateUser(it).toBestDisplayName() }
-                val subject =
-                    account.chatroomList.rooms
-                        .get(ChatroomKey(id.users))
-                        ?.subject
-                        ?.value
-                subject?.let { "“$it” with $names" } ?: names
+                dmSubject(id)?.let { "“$it” with $names" } ?: names
             }
+            is ConversationId.Marmot -> nameOf(id) ?: "a Marmot group"
+            is ConversationId.Cordn -> nameOf(id) ?: "a cordn group"
+            is ConversationId.Concord -> nameOf(id) ?: "a Concord channel"
+            is ConversationId.RelayGroup -> nameOf(id) ?: id.group
+            is ConversationId.PublicChat -> nameOf(id) ?: "the public chat ${id.channelId.take(8)}"
+            is ConversationId.Ephemeral -> "${id.room} on ${id.relay}"
+            is ConversationId.Geohash -> "#${id.geohash}"
+            is ConversationId.Live -> nameOf(id) ?: "a live stream's chat"
+        }
+
+    /** [titleOf] for an approval card. */
+    private fun titleCard(id: ConversationId): CardText =
+        when (id) {
+            is ConversationId.Dm -> {
+                val names = CardText.Items(id.users.map { if (it == account.signer.pubKey) phrase(CardKey.YOURSELF) else verbatim(account.cache.getOrCreateUser(it).toBestDisplayName()) })
+                dmSubject(id)?.let { phrase(CardKey.DM_WITH_SUBJECT, verbatim(it), names) } ?: names
+            }
+            is ConversationId.Marmot -> nameOr(nameOf(id), CardKey.A_MARMOT_GROUP)
+            is ConversationId.Cordn -> nameOr(nameOf(id), CardKey.A_CORDN_GROUP)
+            is ConversationId.Concord -> nameOr(nameOf(id), CardKey.A_CONCORD_CHANNEL)
+            is ConversationId.RelayGroup -> verbatim(nameOf(id) ?: id.group)
+            is ConversationId.PublicChat -> nameOf(id)?.let(::verbatim) ?: phrase(CardKey.PUBLIC_CHAT_ID, verbatim(id.channelId.take(8)))
+            is ConversationId.Ephemeral -> phrase(CardKey.ROOM_ON_RELAY, verbatim(id.room), verbatim(id.relay))
+            is ConversationId.Geohash -> verbatim("#${id.geohash}")
+            is ConversationId.Live -> nameOr(nameOf(id), CardKey.A_LIVE_CHAT)
+        }
+
+    private fun dmSubject(id: ConversationId.Dm): String? =
+        account.chatroomList.rooms
+            .get(ChatroomKey(id.users))
+            ?.subject
+            ?.value
+
+    /** The name the app knows [id] by, or null when it knows none (a DM, a place, a room by its relay). */
+    private fun nameOf(id: ConversationId): String? =
+        when (id) {
             is ConversationId.Marmot ->
                 account.marmotGroupList.rooms
                     .get(id.groupId)
                     ?.displayName
                     ?.value
-                    ?.takeIf { it.isNotBlank() } ?: "a Marmot group"
-            is ConversationId.Cordn -> cordnRoom(id)?.name?.value?.takeIf { it.isNotBlank() } ?: "a cordn group"
-            is ConversationId.Concord -> account.cache.getConcordChannelIfExists(ConcordChannelId(id.community, id.channel))?.toBestDisplayName() ?: "a Concord channel"
+                    ?.takeIf { it.isNotBlank() }
+            is ConversationId.Cordn -> cordnRoom(id)?.name?.value?.takeIf { it.isNotBlank() }
+            is ConversationId.Concord -> account.cache.getConcordChannelIfExists(ConcordChannelId(id.community, id.channel))?.toBestDisplayName()
             is ConversationId.RelayGroup ->
                 RelayUrlNormalizer
                     .normalizeOrNull(id.relay)
                     ?.let { account.cache.getRelayGroupChannelIfExists(GroupId(id.group, it)) }
-                    ?.toBestDisplayName() ?: id.group
-            is ConversationId.PublicChat -> account.cache.getPublicChatChannelIfExists(id.channelId)?.toBestDisplayName() ?: "the public chat ${id.channelId.take(8)}"
-            is ConversationId.Ephemeral -> "${id.room} on ${id.relay}"
-            is ConversationId.Geohash -> "#${id.geohash}"
-            is ConversationId.Live -> account.cache.getLiveActivityChannelIfExists(Address(id.kind, id.pubKey, id.dTag))?.toBestDisplayName() ?: "a live stream's chat"
+                    ?.toBestDisplayName()
+            is ConversationId.PublicChat -> account.cache.getPublicChatChannelIfExists(id.channelId)?.toBestDisplayName()
+            is ConversationId.Live -> account.cache.getLiveActivityChannelIfExists(Address(id.kind, id.pubKey, id.dTag))?.toBestDisplayName()
+            is ConversationId.Dm, is ConversationId.Ephemeral, is ConversationId.Geohash -> null
         }
 
     private fun protocolOf(
@@ -1625,6 +1687,25 @@ class MessagesToolServer(
             is ConversationId.Dm -> if (dmProtocolOf(id, reply) == DmProtocol.NIP04) "NIP-04 DM" else "NIP-17 DM"
             else -> id.protocol
         }
+
+    /** [protocolOf] for an approval card. */
+    private fun protocolCard(
+        id: ConversationId,
+        reply: Note? = null,
+    ): CardText =
+        phrase(
+            when (id) {
+                is ConversationId.Dm -> if (dmProtocolOf(id, reply) == DmProtocol.NIP04) CardKey.PROTOCOL_NIP04_DM else CardKey.PROTOCOL_NIP17_DM
+                is ConversationId.Marmot -> CardKey.PROTOCOL_MARMOT
+                is ConversationId.Cordn -> CardKey.PROTOCOL_CORDN
+                is ConversationId.Concord -> CardKey.PROTOCOL_CONCORD
+                is ConversationId.RelayGroup -> CardKey.PROTOCOL_NIP29
+                is ConversationId.PublicChat -> CardKey.PROTOCOL_NIP28
+                is ConversationId.Ephemeral -> CardKey.PROTOCOL_EPHEMERAL
+                is ConversationId.Geohash -> CardKey.PROTOCOL_GEOHASH
+                is ConversationId.Live -> CardKey.PROTOCOL_LIVE
+            },
+        )
 
     private fun unknownConversation(arguments: JsonObject) = HostToolResult("Could not find the conversation ${arguments.string("conversation") ?: arguments["to"]}. list_conversations gives the ids.", isError = true)
 

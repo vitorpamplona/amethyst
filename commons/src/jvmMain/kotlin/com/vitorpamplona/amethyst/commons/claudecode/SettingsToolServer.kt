@@ -41,7 +41,8 @@ import kotlinx.serialization.json.jsonObject
 class SettingsToolServer(
     private val registry: () -> SettingsRegistry,
     private val openScreen: (Route) -> Unit,
-) : HostToolServer {
+) : HostToolServer,
+    ApprovalCards {
     override val name = NAME
 
     override val tools = TOOLS
@@ -82,15 +83,15 @@ class SettingsToolServer(
         }
     }
 
-    /** For the approval prompt: "Theme: SYSTEM (follow the system) → DARK (always dark)". */
-    override fun describe(
+    /** For the approval card: "Theme: SYSTEM (follow the system) → DARK (always dark)". */
+    override fun card(
         tool: String,
         arguments: JsonObject,
-    ): String? {
+    ): ApprovalCard? {
         if (tool != CHANGE) return null
         val setting = registry().find(arguments.string("id").orEmpty()) ?: return null
         val value = arguments.string("value") ?: return null
-        return "${setting.title}: ${setting.describe(setting.current())} → ${setting.describe(value)}"
+        return cardOf(phrase(CardKey.SETTING_CHANGE, verbatim(setting.title), valueCard(setting, setting.current()), valueCard(setting, value)))
     }
 
     private fun explain(setting: SettingDefinition): String =
@@ -116,6 +117,18 @@ class SettingsToolServer(
     private fun unknown(arguments: JsonObject) = HostToolResult("No setting with id ${arguments.string("id")}. Use search_settings to find its id.", isError = true)
 
     companion object {
+        /** [value] of [setting] for a card: on/off, a choice and its meaning, or the text. */
+        fun valueCard(
+            setting: SettingDefinition,
+            value: String,
+        ): CardText =
+            when (val type = setting.type) {
+                SettingType.OnOff -> phrase(if (value == "true") CardKey.SETTING_ON else CardKey.SETTING_OFF)
+                is SettingType.Choice ->
+                    type.options.firstOrNull { it.value == value }?.let { phrase(CardKey.SETTING_CHOICE, verbatim(it.value), verbatim(it.meaning)) } ?: verbatim(value)
+                is SettingType.Text -> if (value.isEmpty()) phrase(CardKey.SETTING_EMPTY) else quoted(value)
+            }
+
         const val NAME = "amethyst-settings"
         const val SEARCH = "search_settings"
         const val GET = "get_setting"
@@ -186,7 +199,8 @@ class BoundToolServer(
     override val name: String,
     override val tools: List<HostTool>,
     private val alwaysAsking: Set<String> = emptySet(),
-) : HostToolServer {
+) : HostToolServer,
+    ApprovalCards {
     @Volatile
     var target: HostToolServer? = null
 
@@ -199,6 +213,11 @@ class BoundToolServer(
         tool: String,
         arguments: JsonObject,
     ): String? = target?.describe(tool, arguments)
+
+    override fun card(
+        tool: String,
+        arguments: JsonObject,
+    ): ApprovalCard? = (target as? ApprovalCards)?.card(tool, arguments)
 
     override fun alwaysAsks(tool: String): Boolean = tool in alwaysAsking || target?.alwaysAsks(tool) == true
 

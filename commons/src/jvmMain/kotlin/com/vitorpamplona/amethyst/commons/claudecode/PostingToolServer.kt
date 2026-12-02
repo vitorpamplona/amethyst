@@ -128,7 +128,8 @@ import java.util.UUID
  */
 class PostingToolServer(
     private val accountViewModel: BaseAccountViewModel,
-) : HostToolServer {
+) : HostToolServer,
+    ApprovalCards {
     override val name = NAME
     override val tools = TOOLS
 
@@ -170,10 +171,10 @@ class PostingToolServer(
     }
 
     /** For the approval card: the text as it goes out, its options, and where it goes. */
-    override fun describe(
+    override fun card(
         tool: String,
         arguments: JsonObject,
-    ): String? =
+    ): ApprovalCard? =
         when (tool) {
             POST_WITH_OPTIONS, QUOTE, SAVE_DRAFT, SCHEDULE -> {
                 val options = NoteOptions.of(arguments)
@@ -182,92 +183,107 @@ class PostingToolServer(
                 val head =
                     when {
                         mode is PostMode.Private ->
-                            "Send a private note, gift-wrapped so only these people (and you) can read it: " +
-                                mode.recipients.joinToString(", ") { pk -> account.cache.getOrCreateUser(pk).let { "${it.toBestDisplayName()} (${it.pubkeyNpub()})" } } + ":"
-                        mode == PostMode.Anonymous -> "Post publicly but anonymously, signed by a new throwaway key that isn't linked to you:"
+                            phrase(
+                                CardKey.POST_PRIVATE,
+                                itemsOf(mode.recipients.map { pk -> account.cache.getOrCreateUser(pk).let { "${it.toBestDisplayName()} (${it.pubkeyNpub()})" } }),
+                            )
+                        mode == PostMode.Anonymous -> phrase(CardKey.POST_ANONYMOUS)
                         else -> publicHead(tool, arguments, quoted)
                     }
-                head + "\n" + options.text + options.describeExtras()
+                ApprovalCard(listOf(head, verbatim(options.text)) + options.cardLines())
             }
-            POST_ZAP_POLL ->
-                buildString {
-                    append("Post a public zap poll (votes are zaps to you):\n${arguments.string("question").orEmpty()}")
-                    arguments.strings("options").forEachIndexed { i, option -> append("\n${i + 1}. $option") }
-                    val min = arguments.long("min_sats")
-                    val max = arguments.long("max_sats")
-                    if (min != null || max != null) append("\nEach vote: ${min ?: 1}–${max ?: "any"} sats.")
-                    arguments.long("consensus_percent")?.let { append("\nConsensus at $it%.") }
-                    arguments.long("closes_in_hours")?.let { append("\nCloses in $it hours.") }
-                }
-            VOTE -> describeVote(arguments)
+            POST_ZAP_POLL -> {
+                val min = arguments.long("min_sats")
+                val max = arguments.long("max_sats")
+                ApprovalCard(
+                    listOf(phrase(CardKey.POST_ZAP_POLL), verbatim(arguments.string("question").orEmpty())) +
+                        optionLines(arguments) +
+                        listOfNotNull(
+                            if (min != null || max != null) phrase(CardKey.ZAP_POLL_RANGE, satsCard(min ?: 1), max?.let { satsCard(it) } ?: phrase(CardKey.ANY_AMOUNT)) else null,
+                            arguments.long("consensus_percent")?.let { phrase(CardKey.ZAP_POLL_CONSENSUS, verbatim("$it%")) },
+                            arguments.long("closes_in_hours")?.let { counted(CardCountKey.CLOSES_IN_HOURS, it) },
+                        ),
+                )
+            }
+            VOTE -> voteCard(arguments)
             GROUP_THREAD -> {
                 val ref = groupRefOf(arguments.string("relay"), arguments.string("group"))
-                "Start a thread in the relay group ${ref?.second ?: arguments.string("group").orEmpty()} on ${ref?.first?.url ?: arguments.string("relay").orEmpty()}" +
-                    " (sent only to that relay; members can read it):\n" +
-                    "Title: ${arguments.string("title").orEmpty()}\n${arguments.string("text").orEmpty()}"
+                cardOf(
+                    phrase(CardKey.GROUP_THREAD, verbatim(ref?.second ?: arguments.string("group").orEmpty()), verbatim(ref?.first?.url ?: arguments.string("relay").orEmpty())),
+                    phrase(CardKey.TITLE, verbatim(arguments.string("title").orEmpty())),
+                    verbatim(arguments.string("text").orEmpty()),
+                )
             }
-            else -> describeOther(tool, arguments)
+            else -> otherCard(tool, arguments)
         }
+
+    /** A poll's options, numbered, one per line. */
+    private fun optionLines(arguments: JsonObject): List<CardText> = arguments.strings("options").mapIndexed { i, option -> verbatim("${i + 1}. $option") }
 
     private fun publicHead(
         tool: String,
         arguments: JsonObject,
         quoted: Note?,
-    ): String =
+    ): CardText =
         when (tool) {
-            QUOTE -> "Quote ${quoted?.author?.toBestDisplayName() ?: "a note"}" + (quoted?.event?.content?.let { " (“${oneLine(it).take(SNIPPET)}”)" } ?: "") + " publicly:"
-            SAVE_DRAFT -> "Save a draft (encrypted, only you can read it, on your private relays):"
-            SCHEDULE -> "Schedule a public note for ${scheduleTimeOf(arguments)?.let(::formatTime) ?: "an unclear time"}:"
-            else -> "Post publicly" + (quoted?.let { " quoting ${it.author?.toBestDisplayName() ?: "a note"}" } ?: "") + ":"
+            QUOTE -> phrase(CardKey.QUOTE_PUBLICLY, noteCard(quoted))
+            SAVE_DRAFT -> phrase(CardKey.SAVE_DRAFT)
+            SCHEDULE -> phrase(CardKey.SCHEDULE_POST, scheduleTimeOf(arguments)?.let { verbatim(formatTime(it)) } ?: phrase(CardKey.AN_UNCLEAR_TIME))
+            else -> if (quoted != null) phrase(CardKey.POST_QUOTING, noteCard(quoted)) else phrase(CardKey.POST_PUBLICLY)
         }
 
-    private fun describeOther(
+    private fun otherCard(
         tool: String,
         arguments: JsonObject,
-    ): String? =
+    ): ApprovalCard? =
         when (tool) {
             EDIT -> {
-                val note = cachedNote(arguments.string("note"))
-                "Publish an edit of your note" + (note?.event?.content?.let { " “${oneLine(it).take(SNIPPET)}”" } ?: "") +
-                    ". The new text, readable by anyone:\n${arguments.string("text").orEmpty()}" +
-                    (arguments.string("summary")?.let { "\nWhat changed: $it" } ?: "")
+                val before = cachedNote(arguments.string("note"))?.event?.content
+                cardOf(
+                    if (before != null) phrase(CardKey.EDIT_NOTE_QUOTED, verbatim(snippetOf(before))) else phrase(CardKey.EDIT_NOTE),
+                    verbatim(arguments.string("text").orEmpty()),
+                    arguments.string("summary")?.let { phrase(CardKey.WHAT_CHANGED, verbatim(it)) },
+                )
             }
             POLL ->
-                buildString {
-                    append("Post a public poll")
-                    if (arguments.bool("multiple_choice") == true) append(" (several answers allowed)")
-                    append(":\n${arguments.string("question").orEmpty()}")
-                    arguments.strings("options").forEachIndexed { i, option -> append("\n${i + 1}. $option") }
-                    arguments.long("closes_in_hours")?.let { append("\nCloses in $it hours.") }
-                }
+                ApprovalCard(
+                    listOf(
+                        phrase(if (arguments.bool("multiple_choice") == true) CardKey.POST_POLL_MULTIPLE else CardKey.POST_POLL),
+                        verbatim(arguments.string("question").orEmpty()),
+                    ) + optionLines(arguments) + listOfNotNull(arguments.long("closes_in_hours")?.let { counted(CardCountKey.CLOSES_IN_HOURS, it) }),
+                )
             ARTICLE ->
-                buildString {
-                    append("Publish a public article (long-form): “${arguments.string("title").orEmpty()}”")
-                    arguments.string("summary")?.let { append("\nSummary: $it") }
-                    arguments.string("image")?.let { append("\nCover image: $it") }
-                    arguments.strings("hashtags").takeIf { it.isNotEmpty() }?.let { append("\nTopics: " + it.joinToString(" ") { t -> "#" + t.removePrefix("#") }) }
-                    append("\n\n${arguments.string("content").orEmpty()}")
-                }
+                cardOf(
+                    phrase(CardKey.POST_ARTICLE, verbatim(arguments.string("title").orEmpty())),
+                    arguments.string("summary")?.let { phrase(CardKey.SUMMARY, verbatim(it)) },
+                    arguments.string("image")?.let { phrase(CardKey.COVER_IMAGE, verbatim(it)) },
+                    arguments.strings("hashtags").takeIf { it.isNotEmpty() }?.let { tags -> phrase(CardKey.TOPICS, verbatim(tags.joinToString(" ") { "#" + it.removePrefix("#") })) },
+                    verbatim(""),
+                    verbatim(arguments.string("content").orEmpty()),
+                )
             PICTURE ->
-                buildString {
-                    append("Post publicly as a picture post:")
-                    arguments.strings("media").forEach { append("\n$it") }
-                    arguments.string("caption")?.let { append("\nCaption: $it") }
-                    arguments.string("content_warning")?.let { append("\nMarked sensitive" + if (it.isBlank()) "" else ": $it") }
-                }
-            COMMENT -> "Comment publicly on ${targetOf(arguments)}:\n${arguments.string("text").orEmpty()}"
+                ApprovalCard(
+                    listOf(phrase(CardKey.POST_PICTURE)) +
+                        arguments.strings("media").map(::verbatim) +
+                        listOfNotNull(
+                            arguments.string("caption")?.let { phrase(CardKey.CAPTION, verbatim(it)) },
+                            arguments.string("content_warning")?.let(::sensitiveLine),
+                        ),
+                )
+            COMMENT -> cardOf(phrase(CardKey.COMMENT_ON, commentTargetCard(arguments)), verbatim(arguments.string("text").orEmpty()))
             HIGHLIGHT -> {
-                val note = cachedNote(arguments.string("note"))
-                val source = arguments.string("url") ?: note?.let { "${it.author?.toBestDisplayName() ?: "someone"}'s note" } ?: "a note"
-                "Publish a public highlight from $source:\n“${arguments.string("quote").orEmpty()}”" +
-                    (arguments.string("comment")?.takeIf { it.isNotBlank() }?.let { "\nYour comment: $it" } ?: "")
+                val source = arguments.string("url")?.let(::verbatim) ?: noteCard(cachedNote(arguments.string("note")))
+                cardOf(
+                    phrase(CardKey.HIGHLIGHT, source),
+                    quoted(arguments.string("quote").orEmpty()),
+                    arguments.string("comment")?.takeIf { it.isNotBlank() }?.let { phrase(CardKey.YOUR_COMMENT, verbatim(it)) },
+                )
             }
-            LIST_DRAFTS ->
-                "Send your saved drafts to the AI: their text, which is encrypted on your relays and only you can read (up to ${arguments.long("limit") ?: DEFAULT_LIMIT})."
+            LIST_DRAFTS -> cardOf(counted(CardCountKey.LIST_DRAFTS, arguments.long("limit") ?: DEFAULT_LIMIT.toLong()))
             DELETE_DRAFT -> {
                 val id = arguments.string("draft").orEmpty()
                 val text = draftNoteOf(id)?.let { (it.event as? DraftWrapEvent)?.let { e -> account.draftsDecryptionCache.preCachedDraft(e)?.content } }
-                "Delete the draft $id" + (text?.let { ": “${oneLine(it).take(SNIPPET)}”" } ?: "")
+                cardOf(if (text != null) phrase(CardKey.DELETE_DRAFT_QUOTED, verbatim(id), verbatim(snippetOf(text))) else phrase(CardKey.DELETE_DRAFT, verbatim(id)))
             }
             CANCEL_SCHEDULED -> {
                 val id = arguments.string("id").orEmpty()
@@ -276,12 +292,17 @@ class PostingToolServer(
                         ?.flow
                         ?.value
                         ?.firstOrNull { it.id == id }
-                "Cancel the scheduled post $id" +
-                    (post?.let { " (for ${formatTime(it.publishAtSec)}: “${oneLine(contentOf(it)).take(SNIPPET)}”)" } ?: "")
+                cardOf(
+                    if (post != null) {
+                        phrase(CardKey.CANCEL_SCHEDULED_QUOTED, verbatim(id), verbatim(formatTime(post.publishAtSec)), verbatim(snippetOf(contentOf(post))))
+                    } else {
+                        phrase(CardKey.CANCEL_SCHEDULED, verbatim(id))
+                    },
+                )
             }
             SET_STATUS -> {
                 val text = arguments.string("text")?.trim().orEmpty()
-                if (text.isEmpty()) "Clear your public status" else "Set your public status to: $text"
+                cardOf(if (text.isEmpty()) phrase(CardKey.CLEAR_STATUS) else phrase(CardKey.SET_STATUS, verbatim(text)))
             }
             else -> null
         }
@@ -594,11 +615,11 @@ class PostingToolServer(
         return accountViewModel.zapAndWait(poll, sats, option, arguments.string("comment").orEmpty(), "Voted “$label” with a zap of $sats sats")
     }
 
-    private fun describeVote(arguments: JsonObject): String {
+    private fun voteCard(arguments: JsonObject): ApprovalCard {
         val poll = cachedNote(arguments.string("note"))
         val wanted = arguments.strings("options").map { it.trim() }.filter { it.isNotEmpty() }
-        val author = poll?.author?.toBestDisplayName() ?: "someone"
-        val question = poll?.event?.content?.let { " “${oneLine(it).take(SNIPPET)}”" } ?: ""
+        val author = nameOr(poll?.author?.toBestDisplayName(), CardKey.SOMEONE)
+        val question = poll?.event?.content?.let { quoted(snippetOf(it)) }
         return when (val event = poll?.event) {
             is ZapPollEvent -> {
                 val options =
@@ -608,15 +629,15 @@ class PostingToolServer(
                         .sortedBy { it.key }
                         .map { it.key.toString() to it.value }
                 val label = pollChoices(options, wanted, matchCodes = false, single = true).codes?.firstOrNull()?.let { event.pollOptions()[it.toInt()] } ?: wanted.joinToString(", ")
-                "Vote “$label” on $author's zap poll$question by zapping ${arguments.long("sats") ?: "?"} sats to $author from your wallet. Zaps are public."
+                cardOf(phrase(CardKey.VOTE_ZAP_POLL, verbatim(label), author, satsCard(arguments.long("sats"))), question)
             }
             is PollEvent -> {
                 val options = event.options().map { it.code to it.label }
                 val codes = pollChoices(options, wanted, matchCodes = true, single = event.pollType() == PollType.SINGLE_CHOICE).codes
-                val labels = codes?.let { c -> options.filter { it.first in c }.joinToString(", ") { "“${it.second}”" } } ?: wanted.joinToString(", ")
-                "Vote $labels on $author's poll$question. Your vote is public" + if (poll.roomFor(account) != null) " to the poll's room." else "."
+                val labels = codes?.let { c -> CardText.Items(options.filter { it.first in c }.map { quoted(it.second) }) } ?: itemsOf(wanted)
+                cardOf(phrase(if (poll.roomFor(account) != null) CardKey.VOTE_POLL_ROOM else CardKey.VOTE_POLL, labels, author), question)
             }
-            else -> "Vote ${wanted.joinToString(", ")} on a poll."
+            else -> cardOf(phrase(CardKey.VOTE_UNKNOWN_POLL, itemsOf(wanted)))
         }
     }
 
@@ -948,16 +969,12 @@ class PostingToolServer(
         return Target.Problem("Say what to comment on: a note, a url, a hashtag or a geohash.")
     }
 
-    private fun targetOf(arguments: JsonObject): String {
-        arguments.string("note")?.let { ref ->
-            val note = cachedNote(ref)
-            return (note?.author?.toBestDisplayName()?.let { "$it's " } ?: "a ") + "note" +
-                (note?.event?.content?.let { " (“${oneLine(it).take(SNIPPET)}”)" } ?: "")
-        }
-        arguments.string("url")?.let { return "the web page $it" }
-        arguments.string("hashtag")?.let { return "the hashtag #${it.trim().removePrefix("#")}" }
-        arguments.string("geohash")?.let { return "the place (geohash) $it" }
-        return "nothing given"
+    private fun commentTargetCard(arguments: JsonObject): CardText {
+        arguments.string("note")?.let { return noteCard(cachedNote(it)) }
+        arguments.string("url")?.let { return phrase(CardKey.THE_WEB_PAGE, verbatim(it)) }
+        arguments.string("hashtag")?.let { return phrase(CardKey.THE_HASHTAG, verbatim(it.trim().removePrefix("#"))) }
+        arguments.string("geohash")?.let { return phrase(CardKey.THE_PLACE, verbatim(it)) }
+        return phrase(CardKey.NOTHING_GIVEN)
     }
 
     /** The note [text] names (`note1…`, `nevent1…`, `naddr1…`, `nostr:` or hex), from the cache or the relays. */
@@ -991,14 +1008,14 @@ class PostingToolServer(
         }
 
         /** The options for the approval card, one per line. */
-        fun describeExtras(): String =
-            buildString {
-                media.filter { it !in text }.forEach { append("\n$it") }
-                if (hashtags.isNotEmpty()) append("\nTopics: " + hashtags.joinToString(" ") { "#$it" })
-                contentWarning?.let { append("\nMarked sensitive" + if (it.isBlank()) "" else ": $it") }
-                expiresInHours?.let { append("\nAsks relays to delete it after $it hours") }
-                geohash?.let { append("\nTagged with the place (geohash) $it, visible to anyone") }
-            }
+        fun cardLines(): List<CardText> =
+            media.filter { it !in text }.map(::verbatim) +
+                listOfNotNull(
+                    hashtags.takeIf { it.isNotEmpty() }?.let { tags -> phrase(CardKey.TOPICS, verbatim(tags.joinToString(" ") { "#$it" })) },
+                    contentWarning?.let(::sensitiveLine),
+                    expiresInHours?.let { counted(CardCountKey.EXPIRES_AFTER_HOURS, it) },
+                    geohash?.let { phrase(CardKey.TAGGED_PLACE, verbatim(it)) },
+                )
 
         companion object {
             fun of(arguments: JsonObject) =
@@ -1165,7 +1182,6 @@ class PostingToolServer(
         private const val DEFAULT_LIMIT = 20
         private const val MAX_LIMIT = 50
         private const val NOTE_CHARS = 500
-        private const val SNIPPET = 80
         private const val HOUR = 3_600L
         private const val MIN_SCHEDULE_SECONDS = 30L
         private const val MEDIA_TIMEOUT_MS = 30_000L

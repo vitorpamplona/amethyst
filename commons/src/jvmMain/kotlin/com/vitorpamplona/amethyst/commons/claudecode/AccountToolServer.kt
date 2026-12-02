@@ -62,7 +62,8 @@ import java.io.File
  */
 class AccountToolServer(
     private val accountViewModel: BaseAccountViewModel,
-) : HostToolServer {
+) : HostToolServer,
+    ApprovalCards {
     override val name = NAME
     override val tools = TOOLS
 
@@ -99,36 +100,33 @@ class AccountToolServer(
     }
 
     /** For the approval card: the post as it would go out, the payment and who receives it. */
-    override fun describe(
+    override fun card(
         tool: String,
         arguments: JsonObject,
-    ): String? =
+    ): ApprovalCard? =
         when (tool) {
-            POST -> "Post publicly:\n${arguments.string("text").orEmpty()}"
-            REPLY -> {
-                val parent = cachedNote(arguments.string("note"))
-                "Reply publicly to ${parent?.author?.toBestDisplayName() ?: "a note"}" +
-                    (parent?.event?.content?.let { " (“${it.take(SNIPPET)}”)" } ?: "") +
-                    ":\n${arguments.string("text").orEmpty()}"
-            }
+            POST -> cardOf(phrase(CardKey.POST_PUBLICLY), verbatim(arguments.string("text").orEmpty()))
+            REPLY -> cardOf(phrase(CardKey.REPLY_PUBLICLY, noteCard(cachedNote(arguments.string("note")))), verbatim(arguments.string("text").orEmpty()))
             UPLOAD -> {
                 val file = arguments.string("path")?.let(::File)
-                "Upload ${file?.name ?: "a file"}" +
-                    (file?.takeIf { it.isFile }?.let { " (${it.length() / 1024} KB)" } ?: "") +
-                    " to ${account.settings.defaultFileServer.name}. Anyone with the link can see it."
+                val name = nameOr(file?.name, CardKey.A_FILE)
+                val server = verbatim(account.settings.defaultFileServer.name)
+                val kb = file?.takeIf { it.isFile }?.length()?.div(1024)
+                cardOf(if (kb != null) counted(CardCountKey.UPLOAD_SIZED, kb, name, server) else phrase(CardKey.UPLOAD, name, server))
             }
             ZAP -> {
                 val note = cachedNote(arguments.string("note"))
-                "Zap ${arguments.long("sats") ?: "?"} sats to ${note?.author?.toBestDisplayName() ?: "the note's author"}" +
-                    (note?.event?.content?.let { " for “${it.take(SNIPPET)}”" } ?: "") +
-                    (arguments.string("comment")?.takeIf { it.isNotBlank() }?.let { "\nComment: $it" } ?: "")
+                cardOf(
+                    phrase(CardKey.ZAP_NOTE, satsCard(arguments.long("sats")), noteCard(note)),
+                    commentLine(arguments),
+                )
             }
             PAY -> {
                 val invoice = arguments.string("invoice").orEmpty()
                 val sats = runCatching { LnInvoiceUtil.getAmountInSats(invoice) }.getOrNull()
-                "Pay a Lightning invoice" + (sats?.let { " of ${it.toLong()} sats" } ?: " (amount unknown)") + " from your connected wallet"
+                cardOf(phrase(CardKey.PAY_INVOICE, satsCard(sats?.toLong())))
             }
-            SYNC -> "Sync your events: download them from every relay you know and send them to your own relays"
+            SYNC -> cardOf(phrase(CardKey.SYNC_EVENTS))
             else -> null
         }
 

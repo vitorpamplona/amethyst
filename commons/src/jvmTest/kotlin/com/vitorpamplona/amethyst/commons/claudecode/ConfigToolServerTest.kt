@@ -20,7 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.claudecode
 
-import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer.Companion.beforeAfter
+import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer.Companion.beforeAfterCard
 import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer.Companion.nestsServersOf
 import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer.Companion.normalizeServerUrl
 import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer.Companion.pickServer
@@ -83,8 +83,15 @@ class ConfigToolServerTest {
 
     @Test
     fun theCardShowsTheListBeforeAndAfter() {
-        assertEquals("Before: a, b\nAfter: a, b, c", beforeAfter(listOf("a", "b"), listOf("a", "b", "c")))
-        assertEquals("Before: (none)\nAfter: a", beforeAfter(emptyList(), listOf("a")))
+        assertEquals(
+            listOf(
+                CardText.Text(CardKey.BEFORE, listOf(CardText.Items(listOf(CardText.Verbatim("a"), CardText.Verbatim("b"))))),
+                CardText.Text(CardKey.AFTER, listOf(CardText.Items(listOf(CardText.Verbatim("a"), CardText.Verbatim("b"), CardText.Verbatim("c"))))),
+            ),
+            beforeAfterCard(listOf("a", "b"), listOf("a", "b", "c")),
+        )
+        // An empty list is an empty Items, which the UI words as "(none)".
+        assertEquals(CardText.Text(CardKey.BEFORE, listOf(CardText.Items(emptyList()))), beforeAfterCard(emptyList(), listOf("a")).first())
     }
 
     @Test
@@ -97,6 +104,16 @@ class ConfigToolServerTest {
         assertNull(changes[1].after)
         assertTrue(changes[1].describe().startsWith("remove website"))
         assertEquals("set lud16 to “alice@wallet.com”", changes[2].describe())
+        // The card names the field in the user's language and quotes the values as given.
+        assertEquals(
+            CardText.Text(CardKey.PROFILE_FIELD_CHANGE, listOf(CardText.Text(CardKey.PROFILE_FIELD_ABOUT), CardText.Verbatim("hi"), CardText.Verbatim("hello"))),
+            changes[0].card(),
+        )
+        assertEquals(CardKey.PROFILE_FIELD_REMOVE, (changes[1].card() as CardText.Text).key)
+        assertEquals(
+            CardText.Text(CardKey.PROFILE_FIELD_SET, listOf(CardText.Text(CardKey.PROFILE_FIELD_LUD16), CardText.Verbatim("alice@wallet.com"))),
+            changes[2].card(),
+        )
     }
 
     @Test
