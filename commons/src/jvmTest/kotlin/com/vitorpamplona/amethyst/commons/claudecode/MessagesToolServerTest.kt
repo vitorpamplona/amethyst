@@ -21,13 +21,20 @@
 package com.vitorpamplona.amethyst.commons.claudecode
 
 import com.vitorpamplona.amethyst.commons.claudecode.MessagesToolServer.Companion.ConversationId
+import com.vitorpamplona.amethyst.commons.claudecode.MessagesToolServer.Companion.CoordinatorReach
 import com.vitorpamplona.amethyst.commons.claudecode.MessagesToolServer.Companion.DmProtocol
+import com.vitorpamplona.amethyst.commons.claudecode.MessagesToolServer.Companion.InvitationId
+import com.vitorpamplona.amethyst.commons.claudecode.MessagesToolServer.Companion.LinkTarget
+import com.vitorpamplona.amethyst.commons.claudecode.MessagesToolServer.Companion.StartProtocol
+import com.vitorpamplona.amethyst.commons.model.ConcordDirectInviteSendResult
+import com.vitorpamplona.amethyst.commons.model.ConcordInviteResult
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -144,10 +151,166 @@ class MessagesToolServerTest {
     }
 
     @Test
-    fun onlyTheListRunsWithoutAsking() {
-        assertEquals(listOf(MessagesToolServer.LIST), MessagesToolServer.SPEC.readOnly)
-        assertTrue(MessagesToolServer.READ in MessagesToolServer.SPEC.alwaysAsk)
-        assertTrue(MessagesToolServer.SEND in MessagesToolServer.SPEC.alwaysAsk)
-        assertTrue(MessagesToolServer.TOOLS.map { it.name }.containsAll(MessagesToolServer.SPEC.alwaysAsk))
+    fun onlyTheListsRunWithoutAsking() {
+        assertEquals(listOf(MessagesToolServer.LIST, MessagesToolServer.LIST_INVITES), MessagesToolServer.SPEC.readOnly)
+        listOf(
+            MessagesToolServer.READ,
+            MessagesToolServer.SEND,
+            MessagesToolServer.JOIN,
+            MessagesToolServer.LEAVE,
+            MessagesToolServer.START,
+            MessagesToolServer.ADD_MEMBERS,
+            MessagesToolServer.REMOVE_MEMBERS,
+            MessagesToolServer.INVITE_LINK,
+        ).forEach { assertTrue(it in MessagesToolServer.SPEC.alwaysAsk, it) }
+        assertTrue(MessagesToolServer.SPEC.readOnly.none { it in MessagesToolServer.SPEC.alwaysAsk })
+        val names = MessagesToolServer.TOOLS.map { it.name }
+        assertEquals(names.size, names.toSet().size)
+        assertTrue(names.containsAll(MessagesToolServer.SPEC.alwaysAsk))
+        assertTrue(names.containsAll(MessagesToolServer.SPEC.readOnly))
     }
+
+    @Test
+    fun everyProtocolButLiveCanBeStarted() {
+        assertEquals(StartProtocol.entries.map { it.word }.toSet(), MessagesToolServer.PREFIXES.toSet() - "live")
+        assertEquals(StartProtocol.NIP29, MessagesToolServer.startProtocolOf("NIP-29"))
+        assertEquals(StartProtocol.DM, MessagesToolServer.startProtocolOf("nip17"))
+        assertEquals(StartProtocol.CHAT, MessagesToolServer.startProtocolOf("nip28"))
+        assertEquals(StartProtocol.MARMOT, MessagesToolServer.startProtocolOf("mls"))
+        assertEquals(StartProtocol.CORDN, MessagesToolServer.startProtocolOf("cordn"))
+        assertNull(MessagesToolServer.startProtocolOf("live"))
+        assertNull(MessagesToolServer.startProtocolOf("telegram"))
+    }
+
+    @Test
+    fun startNeedsWhatEachProtocolNeeds() {
+        fun problem(
+            protocol: StartProtocol,
+            name: String? = null,
+            members: Int = 0,
+            relays: Int = 0,
+            geohash: String? = null,
+            inCommunity: Boolean = false,
+        ) = MessagesToolServer.startProblem(protocol, name, members, relays, geohash, inCommunity)
+
+        // A DM needs people; a Marmot group can start with only its creator and no name.
+        assertTrue(problem(StartProtocol.DM)!!.contains("members"))
+        assertNull(problem(StartProtocol.DM, members = 2))
+        assertNull(problem(StartProtocol.MARMOT))
+        // Named groups.
+        assertTrue(problem(StartProtocol.CORDN)!!.contains("name"))
+        assertNull(problem(StartProtocol.CORDN, name = "Team", members = 3))
+        assertTrue(problem(StartProtocol.CONCORD)!!.contains("community"))
+        assertTrue(problem(StartProtocol.CONCORD, inCommunity = true)!!.contains("channel"))
+        assertNotNull(problem(StartProtocol.CONCORD, name = "dev", members = 1, inCommunity = true))
+        assertNull(problem(StartProtocol.CONCORD, name = "Club", members = 2))
+        // Relay-hosted ones need their relay.
+        assertTrue(problem(StartProtocol.NIP29, name = "pizza")!!.contains("relay"))
+        assertNull(problem(StartProtocol.NIP29, name = "pizza", relays = 1, members = 2))
+        assertTrue(problem(StartProtocol.EPHEMERAL, name = "_")!!.contains("relay"))
+        assertNull(problem(StartProtocol.EPHEMERAL, name = "_", relays = 1))
+        assertNull(problem(StartProtocol.CHAT, name = "Kotlin"))
+        // Public chats have no members; a geohash chat needs a valid cell.
+        assertTrue(problem(StartProtocol.CHAT, name = "Kotlin", members = 1)!!.contains("public"))
+        assertNotNull(problem(StartProtocol.GEOHASH))
+        assertNotNull(problem(StartProtocol.GEOHASH, geohash = "ua!"))
+        assertNull(problem(StartProtocol.GEOHASH, geohash = "u4pruy"))
+    }
+
+    @Test
+    fun invitationIdsRoundTrip() {
+        val cordn = InvitationId.Cordn(alice, "kp-ref-1")
+        val parsedCordn = assertIs<InvitationId.Cordn>(InvitationId.parse(cordn.format()))
+        assertEquals(alice, parsedCordn.coordinator)
+        assertEquals("kp-ref-1", parsedCordn.keyPackageRef)
+
+        val concord = InvitationId.Concord(bob)
+        assertEquals(bob, assertIs<InvitationId.Concord>(InvitationId.parse(concord.format())).wrapId)
+
+        val marmot = assertIs<InvitationId.Conversation>(InvitationId.parse("marmot:f00d"))
+        assertEquals(ConversationId.Marmot("f00d"), marmot.id)
+
+        listOf("cordn-invite:short/ref", "cordn-invite:$alice/", "concord-invite:xyz", "nope:1").forEach { assertNull(InvitationId.parse(it), it) }
+    }
+
+    @Test
+    fun aChatScreenLeadsBackToItsConversation() {
+        listOf(
+            ConversationId.Marmot("f00d"),
+            ConversationId.Cordn(alice, "gid"),
+            ConversationId.Concord("community", "channel"),
+            ConversationId.RelayGroup("wss://groups.example.com/", "pizza"),
+            ConversationId.PublicChat(alice),
+            ConversationId.Ephemeral("wss://relay.example.com/", "_"),
+            ConversationId.Geohash("u4pruy"),
+            ConversationId.Live(30311, alice, "d"),
+        ).forEach { assertEquals(it, MessagesToolServer.conversationOf(MessagesToolServer.routeOf(it)), it.format()) }
+        assertNull(MessagesToolServer.conversationOf(Route.Home))
+    }
+
+    @Test
+    fun linksBecomeWhatJoinActsOn() {
+        val group = assertIs<LinkTarget.Conversation>(MessagesToolServer.linkTargetOf(Route.RelayGroup("pizza", "wss://groups.example.com/", inviteCode = "c0de")))
+        assertEquals(ConversationId.RelayGroup("wss://groups.example.com/", "pizza"), group.id)
+        assertEquals("c0de", group.inviteCode)
+        assertEquals("https://a.example/invite/x#y", assertIs<LinkTarget.ConcordInvite>(MessagesToolServer.linkTargetOf(Route.ConcordInvite("https://a.example/invite/x#y"))).link)
+        assertIs<LinkTarget.BuzzInvite>(MessagesToolServer.linkTargetOf(Route.BuzzInvite("https://buzz.example/invite/t")))
+        assertIs<LinkTarget.CordnLink>(MessagesToolServer.linkTargetOf(Route.CordnLink("cordn1xyz")))
+        assertNull(MessagesToolServer.linkTargetOf(Route.CordnLink(null)))
+        assertEquals(ConversationId.PublicChat(alice), assertIs<LinkTarget.Conversation>(MessagesToolServer.linkTargetOf(Route.PublicChatChannel(alice))).id)
+        assertNull(MessagesToolServer.linkTargetOf(Route.Home))
+    }
+
+    @Test
+    fun membersAndRelaysAreReadEitherWay() {
+        assertEquals(listOf(alice, bob), MessagesToolServer.membersOf(args("""{"members":["$alice","nostr:$bob"]}""")))
+        assertEquals(listOf(alice, bob), MessagesToolServer.membersOf(args("""{"members":"$alice, $bob"}""")))
+        assertEquals(emptyList(), MessagesToolServer.membersOf(args("{}")))
+        assertNull(MessagesToolServer.membersOf(args("""{"members":["$alice","bob"]}""")))
+
+        assertEquals(listOf("wss://a.example", "wss://b.example"), MessagesToolServer.relaysOf(args("""{"relay":"wss://a.example, wss://b.example"}""")))
+        assertEquals(listOf("wss://a.example"), MessagesToolServer.relaysOf(args("""{"relay":["wss://a.example"]}""")))
+        assertEquals(emptyList(), MessagesToolServer.relaysOf(args("{}")))
+    }
+
+    @Test
+    fun aCommunityIsNamedByItsIdOrAChannelOfIt() {
+        assertEquals(alice, MessagesToolServer.communityIdOf(alice))
+        assertEquals(alice, MessagesToolServer.communityIdOf("concord:$alice/$bob"))
+        assertNull(MessagesToolServer.communityIdOf("not an id"))
+        assertNull(MessagesToolServer.communityIdOf(""))
+    }
+
+    @Test
+    fun changingAGroupDmsMembersMakesAnotherConversation() {
+        assertEquals(setOf(alice, bob), MessagesToolServer.membersAfter(setOf(alice), listOf(bob), adding = true))
+        assertEquals(setOf(alice), MessagesToolServer.membersAfter(setOf(alice, bob), listOf(bob), adding = false))
+        assertNull(MessagesToolServer.membersAfter(setOf(alice), listOf(alice), adding = false))
+    }
+
+    @Test
+    fun theCoordinatorThatReachesTheMostWins() {
+        val reaches =
+            listOf(
+                CoordinatorReach(alice, answered = true, reachable = 1),
+                CoordinatorReach(bob, answered = true, reachable = 3),
+                CoordinatorReach(me, answered = false, reachable = 0),
+            )
+        assertEquals(bob, MessagesToolServer.bestCoordinator(reaches))
+        // Nobody answered: the first one the user uses.
+        assertEquals(me, MessagesToolServer.bestCoordinator(listOf(CoordinatorReach(me, false, 0), CoordinatorReach(alice, false, 0))))
+        assertNull(MessagesToolServer.bestCoordinator(emptyList()))
+    }
+
+    @Test
+    fun concordOutcomesAreExplained() {
+        assertNull(MessagesToolServer.concordDirectInviteText(ConcordDirectInviteSendResult.SENT))
+        ConcordDirectInviteSendResult.entries.filter { it != ConcordDirectInviteSendResult.SENT }.forEach {
+            assertTrue(MessagesToolServer.concordDirectInviteText(it)!!.isNotBlank(), it.name)
+        }
+        assertTrue(MessagesToolServer.concordJoinText(ConcordInviteResult.Expired).contains("expired"))
+        assertTrue(MessagesToolServer.concordJoinText(ConcordInviteResult.Banned).contains("banned"))
+    }
+
+    private fun args(json: String) = Json.parseToJsonElement(json).jsonObject
 }

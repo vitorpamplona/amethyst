@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vitorpamplona.amethyst.commons.chats.publicChannels.channelMessageTemplate
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Channel
@@ -41,18 +42,15 @@ import com.vitorpamplona.amethyst.commons.model.composer.DraftTagState
 import com.vitorpamplona.amethyst.commons.model.composer.IExpiration
 import com.vitorpamplona.amethyst.commons.model.composer.NewMessageTagger
 import com.vitorpamplona.amethyst.commons.model.composer.SplitBuilder
-import com.vitorpamplona.amethyst.commons.model.emphChat.EphemeralChatChannel
 import com.vitorpamplona.amethyst.commons.model.geohashChat.GeohashChatChannel
 import com.vitorpamplona.amethyst.commons.model.latestBuzzEdit
 import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.mediaServers.buzzWorkspaceServer
-import com.vitorpamplona.amethyst.commons.model.nip28PublicChats.PublicChatChannel
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupMembership
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestionState
-import com.vitorpamplona.amethyst.commons.model.nip53LiveActivities.LiveActivitiesChannel
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.failed_to_upload_media_no_details
 import com.vitorpamplona.amethyst.commons.richtext.UrlParser
@@ -77,14 +75,10 @@ import com.vitorpamplona.amethyst.commons.ui.uploads.errorResource
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.ReplyMode
 import com.vitorpamplona.quartz.buzz.media.BuzzImeta
-import com.vitorpamplona.quartz.buzz.stream.BuzzChatMessage
 import com.vitorpamplona.quartz.buzz.stream.BuzzEditTagOverlay
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageEditEvent
 import com.vitorpamplona.quartz.buzz.stream.mentions
-import com.vitorpamplona.quartz.buzz.threading.buzzThreadRootForReplyTo
 import com.vitorpamplona.quartz.buzz.workspace.isBuzzDm
-import com.vitorpamplona.quartz.experimental.bitchat.geohash.GeohashChatEvent
-import com.vitorpamplona.quartz.experimental.ephemChat.chat.EphemeralChatEvent
 import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -93,12 +87,9 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
-import com.vitorpamplona.quartz.nip01Core.tags.events.ETag
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.geohash
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.getGeoHash
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
-import com.vitorpamplona.quartz.nip01Core.tags.people.pTag
-import com.vitorpamplona.quartz.nip01Core.tags.people.pTags
 import com.vitorpamplona.quartz.nip01Core.tags.people.toPTag
 import com.vitorpamplona.quartz.nip01Core.tags.references.references
 import com.vitorpamplona.quartz.nip10Notes.content.findHashtags
@@ -108,7 +99,6 @@ import com.vitorpamplona.quartz.nip13Pow.miner.PoWMiner
 import com.vitorpamplona.quartz.nip18Reposts.quotes.quotes
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip22Comments.notify
-import com.vitorpamplona.quartz.nip28PublicChat.base.notify
 import com.vitorpamplona.quartz.nip28PublicChat.message.ChannelMessageEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
 import com.vitorpamplona.quartz.nip29RelayGroups.hTag
@@ -121,12 +111,10 @@ import com.vitorpamplona.quartz.nip36SensitiveContent.isSensitive
 import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
 import com.vitorpamplona.quartz.nip40Expiration.expiration
 import com.vitorpamplona.quartz.nip53LiveActivities.chat.LiveActivitiesChatMessageEvent
-import com.vitorpamplona.quartz.nip53LiveActivities.chat.notify
 import com.vitorpamplona.quartz.nip57Zaps.splits.ZapSplitSetup
 import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplitSetup
 import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiserAmount
 import com.vitorpamplona.quartz.nip92IMeta.imetas
-import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.concurrent.ConcurrentSet
@@ -714,262 +702,48 @@ open class ChannelNewMessageViewModel :
             }
         }
 
-        return when {
-            channel is PublicChatChannel -> {
-                val replyingToEvent = replyTo.value?.toEventHint<ChannelMessageEvent>()
-                val channelEvent = channel.event
-
-                if (replyingToEvent != null) {
-                    ChannelMessageEvent.reply(tagger.message, replyingToEvent) {
-                        notify(replyingToEvent.toPTag())
-
-                        hashtags(findHashtags(tagger.message))
-                        references(findURLs(tagger.message))
-                        quotes(findNostrUris(tagger.message))
-                        contentWarningReason?.let { contentWarning(it) }
-                        localExpirationDate?.let { expiration(it) }
-
-                        geoHash?.let { geohash(it) }
-
-                        emojis(emojis)
-                        imetas(usedAttachments)
-                    }
-                } else if (channelEvent != null) {
-                    val hint = EventHintBundle(channelEvent, channelRelays.firstOrNull())
-                    ChannelMessageEvent.message(tagger.message, hint) {
-                        hashtags(findHashtags(tagger.message))
-                        references(findURLs(tagger.message))
-                        quotes(findNostrUris(tagger.message))
-                        contentWarningReason?.let { contentWarning(it) }
-                        localExpirationDate?.let { expiration(it) }
-
-                        geoHash?.let { geohash(it) }
-
-                        emojis(emojis)
-                        imetas(usedAttachments)
-                    }
-                } else {
-                    ChannelMessageEvent.message(tagger.message, ETag(channel.idHex, channelRelays.firstOrNull())) {
-                        hashtags(findHashtags(tagger.message))
-                        references(findURLs(tagger.message))
-                        quotes(findNostrUris(tagger.message))
-                        contentWarningReason?.let { contentWarning(it) }
-                        localExpirationDate?.let { expiration(it) }
-
-                        geoHash?.let { geohash(it) }
-
-                        emojis(emojis)
-                        imetas(usedAttachments)
-                    }
-                }
-            }
-
-            channel is LiveActivitiesChannel -> {
-                val replyingToEvent = replyTo.value?.toEventHint<LiveActivitiesChatMessageEvent>()
-                val activity = channel.info
-
-                if (replyingToEvent != null) {
-                    LiveActivitiesChatMessageEvent.reply(tagger.message, replyingToEvent) {
-                        notify(replyingToEvent.toPTag())
-
-                        hashtags(findHashtags(tagger.message))
-                        references(findURLs(tagger.message))
-                        quotes(findNostrUris(tagger.message))
-                        contentWarningReason?.let { contentWarning(it) }
-                        localExpirationDate?.let { expiration(it) }
-
-                        emojis(emojis)
-                        imetas(usedAttachments)
-                    }
-                } else if (activity != null) {
-                    val hint = EventHintBundle(activity, channelRelays.firstOrNull())
-
-                    LiveActivitiesChatMessageEvent.message(tagger.message, hint) {
-                        hashtags(findHashtags(tagger.message))
-                        references(findURLs(tagger.message))
-                        quotes(findNostrUris(tagger.message))
-                        contentWarningReason?.let { contentWarning(it) }
-                        localExpirationDate?.let { expiration(it) }
-
-                        emojis(emojis)
-                        imetas(usedAttachments)
-                    }
-                } else {
-                    LiveActivitiesChatMessageEvent.message(tagger.message, channel.toATag()) {
-                        hashtags(findHashtags(tagger.message))
-                        references(findURLs(tagger.message))
-                        quotes(findNostrUris(tagger.message))
-                        contentWarningReason?.let { contentWarning(it) }
-                        localExpirationDate?.let { expiration(it) }
-
-                        emojis(emojis)
-                        imetas(usedAttachments)
-                    }
-                }
-            }
-
-            channel is EphemeralChatChannel -> {
-                EphemeralChatEvent.build(
-                    tagger.message,
-                    channel.roomId.relayUrl,
-                    channel.roomId.id,
-                ) {
-                    hashtags(findHashtags(tagger.message))
-                    references(findURLs(tagger.message))
-                    quotes(findNostrUris(tagger.message))
-                    contentWarningReason?.let { contentWarning(it) }
-                    localExpirationDate?.let { expiration(it) }
-
-                    emojis(emojis)
-                    imetas(usedAttachments)
-                }
-            }
-
-            channel is GeohashChatChannel -> {
-                // Bitchat kind-20000: same mention/hashtag/quote/emoji enrichment as any message,
-                // plus the g/n/t tags. Signed + PoW-mined with the per-cell identity in sendPostSync.
-                GeohashChatEvent.build(
-                    tagger.message,
-                    channel.geohash,
-                    nickname = geohashNickname.ifBlank { null },
-                    teleported = geohashTeleported,
-                ) {
-                    hashtags(findHashtags(tagger.message))
-                    references(findURLs(tagger.message))
-                    quotes(findNostrUris(tagger.message))
-                    contentWarningReason?.let { contentWarning(it) }
-                    localExpirationDate?.let { expiration(it) }
-
-                    emojis(emojis)
-                    imetas(usedAttachments)
-
-                    replyTo.value?.idHex?.let { add(arrayOf("e", it, "", "reply")) }
-                }
-            }
-
-            channel is RelayGroupChannel &&
-                BuzzRelayDialect.isBuzz(channel.groupId.relayUrl) &&
-                editingBuzzMessage.value != null -> {
-                // Buzz edit (kind 40003): replaces the text of an existing Buzz message.
-                // build() sets the group's `h` tag plus the `e` tag pointing at the edited
-                // message; content is the replacement text. Kept minimal to mirror Buzz's own
-                // `build_edit` (buzz-sdk builders.rs) — the relay validates edits and the author
-                // match. LocalCache overlays the newest edit last-write-wins, so the edited row
-                // re-renders with this content.
-                // Buzz's clients render an edit with the original's tags overlaid by the edit's
-                // (BuzzEditTagOverlay): attachments come ONLY from the edit, and custom emoji from
-                // the edit whenever it has any. So the edit carries every attachment and emoji the
-                // new text still uses, like Buzz's own `build_message_edit`, or they would vanish.
-                val target = editingBuzzMessage.value!!
-                val editEmojis =
-                    (emojis + editingBuzzEmojis.filter { tagger.message.contains(":${it.code}:") })
-                        .distinctBy { it.code }
-                StreamMessageEditEvent.build(channel.groupId.id, target.idHex, tagger.message) {
-                    // Carry `p` mentions for anyone cited in the edited text, so a mention added
-                    // (or kept) by an edit still notifies the member and resolves its `nostr:` ref.
-                    mentions(tagger.pTags?.map { it.pubkeyHex }.orEmpty())
-                    imetas(usedAttachments)
-                    emojis(editEmojis)
-                }
-            }
-
-            channel is RelayGroupChannel && BuzzRelayDialect.isBuzz(channel.groupId.relayUrl) -> {
-                // Buzz workspace message: a kind-9 chat in Buzz's tag shape (`build_message` in
-                // buzz-sdk builders.rs), which is what Buzz's own desktop, mobile and CLI clients
-                // write. Kind 40002 is only read now, for older messages. Replies thread with NIP-10
-                // marked e-tags (["e", root, "", "root"] + ["e", parent, "", "reply"], collapsing to
-                // a single "reply" when the parent IS the root) plus a `p` notify to the parent
-                // author. The dialect check comes from BuzzRelayDialect (marked off verified Buzz
-                // events), not a channel subtype: channel instances are captured by screens for
-                // their whole life, so the dialect must be able to flip mid-session without
-                // swapping objects.
-                // Reply routing (Buzz has no kind-1111): an INLINE reply is flagged `broadcast` so it stays
-                // a flat timeline sibling; a MINICHAT reply omits it so the thread markers pull it into the
-                // message's minichat (mirrors block/buzz's broadcast-vs-thread split). A non-reply is neither.
-                val parent = replyTo.value
-                // The parent's resolved root when it is itself a reply (a direct reply's collapsed form
-                // carries the root as its "reply" marker), else the parent starts the thread. A parent
-                // with only a `root` marker counts as top-level: Buzz's relay validates ancestry that
-                // way and rejects a mis-derived root.
-                val threadRoot = parent?.let { it.event?.tags?.buzzThreadRootForReplyTo(it.idHex) ?: it.idHex }
-                BuzzChatMessage.build(
-                    channelId = channel.groupId.id,
-                    // Buzz draws an attachment only where the body links it as `![image](url)`.
-                    content = BuzzImeta.markdownMediaBody(tagger.message, usedAttachments),
-                    threadRoot = threadRoot,
-                    replyTo = parent?.idHex,
-                    // `p` mentions for everyone cited in the body (plus the reply target, which the
-                    // tagger seeds into pTags) so a named member is notified and the Buzz relay can
-                    // resolve the `nostr:` reference. Deduplicated, so the reply author isn't doubled.
-                    mentions = tagger.pTags?.map { it.pubkeyHex }.orEmpty(),
-                    broadcast = parent != null && replyMode.value == ReplyMode.INLINE,
-                ) {
-                    hashtags(findHashtags(tagger.message))
-                    references(findURLs(tagger.message))
-                    quotes(findNostrUris(tagger.message))
-                    contentWarningReason?.let { contentWarning(it) }
-                    localExpirationDate?.let { expiration(it) }
-
-                    emojis(emojis)
-                    imetas(usedAttachments)
-                }
-            }
-
-            channel is RelayGroupChannel -> {
-                // NIP-29 group message: a kind-9 chat scoped to the group with an
-                // `h` tag. The event is published only to the group's host relay
-                // (channel.relays()), where relay29 authorizes and routes it.
-                val replyingToEvent = replyTo.value?.toEventHint<ChatEvent>()
-                if (replyingToEvent != null) {
-                    // A reply quotes its parent via a NIP-18 `q` tag (added by ChatEvent.reply)
-                    // + a `p` notify to its author. The group scope (`h`) alone doesn't link a
-                    // reply to what it answers — without the `q` tag the quote renders in the
-                    // composer but is missing from the signed event.
-                    ChatEvent.reply(tagger.message, replyingToEvent) {
-                        hTag(channel.groupId.id)
-                        previous(channel.previousEventRefs(account.userProfile().pubkeyHex))
-                        pTag(replyingToEvent.toPTag())
-                        // `p` mentions for everyone else cited in the body (the parent author is
-                        // already tagged above with its relay hint) so a named member is notified.
-                        pTags(
-                            tagger.pTags
-                                ?.filter { it.pubkeyHex != replyingToEvent.event.pubKey }
-                                ?.map { it.toPTag() }
-                                .orEmpty(),
-                        )
-
-                        hashtags(findHashtags(tagger.message))
-                        references(findURLs(tagger.message))
-                        quotes(findNostrUris(tagger.message))
-                        contentWarningReason?.let { contentWarning(it) }
-                        localExpirationDate?.let { expiration(it) }
-
-                        emojis(emojis)
-                        imetas(usedAttachments)
-                    }
-                } else {
-                    ChatEvent.build(tagger.message) {
-                        hTag(channel.groupId.id)
-                        previous(channel.previousEventRefs(account.userProfile().pubkeyHex))
-                        // `p` mentions for everyone cited in the body so a named member is notified.
-                        pTags(tagger.pTags?.map { it.toPTag() }.orEmpty())
-
-                        hashtags(findHashtags(tagger.message))
-                        references(findURLs(tagger.message))
-                        quotes(findNostrUris(tagger.message))
-                        contentWarningReason?.let { contentWarning(it) }
-                        localExpirationDate?.let { expiration(it) }
-
-                        emojis(emojis)
-                        imetas(usedAttachments)
-                    }
-                }
-            }
-
-            else -> {
-                null
+        val buzzEdit = editingBuzzMessage.value
+        if (channel is RelayGroupChannel && BuzzRelayDialect.isBuzz(channel.groupId.relayUrl) && buzzEdit != null) {
+            // Buzz edit (kind 40003): replaces the text of an existing Buzz message.
+            // build() sets the group's `h` tag plus the `e` tag pointing at the edited
+            // message; content is the replacement text. Kept minimal to mirror Buzz's own
+            // `build_edit` (buzz-sdk builders.rs) — the relay validates edits and the author
+            // match. LocalCache overlays the newest edit last-write-wins, so the edited row
+            // re-renders with this content.
+            // Buzz's clients render an edit with the original's tags overlaid by the edit's
+            // (BuzzEditTagOverlay): attachments come ONLY from the edit, and custom emoji from
+            // the edit whenever it has any. So the edit carries every attachment and emoji the
+            // new text still uses, like Buzz's own `build_message_edit`, or they would vanish.
+            val editEmojis =
+                (emojis + editingBuzzEmojis.filter { tagger.message.contains(":${it.code}:") })
+                    .distinctBy { it.code }
+            return StreamMessageEditEvent.build(channel.groupId.id, buzzEdit.idHex, tagger.message) {
+                // Carry `p` mentions for anyone cited in the edited text, so a mention added
+                // (or kept) by an edit still notifies the member and resolves its `nostr:` ref.
+                mentions(tagger.pTags?.map { it.pubkeyHex }.orEmpty())
+                imetas(usedAttachments)
+                emojis(editEmojis)
             }
         }
+
+        // The inline message, built where the assistant's send_message builds it too. On Buzz an
+        // INLINE reply is flagged `broadcast` so it stays a flat timeline sibling; a MINICHAT reply
+        // omits it so the thread markers pull it into the message's minichat.
+        return channelMessageTemplate(
+            channel = channel,
+            message = tagger.message,
+            mentions = tagger.pTags.orEmpty(),
+            reply = replyTo.value,
+            emojis = emojis,
+            me = account.userProfile().pubkeyHex,
+            buzzBroadcast = replyTo.value != null && replyMode.value == ReplyMode.INLINE,
+            warning = contentWarningReason,
+            expiresAt = localExpirationDate,
+            geohash = geoHash,
+            attachments = usedAttachments,
+            nickname = geohashNickname.ifBlank { null },
+            teleported = geohashTeleported,
+        )
     }
 
     open fun cancel() {
