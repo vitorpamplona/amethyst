@@ -129,6 +129,14 @@ subprojects {
     // Test JVMs gain nothing measurable from CDS, so they run without it.
     tasks.withType<Test>().configureEach {
         jvmArgs("-Xshare:off")
+        // No test runs `gh` as the developer: a `gh` a test forgot to stub sees a token GitHub
+        // rejects (GH_TOKEN beats the keyring and hosts.yml) and an empty config, so it can't read
+        // or write their account, and fails at once instead of prompting. Tests stub
+        // GitHubPullRequests.runGh; this is the net under them.
+        environment("GH_TOKEN", "amethyst-tests-run-no-github")
+        environment("GH_CONFIG_DIR", layout.buildDirectory.dir("tmp/gh-config").get().asFile.path)
+        environment("GH_PROMPT_DISABLED", "1")
+        environment("GH_NO_UPDATE_NOTIFIER", "1")
     }
 
     afterEvaluate {

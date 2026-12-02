@@ -248,9 +248,13 @@ object GitHubPullRequests {
         return if (onGitHub) AgentWorkspaces.ownerAndName(url).takeIf { it.count { c -> c == '/' } == 1 } else null
     }
 
-    /** How `gh` runs: the user's program. Tests stand in for it; git itself always runs for real. */
+    /**
+     * How `gh` runs for pull requests and the repository picker ([RepoCatalog]): the user's
+     * program, signed in as them. Public so tests in any module stand in for it and never read or
+     * write the user's GitHub. git itself always runs for real.
+     */
     @Volatile
-    internal var runGh: (File, List<String>, Long) -> GitWorkspace.Result = { dir, command, timeout -> GitWorkspace.run(dir, command, timeoutSeconds = timeout) }
+    var runGh: (File, List<String>, Long) -> GitWorkspace.Result = { dir, command, timeout -> GitWorkspace.run(dir, command, timeoutSeconds = timeout) }
 
     private fun headOwnerOf(pr: JsonObject): String? = ((pr["headRepositoryOwner"] as? JsonObject)?.get("login") as? JsonPrimitive)?.content
 
