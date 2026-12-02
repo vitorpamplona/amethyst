@@ -301,6 +301,11 @@ class AccountSecurityPreferencesInternal(
     var addClientTag: Boolean = true,
     /** Lowest NIP-85 rank (0-100) a stranger needs to count as in the user's network. */
     val minTrustScore: Int = DefaultMinTrustScore,
+    /**
+     * Hides a stranger's reply posted this many seconds or less after the note it replies to:
+     * faster than a person can read and type, so likely a bot. 0 turns it off.
+     */
+    val hideRepliesFasterThanSeconds: Int = 0,
 )
 
 @Serializable

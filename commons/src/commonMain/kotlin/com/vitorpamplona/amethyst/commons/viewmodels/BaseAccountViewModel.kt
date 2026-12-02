@@ -833,6 +833,9 @@ open class BaseAccountViewModel(
         val relevantReports: ImmutableSet<Note> = persistentSetOf(),
         val hasExcessiveHashtags: Boolean = false,
         val hashtagLimit: Int = 0,
+        /** A stranger's reply that came within [tooFastReplySeconds] of its parent. */
+        val isTooFastReply: Boolean = false,
+        val tooFastReplySeconds: Int = 0,
     )
 
     fun isNoteAcceptable(
@@ -873,6 +876,8 @@ open class BaseAccountViewModel(
                     relevantReports = account.getRelevantReports(note).toImmutableSet(),
                     hasExcessiveHashtags = hasExcessiveHashtags,
                     hashtagLimit = hashtagLimit,
+                    isTooFastReply = account.isTooFastReply(note),
+                    tooFastReplySeconds = account.hideRepliesFasterThanSeconds(),
                 )
             }
         }
@@ -891,7 +896,8 @@ open class BaseAccountViewModel(
                     note.flow().reports.stateFlow,
                     account.settings.syncedSettings.security.warnAboutPostsWithReports,
                     account.settings.syncedSettings.security.reportWarningThreshold,
-                ) { reports, _, _ -> reports },
+                    account.settings.syncedSettings.security.hideRepliesFasterThanSeconds,
+                ) { reports, _, _, _ -> reports },
             ) { hiddenUsers, followingUsers, _, metadata, _ ->
                 emit(isNoteAcceptable(metadata.note, hiddenUsers, followingUsers.authors))
             }.onStart {
@@ -2080,6 +2086,8 @@ open class BaseAccountViewModel(
     fun updateShowSensitiveContent(show: Boolean?) = launchSigner { account.updateShowSensitiveContent(show) }
 
     fun updateMaxHashtagLimit(limit: Int) = launchSigner { account.updateMaxHashtagLimit(limit) }
+
+    fun updateHideRepliesFasterThan(seconds: Int) = launchSigner { account.updateHideRepliesFasterThan(seconds) }
 
     fun updateMinTrustScore(score: Int) = launchSigner { account.updateMinTrustScore(score) }
 

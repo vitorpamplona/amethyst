@@ -203,6 +203,7 @@ import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.model.trustedAssertions.TrustProviderListState
 import com.vitorpamplona.amethyst.commons.model.trustedAssertions.TrustProviderRow
 import com.vitorpamplona.amethyst.commons.model.trustedAssertions.publicRows
+import com.vitorpamplona.amethyst.commons.moderation.TooFastReplies
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallManager
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallState
 import com.vitorpamplona.amethyst.commons.relayClient.auth.InMemoryRelayAuthPermissionStore
@@ -1670,6 +1671,12 @@ class Account(
 
     suspend fun updateMaxHashtagLimit(limit: Int) {
         if (settings.updateMaxHashtagLimit(limit)) {
+            sendNewAppSpecificData()
+        }
+    }
+
+    suspend fun updateHideRepliesFasterThan(seconds: Int) {
+        if (settings.updateHideRepliesFasterThan(seconds)) {
             sendNewAppSpecificData()
         }
     }
@@ -4545,6 +4552,24 @@ class Account(
         return limit > 0 && note.event?.hasMoreHashtagsThan(limit) == true
     }
 
+    fun hideRepliesFasterThanSeconds(): Int = settings.syncedSettings.security.hideRepliesFasterThanSeconds.value
+
+    /**
+     * True when [note] is a stranger's reply posted no more than [hideRepliesFasterThanSeconds]
+     * after its direct parent: likely a bot. My own replies and my follows' never count. A parent
+     * not loaded yet can't be judged, so the reply shows until it is.
+     */
+    fun isTooFastReply(note: Note): Boolean {
+        val limit = hideRepliesFasterThanSeconds()
+        if (limit <= 0) return false
+        val event = note.event ?: return false
+        if (event.pubKey == signer.pubKey || event.pubKey in followingKeySet()) return false
+        val parentId = TooFastReplies.directParentId(event) ?: return false
+        val parent = note.replyTo?.firstOrNull { it.idHex == parentId } ?: LocalCache.getNoteIfExists(parentId)
+        val parentEvent = parent?.event ?: return false
+        return TooFastReplies.isTooFast(event, parentEvent, limit)
+    }
+
     /**
      * True if [note] is a Concord channel message whose author is banned in that
      * community's current fold. Bans are per-community (not global mutes), so they
@@ -4573,6 +4598,7 @@ class Account(
             // if user hasn't hided this author
             isAcceptableDirect(note) &&
             !hasExcessiveHashtags(note) &&
+            !isTooFastReply(note) &&
             (
                 (note.event !is RepostEvent && note.event !is GenericRepostEvent) ||
                     (

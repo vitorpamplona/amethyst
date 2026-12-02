@@ -58,6 +58,7 @@ import com.vitorpamplona.amethyst.commons.resources.post_not_found_short
 import com.vitorpamplona.amethyst.commons.resources.post_was_flagged_as_inappropriate_by
 import com.vitorpamplona.amethyst.commons.resources.post_was_hidden
 import com.vitorpamplona.amethyst.commons.resources.post_was_hidden_due_to_too_many_hashtags
+import com.vitorpamplona.amethyst.commons.resources.reply_was_hidden_for_being_too_fast
 import com.vitorpamplona.amethyst.commons.resources.show_anyway
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -153,6 +154,23 @@ fun HiddenNoteExcessiveHashtagsPreview() {
     )
 }
 
+@Composable
+@Preview
+fun HiddenNoteTooFastReplyPreview() {
+    ThemeComparisonColumn(
+        toPreview = {
+            HiddenNote(
+                reports = persistentSetOf(),
+                isHiddenAuthor = false,
+                isTooFastReply = true,
+                tooFastReplySeconds = 5,
+                accountViewModel = mockAccountViewModel(),
+                nav = EmptyNav(),
+            ) {}
+        },
+    )
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HiddenNote(
@@ -163,9 +181,12 @@ fun HiddenNote(
     nav: INav,
     hasExcessiveHashtags: Boolean = false,
     hashtagLimit: Int = 0,
+    isTooFastReply: Boolean = false,
+    tooFastReplySeconds: Int = 0,
     onClick: () -> Unit,
 ) {
     val hasReporters = isHiddenAuthor || reports.isNotEmpty()
+    val hasOwnReason = hasExcessiveHashtags || isTooFastReply
     Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             modifier = Modifier.padding(horizontal = 20.dp),
@@ -184,12 +205,21 @@ fun HiddenNote(
                     )
                 }
 
-                if (hasReporters || !hasExcessiveHashtags) {
+                if (isTooFastReply) {
+                    Text(
+                        text = pluralStringRes(Res.plurals.reply_was_hidden_for_being_too_fast, tooFastReplySeconds, tooFastReplySeconds),
+                        color = Color.Gray,
+                        textAlign = TextAlign.Center,
+                        modifier = if (hasExcessiveHashtags) Modifier.padding(top = 10.dp) else Modifier,
+                    )
+                }
+
+                if (hasReporters || !hasOwnReason) {
                     Text(
                         text = stringRes(Res.string.post_was_flagged_as_inappropriate_by),
                         color = Color.Gray,
                         modifier =
-                            if (hasExcessiveHashtags) {
+                            if (hasOwnReason) {
                                 Modifier.padding(top = 10.dp)
                             } else {
                                 Modifier
