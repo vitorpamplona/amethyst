@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.devices
 
+import androidx.lifecycle.ViewModelStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -227,11 +228,16 @@ class DevicesTest {
         }
 
     private suspend fun failedStartPutsThePickBack() {
-        run {
+        // Cleared before the caller puts Main back: its collectors run on Main, and a selection
+        // change after the test would resume them on a JVM with no Main dispatcher, an uncaught
+        // exception that fails whichever test runs next.
+        val store = ViewModelStore()
+        try {
             ios.devices = listOf(device("AAAA-1", DevicePlatform.IOS))
             val devices = Devices(listOf(android, ios), scope)
             devices.refresh()
             val panel = DevicePanelViewModel(devices, emptyList(), "chat", null, owner = "chat")
+            store.put("panel", panel)
             devices.select("chat", "AAAA-1")
             val gate = CompletableDeferred<Unit>()
             ios.boot = gate
@@ -242,6 +248,8 @@ class DevicesTest {
             gate.complete(Unit)
             // The start failed: the chat is back on the device it had, not on one that is gone.
             withTimeout(5_000) { devices.selection.first { it["chat"] == "AAAA-1" } }
+        } finally {
+            store.clear()
         }
     }
 
