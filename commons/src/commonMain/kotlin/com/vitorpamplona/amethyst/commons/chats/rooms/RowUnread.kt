@@ -96,6 +96,21 @@ fun rowHasUnread(
 
     val lastRead = account.settings.getLastReadFlow(route)
 
+    // Inline Concord channels can be muted at the community level at runtime too; combine the
+    // live muted set so the bottom-bar badge stays in step with ConcordRoomCompose's row dot.
+    val concordCommunityId =
+        row.inGatherers?.firstNotNullOfOrNull { (it as? ConcordChannel)?.channelId?.communityId }
+    if (concordCommunityId != null) {
+        val muted = account.concordInboxStates.muted
+        val compute = { lastReadAt: Long, mutedSet: Set<String> ->
+            createdAt > lastReadAt && concordCommunityId !in mutedSet
+        }
+        return RowUnread(
+            initial = compute(lastRead.value, muted.value),
+            flow = combine(lastRead, muted) { read, mutedSet -> compute(read, mutedSet) }.distinctUntilChanged(),
+        )
+    }
+
     // Public chats can be silenced at runtime, so the mute set has to be part of the
     // emitted signal rather than a snapshot taken when this flow was built — otherwise
     // toggling mute would not move the dot until something else re-keyed the caller.

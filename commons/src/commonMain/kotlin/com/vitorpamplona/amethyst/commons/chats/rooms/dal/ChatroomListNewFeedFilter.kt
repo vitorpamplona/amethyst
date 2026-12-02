@@ -116,7 +116,7 @@ class ChatroomListNewFeedFilter(
                         .sessions()
                         .filter { session ->
                             val id = session.entry.id
-                            id !in blocked && id !in hidden
+                            id !in blocked && id !in hidden && !account.isConcordCommunityOpened(session)
                         }.map { session ->
                             val state = session.state.value
                             val newest =

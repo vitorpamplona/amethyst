@@ -162,7 +162,9 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.marmotGroup.m
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.marmotGroup.rememberMarmotGroupAvatarUrl
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.header.RoomNameDisplay
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.header.reportWarningContentDescription
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.ConcordInboxActionDialogs
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.ConcordInboxActionsMenuItems
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.rememberConcordInboxDialogState
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.ephemChat.LoadEphemeralChatChannel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn.coordinatorDisplayName
 import com.vitorpamplona.amethyst.commons.ui.screen.rememberHiddenWordsMatcher
@@ -1048,6 +1050,15 @@ private fun ConcordRoomCompose(
     val mutedCommunity by accountViewModel.account.concordInboxStates.muted
         .collectAsStateWithLifecycle()
     var menuOpen by remember { mutableStateOf(false) }
+    val inboxDialogs = rememberConcordInboxDialogState()
+
+    ConcordInboxActionDialogs(
+        state = inboxDialogs,
+        accountViewModel = accountViewModel,
+        communityId = communityId,
+        communityName = communityName,
+        isOwner = isOwner,
+    )
 
     Box {
         ChannelName(
@@ -1091,9 +1102,9 @@ private fun ConcordRoomCompose(
                 accountViewModel = accountViewModel,
                 communityId = communityId,
                 communityName = communityName,
-                isOwner = isOwner,
-                includeMembershipActions = true,
                 onDismiss = { menuOpen = false },
+                onRequestBlock = { inboxDialogs.showBlock = true },
+                onRequestLeave = { inboxDialogs.showLeave = true },
             )
         }
     }
@@ -1222,11 +1233,20 @@ private fun ConcordServerRoomCompose(
     // Long-press brings the community's inbox actions to the Messages row itself, mirroring the
     // channel row's menu: hide from Messages, mute, block, and Leave.
     var menuOpen by remember { mutableStateOf(false) }
+    val inboxDialogs = rememberConcordInboxDialogState()
     val isOwner =
         accountViewModel.account.concordSessions
             .sessionFor(row.communityId)
             ?.entry
             ?.owner == accountViewModel.account.signer.pubKey
+
+    ConcordInboxActionDialogs(
+        state = inboxDialogs,
+        accountViewModel = accountViewModel,
+        communityId = row.communityId,
+        communityName = name,
+        isOwner = isOwner,
+    )
 
     Box {
         ChannelName(
@@ -1252,9 +1272,9 @@ private fun ConcordServerRoomCompose(
                 accountViewModel = accountViewModel,
                 communityId = row.communityId,
                 communityName = name,
-                isOwner = isOwner,
-                includeMembershipActions = true,
                 onDismiss = { menuOpen = false },
+                onRequestBlock = { inboxDialogs.showBlock = true },
+                onRequestLeave = { inboxDialogs.showLeave = true },
             )
         }
     }

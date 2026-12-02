@@ -53,6 +53,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -219,7 +220,7 @@ fun ConcordChannelListScreen(
 
     // Read once here (it is @Composable) so the post-leave navigation can use it from a callback.
     val canPop = nav.canPop()
-    var showLeave by remember { mutableStateOf(false) }
+    val inboxDialogs = rememberConcordInboxDialogState()
     var showDissolve by remember { mutableStateOf(false) }
     var showDirectInvite by remember { mutableStateOf(false) }
 
@@ -227,26 +228,23 @@ fun ConcordChannelListScreen(
         ConcordDirectInviteDialog(communityId, accountViewModel, onDismiss = { showDirectInvite = false })
     }
 
-    if (showLeave) {
-        ConcordLeaveDialog(
-            communityName = communityName,
-            isOwner = isOwner,
-            onDismiss = { showLeave = false },
-            onConfirm = {
-                showLeave = false
-                // Fire-and-forget: the list edit is local + a best-effort publish to our own outbox,
-                // so we never hold the user behind a spinner waiting on a relay that may be dead.
-                accountViewModel.leaveConcordCommunity(communityId)
-                // Don't strand the user on the server view of a community they just left. Popping is
-                // right when we were pushed here. When this community is a root there is nothing to
-                // pop, so restart on the Concord hub; but back still runs first, because on the
-                // desktop's tab strip it closes this tab, which the restart alone left open on a
-                // community the account is no longer in.
-                nav.popBack()
-                if (!canPop) nav.newStack(Route.Concords)
-            },
-        )
+    // Don't strand the user on the server view of a community they just left or blocked. Popping
+    // is right when we were pushed here. When this community is a root there is nothing to pop, so
+    // restart on the Concord hub; but back still runs first, because on the desktop's tab strip it
+    // closes this tab, which the restart alone left open on a community the account is no longer in.
+    val navigateAwayAfterLeave = {
+        nav.popBack()
+        if (!canPop) nav.newStack(Route.Concords)
     }
+    ConcordInboxActionDialogs(
+        state = inboxDialogs,
+        accountViewModel = accountViewModel,
+        communityId = communityId,
+        communityName = communityName,
+        isOwner = isOwner,
+        onAfterBlock = navigateAwayAfterLeave,
+        onAfterLeave = navigateAwayAfterLeave,
+    )
 
     if (showDissolve) {
         ConcordDissolveDialog(
@@ -493,9 +491,8 @@ fun ConcordChannelListScreen(
                             accountViewModel = accountViewModel,
                             communityId = communityId,
                             communityName = communityName,
-                            isOwner = isOwner,
-                            includeMembershipActions = false,
                             onDismiss = { menuOpen = false },
+                            onRequestBlock = { inboxDialogs.showBlock = true },
                         )
                         HorizontalDivider()
                         DropdownMenuItem(
@@ -510,7 +507,7 @@ fun ConcordChannelListScreen(
                             },
                             onClick = {
                                 menuOpen = false
-                                showLeave = true
+                                inboxDialogs.showLeave = true
                             },
                         )
                         // Owner only, like the verifiers: anyone else's tombstone is ignored (CORD-02 §9).
@@ -873,22 +870,81 @@ private fun rememberConcordDisplayName(
 }
 
 /**
+ * Dialog visibility for [ConcordInboxActionDialogs]. Remembered by the caller **outside** the
+ * `DropdownMenu` via [rememberConcordInboxDialogState], because dismissing a `DropdownMenu`
+ * disposes its popup content on the next frame — any dialog composed inside the menu would be
+ * torn down before it could appear.
+ */
+@Stable
+class ConcordInboxDialogState {
+    var showBlock by mutableStateOf(false)
+    var showLeave by mutableStateOf(false)
+}
+
+@Composable
+fun rememberConcordInboxDialogState(): ConcordInboxDialogState = remember { ConcordInboxDialogState() }
+
+/**
+ * Renders the Block and Leave confirmation dialogs driven by [state]. Must be composed as a
+ * sibling of (never inside) the `DropdownMenu` hosting [ConcordInboxActionsMenuItems].
+ */
+@Composable
+fun ConcordInboxActionDialogs(
+    state: ConcordInboxDialogState,
+    accountViewModel: AccountViewModel,
+    communityId: String,
+    communityName: String,
+    isOwner: Boolean,
+    onAfterBlock: () -> Unit = {},
+    onAfterLeave: () -> Unit = {},
+) {
+    if (state.showLeave) {
+        ConcordLeaveDialog(
+            communityName = communityName,
+            isOwner = isOwner,
+            onDismiss = { state.showLeave = false },
+            onConfirm = {
+                state.showLeave = false
+                // Fire-and-forget: the list edit is local + a best-effort publish to our own outbox,
+                // so we never hold the user behind a spinner waiting on a relay that may be dead.
+                accountViewModel.leaveConcordCommunity(communityId)
+                onAfterLeave()
+            },
+        )
+    }
+
+    if (state.showBlock) {
+        ConcordBlockDialog(
+            communityName = communityName,
+            onDismiss = { state.showBlock = false },
+            onConfirm = {
+                state.showBlock = false
+                accountViewModel.blockConcordCommunity(communityId)
+                onAfterBlock()
+            },
+        )
+    }
+}
+
+/**
  * The per-community inbox choices as dropdown items: Remove-from/Add-to Messages (a local hide —
  * membership and the Concord hub are untouched), Mute/Unmute notifications, and Block/Unblock.
  * Shared by the Messages rows (channel row and collapsed community row) and the community screen's
- * overflow, so all of them offer the same actions with the same wording. With
- * [includeMembershipActions] the Leave item (with its confirm dialog) is part of this menu too,
- * which is what the Messages rows want: leaving is reachable from the row without opening the
- * community first.
+ * overflow, so all of them offer the same actions with the same wording. When [onRequestLeave] is
+ * provided, the Leave item is part of this menu too, which is what the Messages rows want: leaving
+ * is reachable from the row without opening the community first.
+ *
+ * Callers host the confirm dialogs outside the `DropdownMenu` via [ConcordInboxActionDialogs] and
+ * wire [onRequestBlock] / [onRequestLeave] to flip its [ConcordInboxDialogState].
  */
 @Composable
 fun ConcordInboxActionsMenuItems(
     accountViewModel: AccountViewModel,
     communityId: String,
     communityName: String,
-    isOwner: Boolean,
-    includeMembershipActions: Boolean,
     onDismiss: () -> Unit,
+    onRequestBlock: () -> Unit,
+    onRequestLeave: (() -> Unit)? = null,
 ) {
     val hidden by accountViewModel.account.concordInboxStates.hidden
         .collectAsStateWithLifecycle()
@@ -896,32 +952,6 @@ fun ConcordInboxActionsMenuItems(
         .collectAsStateWithLifecycle()
     val blocked by accountViewModel.account.concordInboxStates.blocked
         .collectAsStateWithLifecycle()
-
-    var showLeave by remember { mutableStateOf(false) }
-    var showBlock by remember { mutableStateOf(false) }
-
-    if (showLeave) {
-        ConcordLeaveDialog(
-            communityName = communityName,
-            isOwner = isOwner,
-            onDismiss = { showLeave = false },
-            onConfirm = {
-                showLeave = false
-                accountViewModel.leaveConcordCommunity(communityId)
-            },
-        )
-    }
-
-    if (showBlock) {
-        ConcordBlockDialog(
-            communityName = communityName,
-            onDismiss = { showBlock = false },
-            onConfirm = {
-                showBlock = false
-                accountViewModel.blockConcordCommunity(communityId)
-            },
-        )
-    }
 
     DropdownMenuItem(
         text = { Text(stringRes(if (communityId in hidden) Res.string.add_to_messages else Res.string.remove_from_messages)) },
@@ -948,11 +978,11 @@ fun ConcordInboxActionsMenuItems(
             if (communityId in blocked) {
                 accountViewModel.unblockConcordCommunity(communityId)
             } else {
-                showBlock = true
+                onRequestBlock()
             }
         },
     )
-    if (includeMembershipActions) {
+    if (onRequestLeave != null) {
         DropdownMenuItem(
             text = {
                 Text(
@@ -962,7 +992,7 @@ fun ConcordInboxActionsMenuItems(
             },
             onClick = {
                 onDismiss()
-                showLeave = true
+                onRequestLeave()
             },
         )
     }
