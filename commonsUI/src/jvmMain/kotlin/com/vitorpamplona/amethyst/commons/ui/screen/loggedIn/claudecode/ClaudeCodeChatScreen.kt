@@ -273,6 +273,7 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_tool_group_web
 import com.vitorpamplona.amethyst.commons.resources.claude_code_turn_done
 import com.vitorpamplona.amethyst.commons.resources.claude_code_turn_done_after
 import com.vitorpamplona.amethyst.commons.resources.claude_code_turn_done_terminal
+import com.vitorpamplona.amethyst.commons.resources.claude_code_turn_waiting_background
 import com.vitorpamplona.amethyst.commons.resources.claude_code_uncommitted_files
 import com.vitorpamplona.amethyst.commons.resources.claude_code_update_pr
 import com.vitorpamplona.amethyst.commons.resources.claude_code_view_proposal
@@ -1220,11 +1221,14 @@ private fun TurnDone(
 ) {
     val agent = LocalAgentName.current
     val took = state.lastTurnMillis?.takeIf { !inTerminal && state.turnEndedAt != null }
+    // A turn can end on subagents or shells still running: the agent takes the next turn itself
+    // when they report back, so the user isn't up yet.
+    val background = state.backgroundTasks.size.takeIf { !inTerminal && it > 0 }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
         // Centering on the line box sits the check below the letters, whose capitals ride high in
         // it: lift it to their middle.
         Icon(
-            MaterialSymbols.CheckCircle,
+            if (background != null) MaterialSymbols.HourglassTop else MaterialSymbols.CheckCircle,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             filled = true,
@@ -1233,6 +1237,7 @@ private fun TurnDone(
         Spacer(Modifier.width(10.dp))
         Text(
             when {
+                background != null -> pluralStringRes(Res.plurals.claude_code_turn_waiting_background, background, agent, background)
                 inTerminal -> stringRes(Res.string.claude_code_turn_done_terminal, agent)
                 took != null -> stringRes(Res.string.claude_code_turn_done_after, agent, elapsed(took / 1000))
                 else -> stringRes(Res.string.claude_code_turn_done, agent)

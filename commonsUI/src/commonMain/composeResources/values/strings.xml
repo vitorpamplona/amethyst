@@ -9755,6 +9755,10 @@
     <string name="claude_code_status_needs_approval">Needs your approval</string>
     <string name="claude_code_status_asks">Has a question</string>
     <string name="claude_code_status_your_turn">Your turn</string>
+    <plurals name="claude_code_status_background">
+        <item quantity="one">%1$d task in the background</item>
+        <item quantity="other">%1$d tasks in the background</item>
+    </plurals>
     <string name="claude_code_status_finished">Finished, your turn</string>
     <string name="claude_code_status_failed">Failed</string>
     <string name="claude_code_status_terminal_busy">working in a terminal</string>
@@ -10021,6 +10025,10 @@
     <string name="claude_code_turn_done">%1$s is waiting for your next message</string>
     <string name="claude_code_turn_done_after">%1$s finished after %2$s and is waiting for your next message</string>
     <string name="claude_code_turn_done_terminal">%1$s is waiting for your next message in the terminal</string>
+    <plurals name="claude_code_turn_waiting_background">
+        <item quantity="one">%1$s is waiting on %2$d task running in the background</item>
+        <item quantity="other">%1$s is waiting on %2$d tasks running in the background</item>
+    </plurals>
     <string name="claude_code_tasks">Tasks</string>
     <string name="claude_code_tasks_progress">%1$d of %2$d done</string>
     <string name="claude_code_tasks_expand">Show tasks</string>
