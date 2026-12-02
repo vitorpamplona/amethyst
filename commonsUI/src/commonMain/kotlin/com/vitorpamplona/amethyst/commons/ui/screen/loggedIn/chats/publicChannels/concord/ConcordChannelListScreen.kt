@@ -827,8 +827,7 @@ private fun ConcordChannelPreviewLine(
         } else if (author != null) {
             val authorName by observeUserName(author, accountViewModel)
             // The newest edit, as the bubble shows it.
-            val body = observeChatPreviewText(lastNote, 80)
-            if (body.isBlank()) authorName else "$authorName: $body"
+            observeChatPreviewText(lastNote, 80, authorPrefix = authorName)
         } else {
             observeChatPreviewText(lastNote, 80)
         }

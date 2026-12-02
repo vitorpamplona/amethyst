@@ -917,8 +917,7 @@ private fun BuzzDmPreviewLine(
             summary != null -> summary
             author != null -> {
                 val authorName by observeUserName(author, accountViewModel)
-                val body = observeChatPreviewText(lastNote, 80)
-                if (body.isBlank()) authorName else "$authorName: $body"
+                observeChatPreviewText(lastNote, 80, authorPrefix = authorName)
             }
             else -> observeChatPreviewText(lastNote, 80)
         }
