@@ -47,6 +47,13 @@ object AssistantTools {
     val SPECS: List<AssistantToolSpec> =
         listOf(
             NavigationToolServer.SPEC,
+            SocialToolServer.SPEC,
+            ConfigToolServer.SPEC,
+            PostingToolServer.SPEC,
+            WalletToolServer.SPEC,
+            ObserverToolServer.SPEC,
+            MessagesToolServer.SPEC,
+            ReadingToolServer.SPEC,
         )
 
     /** Whether [toolName] (`mcp__server__tool`) belongs to one of [SPECS]. */

@@ -23,8 +23,16 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.vitorpamplona.agents.HostToolServer
+import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer
+import com.vitorpamplona.amethyst.commons.claudecode.MessagesToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.NavigationToolServer
+import com.vitorpamplona.amethyst.commons.claudecode.ObserverToolServer
+import com.vitorpamplona.amethyst.commons.claudecode.PostingToolServer
+import com.vitorpamplona.amethyst.commons.claudecode.ReadingToolServer
+import com.vitorpamplona.amethyst.commons.claudecode.SocialToolServer
+import com.vitorpamplona.amethyst.commons.claudecode.WalletToolServer
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,8 +49,9 @@ import kotlinx.coroutines.withContext
 fun rememberAssistantExtraTools(
     accountViewModel: AccountViewModel,
     nav: INav,
-): List<HostToolServer> =
-    remember(accountViewModel, nav) {
+): List<HostToolServer> {
+    val printers = LocalAppServices.current.frontPagePrinters
+    return remember(accountViewModel, nav, printers) {
         listOf(
             NavigationToolServer(
                 accountViewModel = accountViewModel,
@@ -50,7 +59,15 @@ fun rememberAssistantExtraTools(
                 openScreen = { route -> navScope.launch { nav.nav(route) } },
                 goBack = { withContext(Dispatchers.Main) { nav.popBack() } },
             ),
+            SocialToolServer(accountViewModel),
+            ConfigToolServer(accountViewModel),
+            PostingToolServer(accountViewModel),
+            WalletToolServer(accountViewModel),
+            ObserverToolServer(accountViewModel, printers),
+            MessagesToolServer(accountViewModel),
+            ReadingToolServer(accountViewModel),
         )
     }
+}
 
 private val navScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
