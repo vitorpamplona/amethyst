@@ -106,23 +106,22 @@ class BuildGate(
 
     private fun scriptExists() = if (container != null) containerScript == true else script.isFile
 
-    /** The last run, and the work it checked ([workKey]). */
-    private data class Run(
-        val state: GateState,
-        val work: String?,
-    )
-
     /**
-     * The last run and the work as last looked at ([recheck]; null before the first look). One flow,
-     * not two: [state] combining two flows could pair a run's end with the work as it was before
-     * the run's last look, and show a pass for work that has changed since.
+     * The last run's [state], the work it checked ([workKey]; set as it passes or fails), and the work
+     * as last looked at ([recheck]; null before the first look). One flow, not two: [state]
+     * combining two flows could pair a run's end with the work as it was before the run's last
+     * look, and show a pass for work that has changed since.
      */
     private data class Known(
-        val run: Run,
-        val workNow: String?,
+        val state: GateState,
+        val checkedWork: String?,
+        val currentWork: String?,
     )
 
-    private val known = MutableStateFlow(Known(Run(GateState.NotRun, null), null))
+    private val known = MutableStateFlow(Known(GateState.NotRun, null, null))
+
+    /** Moves the last run's state on, atomically with any other change to it. */
+    private fun updateRun(next: (GateState) -> GateState) = known.update { it.copy(state = next(it.state)) }
 
     /** The checks' state for the work as it is now. */
     val state: StateFlow<GateState> = known.map(::stateOf).stateIn(scope, SharingStarted.Eagerly, GateState.NotRun)
@@ -131,21 +130,23 @@ class BuildGate(
     fun stateNow(): GateState = stateOf(known.value)
 
     private fun stateOf(known: Known): GateState {
-        val run = known.run
+        val finished = known.state is GateState.Passed || known.state is GateState.Failed
         return when {
             !scriptExists() -> GateState.None
             // A finished run counts only for the work it checked.
-            (run.state is GateState.Passed || run.state is GateState.Failed) && (known.workNow == null || run.work != known.workNow) -> GateState.Outdated
-            else -> run.state
+            finished && (known.currentWork == null || known.checkedWork != known.currentWork) -> GateState.Outdated
+            else -> known.state
         }
     }
 
     /** Looks at the work again: a commit or an edit since the last run outdates it. */
     suspend fun recheck() {
         if (container != null) withContext(Dispatchers.IO) { askContainer() }
-        val work = workKey(root)
-        known.update { it.copy(workNow = work) }
+        lookAtWork()
     }
+
+    /** The work as it is now, kept as the work last looked at. */
+    private suspend fun lookAtWork(): String? = workKey(root).also { work -> known.update { it.copy(currentWork = work) } }
 
     private var job: Job? = null
     private var process: Process? = null
@@ -196,7 +197,7 @@ class BuildGate(
     fun start() {
         if (container != null && containerScript == null) askContainer()
         if (job?.isActive == true || !scriptExists()) return
-        known.update { it.copy(run = Run(GateState.Running(""), null)) }
+        updateRun { GateState.Running("") }
         synchronized(log) {
             log.clear()
             logChars = 0
@@ -204,8 +205,7 @@ class BuildGate(
         job =
             scope.launch(Dispatchers.IO) {
                 // The work as the run starts: what it checks. A commit made while it runs isn't.
-                val work = workKey(root)
-                known.update { it.copy(workNow = work) }
+                val work = lookAtWork()
                 // In the git dir: a build/ folder the repository does not ignore would show as a change.
                 val file =
                     if (container != null) {
@@ -241,11 +241,12 @@ class BuildGate(
                                     out.newLine()
                                     appendLine(line)
                                     val now = System.currentTimeMillis()
-                                    if (now - shownAt >= SHOW_MS && known.value.run.state is GateState.Running) {
+                                    // Checked here too, so a stopped run doesn't build a tail it will drop.
+                                    if (now - shownAt >= SHOW_MS && known.value.state is GateState.Running) {
                                         shownAt = now
                                         val tail = tail()
                                         // Only while it still runs: a stop made meanwhile stays.
-                                        known.update { if (it.run.state is GateState.Running) it.copy(run = Run(GateState.Running(tail), null)) else it }
+                                        updateRun { if (it is GateState.Running) GateState.Running(tail) else it }
                                     }
                                 }
                             }
@@ -264,14 +265,13 @@ class BuildGate(
                 recheck()
                 val tail = tail()
                 known.update {
-                    it.copy(
-                        run =
-                            when {
-                                it.run.state is GateState.Cancelled -> Run(GateState.Cancelled(tail), null)
-                                code == 0 -> Run(GateState.Passed(tail), work)
-                                else -> Run(GateState.Failed(tail), work)
-                            },
-                    )
+                    val ended =
+                        when {
+                            it.state is GateState.Cancelled -> GateState.Cancelled(tail)
+                            code == 0 -> GateState.Passed(tail)
+                            else -> GateState.Failed(tail)
+                        }
+                    it.copy(state = ended, checkedWork = work)
                 }
             }
     }
@@ -280,7 +280,7 @@ class BuildGate(
     fun cancel() {
         val running = process ?: return
         // Only a running state: a second press keeps the tail the first one kept.
-        known.update { now -> (now.run.state as? GateState.Running)?.let { now.copy(run = Run(GateState.Cancelled(it.tail), null)) } ?: now }
+        updateRun { if (it is GateState.Running) GateState.Cancelled(it.tail) else it }
         // The script first, listing its children while they are still its own: stopped after them,
         // it would see its Gradle end and go on to its next step.
         val children = running.descendants().toList()
