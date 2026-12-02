@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.claudecode
 
 import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer.Companion.beforeAfter
+import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer.Companion.nestsServersOf
 import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer.Companion.normalizeServerUrl
 import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer.Companion.pickServer
 import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer.Companion.profileChanges
@@ -30,11 +31,17 @@ import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer.Companion.
 import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer.Companion.suggestionOf
 import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer.Companion.summary
 import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer.Companion.verdictOf
+import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer.Companion.writeReport
+import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer.Companion.writeSummary
+import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer.Companion.writeVerdictOf
 import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer.Reach
 import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer.RelayList
 import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer.RelayTest
 import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer.Verdict
+import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer.WriteTest
+import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer.WriteVerdict
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -167,5 +174,48 @@ class ConfigToolServerTest {
         val names = ConfigToolServer.TOOLS.map { it.name }.toSet()
         assertEquals(names, (ConfigToolServer.READ_ONLY_TOOLS + ConfigToolServer.ALWAYS_ASK).toSet())
         assertTrue(ConfigToolServer.ALWAYS_ASK.none { it in ConfigToolServer.READ_ONLY_TOOLS })
+    }
+
+    @Test
+    fun theWriteTestAndNestsAskEveryTime() {
+        assertTrue(ConfigToolServer.TEST_WRITE in ConfigToolServer.ALWAYS_ASK)
+        assertTrue(ConfigToolServer.SET_NESTS in ConfigToolServer.ALWAYS_ASK)
+    }
+
+    @Test
+    fun readsARelaysAnswerToAWrite() {
+        assertEquals(WriteVerdict.ACCEPTED, writeVerdictOf(PublishResult(true, ""), null))
+        assertEquals(WriteVerdict.ACCEPTED, writeVerdictOf(PublishResult(true, "duplicate: already have it"), null))
+        assertEquals(WriteVerdict.AUTH_REQUIRED, writeVerdictOf(PublishResult(false, "auth-required: we only accept events from registered users"), null))
+        assertEquals(WriteVerdict.RATE_LIMITED, writeVerdictOf(PublishResult(false, "rate-limited: slow down"), null))
+        assertEquals(WriteVerdict.POW, writeVerdictOf(PublishResult(false, "pow: difficulty 28 required"), null))
+        assertEquals(WriteVerdict.PAYMENT_REQUIRED, writeVerdictOf(PublishResult(false, "restricted: pay to relay"), null))
+        assertEquals(WriteVerdict.PAYMENT_REQUIRED, writeVerdictOf(PublishResult(false, "blocked: not an admitted pubkey"), true))
+        assertEquals(WriteVerdict.RESTRICTED, writeVerdictOf(PublishResult(false, "blocked: not on the whitelist"), false))
+        assertEquals(WriteVerdict.REJECTED, writeVerdictOf(PublishResult(false, "invalid: bad signature"), null))
+        assertEquals(WriteVerdict.NO_ANSWER, writeVerdictOf(PublishResult(false, PublishResult.NO_RESPONSE), null))
+        assertEquals(WriteVerdict.UNREACHABLE, writeVerdictOf(PublishResult(false, PublishResult.CANNOT_CONNECT_PREFIX + "dns"), null))
+    }
+
+    @Test
+    fun reportsWritesAndWarnsWhenNoOutboxTakesThem() {
+        val good = WriteTest("wss://a.com/", setOf(RelayList.OUTBOX), WriteVerdict.ACCEPTED, elapsedMs = 120)
+        val paid = WriteTest("wss://b.com/", setOf(RelayList.OUTBOX), WriteVerdict.PAYMENT_REQUIRED, message = "restricted: pay first")
+        assertTrue(writeReport(good).contains("ACCEPTS YOUR WRITES") && writeReport(good).contains("120 ms"))
+        assertTrue(writeReport(paid).contains("pay first"))
+        assertTrue(writeSummary(listOf(good, paid)).startsWith("Summary: 1 of 2"))
+        assertTrue(writeSummary(listOf(paid)).contains("None of the user's outbox relays"))
+    }
+
+    @Test
+    fun readsTheNestsServers() {
+        val servers = nestsServersOf(args("""{"servers":[{"relay":"https://moq.example.com:4443","auth":"https://moq-auth.example.com"},{"relay":"https://moq.example.com:4443","auth":"https://other.com"}]}"""))
+        assertNotNull(servers)
+        assertEquals(1, servers.size)
+        assertEquals("https://moq-auth.example.com", servers[0].auth.trimEnd('/'))
+        assertEquals(emptyList(), nestsServersOf(args("""{"servers":[]}""")))
+        assertNull(nestsServersOf(args("""{"servers":[{"relay":"moq.example.com","auth":"https://a.com"}]}""")))
+        assertNull(nestsServersOf(args("""{"servers":[{"relay":"https://moq.example.com"}]}""")))
+        assertNull(nestsServersOf(args("""{}""")))
     }
 }

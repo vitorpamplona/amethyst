@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.claudecode
 
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import java.time.ZoneId
@@ -118,5 +119,66 @@ class PostingToolServerTest {
         assertNull(PostingToolServer.normalizeHashtag("two words"))
         assertTrue(PostingToolServer.isGeohash("u4pruydqqvj"))
         assertFalse(PostingToolServer.isGeohash("abc"))
+    }
+
+    private val alice = "460c25e682fda7832b52d1f22d3d22b3176d972f60dcdc3212ed8c92ef85065c"
+
+    @Test
+    fun readsHowANoteGoesOut() {
+        assertEquals(PostingToolServer.Companion.PostMode.Public, PostingToolServer.postModeOf(args("""{"text":"hi"}""")))
+        assertEquals(PostingToolServer.Companion.PostMode.Anonymous, PostingToolServer.postModeOf(args("""{"text":"hi","anonymous":true}""")))
+        val wrapped = PostingToolServer.postModeOf(args("""{"text":"hi","private_to":["$alice","nostr:$alice"]}"""))
+        assertEquals(listOf(alice), (wrapped as PostingToolServer.Companion.PostMode.Private).recipients)
+        assertTrue(PostingToolServer.postModeOf(args("""{"private_to":["$alice"],"anonymous":true}""")) is PostingToolServer.Companion.PostMode.Problem)
+        assertTrue(PostingToolServer.postModeOf(args("""{"private_to":["bob"]}""")) is PostingToolServer.Companion.PostMode.Problem)
+    }
+
+    @Test
+    fun picksPollOptions() {
+        val options = listOf("a1" to "Yes", "b2" to "No", "c3" to "Maybe")
+        assertEquals(listOf("b2"), PostingToolServer.pollChoices(options, listOf("no"), matchCodes = true, single = true).codes)
+        assertEquals(listOf("c3"), PostingToolServer.pollChoices(options, listOf("3"), matchCodes = true, single = true).codes)
+        assertEquals(listOf("a1"), PostingToolServer.pollChoices(options, listOf("a1"), matchCodes = true, single = true).codes)
+        assertEquals(listOf("a1", "c3"), PostingToolServer.pollChoices(options, listOf("Yes", "Maybe"), matchCodes = true, single = false).codes)
+        assertNotNull(PostingToolServer.pollChoices(options, listOf("Yes", "Maybe"), matchCodes = true, single = true).problem)
+        assertNotNull(PostingToolServer.pollChoices(options, listOf("Perhaps"), matchCodes = true, single = true).problem)
+        // A zap poll's codes are its indexes: a number is the option's place in the list, not its code.
+        val zap = listOf("0" to "Red", "1" to "Blue")
+        assertEquals(listOf("0"), PostingToolServer.pollChoices(zap, listOf("1"), matchCodes = false, single = true).codes)
+        assertNull(PostingToolServer.pollChoices(zap, listOf("3"), matchCodes = false, single = true).codes)
+    }
+
+    @Test
+    fun checksAZapPollsRange() {
+        assertNull(PostingToolServer.zapPollProblem(null, null, null))
+        assertNull(PostingToolServer.zapPollProblem(10, 100, 50))
+        assertNotNull(PostingToolServer.zapPollProblem(100, 10, null))
+        assertNotNull(PostingToolServer.zapPollProblem(0, null, null))
+        assertNotNull(PostingToolServer.zapPollProblem(null, null, 101))
+    }
+
+    @Test
+    fun readsAZapPollsClosingTime() {
+        val now = 1_800_000_000L
+        assertTrue(PostingToolServer.zapPollClosed(now - 1, 0, now))
+        assertFalse(PostingToolServer.zapPollClosed(now + 60, 0, now))
+        // Small values are days after the poll, as the zap poll card reads them.
+        assertFalse(PostingToolServer.zapPollClosed(2, now - 86_400, now))
+        assertTrue(PostingToolServer.zapPollClosed(1, now - 3 * 86_400, now))
+    }
+
+    @Test
+    fun readsARelayGroup() {
+        val (relay, id) = PostingToolServer.groupRefOf("wss://groups.example.com", "pizza")!!
+        assertEquals(RelayUrlNormalizer.normalizeOrNull("wss://groups.example.com"), relay)
+        assertEquals("pizza", id)
+        assertEquals("pizza", PostingToolServer.groupRefOf(null, "groups.example.com'pizza")?.second)
+        assertNull(PostingToolServer.groupRefOf(null, "pizza"))
+        assertNull(PostingToolServer.groupRefOf("wss://groups.example.com", " "))
+    }
+
+    @Test
+    fun newPostingToolsAskEveryTime() {
+        listOf("post_zap_poll", "vote_in_poll", "post_group_thread").forEach { assertTrue(it in PostingToolServer.ALWAYS_ASK, it) }
     }
 }

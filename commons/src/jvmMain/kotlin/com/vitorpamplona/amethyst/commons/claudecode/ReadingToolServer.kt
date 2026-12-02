@@ -71,6 +71,7 @@ import com.vitorpamplona.amethyst.commons.polls.dal.PollsFeedFilter
 import com.vitorpamplona.amethyst.commons.products.dal.ProductsFeedFilter
 import com.vitorpamplona.amethyst.commons.profile.conversations.dal.UserProfileConversationsFeedFilter
 import com.vitorpamplona.amethyst.commons.profile.newthreads.dal.UserProfileNewThreadFeedFilter
+import com.vitorpamplona.amethyst.commons.profile.zaps.dal.zapSenderOf
 import com.vitorpamplona.amethyst.commons.publicChats.dal.PublicChatsFeedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.badges.makeBadgesFilter
 import com.vitorpamplona.amethyst.commons.relayClient.calendars.makeCalendarsFilter
@@ -132,8 +133,6 @@ import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefinitionEvent
 import com.vitorpamplona.quartz.nip85TrustedAssertions.users.UserAssertionEvent
 import com.vitorpamplona.quartz.nip89AppHandlers.definition.AppDefinitionEvent
-import com.vitorpamplona.quartz.nipB1Bolt12Zaps.zap.Bolt12ZapEvent
-import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
@@ -634,22 +633,15 @@ class ReadingToolServer(
     private suspend fun zapOf(
         event: Event,
         received: Boolean,
-    ): Zap? =
-        when (event) {
-            is ZapReceiptEvent -> {
-                val request = event.zapRequest
-                val sats = event.amount?.toLong() ?: 0L
-                // A private zap names its real sender only inside the encrypted request.
-                val decrypted = if (request != null && request.isPrivateZap()) account.privateZapsDecryptionCache.decryptPrivateZap(request) else null
-                val sender = decrypted?.pubKey ?: event.zappedRequestAuthor() ?: event.pubKey
-                val counterpart = if (received) sender else event.zappedAuthor().firstOrNull() ?: return null
-                if (!received && sender != account.signer.pubKey) return null
-                Zap(counterpart, sats, event.createdAt, event.zappedPost().firstOrNull()?.let { account.cache.getNoteIfExists(it) }, decrypted?.content ?: request?.content)
-            }
-            is OnchainZapEvent -> Zap(event.pubKey, event.claimedAmountInSats() ?: 0L, event.createdAt, null, event.content)
-            is Bolt12ZapEvent -> Zap(event.payer() ?: event.pubKey, (event.amount() ?: 0L) / 1000, event.createdAt, null, event.content)
-            else -> null
-        }
+    ): Zap? {
+        // The profile's zap tab's reading of who paid: both directions are the user's own zaps, so a private one is opened.
+        val paid = zapSenderOf(event, account, canDecrypt = true) ?: return null
+        val sats = paid.amount.toLong()
+        if (event !is ZapReceiptEvent) return Zap(paid.sender, sats, event.createdAt, null, paid.message)
+        val counterpart = if (received) paid.sender else event.zappedAuthor().firstOrNull() ?: return null
+        if (!received && paid.sender != account.signer.pubKey) return null
+        return Zap(counterpart, sats, event.createdAt, event.zappedPost().firstOrNull()?.let { account.cache.getNoteIfExists(it) }, paid.message)
+    }
 
     /** What the profile shows of a person's standing: the trust provider's rank and follower count, and its card. */
     private suspend fun readTrust(arguments: JsonObject): HostToolResult {

@@ -27,11 +27,14 @@ import com.vitorpamplona.amethyst.commons.actions.ReplyActions
 import com.vitorpamplona.amethyst.commons.drafts.dal.DraftEventsFeedFilter
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.composer.NewMessageTagger
 import com.vitorpamplona.amethyst.commons.model.composer.messageTags
 import com.vitorpamplona.amethyst.commons.model.composer.pTagsWithHints
 import com.vitorpamplona.amethyst.commons.model.composer.quoteMessage
+import com.vitorpamplona.amethyst.commons.model.rooms.roomFor
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
+import com.vitorpamplona.amethyst.commons.polls.PollNoteViewModel
 import com.vitorpamplona.amethyst.commons.richtext.RichTextParser
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPost
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStatus
@@ -39,14 +42,23 @@ import com.vitorpamplona.amethyst.commons.service.pow.PoWReplay
 import com.vitorpamplona.amethyst.commons.service.upload.FileHeader
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.crypto.random.RandomInstance
+import com.vitorpamplona.quartz.experimental.zapPolls.ZapPollEvent
+import com.vitorpamplona.quartz.experimental.zapPolls.closedAt
+import com.vitorpamplona.quartz.experimental.zapPolls.consensusThreshold
+import com.vitorpamplona.quartz.experimental.zapPolls.maxAmount
+import com.vitorpamplona.quartz.experimental.zapPolls.minAmount
+import com.vitorpamplona.quartz.experimental.zapPolls.tags.PollOptionTag
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchFirst
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.geohash
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
+import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip01Core.tags.people.pTags
 import com.vitorpamplona.quartz.nip01Core.tags.people.toPTag
 import com.vitorpamplona.quartz.nip01Core.tags.references.references
@@ -58,21 +70,27 @@ import com.vitorpamplona.quartz.nip10Notes.tags.notify
 import com.vitorpamplona.quartz.nip18Reposts.quotes.quotes
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
 import com.vitorpamplona.quartz.nip19Bech32.decodeEventIdAsHexOrNull
+import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
+import com.vitorpamplona.quartz.nip19Bech32.entities.Entity
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip22Comments.notify
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.hTag
 import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
+import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip30CustomEmoji.emojis
 import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarning
 import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
 import com.vitorpamplona.quartz.nip38UserStatus.UserStatusEvent
 import com.vitorpamplona.quartz.nip40Expiration.expiration
+import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip73ExternalIds.ExternalId
 import com.vitorpamplona.quartz.nip73ExternalIds.location.GeohashId
 import com.vitorpamplona.quartz.nip73ExternalIds.topics.HashtagId
 import com.vitorpamplona.quartz.nip73ExternalIds.urls.UrlId
+import com.vitorpamplona.quartz.nip7DThreads.ThreadEvent
 import com.vitorpamplona.quartz.nip84Highlights.HighlightEvent
 import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
 import com.vitorpamplona.quartz.nip88Polls.poll.tags.OptionTag
@@ -89,6 +107,10 @@ import com.vitorpamplona.quartz.nip94FileMetadata.thumbhash
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -110,8 +132,8 @@ import java.util.UUID
  * posts and the user's status. Each builds its event the way the composer's ViewModel does
  * (`ShortNotePostViewModel`, `LongFormPostViewModel`, `CommentPostViewModel`,
  * `NewHighlightPostViewModel`, `EditPostViewModel`) and sends it down the same [Account] path.
- * Zap splits, zap raisers and anonymous or private posting are left to the composer itself
- * (navigation's open_composer). Every tool that publishes asks the user each time, with
+ * Zap splits, zap raisers and voice notes are left to the composer itself (navigation's
+ * open_composer). Every tool that publishes asks the user each time, with
  * [describe] showing exactly what goes out.
  */
 class PostingToolServer(
@@ -135,6 +157,9 @@ class PostingToolServer(
                 QUOTE -> postNote(arguments, requireQuote = true)
                 EDIT -> edit(arguments)
                 POLL -> poll(arguments)
+                POST_ZAP_POLL -> zapPoll(arguments)
+                VOTE -> vote(arguments)
+                GROUP_THREAD -> groupThread(arguments)
                 ARTICLE -> article(arguments)
                 PICTURE -> picture(arguments)
                 COMMENT -> comment(arguments)
@@ -163,15 +188,54 @@ class PostingToolServer(
             POST_WITH_OPTIONS, QUOTE, SAVE_DRAFT, SCHEDULE -> {
                 val options = NoteOptions.of(arguments)
                 val quoted = cachedNote(arguments.string("quote") ?: arguments.string("note"))
+                val mode = if (tool == POST_WITH_OPTIONS) postModeOf(arguments) else PostMode.Public
                 val head =
-                    when (tool) {
-                        QUOTE -> "Quote ${quoted?.author?.toBestDisplayName() ?: "a note"}" + (quoted?.event?.content?.let { " (“${oneLine(it).take(SNIPPET)}”)" } ?: "") + " publicly:"
-                        SAVE_DRAFT -> "Save a draft (encrypted, only you can read it, on your private relays):"
-                        SCHEDULE -> "Schedule a public note for ${scheduleTimeOf(arguments)?.let(::formatTime) ?: "an unclear time"}:"
-                        else -> "Post publicly" + (quoted?.let { " quoting ${it.author?.toBestDisplayName() ?: "a note"}" } ?: "") + ":"
+                    when {
+                        mode is PostMode.Private ->
+                            "Send a private note, gift-wrapped so only these people (and you) can read it: " +
+                                mode.recipients.joinToString(", ") { pk -> account.cache.getOrCreateUser(pk).let { "${it.toBestDisplayName()} (${it.pubkeyNpub()})" } } + ":"
+                        mode == PostMode.Anonymous -> "Post publicly but anonymously, signed by a new throwaway key that isn't linked to you:"
+                        else -> publicHead(tool, arguments, quoted)
                     }
                 head + "\n" + options.text + options.describeExtras()
             }
+            POST_ZAP_POLL ->
+                buildString {
+                    append("Post a public zap poll (votes are zaps to you):\n${arguments.string("question").orEmpty()}")
+                    arguments.strings("options").forEachIndexed { i, option -> append("\n${i + 1}. $option") }
+                    val min = arguments.long("min_sats")
+                    val max = arguments.long("max_sats")
+                    if (min != null || max != null) append("\nEach vote: ${min ?: 1}–${max ?: "any"} sats.")
+                    arguments.long("consensus_percent")?.let { append("\nConsensus at $it%.") }
+                    arguments.long("closes_in_hours")?.let { append("\nCloses in $it hours.") }
+                }
+            VOTE -> describeVote(arguments)
+            GROUP_THREAD -> {
+                val ref = groupRefOf(arguments.string("relay"), arguments.string("group"))
+                "Start a thread in the relay group ${ref?.second ?: arguments.string("group").orEmpty()} on ${ref?.first?.url ?: arguments.string("relay").orEmpty()}" +
+                    " (sent only to that relay; members can read it):\n" +
+                    "Title: ${arguments.string("title").orEmpty()}\n${arguments.string("text").orEmpty()}"
+            }
+            else -> describeOther(tool, arguments)
+        }
+
+    private fun publicHead(
+        tool: String,
+        arguments: JsonObject,
+        quoted: Note?,
+    ): String =
+        when (tool) {
+            QUOTE -> "Quote ${quoted?.author?.toBestDisplayName() ?: "a note"}" + (quoted?.event?.content?.let { " (“${oneLine(it).take(SNIPPET)}”)" } ?: "") + " publicly:"
+            SAVE_DRAFT -> "Save a draft (encrypted, only you can read it, on your private relays):"
+            SCHEDULE -> "Schedule a public note for ${scheduleTimeOf(arguments)?.let(::formatTime) ?: "an unclear time"}:"
+            else -> "Post publicly" + (quoted?.let { " quoting ${it.author?.toBestDisplayName() ?: "a note"}" } ?: "") + ":"
+        }
+
+    private fun describeOther(
+        tool: String,
+        arguments: JsonObject,
+    ): String? =
+        when (tool) {
             EDIT -> {
                 val note = cachedNote(arguments.string("note"))
                 "Publish an edit of your note" + (note?.event?.content?.let { " “${oneLine(it).take(SNIPPET)}”" } ?: "") +
@@ -237,6 +301,8 @@ class PostingToolServer(
         arguments: JsonObject,
         requireQuote: Boolean,
     ): HostToolResult {
+        val mode = if (requireQuote) PostMode.Public else postModeOf(arguments)
+        if (mode is PostMode.Problem) return HostToolResult(mode.message, isError = true)
         val options = NoteOptions.of(arguments)
         val quoteRef = arguments.string("quote") ?: arguments.string("note")
         val quoted =
@@ -251,10 +317,56 @@ class PostingToolServer(
         options.problem()?.let { return HostToolResult(it, isError = true) }
         if (quoted != null) {
             if (quoted.isDraft()) return HostToolResult("That is a draft: it can't be quoted.", isError = true)
-            if (account.refusesPrivateNote(quoted, "quote")) return HostToolResult(AccountToolServer.PRIVATE_REFUSAL, isError = true)
+            if (mode !is PostMode.Private && account.refusesPrivateNote(quoted, "quote")) return HostToolResult(AccountToolServer.PRIVATE_REFUSAL, isError = true)
         }
-        val (template, missing) = noteTemplate(options, quoted)
-        return broadcast(template, if (quoted != null) "Quoted" else "Posted", missing)
+        return when (mode) {
+            is PostMode.Private -> sendPrivately(options, quoted, mode)
+            PostMode.Anonymous -> postAnonymously(options, quoted)
+            else -> {
+                val (template, missing) = noteTemplate(options, quoted)
+                broadcast(template, if (quoted != null) "Quoted" else "Posted", missing)
+            }
+        }
+    }
+
+    /**
+     * The composer's private note: a kind 1 whose only `p` tags are the chosen people, gift-wrapped
+     * to each of them and to the user by [Account.sendPrivateNote]. Nothing reaches public relays.
+     */
+    private suspend fun sendPrivately(
+        options: NoteOptions,
+        quoted: Note?,
+        mode: PostMode.Private,
+    ): HostToolResult {
+        val others = mode.recipients.filter { it != account.signer.pubKey }
+        if (others.isEmpty()) return HostToolResult("Name at least one person other than the user: they always get a copy.", isError = true)
+        val audience = others.map { account.cache.getOrCreateUser(it) }
+        val (template, missing) = noteTemplate(options, quoted, audience)
+        account.sendPrivateNote(template)
+        val pow = if (account.powDifficultyFor(GiftWrapEvent.KIND) != null) " Your proof-of-work setting mines the wraps first, so they go out when mining ends." else ""
+        val meta = if (missing.isEmpty()) "" else "\nNo image details (imeta) for ${missing.joinToString()}: it could not be downloaded."
+        return HostToolResult("Sent privately to ${audience.joinToString(", ") { it.toBestDisplayName() }}: gift-wrapped, so only they and the user can read it.$pow$meta")
+    }
+
+    /**
+     * The composer's anonymous post: signed by a new throwaway key ([Account.signAnonymouslyAndBroadcast]),
+     * never mined (the composer mines an anonymous post only on an explicit per-post override).
+     */
+    private suspend fun postAnonymously(
+        options: NoteOptions,
+        quoted: Note?,
+    ): HostToolResult {
+        // The composer uploads an anonymous post's files with the throwaway key; upload_file signed them as the user.
+        if (options.media.isNotEmpty()) {
+            return HostToolResult(
+                "Not posted: files from upload_file were uploaded as the user, so the media server can tie them to them. Post anonymously without files, " +
+                    "or open the composer (open_composer), which uploads with the throwaway key.",
+                isError = true,
+            )
+        }
+        val (template, _) = noteTemplate(options, quoted)
+        val event = account.signAnonymouslyAndBroadcast(template)
+        return HostToolResult("Posted anonymously, signed by a new key that isn't linked to the user. Its id is ${idOf(event)}.")
     }
 
     /**
@@ -265,10 +377,11 @@ class PostingToolServer(
     private suspend fun noteTemplate(
         options: NoteOptions,
         quoted: Note?,
+        audience: List<User>? = null,
     ): Pair<EventTemplate<TextNoteEvent>, List<String>> {
         val body = options.textWithMedia()
         val text = if (quoted != null) quoteMessage(body, quoted).trim() else body
-        val tagger = NewMessageTagger(text, null, null, accountViewModel)
+        val tagger = NewMessageTagger(text, audience, null, accountViewModel)
         tagger.run()
         val emojis = account.emoji.findEmojiTags(tagger.message)
         val used = findURLs(tagger.message).toSet()
@@ -287,7 +400,12 @@ class PostingToolServer(
                 emojis(emojis)
                 imetas(imetas)
             }
-        return template to missing
+        if (audience == null) return template to missing
+        // The composer's onlyToAudience: a private note's `p` tags are its recipients, so the people the
+        // text mentions or quotes, and not chosen, are dropped.
+        val keep = audience.mapTo(HashSet()) { it.pubkeyHex }
+        val tags = template.tags.filter { it.size < 2 || it[0] != "p" || it[1] in keep }.toTypedArray()
+        return EventTemplate<TextNoteEvent>(template.createdAt, template.kind, tags, template.content) to missing
     }
 
     /**
@@ -359,23 +477,217 @@ class PostingToolServer(
         val closesAt = arguments.long("closes_in_hours")?.takeIf { it > 0 }?.let { TimeUtils.now() + it * HOUR }
         val type = if (arguments.bool("multiple_choice") == true) PollType.MULTI_CHOICE else PollType.SINGLE_CHOICE
 
-        val tagger = NewMessageTagger(question, null, null, accountViewModel).also { it.run() }
-        val options = labels.map { NewMessageTagger(it, null, null, accountViewModel).also { t -> t.run() } }
-        val mentions = (tagger.directMentionsUsers + options.flatMap { it.directMentionsUsers }).map { it.toPTag() }
-        val quotes = (findNostrUris(tagger.message) + options.flatMap { findNostrUris(it.message) }).distinct()
-        val emojis = (account.emoji.findEmojiTags(tagger.message) + options.flatMap { account.emoji.findEmojiTags(it.message) }).distinctBy { it.code }
+        val text = pollTextOf(question, labels)
         val relays =
             account.nip65RelayList.outboxFlow.value
                 .toList()
 
         val template =
-            PollEvent.build(tagger.message, options.map { OptionTag(RandomInstance.randomChars(6), it.message) }, closesAt, relays, type) {
-                pTags(mentions)
-                quotes(quotes)
-                hashtags(findHashtags(tagger.message))
-                emojis(emojis)
+            PollEvent.build(text.question, text.options.map { OptionTag(RandomInstance.randomChars(6), it) }, closesAt, relays, type) {
+                pTags(text.mentions)
+                quotes(text.quotes)
+                hashtags(findHashtags(text.question))
+                emojis(text.emojis)
             }
         return broadcast(template, "Posted the poll")
+    }
+
+    /** A poll's question and options run through the composer's tagger: `@` mentions become `nostr:` references, tagged. */
+    private class PollText(
+        val question: String,
+        val options: List<String>,
+        val mentions: List<PTag>,
+        val quotes: List<Entity>,
+        val emojis: List<EmojiUrlTag>,
+    )
+
+    private suspend fun pollTextOf(
+        question: String,
+        labels: List<String>,
+    ): PollText {
+        val tagger = NewMessageTagger(question, null, null, accountViewModel).also { it.run() }
+        val options = labels.map { NewMessageTagger(it, null, null, accountViewModel).also { t -> t.run() } }
+        return PollText(
+            question = tagger.message,
+            options = options.map { it.message },
+            mentions = (tagger.directMentionsUsers + options.flatMap { it.directMentionsUsers }).map { it.toPTag() },
+            quotes = (findNostrUris(tagger.message) + options.flatMap { findNostrUris(it.message) }).distinct(),
+            emojis = (account.emoji.findEmojiTags(tagger.message) + options.flatMap { account.emoji.findEmojiTags(it.message) }).distinctBy { it.code },
+        )
+    }
+
+    /** A zap poll (NIP-69, kind 6969), the poll composer's zap-poll branch: votes are zaps to the user, within the sats range. */
+    private suspend fun zapPoll(arguments: JsonObject): HostToolResult {
+        val question = arguments.string("question")?.trim()
+        if (question.isNullOrBlank()) return HostToolResult("Give the poll's question.", isError = true)
+        val labels = arguments.strings("options").map { it.trim() }.filter { it.isNotEmpty() }
+        pollProblem(labels)?.let { return HostToolResult(it, isError = true) }
+        val min = arguments.long("min_sats")
+        val max = arguments.long("max_sats")
+        val consensus = arguments.long("consensus_percent")
+        zapPollProblem(min, max, consensus)?.let { return HostToolResult(it, isError = true) }
+        if (account.userProfile().lnAddress() == null) {
+            return HostToolResult("A zap poll's votes are zaps to the user, and their profile has no Lightning address. Set one (lud16) with edit_profile first.", isError = true)
+        }
+        val closesAt = arguments.long("closes_in_hours")?.takeIf { it > 0 }?.let { TimeUtils.now() + it * HOUR }
+        val text = pollTextOf(question, labels)
+        val template =
+            ZapPollEvent.build(text.question, text.options.mapIndexed { index, label -> PollOptionTag(index, label) }) {
+                closesAt?.let { closedAt(it) }
+                min?.let { minAmount(it) }
+                max?.let { maxAmount(it) }
+                consensus?.let { consensusThreshold(it / 100.0) }
+                pTags(text.mentions)
+                quotes(text.quotes)
+                hashtags(findHashtags(text.question))
+                emojis(text.emojis)
+            }
+        return broadcast(template, "Posted the zap poll")
+    }
+
+    /**
+     * A vote: a NIP-88 response (kind 1018), or inside the poll's room when it has one, as
+     * [BaseAccountViewModel.respondToPoll] does; on a zap poll, a zap carrying the option, as the
+     * zap poll card's vote does.
+     */
+    private suspend fun vote(arguments: JsonObject): HostToolResult {
+        val ref = arguments.string("note") ?: return HostToolResult("Give the poll's id.", isError = true)
+        val poll = note(ref) ?: return unknownNote(ref)
+        val wanted = arguments.strings("options").map { it.trim() }.filter { it.isNotEmpty() }
+        if (wanted.isEmpty()) return HostToolResult("Give the option to vote for: its text or its number in the list.", isError = true)
+        return when (val event = poll.event) {
+            is PollEvent -> {
+                if (event.endsAt()?.let { it < TimeUtils.now() } == true) return HostToolResult("That poll is closed: it takes no more votes.", isError = true)
+                val options = event.options().map { it.code to it.label }
+                val choice = pollChoices(options, wanted, matchCodes = true, single = event.pollType() == PollType.SINGLE_CHOICE)
+                val codes = choice.codes ?: return HostToolResult(choice.problem ?: "Couldn't read the options.", isError = true)
+                val room = poll.roomFor(account)
+                if (room != null) {
+                    room.respondToPoll(account, poll, codes.toSet())
+                } else {
+                    if (account.refusesPrivateNote(poll, "vote on")) return HostToolResult(AccountToolServer.PRIVATE_REFUSAL, isError = true)
+                    account.pollRespond(event, codes.toSet())
+                }
+                val labels = options.filter { it.first in codes }.joinToString(", ") { "“${it.second}”" }
+                HostToolResult("Voted $labels." + if (room != null) " The vote stays in the poll's room." else " Votes are public.")
+            }
+            is ZapPollEvent -> zapVote(poll, event, wanted, arguments)
+            else -> HostToolResult("That note isn't a poll.", isError = true)
+        }
+    }
+
+    private suspend fun zapVote(
+        poll: Note,
+        event: ZapPollEvent,
+        wanted: List<String>,
+        arguments: JsonObject,
+    ): HostToolResult {
+        val sats = arguments.long("sats")?.takeIf { it > 0 } ?: return HostToolResult("A zap poll's vote is a zap: give the sats.", isError = true)
+        // The zap poll card's own checks.
+        val card = PollNoteViewModel().also { it.init(account) }
+        card.load(poll)
+        if (!card.checkIfCanZap()) return HostToolResult("That is the user's own poll: they can't vote on it.", isError = true)
+        if (account.zaps.calculateIfNoteWasZappedByAccount(poll, 0)) return HostToolResult("The user already zapped this poll: a zap poll takes one vote each.", isError = true)
+        if (event.closedAt()?.let { zapPollClosed(it, event.createdAt, TimeUtils.now()) } == true) return HostToolResult("That poll is closed: it takes no more votes.", isError = true)
+        if (!card.isValidInputVoteAmount(sats)) return HostToolResult("This poll takes votes of ${card.voteAmountPlaceHolderText("sats")}.", isError = true)
+        val options =
+            event
+                .pollOptions()
+                .entries
+                .sortedBy { it.key }
+                .map { it.key.toString() to it.value }
+        val choice = pollChoices(options, wanted, matchCodes = false, single = true)
+        val option = choice.codes?.firstOrNull()?.toInt() ?: return HostToolResult(choice.problem ?: "Couldn't read the option.", isError = true)
+        val label = event.pollOptions()[option]
+        return zapAndWait(poll, sats, option, arguments.string("comment").orEmpty(), "Voted “$label” with a zap of $sats sats")
+    }
+
+    /** [AccountToolServer]'s zap: hands the zap to the wallet and waits for a refusal for a moment. */
+    private suspend fun zapAndWait(
+        note: Note,
+        sats: Long,
+        pollOption: Int?,
+        comment: String,
+        done: String,
+    ): HostToolResult {
+        val failed = CompletableDeferred<HostToolResult>()
+        val handedOver = CompletableDeferred<Unit>()
+        accountViewModel.zap(
+            note = note,
+            amountInMillisats = sats * 1000,
+            pollOption = pollOption,
+            message = comment,
+            onError = { title, message, _ -> failed.complete(HostToolResult("$title: $message", isError = true)) },
+            // Full progress means the invoices went to the wallet, not that it paid them: a refusal still comes later.
+            onProgress = { if (it >= 1f) handedOver.complete(Unit) },
+            onPayViaIntent = { failed.complete(HostToolResult(NO_WALLET, isError = true)) },
+        )
+        val early =
+            try {
+                withTimeout(PAYMENT_TIMEOUT_MS) {
+                    select<HostToolResult?> {
+                        failed.onAwait { it }
+                        handedOver.onAwait { null }
+                    }
+                }
+            } catch (_: TimeoutCancellationException) {
+                return HostToolResult(NO_ANSWER, isError = true)
+            }
+        if (early != null) return early
+        return withTimeoutOrNull(WALLET_REFUSAL_WINDOW_MS) { failed.await() }
+            ?: HostToolResult("$done: the wallet raised no error in ${WALLET_REFUSAL_WINDOW_MS / 1000} s. It counts once the zap receipt arrives.")
+    }
+
+    private fun describeVote(arguments: JsonObject): String {
+        val poll = cachedNote(arguments.string("note"))
+        val wanted = arguments.strings("options").map { it.trim() }.filter { it.isNotEmpty() }
+        val author = poll?.author?.toBestDisplayName() ?: "someone"
+        val question = poll?.event?.content?.let { " “${oneLine(it).take(SNIPPET)}”" } ?: ""
+        return when (val event = poll?.event) {
+            is ZapPollEvent -> {
+                val options =
+                    event
+                        .pollOptions()
+                        .entries
+                        .sortedBy { it.key }
+                        .map { it.key.toString() to it.value }
+                val label = pollChoices(options, wanted, matchCodes = false, single = true).codes?.firstOrNull()?.let { event.pollOptions()[it.toInt()] } ?: wanted.joinToString(", ")
+                "Vote “$label” on $author's zap poll$question by zapping ${arguments.long("sats") ?: "?"} sats to $author from your wallet. Zaps are public."
+            }
+            is PollEvent -> {
+                val options = event.options().map { it.code to it.label }
+                val codes = pollChoices(options, wanted, matchCodes = true, single = event.pollType() == PollType.SINGLE_CHOICE).codes
+                val labels = codes?.let { c -> options.filter { it.first in c }.joinToString(", ") { "“${it.second}”" } } ?: wanted.joinToString(", ")
+                "Vote $labels on $author's poll$question. Your vote is public" + if (poll.roomFor(account) != null) " to the poll's room." else "."
+            }
+            else -> "Vote ${wanted.joinToString(", ")} on a poll."
+        }
+    }
+
+    /** A NIP-29 group thread (kind 11), the composer's group branch: titled, `h`-scoped, sent only to the group's relay. */
+    private suspend fun groupThread(arguments: JsonObject): HostToolResult {
+        val ref = groupRefOf(arguments.string("relay"), arguments.string("group")) ?: return HostToolResult("Give the group's relay (wss://…) and its id, or both as relay'id.", isError = true)
+        val title = arguments.string("title")?.trim()
+        if (title.isNullOrBlank()) return HostToolResult("A group thread needs a title.", isError = true)
+        val text = arguments.string("text")?.trim()
+        if (text.isNullOrBlank()) return HostToolResult("Give the thread's text.", isError = true)
+        val tagger = NewMessageTagger(text, null, null, accountViewModel).also { it.run() }
+        val emojis = account.emoji.findEmojiTags(tagger.message)
+        val (relay, groupId) = ref
+        val template =
+            ThreadEvent.build(tagger.message, title) {
+                hTag(groupId)
+                pTags(tagger.directMentionsUsers.map { it.toPTag() })
+                messageTags(tagger.message)
+                emojis(emojis)
+            }
+        val relays = listOf(relay)
+        var sent: Event? = null
+        account.sendMined(template, PoWReplay.ToRelays(relays)) { ready -> sent = account.signAndSendPrivatelyOrBroadcast(ready) { relays } }
+        return HostToolResult(
+            sent?.let { "Started the thread in $groupId on ${relay.url}. Its id is ${idOf(it)}. The relay decides whether the user may post there." }
+                ?: "Your proof-of-work setting mines the thread first; it goes to ${relay.url} when mining ends.",
+        )
     }
 
     /** A long-form article (kind 30023), as `LongFormPostViewModel` builds a new one. */
@@ -821,10 +1133,138 @@ class PostingToolServer(
         const val LIST_SCHEDULED = "list_scheduled_posts"
         const val CANCEL_SCHEDULED = "cancel_scheduled_post"
         const val SET_STATUS = "set_status"
+        const val POST_ZAP_POLL = "post_zap_poll"
+        const val VOTE = "vote_in_poll"
+        const val GROUP_THREAD = "post_group_thread"
         private const val TAG = "PostingToolServer"
 
-        /** Every call that publishes, or changes the user's drafts or scheduled posts. */
-        val ALWAYS_ASK = setOf(POST_WITH_OPTIONS, QUOTE, EDIT, POLL, ARTICLE, PICTURE, COMMENT, HIGHLIGHT, SAVE_DRAFT, DELETE_DRAFT, SCHEDULE, CANCEL_SCHEDULED, SET_STATUS)
+        /** Every call that publishes, pays (a zap vote), or changes the user's drafts or scheduled posts. */
+        val ALWAYS_ASK =
+            setOf(
+                POST_WITH_OPTIONS,
+                QUOTE,
+                EDIT,
+                POLL,
+                POST_ZAP_POLL,
+                VOTE,
+                GROUP_THREAD,
+                ARTICLE,
+                PICTURE,
+                COMMENT,
+                HIGHLIGHT,
+                SAVE_DRAFT,
+                DELETE_DRAFT,
+                SCHEDULE,
+                CANCEL_SCHEDULED,
+                SET_STATUS,
+            )
+
+        private const val PAYMENT_TIMEOUT_MS = 90_000L
+
+        /** How long a zap handed to the wallet waits for the wallet to refuse it. */
+        private const val WALLET_REFUSAL_WINDOW_MS = 10_000L
+        private const val NO_WALLET = "No wallet is connected, so nothing was paid. The user can connect one (Nostr Wallet Connect) in Settings › Zaps."
+        private const val NO_ANSWER = "The wallet hasn't answered. The payment may or may not have gone through: check the wallet before trying again."
+
+        /** How post_note_with_options goes out: in public, under a throwaway key, or gift-wrapped to some people. */
+        sealed interface PostMode {
+            data object Public : PostMode
+
+            data object Anonymous : PostMode
+
+            class Private(
+                val recipients: List<String>,
+            ) : PostMode
+
+            class Problem(
+                val message: String,
+            ) : PostMode
+        }
+
+        /** The mode `anonymous` and `private_to` ask for; the two can't go together. */
+        fun postModeOf(arguments: JsonObject): PostMode {
+            val anonymous = arguments.bool("anonymous") == true
+            val people = arguments.strings("private_to").map { it.trim() }.filter { it.isNotEmpty() }
+            if (people.isEmpty()) return if (anonymous) PostMode.Anonymous else PostMode.Public
+            if (anonymous) return PostMode.Problem("A post is either private (private_to) or anonymous, not both: a private note is wrapped with the user's own key.")
+            val keys = people.map { decodePublicKeyAsHexOrNull(it.removePrefix("nostr:")) ?: return PostMode.Problem("$it is not a person's key: give npub1…, nprofile1… or hex.") }
+            return PostMode.Private(keys.distinct())
+        }
+
+        /** The option codes a vote picks, or why it can't. */
+        class PollChoice(
+            val codes: List<String>? = null,
+            val problem: String? = null,
+        )
+
+        /**
+         * The options [wanted] names among [options] (code to label): each by its number in the list
+         * (from 1), its label (any case), or, with [matchCodes], its code. [single] takes exactly one.
+         */
+        fun pollChoices(
+            options: List<Pair<String, String>>,
+            wanted: List<String>,
+            matchCodes: Boolean,
+            single: Boolean,
+        ): PollChoice {
+            if (wanted.isEmpty()) return PollChoice(problem = "Give the option to vote for.")
+            val list = options.mapIndexed { i, option -> "${i + 1}. ${option.second}" }.joinToString("; ")
+            val codes =
+                wanted
+                    .map { text ->
+                        val value = text.trim()
+                        val number = value.removeSuffix(".").toIntOrNull()
+                        val byLabel = options.firstOrNull { it.second.trim().equals(value, ignoreCase = true) }
+                        val byCode = if (matchCodes) options.firstOrNull { it.first == value } else null
+                        val byNumber = number?.let { options.getOrNull(it - 1) }
+                        (byLabel ?: byCode ?: byNumber)?.first ?: return PollChoice(problem = "The poll has no option “$value”. Its options: $list.")
+                    }.distinct()
+            if (single && codes.size > 1) return PollChoice(problem = "This poll takes one answer: pick one of $list.")
+            return PollChoice(codes)
+        }
+
+        /** Why a zap poll's sats range or consensus can't be, or null when they can. */
+        fun zapPollProblem(
+            minSats: Long?,
+            maxSats: Long?,
+            consensusPercent: Long?,
+        ): String? =
+            when {
+                minSats != null && minSats <= 0 -> "min_sats must be at least 1."
+                maxSats != null && maxSats <= 0 -> "max_sats must be at least 1."
+                minSats != null && maxSats != null && minSats > maxSats -> "min_sats is above max_sats."
+                consensusPercent != null && consensusPercent !in 1..100 -> "consensus_percent is between 1 and 100."
+                else -> null
+            }
+
+        /**
+         * Whether a zap poll whose `closed_at` is [closedAt] has closed by [now]. The composer writes a
+         * timestamp; the zap poll card reads small values as days after [createdAt], so both are read.
+         */
+        fun zapPollClosed(
+            closedAt: Long,
+            createdAt: Long,
+            now: Long,
+        ): Boolean = if (closedAt > TIMESTAMP_FLOOR) closedAt < now else createdAt + closedAt * (DAY + ZAP_LEEWAY) < now
+
+        private const val TIMESTAMP_FLOOR = 1_000_000_000L
+        private const val ZAP_LEEWAY = 120L
+
+        /** A NIP-29 group as the tools take it: [relay] and [group], or `relay'id` in [group]. */
+        fun groupRefOf(
+            relay: String?,
+            group: String?,
+        ): Pair<NormalizedRelayUrl, String>? {
+            val text = group?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+            val (host, id) =
+                if ('\'' in text) {
+                    text.substringBeforeLast('\'') to text.substringAfterLast('\'')
+                } else {
+                    (relay ?: return null) to text
+                }
+            val url = RelayUrlNormalizer.normalizeOrNull(host.trim()) ?: return null
+            return id.trim().takeIf { it.isNotEmpty() }?.let { url to it }
+        }
 
         /** The ones that only read: they run without asking. */
         val READ_ONLY_TOOLS = listOf(LIST_DRAFTS, LIST_SCHEDULED)
@@ -928,9 +1368,14 @@ class PostingToolServer(
             listOf(
                 HostTool(
                     POST_WITH_OPTIONS,
-                    "Publishes a public note (kind 1) with the composer's options: a content warning, an expiration, a place, extra topics, " +
-                        "attached files (links from upload_file) and a quoted note. The user approves each post; show the full post first.",
-                    schema("""{"type":"object","properties":{"text":{"type":"string"},"quote":{"type":"string","description":"A note to quote: note1…, nevent1…, naddr1… or hex"},$OPTION_ARGS},"required":["text"]}"""),
+                    "Publishes a note (kind 1) with the composer's options: a content warning, an expiration, a place, extra topics, attached files (links " +
+                        "from upload_file) and a quoted note. Public by default; `anonymous` signs it with a throwaway key, `private_to` gift-wraps it so only " +
+                        "those people can read it. The user approves each post; show the full post first.",
+                    schema(
+                        """{"type":"object","properties":{"text":{"type":"string"},"quote":{"type":"string","description":"A note to quote: note1…, nevent1…, naddr1… or hex"},""" +
+                            """"anonymous":{"type":"boolean","description":"Sign with a new throwaway key instead of the user's; no files"},""" +
+                            """"private_to":{"type":"array","items":{"type":"string"},"description":"npubs: send it privately, gift-wrapped to these people only"},$OPTION_ARGS},"required":["text"]}""",
+                    ),
                 ),
                 HostTool(
                     QUOTE,
@@ -947,6 +1392,33 @@ class PostingToolServer(
                     "Publishes a poll (NIP-88, kind 1068) as the app's poll composer makes it: a question and 2 to 20 options, single or multiple choice, optionally closing after some hours. The user approves it.",
                     schema(
                         """{"type":"object","properties":{"question":{"type":"string"},"options":{"type":"array","items":{"type":"string"},"minItems":2,"maxItems":20},"multiple_choice":{"type":"boolean"},"closes_in_hours":{"type":"integer","minimum":1}},"required":["question","options"]}""",
+                    ),
+                ),
+                HostTool(
+                    POST_ZAP_POLL,
+                    "Publishes a zap poll (NIP-69, kind 6969) as the poll composer's zap option makes it: people vote by zapping the user, optionally within a sats " +
+                        "range, with a consensus threshold and a closing time. Needs a Lightning address on the user's profile. The user approves it.",
+                    schema(
+                        """{"type":"object","properties":{"question":{"type":"string"},"options":{"type":"array","items":{"type":"string"},"minItems":2,"maxItems":20},""" +
+                            """"min_sats":{"type":"integer","minimum":1},"max_sats":{"type":"integer","minimum":1},"consensus_percent":{"type":"integer","minimum":1,"maximum":100},""" +
+                            """"closes_in_hours":{"type":"integer","minimum":1}},"required":["question","options"]}""",
+                    ),
+                ),
+                HostTool(
+                    VOTE,
+                    "Votes on a poll: a public NIP-88 response (one option, or several on a multiple-choice poll), or on a zap poll a zap of `sats` to its author " +
+                        "carrying the option. Name options by their text or number. The user approves it.",
+                    schema(
+                        """{"type":"object","properties":{$NOTE_ARG,"options":{"type":"array","items":{"type":"string"},"description":"The options' text or numbers (from 1)"},""" +
+                            """"sats":{"type":"integer","minimum":1,"description":"Zap polls only: the vote's amount"},"comment":{"type":"string","description":"Zap polls only: the zap's comment"}},"required":["note","options"]}""",
+                    ),
+                ),
+                HostTool(
+                    GROUP_THREAD,
+                    "Starts a thread (kind 11) in a NIP-29 relay group, as the group's New thread does: a title and text, sent only to the group's relay. The user approves it.",
+                    schema(
+                        """{"type":"object","properties":{"relay":{"type":"string","description":"The group's relay, wss://…"},"group":{"type":"string","description":"The group's id (or relay'id)"},""" +
+                            """"title":{"type":"string"},"text":{"type":"string"}},"required":["group","title","text"]}""",
                     ),
                 ),
                 HostTool(
@@ -1010,8 +1482,9 @@ class PostingToolServer(
                 readOnly = READ_ONLY_TOOLS,
                 alwaysAsk = ALWAYS_ASK,
                 brief =
-                    "amethyst-posting publishes what the app's composers make: notes with options and files, quotes, edits, polls, articles, " +
-                        "picture posts, comments, highlights, drafts, scheduled posts and the user's status. Show the full post (text, title, " +
+                    "amethyst-posting publishes what the app's composers make: notes with options and files (also anonymous, or private to some people), " +
+                        "quotes, edits, polls and zap polls and votes on them, group threads, articles, picture posts, comments, highlights, drafts, " +
+                        "scheduled posts and the user's status. Show the full post (text, title, " +
                         "options and where it goes) before calling, since the user approves each one; never quote, comment on or highlight a " +
                         "note marked PRIVATE. When the user wants to polish a post themselves, open it with open_composer instead.",
             )

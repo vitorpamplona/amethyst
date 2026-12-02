@@ -34,8 +34,10 @@ import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.DONE_REASON_AUTH_REFUSED
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.DONE_REASON_EOSE
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchFirst
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndCollectResults
 import com.vitorpamplona.quartz.nip01Core.relay.client.listeners.RelayConnectionListener
 import com.vitorpamplona.quartz.nip01Core.relay.client.single.IRelayClient
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -44,7 +46,9 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.isLocalHost
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
+import com.vitorpamplona.quartz.nip53LiveActivities.nestsServers.NestsServer
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
+import com.vitorpamplona.quartz.nip66RelayMonitor.reachability.RelayProbeWriteTest
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.Rfc3986
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -52,6 +56,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
@@ -88,12 +93,14 @@ class ConfigToolServer(
         return when (tool) {
             READ_RELAYS -> readRelayLists(arguments.string("list"))
             TEST_RELAYS -> testRelays(arguments)
+            TEST_WRITE -> testWrites(arguments)
             ADD_RELAY -> changeRelay(arguments, add = true)
             REMOVE_RELAY -> changeRelay(arguments, add = false)
             READ_PROFILE -> HostToolResult(readProfile())
             EDIT_PROFILE -> editProfile(arguments)
             READ_MEDIA -> HostToolResult(readMediaServers())
             SET_MEDIA -> setMediaServers(arguments)
+            SET_NESTS -> setNestsServers(arguments)
             else -> HostToolResult("No tool named $tool", isError = true)
         }
     }
@@ -133,6 +140,28 @@ class ConfigToolServer(
                     }
                 }.trim().ifEmpty { null }
             }
+            TEST_WRITE -> {
+                val targets = targetsOf(arguments, DEFAULT_WRITE_LISTS)
+                if (targets.problem != null) {
+                    null
+                } else {
+                    "Publish a test event signed by you to ${minOf(targets.relays.size, MAX_TEST_RELAYS)} relay(s), to see which accept your writes: " +
+                        targets.relays.keys
+                            .take(MAX_TEST_RELAYS)
+                            .joinToString(", ") { it.url } + ".\n" +
+                        "It is short-lived (ephemeral kind ${RelayProbeWriteTest.KIND}, expiring after ${RelayProbeWriteTest.EXPIRATION_SECONDS} s): " +
+                        "relays pass it to whoever is listening right now and don't store it, so there is nothing to delete afterwards."
+                }
+            }
+            SET_NESTS ->
+                nestsServersOf(arguments)?.let { after ->
+                    "Change your audio-room (Nests) servers (kind 10112).\n" +
+                        beforeAfter(
+                            account.nestsServers.flow.value
+                                .map(::nestsLine),
+                            after.map(::nestsLine),
+                        )
+                }
             else -> null
         }
 
@@ -269,6 +298,30 @@ class ConfigToolServer(
     // ---- Relay test ----
 
     private suspend fun testRelays(arguments: JsonObject): HostToolResult {
+        val picked = targetsOf(arguments, DEFAULT_TEST_LISTS)
+        picked.problem?.let { return HostToolResult(it, isError = true) }
+        val targets = picked.relays
+        val unreadable = picked.unreadable
+        val tested = targets.entries.take(MAX_TEST_RELAYS)
+        val known = latestKnown()
+        val results = runTests(tested.map { it.key to it.value }, known)
+        return HostToolResult(
+            buildString {
+                append(results.joinToString("\n\n") { report(it) })
+                append("\n\n")
+                append(summary(results))
+                if (targets.size > tested.size) append("\nOnly the first $MAX_TEST_RELAYS of ${targets.size} relays were tested.")
+                if (unreadable.isNotEmpty()) append("\nNot relay addresses, skipped: ${unreadable.joinToString(", ")}.")
+                append("\nThis test only reads; $TEST_WRITE checks whether the relays accept your posts.")
+            },
+        )
+    }
+
+    /** The relays a test covers: the `relays` given, or those of the `list` named (or of [defaults]), each with the lists it is in. */
+    private fun targetsOf(
+        arguments: JsonObject,
+        defaults: List<RelayList>,
+    ): Targets {
         val given = stringsArg(arguments, "relays")
         val targets = LinkedHashMap<NormalizedRelayUrl, MutableSet<RelayList>>()
         val unreadable = mutableListOf<String>()
@@ -286,31 +339,131 @@ class ConfigToolServer(
             val wanted = arguments.string("list")
             val lists =
                 when {
-                    wanted.isNullOrBlank() -> DEFAULT_TEST_LISTS
+                    wanted.isNullOrBlank() -> defaults
                     wanted == "all" -> RelayList.entries - RelayList.BLOCKED
-                    else -> listOf(RelayList.of(wanted) ?: return HostToolResult("No relay list named $wanted. The lists are: ${RelayList.KEYS}.", isError = true))
+                    else -> listOf(RelayList.of(wanted) ?: return Targets(problem = "No relay list named $wanted. The lists are: ${RelayList.KEYS}."))
                 }
             lists.forEach { list -> relaysIn(list).forEach { targets.getOrPut(it) { mutableSetOf() }.add(list) } }
         }
         if (targets.isEmpty()) {
-            return HostToolResult(
-                if (unreadable.isNotEmpty()) "Couldn't read these as relay addresses: ${unreadable.joinToString(", ")}." else "Those lists have no relays to test.",
-                isError = true,
+            return Targets(
+                problem = if (unreadable.isNotEmpty()) "Couldn't read these as relay addresses: ${unreadable.joinToString(", ")}." else "Those lists have no relays to test.",
             )
         }
-        val tested = targets.entries.take(MAX_TEST_RELAYS)
-        val known = latestKnown()
-        val results = runTests(tested.map { it.key to it.value.toSet() }, known)
+        return Targets(targets.mapValues { it.value.toSet() }, unreadable)
+    }
+
+    private class Targets(
+        val relays: Map<NormalizedRelayUrl, Set<RelayList>> = emptyMap(),
+        val unreadable: List<String> = emptyList(),
+        val problem: String? = null,
+    )
+
+    // ---- Write test ----
+
+    /**
+     * Publishes one [RelayProbeWriteTest] event to each relay on a throwaway crawl client and
+     * reports each relay's OK. That is quartz's NIP-66 write probe: an ephemeral kind, so relays
+     * relay it without storing it, with a NIP-40 expiration for any that store it anyway, which
+     * is why the test needs no NIP-09 deletion afterwards. A relay that asks to log in is asked
+     * again once the client has answered its AUTH challenge.
+     */
+    private suspend fun testWrites(arguments: JsonObject): HostToolResult {
+        val picked = targetsOf(arguments, DEFAULT_WRITE_LISTS)
+        picked.problem?.let { return HostToolResult(it, isError = true) }
+        val tested = picked.relays.entries.take(MAX_TEST_RELAYS)
+        val skipped = HashMap<NormalizedRelayUrl, WriteVerdict>()
+        tested.forEach { (relay, _) ->
+            when {
+                relay in account.blockedRelayList.flow.value -> skipped[relay] = WriteVerdict.BLOCKED
+                // A socket the builder will not dial (Tor not up yet) never answers: it would read as dead.
+                !accountViewModel.host.websocketBuilder.canConnect(relay) -> skipped[relay] = WriteVerdict.WAITING_FOR_TOR
+            }
+        }
+        val asked = tested.map { it.key }.filter { it !in skipped }.toSet()
+        val event =
+            try {
+                account.signer.sign(RelayProbeWriteTest.build(content = WRITE_TEST_CONTENT))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Signing the write test failed", e)
+                return HostToolResult("The signer didn't sign the test event, so nothing was sent: ${e.message ?: e::class.simpleName}.", isError = true)
+            }
+        val results = HashMap<NormalizedRelayUrl, PublishResult>()
+        val afterLogin = HashSet<NormalizedRelayUrl>()
+        if (asked.isNotEmpty()) {
+            val client = accountViewModel.buildCrawlClient()
+            try {
+                results.putAll(client.publishAndCollectResults(event, asked, WRITE_TIMEOUT_S))
+                // The client answers the relay's AUTH challenge as it refuses: logged in, ask once more.
+                val loginFirst = results.filterValues { writeVerdictOf(it, null) == WriteVerdict.AUTH_REQUIRED }.keys
+                if (loginFirst.isNotEmpty()) {
+                    delay(AUTH_SETTLE_MS)
+                    client.publishAndCollectResults(event, loginFirst, WRITE_TIMEOUT_S).forEach { (relay, retry) ->
+                        if (retry.accepted) {
+                            results[relay] = retry
+                            afterLogin += relay
+                        }
+                    }
+                }
+            } finally {
+                client.close()
+            }
+        }
+        // Whether a refusing relay says it charges, from its NIP-11.
+        val paid =
+            coroutineScope {
+                results
+                    .filterValues { !it.accepted && !it.isTransportFailure }
+                    .keys
+                    .map { relay -> async { relay to nip11(relay).first?.limitation?.payment_required } }
+                    .awaitAll()
+                    .toMap()
+            }
+        val tests =
+            tested.map { (relay, roles) ->
+                val result = results[relay]
+                WriteTest(
+                    url = relay.url,
+                    roles = roles,
+                    verdict = skipped[relay] ?: result?.let { writeVerdictOf(it, paid[relay]) } ?: WriteVerdict.NO_ANSWER,
+                    message = result?.message?.takeIf { it.isNotBlank() && it != PublishResult.NO_RESPONSE },
+                    elapsedMs = result?.elapsedMs?.takeIf { it >= 0 },
+                    afterLogin = relay in afterLogin,
+                    retryAfterMs = result?.retryAfterMs,
+                )
+            }
         return HostToolResult(
             buildString {
-                append(results.joinToString("\n\n") { report(it) })
+                append(tests.joinToString("\n") { writeReport(it) })
                 append("\n\n")
-                append(summary(results))
-                if (targets.size > tested.size) append("\nOnly the first $MAX_TEST_RELAYS of ${targets.size} relays were tested.")
-                if (unreadable.isNotEmpty()) append("\nNot relay addresses, skipped: ${unreadable.joinToString(", ")}.")
-                append("\nThis test only reads; it doesn't check whether the relays accept your posts.")
+                append(writeSummary(tests))
+                if (picked.relays.size > tested.size) append("\nOnly the first $MAX_TEST_RELAYS of ${picked.relays.size} relays were tested.")
+                if (picked.unreadable.isNotEmpty()) append("\nNot relay addresses, skipped: ${picked.unreadable.joinToString(", ")}.")
+                append(
+                    "\nThe test event was ephemeral (kind ${RelayProbeWriteTest.KIND}): relays don't store it. A relay that refuses it may still take " +
+                        "regular posts if it limits kinds, and inbox or DM relays often take only events addressed to the user.",
+                )
             },
         )
+    }
+
+    // ---- Nests servers ----
+
+    /** The list the Edit Nests Servers screen saves (`NestsServersViewModel.save`): the whole list, each with its relay and auth URL. */
+    private suspend fun setNestsServers(arguments: JsonObject): HostToolResult {
+        val after = nestsServersOf(arguments) ?: return HostToolResult(NESTS_SHAPE, isError = true)
+        if (after == account.nestsServers.flow.value) return HostToolResult("Your audio-room servers are already exactly that. Nothing changed.")
+        try {
+            account.sendNestsServersList(after)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Saving the Nests servers failed", e)
+            return HostToolResult("Not saved: ${e.message ?: e::class.simpleName}. The list is unchanged.", isError = true)
+        }
+        return HostToolResult("Published your audio-room (Nests) servers: " + (if (after.isEmpty()) "none." else after.joinToString("; ") { nestsLine(it) } + "."))
     }
 
     /** The user's own latest profile, follow list and relay list, by kind, as `created_at`. */
@@ -661,6 +814,36 @@ class ConfigToolServer(
         val stale get() = known.filter { (kind, at) -> found[kind]?.let { it < at } == true }.keys.sorted()
     }
 
+    /** What a relay did with the write test's event. */
+    enum class WriteVerdict(
+        val word: String,
+    ) {
+        ACCEPTED("accepts your writes"),
+        AUTH_REQUIRED("requires login (NIP-42) to write"),
+        RATE_LIMITED("rate-limited"),
+        PAYMENT_REQUIRED("paid relay"),
+        RESTRICTED("doesn't take your writes"),
+        POW("asks for proof of work"),
+        REJECTED("rejected"),
+        NO_ANSWER("no answer"),
+        UNREACHABLE("couldn't connect"),
+        BLOCKED("blocked by you, not tested"),
+        WAITING_FOR_TOR("waiting for Tor, not tested"),
+    }
+
+    /** One relay's write test. */
+    class WriteTest(
+        val url: String,
+        val roles: Set<RelayList>,
+        val verdict: WriteVerdict,
+        /** The relay's own words (or the transport's), when it said something. */
+        val message: String? = null,
+        val elapsedMs: Long? = null,
+        /** Accepted only on the second try, after the client logged in. */
+        val afterLogin: Boolean = false,
+        val retryAfterMs: Long? = null,
+    )
+
     /** A profile field the edit changes: [after] null removes it. */
     class ProfileChange(
         val field: String,
@@ -685,10 +868,12 @@ class ConfigToolServer(
         const val EDIT_PROFILE = "edit_profile"
         const val READ_MEDIA = "read_media_servers"
         const val SET_MEDIA = "set_media_servers"
+        const val TEST_WRITE = "test_relay_write"
+        const val SET_NESTS = "set_nests_servers"
         private const val TAG = "ConfigToolServer"
 
-        /** Every call that publishes a list or the profile, or changes where uploads go. */
-        val ALWAYS_ASK = setOf(ADD_RELAY, REMOVE_RELAY, EDIT_PROFILE, SET_MEDIA)
+        /** Every call that publishes (a list, the profile, a signed test event), or changes where uploads go. */
+        val ALWAYS_ASK = setOf(ADD_RELAY, REMOVE_RELAY, EDIT_PROFILE, SET_MEDIA, TEST_WRITE, SET_NESTS)
 
         /** Reading and testing: they run without asking. */
         val READ_ONLY_TOOLS = listOf(READ_RELAYS, TEST_RELAYS, READ_PROFILE, READ_MEDIA)
@@ -697,6 +882,94 @@ class ConfigToolServer(
 
         /** What test_relays checks when given no list: the lists other people use to reach the user. */
         val DEFAULT_TEST_LISTS = listOf(RelayList.OUTBOX, RelayList.INBOX, RelayList.DM)
+
+        /** What test_relay_write checks when given no list: where the user's own events go. */
+        val DEFAULT_WRITE_LISTS = listOf(RelayList.OUTBOX, RelayList.PRIVATE)
+
+        private const val WRITE_TIMEOUT_S = 15L
+        private const val AUTH_SETTLE_MS = 1_500L
+        private const val WRITE_TEST_CONTENT = "Amethyst write test: checks that this relay accepts the user's events. Not stored (ephemeral)."
+        private const val NESTS_SHAPE =
+            "Give `servers`: the whole list, each as {\"relay\": the moq-relay URL like https://moq.example.com:4443, \"auth\": the moq-auth URL like https://moq-auth.example.com}. An empty list removes them all."
+
+        /** The relay's answer as a verdict; [paidRelay] is its NIP-11 `payment_required`, when read. */
+        fun writeVerdictOf(
+            result: PublishResult,
+            paidRelay: Boolean?,
+        ): WriteVerdict {
+            if (result.accepted) return WriteVerdict.ACCEPTED
+            if (result.message == PublishResult.NO_RESPONSE) return WriteVerdict.NO_ANSWER
+            if (result.isTransportFailure) return WriteVerdict.UNREACHABLE
+            val message = result.message.trim().lowercase()
+            val prefix = message.substringBefore(':').trim()
+            return when {
+                prefix == "auth-required" -> WriteVerdict.AUTH_REQUIRED
+                prefix == "rate-limited" || result.retryAfterMs != null -> WriteVerdict.RATE_LIMITED
+                prefix == "pow" -> WriteVerdict.POW
+                PAYMENT_WORDS.any { it in message } -> WriteVerdict.PAYMENT_REQUIRED
+                (prefix == "restricted" || prefix == "blocked") && paidRelay == true -> WriteVerdict.PAYMENT_REQUIRED
+                prefix == "restricted" || prefix == "blocked" -> WriteVerdict.RESTRICTED
+                else -> WriteVerdict.REJECTED
+            }
+        }
+
+        private val PAYMENT_WORDS = listOf("payment", "paid", "pay ", "subscri", "invoice", "admission")
+
+        /** One relay's write result for the model, with what to do about it. */
+        fun writeReport(test: WriteTest): String {
+            val lists = if (test.roles.isEmpty()) "" else " (${test.roles.joinToString(", ") { it.key }})"
+            val said = test.message?.let { ": “${short(it)}”" } ?: ""
+            val detail =
+                when (test.verdict) {
+                    WriteVerdict.ACCEPTED ->
+                        (if (test.afterLogin) "after logging in (NIP-42), " else "") + (test.elapsedMs?.let { "OK in $it ms" } ?: "OK")
+                    WriteVerdict.AUTH_REQUIRED -> "it refused until login and didn't take the event after it$said. Posts sent there may not land."
+                    WriteVerdict.RATE_LIMITED -> "it refused for now$said" + (test.retryAfterMs?.let { "; it asked to wait ${it / 1000} s" } ?: "") + ". Test again later."
+                    WriteVerdict.PAYMENT_REQUIRED -> "it takes events only from paying users$said. Check the user's subscription there, or drop it from the list."
+                    WriteVerdict.RESTRICTED -> "it refused the user's events$said. If it is in the outbox, people won't find the user's posts there: replace it."
+                    WriteVerdict.POW -> "it wants proof of work on events$said. The user can turn on proof of work in Settings, or use another relay."
+                    WriteVerdict.REJECTED -> "it refused the event$said."
+                    WriteVerdict.NO_ANSWER -> "connected or not, it didn't answer within ${WRITE_TIMEOUT_S} s."
+                    WriteVerdict.UNREACHABLE -> "the app couldn't reach it$said."
+                    WriteVerdict.BLOCKED, WriteVerdict.WAITING_FOR_TOR -> ""
+                }
+            return "${test.url}$lists — ${test.verdict.word.uppercase()}" + if (detail.isEmpty()) "" else ": $detail"
+        }
+
+        /** How many accepted, and a warning when no relay of the user's outbox does. */
+        fun writeSummary(tests: List<WriteTest>): String {
+            val counted = tests.filter { it.verdict != WriteVerdict.BLOCKED && it.verdict != WriteVerdict.WAITING_FOR_TOR }
+            val accepted = counted.count { it.verdict == WriteVerdict.ACCEPTED }
+            val outbox = counted.filter { RelayList.OUTBOX in it.roles }
+            val warning =
+                if (outbox.isNotEmpty() && outbox.none { it.verdict == WriteVerdict.ACCEPTED }) {
+                    "\nNone of the user's outbox relays accepted it: their posts may reach nobody. Add a relay that accepts them."
+                } else {
+                    ""
+                }
+            return "Summary: $accepted of ${counted.size} relay(s) accepted the user's write." + warning
+        }
+
+        /** The `servers` argument as the Nests list, normalized like the edit screen does, first of each relay kept; null when malformed. */
+        fun nestsServersOf(arguments: JsonObject): List<NestsServer>? {
+            val given = arguments["servers"] as? JsonArray ?: return null
+            val servers =
+                given.map { item ->
+                    val entry = item as? JsonObject ?: return null
+                    val relay = normalizeNestsUrl(entry.string("relay")) ?: return null
+                    val auth = normalizeNestsUrl(entry.string("auth")) ?: return null
+                    NestsServer(relay = relay, auth = auth)
+                }
+            return servers.distinctBy { it.relay }
+        }
+
+        private fun normalizeNestsUrl(text: String?): String? {
+            val trimmed = text?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+            if (!trimmed.startsWith("https://") && !trimmed.startsWith("http://")) return null
+            return runCatching { Rfc3986.normalize(trimmed) }.getOrDefault(trimmed)
+        }
+
+        fun nestsLine(server: NestsServer) = "relay ${server.relay}, auth ${server.auth}"
 
         private val TRACKED_KINDS = setOf(MetadataEvent.KIND, ContactListEvent.KIND, AdvertisedRelayListEvent.KIND)
         private val KIND_NAMES = mapOf(MetadataEvent.KIND to "profile", ContactListEvent.KIND to "follow list", AdvertisedRelayListEvent.KIND to "relay list")
@@ -985,6 +1258,23 @@ class ConfigToolServer(
                         """{"type":"object","properties":{"servers":{"type":"array","items":{"type":"string"},"description":"Server URLs like https://blossom.example.com, first is tried first"},"default":{"type":"string","description":"The default upload server's URL or name"}}}""",
                     ),
                 ),
+                HostTool(
+                    TEST_WRITE,
+                    "Tests whether the user's relays accept their writes: publishes one short-lived test event signed by the user (ephemeral, not stored) to each " +
+                        "relay and reports per relay accepted, login required, rate-limited, paid, or refused, with the relay's message. Outbox and private relays " +
+                        "unless given `relays` or a `list`. The user approves it.",
+                    schema(
+                        """{"type":"object","properties":{"relays":{"type":"array","items":{"type":"string"},"description":"Relay addresses to test instead of the user's lists"},"list":{"type":"string","description":"One list's name, or \"all\""}}}""",
+                    ),
+                ),
+                HostTool(
+                    SET_NESTS,
+                    "Replaces the user's audio-room (Nests) server list (kind 10112) as Edit Nests Servers saves it: give the whole list, each with its moq-relay URL " +
+                        "and its moq-auth URL. read_media_servers shows the current one. The user approves each change.",
+                    schema(
+                        """{"type":"object","properties":{"servers":{"type":"array","items":{"type":"object","properties":{"relay":{"type":"string","description":"The moq-relay URL, like https://moq.example.com:4443"},"auth":{"type":"string","description":"The moq-auth URL, like https://moq-auth.example.com"}},"required":["relay","auth"]}}},"required":["servers"]}""",
+                    ),
+                ),
             )
 
         val SPEC =
@@ -994,9 +1284,9 @@ class ConfigToolServer(
                 readOnly = READ_ONLY_TOOLS,
                 alwaysAsk = ALWAYS_ASK,
                 brief =
-                    "You can read and change the user's relay lists, profile and media servers (amethyst-config). When they ask whether their relays " +
-                        "work, run test_relays and explain each verdict plainly. Read a list or the profile before changing it: every change is " +
-                        "approved on a card that shows it before and after.",
+                    "You can read and change the user's relay lists, profile, media and audio-room servers (amethyst-config). When they ask whether their relays " +
+                        "work, run test_relays and explain each verdict plainly; when posts don't seem to land, test_relay_write checks that relays accept them. " +
+                        "Read a list or the profile before changing it: every change is approved on a card that shows it before and after.",
             )
     }
 }

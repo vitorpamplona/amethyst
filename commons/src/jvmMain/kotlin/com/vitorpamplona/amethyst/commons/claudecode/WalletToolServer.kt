@@ -29,6 +29,11 @@ import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcSignerStat
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcWalletEntryNorm
 import com.vitorpamplona.amethyst.commons.model.nipBCOnchainZaps.OnchainBalanceStatus
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
+import com.vitorpamplona.amethyst.commons.wallet.CashuMeltFlowState
+import com.vitorpamplona.amethyst.commons.wallet.CashuMintFlowState
+import com.vitorpamplona.amethyst.commons.wallet.CashuRedeemFlowState
+import com.vitorpamplona.amethyst.commons.wallet.CashuWalletViewModel
+import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchFirst
@@ -57,7 +62,9 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -92,6 +99,9 @@ class WalletToolServer(
             TRANSACTIONS -> transactions(arguments)
             MAKE_INVOICE -> makeInvoice(arguments)
             SEND_NUTZAP -> sendNutzap(arguments)
+            CASHU_PAY -> cashuPay(arguments)
+            CASHU_RECEIVE_LN -> cashuReceiveLightning(arguments)
+            CASHU_RECEIVE_TOKEN -> cashuReceiveToken(arguments)
             else -> HostToolResult("No tool named $tool", isError = true)
         }
     }
@@ -118,6 +128,22 @@ class WalletToolServer(
                     (mint?.let { ", from your balance at $it" } ?: "") +
                     ". It is public: anyone can see who sent it." +
                     (arguments.string("comment")?.takeIf { it.isNotBlank() }?.let { "\nComment: $it" } ?: "")
+            }
+            CASHU_PAY -> {
+                val invoice = bolt11Of(arguments.string("invoice"))
+                val sats = invoice?.let(::invoiceSats)
+                val mint = pickSpendMint(account.cashuWalletState.mintBalances.value, sats ?: 0L, arguments.string("mint"))
+                "Pay a Lightning invoice" + (sats?.let { " of ${formatSats(it)} sats" } ?: " (amount unknown)") +
+                    " with your Cashu ecash" + (mint?.let { " at $it" } ?: "") + ", plus the mint's Lightning fee (at most its fee reserve)."
+            }
+            CASHU_RECEIVE_LN -> {
+                val mint = pickMint(account.cashuWalletState.mints.value, arguments.string("mint"))
+                "Ask ${mint ?: "your Cashu mint"} for an invoice of ${arguments.long("sats") ?: "?"} sats: once it is paid, the mint issues that much ecash " +
+                    "to your Cashu wallet. Nothing is paid by you."
+            }
+            CASHU_RECEIVE_TOKEN -> {
+                val token = arguments.string("token")?.trim().orEmpty()
+                "Redeem a Cashu token (${token.take(TOKEN_PREVIEW)}…) into your Cashu wallet: the mint swaps it for new ecash only you hold, so whoever had the token can't spend it any more."
             }
             else -> null
         }
@@ -351,6 +377,121 @@ class WalletToolServer(
         }
     }
 
+    // ---- Cashu: melt, mint, redeem -----------------------------------------------------------
+
+    /** The Cashu wallet screens' ViewModel, for one flow: the same quote, pay and redeem steps the screens run. */
+    private fun cashuFlow(): CashuWalletViewModel = CashuWalletViewModel().also { it.init(accountViewModel) }
+
+    private fun noCashuWallet(): HostToolResult? =
+        if (account.cashuWalletState.walletEvent.value == null) {
+            HostToolResult("The user has no Cashu wallet. They can create one from the Wallet screen (open_screen Wallet).", isError = true)
+        } else {
+            null
+        }
+
+    /** Pays [invoice] from Cashu ecash (a melt), as the Cashu wallet's Send › Lightning does: quote, then pay. */
+    private suspend fun cashuPay(arguments: JsonObject): HostToolResult {
+        noCashuWallet()?.let { return it }
+        val invoice = bolt11Of(arguments.string("invoice")) ?: return HostToolResult("Give the Lightning invoice (lnbc…).", isError = true)
+        val sats = invoiceSats(invoice) ?: return HostToolResult("That invoice names no amount: the mint can only pay invoices with one.", isError = true)
+        val balances = account.cashuWalletState.mintBalances.value
+        val mint =
+            pickSpendMint(balances, sats, arguments.string("mint"))
+                ?: return HostToolResult(
+                    if (arguments.string("mint").isNullOrBlank()) {
+                        "No mint holds ${formatSats(sats)} sats of the user's ecash. Balances: ${balancesLine(balances)}."
+                    } else {
+                        "The user holds no ecash at ${arguments.string("mint")}. Balances: ${balancesLine(balances)}."
+                    },
+                    isError = true,
+                )
+        val flow = cashuFlow()
+        flow.startMelt(mint, invoice)
+        val quoted =
+            withTimeoutOrNull(MINT_TIMEOUT_MS) { flow.meltState.first { it is CashuMeltFlowState.Quoted || it is CashuMeltFlowState.Error } }
+                ?: return HostToolResult("$mint didn't quote the payment in time. Nothing was paid.", isError = true)
+        if (quoted is CashuMeltFlowState.Error) return HostToolResult("Not paid: ${quoted.message}", isError = true)
+        val quote = (quoted as CashuMeltFlowState.Quoted).quote
+        flow.confirmMelt()
+        val done =
+            withTimeoutOrNull(MELT_TIMEOUT_MS) { flow.meltState.first { it is CashuMeltFlowState.Completed || it is CashuMeltFlowState.Error } }
+                ?: return HostToolResult(
+                    "$mint is still paying the invoice. It may or may not go through: check wallet_balance and wallet_transactions (cashu) before trying again.",
+                    isError = true,
+                )
+        return when (done) {
+            is CashuMeltFlowState.Completed ->
+                HostToolResult(
+                    "Paid ${formatSats(done.paidAmount)} sats from your ecash at $mint, fee ${formatSats(done.fees)} sats (reserve was ${formatSats(quote.feeReserve)})." +
+                        (done.preimage?.let { " Preimage: $it" } ?: ""),
+                )
+            is CashuMeltFlowState.Error -> HostToolResult("Not paid: ${done.message}", isError = true)
+            else -> HostToolResult("The payment ended in an unknown state: check wallet_balance.", isError = true)
+        }
+    }
+
+    /**
+     * Receives Lightning sats as Cashu ecash (a mint), as the Cashu wallet's Receive › Lightning does:
+     * asks the mint for an invoice, returns it, and keeps checking for the payment so the ecash is
+     * issued once it arrives. A quote not paid by then stays pending, and the Cashu wallet screen's
+     * pending-quote banner finishes it later.
+     */
+    private suspend fun cashuReceiveLightning(arguments: JsonObject): HostToolResult {
+        noCashuWallet()?.let { return it }
+        val sats = arguments.long("sats")?.takeIf { it > 0 } ?: return HostToolResult("Give a whole number of sats above zero.", isError = true)
+        val mints = account.cashuWalletState.mints.value
+        val mint =
+            pickMint(mints, arguments.string("mint"))
+                ?: return HostToolResult(
+                    if (mints.isEmpty()) "The Cashu wallet has no mint. The user adds one on the Cashu wallet screen." else "Pick a mint of the wallet: ${mints.joinToString(", ")}.",
+                    isError = true,
+                )
+        val flow = cashuFlow()
+        flow.startMintFromLightning(mint, sats)
+        val quoted =
+            withTimeoutOrNull(MINT_TIMEOUT_MS) { flow.mintState.first { it is CashuMintFlowState.AwaitingPayment || it is CashuMintFlowState.Error } }
+                ?: return HostToolResult("$mint didn't answer in time. Nothing was requested.", isError = true)
+        if (quoted is CashuMintFlowState.Error) return HostToolResult("$mint made no invoice: ${quoted.message}", isError = true)
+        val invoice = (quoted as CashuMintFlowState.AwaitingPayment).flow.invoice
+        // The receive dialog polls every 3 s while it is open; this keeps polling after the tool returns.
+        account.scope.launch {
+            repeat(MINT_POLLS) {
+                delay(MINT_POLL_MS)
+                when (flow.mintState.value) {
+                    is CashuMintFlowState.AwaitingPayment -> flow.checkAndCompleteMint()
+                    CashuMintFlowState.Completing -> Unit
+                    else -> return@launch
+                }
+            }
+        }
+        return HostToolResult(
+            "Invoice from $mint for ${formatSats(sats)} sats:\n$invoice\n" +
+                "Once it is paid the app issues the ecash into the Cashu wallet (it checks for ${MINT_POLLS * MINT_POLL_MS / 60_000} min; after that the " +
+                "Cashu wallet screen's pending banner finishes it). wallet_balance shows it when it lands.",
+        )
+    }
+
+    /** Redeems a `cashuA`/`cashuB` token into the wallet, as the Cashu wallet's Receive › Token does. */
+    private suspend fun cashuReceiveToken(arguments: JsonObject): HostToolResult {
+        noCashuWallet()?.let { return it }
+        val token =
+            arguments
+                .string("token")
+                ?.trim()
+                ?.removePrefix("cashu:")
+                ?.takeIf { it.isNotEmpty() } ?: return HostToolResult("Give the Cashu token (cashuA… or cashuB…).", isError = true)
+        val flow = cashuFlow()
+        flow.redeemToken(token)
+        val done =
+            withTimeoutOrNull(MELT_TIMEOUT_MS) { flow.redeemState.first { it is CashuRedeemFlowState.Completed || it is CashuRedeemFlowState.Error } }
+                ?: return HostToolResult("The mint hasn't finished swapping the token. Check wallet_balance before trying again.", isError = true)
+        return when (done) {
+            is CashuRedeemFlowState.Completed -> HostToolResult("Redeemed ${formatSats(done.amount)} sats into the Cashu wallet.")
+            is CashuRedeemFlowState.Error -> HostToolResult("Not redeemed: ${done.message}", isError = true)
+            else -> HostToolResult("The redeem ended in an unknown state: check wallet_balance.", isError = true)
+        }
+    }
+
     /** The recipient's kind 10019 (where they take nutzaps), from the relays when it hasn't loaded. */
     private suspend fun loadNutzapInfo(pubkey: HexKey) {
         if (account.cache.getOrCreateUser(pubkey).nutzapInfo() != null) return
@@ -421,14 +562,70 @@ class WalletToolServer(
         const val TRANSACTIONS = "wallet_transactions"
         const val MAKE_INVOICE = "make_invoice"
         const val SEND_NUTZAP = "send_nutzap"
+        const val CASHU_PAY = "cashu_pay_invoice"
+        const val CASHU_RECEIVE_LN = "cashu_receive_lightning"
+        const val CASHU_RECEIVE_TOKEN = "cashu_receive_token"
         private const val TAG = "WalletToolServer"
 
         const val LIGHTNING = "lightning"
         const val CASHU = "cashu"
         const val ONCHAIN = "onchain"
 
-        /** Spends the user's ecash, publicly. */
-        val ALWAYS_ASK = setOf(SEND_NUTZAP)
+        /** Spends the user's ecash (a nutzap, a melt), asks a mint for an invoice, or swaps a token into the wallet. */
+        val ALWAYS_ASK = setOf(SEND_NUTZAP, CASHU_PAY, CASHU_RECEIVE_LN, CASHU_RECEIVE_TOKEN)
+
+        private const val MINT_TIMEOUT_MS = 30_000L
+        private const val MELT_TIMEOUT_MS = 90_000L
+        private const val MINT_POLL_MS = 5_000L
+        private const val MINT_POLLS = 120
+        private const val TOKEN_PREVIEW = 12
+
+        /** The invoice as the mint takes it: trimmed, without a `lightning:` scheme, lower case; null when it isn't a bolt11. */
+        fun bolt11Of(text: String?): String? =
+            text
+                ?.trim()
+                ?.removePrefix("lightning:")
+                ?.removePrefix("LIGHTNING:")
+                ?.lowercase()
+                ?.takeIf { it.startsWith("lnbc") || it.startsWith("lntb") || it.startsWith("lntbs") || it.startsWith("lnbcrt") }
+
+        /** The invoice's amount in sats; null when it has none or can't be read. */
+        fun invoiceSats(bolt11: String): Long? = runCatching { LnInvoiceUtil.getAmountInSats(bolt11).toLong() }.getOrNull()?.takeIf { it > 0 }
+
+        private fun sameMint(
+            a: String,
+            b: String,
+        ) = a.trim().trimEnd('/').equals(b.trim().trimEnd('/'), ignoreCase = true)
+
+        /** The mint to pay from: the one [wanted] names, if it holds ecash; else the one holding the most, if that covers [neededSats]. */
+        fun pickSpendMint(
+            balances: Map<String, Long>,
+            neededSats: Long,
+            wanted: String?,
+        ): String? {
+            if (!wanted.isNullOrBlank()) return balances.entries.firstOrNull { sameMint(it.key, wanted) && it.value > 0 }?.key
+            return balances.entries
+                .filter { it.value >= neededSats && it.value > 0 }
+                .maxByOrNull { it.value }
+                ?.key
+        }
+
+        /** The wallet mint [wanted] names; with none named, the wallet's only mint. */
+        fun pickMint(
+            mints: List<String>,
+            wanted: String?,
+        ): String? {
+            if (!wanted.isNullOrBlank()) return mints.firstOrNull { sameMint(it, wanted) }
+            return mints.singleOrNull()
+        }
+
+        private fun balancesLine(balances: Map<String, Long>) =
+            balances
+                .filterValues { it > 0 }
+                .entries
+                .sortedByDescending { it.value }
+                .joinToString(", ") { "${it.key} ${formatSats(it.value)}" }
+                .ifEmpty { "none" }
 
         /** make_invoice is in neither list: it asks once, with "don't ask again" allowed. */
         val READ_ONLY_TOOLS = listOf(BALANCE, TRANSACTIONS)
@@ -512,6 +709,23 @@ class WalletToolServer(
                         """{"type":"object","properties":{"note":{"type":"string","description":"The note to nutzap: note1…, nevent1… or hex"},"user":{"type":"string","description":"Or the person: npub1…, nprofile1… or hex"},"sats":{"type":"integer","minimum":1},"comment":{"type":"string"}},"required":["sats"]}""",
                     ),
                 ),
+                HostTool(
+                    CASHU_PAY,
+                    "Pays a Lightning invoice with the user's Cashu ecash (a melt), as the Cashu wallet's Send to Lightning does: from the mint holding the most, or the one given. " +
+                        "The mint adds a small Lightning fee. The user approves each payment. Use pay_invoice for the NWC wallet.",
+                    schema("""{"type":"object","properties":{"invoice":{"type":"string","description":"The bolt11 invoice, lnbc…"},"mint":{"type":"string","description":"The mint to pay from (its URL)"}},"required":["invoice"]}"""),
+                ),
+                HostTool(
+                    CASHU_RECEIVE_LN,
+                    "Receives sats into the Cashu wallet: asks a mint of the wallet for a Lightning invoice and returns it; once someone pays it, the ecash is issued. " +
+                        "Give the mint when the wallet has several. The user approves it.",
+                    schema("""{"type":"object","properties":{"sats":{"type":"integer","minimum":1},"mint":{"type":"string","description":"The mint's URL"}},"required":["sats"]}"""),
+                ),
+                HostTool(
+                    CASHU_RECEIVE_TOKEN,
+                    "Redeems a Cashu token (cashuA… or cashuB…) someone gave the user into their Cashu wallet; the token's mint must be one of the wallet's. The user approves it.",
+                    schema("""{"type":"object","properties":{"token":{"type":"string"}},"required":["token"]}"""),
+                ),
             )
 
         val SPEC =
@@ -522,7 +736,8 @@ class WalletToolServer(
                 alwaysAsk = ALWAYS_ASK,
                 brief =
                     "You can read the user's wallets (amethyst-wallet): wallet_balance and wallet_transactions for Lightning (NWC), Cashu and on-chain, " +
-                        "make_invoice to receive, and send_nutzap to pay in ecash, which the user approves each time. Never ask for or handle a wallet's " +
+                        "make_invoice to receive, send_nutzap to pay in ecash, and for Cashu cashu_pay_invoice, cashu_receive_lightning and " +
+                        "cashu_receive_token, which the user approves each time. Never ask for or handle a wallet's " +
                         "connection string: to connect, remove or back up a wallet, open the Wallet screen.",
             )
     }

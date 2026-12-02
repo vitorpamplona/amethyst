@@ -28,6 +28,8 @@ import com.vitorpamplona.amethyst.commons.frontpage.PrintTrigger
 import com.vitorpamplona.amethyst.commons.frontpage.SavedEdition
 import com.vitorpamplona.amethyst.commons.frontpage.WritePhase
 import com.vitorpamplona.amethyst.commons.frontpage.WriterFailure
+import com.vitorpamplona.amethyst.commons.frontpage.WritingEffort
+import com.vitorpamplona.amethyst.commons.model.nipFBScheduledTasks.ScheduleEdit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -83,7 +85,36 @@ class ObserverToolServerTest {
 
     @Test
     fun printingAndPublishingAskEveryTime() {
-        assertEquals(setOf("generate_observer", "publish_observer"), ObserverToolServer.SPEC.alwaysAsk)
+        assertEquals(
+            setOf("generate_observer", "publish_observer", "cancel_observer", "set_observer_schedule", "set_observer_model"),
+            ObserverToolServer.SPEC.alwaysAsk,
+        )
         assertEquals(listOf("observer_status", "observer_progress", "read_observer_edition"), ObserverToolServer.SPEC.readOnly)
+    }
+
+    @Test
+    fun readsTheScheduleTime() {
+        assertEquals(7 to 30, ObserverToolServer.clockOf("07:30"))
+        assertEquals(7 to 5, ObserverToolServer.clockOf(" 7:05 "))
+        assertEquals(19 to 0, ObserverToolServer.clockOf("19h00"))
+        assertEquals(null, ObserverToolServer.clockOf("24:00"))
+        assertEquals(null, ObserverToolServer.clockOf("7:60"))
+        assertEquals(null, ObserverToolServer.clockOf("seven"))
+        assertEquals("07:05", ObserverToolServer.clockText(7 to 5))
+    }
+
+    @Test
+    fun readsTheEffort() {
+        assertEquals(WritingEffort.DEEP, ObserverToolServer.effortOf("Deep"))
+        assertEquals(WritingEffort.STANDARD, ObserverToolServer.effortOf("standard"))
+        assertEquals(null, ObserverToolServer.effortOf("max"))
+    }
+
+    @Test
+    fun saysWhyAScheduleEditDidNotSave() {
+        assertEquals(null, ObserverToolServer.editProblem(ScheduleEdit.Unchanged))
+        assertEquals(null, ObserverToolServer.editProblem(null))
+        assertTrue(ObserverToolServer.editProblem(ScheduleEdit.NoWriteRelays)!!.contains("outbox"))
+        assertTrue(ObserverToolServer.editProblem(ScheduleEdit.CannotSign)!!.startsWith("Not saved"))
     }
 }

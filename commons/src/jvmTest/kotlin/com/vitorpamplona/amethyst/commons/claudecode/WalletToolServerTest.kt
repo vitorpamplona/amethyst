@@ -48,11 +48,46 @@ class WalletToolServerTest {
     @Test
     fun onlyTheNutzapAsksEveryTimeAndTheInvoiceAsksOnce() {
         val spec = WalletToolServer.SPEC
-        assertEquals(setOf("send_nutzap"), spec.alwaysAsk)
+        assertEquals(setOf("send_nutzap", "cashu_pay_invoice", "cashu_receive_lightning", "cashu_receive_token"), spec.alwaysAsk)
         assertFalse("make_invoice" in spec.readOnly)
         assertFalse("make_invoice" in spec.alwaysAsk)
         assertTrue(spec.tools.map { it.name }.containsAll(spec.readOnly + spec.alwaysAsk + "make_invoice"))
         // No clash with the account server's tool names.
         assertTrue(spec.tools.none { tool -> AccountToolServer.TOOLS.any { it.name == tool.name } })
+    }
+
+    @Test
+    fun cashuToolsAskEveryTime() {
+        listOf("cashu_pay_invoice", "cashu_receive_lightning", "cashu_receive_token").forEach {
+            assertTrue(it in WalletToolServer.ALWAYS_ASK, it)
+            assertTrue(it !in WalletToolServer.READ_ONLY_TOOLS, it)
+        }
+    }
+
+    @Test
+    fun readsAnInvoice() {
+        assertEquals("lnbc1abc", WalletToolServer.bolt11Of(" lightning:LNBC1ABC "))
+        assertNull(WalletToolServer.bolt11Of("cashuBabc"))
+        assertNull(WalletToolServer.bolt11Of(null))
+        assertNull(WalletToolServer.invoiceSats("lnbc1notaninvoice"))
+    }
+
+    @Test
+    fun paysFromTheMintThatCovers() {
+        val balances = mapOf("https://a.mint" to 100L, "https://b.mint/" to 5_000L, "https://c.mint" to 0L)
+        assertEquals("https://b.mint/", WalletToolServer.pickSpendMint(balances, 1_000, null))
+        assertNull(WalletToolServer.pickSpendMint(balances, 10_000, null))
+        // A named mint is used as named, with or without its slash, if it holds anything.
+        assertEquals("https://a.mint", WalletToolServer.pickSpendMint(balances, 1_000, "https://A.mint/"))
+        assertEquals("https://b.mint/", WalletToolServer.pickSpendMint(balances, 1, "https://b.mint"))
+        assertNull(WalletToolServer.pickSpendMint(balances, 1, "https://c.mint"))
+    }
+
+    @Test
+    fun receivesAtTheNamedOrOnlyMint() {
+        assertEquals("https://a.mint", WalletToolServer.pickMint(listOf("https://a.mint"), null))
+        assertNull(WalletToolServer.pickMint(listOf("https://a.mint", "https://b.mint"), null))
+        assertEquals("https://b.mint", WalletToolServer.pickMint(listOf("https://a.mint", "https://b.mint"), "b.mint".let { "https://$it/" }))
+        assertNull(WalletToolServer.pickMint(emptyList(), null))
     }
 }

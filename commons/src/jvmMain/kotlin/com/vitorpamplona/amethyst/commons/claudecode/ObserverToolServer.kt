@@ -44,8 +44,12 @@ import com.vitorpamplona.amethyst.commons.frontpage.ScheduleState
 import com.vitorpamplona.amethyst.commons.frontpage.WritePhase
 import com.vitorpamplona.amethyst.commons.frontpage.WritingEffort
 import com.vitorpamplona.amethyst.commons.frontpage.gateOf
+import com.vitorpamplona.amethyst.commons.frontpage.isSettingsOnly
+import com.vitorpamplona.amethyst.commons.frontpage.listAgentModels
 import com.vitorpamplona.amethyst.commons.frontpage.observerToday
+import com.vitorpamplona.amethyst.commons.frontpage.rankModels
 import com.vitorpamplona.amethyst.commons.frontpage.scheduledKey
+import com.vitorpamplona.amethyst.commons.model.nipFBScheduledTasks.ScheduleEdit
 import com.vitorpamplona.amethyst.commons.model.nipFBScheduledTasks.SyncedSchedule
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
@@ -110,6 +114,9 @@ class ObserverToolServer(
             PROGRESS -> HostToolResult(progress(printer))
             READ -> read(printer, arguments.string("day"))
             PUBLISH -> publish(printer)
+            CANCEL -> cancel(printer)
+            SET_SCHEDULE -> setSchedule(arguments)
+            SET_MODEL -> setModel(printer, arguments)
             else -> HostToolResult("No tool named $tool", isError = true)
         }
     }
@@ -142,8 +149,121 @@ class ObserverToolServer(
                 "Publish ${pending.size} kept edition(s) (${pending.joinToString { it.day }}) to your public Observer site, where anyone can read them." +
                     if (prefs.publish && !prefs.noticeSeen) " This also turns publishing on for every device: later editions go out too." else ""
             }
+            CANCEL ->
+                "Stop the print running now (${progress(printer)}) The AI's work so far is still billed to your AI key, and the edition isn't kept."
+            SET_SCHEDULE -> {
+                val enabled = arguments.bool("enabled")
+                val time = arguments.string("time")?.let(::clockOf)
+                val before = scheduleWords(task())
+                val after =
+                    listOfNotNull(
+                        enabled?.let { if (it) "on" else "off" },
+                        time?.let { "at ${clockText(it)} on this device's clock" },
+                    ).joinToString(", ")
+                "Change The Observer's morning edition, for every device of yours: $before → $after." +
+                    if (enabled == true) " It is saved as a private schedule (NIP-FB) on your relays." else ""
+            }
+            SET_MODEL -> {
+                val model = arguments.string("model")?.trim()?.takeIf { it.isNotEmpty() }
+                val effort = arguments.string("effort")?.let(::effortOf)
+                val currentModel = task()?.let(ObserverParams::model) ?: lastPlan?.model?.id ?: "the app's pick"
+                listOfNotNull(
+                    model?.let { "Print The Nostr Observer with the model $it (now $currentModel)." },
+                    effort?.let { "Writing effort: ${effortWord(it)} (now ${effortWord(effort())})." },
+                ).joinToString(" ") + " Saved in your schedule, so every app of yours prints with it."
+            }
             else -> null
         }
+    }
+
+    // ---- cancel and settings -----------------------------------------------------------------
+
+    /** The Observer screen's Cancel: stops the print running now, whoever started it. */
+    private fun cancel(printer: FrontPagePrinter): HostToolResult {
+        if (!printer.isBusy) return HostToolResult("Nothing is printing, so nothing was cancelled. ${progress(printer)}")
+        printer.cancel()
+        return HostToolResult("Cancelled the print. The edition isn't kept.")
+    }
+
+    /** The screen's morning switch ([FrontPageMorning.setEnabled]) and time picker ([FrontPageMorning.setTime]). */
+    private suspend fun setSchedule(arguments: JsonObject): HostToolResult {
+        val morning = printers?.morning ?: return HostToolResult(UNSUPPORTED, isError = true)
+        val enabled = arguments.bool("enabled")
+        val timeText = arguments.string("time")
+        val time = timeText?.let { clockOf(it) ?: return HostToolResult("Give the time as HH:MM on a 24-hour clock, like 07:30.", isError = true) }
+        if (enabled == null && time == null) return HostToolResult("Say whether the morning edition is on (enabled) and/or its time (HH:MM).", isError = true)
+        val before = scheduleWords(task())
+        if (time != null && enabled != true && task()?.takeUnless(::isSettingsOnly)?.cron == null) {
+            return HostToolResult("There is no morning schedule yet, so there is no time to change: turn it on (enabled: true) with the time.", isError = true)
+        }
+        try {
+            enabled?.let { on -> editProblem(morning.setEnabled(account, on))?.let { return HostToolResult(it, isError = true) } }
+            time?.let { (hour, minute) -> editProblem(morning.setTime(account, hour, minute))?.let { return HostToolResult(it, isError = true) } }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not save the Observer's schedule", e)
+            return HostToolResult("Not saved: ${e.message ?: e::class.simpleName}.", isError = true)
+        }
+        return HostToolResult("Saved. Morning edition: $before → ${scheduleWords(task())}.")
+    }
+
+    /** The print view's model picker ([FrontPageMorning.setSettings]) and effort switch ([FrontPageMorning.setEffort]). */
+    private suspend fun setModel(
+        printer: FrontPagePrinter,
+        arguments: JsonObject,
+    ): HostToolResult {
+        val morning = printers?.morning ?: return HostToolResult(UNSUPPORTED, isError = true)
+        val model = arguments.string("model")?.trim()?.takeIf { it.isNotEmpty() }
+        val effortText = arguments.string("effort")
+        val effort = effortText?.let { effortOf(it) ?: return HostToolResult("effort is standard or deep.", isError = true) }
+        if (model == null && effort == null) return HostToolResult("Give the model, the effort (standard or deep), or both.", isError = true)
+        val key = key()
+        if (model != null) {
+            if (key == null) return HostToolResult(gateLine(FrontPageGate.NO_KEY), isError = true)
+            // The models the screen's picker offers: the ones the key's endpoint lists, best first.
+            val offered =
+                try {
+                    rankModels(accountViewModel.httpClientBuilder.listAgentModels(key).map { it.id })
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Could not list the AI endpoint's models", e)
+                    return HostToolResult("Couldn't list the models of ${AgentProviderPresets.displayName(key.url)}, so none was picked. Try again later.", isError = true)
+                }
+            if (model !in offered) {
+                return HostToolResult(
+                    "${AgentProviderPresets.displayName(key.url)} doesn't offer $model. It offers: ${offered.take(MAX_MODELS).joinToString(", ")}" +
+                        (if (offered.size > MAX_MODELS) ", and ${offered.size - MAX_MODELS} more" else "") + ".",
+                    isError = true,
+                )
+            }
+        }
+        try {
+            if (model != null && key != null) {
+                runCatching { printer.memory.set(key.url, model) }
+                editProblem(morning.setSettings(account, model, key))?.let { return HostToolResult(it, isError = true) }
+            }
+            effort?.let { editProblem(morning.setEffort(account, it))?.let { problem -> return HostToolResult(problem, isError = true) } }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not save the Observer's settings", e)
+            return HostToolResult("Not saved: ${e.message ?: e::class.simpleName}.", isError = true)
+        }
+        lastPlan = null
+        return HostToolResult(
+            "Saved: " +
+                listOfNotNull(model?.let { "The Observer prints with $it" }, effort?.let { "${effortWord(it)} effort" }).joinToString(", ") +
+                ". Every app of yours prints with it.",
+        )
+    }
+
+    /** The morning schedule in words: off, or on at its time and zone. */
+    private fun scheduleWords(task: ScheduledTask?): String {
+        if (task == null || isSettingsOnly(task) || task.cron == null) return "none"
+        val at = task.simple()?.let { clockText(it.hour to it.minute) } ?: "cron \"${task.cron}\""
+        return (if (task.enabled) "on" else "off") + ", at $at" + (task.tz?.let { " ($it)" } ?: "")
     }
 
     // ---- status ------------------------------------------------------------------------------
@@ -367,12 +487,52 @@ class ObserverToolServer(
         const val PROGRESS = "observer_progress"
         const val READ = "read_observer_edition"
         const val PUBLISH = "publish_observer"
+        const val CANCEL = "cancel_observer"
+        const val SET_SCHEDULE = "set_observer_schedule"
+        const val SET_MODEL = "set_observer_model"
         private const val GENERATE_NAME = GENERATE
         private const val PROGRESS_NAME = PROGRESS
         private const val TAG = "ObserverToolServer"
 
-        /** Spends the user's AI key, or makes their editions public. */
-        val ALWAYS_ASK = setOf(GENERATE, PUBLISH)
+        /** Spends the user's AI key, makes their editions public, stops a paid print, or rewrites the synced schedule. */
+        val ALWAYS_ASK = setOf(GENERATE, PUBLISH, CANCEL, SET_SCHEDULE, SET_MODEL)
+
+        private const val MAX_MODELS = 20
+
+        private val CLOCK = Regex("^\\s*(\\d{1,2})[:h.](\\d{2})\\s*$")
+
+        /** `07:30`, `7:30`, `19h05` → hour and minute; null when it isn't a 24-hour time. */
+        fun clockOf(text: String): Pair<Int, Int>? {
+            val match = CLOCK.matchEntire(text) ?: return null
+            val hour = match.groupValues[1].toInt()
+            val minute = match.groupValues[2].toInt()
+            return if (hour in 0..23 && minute in 0..59) hour to minute else null
+        }
+
+        fun clockText(time: Pair<Int, Int>): String = String.format(Locale.ENGLISH, "%02d:%02d", time.first, time.second)
+
+        /** `standard` or `deep`, as the print view's switch offers them; null for anything else. */
+        fun effortOf(text: String): WritingEffort? =
+            when (text.trim().lowercase()) {
+                "standard", "normal", "default" -> WritingEffort.STANDARD
+                "deep" -> WritingEffort.DEEP
+                else -> null
+            }
+
+        fun effortWord(effort: WritingEffort) = effort.name.lowercase()
+
+        /** Why a schedule edit didn't save, in words; null when it did (or needed no write). */
+        fun editProblem(outcome: ScheduleEdit?): String? =
+            when (outcome) {
+                null, ScheduleEdit.Unchanged, is ScheduleEdit.Saved -> null
+                ScheduleEdit.Unreachable -> "Not saved: not enough of your relays answered. Check them with test_relays and try again."
+                ScheduleEdit.NotAccepted -> "Only some of your relays took the change, so your other devices may not see it. Try again."
+                ScheduleEdit.Unreadable -> "Not saved: the current schedule can't be read here (open The Observer to unlock it)."
+                ScheduleEdit.CannotSign -> "Not saved: the signer didn't sign or encrypt the schedule."
+                ScheduleEdit.NoWriteRelays -> "Not saved: you have no outbox relays to keep the schedule on. Add one first."
+                ScheduleEdit.NotExpressible -> "Not saved: that time can't be one time in the schedule's zone that day (a clock change). Pick another."
+                ScheduleEdit.NoZone -> "Not saved: this device can't tell its time zone."
+            }
 
         val READ_ONLY_TOOLS = listOf(STATUS, PROGRESS, READ)
 
@@ -518,6 +678,25 @@ class ObserverToolServer(
                     "Publishes the kept editions that aren't there yet to the user's public Observer site (a Nostr website). The user approves it; it also confirms publishing for later editions.",
                     schema(EMPTY),
                 ),
+                HostTool(
+                    CANCEL,
+                    "Stops the print running now, as The Observer's Cancel does: the user's or the morning's. The AI's work so far is still billed. The user approves it.",
+                    schema(EMPTY),
+                ),
+                HostTool(
+                    SET_SCHEDULE,
+                    "Turns The Observer's morning edition on or off for all the user's devices and/or sets its time (on this device's clock), as the screen's schedule controls do. The user approves it.",
+                    schema(
+                        """{"type":"object","properties":{"enabled":{"type":"boolean","description":"Whether a new edition prints every morning"},"time":{"type":"string","description":"When, as HH:MM on a 24-hour clock"}}}""",
+                    ),
+                ),
+                HostTool(
+                    SET_MODEL,
+                    "Picks the AI model The Observer writes with (one the user's AI key offers) and/or the writing effort (standard or deep, which costs more), as the print view does; saved for every app. The user approves it.",
+                    schema(
+                        """{"type":"object","properties":{"model":{"type":"string","description":"The model id, as the AI key's endpoint lists it"},"effort":{"type":"string","enum":["standard","deep"]}}}""",
+                    ),
+                ),
             )
 
         val SPEC =
@@ -528,12 +707,15 @@ class ObserverToolServer(
                 alwaysAsk = ALWAYS_ASK,
                 brief =
                     "You can run The Nostr Observer, the user's AI-written daily front page (amethyst-observer): observer_status, generate_observer to print an " +
-                        "edition, observer_progress, read_observer_edition and publish_observer. Printing takes minutes and is billed to the user's AI key: " +
-                        "check observer_status and say the cost before asking to print.",
+                        "edition, observer_progress, cancel_observer, read_observer_edition, publish_observer, and set_observer_schedule / set_observer_model " +
+                        "for the morning edition and the model. Printing takes minutes and is billed to the user's AI key: check observer_status and say the " +
+                        "cost before asking to print.",
             )
     }
 }
 
 private fun JsonObject.string(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+private fun JsonObject.bool(key: String) = (this[key] as? JsonPrimitive)?.content?.toBooleanStrictOrNull()
 
 private fun oneLine(text: String): String = text.replace(Regex("\\s+"), " ").trim()
