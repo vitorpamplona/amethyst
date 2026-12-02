@@ -1,6 +1,7 @@
 #!/bin/bash
 
 GREEN='\033[0;32m'
+RED='\033[0;31m'
 NO_COLOR='\033[0m'
 
 # Git runs this hook with GIT_DIR (and from a worktree, GIT_INDEX_FILE and friends) pointing at
@@ -99,12 +100,15 @@ fi
 # --no-parallel: run in parallel, commonsUI's Android and metadata compiles share one Kotlin daemon
 # at once and together pass its 6 GB heap (kotlin.daemon.jvmargs), failing with OutOfMemoryError;
 # each alone fits. Builds outside the hook stay parallel.
+# Gradle's output is also kept, so a failure below can say what kind it is (a stale cache, a heap).
+GRADLE_LOG=$(mktemp -t amethyst-prepush.XXXXXX)
+trap 'rm -f "$GRADLE_LOG"' EXIT
 if [ "${CLAUDE_CODE_REMOTE:-}" = "true" ]; then
-    ./gradlew "${TASKS[@]}" --no-parallel --quiet
+    ./gradlew "${TASKS[@]}" --no-parallel --quiet 2>&1 | tee "$GRADLE_LOG"
 else
-    ./gradlew "${TASKS[@]}" :desktopApp:test --no-parallel --quiet
+    ./gradlew "${TASKS[@]}" :desktopApp:test --no-parallel --quiet 2>&1 | tee "$GRADLE_LOG"
 fi
-status=$?
+status=${PIPESTATUS[0]}
 
 # Android lint, CI's lint-android job, which nothing above covers: a media3 @UnstableApi call
 # passes every test and fails only here (#4649). Its own Gradle invocation after the test JVMs
@@ -112,8 +116,8 @@ status=$?
 # reuses :amethyst:testPlayDebugUnitTest's compile; CI's benchmark variant would compile a second one.
 if [ "$status" = 0 ] ; then
     echo "Running Android lint... "
-    ./gradlew :amethyst:lintPlayDebug --quiet
-    status=$?
+    ./gradlew :amethyst:lintPlayDebug --quiet 2>&1 | tee -a "$GRADLE_LOG"
+    status=${PIPESTATUS[0]}
 fi
 
 # A warning, never a gate: new English strings that look like they count something and should be
@@ -133,6 +137,19 @@ else
     echo 1>&2 "Failing check or test"
     printf "Fix the compile errors, failing tests or lint errors above and push again. Run ${GREEN}./gradlew test${NO_COLOR} for the full JVM suite.\n"
     printf "Lint report: amethyst/build/reports/lint-results-playDebug.html\n"
+    # Two failures that are not the change's fault, and whose usual remedy (./gradlew --stop) stops
+    # every Gradle daemon on the machine: other checkouts' builds and a running :desktopApp:run too.
+    if grep -q "Exception during IR lowering" "$GRADLE_LOG"; then
+        printf "\n${RED}Kotlin compiler crash (\"Exception during IR lowering\")${NO_COLOR}: after a pull, usually a stale\n"
+        printf "incremental cache, not the code. Clear it in this checkout and push again:\n"
+        printf "    rm -rf */build/kotlin\n"
+        printf "Don't run ./gradlew --stop: it stops every daemon on the machine.\n"
+    fi
+    if grep -q "java.lang.OutOfMemoryError" "$GRADLE_LOG"; then
+        printf "\n${RED}OutOfMemoryError${NO_COLOR}: the heaps in gradle.properties fit a 16 GB machine. On a bigger one,\n"
+        printf "raise them in ~/.gradle/gradle.properties, which wins over the repo's (e.g. Kotlin -Xmx12g,\n"
+        printf "Gradle -Xmx8g; see the kotlin.daemon.jvmargs note in gradle.properties). Don't run ./gradlew --stop.\n"
+    fi
     echo "*********************************************************"
     exit 1
 fi
