@@ -55,7 +55,11 @@ object ClaudeContent {
                     text = toolResultText(obj["content"]),
                     isError = obj.boolean("is_error") ?: false,
                 )
-            "image" -> ContentBlock.Image((obj["source"] as? JsonObject)?.string("media_type"))
+            "image" -> {
+                // `{"type":"base64","media_type":…,"data":…}`; a `url` source keeps no bytes here.
+                val source = obj["source"] as? JsonObject
+                ContentBlock.Image(source?.string("media_type"), base64 = source?.takeIf { it.string("type") == "base64" }?.string("data"))
+            }
             else -> ContentBlock.Other(type, obj)
         }
     }

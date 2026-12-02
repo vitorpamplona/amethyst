@@ -53,9 +53,18 @@ sealed interface ContentBlock {
         val isError: Boolean,
     ) : ContentBlock
 
+    /**
+     * An image in a message. A saved conversation keeps the image itself: its bytes as [base64],
+     * or the [path] of the file it was read from. Either is null when the agent kept neither.
+     */
     data class Image(
         val mediaType: String?,
-    ) : ContentBlock
+        val base64: String? = null,
+        val path: String? = null,
+    ) : ContentBlock {
+        // The bytes can run to megabytes: a log line names the image, not its contents.
+        override fun toString(): String = "Image(mediaType=$mediaType, base64=${base64?.let { "${it.length} chars" }}, path=$path)"
+    }
 
     data class Other(
         val type: String?,

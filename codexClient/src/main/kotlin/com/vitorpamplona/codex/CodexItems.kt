@@ -60,10 +60,22 @@ object CodexItems {
     }
 
     /** How many images a `userMessage` carried. */
-    fun userImages(item: JsonObject): Int =
-        (item["content"] as? JsonArray).orEmpty().count {
-            val kind = (it as? JsonObject)?.text("type")
-            kind == "image" || kind == "localImage"
+    fun userImages(item: JsonObject): List<ContentBlock.Image> =
+        (item["content"] as? JsonArray).orEmpty().mapNotNull {
+            val input = it as? JsonObject ?: return@mapNotNull null
+            when (input.text("type")) {
+                // What `turn/start` was given: a data URL (see [imageInput]) or a web one.
+                "image" -> {
+                    val url = input.text("url")
+                    val dataUrl = url?.takeIf { u -> u.startsWith("data:") && u.contains(";base64,") }
+                    ContentBlock.Image(
+                        mediaType = dataUrl?.substringAfter("data:")?.substringBefore(";"),
+                        base64 = dataUrl?.substringAfter(";base64,"),
+                    )
+                }
+                "localImage" -> ContentBlock.Image(null, path = input.text("path"))
+                else -> null
+            }
         }
 
     /** The call a tool-like item makes, or null for an item that isn't one. */
@@ -146,7 +158,7 @@ object CodexItems {
                 val item = itemElement as? JsonObject ?: return@item
                 val id = id(item)
                 userText(item)?.let { text ->
-                    val blocks = List(userImages(item)) { ContentBlock.Image(null) } + listOfNotNull(text.takeIf { it.isNotBlank() }?.let { ContentBlock.Text(it) })
+                    val blocks = userImages(item) + listOfNotNull(text.takeIf { it.isNotBlank() }?.let { ContentBlock.Text(it) })
                     entries.add(TranscriptEntry(id, TranscriptEntry.Role.USER, blocks, null, null, parentUuid = previousTurn))
                     return@item
                 }

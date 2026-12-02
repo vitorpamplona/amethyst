@@ -24,8 +24,14 @@ import com.vitorpamplona.agents.ContentBlock
 import com.vitorpamplona.agents.TranscriptEntry
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import java.io.File
+import java.util.Base64
+import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ChatTranscriptTest {
@@ -70,6 +76,34 @@ class ChatTranscriptTest {
         // An image sent on its own still shows as a message.
         assertEquals("", items[1].text)
         assertEquals(1, items[1].images.size)
+    }
+
+    @Test
+    fun savedImagesShowFromTheBytesTheSessionKept() {
+        val dir = createTempDirectory("saved-images").toFile()
+        try {
+            val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 1, 2, 3)
+            val base64 = Base64.getEncoder().encodeToString(png)
+            val transcript = ChatTranscript(SavedImages(dir))
+            transcript.addHistory(
+                listOf(
+                    entry(TranscriptEntry.Role.USER, ContentBlock.Image("image/png", base64 = base64), ContentBlock.Text("what is this?")),
+                    // The same picture sent again is one file.
+                    entry(TranscriptEntry.Role.USER, ContentBlock.Image("image/png", base64 = base64)),
+                    entry(TranscriptEntry.Role.USER, ContentBlock.Image("image/png")),
+                ),
+            )
+            val items = transcript.snapshot().map { it as ChatItem.UserText }
+            val shown = File(assertNotNull(items[0].images.single().file))
+            assertTrue(shown.isFile)
+            assertContentEquals(png, shown.readBytes())
+            assertEquals(shown.absolutePath, items[1].images.single().file)
+            assertEquals(1, dir.listFiles().orEmpty().size)
+            // A session that kept no bytes still says an image was sent.
+            assertNull(items[2].images.single().file)
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 
     @Test

@@ -93,7 +93,10 @@ enum class NoticeKind {
  * way for both: text blocks become messages, tool calls become one row each, and a tool result
  * fills in the row of the call it answers.
  */
-class ChatTranscript {
+class ChatTranscript(
+    /** Where a saved prompt's images are written out to be shown. */
+    private val savedImages: SavedImages = SavedImages.DEFAULT,
+) {
     private val items = ArrayList<ChatItem>()
     private val toolRows = HashMap<String, Int>()
     private var nextId = 0L
@@ -264,8 +267,8 @@ class ChatTranscript {
         blocks: List<ContentBlock>,
         typedByUser: Boolean,
     ) {
-        // A saved prompt's images: the app doesn't keep them, so they show as images were sent.
-        val images = if (typedByUser) blocks.filterIsInstance<ContentBlock.Image>().map { SentImage(name = null, file = null) } else emptyList()
+        // A saved prompt's images, shown from the bytes the session kept; a placeholder when it kept none.
+        val images = if (typedByUser) blocks.filterIsInstance<ContentBlock.Image>().map { SentImage(name = null, file = savedImages.file(it)) } else emptyList()
         var imagesShown = images.isEmpty()
         blocks.forEach { block ->
             when (block) {
@@ -502,7 +505,8 @@ fun List<ChatItem>.toChatRows(): List<ChatRow> {
 
 /**
  * An image sent with a prompt: its file's [name] and, while it is still there, the [file] to show
- * it from. A saved history keeps neither, only that an image was sent.
+ * it from. A saved history knows no name; its [file] is the image written out from the session
+ * (see [SavedImages]), or null when the session kept no bytes.
  */
 @Immutable
 data class SentImage(
