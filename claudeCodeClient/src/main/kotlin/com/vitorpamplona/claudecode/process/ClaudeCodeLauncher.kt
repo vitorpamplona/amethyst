@@ -22,6 +22,7 @@ package com.vitorpamplona.claudecode.process
 
 import com.vitorpamplona.agents.AgentNotInstalledException
 import com.vitorpamplona.agents.CommandGuard
+import com.vitorpamplona.agents.ContainerExec
 import com.vitorpamplona.agents.HostToolServer
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.ProcessTransport
@@ -61,6 +62,8 @@ data class ClaudeCodeOptions(
     val environment: Map<String, String> = emptyMap(),
     /** Folders put first on the process's PATH, after [environment] is applied. */
     val pathFirst: List<File> = emptyList(),
+    /** Run the `claude` installed in this container instead; [cwd] and [addDirs] are its paths. */
+    val container: ContainerExec? = null,
     /** Tools the host runs itself, over the session's own pipe ([HostToolServer]). */
     val sdkMcpServers: List<HostToolServer> = emptyList(),
     /** Only these MCP servers: none from the user's own config. */
@@ -120,7 +123,8 @@ class ClaudeCodeLauncher(
             }
             options.addDirs.forEach {
                 add("--add-dir")
-                add(it.absolutePath)
+                // A container's paths are taken as they are: this machine has no say in them.
+                add(if (options.container != null) it.path else it.absolutePath)
             }
             if (options.disallowedTools.isNotEmpty()) {
                 add("--disallowedTools")
@@ -156,19 +160,31 @@ class ClaudeCodeLauncher(
         options: ClaudeCodeOptions,
         scope: CoroutineScope,
     ): ClaudeCodeConnection {
-        val exe = executable() ?: throw ClaudeCodeNotFoundException()
-        if (!options.cwd.isDirectory) throw IOException("Not a folder: ${options.cwd}")
-        val process =
-            ProcessBuilder(listOf(exe.absolutePath) + arguments(options))
-                .directory(options.cwd)
-                .apply {
-                    environment().clear()
-                    environment().putAll(processEnvironment(exe, options))
-                }.start()
+        val process = options.container?.let { startIn(it, options) } ?: startHere(options)
         val connection = ClaudeCodeConnection(ProcessTransport(process), scope, options.sdkMcpServers, options.commandGuard)
         connection.initialize()
         return connection
     }
+
+    private fun startHere(options: ClaudeCodeOptions): Process {
+        val exe = executable() ?: throw ClaudeCodeNotFoundException()
+        if (!options.cwd.isDirectory) throw IOException("Not a folder: ${options.cwd}")
+        return ProcessBuilder(listOf(exe.absolutePath) + arguments(options))
+            .directory(options.cwd)
+            .apply {
+                environment().clear()
+                environment().putAll(processEnvironment(exe, options))
+            }.start()
+    }
+
+    /** The image's own `claude`, in the container's [ClaudeCodeOptions.cwd], with only the options' variables. */
+    private fun startIn(
+        container: ContainerExec,
+        options: ClaudeCodeOptions,
+    ): Process = container.start(options.cwd.path, options.environment, containerCommand(options))
+
+    /** The program and arguments run inside the container. Public for tests and logs. */
+    fun containerCommand(options: ClaudeCodeOptions): List<String> = listOf(CONTAINER_EXECUTABLE) + arguments(options)
 
     /** What the process for [options] runs with: [childEnvironment], then the options' variables and PATH folders. */
     fun processEnvironment(
@@ -188,6 +204,11 @@ class ClaudeCodeLauncher(
         val extra = listOfNotNull(exe.parentFile?.absolutePath) + ClaudeExecutable.searchDirs(environment).map { it.absolutePath }
         env[pathKey] = (current + extra).distinct().joinToString(File.pathSeparator)
         return env
+    }
+
+    companion object {
+        /** The agent inside a container: the image's, found on its PATH. */
+        const val CONTAINER_EXECUTABLE = "claude"
     }
 }
 

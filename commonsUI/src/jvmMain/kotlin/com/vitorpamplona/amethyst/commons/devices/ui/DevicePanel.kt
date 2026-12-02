@@ -80,6 +80,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -113,6 +114,7 @@ import com.vitorpamplona.amethyst.commons.resources.device_cold_boot
 import com.vitorpamplona.amethyst.commons.resources.device_copy_hint
 import com.vitorpamplona.amethyst.commons.resources.device_crashed
 import com.vitorpamplona.amethyst.commons.resources.device_crashed_native
+import com.vitorpamplona.amethyst.commons.resources.device_desktop
 import com.vitorpamplona.amethyst.commons.resources.device_emulator
 import com.vitorpamplona.amethyst.commons.resources.device_home
 import com.vitorpamplona.amethyst.commons.resources.device_installing
@@ -313,6 +315,7 @@ fun DevicePanel(
                 }
                 KeysBar(
                     ios = device.isIos,
+                    desktop = device.isDesktop,
                     onKey = viewModel::press,
                     onRotate = viewModel::rotate,
                     onScreenshot =
@@ -334,7 +337,8 @@ fun DevicePanel(
                 }
         notes.forEach { StatusCard(MaterialSymbols.Error, it, tint = MaterialTheme.colorScheme.error) }
         RunStatus(viewModel)
-        if (online) Logcat(viewModel, ios = device.isIos)
+        // A desktop screen has no device log: its app's output is in its own run log.
+        if (online && !device.isDesktop) Logcat(viewModel, ios = device.isIos)
     }
 }
 
@@ -557,7 +561,8 @@ private fun statusLine(
     if (device == null) return stringRes(Res.string.device_pick)
     val how =
         when (device.status) {
-            DeviceStatus.ONLINE -> stringRes(if (live) Res.string.device_status_live else Res.string.device_status_polled)
+            // A desktop screen says what it is (its details); the adb wording is Android's.
+            DeviceStatus.ONLINE -> if (device.isDesktop) null else stringRes(if (live) Res.string.device_status_live else Res.string.device_status_polled)
             else -> null
         }
     return listOfNotNull(how, deviceDetails(device, owner)).joinToString(" · ")
@@ -573,6 +578,7 @@ private fun deviceDetails(
             DeviceKind.EMULATOR -> stringRes(Res.string.device_emulator)
             DeviceKind.SIMULATOR -> d.osVersion ?: stringRes(Res.string.device_ios_simulator)
             DeviceKind.PHYSICAL -> stringRes(Res.string.device_phone)
+            DeviceKind.DISPLAY, DeviceKind.OFFSCREEN -> d.osVersion ?: stringRes(Res.string.device_desktop)
         },
         when {
             d.owner == null -> null
@@ -586,6 +592,7 @@ private fun deviceIcon(device: DeviceInfo?) =
     when (device?.kind) {
         DeviceKind.SIMULATOR -> MaterialSymbols.PhoneIphone
         DeviceKind.PHYSICAL -> MaterialSymbols.Usb
+        DeviceKind.DISPLAY, DeviceKind.OFFSCREEN -> MaterialSymbols.DesktopWindows
         else -> MaterialSymbols.PhoneAndroid
     }
 
@@ -754,7 +761,12 @@ private fun startableHere(
     }
 
 /** An iPhone for iOS, an Android phone for Android. */
-private fun platformIcon(platform: DevicePlatform) = if (platform == DevicePlatform.IOS) MaterialSymbols.PhoneIphone else MaterialSymbols.PhoneAndroid
+private fun platformIcon(platform: DevicePlatform) =
+    when (platform) {
+        DevicePlatform.IOS -> MaterialSymbols.PhoneIphone
+        DevicePlatform.DESKTOP -> MaterialSymbols.DesktopWindows
+        DevicePlatform.ANDROID -> MaterialSymbols.PhoneAndroid
+    }
 
 /** A phone: whether agents may use it, the user's call. */
 @Composable
@@ -792,6 +804,8 @@ private fun KeysBar(
     ios: Boolean,
     onKey: (DeviceKey) -> Unit,
     onRotate: () -> Unit,
+    /** A desktop screen: only Escape and the screenshot; a desktop has no home, rotation, volume or power. */
+    desktop: Boolean = false,
     onScreenshot: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -801,19 +815,31 @@ private fun KeysBar(
         val button = if (compact) 30.dp else 36.dp
         ToolbarPill {
             ToolbarButton(MaterialSymbols.AutoMirrored.ArrowBack, stringRes(if (ios) Res.string.device_ios_back else Res.string.device_back), size = button) { onKey(DeviceKey.BACK) }
-            ToolbarButton(MaterialSymbols.RadioButtonUnchecked, stringRes(Res.string.device_home), size = button) { onKey(DeviceKey.HOME) }
-            ToolbarButton(MaterialSymbols.CropSquare, stringRes(Res.string.device_recents), size = button) { onKey(DeviceKey.RECENTS) }
-            if (!compact) ToolbarDivider()
-            ToolbarButton(MaterialSymbols.ScreenRotation, stringRes(Res.string.device_rotate), size = button, onClick = onRotate)
-            ToolbarButton(MaterialSymbols.AutoMirrored.VolumeDown, stringRes(Res.string.device_volume_down), size = button) { onKey(DeviceKey.VOLUME_DOWN) }
-            ToolbarButton(MaterialSymbols.AutoMirrored.VolumeUp, stringRes(Res.string.device_volume_up), size = button) { onKey(DeviceKey.VOLUME_UP) }
-            ToolbarButton(MaterialSymbols.PowerSettingsNew, stringRes(if (ios) Res.string.device_ios_side_button else Res.string.device_power), size = button) { onKey(DeviceKey.POWER) }
+            if (!desktop) DeviceKeys(ios, button, compact, onKey, onRotate)
             onScreenshot?.let {
                 if (!compact) ToolbarDivider()
                 ToolbarButton(MaterialSymbols.CameraAlt, stringRes(Res.string.device_screenshot_to_chat), size = button, tint = MaterialTheme.colorScheme.primary, onClick = it)
             }
         }
     }
+}
+
+/** A phone's own keys: home, recents, rotation, volume and power. */
+@Composable
+private fun DeviceKeys(
+    ios: Boolean,
+    button: Dp,
+    compact: Boolean,
+    onKey: (DeviceKey) -> Unit,
+    onRotate: () -> Unit,
+) {
+    ToolbarButton(MaterialSymbols.RadioButtonUnchecked, stringRes(Res.string.device_home), size = button) { onKey(DeviceKey.HOME) }
+    ToolbarButton(MaterialSymbols.CropSquare, stringRes(Res.string.device_recents), size = button) { onKey(DeviceKey.RECENTS) }
+    if (!compact) ToolbarDivider()
+    ToolbarButton(MaterialSymbols.ScreenRotation, stringRes(Res.string.device_rotate), size = button, onClick = onRotate)
+    ToolbarButton(MaterialSymbols.AutoMirrored.VolumeDown, stringRes(Res.string.device_volume_down), size = button) { onKey(DeviceKey.VOLUME_DOWN) }
+    ToolbarButton(MaterialSymbols.AutoMirrored.VolumeUp, stringRes(Res.string.device_volume_up), size = button) { onKey(DeviceKey.VOLUME_UP) }
+    ToolbarButton(MaterialSymbols.PowerSettingsNew, stringRes(if (ios) Res.string.device_ios_side_button else Res.string.device_power), size = button) { onKey(DeviceKey.POWER) }
 }
 
 /** A one-line note in a soft card: a run's progress or outcome, a failure. */

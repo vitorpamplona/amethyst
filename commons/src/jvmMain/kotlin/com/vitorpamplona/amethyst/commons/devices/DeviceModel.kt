@@ -24,7 +24,13 @@ import androidx.compose.runtime.Immutable
 import com.vitorpamplona.devicecore.crash.DeviceCrash
 import java.io.File
 
-enum class DevicePlatform { ANDROID, IOS }
+enum class DevicePlatform {
+    ANDROID,
+    IOS,
+
+    /** A desktop screen agents may drive: a container's virtual display, or a Compose window drawn off screen. */
+    DESKTOP,
+}
 
 enum class DeviceKind {
     /** An Android emulator. */
@@ -35,6 +41,12 @@ enum class DeviceKind {
 
     /** A phone on USB: the user's own, which agents use only once allowed. */
     PHYSICAL,
+
+    /** A container workstream's virtual X display (Xvfb). */
+    DISPLAY,
+
+    /** A Compose desktop window its app draws off screen. */
+    OFFSCREEN,
 }
 
 enum class DeviceStatus {
@@ -87,6 +99,7 @@ data class DeviceInfo(
 ) {
     val isOnline: Boolean get() = status == DeviceStatus.ONLINE
     val isIos: Boolean get() = platform == DevicePlatform.IOS
+    val isDesktop: Boolean get() = platform == DevicePlatform.DESKTOP
 
     /** A virtual device this app can stop: an emulator or a simulator, not a phone. */
     val isVirtual: Boolean get() = kind != DeviceKind.PHYSICAL
@@ -119,6 +132,16 @@ data class AndroidSetup(
     val error: String? = null,
 ) : PlatformSetup
 
+/** What the desktop side has to work with. */
+@Immutable
+data class DesktopSetup(
+    /** A container runtime: container workstreams' displays can show up. */
+    val containerRuntime: Boolean = false,
+    /** An app draws a window off screen now. */
+    val offscreen: Boolean = false,
+    val error: String? = null,
+) : PlatformSetup
+
 /** What the iOS side has to work with. */
 @Immutable
 data class IosSetup(
@@ -137,13 +160,14 @@ data class DevicesState(
     val startable: List<StartableDevice> = emptyList(),
     val android: AndroidSetup = AndroidSetup(),
     val ios: IosSetup = IosSetup(),
+    val desktop: DesktopSetup = DesktopSetup(),
     /** Whether the first look has finished: before it, "no devices" isn't known yet. */
     val loaded: Boolean = false,
     /** Why the last start of each [StartableDevice.id] failed. */
     val startFailures: Map<String, String> = emptyMap(),
 ) {
     /** Whether any platform can run devices here. */
-    val anyPlatform: Boolean get() = android.adbFound || android.sdkDir != null || ios.xcodeFound
+    val anyPlatform: Boolean get() = android.adbFound || android.sdkDir != null || ios.xcodeFound || desktop.containerRuntime || desktop.offscreen
 
     fun startable(id: String): StartableDevice? = startable.firstOrNull { it.id == id }
 }

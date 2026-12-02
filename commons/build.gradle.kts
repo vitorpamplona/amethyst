@@ -186,6 +186,11 @@ kotlin {
                 // Secure key storage via OS keychain (macOS/Windows/Linux)
                 implementation(libs.java.keyring)
 
+                // The certificate authority the agent containers' proxy signs api.github.com with, so it
+                // can add the user's token to gh's calls (claudecode/containers/AgentCertificates).
+                // Apache-2.0, OkHttp's own; its dependencies (OkHttp, Okio) are already here.
+                implementation(libs.okhttp.tls)
+
                 // EXIF stripping for image uploads (used by service/upload/MediaCompressor).
                 implementation(libs.commons.imaging)
 

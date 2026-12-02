@@ -35,6 +35,8 @@ import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.PermissionRequest
 import com.vitorpamplona.agents.SlashCommand
 import com.vitorpamplona.agents.TranscriptEntry
+import com.vitorpamplona.amethyst.commons.claudecode.containers.ContainerLaunch
+import com.vitorpamplona.amethyst.commons.claudecode.containers.SetupFailedException
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -100,7 +102,31 @@ sealed interface ChatError {
     data class CloneFailed(
         val message: String?,
     ) : ChatError
+
+    /** The container environment's setup script failed; [log] is the end of its output. */
+    data class SetupFailed(
+        val log: String,
+    ) : ChatError
 }
+
+/** What a container workstream is getting ready before its agent can start. */
+enum class PrepareStep {
+    /** Building the agent image: the first time only, minutes. */
+    IMAGE,
+
+    /** Making the container and its network. */
+    CONTAINER,
+
+    /** Running the environment's setup script. */
+    SETUP,
+}
+
+/** A step of getting ready, with the last lines of its output. */
+@Immutable
+data class Preparing(
+    val step: PrepareStep,
+    val lines: List<String> = emptyList(),
+)
 
 /**
  * The agent waits on the user: for an approval, or to read how a turn they didn't watch ended.
@@ -170,6 +196,8 @@ data class ClaudeChatState(
     val modelChoice: String? = null,
     /** How many repositories a new workstream is still cloning; a message sent meanwhile waits for them. */
     val cloning: Int? = null,
+    /** A container workstream's step before cloning or after it (image, container, setup); null when none runs. */
+    val preparing: Preparing? = null,
     /** When the last turn run here ended: from then on the agent waits for the user. */
     val turnEndedAt: Long? = null,
     /** How long that turn ran, when it was timed. */
@@ -244,6 +272,11 @@ class ClaudeChat internal constructor(
     private val restoreFolder: suspend (File, (Int) -> Unit) -> Unit = { _, _ -> },
     /** The time, for how long the user was away; tests replace it. */
     private val clock: () -> Long = System::currentTimeMillis,
+    /**
+     * The container the agent runs in for this folder, started if it was stopped; null to run it on
+     * this computer. Throws [IOException] when the container can't run.
+     */
+    private val containerFor: suspend (File) -> ContainerLaunch? = { null },
 ) {
     private val workDir = cwd
 
@@ -443,14 +476,41 @@ class ClaudeChat internal constructor(
         scope.launch {
             try {
                 cloning.await()
-                publish { it.copy(cloning = null) }
+                publish { it.copy(cloning = null, preparing = null) }
                 refreshGit()
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: SetupFailedException) {
+                publish { it.copy(cloning = null, preparing = null, status = ChatStatus.ENDED, error = ChatError.SetupFailed(e.log)) }
             } catch (e: Exception) {
-                publish { it.copy(cloning = null, status = ChatStatus.ENDED, error = ChatError.CloneFailed(e.message)) }
+                publish { it.copy(cloning = null, preparing = null, status = ChatStatus.ENDED, error = ChatError.CloneFailed(e.message)) }
             }
         }
+    }
+
+    /** Shows [step] of a container workstream getting ready, adding [line] to what it says; null [step] when it is done. */
+    fun preparing(
+        step: PrepareStep?,
+        line: String? = null,
+    ) {
+        publish { state ->
+            if (step == null) {
+                state.copy(preparing = null)
+            } else {
+                val lines = if (state.preparing?.step == step) state.preparing.lines else emptyList()
+                state.copy(preparing = Preparing(step, if (line.isNullOrBlank()) lines else (lines + line.take(LINE_SHOWN)).takeLast(LINES_SHOWN)))
+            }
+        }
+    }
+
+    /** The environment's setup failed (again): the chat says so with its output, and waits for the user. */
+    fun setupFailed(log: String) {
+        publish { it.copy(preparing = null, status = ChatStatus.ENDED, error = ChatError.SetupFailed(log)) }
+    }
+
+    /** The setup that ended the chat is settled (run again, or gone without): the chat can start. */
+    fun setupSettled() {
+        publish { if (it.error is ChatError.SetupFailed) it.copy(error = null, status = ChatStatus.READY, preparing = null) else it }
     }
 
     /** Re-reads the folder's git state: after a turn, and when the chat is shown. */
@@ -708,50 +768,19 @@ class ClaudeChat internal constructor(
             }
             publish { it.copy(status = ChatStatus.STARTING) }
             val current = _state.value
-            // A nostr checkout, or an agent workstream: its pushes go through the guard, merging is the user's.
-            // A session once guarded stays so, with the scope it first started with, whatever the folder has become.
-            val workstream = workstreamOf(workDir)
-            val known = pushScope ?: current.sessionId?.let { id -> withContext(Dispatchers.IO) { pushScopes.load(id) } }
-            val nostrCheckout = known != null || workstream != null || (current.git ?: inspectGit(workDir))?.repo != null
-            // Clones below the folder the agent starts in: Claude Code loads neither their instructions nor their hooks itself.
-            // Listed with the push rules, the only sessions that have any (a workstream is always guarded).
-            var clones = emptyList<File>()
-            val pushRules =
-                if (nostrCheckout) {
-                    withContext(Dispatchers.IO) {
-                        val repos = repos(workDir)
-                        clones = repos.filter { it != workDir }
-                        val scope = PushGuard.scopeFor(known, current.sessionId, pushScopes) { PushGuard.capture(repos, workstream) }
-                        pushScope = scope
-                        // The folder's own hooks Claude Code already runs before the push: only the clones' run from git.
-                        pushRulesFor(repos, scope, clones)
-                    }
-                } else {
-                    null
+            val container =
+                try {
+                    containerFor(workDir)
+                } catch (e: SetupFailedException) {
+                    // Settled before only by the user's Retry or Go on without it: the card that offers them.
+                    publish { it.copy(preparing = null, status = ChatStatus.ENDED, error = ChatError.SetupFailed(e.log)) }
+                    return@withLock null
+                } catch (e: IOException) {
+                    Log.w(TAG, "Could not start the workstream's container", e)
+                    endTurnWithError(ChatError.StartFailed(e.message))
+                    return@withLock null
                 }
-            val options =
-                AgentStartOptions(
-                    cwd = workDir,
-                    resumeSessionId = current.sessionId,
-                    forkSession = forkOnStart,
-                    forkAt = if (forkOnStart) forkBefore?.parentUuid else null,
-                    model = model,
-                    permissionMode = current.permissionMode,
-                    // As on Claude Code on the web: the agent pushes branches and opens pull requests when asked;
-                    // merging, tags, deleting branches and moving the default branch stay the user's.
-                    blockedCommands = if (nostrCheckout) NO_MERGING else emptyList(),
-                    // The same, read finer and in every permission mode: gh api writes, flags anywhere, the guard's own config.
-                    commandGuard = if (nostrCheckout) SessionCommandGuard else null,
-                    // The SDK too, so a Gradle build the agent runs finds it as a terminal's would.
-                    environment = AndroidSdk.environment() + pushRules?.environment.orEmpty(),
-                    // The git the guard was checked with, ahead of an older one the agent's PATH may find first.
-                    pathFirst = pushRules?.pathFirst.orEmpty(),
-                    // A workstream's chat runs above its clones, where the agent would never load their own
-                    // instructions and skills: each clone is added as a folder of the session's own.
-                    additionalDirectories = if (workstream != null) clones else emptyList(),
-                    hostTools = mcpServers,
-                    instructions = listOfNotNull(folderBrief(workDir), pushRules?.note).joinToString("\n\n").ifEmpty { null },
-                ).let(launchOptions)
+            val options = if (container != null) containerOptions(current, container) else hostOptions(current)
             val started =
                 try {
                     backend.start(options, scope)
@@ -774,6 +803,78 @@ class ClaudeChat internal constructor(
             scope.launch { collect(started) }
             started
         }
+
+    /**
+     * How the agent starts in a container: the image's agent at the same path, with the clones as
+     * its folders and the container's variables. No push guard: the container holds no credential,
+     * and pushes go through the app's GitHub proxy, which applies the same rules.
+     */
+    private fun containerOptions(
+        current: ClaudeChatState,
+        container: ContainerLaunch,
+    ) = AgentStartOptions(
+        cwd = workDir,
+        resumeSessionId = current.sessionId,
+        forkSession = forkOnStart,
+        forkAt = if (forkOnStart) forkBefore?.parentUuid else null,
+        model = model,
+        permissionMode = current.permissionMode,
+        blockedCommands = NO_MERGING,
+        commandGuard = SessionCommandGuard,
+        // A virtual screen and a run folder of this chat's own: tools/desktop-run in two chats of one container don't meet.
+        environment = container.environment + displayOf(key),
+        container = container.exec,
+        additionalDirectories = container.clones,
+        hostTools = mcpServers,
+        instructions = folderBrief(workDir),
+    ).let(launchOptions)
+
+    /** How the agent starts on this computer, its pushes guarded in a nostr checkout or a workstream. */
+    private suspend fun hostOptions(current: ClaudeChatState): AgentStartOptions {
+        // A nostr checkout, or an agent workstream: its pushes go through the guard, merging is the user's.
+        // A session once guarded stays so, with the scope it first started with, whatever the folder has become.
+        val workstream = workstreamOf(workDir)
+        val known = pushScope ?: current.sessionId?.let { id -> withContext(Dispatchers.IO) { pushScopes.load(id) } }
+        val nostrCheckout = known != null || workstream != null || (current.git ?: inspectGit(workDir))?.repo != null
+        // Clones below the folder the agent starts in: Claude Code loads neither their instructions nor their hooks itself.
+        // Listed with the push rules, the only sessions that have any (a workstream is always guarded).
+        var clones = emptyList<File>()
+        val pushRules =
+            if (nostrCheckout) {
+                withContext(Dispatchers.IO) {
+                    val repos = repos(workDir)
+                    clones = repos.filter { it != workDir }
+                    val scope = PushGuard.scopeFor(known, current.sessionId, pushScopes) { PushGuard.capture(repos, workstream) }
+                    pushScope = scope
+                    // The folder's own hooks Claude Code already runs before the push: only the clones' run from git.
+                    pushRulesFor(repos, scope, clones)
+                }
+            } else {
+                null
+            }
+        return AgentStartOptions(
+            cwd = workDir,
+            resumeSessionId = current.sessionId,
+            forkSession = forkOnStart,
+            forkAt = if (forkOnStart) forkBefore?.parentUuid else null,
+            model = model,
+            permissionMode = current.permissionMode,
+            // As on Claude Code on the web: the agent pushes branches and opens pull requests when asked;
+            // merging, tags, deleting branches and moving the default branch stay the user's.
+            blockedCommands = if (nostrCheckout) NO_MERGING else emptyList(),
+            // The same, read finer and in every permission mode: gh api writes, flags anywhere, the guard's own config.
+            commandGuard = if (nostrCheckout) SessionCommandGuard else null,
+            // The SDK too, so a Gradle build the agent runs finds it as a terminal's would.
+            environment = AndroidSdk.environment() + pushRules?.environment.orEmpty(),
+            // The git the guard was checked with, ahead of an older one the agent's PATH may find first.
+            pathFirst = pushRules?.pathFirst.orEmpty(),
+            // A workstream's chat runs above its clones, where the agent would never load their own
+            // instructions and skills: each clone is added as a folder of the session's own.
+            additionalDirectories = if (workstream != null) clones else emptyList(),
+            hostTools = mcpServers,
+            instructions = listOfNotNull(folderBrief(workDir), pushRules?.note).joinToString("\n\n").ifEmpty { null },
+        ).let(launchOptions)
+    }
 
     private suspend fun collect(c: AgentConnection) {
         c.events.collect { event -> lock.withLock { onEvent(event) } }
@@ -951,6 +1052,15 @@ class ClaudeChat internal constructor(
     }
 
     companion object {
+        /** The X display and desktop-run folder of chat [key] inside its container. */
+        fun displayOf(key: String): Map<String, String> {
+            val display = ":${100 + (key.hashCode() and 0x7fffffff) % 400}"
+            return mapOf("DISPLAY" to display, "AMETHYST_DISPLAY" to display, "AMETHYST_RUN_DIR" to "/tmp/amethyst-run-${key.filter { it.isLetterOrDigit() }.take(24)}")
+        }
+
+        private const val LINES_SHOWN = 6
+        private const val LINE_SHOWN = 300
+
         private const val TAG = "ClaudeChat"
 
         /** How long away counts as having left: shorter (a file dialog, a glance elsewhere) doesn't mark what's new. */

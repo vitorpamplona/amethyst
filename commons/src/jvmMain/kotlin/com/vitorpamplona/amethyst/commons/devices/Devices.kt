@@ -21,8 +21,11 @@
 package com.vitorpamplona.amethyst.commons.devices
 
 import com.vitorpamplona.amethyst.commons.claudecode.AndroidSdk
+import com.vitorpamplona.amethyst.commons.claudecode.containers.ContainerRuntime
 import com.vitorpamplona.amethyst.commons.devices.android.AndroidAppRunner
 import com.vitorpamplona.amethyst.commons.devices.android.AndroidBackend
+import com.vitorpamplona.amethyst.commons.devices.desktop.DesktopBackend
+import com.vitorpamplona.amethyst.commons.devices.desktop.OffscreenProtocol
 import com.vitorpamplona.amethyst.commons.devices.ios.IosAppRunner
 import com.vitorpamplona.amethyst.commons.devices.ios.IosBackend
 import com.vitorpamplona.iossimulator.XcodeTools
@@ -178,12 +181,14 @@ class Devices(
         when (platform) {
             DevicePlatform.ANDROID -> AndroidSetup(error = why)
             DevicePlatform.IOS -> IosSetup(xcodeFound = true, error = why)
+            DevicePlatform.DESKTOP -> DesktopSetup(error = why)
         }
 
     private fun PlatformSetup.withError(why: String): PlatformSetup =
         when (this) {
             is AndroidSetup -> copy(error = why)
             is IosSetup -> copy(error = why)
+            is DesktopSetup -> copy(error = why)
         }
 
     private suspend fun merge() {
@@ -200,6 +205,7 @@ class Devices(
                     startable = all.flatMap { s -> s.startable.sortedByDescending { it.rank } },
                     android = all.firstNotNullOfOrNull { it.setup as? AndroidSetup } ?: AndroidSetup(),
                     ios = all.firstNotNullOfOrNull { it.setup as? IosSetup } ?: IosSetup(),
+                    desktop = all.firstNotNullOfOrNull { it.setup as? DesktopSetup } ?: DesktopSetup(),
                     loaded = true,
                     startFailures = all.fold(emptyMap()) { acc, s -> acc + s.startFailures },
                 )
@@ -441,9 +447,10 @@ class Devices(
 
         val android: AndroidBackend by lazy { AndroidBackend() }
         val ios: IosBackend by lazy { IosBackend() }
+        val desktop: DesktopBackend by lazy { DesktopBackend() }
 
         val shared: Devices by lazy {
-            Devices(listOf(android, ios)).also { devices ->
+            Devices(listOf(android, ios, desktop)).also { devices ->
                 Runtime.getRuntime().addShutdownHook(Thread({ devices.shutdown() }, "devices-shutdown"))
             }
         }
@@ -457,6 +464,8 @@ class Devices(
          * Whether this computer can run devices at all: an Android SDK, or Xcode's simulators (a
          * Mac). The device panel and the agents' device tools are offered only then.
          */
-        val supported: Boolean by lazy { AndroidSdk.home() != null || XcodeTools().available }
+        val supported: Boolean by lazy {
+            AndroidSdk.home() != null || XcodeTools().available || ContainerRuntime.find() != null || OffscreenProtocol.dir().isDirectory
+        }
     }
 }

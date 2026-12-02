@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.claudecode
 
+import com.vitorpamplona.agents.ContainerExec
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.claudecode.process.ClaudeCodeLauncher
 import com.vitorpamplona.claudecode.process.ClaudeCodeOptions
@@ -97,5 +98,19 @@ class ClaudeCodeLauncherTest {
         assertEquals(listOf("/opt/git/bin", "/usr/bin"), path.take(2))
         assertEquals(1, path.count { it == "/opt/git/bin" })
         assertEquals("1", env["A"])
+    }
+
+    @Test
+    fun inAContainerTheImagesClaudeRunsWithTheContainersPaths() {
+        val options =
+            ClaudeCodeOptions(
+                cwd = File("/workspace/amethyst"),
+                addDirs = listOf(File("/workspace/quartz")),
+                container = ContainerExec("docker", "amethyst-ws-demo"),
+            )
+        val command = ClaudeCodeLauncher().containerCommand(options)
+        assertEquals("claude", command.first())
+        val addDir = command.indexOf("--add-dir")
+        assertEquals("/workspace/quartz", command[addDir + 1])
     }
 }

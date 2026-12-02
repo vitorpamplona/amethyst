@@ -88,6 +88,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -101,8 +102,11 @@ import com.vitorpamplona.amethyst.commons.claudecode.ChatStatus
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeSessionsViewModel
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeSessionRow
+import com.vitorpamplona.amethyst.commons.claudecode.ContainerReadiness
 import com.vitorpamplona.amethyst.commons.claudecode.GitWorktrees
 import com.vitorpamplona.amethyst.commons.claudecode.NewChatError
+import com.vitorpamplona.amethyst.commons.claudecode.containerModeOf
+import com.vitorpamplona.amethyst.commons.claudecode.containers.AgentEnvironment
 import com.vitorpamplona.amethyst.commons.claudecode.expandHome
 import com.vitorpamplona.amethyst.commons.claudecode.workstreamModeOf
 import com.vitorpamplona.amethyst.commons.devices.Devices
@@ -118,6 +122,12 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_advanced
 import com.vitorpamplona.amethyst.commons.resources.claude_code_agent
 import com.vitorpamplona.amethyst.commons.resources.claude_code_archive
 import com.vitorpamplona.amethyst.commons.resources.claude_code_browse
+import com.vitorpamplona.amethyst.commons.resources.claude_code_container_login
+import com.vitorpamplona.amethyst.commons.resources.claude_code_container_memory
+import com.vitorpamplona.amethyst.commons.resources.claude_code_container_missing
+import com.vitorpamplona.amethyst.commons.resources.claude_code_container_stopped
+import com.vitorpamplona.amethyst.commons.resources.claude_code_container_token
+import com.vitorpamplona.amethyst.commons.resources.claude_code_container_token_save
 import com.vitorpamplona.amethyst.commons.resources.claude_code_delete
 import com.vitorpamplona.amethyst.commons.resources.claude_code_delete_body
 import com.vitorpamplona.amethyst.commons.resources.claude_code_delete_title
@@ -139,6 +149,10 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_pr_badge_request
 import com.vitorpamplona.amethyst.commons.resources.claude_code_pr_state_closed
 import com.vitorpamplona.amethyst.commons.resources.claude_code_pr_state_merged
 import com.vitorpamplona.amethyst.commons.resources.claude_code_rename_title
+import com.vitorpamplona.amethyst.commons.resources.claude_code_run_container
+import com.vitorpamplona.amethyst.commons.resources.claude_code_run_container_desc
+import com.vitorpamplona.amethyst.commons.resources.claude_code_run_here
+import com.vitorpamplona.amethyst.commons.resources.claude_code_run_on
 import com.vitorpamplona.amethyst.commons.resources.claude_code_search_hint
 import com.vitorpamplona.amethyst.commons.resources.claude_code_section_archived
 import com.vitorpamplona.amethyst.commons.resources.claude_code_section_workspaces
@@ -828,7 +842,25 @@ private fun NewSessionDialog(
     var inFolder by remember { mutableStateOf(false) }
     // Null until the user picks one: then the way a workstream or a folder starts on this agent.
     var pickedMode by remember { mutableStateOf<PermissionMode?>(null) }
-    val mode = pickedMode?.takeIf { it in modes } ?: if (inFolder) defaultModeOf(modes) else workstreamModeOf(modes)
+    // Where a workstream runs: as the last one did. A container needs a runtime and a login for the agent inside.
+    var inContainer by remember { mutableStateOf(viewModel.lastInContainer) }
+    var readinessCheck by remember { mutableStateOf(0) }
+    val readiness by produceState<ContainerReadiness?>(null, readinessCheck) { value = viewModel.containerReadiness() }
+    var token by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val environments by viewModel.environments.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.loadEnvironments() }
+    var environmentId by remember { mutableStateOf(viewModel.lastEnvironment) }
+    val environment = environments.firstOrNull { it.id == environmentId } ?: environments.firstOrNull()
+    // The environment being edited: null while none is; a new one is an empty AgentEnvironment.
+    var editing by remember { mutableStateOf<AgentEnvironment?>(null) }
+    val containerReady = readiness == ContainerReadiness.Ready
+    val mode =
+        pickedMode?.takeIf { it in modes } ?: when {
+            inFolder -> defaultModeOf(modes)
+            inContainer && agent != null -> containerModeOf(agent)
+            else -> workstreamModeOf(modes)
+        }
     val groups by viewModel.repoGroups.collectAsStateWithLifecycle()
     // The repositories of the last workstream to start with: most workstreams continue where the last left off.
     val repos = remember { mutableStateListOf<String>().apply { addAll((groups.firstOrNull { it.name == ClaudeCodeService.LAST_GROUP } ?: groups.firstOrNull())?.urls.orEmpty()) } }
@@ -864,7 +896,7 @@ private fun NewSessionDialog(
 
     // Where is always a choice in the open: working in one's own folder is common, not advanced.
     val folderMode = inFolder
-    val canGo = !creating && if (folderMode) folder.isNotBlank() else pendingRepos().isNotEmpty() && name.isNotBlank()
+    val canGo = !creating && if (folderMode) folder.isNotBlank() else pendingRepos().isNotEmpty() && name.isNotBlank() && (!inContainer || containerReady)
 
     fun go() {
         if (!canGo) return
@@ -873,7 +905,8 @@ private fun NewSessionDialog(
         } else {
             addTyped()
             // Simple: the workstream's own hands-off mode; Advanced: the one the user chose.
-            viewModel.newWorkstream(repos.toList(), name, agent?.id, mode.takeIf { advanced }, onStarted)
+            viewModel.lastInContainer = inContainer
+            viewModel.newWorkstream(repos.toList(), name, agent?.id, mode.takeIf { advanced }, inContainer, environment?.id, onStarted)
         }
     }
 
@@ -946,6 +979,36 @@ private fun NewSessionDialog(
                             },
                         )
                     }
+                    ContainerChoice(
+                        inContainer = inContainer,
+                        readiness = readiness,
+                        token = token,
+                        onTokenChange = { token = it },
+                        onSaveToken = {
+                            scope.launch {
+                                viewModel.saveContainerToken(token)
+                                token = ""
+                                readinessCheck++
+                            }
+                        },
+                        onSelect = {
+                            inContainer = it
+                            readinessCheck++
+                            viewModel.clearNewChatError()
+                        },
+                    )
+                    val pressure by produceState<Pair<Int, Int>?>(null, inContainer, environment, readiness) {
+                        value = if (inContainer && readiness == ContainerReadiness.Ready && environment != null) viewModel.memoryPressure(environment) else null
+                    }
+                    pressure?.let { (running, gb) -> InlineHint(pluralStringRes(Res.plurals.claude_code_container_memory, running, running, gb)) }
+                    if (inContainer && environments.isNotEmpty() && readiness != ContainerReadiness.NotInstalled) {
+                        EnvironmentPicker(
+                            environments = environments,
+                            selected = environment?.id,
+                            onSelect = { environmentId = it },
+                            onEdit = { editing = it ?: AgentEnvironment(id = "", name = "") },
+                        )
+                    }
                     LabeledField(Res.string.claude_code_workstream_name, helper = stringRes(Res.string.claude_code_workstream_name_desc)) {
                         FormTextField(
                             value = name,
@@ -970,6 +1033,75 @@ private fun NewSessionDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringRes(Res.string.cancel)) } },
     )
+    editing?.let { env ->
+        EnvironmentEditorDialog(
+            initial = env.takeIf { it.id.isNotEmpty() },
+            onSave = { changed ->
+                viewModel.saveEnvironment(changed) { saved -> environmentId = saved.id }
+                editing = null
+            },
+            onArchive = { id ->
+                viewModel.archiveEnvironment(id)
+                if (environmentId == id) environmentId = null
+                editing = null
+            },
+            onDismiss = { editing = null },
+        )
+    }
+}
+
+/**
+ * Where a new workstream runs: on this computer, or in a container of its own. Picking the
+ * container says what it still needs: a runtime, the runtime started, a login for the agent.
+ */
+@Composable
+private fun ContainerChoice(
+    inContainer: Boolean,
+    readiness: ContainerReadiness?,
+    token: String,
+    onTokenChange: (String) -> Unit,
+    onSaveToken: () -> Unit,
+    onSelect: (Boolean) -> Unit,
+) {
+    val helper =
+        if (!inContainer) {
+            null
+        } else {
+            when (readiness) {
+                ContainerReadiness.NotInstalled -> stringRes(Res.string.claude_code_container_missing)
+                ContainerReadiness.NotRunning -> stringRes(Res.string.claude_code_container_stopped)
+                ContainerReadiness.NoLogin -> stringRes(Res.string.claude_code_container_login)
+                ContainerReadiness.Ready -> stringRes(Res.string.claude_code_run_container_desc)
+                null -> null
+            }
+        }
+    val problem = inContainer && readiness != null && readiness != ContainerReadiness.Ready
+    LabeledField(Res.string.claude_code_run_on, helper = helper, isError = problem) {
+        SegmentedChoice(
+            options = listOf(false, true),
+            selected = inContainer,
+            label = { stringRes(if (it) Res.string.claude_code_run_container else Res.string.claude_code_run_here) },
+            onSelect = onSelect,
+        )
+    }
+    if (inContainer && readiness == ContainerReadiness.NoLogin) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FormTextField(
+                value = token,
+                onValueChange = onTokenChange,
+                placeholder = stringRes(Res.string.claude_code_container_token),
+                modifier = Modifier.weight(1f),
+                visualTransformation = PasswordVisualTransformation(),
+            )
+            TextButton(enabled = token.isNotBlank(), onClick = onSaveToken) { Text(stringRes(Res.string.claude_code_container_token_save)) }
+        }
+    }
+}
+
+/** A quiet warning under a field. */
+@Composable
+private fun InlineHint(text: String) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
 }
 
 /** The way to the rest of the options: faint until hovered, lit while they show. */

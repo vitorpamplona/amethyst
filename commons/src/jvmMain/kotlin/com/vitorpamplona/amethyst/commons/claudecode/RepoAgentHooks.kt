@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.claudecode
 
+import com.vitorpamplona.amethyst.commons.claudecode.containers.ContainerFolders
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
@@ -71,6 +72,22 @@ object RepoAgentHooks {
 
     /** The hooks [root] runs before its agent's shell commands, Claude Code's first. */
     fun prePushHooks(root: File): List<Hook> {
+        // A container workstream's checkout is in its container: its settings are read there.
+        val container = ContainerFolders.of(root)
+        if (container != null) {
+            fun read(path: String): List<Hook> {
+                val text = container.runtime.exec(container.container, listOf("cat", File(root, path).path))
+                if (!text.ok) return emptyList()
+                val tmp = File.createTempFile("amethyst-hooks", ".json")
+                return try {
+                    tmp.writeText(text.output)
+                    hooksIn(tmp)
+                } finally {
+                    if (!tmp.delete()) tmp.deleteOnExit()
+                }
+            }
+            return read(".claude/settings.json").ifEmpty { read(".codex/hooks.json") }
+        }
         val claude = hooksIn(File(root, ".claude/settings.json"))
         return claude.ifEmpty { hooksIn(File(root, ".codex/hooks.json")) }
     }

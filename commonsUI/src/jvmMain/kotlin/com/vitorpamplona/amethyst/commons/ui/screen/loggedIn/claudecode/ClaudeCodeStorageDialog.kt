@@ -41,18 +41,39 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.claudecode.AgentWorkspaces
+import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeContainersViewModel
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeStorageViewModel
 import com.vitorpamplona.amethyst.commons.claudecode.StorageResult
 import com.vitorpamplona.amethyst.commons.claudecode.WorkspaceUse
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.claude_code_close
+import com.vitorpamplona.amethyst.commons.resources.claude_code_container_login
+import com.vitorpamplona.amethyst.commons.resources.claude_code_container_token
+import com.vitorpamplona.amethyst.commons.resources.claude_code_container_token_save
+import com.vitorpamplona.amethyst.commons.resources.claude_code_containers
+import com.vitorpamplona.amethyst.commons.resources.claude_code_containers_clear_setups
+import com.vitorpamplona.amethyst.commons.resources.claude_code_containers_leftovers
+import com.vitorpamplona.amethyst.commons.resources.claude_code_containers_none
+import com.vitorpamplona.amethyst.commons.resources.claude_code_containers_rebuild
+import com.vitorpamplona.amethyst.commons.resources.claude_code_containers_rebuild_desc
+import com.vitorpamplona.amethyst.commons.resources.claude_code_containers_remove_leftovers
+import com.vitorpamplona.amethyst.commons.resources.claude_code_containers_runtime
+import com.vitorpamplona.amethyst.commons.resources.claude_code_containers_setups
+import com.vitorpamplona.amethyst.commons.resources.claude_code_containers_stopped
+import com.vitorpamplona.amethyst.commons.resources.claude_code_containers_token_set
+import com.vitorpamplona.amethyst.commons.resources.claude_code_containers_workstreams
 import com.vitorpamplona.amethyst.commons.resources.claude_code_storage
 import com.vitorpamplona.amethyst.commons.resources.claude_code_storage_auto
 import com.vitorpamplona.amethyst.commons.resources.claude_code_storage_auto_desc
@@ -70,6 +91,7 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_storage_tidy_des
 import com.vitorpamplona.amethyst.commons.resources.claude_code_storage_unsaved
 import com.vitorpamplona.amethyst.commons.resources.claude_code_storage_unused_mirrors
 import com.vitorpamplona.amethyst.commons.resources.claude_code_storage_workspaces
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -126,6 +148,7 @@ internal fun StorageDialog(onDismiss: () -> Unit) {
                         OutlinedButton(enabled = !working && current.mirrors > 0, onClick = viewModel::tidyMirrors) { Text(stringRes(Res.string.claude_code_storage_tidy)) }
                     }
                 }
+                ContainersSection()
                 if (working) {
                     Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) }
                 }
@@ -177,6 +200,63 @@ private fun FinishedWorkspaces(
         if (removable > 0) {
             FilledTonalButton(enabled = !working, onClick = onCleanUp) {
                 Text(pluralStringRes(Res.plurals.claude_code_storage_clean_up, removable, removable, formatFileSize(removableBytes)))
+            }
+        }
+    }
+}
+
+/** The container runtime, the agent image, saved setups, leftovers, and the agents' token. */
+@Composable
+private fun ContainersSection() {
+    val viewModel = rememberViewModel(key = "ClaudeCodeContainers") { ClaudeCodeContainersViewModel(ClaudeCodeService.shared) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val working by viewModel.working.collectAsStateWithLifecycle()
+    val log by viewModel.log.collectAsStateWithLifecycle()
+    val current = state ?: return
+    var token by remember { mutableStateOf("") }
+    val hint = MaterialTheme.typography.bodySmall
+    Column(Modifier.padding(start = 4.dp), verticalArrangement = Arrangement.spacedBy(InlineGap)) {
+        Text(stringRes(Res.string.claude_code_containers), style = MaterialTheme.typography.labelLarge)
+        val info = current.runtime
+        when {
+            !current.installed -> Text(stringRes(Res.string.claude_code_containers_none), style = hint, color = MaterialTheme.colorScheme.grayText)
+            info == null -> Text(stringRes(Res.string.claude_code_containers_stopped), style = hint, color = MaterialTheme.colorScheme.grayText)
+            else -> {
+                Text(stringRes(Res.string.claude_code_containers_runtime, info.operatingSystem, info.serverVersion, info.cpus, formatFileSize(info.memoryBytes)), style = hint)
+                Text(pluralStringRes(Res.plurals.claude_code_containers_workstreams, current.workstreams, current.workstreams, current.running), style = hint)
+                Text(stringRes(Res.string.claude_code_containers_rebuild_desc), style = hint, color = MaterialTheme.colorScheme.grayText)
+                OutlinedButton(enabled = !working, onClick = viewModel::rebuildImage) { Text(stringRes(Res.string.claude_code_containers_rebuild)) }
+                if (log.isNotEmpty()) {
+                    Text(log.joinToString("\n"), style = hint.copy(fontFamily = FontFamily.Monospace), color = MaterialTheme.colorScheme.grayText, maxLines = 8)
+                }
+                if (current.setupImages > 0) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(pluralStringRes(Res.plurals.claude_code_containers_setups, current.setupImages, current.setupImages), style = hint, modifier = Modifier.weight(1f))
+                        TextButton(enabled = !working, onClick = viewModel::clearSetupImages) { Text(stringRes(Res.string.claude_code_containers_clear_setups)) }
+                    }
+                }
+                if (current.leftovers.isNotEmpty()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(pluralStringRes(Res.plurals.claude_code_containers_leftovers, current.leftovers.size, current.leftovers.size), style = hint, modifier = Modifier.weight(1f))
+                        TextButton(enabled = !working, onClick = viewModel::removeLeftovers) { Text(stringRes(Res.string.claude_code_containers_remove_leftovers)) }
+                    }
+                }
+            }
+        }
+        if (current.installed) {
+            Text(stringRes(if (current.hasLogin) Res.string.claude_code_containers_token_set else Res.string.claude_code_container_login), style = hint, color = MaterialTheme.colorScheme.grayText)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FormTextField(
+                    value = token,
+                    onValueChange = { token = it },
+                    placeholder = stringRes(Res.string.claude_code_container_token),
+                    modifier = Modifier.weight(1f),
+                    visualTransformation = PasswordVisualTransformation(),
+                )
+                TextButton(enabled = token.isNotBlank() && !working, onClick = {
+                    viewModel.saveToken(token)
+                    token = ""
+                }) { Text(stringRes(Res.string.claude_code_container_token_save)) }
             }
         }
     }

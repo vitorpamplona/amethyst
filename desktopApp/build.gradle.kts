@@ -212,6 +212,8 @@ tasks.withType<JavaExec>().matching { it.name == "run" }.configureEach {
             "amethyst.login",
             "amethyst.signup",
             "amethyst.videoTimeline",
+            // Draws the windows off screen, for agents and the device panel (OffscreenHost); also AMETHYST_OFFSCREEN=1.
+            "amethyst.offscreen",
             // ScrollBenchmark: `-Damethyst.scrollBench=<dir>` scrolls the feed, writes frame
             // timings to <dir> and exits (tools/desktop-run/scroll-bench.sh).
             "amethyst.scrollBench",
