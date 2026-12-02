@@ -2054,9 +2054,21 @@ class AccountSettings(
             if (timestampInSecs <= current) return false
             if (lastTime.compareAndSet(current, timestampInSecs)) break
         }
+        // Opening a Concord channel is what moves a never-opened community from Messages ›
+        // New Requests to Known (ChatroomListKnownFeedFilter's quiet gate). Last-read writes
+        // produce no cache event, so the feeds need a signal: this counter pulses once per
+        // successful Concord read-mark, and AccountFeedContentStates coalesces the burst a
+        // channel's messages make while they show.
+        if (route.startsWith("Concord/")) concordLastReadUpdates.value += 1
         saveAccountSettings()
         return true
     }
+
+    /**
+     * Bumped on every successful last-read write to a `Concord/` route (see [markAsRead]). The
+     * value itself is meaningless — it is a change signal, sampled by the inbox rebuild.
+     */
+    val concordLastReadUpdates = MutableStateFlow(0L)
 
     // ---
     // attestations

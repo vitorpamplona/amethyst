@@ -20,13 +20,17 @@
  */
 package com.vitorpamplona.amethyst.commons.chats.rooms.dal
 
+import com.vitorpamplona.amethyst.commons.chats.publicChannels.concord.isConcordTimelineMessage
 import com.vitorpamplona.amethyst.commons.feeds.AdditiveFeedFilter
 import com.vitorpamplona.amethyst.commons.feeds.sortedByDefaultFeedOrder
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.chats.ChatFeedType
+import com.vitorpamplona.amethyst.commons.model.chats.ConcordServerRoomNote
+import com.vitorpamplona.amethyst.commons.model.concord.ConcordChannel
 import com.vitorpamplona.amethyst.commons.util.replace
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelId
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKey
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKeyable
 
@@ -92,12 +96,54 @@ class ChatroomListNewFeedFilter(
 
         // Concord Direct Invites (CORD-05 §6) waiting on an answer: a community somebody handed us the
         // keys to, with the same standing as an unaccepted DM, so it sits here with the other requests.
-        // AccountFeedContentStates rebuilds this feed when the pending set moves.
-        val concordDirectInvites =
-            if (!isEnabled(ChatFeedType.CONCORD)) emptyList() else account.concord.pendingConcordDirectInviteNotes.value
+        // AccountFeedContentStates rebuilds this feed when the pending set moves. Communities this
+        // account blocked never surface: the block is exactly the "never ask me again" answer.
+        //
+        // Joined-but-never-opened communities wait here too (collapsed to one row per community): a
+        // community you accepted an invite to is still a request you haven't answered — participate
+        // (open a channel) or leave. Hidden communities surface nowhere.
+        val concordSection =
+            if (!isEnabled(ChatFeedType.CONCORD)) {
+                emptyList()
+            } else {
+                val blocked = account.concordInboxStates.blocked.value
+                val hidden = account.concordInboxStates.hidden.value
+                val invites =
+                    account.concord.pendingConcordDirectInviteNotes.value
+                        .filter { it.invite.communityId !in blocked }
+                val quietCommunities =
+                    account.concordSessions
+                        .sessions()
+                        .filter { session ->
+                            val id = session.entry.id
+                            id !in blocked && id !in hidden
+                        }.map { session ->
+                            val state = session.state.value
+                            val newest =
+                                state
+                                    ?.channels
+                                    ?.keys
+                                    .orEmpty()
+                                    .mapNotNull { LocalCache.getOrCreateConcordChannel(ConcordChannelId(session.entry.id, it)).newestConcordNote(account) }
+                                    .maxByOrNull { it.createdAt() ?: 0L }
+                            ConcordServerRoomNote(session.entry.id, newest)
+                        }
+                invites + quietCommunities
+            }
 
-        return (privateMessages + marmotGroups + relayGroupInvites + concordDirectInvites).sortedByDefaultFeedOrder()
+        return (privateMessages + marmotGroups + relayGroupInvites + concordSection).sortedByDefaultFeedOrder()
     }
+
+    /**
+     * The newest decrypted *timeline* message loaded in this Concord channel, or null if none yet —
+     * the same rule the Known tab's rows use ([ChatroomListKnownFeedFilter]), so a community's
+     * request row cannot summarize its channels differently from the Known rows it would join.
+     */
+    private fun ConcordChannel.newestConcordNote(account: Account): Note? =
+        notes
+            .filter { _, it -> isConcordTimelineMessage(it, account) }
+            .sortedByDefaultFeedOrder()
+            .firstOrNull()
 
     override fun updateListWith(
         oldList: List<Note>,

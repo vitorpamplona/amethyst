@@ -541,6 +541,22 @@ class AccountFeedContentStates(
                 .sample(500)
                 .collect {
                     dmKnown.invalidateData()
+                    dmNew.invalidateData()
+                }
+        }
+
+        // Opening a Concord channel advances its last-read marker, which is what moves a
+        // never-opened community from New Requests to Known (the quiet gate). The write produces no
+        // cache event; this pulse is the signal. markAsRead fires once per message shown while the
+        // channel renders, so sample() coalesces the burst into one rebuild.
+        scope.launch(Dispatchers.IO) {
+            @OptIn(FlowPreview::class)
+            account.settings.concordLastReadUpdates
+                .drop(1)
+                .sample(1000)
+                .collect {
+                    dmKnown.invalidateData()
+                    dmNew.invalidateData()
                 }
         }
 
@@ -550,6 +566,27 @@ class AccountFeedContentStates(
                 .drop(1)
                 .collect {
                     dmKnown.invalidateData()
+                }
+        }
+
+        // Hiding/muting/blocking a Concord community is pure local bookkeeping (ConcordInboxStates):
+        // no event flows anywhere. Hidden rows must leave Known, and blocking must retract an invite
+        // row that may already sit in New Requests — an additive refresh can't shrink, so clear it
+        // like the invite collectors above. The notification card feeds rebuild the same way.
+        scope.launch(Dispatchers.IO) {
+            combine(
+                account.concordInboxStates.hidden,
+                account.concordInboxStates.muted,
+                account.concordInboxStates.blocked,
+            ) { _, _, _ -> Unit }
+                .drop(1)
+                .collect {
+                    dmKnown.invalidateData()
+                    dmNew.invalidateData()
+                    listOf(notifications, notificationsFollowing, notificationsEveryone).forEach {
+                        it.clear()
+                        it.invalidateData()
+                    }
                 }
         }
 

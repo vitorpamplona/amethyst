@@ -1895,6 +1895,32 @@ open class BaseAccountViewModel(
      */
     fun leaveConcordCommunity(communityId: String) = launchSigner { account.concord.leaveConcordCommunity(communityId) }
 
+    /**
+     * Take a Concord community off Messages WITHOUT leaving it: hide it locally so its rows stop
+     * showing, but send nothing — I stay in the kind-13302 list, the hub still lists it, and
+     * re-showing is local too. The soft counterpart to [leaveConcordCommunity], mirroring the
+     * relay-group "Remove from Messages" toggle.
+     */
+    fun removeConcordCommunityFromMessages(communityId: String) = account.concordInboxStates.setHidden(communityId, true)
+
+    /** Put a (hidden) Concord community back on Messages. Membership is untouched by both halves. */
+    fun addConcordCommunityToMessages(communityId: String) = account.concordInboxStates.setHidden(communityId, false)
+
+    /** Mute/unmute a Concord community: muted rows and badges always read quiet. Local, like hiding. */
+    fun setConcordCommunityMuted(
+        communityId: String,
+        muted: Boolean,
+    ) = account.concordInboxStates.setMuted(communityId, muted)
+
+    /**
+     * Leave + hide a Concord community and ignore its future Direct Invites (see
+     * [com.vitorpamplona.amethyst.commons.model.AccountConcordActions.blockConcordCommunity]).
+     */
+    fun blockConcordCommunity(communityId: String) = launchSigner { account.concord.blockConcordCommunity(communityId) }
+
+    /** Lift a community block. Re-invites can surface again; membership is not restored. */
+    fun unblockConcordCommunity(communityId: String) = account.concord.unblockConcordCommunity(communityId)
+
     fun createRelayGroupInvite(
         channel: RelayGroupChannel,
         code: String,

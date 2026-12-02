@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.chats.ChatFeedToggles
 import com.vitorpamplona.amethyst.commons.model.chats.ChatFeedType
 import com.vitorpamplona.amethyst.commons.model.chats.PinnedChatroomNote
+import com.vitorpamplona.amethyst.commons.model.concord.ConcordInboxStates
 import com.vitorpamplona.amethyst.commons.model.privateChats.ChatroomList
 import com.vitorpamplona.amethyst.commons.wot.network.TrustVerdicts
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -93,6 +94,7 @@ class PinnedChatroomsFeedTest {
             every { it.settings } returns settings
             every { it.chatFeedToggles } returns toggles
             every { it.draftsDecryptionCache } returns draftCache
+            every { it.concordInboxStates } returns ConcordInboxStates()
             every { it.isAllHidden(any()) } answers { firstArg<Set<HexKey>>().all { key -> key == hidden } }
             // The real Known rule (pins included), with no Web of Trust network.
             every { it.isKnownChatroom(any(), any(), any()) } answers { callOriginal() }

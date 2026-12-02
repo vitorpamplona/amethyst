@@ -77,7 +77,12 @@ import com.vitorpamplona.amethyst.commons.model.concord.ConcordCommunitySession
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserName
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.add_to_messages
 import com.vitorpamplona.amethyst.commons.resources.cancel
+import com.vitorpamplona.amethyst.commons.resources.concord_block_community
+import com.vitorpamplona.amethyst.commons.resources.concord_block_confirm
+import com.vitorpamplona.amethyst.commons.resources.concord_block_message
+import com.vitorpamplona.amethyst.commons.resources.concord_block_title
 import com.vitorpamplona.amethyst.commons.resources.concord_channel_access_role_label
 import com.vitorpamplona.amethyst.commons.resources.concord_channel_create
 import com.vitorpamplona.amethyst.commons.resources.concord_channel_delete
@@ -108,6 +113,7 @@ import com.vitorpamplona.amethyst.commons.resources.concord_invite_links_action
 import com.vitorpamplona.amethyst.commons.resources.concord_invite_title
 import com.vitorpamplona.amethyst.commons.resources.concord_leave_community
 import com.vitorpamplona.amethyst.commons.resources.concord_leave_message
+import com.vitorpamplona.amethyst.commons.resources.concord_leave_named
 import com.vitorpamplona.amethyst.commons.resources.concord_leave_owner_warning
 import com.vitorpamplona.amethyst.commons.resources.concord_leave_title
 import com.vitorpamplona.amethyst.commons.resources.concord_members_title
@@ -118,10 +124,14 @@ import com.vitorpamplona.amethyst.commons.resources.concord_private_channel_unna
 import com.vitorpamplona.amethyst.commons.resources.concord_typing_many
 import com.vitorpamplona.amethyst.commons.resources.concord_typing_one
 import com.vitorpamplona.amethyst.commons.resources.concord_typing_two
+import com.vitorpamplona.amethyst.commons.resources.concord_unblock_community
 import com.vitorpamplona.amethyst.commons.resources.copy_to_clipboard
 import com.vitorpamplona.amethyst.commons.resources.leave
 import com.vitorpamplona.amethyst.commons.resources.more_options
+import com.vitorpamplona.amethyst.commons.resources.mute_notifications
 import com.vitorpamplona.amethyst.commons.resources.quick_action_share
+import com.vitorpamplona.amethyst.commons.resources.remove_from_messages
+import com.vitorpamplona.amethyst.commons.resources.unmute_notifications
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.rememberTextSharer
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
@@ -477,6 +487,16 @@ fun ConcordChannelListScreen(
                                 },
                             )
                         }
+                        // The same inbox choices the Messages rows offer: hide from Messages, mute,
+                        // block. Leave stays below with its own confirm, as it always has here.
+                        ConcordInboxActionsMenuItems(
+                            accountViewModel = accountViewModel,
+                            communityId = communityId,
+                            communityName = communityName,
+                            isOwner = isOwner,
+                            includeMembershipActions = false,
+                            onDismiss = { menuOpen = false },
+                        )
                         HorizontalDivider()
                         DropdownMenuItem(
                             text = {
@@ -851,6 +871,129 @@ private fun rememberConcordDisplayName(
     val user = remember(hex) { LocalCache.checkGetOrCreateUser(hex) } ?: return remember(hex) { hex.take(8) }
     val name by observeUserName(user, accountViewModel)
     return name
+}
+
+/**
+ * The per-community inbox choices as dropdown items: Remove-from/Add-to Messages (a local hide —
+ * membership and the Concord hub are untouched), Mute/Unmute notifications, and Block/Unblock.
+ * Shared by the Messages rows (channel row and collapsed community row) and the community screen's
+ * overflow, so all of them offer the same actions with the same wording. With
+ * [includeMembershipActions] the Leave item (with its confirm dialog) is part of this menu too,
+ * which is what the Messages rows want: leaving is reachable from the row without opening the
+ * community first.
+ */
+@Composable
+fun ConcordInboxActionsMenuItems(
+    accountViewModel: AccountViewModel,
+    communityId: String,
+    communityName: String,
+    isOwner: Boolean,
+    includeMembershipActions: Boolean,
+    onDismiss: () -> Unit,
+) {
+    val hidden by accountViewModel.account.concordInboxStates.hidden
+        .collectAsStateWithLifecycle()
+    val muted by accountViewModel.account.concordInboxStates.muted
+        .collectAsStateWithLifecycle()
+    val blocked by accountViewModel.account.concordInboxStates.blocked
+        .collectAsStateWithLifecycle()
+
+    var showLeave by remember { mutableStateOf(false) }
+    var showBlock by remember { mutableStateOf(false) }
+
+    if (showLeave) {
+        ConcordLeaveDialog(
+            communityName = communityName,
+            isOwner = isOwner,
+            onDismiss = { showLeave = false },
+            onConfirm = {
+                showLeave = false
+                accountViewModel.leaveConcordCommunity(communityId)
+            },
+        )
+    }
+
+    if (showBlock) {
+        ConcordBlockDialog(
+            communityName = communityName,
+            onDismiss = { showBlock = false },
+            onConfirm = {
+                showBlock = false
+                accountViewModel.blockConcordCommunity(communityId)
+            },
+        )
+    }
+
+    DropdownMenuItem(
+        text = { Text(stringRes(if (communityId in hidden) Res.string.add_to_messages else Res.string.remove_from_messages)) },
+        onClick = {
+            onDismiss()
+            if (communityId in hidden) {
+                accountViewModel.addConcordCommunityToMessages(communityId)
+            } else {
+                accountViewModel.removeConcordCommunityFromMessages(communityId)
+            }
+        },
+    )
+    DropdownMenuItem(
+        text = { Text(stringRes(if (communityId in muted) Res.string.unmute_notifications else Res.string.mute_notifications)) },
+        onClick = {
+            onDismiss()
+            accountViewModel.setConcordCommunityMuted(communityId, communityId !in muted)
+        },
+    )
+    DropdownMenuItem(
+        text = { Text(stringRes(if (communityId in blocked) Res.string.concord_unblock_community else Res.string.concord_block_community)) },
+        onClick = {
+            onDismiss()
+            if (communityId in blocked) {
+                accountViewModel.unblockConcordCommunity(communityId)
+            } else {
+                showBlock = true
+            }
+        },
+    )
+    if (includeMembershipActions) {
+        DropdownMenuItem(
+            text = {
+                Text(
+                    stringRes(Res.string.concord_leave_named, communityName),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            },
+            onClick = {
+                onDismiss()
+                showLeave = true
+            },
+        )
+    }
+}
+
+/** Confirms blocking a community: leave + hide + ignore its Direct Invites from now on. */
+@Composable
+fun ConcordBlockDialog(
+    communityName: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringRes(Res.string.concord_block_title, communityName)) },
+        text = { Text(stringRes(Res.string.concord_block_message)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(
+                    stringRes(Res.string.concord_block_confirm),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringRes(Res.string.cancel))
+            }
+        },
+    )
 }
 
 /**

@@ -918,6 +918,27 @@ class AccountConcordActions(
     }
 
     /**
+     * Block a Concord community: leave it (if joined — the LEAVE is announced exactly like
+     * [leaveConcordCommunity]), hide it from Messages, and remember the block so its Direct
+     * Invites never surface as a request row or a notification card again. The block is local
+     * bookkeeping ([ConcordInboxStates]); there is no protocol-level block to publish.
+     */
+    suspend fun blockConcordCommunity(communityId: String) {
+        account.concordInboxStates.setBlocked(communityId, true)
+        account.concordInboxStates.setHidden(communityId, true)
+        if (account.concordChannelList.liveCommunities.value
+                .any { it.id == communityId }
+        ) {
+            leaveConcordCommunity(communityId)
+        }
+    }
+
+    /** Lift a block. Re-invites from the community can surface again; membership is not restored. */
+    fun unblockConcordCommunity(communityId: String) {
+        account.concordInboxStates.setBlocked(communityId, false)
+    }
+
+    /**
      * Redeem a Concord invite link (`…/invite/<naddr>#<fragment>`): parse it, fetch
      * the kind-33301 public bundle from the link's relays (+ our outbox), unlock it
      * with the fragment token, and add the resulting secret-bearing entry to the
