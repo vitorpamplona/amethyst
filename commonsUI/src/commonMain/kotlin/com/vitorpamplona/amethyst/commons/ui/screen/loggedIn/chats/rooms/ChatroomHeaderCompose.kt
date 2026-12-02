@@ -98,6 +98,7 @@ import com.vitorpamplona.amethyst.commons.resources.channel_invite_leave
 import com.vitorpamplona.amethyst.commons.resources.channel_invite_row_added_you
 import com.vitorpamplona.amethyst.commons.resources.channel_invite_row_added_you_by
 import com.vitorpamplona.amethyst.commons.resources.chat_preview_decrypting
+import com.vitorpamplona.amethyst.commons.resources.chat_preview_hidden
 import com.vitorpamplona.amethyst.commons.resources.chat_preview_note
 import com.vitorpamplona.amethyst.commons.resources.chat_preview_photo
 import com.vitorpamplona.amethyst.commons.resources.chat_preview_video
@@ -164,6 +165,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.hea
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.ConcordInboxActionsMenuItems
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.ephemChat.LoadEphemeralChatChannel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn.coordinatorDisplayName
+import com.vitorpamplona.amethyst.commons.ui.screen.rememberHiddenWordsMatcher
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ChatRowAvatarSize
 import com.vitorpamplona.amethyst.commons.ui.theme.ChatRowPictureModifier
@@ -811,7 +813,7 @@ private fun RelayGroupRoomCompose(
             // content, so show its human-readable summary — the same text the in-chat row renders —
             // rather than "author: {json}". Plain chat messages fall through to the usual framing,
             // showing the latest edit with mentions as names.
-            buzzTimelinePreviewSummary(noteEvent, accountViewModel) ?: "$authorName: ${observeChatPreviewText(lastMessage)}"
+            buzzTimelinePreviewSummary(noteEvent, accountViewModel) ?: observeChatPreviewText(lastMessage, authorPrefix = authorName)
         } else {
             // Event-less placeholder row. Until the channel's `limit = 1` preview REQ settles we cannot
             // tell an empty channel from one whose newest message simply hasn't arrived, and claiming
@@ -1019,7 +1021,7 @@ private fun ConcordRoomCompose(
     val lastContent =
         if (author != null && noteEvent != null) {
             val authorName by observeUserName(author, accountViewModel)
-            "$authorName: ${observeChatPreviewText(lastMessage)}"
+            observeChatPreviewText(lastMessage, authorPrefix = authorName)
         } else {
             // Event-less placeholder row for a just-joined channel with no messages yet.
             channel.communityName ?: stringRes(Res.string.relay_group_no_messages_yet)
@@ -1115,7 +1117,7 @@ private fun RelayGroupServerRoomCompose(
             val authorName by observeUserName(author, accountViewModel)
             // Buzz timeline rows (system/huddle/job/diff) carry JSON/diff content — summarize them
             // like the in-chat row instead of printing raw payload; plain chat falls through.
-            buzzTimelinePreviewSummary(noteEvent, accountViewModel) ?: "$authorName: ${row.newestMessage?.let { observeChatPreviewText(it) } ?: ""}"
+            buzzTimelinePreviewSummary(noteEvent, accountViewModel) ?: row.newestMessage?.let { observeChatPreviewText(it, authorPrefix = authorName) } ?: ""
         } else {
             stringRes(Res.string.relay_group_no_messages_yet)
         }
@@ -1207,7 +1209,7 @@ private fun ConcordServerRoomCompose(
     val lastContent =
         if (author != null && newestMessage?.event != null) {
             val authorName by observeUserName(author, accountViewModel)
-            "$authorName: ${observeChatPreviewText(newestMessage)}"
+            observeChatPreviewText(newestMessage, authorPrefix = authorName)
         } else {
             stringRes(Res.string.relay_group_no_messages_yet)
         }
@@ -1588,8 +1590,9 @@ private fun RowScope.PreviewLine(text: String) {
 }
 
 /**
- * [text] as a preview line should say it: see [ChatPreviewText.tidy]. Keyed on the text, so a row
- * re-tidies only when its newest message changes.
+ * [text] as a preview line should say it: see [ChatPreviewText.tidy]. Keyed on the text and the
+ * account's hidden-words matcher, so a row re-tidies only when its newest message or hidden words
+ * change. Matching previews collapse to "Message hidden" without touching room membership.
  */
 @Composable
 private fun rememberTidyPreview(text: String): String {
@@ -1599,8 +1602,11 @@ private fun rememberTidyPreview(text: String): String {
             video = stringRes(Res.string.chat_preview_video),
             note = stringRes(Res.string.chat_preview_note),
         )
-    return remember(text, labels) {
-        ChatPreviewText.tidy(text, labels) { hex -> LocalCache.getUserIfExists(hex)?.toBestDisplayName() }
+    val matcher = rememberHiddenWordsMatcher()
+    val hiddenLabel = stringRes(Res.string.chat_preview_hidden)
+    return remember(text, labels, matcher, hiddenLabel) {
+        val tidied = ChatPreviewText.tidy(text, labels) { hex -> LocalCache.getUserIfExists(hex)?.toBestDisplayName() }
+        ChatPreviewText.filterHiddenWords(tidied, matcher, hiddenLabel, rawText = text)
     }
 }
 

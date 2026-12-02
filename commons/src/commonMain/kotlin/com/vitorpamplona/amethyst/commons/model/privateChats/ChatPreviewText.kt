@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model.privateChats
 
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
 import com.vitorpamplona.amethyst.commons.richtext.RichTextParser
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
@@ -80,6 +81,40 @@ object ChatPreviewText {
         out = emphasis.replace(out, "")
 
         return whitespace.replace(out, " ").trim()
+    }
+
+    /**
+     * Combines an optional [authorPrefix] with a message [body] for a one-line preview row:
+     * `"$authorPrefix: $body"` when both are present, [authorPrefix] when [body] is blank, or
+     * [body] alone when no prefix is given.
+     */
+    fun formatAuthorPreview(
+        authorPrefix: String?,
+        body: String,
+    ): String =
+        when {
+            authorPrefix == null -> body
+            body.isBlank() -> authorPrefix
+            else -> "$authorPrefix: $body"
+        }
+
+    /**
+     * Replaces a chat preview with [hiddenLabel] when [text] matches any of the account's hidden
+     * words. When [rawText] (before [tidy] or mention rewriting) is also supplied, both forms are
+     * checked so a muted link host replaced by a media label or a word split by markdown emphasis
+     * (`**word**`) is caught too.
+     */
+    fun filterHiddenWords(
+        text: String,
+        matcher: HiddenWordsMatcher,
+        hiddenLabel: String,
+        rawText: String? = null,
+    ): String {
+        if (matcher.isEmpty || text.isEmpty()) return text
+        if (matcher.matches(text) || (rawText != null && rawText !== text && matcher.matches(rawText))) {
+            return hiddenLabel
+        }
+        return text
     }
 
     private fun replaceNip19(

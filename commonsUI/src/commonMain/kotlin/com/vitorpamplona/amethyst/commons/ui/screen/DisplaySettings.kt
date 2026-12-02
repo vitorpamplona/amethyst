@@ -25,13 +25,17 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.ChatLayoutType
 import com.vitorpamplona.amethyst.commons.model.FeatureSetType
+import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.model.NoteLayoutType
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
 import com.vitorpamplona.amethyst.commons.state.UiSettingsState
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * The display choices avatars read on almost every card, resolved once near the composition
@@ -79,6 +83,24 @@ fun fullWidthHeaderPictureSize(twoRows: Boolean): Dp = if (twoRows) 35.dp else 3
 // Not static: showProfilePictures follows the connection type (Wi-Fi only), so this changes when the
 // network does, and only its readers should recompose, not everything under the theme.
 val LocalDisplaySettings = compositionLocalOf { DisplaySettings() }
+
+/**
+ * The logged-in account's live hidden-users/hidden-words flow, provided once at the app root.
+ * Static so updates to the mute list never recompose the root — only composables that call
+ * [rememberHiddenWordsMatcher] subscribe and recompose when the matcher changes.
+ */
+val LocalHiddenWordsFlow = staticCompositionLocalOf<StateFlow<LiveHiddenUsers>?> { null }
+
+/**
+ * Collects the active account's [HiddenWordsMatcher], or [HiddenWordsMatcher.EMPTY] when composed
+ * outside a logged-in account (e.g. render tests or logged-out previews).
+ */
+@Composable
+fun rememberHiddenWordsMatcher(): HiddenWordsMatcher {
+    val flow = LocalHiddenWordsFlow.current ?: return HiddenWordsMatcher.EMPTY
+    val hidden by flow.collectAsStateWithLifecycle()
+    return hidden.hiddenWordsMatcher
+}
 
 /** Collects [settings] into a [DisplaySettings] that follows every change to it. */
 @Composable

@@ -486,7 +486,7 @@ private fun ConcordChannelRow(
                     null
                 } else if (author != null) {
                     val authorName by observeUserName(author, accountViewModel)
-                    "$authorName: ${observeChatPreviewText(note, 80)}"
+                    observeChatPreviewText(note, 80, authorPrefix = authorName)
                 } else {
                     observeChatPreviewText(note, 80)
                 }

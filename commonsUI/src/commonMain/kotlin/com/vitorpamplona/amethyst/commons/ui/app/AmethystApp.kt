@@ -106,6 +106,7 @@ import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.privacylock.PrivacyLockGate
 import com.vitorpamplona.amethyst.commons.ui.privacylock.PrivacyLockHost
+import com.vitorpamplona.amethyst.commons.ui.screen.LocalHiddenWordsFlow
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.BottomBarFeedPreloaders
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.BuzzDmDiscoveryPreload
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.datasource.ConcordChannelPreload
@@ -380,6 +381,7 @@ private fun AppNavigation(
         LocalUserFinder provides accountViewModel.dataSources().userFinder,
         LocalUserFinderAccount provides accountViewModel.account,
         LocalEventFinder provides accountViewModel.dataSources().eventFinder,
+        LocalHiddenWordsFlow provides accountViewModel.account.hiddenUsers.flow,
     ) {
         val chrome = rememberLayoutChrome(layout, nav, accountViewModel, root)
 
