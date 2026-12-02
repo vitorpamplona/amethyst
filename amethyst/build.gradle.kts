@@ -703,6 +703,16 @@ dependencies {
     // PushNotifications(FDroid)
     "fdroidImplementation"(libs.unifiedpush)
 
+    // On-device translation (FDroid): OPUS-MT models on ONNX Runtime, offline language ID.
+    // No Google libraries and no translation server; models download per language pair.
+    "fdroidImplementation"(libs.onnxruntime.android)
+    "fdroidImplementation"(libs.optimaize.language.detector) {
+        // Only the profiles and the detector are used; logging goes nowhere. Its old
+        // com.intellij:annotations clashes with org.jetbrains:annotations already on the classpath.
+        exclude(group = "org.slf4j")
+        exclude(group = "com.intellij", module = "annotations")
+    }
+
     // Google Cast SDK — Chromecast support. Play flavor only because the
     // framework hard-depends on Google Play services, which is unavailable
     // on de-Googled / GrapheneOS devices that ship the F-Droid build.
