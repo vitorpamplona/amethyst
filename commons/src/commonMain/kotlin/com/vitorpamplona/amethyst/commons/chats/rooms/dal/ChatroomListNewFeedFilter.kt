@@ -92,9 +92,16 @@ class ChatroomListNewFeedFilter(
 
         // Concord Direct Invites (CORD-05 §6) waiting on an answer: a community somebody handed us the
         // keys to, with the same standing as an unaccepted DM, so it sits here with the other requests.
-        // AccountFeedContentStates rebuilds this feed when the pending set moves.
+        // AccountFeedContentStates rebuilds this feed when the pending set moves. Communities this
+        // account blocked never surface: the block is exactly the "never ask me again" answer.
         val concordDirectInvites =
-            if (!isEnabled(ChatFeedType.CONCORD)) emptyList() else account.concord.pendingConcordDirectInviteNotes.value
+            if (!isEnabled(ChatFeedType.CONCORD)) {
+                emptyList()
+            } else {
+                val blocked = account.concordInboxStates.blocked.value
+                account.concord.pendingConcordDirectInviteNotes.value
+                    .filter { it.invite.communityId !in blocked }
+            }
 
         return (privateMessages + marmotGroups + relayGroupInvites + concordDirectInvites).sortedByDefaultFeedOrder()
     }

@@ -161,7 +161,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.marmotGroup.m
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.marmotGroup.rememberMarmotGroupAvatarUrl
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.header.RoomNameDisplay
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.header.reportWarningContentDescription
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.ConcordLeaveDialog
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.ConcordInboxActionsMenuItems
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.ephemChat.LoadEphemeralChatChannel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn.coordinatorDisplayName
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -1033,30 +1033,19 @@ private fun ConcordRoomCompose(
         .loadLastReadFlow(concordChannelLastReadRoute(channel.channelId.communityId, channel.channelId.channelId))
         .collectAsStateWithLifecycle()
 
-    // Concord has no server-side membership beyond my own kind-13302 list, so there is no soft
-    // "Remove from Messages" distinct from leaving — the only action is "Leave" (drop the community
-    // from my list = I'm out). Long-press surfaces it on the row with the same confirm the community
-    // screen uses; leaving a channel row leaves the whole community it belongs to (the dialog names it).
+    // The row's inbox choices live in one shared menu (also used by the collapsed community row and
+    // the community screen): hide from Messages, mute, block, and Leave. Leaving a channel row
+    // leaves the whole community it belongs to (the dialog names it).
     val communityId = channel.channelId.communityId
+    val communityName = channel.communityName ?: channel.toBestDisplayName()
     val isOwner =
         accountViewModel.account.concordSessions
             .sessionFor(communityId)
             ?.entry
             ?.owner == accountViewModel.account.signer.pubKey
+    val mutedCommunity by accountViewModel.account.concordInboxStates.muted
+        .collectAsStateWithLifecycle()
     var menuOpen by remember { mutableStateOf(false) }
-    var showLeave by remember { mutableStateOf(false) }
-
-    if (showLeave) {
-        ConcordLeaveDialog(
-            communityName = channel.communityName ?: channel.toBestDisplayName(),
-            isOwner = isOwner,
-            onDismiss = { showLeave = false },
-            onConfirm = {
-                showLeave = false
-                accountViewModel.leaveConcordCommunity(communityId)
-            },
-        )
-    }
 
     Box {
         ChannelName(
@@ -1082,7 +1071,8 @@ private fun ConcordRoomCompose(
             },
             channelLastTime = lastMessage.createdAt(),
             channelLastContent = lastContent,
-            hasNewMessages = (lastMessage.createdAt() ?: Long.MIN_VALUE) > lastReadTime,
+            // A muted community never lights the row: it stays synced and readable, just quiet.
+            hasNewMessages = communityId !in mutedCommunity && (lastMessage.createdAt() ?: Long.MIN_VALUE) > lastReadTime,
             loadProfilePicture = LocalDisplaySettings.current.showProfilePictures,
             loadRobohash = LocalDisplaySettings.current.loadRobohash,
             autoPlayGif =
@@ -1095,12 +1085,13 @@ private fun ConcordRoomCompose(
         )
 
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            DropdownMenuItem(
-                text = { Text(stringRes(Res.string.leave), color = MaterialTheme.colorScheme.error) },
-                onClick = {
-                    menuOpen = false
-                    showLeave = true
-                },
+            ConcordInboxActionsMenuItems(
+                accountViewModel = accountViewModel,
+                communityId = communityId,
+                communityName = communityName,
+                isOwner = isOwner,
+                includeMembershipActions = true,
+                onDismiss = { menuOpen = false },
             )
         }
     }
@@ -1226,22 +1217,45 @@ private fun ConcordServerRoomCompose(
         concordCommunityHasUnreadFlow(accountViewModel.account, row.communityId)
     }.collectAsStateWithLifecycle(false)
 
-    ChannelName(
-        channelIdHex = row.communityId,
-        channelPicture = rememberConcordImageModel(metadata?.icon, accountViewModel),
-        channelTitle = { modifier -> ChannelTitleWithLabelInfo(name, MaterialSymbols.Group, Res.string.concord_server_label, modifier) },
-        channelLastTime = row.newestMessage?.createdAt(),
-        channelLastContent = lastContent,
-        hasNewMessages = hasNewMessages,
-        loadProfilePicture = LocalDisplaySettings.current.showProfilePictures,
-        loadRobohash = LocalDisplaySettings.current.loadRobohash,
-        autoPlayGif =
-            accountViewModel.settings.autoPlayVideosFlow
-                .collectAsStateWithLifecycle()
-                .value,
-        fallbackSymbol = MaterialSymbols.Group,
-        onClick = { nav.nav(Route.ConcordServer(row.communityId)) },
-    )
+    // Long-press brings the community's inbox actions to the Messages row itself, mirroring the
+    // channel row's menu: hide from Messages, mute, block, and Leave.
+    var menuOpen by remember { mutableStateOf(false) }
+    val isOwner =
+        accountViewModel.account.concordSessions
+            .sessionFor(row.communityId)
+            ?.entry
+            ?.owner == accountViewModel.account.signer.pubKey
+
+    Box {
+        ChannelName(
+            channelIdHex = row.communityId,
+            channelPicture = rememberConcordImageModel(metadata?.icon, accountViewModel),
+            channelTitle = { modifier -> ChannelTitleWithLabelInfo(name, MaterialSymbols.Group, Res.string.concord_server_label, modifier) },
+            channelLastTime = row.newestMessage?.createdAt(),
+            channelLastContent = lastContent,
+            hasNewMessages = hasNewMessages,
+            loadProfilePicture = LocalDisplaySettings.current.showProfilePictures,
+            loadRobohash = LocalDisplaySettings.current.loadRobohash,
+            autoPlayGif =
+                accountViewModel.settings.autoPlayVideosFlow
+                    .collectAsStateWithLifecycle()
+                    .value,
+            fallbackSymbol = MaterialSymbols.Group,
+            onClick = { nav.nav(Route.ConcordServer(row.communityId)) },
+            onLongClick = { menuOpen = true },
+        )
+
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            ConcordInboxActionsMenuItems(
+                accountViewModel = accountViewModel,
+                communityId = row.communityId,
+                communityName = name,
+                isOwner = isOwner,
+                includeMembershipActions = true,
+                onDismiss = { menuOpen = false },
+            )
+        }
+    }
 }
 
 /**

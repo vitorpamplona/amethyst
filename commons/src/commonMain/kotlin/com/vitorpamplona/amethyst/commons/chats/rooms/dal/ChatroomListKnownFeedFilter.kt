@@ -270,6 +270,9 @@ class ChatroomListKnownFeedFilter(
         // channel). In GROUPED mode all of a community's channels collapse into one community row
         // positioned by that community's newest message. Concord groups by community exactly as
         // NIP-29 groups by host relay above; both interleave with the rest of Messages by recency.
+        // Communities this account hid from Messages ("Remove from Messages") emit no rows in
+        // either mode; the Concord hub is the way back to them.
+        val hiddenConcordCommunities = account.concordInboxStates.hidden.value
         val concordChannels =
             if (!isEnabled(ChatFeedType.CONCORD)) {
                 emptyList()
@@ -277,6 +280,7 @@ class ChatroomListKnownFeedFilter(
                 when (account.settings.concordViewMode.value) {
                     ConcordViewMode.INLINE ->
                         account.concordSessions.sessions().flatMap { session ->
+                            if (session.entry.id in hiddenConcordCommunities) return@flatMap emptyList()
                             // Not folded yet (just joined, or its Control Plane never arrived): no
                             // channels to list, so show the community itself. Skipping it made a
                             // community whose genesis is missing invisible everywhere, with no way in
@@ -290,7 +294,8 @@ class ChatroomListKnownFeedFilter(
 
                     ConcordViewMode.GROUPED ->
                         // One row per joined community, carrying the newest message across ALL its channels.
-                        account.concordSessions.sessions().map { session ->
+                        account.concordSessions.sessions().mapNotNull { session ->
+                            if (session.entry.id in hiddenConcordCommunities) return@mapNotNull null
                             // An unfolded community still gets its row (see INLINE above).
                             val state = session.state.value
                             val newest =
@@ -522,12 +527,14 @@ class ChatroomListKnownFeedFilter(
         account: Account,
     ): MutableMap<String, Note> {
         if (!isEnabled(ChatFeedType.CONCORD)) return mutableMapOf()
+        val hiddenCommunities = account.concordInboxStates.hidden.value
         // Newest new message per channel (INLINE) or per community (GROUPED).
         val grouped = account.settings.concordViewMode.value == ConcordViewMode.GROUPED
         val newestPerKey = mutableMapOf<String, Note>()
         newItems.forEach { newNote ->
             val channel = newNote.inGatherers?.firstNotNullOfOrNull { it as? ConcordChannel } ?: return@forEach
             if (newNote.event == null || !account.isAcceptable(newNote)) return@forEach
+            if (channel.channelId.communityId in hiddenCommunities) return@forEach
             val key = if (grouped) channel.channelId.communityId else channel.channelId.toKey()
             val last = newestPerKey[key]
             if (last == null || (newNote.createdAt() ?: 0L) > (last.createdAt() ?: 0L)) newestPerKey[key] = newNote

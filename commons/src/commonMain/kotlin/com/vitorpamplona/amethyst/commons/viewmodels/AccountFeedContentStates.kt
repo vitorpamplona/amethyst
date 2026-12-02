@@ -553,6 +553,27 @@ class AccountFeedContentStates(
                 }
         }
 
+        // Hiding/muting/blocking a Concord community is pure local bookkeeping (ConcordInboxStates):
+        // no event flows anywhere. Hidden rows must leave Known, and blocking must retract an invite
+        // row that may already sit in New Requests — an additive refresh can't shrink, so clear it
+        // like the invite collectors above. The notification card feeds rebuild the same way.
+        scope.launch(Dispatchers.IO) {
+            combine(
+                account.concordInboxStates.hidden,
+                account.concordInboxStates.muted,
+                account.concordInboxStates.blocked,
+            ) { _, _, _ -> Unit }
+                .drop(1)
+                .collect {
+                    dmKnown.invalidateData()
+                    dmNew.invalidateData()
+                    listOf(notifications, notificationsFollowing, notificationsEveryone).forEach {
+                        it.clear()
+                        it.invalidateData()
+                    }
+                }
+        }
+
         // Toggling a chat type on/off in Settings › Messages changes which sections the inbox shows,
         // but no event flows through LocalCache — force a full rebuild of both tabs so turned-off types
         // disappear (and re-enabled ones reappear from cache) immediately. Keyed off the APPLIED set:

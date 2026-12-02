@@ -52,6 +52,10 @@ fun concordChannelUnreadCountFlow(
     communityId: String,
     channelKey: String,
 ): Flow<Int> {
+    // A muted community never lights a dot or a badge: the whole point of the mute is a quiet row
+    // that still syncs. Checking the set once per flow build is enough — flows are rebuilt whenever
+    // the community's surfaces re-subscribe, and the inbox rebuilds on mute changes.
+    if (account.concordInboxStates.isMuted(communityId)) return flowOf(0)
     val channel = LocalCache.getOrCreateConcordChannel(ConcordChannelId(communityId, channelKey))
     // The notes flow drives recomputation (each new message re-emits its channel state); the count
     // itself reads the channel's own note store, so it survives the base-typed ChannelState.channel.

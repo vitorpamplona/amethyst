@@ -53,6 +53,7 @@ import com.vitorpamplona.amethyst.commons.model.chats.ChatFeedType
 import com.vitorpamplona.amethyst.commons.model.composer.NewMessageTagger
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordChannel
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordChannelListState
+import com.vitorpamplona.amethyst.commons.model.concord.ConcordInboxStates
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordModerationHideSweep
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordSessionManager
 import com.vitorpamplona.amethyst.commons.model.cordn.CordnRuntime
@@ -1281,6 +1282,11 @@ class Account(
 
     /** Concord community orchestration (join/create/messages/moderation). */
     val concord = AccountConcordActions(this)
+
+    // The Concord communities THIS account hid from Messages, muted, or blocked invites from. All
+    // three are personal inbox choices with no Nostr event behind them. Restored/persisted per
+    // account by ConcordInboxStateStore.
+    val concordInboxStates = ConcordInboxStates()
 
     /** Marmot/MLS group orchestration (create/members/admins/messages/key packages). */
     val marmot = AccountMarmotActions(this)
