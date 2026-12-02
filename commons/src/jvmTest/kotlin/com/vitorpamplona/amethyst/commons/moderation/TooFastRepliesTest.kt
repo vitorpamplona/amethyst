@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.commons.model.AccountSyncedSettingsInternal
 import com.vitorpamplona.amethyst.commons.model.DEFAULT_TOO_FAST_REPLY_SECONDS
 import com.vitorpamplona.quartz.nip01Core.core.JsonMapper
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
+import com.vitorpamplona.quartz.nip17Dm.messages.ChatMessageEvent
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -68,6 +69,12 @@ class TooFastRepliesTest {
     fun aReactionIsNotAReply() {
         val reaction = ReactionEvent("4".repeat(64), bot, 1_001, arrayOf(arrayOf("e", parentId)), "+", "0".repeat(128))
         assertNull(TooFastReplies.directParentId(reaction))
+    }
+
+    @Test
+    fun aDmIsNeverJudged() {
+        val dm = ChatMessageEvent("5".repeat(64), bot, 1_001, arrayOf(arrayOf("p", alice), arrayOf("e", parentId)), "ok", "")
+        assertNull(TooFastReplies.directParentId(dm))
     }
 
     @Test

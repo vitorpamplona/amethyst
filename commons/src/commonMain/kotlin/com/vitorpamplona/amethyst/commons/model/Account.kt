@@ -77,6 +77,7 @@ import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevices
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotHistoryBlobs
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotImportedHistoryReads
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSettings
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupChatroom
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupList
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.syncMetadataTo
 import com.vitorpamplona.amethyst.commons.model.navigation.BottomBarEntry
@@ -251,6 +252,7 @@ import com.vitorpamplona.marmot.groups.MlsGroupStateStore
 import com.vitorpamplona.quartz.buzz.media.BuzzImeta
 import com.vitorpamplona.quartz.buzz.threading.buzzThread
 import com.vitorpamplona.quartz.buzz.threading.buzzThreadRootForReplyTo
+import com.vitorpamplona.quartz.buzz.workspace.isBuzzDm
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityState
 import com.vitorpamplona.quartz.concord.cord03Channels.ChannelChat
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelId
@@ -4556,8 +4558,9 @@ class Account(
 
     /**
      * True when [note] is a stranger's reply posted no more than [hideRepliesFasterThanSeconds]
-     * after its direct parent: likely a bot. My own replies and my follows' never count. A parent
-     * not loaded yet can't be judged, so the reply shows until it is.
+     * after its direct parent: likely a bot. My own replies and my follows' never count, nor do
+     * private conversations: DMs and Marmot or Buzz DM groups. A parent not loaded yet can't be
+     * judged, so the reply shows until it is.
      */
     fun isTooFastReply(note: Note): Boolean {
         val limit = hideRepliesFasterThanSeconds()
@@ -4565,6 +4568,8 @@ class Account(
         val event = note.event ?: return false
         if (event.pubKey == signer.pubKey || event.pubKey in followingKeySet()) return false
         val parentId = TooFastReplies.directParentId(event) ?: return false
+        if (note.inGatherers?.any { it is MarmotGroupChatroom } == true) return false
+        if (event is ChatEvent && LocalCache.getRelayGroupChannelForContent(note)?.event?.isBuzzDm() == true) return false
         val parent = note.replyTo?.firstOrNull { it.idHex == parentId } ?: LocalCache.getNoteIfExists(parentId)
         val parentEvent = parent?.event ?: return false
         return TooFastReplies.isTooFast(event, parentEvent, limit)

@@ -1711,7 +1711,7 @@
     <string name="max_hashtag_limit_explainer">Hides posts with more hashtags than this limit. Set to 0 to disable</string>
     <string name="security_unlimited">∞</string>
     <string name="hide_too_fast_replies_title">Hide replies faster than (seconds)</string>
-    <string name="hide_too_fast_replies_explainer">Hides replies from people you don't follow that arrive this many seconds or less after the post they answer, too fast for a person to type. Applies to threads, notifications and chats. Set to 0 to disable</string>
+    <string name="hide_too_fast_replies_explainer">Hides replies from people you don't follow that arrive this many seconds or less after the post they answer, too fast for a person to type. Applies to threads, notifications and public chats, never to DMs or private groups. Set to 0 to disable</string>
     <string name="security_off">Off</string>
     <string name="zapraiser">Zapraiser</string>
     <string name="zapraiser_explainer">Adds a target amount of sats to raise for this post. Supporting clients may show this as a progress bar to incentivize donations</string>

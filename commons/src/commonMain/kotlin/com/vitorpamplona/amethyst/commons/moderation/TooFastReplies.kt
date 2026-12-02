@@ -23,7 +23,6 @@ package com.vitorpamplona.amethyst.commons.moderation
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
-import com.vitorpamplona.quartz.nip17Dm.messages.ChatMessageEvent
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip28PublicChat.message.ChannelMessageEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.chat.LiveActivitiesChatMessageEvent
@@ -38,8 +37,9 @@ import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 object TooFastReplies {
     /**
      * The id of the note [event] directly answers, for the reply kinds this filter judges: notes,
-     * comments, public, live and NIP-C7 chats, voice replies and NIP-17 DMs. Null for anything
-     * else (reactions, zaps and reposts are not replies a person types).
+     * comments, public, live and NIP-C7 chats and voice replies. Null for anything else: reactions,
+     * zaps and reposts are not replies a person types, and DMs (NIP-04, NIP-17) are conversations
+     * the user is in, so they are never judged.
      */
     fun directParentId(event: Event): HexKey? =
         when (event) {
@@ -49,7 +49,6 @@ object TooFastReplies {
             is LiveActivitiesChatMessageEvent -> event.replyingTo()
             is ChatEvent -> event.replyingTo()
             is VoiceReplyEvent -> event.replyingTo()
-            is ChatMessageEvent -> event.replyTo().lastOrNull()
             else -> null
         }
 
