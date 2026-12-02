@@ -129,13 +129,13 @@ class BuildGate(
     /** [state] from what is known this moment, without waiting for [state] to catch up. */
     fun stateNow(): GateState = stateOf(known.value)
 
-    private fun stateOf(known: Known): GateState {
-        val finished = known.state is GateState.Passed || known.state is GateState.Failed
+    private fun stateOf(snapshot: Known): GateState {
+        val finished = snapshot.state is GateState.Passed || snapshot.state is GateState.Failed
         return when {
             !scriptExists() -> GateState.None
             // A finished run counts only for the work it checked.
-            finished && (known.currentWork == null || known.checkedWork != known.currentWork) -> GateState.Outdated
-            else -> known.state
+            finished && (snapshot.currentWork == null || snapshot.checkedWork != snapshot.currentWork) -> GateState.Outdated
+            else -> snapshot.state
         }
     }
 
@@ -148,7 +148,11 @@ class BuildGate(
     /** The work as it is now, kept as the work last looked at. */
     private suspend fun lookAtWork(): String? = workKey(root).also { work -> known.update { it.copy(currentWork = work) } }
 
+    // Written on the run's thread, read by cancel() and the test hook from others.
+    @Volatile
     private var job: Job? = null
+
+    @Volatile
     private var process: Process? = null
 
     /** Test hook: waits for the last run to end, its last state published. */

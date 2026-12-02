@@ -193,9 +193,10 @@ class BuildGateTest {
             withTimeout(30_000) { gate.state.first { it is GateState.Running && it.tail.isNotEmpty() } }
 
             gate.cancel()
-            gate.awaitRunEndForTest()
+            withTimeout(30_000) { gate.awaitRunEndForTest() }
 
             // Stopped, not failed: a tail update racing the stop doesn't put the run back to running.
+            // That race is microseconds wide, so this catches it only when the timing lines up.
             val cancelled = assertIs<GateState.Cancelled>(gate.stateNow())
             assertTrue(cancelled.tail.contains("checking"), cancelled.tail)
             assertFalse(cancelled.allowsPublishing)
