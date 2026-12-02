@@ -32,11 +32,9 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.groupByRelay
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
@@ -127,6 +125,13 @@ class AccountNotificationsEoseFromInboxRelaysManager(
             // no floor at all. These filters are `#p`-scoped with a relay-side `limit`, so an all-time
             // query is one index scan returning the newest `limit` events. (A one-week fallback here once
             // emptied the tab for anyone quiet for a week.)
+            //
+            // The floor is read when the filter is rebuilt for another reason (relays or accounts
+            // change); the feed loading deeper does not rebuild it. Re-sending the REQ for a new floor
+            // made each relay replay its newest `limit` events (the floor is the oldest note of a page
+            // it had just sent), ~5 MB twice per launch from one busy inbox relay. When the floor
+            // dropped the `limit` (2025-07) that second pass filled the bands a busy relay's newest-N
+            // left out; with the fixed `limit` it could not, and those bands are the history pager's.
             val members =
                 accounts.map { key ->
                     CursorPlanner.Member(
@@ -160,15 +165,10 @@ class AccountNotificationsEoseFromInboxRelaysManager(
      * gets its own. Re-entrancy is safe — the watchers call `invalidateFilters()`, which lands back
      * here and finds every account already watched.
      *
-     * This one re-plans the filter when the account's notification relays change.
+     * This one re-plans the filter when the account's notification relays change. Nothing watches the
+     * feed's depth: see the floor in [updateFilter].
      */
     private val userJobMap = mutableMapOf<User, Job>()
-
-    // Per user with a screen: re-plans when that screen's notifications feed loads deeper, which
-    // lowers the cold-start floor. Keyed to the feed it watches, because the subscription outlives
-    // the screen: a new screen for the same account must be watched instead, and a background
-    // account (no screen) has nothing to watch.
-    private val depthJobMap = mutableMapOf<User, Pair<StateFlow<Long?>, Job>>()
 
     override fun updateSubscriptions(keys: Set<AccountQueryState>) {
         // A user can have a screen's key and a background key at once: the screen's carries the feed.
@@ -190,29 +190,6 @@ class AccountNotificationsEoseFromInboxRelaysManager(
                         }
                     }
             }
-
-            // Holds the flow, not the feed set: the feed set belongs to the screen.
-            val depth = key.feedContentStates?.notifications?.lastNoteCreatedAtWhenFullyLoaded
-            val watching = depthJobMap[user]
-            if (watching?.first !== depth) {
-                Log.d("NotificationsInbox") { "${user.pubkeyHex.take(8)}: ${if (depth == null) "no screen, depth watch stopped" else "watching a new screen's notifications depth"}" }
-                watching?.second?.cancel()
-                if (depth == null) {
-                    depthJobMap.remove(user)
-                } else {
-                    depthJobMap[user] =
-                        depth to
-                        key.account.scope.launch(Dispatchers.IO) {
-                            depth.sample(5000).collectLatest {
-                                invalidateFilters()
-                            }
-                        }
-                }
-            }
-        }
-
-        (depthJobMap.keys - wanted.keys).toList().forEach { user ->
-            depthJobMap.remove(user)?.second?.cancel()
         }
 
         // One key per account; every account's holders get what the REQ answers.
@@ -227,8 +204,6 @@ class AccountNotificationsEoseFromInboxRelaysManager(
     override fun destroy() {
         userJobMap.values.forEach { it.cancel() }
         userJobMap.clear()
-        depthJobMap.values.forEach { it.second.cancel() }
-        depthJobMap.clear()
         super.destroy()
     }
 }
