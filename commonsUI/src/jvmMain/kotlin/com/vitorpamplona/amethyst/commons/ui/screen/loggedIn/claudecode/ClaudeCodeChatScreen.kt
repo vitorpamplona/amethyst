@@ -938,85 +938,87 @@ private fun Messages(
     val dividerIndex = if (newRows.divider) leading + newRows.before else null
     Box(modifier.fillMaxWidth()) {
         SelectionContainer(Modifier.fillMaxSize()) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = Gutter, vertical = Gutter),
-                verticalArrangement = Arrangement.spacedBy(PartGap),
-            ) {
-                if (!state.historyLoaded) {
-                    item { CenterNote(stringRes(Res.string.claude_code_loading_history)) }
-                }
-                if (showIntro) {
-                    item(key = "intro") { EmptyChatIntro(state, onStarter) }
-                }
-                // A call the user stopped never gets a result: it only spins while the turn runs, and
-                // not while it waits for the user.
-                val turnRunning = state.status == ChatStatus.WORKING
-                // Waiting on the user is still the turn: a call that runs meanwhile has not stopped.
-                val turnLive = turnRunning || state.status == ChatStatus.NEEDS_APPROVAL
-                val rowContent: @Composable (ChatRow) -> Unit = { row ->
-                    when (row) {
-                        is ChatRow.ToolGroup -> ToolGroupRow(row, state.cwd, turnRunning)
-                        is ChatRow.Published ->
-                            PublishedRow(
-                                row,
-                                state.cwd,
-                                turnLive,
-                                waitingForApproval = state.pendingPermissions.any { it.toolUseId == row.call.toolUseId },
-                            )
-                        is ChatRow.Single ->
-                            when (val item = row.item) {
-                                // A new turn: more room above it than between the parts of a reply.
-                                is ChatItem.UserText ->
-                                    Box(Modifier.padding(top = GroupGap - PartGap)) {
-                                        UserBubble(item.text, item.images, textStyle, onLink, onEditFrom?.let { edit -> { edit(item) } }, onOpenImage)
-                                    }
-                                is ChatItem.AssistantText -> ChatMarkdown(item.text, onLink, Modifier.fillMaxWidth(), style = markdownStyle, textStyle = textStyle, codeBlocks = true)
-                                is ChatItem.ToolCall ->
-                                    when (ToolKind.of(item.name)) {
-                                        ToolKind.EDIT -> FileChangeRow(item, state.cwd, turnRunning)
-                                        ToolKind.QUESTION -> QuestionCallRow(item, waiting = busy)
-                                        else -> ToolCallRow(item, state.cwd, turnRunning)
-                                    }
-                                is ChatItem.Notice -> NoticeRow(item, onRetry = onRetry?.takeIf { !busy && item === state.items.lastOrNull() })
-                            }
+            CompositionLocalProvider(LocalOpenImage provides onOpenImage) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = Gutter, vertical = Gutter),
+                    verticalArrangement = Arrangement.spacedBy(PartGap),
+                ) {
+                    if (!state.historyLoaded) {
+                        item { CenterNote(stringRes(Res.string.claude_code_loading_history)) }
                     }
-                }
-                val newSince = state.newSince
-                if (newSince != null && newRows.divider) {
-                    items(rows.subList(0, newRows.before), key = { it.key }) { row -> rowContent(row) }
-                    item(key = "new-since") {
-                        NewSinceDivider(
-                            newSince = newSince,
-                            rows = newRows,
-                            onAsked =
-                                newRows.askedRow?.let { asked ->
-                                    {
-                                        scope.launch {
-                                            follow.following = false
-                                            listState.animateScrollToItem(leading + asked)
+                    if (showIntro) {
+                        item(key = "intro") { EmptyChatIntro(state, onStarter) }
+                    }
+                    // A call the user stopped never gets a result: it only spins while the turn runs, and
+                    // not while it waits for the user.
+                    val turnRunning = state.status == ChatStatus.WORKING
+                    // Waiting on the user is still the turn: a call that runs meanwhile has not stopped.
+                    val turnLive = turnRunning || state.status == ChatStatus.NEEDS_APPROVAL
+                    val rowContent: @Composable (ChatRow) -> Unit = { row ->
+                        when (row) {
+                            is ChatRow.ToolGroup -> ToolGroupRow(row, state.cwd, turnRunning)
+                            is ChatRow.Published ->
+                                PublishedRow(
+                                    row,
+                                    state.cwd,
+                                    turnLive,
+                                    waitingForApproval = state.pendingPermissions.any { it.toolUseId == row.call.toolUseId },
+                                )
+                            is ChatRow.Single ->
+                                when (val item = row.item) {
+                                    // A new turn: more room above it than between the parts of a reply.
+                                    is ChatItem.UserText ->
+                                        Box(Modifier.padding(top = GroupGap - PartGap)) {
+                                            UserBubble(item.text, item.images, textStyle, onLink, onEditFrom?.let { edit -> { edit(item) } }, onOpenImage)
                                         }
-                                    }
-                                },
-                        )
+                                    is ChatItem.AssistantText -> ChatMarkdown(item.text, onLink, Modifier.fillMaxWidth(), style = markdownStyle, textStyle = textStyle, codeBlocks = true)
+                                    is ChatItem.ToolCall ->
+                                        when (ToolKind.of(item.name)) {
+                                            ToolKind.EDIT -> FileChangeRow(item, state.cwd, turnRunning)
+                                            ToolKind.QUESTION -> QuestionCallRow(item, waiting = busy)
+                                            else -> ToolCallRow(item, state.cwd, turnRunning)
+                                        }
+                                    is ChatItem.Notice -> NoticeRow(item, onRetry = onRetry?.takeIf { !busy && item === state.items.lastOrNull() })
+                                }
+                        }
                     }
-                    items(rows.subList(newRows.before, rows.size), key = { it.key }) { row -> rowContent(row) }
-                } else {
-                    items(rows, key = { it.key }) { row -> rowContent(row) }
-                }
-                if (state.streamingText.isNotEmpty()) {
-                    item(key = "streaming") { StreamingMarkdown(state.streamingText, onLink, Modifier.fillMaxWidth(), style = markdownStyle, textStyle = textStyle) }
-                }
-                if (busy) {
-                    item(key = "status") { LiveStatus(state) }
-                }
-                if (showDone) {
-                    item(key = "done") { TurnDone(state, inTerminal = terminalStatus != null) }
-                }
-                if (showResume) {
-                    // A fork looks like its source until it starts: say what the first message does.
-                    item(key = "resume") { CenterNote(stringRes(if (state.forking) Res.string.claude_code_fork_hint else Res.string.claude_code_resume_hint)) }
+                    val newSince = state.newSince
+                    if (newSince != null && newRows.divider) {
+                        items(rows.subList(0, newRows.before), key = { it.key }) { row -> rowContent(row) }
+                        item(key = "new-since") {
+                            NewSinceDivider(
+                                newSince = newSince,
+                                rows = newRows,
+                                onAsked =
+                                    newRows.askedRow?.let { asked ->
+                                        {
+                                            scope.launch {
+                                                follow.following = false
+                                                listState.animateScrollToItem(leading + asked)
+                                            }
+                                        }
+                                    },
+                            )
+                        }
+                        items(rows.subList(newRows.before, rows.size), key = { it.key }) { row -> rowContent(row) }
+                    } else {
+                        items(rows, key = { it.key }) { row -> rowContent(row) }
+                    }
+                    if (state.streamingText.isNotEmpty()) {
+                        item(key = "streaming") { StreamingMarkdown(state.streamingText, onLink, Modifier.fillMaxWidth(), style = markdownStyle, textStyle = textStyle) }
+                    }
+                    if (busy) {
+                        item(key = "status") { LiveStatus(state) }
+                    }
+                    if (showDone) {
+                        item(key = "done") { TurnDone(state, inTerminal = terminalStatus != null) }
+                    }
+                    if (showResume) {
+                        // A fork looks like its source until it starts: say what the first message does.
+                        item(key = "resume") { CenterNote(stringRes(if (state.forking) Res.string.claude_code_fork_hint else Res.string.claude_code_resume_hint)) }
+                    }
                 }
             }
         }

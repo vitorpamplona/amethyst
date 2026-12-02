@@ -47,10 +47,12 @@ sealed interface ContentBlock {
         val summary: String? get() = toolInputSummary(input)
     }
 
+    /** What a tool gave back: its [text], and the [images] it returned (a screenshot it read, a picture an MCP tool made). */
     data class ToolResult(
         val toolUseId: String,
         val text: String,
         val isError: Boolean,
+        val images: List<Image> = emptyList(),
     ) : ContentBlock
 
     /**

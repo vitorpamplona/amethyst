@@ -357,6 +357,30 @@ class CodexConnectionTest {
         assertEquals(TranscriptEntry.Role.USER, history[2].role)
     }
 
+    @Test
+    fun toolResultsKeepTheImagesTheAgentLookedAt() {
+        val viewed = Json.parseToJsonElement("""{"type":"imageView","id":"v1","path":"/work/shot.png"}""").jsonObject
+        assertEquals(
+            "/work/shot.png",
+            CodexItems
+                .toolResult(viewed)
+                ?.images
+                ?.single()
+                ?.path,
+        )
+
+        val mcp =
+            Json
+                .parseToJsonElement(
+                    """{"type":"mcpToolCall","id":"m1","server":"device","tool":"screenshot","status":"completed",
+                    "result":{"content":[{"type":"text","text":"Took it"},{"type":"image","data":"iVBORw0K","mimeType":"image/png"}]}}""",
+                ).jsonObject
+        val result = assertNotNull(CodexItems.toolResult(mcp))
+        assertEquals("Took it", result.text)
+        assertEquals("image/png", result.images.single().mediaType)
+        assertEquals("iVBORw0K", result.images.single().base64)
+    }
+
     /** A `codex` that answers every request with an empty result, and counts its starts in [launches]. */
     private fun fakeCodex(
         dir: File,

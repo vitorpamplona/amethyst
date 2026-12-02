@@ -79,6 +79,45 @@ class ChatTranscriptTest {
     }
 
     @Test
+    fun aToolsImagesShowOnItsOwnUnfoldedRow() {
+        val dir = createTempDirectory("tool-images").toFile()
+        try {
+            val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 4, 5, 6)
+            val transcript = ChatTranscript(SavedImages(dir))
+            val command = JsonObject(mapOf("command" to JsonPrimitive("./gradlew test")))
+            val read = JsonObject(mapOf("file_path" to JsonPrimitive("/work/shot.png")))
+            transcript.addAssistantBlocks(
+                listOf(
+                    ContentBlock.ToolUse("t1", "Bash", command),
+                    ContentBlock.ToolUse("t2", "Read", read),
+                    ContentBlock.ToolUse("t3", "Bash", command),
+                    ContentBlock.ToolUse("t4", "Bash", command),
+                ),
+            )
+            val image = ContentBlock.Image("image/png", base64 = Base64.getEncoder().encodeToString(png))
+            transcript.addUserBlocks(
+                listOf(
+                    ContentBlock.ToolResult("t1", "ok", false),
+                    ContentBlock.ToolResult("t2", "", false, listOf(image)),
+                    ContentBlock.ToolResult("t3", "ok", false),
+                    ContentBlock.ToolResult("t4", "ok", false),
+                ),
+                typedByUser = false,
+            )
+            val call = transcript.snapshot().filterIsInstance<ChatItem.ToolCall>().single { it.toolUseId == "t2" }
+            assertContentEquals(png, File(assertNotNull(call.images.single().file)).readBytes())
+            // The screenshot splits the run: a command on its own, the screenshot, then the other two folded.
+            val rows = transcript.snapshot().toChatRows()
+            assertEquals(3, rows.size)
+            assertEquals("t1", ((rows[0] as ChatRow.Single).item as ChatItem.ToolCall).toolUseId)
+            assertEquals("t2", ((rows[1] as ChatRow.Single).item as ChatItem.ToolCall).toolUseId)
+            assertEquals(listOf("t3", "t4"), (rows[2] as ChatRow.ToolGroup).calls.map { it.toolUseId })
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun savedImagesShowFromTheBytesTheSessionKept() {
         val dir = createTempDirectory("saved-images").toFile()
         try {
