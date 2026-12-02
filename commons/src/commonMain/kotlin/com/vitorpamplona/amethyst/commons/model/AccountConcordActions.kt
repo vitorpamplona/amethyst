@@ -57,6 +57,8 @@ import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
 import com.vitorpamplona.amethyst.commons.relays.dialableRelays
 import com.vitorpamplona.amethyst.commons.util.ConcurrentSet
+import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.amethyst.commons.viewmodels.ReplyMode
 import com.vitorpamplona.crypto.random.RandomInstance
 import com.vitorpamplona.marmot.RecipientRelayFetcher
@@ -3612,6 +3614,8 @@ class AccountConcordActions(
      * screen is opened. One drain per call: all [entries]' per-channel filters are grouped by relay.
      */
     suspend fun warmConcordChannelPreviews(entries: List<ConcordCommunityListEntry>) {
+        val now = TimeUtils.now()
+        val claimed = mutableListOf<String>()
         val filters =
             entries.flatMap { entry ->
                 val state =
@@ -3626,12 +3630,55 @@ class AccountConcordActions(
                         account.loadLastRead(concordChannelLastReadRoute(entry.id, channelIdHex))
                     },
                     accountPubKey = account.userProfile().pubkeyHex,
+                    include = { channelIdHex, lastRead ->
+                        val key = "${entry.id}:$channelIdHex"
+                        claimWarm(key, lastRead, now).also { if (it) claimed += key }
+                    },
                 )
             }
         if (filters.isEmpty()) return
         val byRelay = filters.groupBy { it.relay }.mapValues { (_, group) -> group.map { it.filter } }
-        concordClient.fetchAll(filters = byRelay, idleTimeoutMs = 20_000L)
+        try {
+            concordClient.fetchAll(filters = byRelay, idleTimeoutMs = 20_000L)
+        } catch (e: CancellationException) {
+            // The next fold revision cancels this warm, usually after the relays have answered
+            // (fetchAll waits 20 s of silence before it returns). Releasing the claims here made the
+            // next warm fetch every channel again; a channel that really got nothing is retried
+            // once its claim expires.
+            throw e
+        } catch (e: Exception) {
+            warmLock.withLock { claimed.forEach { warmedPreviews.remove(it) } }
+            throw e
+        }
     }
+
+    /**
+     * The channels [warmConcordChannelPreviews] fetched recently: `community:channel` to the
+     * last-read time it fetched from and when. Each fold revision restarts the warm (its caller's
+     * `LaunchedEffect` cancels the running one), and at launch the revisions keep coming after the
+     * debounce: the same 50-message catch-up was pulled twice (3.6 MB each time from relay.ditto.pub,
+     * measured on desktop). A channel is
+     * fetched again once its last-read time moves, or after [WARM_REUSE_SECS], so a warm that ran
+     * while its relay was not answering is retried rather than trusted for the whole session.
+     */
+    private val warmLock = KmpLock()
+    private val warmedPreviews = mutableMapOf<String, Pair<Long, Long>>()
+
+    /** True when [key] should be fetched now; claims it, so a warm running alongside skips it. */
+    private fun claimWarm(
+        key: String,
+        lastRead: Long,
+        now: Long,
+    ): Boolean =
+        warmLock.withLock {
+            val (warmedFrom, warmedAt) = warmedPreviews[key] ?: (null to 0L)
+            if (warmedFrom == lastRead && now - warmedAt < WARM_REUSE_SECS) {
+                false
+            } else {
+                warmedPreviews[key] = lastRead to now
+                true
+            }
+        }
 
     /**
      * COMPLETE-mode Control-Plane sync — Armada's plane-sweep discipline for the one plane that must
@@ -3742,3 +3789,6 @@ class AccountConcordActions(
         }
     }
 }
+
+/** How long a channel the preview warm fetched is trusted before a later warm asks for it again. */
+private const val WARM_REUSE_SECS = 5 * 60L
