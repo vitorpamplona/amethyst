@@ -25,6 +25,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,9 +35,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,7 +54,6 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -83,6 +80,10 @@ import com.vitorpamplona.amethyst.commons.resources.dock_show_over_screen
 import com.vitorpamplona.amethyst.commons.resources.dock_unpin_screen
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedCursorMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuRow
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import org.jetbrains.compose.resources.StringResource
@@ -301,7 +302,11 @@ internal fun panelActions(
     return actions
 }
 
-/** A panel's menu, from its header's button or a right click on its strip icon. */
+/**
+ * A panel's menu, from its header's button or a right click on its strip icon: [at] is that click,
+ * in pixels from the top-left of the element the menu is composed in, and the menu opens there.
+ * Without it, it drops from the button.
+ */
 @Composable
 internal fun PanelMenu(
     controller: DockController,
@@ -310,31 +315,38 @@ internal fun PanelMenu(
     view: DockView,
     expanded: Boolean,
     onDismiss: () -> Unit,
-    offset: IntOffset? = null,
+    at: IntOffset? = null,
 ) {
     if (!expanded) return
     val actions = remember(id, placement, view, controller.layoutFlow.value, controller.overlay, controller.maximized) { panelActions(controller, id, placement, view) }
-    DropdownMenu(
-        expanded = true,
-        onDismissRequest = onDismiss,
-        offset = offset?.let { DpOffset(it.x.dp, it.y.dp) } ?: DpOffset.Zero,
-    ) {
-        actions.forEach { action ->
-            if (action.divides) HorizontalDivider()
-            DropdownMenuItem(
-                text = { Text(stringRes(action.label)) },
-                leadingIcon = { Icon(symbol = action.symbol, contentDescription = null, modifier = Modifier.size(20.dp)) },
-                trailingIcon =
-                    action.checked?.let { checked ->
-                        { if (checked) Icon(symbol = MaterialSymbols.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
-                    },
-                onClick = {
-                    onDismiss()
-                    action.run()
-                },
-            )
+    val sections = remember(actions) { actions.sections() }
+    val rows: @Composable ColumnScope.() -> Unit = {
+        sections.forEach { section ->
+            RoundedMenuSection {
+                section.forEach { action ->
+                    RoundedMenuRow(stringRes(action.label), leading = action.symbol, checked = action.checked == true, onClick = {
+                        onDismiss()
+                        action.run()
+                    })
+                }
+            }
         }
     }
+    if (at != null) {
+        RoundedCursorMenu(at, onDismiss, rows)
+    } else {
+        RoundedDropdownMenu(expanded = true, onDismissRequest = onDismiss, content = rows)
+    }
+}
+
+/** The actions in groups, a new one at each action that [PanelAction.divides] from those before it. */
+private fun List<PanelAction>.sections(): List<List<PanelAction>> {
+    val sections = mutableListOf<MutableList<PanelAction>>()
+    forEach { action ->
+        if (action.divides || sections.isEmpty()) sections += mutableListOf<PanelAction>()
+        sections.last() += action
+    }
+    return sections
 }
 
 /**

@@ -20,28 +20,41 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 
 private val MenuShape = RoundedCornerShape(20.dp)
 private val MenuSectionShape = RoundedCornerShape(14.dp)
@@ -161,5 +174,94 @@ class SubmenuPositionProvider(
             }
         val y = (anchorBounds.top - firstRowInsetPx).coerceAtMost(windowSize.height - popupContentSize.height).coerceAtLeast(0)
         return IntOffset(x, y)
+    }
+}
+
+/**
+ * A context menu in the [RoundedDropdownMenu] look, with its corner on the cursor: [at] is the
+ * click, in pixels from the top-left of the element the menu is composed in. Material's
+ * DropdownMenu opens at that element's corner (and keeps 48dp off the window's top edge), a long
+ * way from a right click.
+ */
+@Composable
+fun RoundedCursorMenu(
+    at: IntOffset,
+    onDismissRequest: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val position = remember(at) { CursorMenuPositionProvider(at) }
+    Popup(popupPositionProvider = position, onDismissRequest = onDismissRequest, properties = PopupProperties(focusable = true)) {
+        RoundedMenuSurface(content)
+    }
+}
+
+/**
+ * Places a context menu with its corner on the cursor, [at] from the anchor's top-left: below and
+ * after it when it fits, else above or before it, and always inside the window.
+ */
+class CursorMenuPositionProvider(
+    private val at: IntOffset,
+) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        val x = anchorBounds.left + at.x
+        val y = anchorBounds.top + at.y
+        val width = popupContentSize.width
+        val height = popupContentSize.height
+        val after = if (layoutDirection == LayoutDirection.Ltr) x else x - width
+        val before = if (layoutDirection == LayoutDirection.Ltr) x - width else x
+        val left = if (after >= 0 && after + width <= windowSize.width) after else before
+        val top = if (y + height <= windowSize.height) y else y - height
+        return IntOffset(
+            left.coerceAtMost(windowSize.width - width).coerceAtLeast(0),
+            top.coerceAtMost(windowSize.height - height).coerceAtLeast(0),
+        )
+    }
+}
+
+/**
+ * One row of a rounded menu, inside a [RoundedMenuSection]: an optional icon, the [text], and a
+ * check when [checked], or [trailing] for a control of its own (a row's delete button).
+ */
+@Composable
+fun RoundedMenuRow(
+    text: String,
+    onClick: () -> Unit,
+    leading: MaterialSymbol? = null,
+    checked: Boolean = false,
+    enabled: Boolean = true,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        RoundedMenuItemModifier
+            .widthIn(min = 200.dp, max = 320.dp)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(20.dp), contentAlignment = Alignment.Center) {
+            leading?.let { Icon(it, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp)) }
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (checked) {
+            Spacer(Modifier.width(8.dp))
+            Icon(MaterialSymbols.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+        }
+        trailing?.let {
+            Spacer(Modifier.width(8.dp))
+            it()
+        }
     }
 }
