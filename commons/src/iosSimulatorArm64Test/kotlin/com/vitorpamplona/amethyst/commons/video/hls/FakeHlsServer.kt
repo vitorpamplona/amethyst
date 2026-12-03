@@ -138,7 +138,8 @@ class FakeHlsServer private constructor(
      * `accept()`, and closing the server under it makes that `accept()` throw, uncaught in the test's
      * SupervisorJob, which aborts the process on native. Then ktor-network closes the descriptor later,
      * on the selector's thread, and Darwin keeps accepting until then, so this waits for the port to
-     * refuse before letting the selector go.
+     * refuse before letting the selector go. [LoopbackProbe] only checks 127.0.0.1, the default [host], so
+     * on any other host this does not wait.
      */
     suspend fun close() {
         acceptor.cancelAndJoin()
