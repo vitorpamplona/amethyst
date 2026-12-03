@@ -21,7 +21,11 @@
 package com.vitorpamplona.amethyst.commons.icons.symbols
 
 // Single source of truth for Material Symbols visual axes. Change WEIGHT here to globally
-// re-tune line thickness (100 = Thin, 200 = ExtraLight, 300 = Light, 400 = Regular, …, 700 = Bold).
+// re-tune line thickness (200 = ExtraLight, 300 = Light, 400 = Regular).
+//
+// The bundled font carries only the variation the app draws: FILL 0..1 and wght 200..400, with
+// grade and optical size fixed at 0 and 24 when tools/material-symbols-subset/subset.sh builds
+// it. A weight outside 200..400 draws clamped to the range: widen WGHT_RANGE there first.
 object MaterialSymbolsDefaults {
     const val WEIGHT: Int = 300
     const val FILL: Float = 0f
@@ -29,6 +33,4 @@ object MaterialSymbolsDefaults {
     // Fully solid. Material Symbols has no separate filled codepoint — `star` and `star_border`
     // are the same glyph — so a solid icon is this axis, not a different symbol.
     const val FILL_ON: Float = 1f
-    const val OPTICAL_SIZE: Float = 24f
-    const val GRADE: Float = 0f
 }

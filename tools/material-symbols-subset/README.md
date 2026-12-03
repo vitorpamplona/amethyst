@@ -5,15 +5,27 @@ The font shipped at
 is a **subset** of Google's [Material Symbols
 Outlined](https://github.com/google/material-design-icons) variable font,
 trimmed to only the codepoints referenced from
-`commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/icons/symbols/MaterialSymbols.kt`.
+`commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/icons/symbols/MaterialSymbols.kt`,
+and to only the variation the app draws.
 
 | | Full upstream | Subset |
 |---|---|---|
-| Size | ~11 MB | ~410 KB |
-| Glyphs | ~3500 | ~210 |
+| Size | ~11 MB | ~125 KB |
+| Glyphs | ~3500 | ~290 |
+| Axes | FILL 0..1, GRAD -50..200, opsz 20..48, wght 100..700 | FILL 0..1, wght 200..400 |
 
 The subset cuts >10 MB out of every commons build artifact, every Android APK,
 and every Desktop app bundle.
+
+### Axes
+
+Most of a variable font is its per-glyph variation deltas (`gvar`): 500 KB of
+the 573 KB a codepoint-only subset of 290 symbols weighs. The app never varies
+grade or optical size (`MaterialSymbolsDefaults` fixes them at 0 and 24), and
+only draws weights 200 (macOS), 300 (Android, Linux) and 400 (Windows), so
+`subset.sh` pins the first two with `fonttools varLib.instancer` and narrows
+weight to 200..400. A weight outside that range draws clamped to it: widen
+`WGHT_RANGE` in `subset.sh` before using one.
 
 ## When to regenerate
 
@@ -52,8 +64,11 @@ Commit the regenerated `.ttf` alongside the `MaterialSymbols.kt` change.
 
 `pyftsubset` (from `fonttools`) reads the codepoints we care about, drops every
 glyph and OpenType feature not reachable from those codepoints, and rewrites
-`name`, `cmap`, and `GSUB` tables accordingly. The Compose resource pipeline
-treats the result as a normal TTF — no code changes needed.
+`name`, `cmap`, and `GSUB` tables accordingly. `fonttools varLib.instancer` then
+pins and narrows the axes (above), and `add_custom_glyphs.py` adds the custom
+glyphs, each with an empty entry in `gvar` so the font still parses.
+The Compose resource pipeline treats the result as a normal TTF — no code
+changes needed.
 
 ## Custom glyphs
 

@@ -77,6 +77,9 @@ def main(font_path):
     font = TTFont(font_path)
     upm = font["head"].unitsPerEm
     order = font.getGlyphOrder()
+    # Read while the glyph order still matches it: fontTools parses tables lazily, against
+    # the order at the time.
+    gvar = font["gvar"] if "gvar" in font else None
 
     for codepoint, (name, svg_file, box_min_frac, box_max_frac) in sorted(CUSTOM.items()):
         glyph = build_glyph(svg_path_data(svg_file), upm, box_min_frac, box_max_frac)
@@ -87,6 +90,10 @@ def main(font_path):
         font["glyf"][name] = glyph
         glyph.recalcBounds(font["glyf"])
         font["hmtx"][name] = (upm, glyph.xMin)
+        # A variable font needs an entry per glyph in gvar too, or the font no longer parses
+        # (fontTools refuses it; renderers are lenient). The logo has no variation: none.
+        if gvar is not None:
+            gvar.variations[name] = []
         for table in font["cmap"].tables:
             if table.isUnicode():
                 table.cmap[codepoint] = name
