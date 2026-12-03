@@ -27,6 +27,10 @@ import com.vitorpamplona.amethyst.commons.state.ModelDownloads
 import com.vitorpamplona.amethyst.service.lang.opusmt.MarianOnnxTranslator
 import com.vitorpamplona.amethyst.service.lang.opusmt.OpusMtCatalog
 import com.vitorpamplona.quartz.utils.Log
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.Request
@@ -79,10 +83,14 @@ object LanguageTranslatorService {
     private val modelLocks = ConcurrentHashMap<String, Mutex>()
     private val runLock = Mutex()
 
+    // Closing an ONNX session while OrtSession.run is using it in another thread is a native
+    // use-after-free (SIGSEGV), so every close happens under [runLock], off the caller's thread.
+    private val housekeeping = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     fun clear() {
-        translators.evictAll()
         detectedLanguages.evictAll()
         TranslationsCache.clear()
+        housekeeping.launch { runLock.withLock { translators.evictAll() } }
     }
 
     /**
@@ -130,17 +138,21 @@ object LanguageTranslatorService {
     ) {
         val code = OpusMtCatalog.normalize(language) ?: return
         if (code == "en" || code == OpusMtCatalog.normalize(translateTo)) return
-        val dirs = modelsRoot.listFiles() ?: return
-        dirs
-            .filter { it.name.startsWith("opus-mt-$code-") || it.name.endsWith("-$code") }
-            .forEach { dir ->
-                translators
-                    .snapshot()
-                    .keys
-                    .filter { it.startsWith(dir.name) }
-                    .forEach { translators.remove(it) }
-                if (!dir.deleteRecursively()) Log.w(TAG, "Could not delete ${dir.name}")
+        housekeeping.launch {
+            runLock.withLock {
+                val dirs = modelsRoot.listFiles() ?: return@withLock
+                dirs
+                    .filter { it.name.startsWith("opus-mt-$code-") || it.name.endsWith("-$code") }
+                    .forEach { dir ->
+                        translators
+                            .snapshot()
+                            .keys
+                            .filter { it.startsWith(dir.name) }
+                            .forEach { translators.remove(it) }
+                        if (!dir.deleteRecursively()) Log.w(TAG, "Could not delete ${dir.name}")
+                    }
             }
+        }
     }
 
     private fun blocks(
