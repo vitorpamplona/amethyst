@@ -73,6 +73,7 @@ import com.vitorpamplona.amethyst.commons.ui.feeds.SaveableFeedContentState
 import com.vitorpamplona.amethyst.commons.ui.feeds.SaveableGridFeedContentState
 import com.vitorpamplona.amethyst.commons.ui.feeds.ScrollStateKeys
 import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
+import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.feeds.rememberForeverPagerState
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
@@ -447,12 +448,14 @@ private fun DiscoverFeedLoaded(
 
     PrefetchLoadedFeedMedia(loaded, listState, accountViewModel)
 
+    val itemAnimations = rememberFeedItemAnimations(listState)
+
     LazyColumn(
         contentPadding = rememberFeedContentPadding(FeedPadding),
         state = listState,
     ) {
         itemsIndexed(items.list, key = { _, item -> item.idHex }) { _, item ->
-            Row(Modifier.fillMaxWidth().animateItem()) {
+            Row(Modifier.fillMaxWidth().animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut)) {
                 ChannelCardCompose(
                     baseNote = item,
                     routeForLastRead = routeForLastRead,
@@ -484,13 +487,15 @@ private fun DiscoverFeedColumnsLoaded(
 
     PrefetchLoadedFeedMedia(loaded, listState, accountViewModel)
 
+    val itemAnimations = rememberFeedItemAnimations(listState)
+
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         contentPadding = rememberFeedContentPadding(FeedPadding),
         state = listState,
     ) {
         itemsIndexed(items.list, key = { _, item -> item.idHex }) { _, item ->
-            Row(Modifier.fillMaxWidth().animateItem()) {
+            Row(Modifier.fillMaxWidth().animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut)) {
                 ChannelCardCompose(
                     baseNote = item,
                     routeForLastRead = routeForLastRead,

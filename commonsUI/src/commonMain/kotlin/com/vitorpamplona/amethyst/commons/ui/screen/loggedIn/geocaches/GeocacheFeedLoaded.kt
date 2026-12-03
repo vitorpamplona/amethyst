@@ -64,6 +64,7 @@ import com.vitorpamplona.amethyst.commons.service.georelay.GeoRelayDirectory
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedError
 import com.vitorpamplona.amethyst.commons.ui.feeds.LoadingFeed
+import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.geocachePoint
@@ -155,6 +156,8 @@ private fun GeocacheFeedColumn(
             }
         }
 
+    val itemAnimations = rememberFeedItemAnimations(listState)
+
     LazyColumn(
         contentPadding = rememberFeedContentPadding(FeedPadding),
         state = listState,
@@ -170,7 +173,7 @@ private fun GeocacheFeedColumn(
         }
 
         items(ordered, key = { it.idHex }) { item ->
-            Column(Modifier.fillMaxWidth().animateItem()) {
+            Column(Modifier.fillMaxWidth().animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut)) {
                 GeocacheFeedRow(item, kind, accountViewModel, nav)
                 HorizontalDivider(thickness = DividerThickness)
             }

@@ -73,6 +73,7 @@ import com.vitorpamplona.amethyst.commons.model.rooms.roomFor
 import com.vitorpamplona.amethyst.commons.model.unwrapToNote
 import com.vitorpamplona.amethyst.commons.model.zapraiserStatus
 import com.vitorpamplona.amethyst.commons.notices.Bolt12OfferNotice
+import com.vitorpamplona.amethyst.commons.notices.CashuMeltOutcome
 import com.vitorpamplona.amethyst.commons.notices.CashuRedeemNotice
 import com.vitorpamplona.amethyst.commons.notices.ConcordNotice
 import com.vitorpamplona.amethyst.commons.notices.EmojiListNotice
@@ -3146,6 +3147,19 @@ open class BaseAccountViewModel(
     ) = launchSigner {
         val response = ClinkDebitPayer.payInvoice(account, host.moneyOpRelays, pointer, bolt11)
         withContext(Dispatchers.Main) { onResult(response) }
+    }
+
+    /**
+     * Pays a single BOLT-11 by melting NIP-60 ecash — the cashu-rail counterpart of
+     * [payInvoiceViaClinkDebit] / [sendZapPaymentRequestFor]. Synchronous settlement:
+     * [onResult] receives a [CashuMeltOutcome] on the main dispatcher.
+     */
+    fun payInvoiceViaCashuMelt(
+        bolt11: String,
+        onResult: (CashuMeltOutcome) -> Unit,
+    ) = launchSigner {
+        val outcome = account.cashuWalletState.payInvoice(bolt11)
+        withContext(Dispatchers.Main) { onResult(outcome) }
     }
 
     fun getInteractiveStoryReadingState(dATag: String): AddressableNote = LocalCache.getOrCreateAddressableNote(InteractiveStoryReadingStateEvent.createAddress(account.signer.pubKey, dATag))

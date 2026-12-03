@@ -31,7 +31,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
@@ -81,6 +80,7 @@ import com.vitorpamplona.amethyst.commons.resources.devtools_kind_shape_n
 import com.vitorpamplona.amethyst.commons.resources.devtools_kind_usage_title
 import com.vitorpamplona.amethyst.commons.resources.devtools_probe_none_found
 import com.vitorpamplona.amethyst.commons.resources.devtools_probe_stop
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton

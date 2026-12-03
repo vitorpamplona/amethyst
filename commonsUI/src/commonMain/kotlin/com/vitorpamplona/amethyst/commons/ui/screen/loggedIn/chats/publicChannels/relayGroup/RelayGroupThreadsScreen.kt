@@ -38,7 +38,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -76,6 +75,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_group_threads_empty
 import com.vitorpamplona.amethyst.commons.resources.relay_group_threads_empty_read_only
 import com.vitorpamplona.amethyst.commons.resources.relay_group_threads_loading_older
 import com.vitorpamplona.amethyst.commons.resources.relay_group_threads_title
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarExtensibleWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture

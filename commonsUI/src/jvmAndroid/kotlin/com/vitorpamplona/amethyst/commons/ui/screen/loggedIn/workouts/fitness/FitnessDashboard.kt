@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
@@ -112,6 +111,7 @@ import com.vitorpamplona.amethyst.commons.resources.my_fitness_weekday_average
 import com.vitorpamplona.amethyst.commons.resources.my_fitness_weeks_met
 import com.vitorpamplona.amethyst.commons.resources.my_fitness_workout_count
 import com.vitorpamplona.amethyst.commons.resources.my_fitness_workouts
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.workouts.labelRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.workouts.symbol

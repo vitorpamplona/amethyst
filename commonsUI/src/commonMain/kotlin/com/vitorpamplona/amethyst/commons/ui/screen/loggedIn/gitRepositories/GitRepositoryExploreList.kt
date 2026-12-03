@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitLabelTag
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.gitMetaStyle
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
+import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.CheckHiddenFeedWatchBlockAndReport
@@ -78,9 +79,11 @@ fun GitRepositoryExploreList(
 ) {
     val items by loaded.feed.collectAsStateWithLifecycle()
 
+    val itemAnimations = rememberFeedItemAnimations(listState)
+
     LazyColumn(contentPadding = rememberFeedContentPadding(FeedPadding), state = listState) {
         itemsIndexed(items.list, key = { _, item -> item.idHex }, contentType = { _, _ -> GitRepositoryEvent.KIND }) { _, item ->
-            Row(Modifier.fillMaxWidth().animateItem()) {
+            Row(Modifier.fillMaxWidth().animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut)) {
                 ExploreRow(item, items.showHidden, accountViewModel, nav)
             }
             HorizontalDivider(thickness = DividerThickness)

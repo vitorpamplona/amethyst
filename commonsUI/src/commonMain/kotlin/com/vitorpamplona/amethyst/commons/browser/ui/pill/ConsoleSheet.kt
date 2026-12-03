@@ -44,7 +44,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -73,6 +72,7 @@ import com.vitorpamplona.amethyst.commons.resources.browser_pill_console_copy
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_console_empty
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_console_errors
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_console_warnings
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 
 /** Which console lines are shown. */

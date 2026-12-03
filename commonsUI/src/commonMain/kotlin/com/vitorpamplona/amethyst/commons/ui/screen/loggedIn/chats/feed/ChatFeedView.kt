@@ -57,6 +57,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedEmpty
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedError
 import com.vitorpamplona.amethyst.commons.ui.feeds.LoadingFeed
+import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
 import com.vitorpamplona.amethyst.commons.ui.screen.SaveableFeedState
@@ -327,6 +328,8 @@ fun ChatFeedLoaded(
 
     CompositionLocalProvider(LocalChatDayShownByFeed provides pinsDay) {
         Box(Modifier.fillMaxSize()) {
+            val itemAnimations = rememberFeedItemAnimations(listState)
+
             LazyColumn(
                 contentPadding = FeedPadding,
                 modifier = Modifier.fillMaxSize(),
@@ -351,7 +354,7 @@ fun ChatFeedLoaded(
                             if (accountViewModel.settings.isPerformanceMode()) {
                                 Modifier
                             } else {
-                                Modifier.animateItem()
+                                Modifier.animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut)
                             }
 
                         val outsideRun = outsideNetwork.byId[item.idHex]

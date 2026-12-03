@@ -35,7 +35,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -66,6 +65,7 @@ import com.vitorpamplona.amethyst.commons.resources.custom_feeds_new
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_summary_authors
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_summary_relays
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_title
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes

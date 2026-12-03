@@ -40,7 +40,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -72,6 +71,7 @@ import com.vitorpamplona.amethyst.commons.resources.browser_pill_clear
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_fill_in
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_go
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_paste_go
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 
 /**
