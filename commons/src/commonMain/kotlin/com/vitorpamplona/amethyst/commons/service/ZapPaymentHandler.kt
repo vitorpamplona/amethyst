@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.service
 
 import androidx.compose.runtime.Immutable
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.CashuMeltZapEntry
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
@@ -50,12 +51,16 @@ import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplitSetup
 import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlForm
 import com.vitorpamplona.quartz.nip89AppHandlers.definition.AppDefinitionEvent
 import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.mapNotNullAsync
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.concurrent.atomics.AtomicInt
@@ -307,8 +312,17 @@ class ZapPaymentHandler(
 
         // Route through the user's selected default payment source. A CLINK debit takes
         // precedence over NWC when it is the chosen default; NWC-only users are unaffected
-        // (defaultPaymentSource() resolves to their NWC wallet). No source -> wallet app.
+        // (defaultPaymentSource() resolves to their NWC wallet). No source at all -> wallet app.
         when (val source = account.settings.defaultPaymentSource()) {
+            is PaymentSource.Cashu -> {
+                payViaCashuMelt(
+                    payables = payables,
+                    note = note,
+                    onError = onError,
+                    onProgress = { onProgress(it * 0.25f + 0.75f) },
+                )
+            }
+
             is PaymentSource.ClinkDebit -> {
                 payViaClinkDebit(payables, source.wallet.pointer, onError = onError, onProgress = {
                     onProgress(it * 0.25f + 0.75f)
@@ -615,6 +629,34 @@ class ZapPaymentHandler(
         )
     }
 
+    /**
+     * The cashu rail, through [CashuMeltRail]: every invoice is settled by a melt before the
+     * zap UI completes. Every settled melt is registered on the zapped note
+     * ([Note.addCashuMeltZap]), so the zap icon and amount update before any kind:9735
+     * receipt arrives.
+     *
+     * When the wallet cannot pay, the user is told why and the zap ends there: nothing is
+     * melted and no other wallet or wallet app is tried. The user picked this wallet, and what
+     * to do next is theirs to decide. The default NWC wallet fails the same way.
+     */
+    suspend fun payViaCashuMelt(
+        payables: List<Payable>,
+        note: Note,
+        onError: (String, String, User?) -> Unit,
+        onProgress: (percent: Float) -> Unit,
+    ) {
+        val payer = account.userProfile().pubkeyHex
+        CashuMeltRail<Payable>(
+            wallet = account.cashuWalletState,
+            invoiceOf = { it.invoice },
+            amountSatsOf = { it.amountMilliSats / 1000 },
+            onSettled = { payable, preimage, paidSats ->
+                note.addCashuMeltZap(CashuMeltZapEntry(payable.invoice, preimage, paidSats, TimeUtils.now(), payer))
+            },
+            onReport = { payable, notice -> onError.report(notices, ZapNotice.CashuMeltFailed(notice), payable?.info?.user) },
+        ).pay(payables, onProgress)
+    }
+
     private suspend fun assembleInvoice(
         lud16: String,
         splitSetup: MyZapSplitSetup,
@@ -653,5 +695,23 @@ class ZapPaymentHandler(
             zapRequest = sentZapRequest,
             message = message,
         )
+    }
+}
+
+/**
+ * Runs every [pay] lane to completion, in parallel, under the caller's own cancellation.
+ *
+ * The timed joins (`mapNotNullAsync`, Quartz's `launchAndWaitAll`) suit rails that dispatch a
+ * request and wait for the wallet's callback. A melt is a synchronous spend in which every step
+ * may be a signer prompt, so a lane takes as long as the user needs; one cancelled on a timer
+ * can land after the mint spent the proofs, silently skipping the change, delete and history
+ * bookkeeping that keeps that money.
+ */
+internal suspend fun <T> runSpendLanes(
+    lanes: List<T>,
+    pay: suspend (T) -> Unit,
+) {
+    coroutineScope {
+        lanes.map { lane -> async { pay(lane) } }.joinAll()
     }
 }

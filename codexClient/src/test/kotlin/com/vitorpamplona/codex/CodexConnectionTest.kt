@@ -49,6 +49,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.nio.file.Files
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -60,12 +61,14 @@ private class ScriptedServer(
     private val answers: Map<String, String>,
 ) : LineTransport {
     private val out = Channel<String>(Channel.UNLIMITED)
-    val written = mutableListOf<JsonObject>()
+
+    // Appended to from the connection's scope while the test reads it: iteration works on a snapshot, and the list only grows.
+    val written = CopyOnWriteArrayList<JsonObject>()
     override val lines: Flow<String> = out.receiveAsFlow()
 
     override suspend fun write(line: String) {
         val obj = Json.parseToJsonElement(line).jsonObject
-        synchronized(written) { written.add(obj) }
+        written.add(obj)
         val method = obj["method"]?.jsonPrimitive?.content ?: return
         val id = obj["id"] ?: return
         out.send("""{"id":$id,"result":${answers[method] ?: "{}"}}""")

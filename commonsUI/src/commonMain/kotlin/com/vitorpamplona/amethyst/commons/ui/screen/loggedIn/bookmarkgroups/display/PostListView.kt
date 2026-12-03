@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.bookmarkgroups.display.BookmarkGroupViewModel
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
 import com.vitorpamplona.amethyst.commons.ui.theme.FeedPadding
@@ -101,6 +102,8 @@ private fun PostList(
 ) {
     val listState = rememberLazyListState()
 
+    val itemAnimations = rememberFeedItemAnimations(listState)
+
     LazyColumn(
         modifier = modifier,
         contentPadding = FeedPadding,
@@ -109,7 +112,7 @@ private fun PostList(
         itemsIndexed(posts, key = { _, item -> item.idHex }) { _, item ->
             NoteCompose(
                 baseNote = item,
-                modifier = Modifier.animateItem().animateContentSize(),
+                modifier = Modifier.animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut).animateContentSize(),
                 quotesLeft = 3,
                 accountViewModel = accountViewModel,
                 nav = nav,

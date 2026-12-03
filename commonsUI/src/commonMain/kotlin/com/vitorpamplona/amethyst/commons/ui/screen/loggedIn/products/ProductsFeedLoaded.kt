@@ -40,6 +40,7 @@ import com.vitorpamplona.amethyst.commons.ui.feeds.FeedEmpty
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedError
 import com.vitorpamplona.amethyst.commons.ui.feeds.LoadingFeed
 import com.vitorpamplona.amethyst.commons.ui.feeds.PrefetchLoadedFeedMedia
+import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.ChannelCardCompose
@@ -99,13 +100,15 @@ private fun ProductsFeedColumnsLoaded(
 
     PrefetchLoadedFeedMedia(loaded, listState, accountViewModel)
 
+    val itemAnimations = rememberFeedItemAnimations(listState)
+
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         contentPadding = rememberFeedContentPadding(FeedPadding),
         state = listState,
     ) {
         itemsIndexed(items.list, key = { _, item -> item.idHex }) { _, item ->
-            Row(Modifier.fillMaxWidth().animateItem()) {
+            Row(Modifier.fillMaxWidth().animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut)) {
                 ChannelCardCompose(
                     baseNote = item,
                     routeForLastRead = "ProductsFeed",

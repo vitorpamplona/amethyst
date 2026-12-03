@@ -287,6 +287,13 @@ val EditFieldModifier =
     Modifier.padding(start = 10.dp, end = 10.dp, bottom = 10.dp, top = 5.dp).fillMaxWidth()
 val EditFieldTrailingIconModifier = Modifier.padding(start = 5.dp, end = 0.dp)
 
+/**
+ * The buttons in a chat composer's leading icons (gallery, emoji, poll, voice). Each is a 48 dp
+ * touch target around a 24 dp icon, so side by side their icons sat 24 dp apart: this overlaps
+ * the targets' empty margins to bring that to 12 dp. Every button keeps a 36 dp strip of its own.
+ */
+val EditFieldLeadingIconsArrangement = Arrangement.spacedBy((-12).dp)
+
 val ZeroPadding = PaddingValues(0.dp)
 val HalfFeedPadding = PaddingValues(5.dp)
 val FeedPadding = PaddingValues(top = 10.dp, bottom = 10.dp)

@@ -435,6 +435,7 @@ fun UserNotice.text(): NoticeText =
         is ZapNotice.Bolt12PaymentFailed -> NoticeText(Res.string.bolt12_zap_error, str(Res.string.bolt12_payment_failed, raw(detail)))
         ZapNotice.Bolt12PaymentTimedOut -> NoticeText(Res.string.bolt12_zap_error, str(Res.string.bolt12_payment_failed, NwcFailure.TimedOut.txt()))
         is ZapNotice.FallbackFailed -> NoticeText(Res.string.error_dialog_zap_error, raw(message))
+        is ZapNotice.CashuMeltFailed -> NoticeText(failure.failureTitle(Res.string.error_dialog_zap_error), failure.txt())
 
         V4VNotice.NoRecipients -> text(Res.string.podcast_value_error_title, Res.string.podcast_value_no_recipients)
         V4VNotice.KeysendNotSupported -> text(Res.string.podcast_value_error_title, Res.string.podcast_value_keysend_not_supported)

@@ -81,6 +81,7 @@ import com.vitorpamplona.amethyst.commons.ui.feeds.RelayReachCursor
 import com.vitorpamplona.amethyst.commons.ui.feeds.RelayReachDetailDialog
 import com.vitorpamplona.amethyst.commons.ui.feeds.RelayReachMarkers
 import com.vitorpamplona.amethyst.commons.ui.feeds.StickToTopOnPrepend
+import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.BadgeCompose
@@ -324,6 +325,8 @@ private fun FeedLoaded(
         }
     }
 
+    val itemAnimations = rememberFeedItemAnimations(listState)
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = rememberFeedContentPadding(FeedPadding),
@@ -360,7 +363,7 @@ private fun FeedLoaded(
                                 CloseIcon()
                             }
                         }
-                        Row(Modifier.fillMaxWidth().animateItem()) {
+                        Row(Modifier.fillMaxWidth().animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut)) {
                             NoteCompose(
                                 baseNote = note,
                                 modifier = Modifier.fillMaxWidth(),
@@ -392,7 +395,7 @@ private fun FeedLoaded(
                 label = "highlightAnimation",
             )
 
-            Row(Modifier.fillMaxWidth().background(highlightColor).animateItem()) {
+            Row(Modifier.fillMaxWidth().background(highlightColor).animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut)) {
                 logTime(
                     debugMessage = { "CardFeedView $item" },
                 ) {
