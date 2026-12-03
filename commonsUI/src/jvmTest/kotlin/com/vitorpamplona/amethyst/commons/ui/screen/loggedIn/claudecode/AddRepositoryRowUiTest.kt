@@ -20,6 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -29,7 +33,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.amethyst.commons.claudecode.AgentWorkspaces
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
@@ -73,6 +81,8 @@ import kotlin.test.assertTrue
 class AddRepositoryRowUiTest {
     companion object {
         // Set for the whole class: the composition's effects still touch Main while the rule tears it down.
+        // So each test ends its ViewModels' work (cancelled and joined) itself: what comes back after
+        // this class puts Main back fails whichever test runs next.
         private val main = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
 
         @JvmStatic
@@ -208,10 +218,18 @@ class AddRepositoryRowUiTest {
         runBlocking { service.agentWorkspaces.create(listOf(libUrl), "Earlier", agentId = "claude") }
         runBlocking { service.refresh() }
         val chat = service.newChat(File(ws.dir), PermissionMode.AUTO)
+        // The panel's ViewModel is kept here, not by the rule: the test ends its work itself, below.
+        val owner =
+            object : ViewModelStoreOwner {
+                override val viewModelStore = ViewModelStore()
+            }
+        var shown by mutableStateOf(true)
 
         compose.setContent {
-            AmethystPreviewTheme(dark = false) {
-                PullRequestsPanel(key = chat.key, busy = false, nav = mockk(relaxed = true), width = 420.dp, items = emptyList(), cwd = ws.dir, service = service)
+            CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                AmethystPreviewTheme(dark = false) {
+                    if (shown) PullRequestsPanel(key = chat.key, busy = false, nav = mockk(relaxed = true), width = 420.dp, items = emptyList(), cwd = ws.dir, service = service)
+                }
             }
         }
         // The workstream's one repository, and the + beside "Changes".
@@ -240,5 +258,16 @@ class AddRepositoryRowUiTest {
                 ?.repos
                 ?.map { it.url },
         )
+
+        // The panel's last refresh still looks at the clones' checks after it lists them, on IO,
+        // and comes back on Main: it ends here, while Main is still set.
+        val panel = ViewModelProvider.create(owner)["ClaudeCodePullRequestsPanel-${chat.key}", ClaudeCodeWorkspaceViewModel::class]
+        shown = false
+        compose.waitForIdle()
+        runBlocking {
+            panel.viewModelScope.coroutineContext.job
+                .cancelAndJoin()
+        }
+        owner.viewModelStore.clear()
     }
 }
