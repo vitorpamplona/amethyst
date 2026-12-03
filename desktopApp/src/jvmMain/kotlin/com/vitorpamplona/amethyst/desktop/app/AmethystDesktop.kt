@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -781,19 +780,15 @@ private fun DesktopTheme(
         typography = DesktopTypography,
         showHover = showHover,
     ) {
-        // Material sizes every clickable to a 48 dp fingertip, so a 24 dp icon sat in 12 dp of
-        // empty space on each side and a row of them spread 24 dp apart. A mouse hits 32 dp easily.
-        CompositionLocalProvider(
-            LocalMinimumInteractiveComponentSize provides DesktopMinimumTarget,
-            // Material's icon button is a 40 dp circle of its own; at 32 dp a row of icons is 8 dp apart.
-            LocalIconButtonSize provides DesktopMinimumTarget,
-            content = content,
-        )
+        // Material's icon button is a 40 dp circle in a 48 dp touch target: a row of 24 dp icons sat
+        // 24 dp apart. With a mouse they are 32 dp, targets included; text fields, switches and
+        // checkboxes keep Material's sizes, which their layouts are built around.
+        CompositionLocalProvider(LocalIconButtonSize provides DesktopIconButtonSize, content = content)
     }
 }
 
-/** The smallest a clickable gets on desktop: sized for a mouse, where Material's 48 dp is for a finger. */
-private val DesktopMinimumTarget = 32.dp
+/** An icon button on desktop: sized for a mouse, where Material's are for a finger. */
+private val DesktopIconButtonSize = 32.dp
 
 /**
  * X11 (and XWayland) docks and app switchers find a window's app by its WM_CLASS, matched against the

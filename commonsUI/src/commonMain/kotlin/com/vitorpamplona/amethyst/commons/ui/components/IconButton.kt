@@ -24,7 +24,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -33,8 +35,9 @@ import androidx.compose.ui.unit.isSpecified
 import androidx.compose.material3.IconButton as MaterialIconButton
 
 /**
- * How big an [IconButton] is where no call site sets it. Material's is a 40 dp circle, sized for a
- * finger; a platform with a mouse provides a smaller one. Unspecified keeps Material's.
+ * How big an [IconButton] is, touch target included, where no call site sets it. Material's is a
+ * 40 dp circle in a 48 dp target, sized for a finger; a platform with a mouse provides a smaller
+ * one. Unspecified keeps Material's.
  */
 val LocalIconButtonSize = staticCompositionLocalOf { Dp.Unspecified }
 
@@ -54,13 +57,13 @@ fun IconButton(
     content: @Composable () -> Unit,
 ) {
     val size = LocalIconButtonSize.current
-    MaterialIconButton(
-        onClick = onClick,
-        modifier = if (size.isSpecified) modifier.size(size) else modifier,
-        enabled = enabled,
-        colors = colors,
-        interactionSource = interactionSource,
-        shape = shape,
-        content = content,
-    )
+    if (size.isSpecified) {
+        // Its touch target too, or Material would still pad it to 48 dp. Only here: a text field
+        // lays out its icon slots and text from that minimum, so it keeps the app's.
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides size) {
+            MaterialIconButton(onClick, modifier.size(size), enabled, colors, interactionSource, shape, content)
+        }
+    } else {
+        MaterialIconButton(onClick, modifier, enabled, colors, interactionSource, shape, content)
+    }
 }
