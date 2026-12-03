@@ -34,7 +34,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -76,6 +75,9 @@ import com.vitorpamplona.amethyst.commons.resources.relay_group_threads_empty_re
 import com.vitorpamplona.amethyst.commons.resources.relay_group_threads_loading_older
 import com.vitorpamplona.amethyst.commons.resources.relay_group_threads_title
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarExtensibleWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
@@ -197,18 +199,21 @@ private fun RelayGroupThreads(
                                 modifier = Modifier.size(22.dp),
                             )
                         }
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            BuzzPinDropdownItem(channel.groupId, accountViewModel) { menuOpen = false }
-                            RelayGroupMessagesDropdownItem(channel, accountViewModel) { menuOpen = false }
-                            if (isAdmin) {
-                                val archived = channel.isArchived()
-                                DropdownMenuItem(
-                                    text = { Text(stringRes(if (archived) Res.string.buzz_channel_unarchive else Res.string.buzz_channel_archive)) },
-                                    onClick = {
-                                        menuOpen = false
-                                        accountViewModel.archiveRelayGroup(channel, !archived)
-                                    },
-                                )
+                        RoundedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            RoundedMenuSection {
+                                BuzzPinDropdownItem(channel.groupId, accountViewModel) { menuOpen = false }
+                                RelayGroupMessagesDropdownItem(channel, accountViewModel) { menuOpen = false }
+                                if (isAdmin) {
+                                    val archived = channel.isArchived()
+                                    DropdownMenuItem(
+                                        text = { Text(stringRes(if (archived) Res.string.buzz_channel_unarchive else Res.string.buzz_channel_archive)) },
+                                        onClick = {
+                                            menuOpen = false
+                                            accountViewModel.archiveRelayGroup(channel, !archived)
+                                        },
+                                        modifier = RoundedMenuItemModifier,
+                                    )
+                                }
                             }
                         }
                     }

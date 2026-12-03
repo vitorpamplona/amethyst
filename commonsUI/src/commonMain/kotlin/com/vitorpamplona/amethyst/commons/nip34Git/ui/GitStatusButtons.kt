@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -56,6 +55,9 @@ import com.vitorpamplona.amethyst.commons.resources.git_status_mark_merged_with_
 import com.vitorpamplona.amethyst.commons.resources.git_status_ready
 import com.vitorpamplona.amethyst.commons.resources.git_status_reopen
 import com.vitorpamplona.amethyst.commons.resources.git_status_resolve
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.note.StatusKind
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
@@ -156,25 +158,28 @@ fun GitStatusButtons(
                 ) {
                     Icon(MaterialSymbols.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
                 }
-                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                    rest.forEach { action ->
-                        val tint = if (action.target == StatusKind.CLOSED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.grayText
-                        DropdownMenuItem(
-                            text = {
-                                Column {
-                                    Text(
-                                        text = action.label,
-                                        color = if (action.target == StatusKind.CLOSED) MaterialTheme.colorScheme.error else Color.Unspecified,
-                                    )
-                                    action.hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText) }
-                                }
-                            },
-                            leadingIcon = { Icon(action.symbol, contentDescription = null, modifier = Modifier.size(18.dp), tint = tint) },
-                            onClick = {
-                                expanded = false
-                                if (action.mergesInApp && onMerge != null) onMerge() else onSetStatus(action.target)
-                            },
-                        )
+                RoundedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    RoundedMenuSection {
+                        rest.forEach { action ->
+                            val tint = if (action.target == StatusKind.CLOSED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.grayText
+                            DropdownMenuItem(
+                                text = {
+                                    Column {
+                                        Text(
+                                            text = action.label,
+                                            color = if (action.target == StatusKind.CLOSED) MaterialTheme.colorScheme.error else Color.Unspecified,
+                                        )
+                                        action.hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText) }
+                                    }
+                                },
+                                leadingIcon = { Icon(action.symbol, contentDescription = null, modifier = Modifier.size(18.dp), tint = tint) },
+                                onClick = {
+                                    expanded = false
+                                    if (action.mergesInApp && onMerge != null) onMerge() else onSetStatus(action.target)
+                                },
+                                modifier = RoundedMenuItemModifier,
+                            )
+                        }
                     }
                 }
             }

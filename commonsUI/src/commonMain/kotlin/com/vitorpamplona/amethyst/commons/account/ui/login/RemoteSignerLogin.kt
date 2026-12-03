@@ -53,7 +53,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -104,6 +103,9 @@ import com.vitorpamplona.amethyst.commons.resources.remote_signer_scan_title
 import com.vitorpamplona.amethyst.commons.resources.remote_signer_waiting
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.LocalAnimationsEnabled
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.platform.NostrConnectApp
@@ -230,15 +232,18 @@ private fun NostrConnectDialog(loginViewModel: LoginViewModel) {
                                 Spacer(Modifier.width(8.dp))
                                 Text(stringRes(if (noSignerApp) Res.string.remote_signer_no_app else Res.string.remote_signer_open), maxLines = 1)
                             }
-                            DropdownMenu(expanded = signerApps.isNotEmpty(), onDismissRequest = { signerApps = emptyList() }) {
-                                signerApps.forEach { app ->
-                                    DropdownMenuItem(
-                                        text = { Text(app.label) },
-                                        onClick = {
-                                            signerApps = emptyList()
-                                            uri?.let { openIn(it, app.id) }
-                                        },
-                                    )
+                            RoundedDropdownMenu(expanded = signerApps.isNotEmpty(), onDismissRequest = { signerApps = emptyList() }) {
+                                RoundedMenuSection {
+                                    signerApps.forEach { app ->
+                                        DropdownMenuItem(
+                                            text = { Text(app.label) },
+                                            onClick = {
+                                                signerApps = emptyList()
+                                                uri?.let { openIn(it, app.id) }
+                                            },
+                                            modifier = RoundedMenuItemModifier,
+                                        )
+                                    }
                                 }
                             }
                         }

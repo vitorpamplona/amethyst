@@ -419,11 +419,11 @@ python3 tools/icon-font/build_icon_font.py \
 
 Both outputs must be committed together: codepoints are assigned in filename order,
 so adding an icon renumbers the ones after it, and a stale `AmethystIcons.kt` then
-points at the wrong glyph. Needs `fonttools` (`pip install fonttools`). The script
+points at the wrong glyph. Needs `pip install fonttools`. The script
 prints any icon it could not convert — an icon that is skipped must keep using its
-`ImageVector`.
- See `tools/material-symbols-subset/README.md` for details and
-prerequisites (`pip install fonttools brotli`).
+`ImageVector`. Setup: `tools/material-symbols-subset/README.md`.
+
+Menus: `RoundedDropdownMenu`; `RoundedCursorMenu` on right click. Not Material's.
 
 ## Code Formatting
 After completing any task that modifies Kotlin files, always run:

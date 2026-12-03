@@ -41,7 +41,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -80,6 +79,9 @@ import com.vitorpamplona.amethyst.commons.resources.skip_forward
 import com.vitorpamplona.amethyst.commons.resources.video_player_exit_fullscreen
 import com.vitorpamplona.amethyst.commons.resources.video_player_settings_action_fullscreen
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import kotlinx.coroutines.delay
 import java.awt.MouseInfo
@@ -474,17 +476,20 @@ private fun SpeedButton(
             style = MaterialTheme.typography.labelLarge,
             modifier = Modifier.clickable { open = true }.padding(4.dp),
         )
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            for (choice in SpeedChoices) {
-                DropdownMenuItem(
-                    text = {
-                        Text(speedLabel(choice), fontWeight = if (choice == speed) FontWeight.Bold else FontWeight.Normal)
-                    },
-                    onClick = {
-                        onSpeedChange(choice)
-                        open = false
-                    },
-                )
+        RoundedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            RoundedMenuSection {
+                for (choice in SpeedChoices) {
+                    DropdownMenuItem(
+                        text = {
+                            Text(speedLabel(choice), fontWeight = if (choice == speed) FontWeight.Bold else FontWeight.Normal)
+                        },
+                        onClick = {
+                            onSpeedChange(choice)
+                            open = false
+                        },
+                        modifier = RoundedMenuItemModifier,
+                    )
+                }
             }
         }
     }

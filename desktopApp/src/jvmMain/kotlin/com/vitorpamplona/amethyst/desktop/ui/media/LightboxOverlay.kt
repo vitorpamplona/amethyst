@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
@@ -83,6 +82,9 @@ import com.vitorpamplona.amethyst.commons.resources.next
 import com.vitorpamplona.amethyst.commons.resources.save
 import com.vitorpamplona.amethyst.commons.richtext.RichTextParser
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.ZoomTransition
 import com.vitorpamplona.amethyst.commons.ui.components.zoomTransitionContainer
 import com.vitorpamplona.amethyst.commons.ui.components.zoomTransitionLayer
@@ -577,34 +579,39 @@ private fun MoreOptionsMenu(
             )
         }
 
-        DropdownMenu(
+        RoundedDropdownMenu(
             expanded = menuExpanded,
             onDismissRequest = onDismissMenu,
         ) {
-            DropdownMenuItem(
-                text = { Text(stringRes(Res.string.save)) },
-                leadingIcon = { Icon(MaterialSymbols.Save, contentDescription = null) },
-                onClick = {
-                    onDismissMenu()
-                    onSave()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringRes(Res.string.lightbox_copy_url)) },
-                leadingIcon = { Icon(MaterialSymbols.ContentCopy, contentDescription = null) },
-                onClick = {
-                    onDismissMenu()
-                    onCopyUrl()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringRes(Res.string.lightbox_open_in_browser)) },
-                leadingIcon = { Icon(MaterialSymbols.OpenInBrowser, contentDescription = null) },
-                onClick = {
-                    onDismissMenu()
-                    onOpenInBrowser()
-                },
-            )
+            RoundedMenuSection {
+                DropdownMenuItem(
+                    text = { Text(stringRes(Res.string.save)) },
+                    leadingIcon = { Icon(MaterialSymbols.Save, contentDescription = null) },
+                    onClick = {
+                        onDismissMenu()
+                        onSave()
+                    },
+                    modifier = RoundedMenuItemModifier,
+                )
+                DropdownMenuItem(
+                    text = { Text(stringRes(Res.string.lightbox_copy_url)) },
+                    leadingIcon = { Icon(MaterialSymbols.ContentCopy, contentDescription = null) },
+                    onClick = {
+                        onDismissMenu()
+                        onCopyUrl()
+                    },
+                    modifier = RoundedMenuItemModifier,
+                )
+                DropdownMenuItem(
+                    text = { Text(stringRes(Res.string.lightbox_open_in_browser)) },
+                    leadingIcon = { Icon(MaterialSymbols.OpenInBrowser, contentDescription = null) },
+                    onClick = {
+                        onDismissMenu()
+                        onOpenInBrowser()
+                    },
+                    modifier = RoundedMenuItemModifier,
+                )
+            }
         }
     }
 }

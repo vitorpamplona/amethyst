@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +49,8 @@ import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_
 import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
@@ -112,7 +113,9 @@ internal fun MuteSetOverflowMenu(items: @Composable ColumnScope.(close: () -> Un
         Icon(symbol = MaterialSymbols.MoreVert, contentDescription = stringRes(Res.string.more_options), modifier = Modifier.size(22.dp))
     }
 
-    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-        items { open = false }
+    RoundedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        RoundedMenuSection {
+            items { open = false }
+        }
     }
 }

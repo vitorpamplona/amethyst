@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -73,6 +72,9 @@ import com.vitorpamplona.amethyst.commons.resources.nest_tab_chat
 import com.vitorpamplona.amethyst.commons.resources.nest_tab_hands
 import com.vitorpamplona.amethyst.commons.resources.nests
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.TextSharer
 import com.vitorpamplona.amethyst.commons.ui.components.rememberTextSharer
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
@@ -575,19 +577,23 @@ private fun NestTopAppBar(
                         contentDescription = stringRes(Res.string.nest_overflow_menu),
                     )
                 }
-                DropdownMenu(
+                RoundedDropdownMenu(
                     expanded = showHostMenu,
                     onDismissRequest = onMenuDismiss,
                 ) {
-                    DropdownMenuItem(
-                        text = { Text(stringRes(Res.string.nest_share_action)) },
-                        onClick = onShare,
-                    )
-                    if (isHost) {
+                    RoundedMenuSection {
                         DropdownMenuItem(
-                            text = { Text(stringRes(Res.string.nest_edit_title)) },
-                            onClick = onEdit,
+                            text = { Text(stringRes(Res.string.nest_share_action)) },
+                            onClick = onShare,
+                            modifier = RoundedMenuItemModifier,
                         )
+                        if (isHost) {
+                            DropdownMenuItem(
+                                text = { Text(stringRes(Res.string.nest_edit_title)) },
+                                onClick = onEdit,
+                                modifier = RoundedMenuItemModifier,
+                            )
+                        }
                     }
                 }
             }

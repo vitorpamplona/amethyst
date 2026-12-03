@@ -33,11 +33,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Surface
@@ -95,6 +93,9 @@ import com.vitorpamplona.amethyst.commons.resources.relay_list_show_all
 import com.vitorpamplona.amethyst.commons.resources.relay_settings
 import com.vitorpamplona.amethyst.commons.resources.search_relays_title
 import com.vitorpamplona.amethyst.commons.resources.trusted_relays_title
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.RenderRelayIcon
@@ -553,39 +554,42 @@ private fun AddRelayToListMenu(
     // Read once when the menu opens: the menu closes on every pick, so it never needs to update.
     val containing = remember(relay) { accountViewModel.account.listsContaining(relay) }
 
-    DropdownMenu(expanded = true, onDismissRequest = onDismiss) {
-        // A local relay is never offered for the NIP-65 outbox or inbox: nobody else can reach it.
-        MyRelayList.entries.filter { it.accepts(relay) }.forEach { list ->
-            val alreadyThere = list in containing
+    RoundedDropdownMenu(expanded = true, onDismissRequest = onDismiss) {
+        RoundedMenuSection {
+            // A local relay is never offered for the NIP-65 outbox or inbox: nobody else can reach it.
+            MyRelayList.entries.filter { it.accepts(relay) }.forEach { list ->
+                val alreadyThere = list in containing
+                DropdownMenuItem(
+                    text = { Text(stringRes(list.title())) },
+                    enabled = !alreadyThere,
+                    leadingIcon = {
+                        Icon(
+                            symbol = if (alreadyThere) MaterialSymbols.Check else MaterialSymbols.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
+                    onClick = {
+                        onDismiss()
+                        accountViewModel.launchSigner { accountViewModel.account.addRelayTo(list, relay) }
+                    },
+                    modifier = RoundedMenuItemModifier,
+                )
+            }
+        }
+        RoundedMenuSection {
             DropdownMenuItem(
-                text = { Text(stringRes(list.title())) },
-                enabled = !alreadyThere,
+                text = { Text(stringRes(Res.string.relay_settings)) },
                 leadingIcon = {
-                    Icon(
-                        symbol = if (alreadyThere) MaterialSymbols.Check else MaterialSymbols.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
+                    Icon(symbol = MaterialSymbols.Settings, contentDescription = null, modifier = Modifier.size(20.dp))
                 },
                 onClick = {
                     onDismiss()
-                    accountViewModel.launchSigner { accountViewModel.account.addRelayTo(list, relay) }
+                    nav.nav(Route.EditRelays)
                 },
+                modifier = RoundedMenuItemModifier,
             )
         }
-
-        HorizontalDivider()
-
-        DropdownMenuItem(
-            text = { Text(stringRes(Res.string.relay_settings)) },
-            leadingIcon = {
-                Icon(symbol = MaterialSymbols.Settings, contentDescription = null, modifier = Modifier.size(20.dp))
-            },
-            onClick = {
-                onDismiss()
-                nav.nav(Route.EditRelays)
-            },
-        )
     }
 }
 

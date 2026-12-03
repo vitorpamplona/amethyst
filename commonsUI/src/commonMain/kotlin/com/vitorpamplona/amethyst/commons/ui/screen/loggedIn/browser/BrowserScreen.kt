@@ -50,7 +50,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.MaterialTheme
@@ -128,6 +127,9 @@ import com.vitorpamplona.amethyst.commons.resources.favorite_app_recent
 import com.vitorpamplona.amethyst.commons.resources.favorite_app_remove
 import com.vitorpamplona.amethyst.commons.resources.favorite_app_still_loading
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.util.getText
 import com.vitorpamplona.amethyst.commons.ui.components.util.hasText
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -710,26 +712,30 @@ private fun SuggestionRow(
             IconButton(onClick = { menuOpen = true }) {
                 Icon(MaterialSymbols.MoreVert, contentDescription = stringRes(Res.string.browser_recent_options))
             }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringRes(if (suggestion.isFavorite) Res.string.favorite_app_remove else Res.string.favorite_app_add)) },
-                    leadingIcon = {
-                        Icon(if (suggestion.isFavorite) MaterialSymbols.Star else MaterialSymbols.StarBorder, contentDescription = null)
-                    },
-                    onClick = {
-                        menuOpen = false
-                        onToggleFavorite()
-                    },
-                )
-                if (removableFromHistory) {
+            RoundedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                RoundedMenuSection {
                     DropdownMenuItem(
-                        text = { Text(stringRes(Res.string.browser_recent_remove)) },
-                        leadingIcon = { Icon(MaterialSymbols.Delete, contentDescription = null) },
+                        text = { Text(stringRes(if (suggestion.isFavorite) Res.string.favorite_app_remove else Res.string.favorite_app_add)) },
+                        leadingIcon = {
+                            Icon(if (suggestion.isFavorite) MaterialSymbols.Star else MaterialSymbols.StarBorder, contentDescription = null)
+                        },
                         onClick = {
                             menuOpen = false
-                            onRemoveFromHistory()
+                            onToggleFavorite()
                         },
+                        modifier = RoundedMenuItemModifier,
                     )
+                    if (removableFromHistory) {
+                        DropdownMenuItem(
+                            text = { Text(stringRes(Res.string.browser_recent_remove)) },
+                            leadingIcon = { Icon(MaterialSymbols.Delete, contentDescription = null) },
+                            onClick = {
+                                menuOpen = false
+                                onRemoveFromHistory()
+                            },
+                            modifier = RoundedMenuItemModifier,
+                        )
+                    }
                 }
             }
         }
@@ -1015,25 +1021,29 @@ private fun RecentRow(
             IconButton(onClick = { menuOpen = true }) {
                 Icon(MaterialSymbols.MoreVert, contentDescription = stringRes(Res.string.browser_recent_options))
             }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringRes(if (isFavorited) Res.string.favorite_app_remove else Res.string.favorite_app_add)) },
-                    leadingIcon = {
-                        Icon(if (isFavorited) MaterialSymbols.Star else MaterialSymbols.StarBorder, contentDescription = null)
-                    },
-                    onClick = {
-                        menuOpen = false
-                        onToggleFavorite()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringRes(Res.string.browser_recent_remove)) },
-                    leadingIcon = { Icon(MaterialSymbols.Delete, contentDescription = null) },
-                    onClick = {
-                        menuOpen = false
-                        onRemove()
-                    },
-                )
+            RoundedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                RoundedMenuSection {
+                    DropdownMenuItem(
+                        text = { Text(stringRes(if (isFavorited) Res.string.favorite_app_remove else Res.string.favorite_app_add)) },
+                        leadingIcon = {
+                            Icon(if (isFavorited) MaterialSymbols.Star else MaterialSymbols.StarBorder, contentDescription = null)
+                        },
+                        onClick = {
+                            menuOpen = false
+                            onToggleFavorite()
+                        },
+                        modifier = RoundedMenuItemModifier,
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringRes(Res.string.browser_recent_remove)) },
+                        leadingIcon = { Icon(MaterialSymbols.Delete, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            onRemove()
+                        },
+                        modifier = RoundedMenuItemModifier,
+                    )
+                }
             }
         }
     }
