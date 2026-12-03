@@ -183,6 +183,26 @@ class BuildGateTest {
         }
 
     @Test
+    fun aCancelledRunEndsCancelled() =
+        runBlocking<Unit> {
+            // Checks that print without end, so the screen's tail is updated while they are stopped.
+            File(repo, ".git-hooks/pre-push").writeText("#!/bin/bash\nwhile :; do echo checking; done\n")
+            git("commit", "--quiet", "-am", "endless checks")
+            val gate = BuildGate(repo, scope)
+            gate.start()
+            withTimeout(30_000) { gate.state.first { it is GateState.Running && it.tail.isNotEmpty() } }
+
+            gate.cancel()
+            withTimeout(30_000) { gate.awaitRunEndForTest() }
+
+            // Stopped, not failed: a tail update racing the stop doesn't put the run back to running.
+            // That race is microseconds wide, so this catches it only when the timing lines up.
+            val cancelled = assertIs<GateState.Cancelled>(gate.stateNow())
+            assertTrue(cancelled.tail.contains("checking"), cancelled.tail)
+            assertFalse(cancelled.allowsPublishing)
+        }
+
+    @Test
     fun aFailureHoldsPublishingBack() =
         runBlocking<Unit> {
             exitCode.writeText("1")
