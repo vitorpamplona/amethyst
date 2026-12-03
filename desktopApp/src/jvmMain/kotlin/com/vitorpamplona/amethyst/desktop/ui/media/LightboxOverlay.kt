@@ -486,7 +486,9 @@ fun LightboxOverlay(
                     Modifier
                         .align(Alignment.TopStart)
                         .then(fadeWithTransition)
-                        .padding(start = 8.dp, top = titleBarInsetTop + 8.dp, end = 8.dp, bottom = 8.dp),
+                        .padding(start = 8.dp, top = titleBarInsetTop + 8.dp, end = 8.dp, bottom = 8.dp)
+                        // Larger than the app's 32 dp buttons, or its 32 dp icon would be fitted to one.
+                        .size(48.dp),
             ) {
                 Icon(
                     MaterialSymbols.Close,
@@ -518,7 +520,12 @@ fun LightboxOverlay(
             if (currentIndex > 0) {
                 IconButton(
                     onClick = { currentIndex-- },
-                    modifier = Modifier.align(Alignment.CenterStart).then(fadeWithTransition).padding(16.dp),
+                    modifier =
+                        Modifier
+                            .align(Alignment.CenterStart)
+                            .then(fadeWithTransition)
+                            .padding(16.dp)
+                            .size(64.dp),
                 ) {
                     Icon(
                         MaterialSymbols.AutoMirrored.ArrowBack,
@@ -532,7 +539,12 @@ fun LightboxOverlay(
             if (currentIndex < urls.lastIndex) {
                 IconButton(
                     onClick = { currentIndex++ },
-                    modifier = Modifier.align(Alignment.CenterEnd).then(fadeWithTransition).padding(16.dp),
+                    modifier =
+                        Modifier
+                            .align(Alignment.CenterEnd)
+                            .then(fadeWithTransition)
+                            .padding(16.dp)
+                            .size(64.dp),
                 ) {
                     Icon(
                         MaterialSymbols.AutoMirrored.ArrowForward,

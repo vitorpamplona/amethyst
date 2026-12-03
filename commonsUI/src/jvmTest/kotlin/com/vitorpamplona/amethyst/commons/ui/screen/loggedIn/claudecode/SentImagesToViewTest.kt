@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode
 
+import com.vitorpamplona.amethyst.commons.claudecode.ChatItem
 import com.vitorpamplona.amethyst.commons.claudecode.SentImage
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
 import java.io.File
@@ -58,5 +59,47 @@ class SentImagesToViewTest {
         assertEquals("c.png", shown.description)
         assertNull(sentImagesToView(images, 1))
         assertNull(sentImagesToView(images, 2))
+    }
+
+    private fun call(
+        id: Long,
+        images: List<SentImage> = emptyList(),
+        subagent: List<ChatItem> = emptyList(),
+    ) = ChatItem.ToolCall(id, "t$id", "Read", null, "{}", "ok", false, subagent = subagent, images = images)
+
+    @Test
+    fun aClickOpensEveryImageInTheChatInOrder() {
+        val a = image("a.png")
+        val b = image("b.png")
+        val c = image("c.png")
+        val d = image("d.png")
+        val items =
+            listOf(
+                ChatItem.UserText(1, "look", listOf(a)),
+                ChatItem.AssistantText(2, "ok"),
+                call(3, listOf(b)),
+                call(4, subagent = listOf(call(5, listOf(c)))),
+                ChatItem.UserText(6, "and", listOf(d)),
+            )
+        val (all, shown) = chatImagesToView(items, listOf(b), 0)!!
+        assertEquals(listOf("a.png", "b.png", "c.png", "d.png"), all.map { it.description })
+        assertEquals("b.png", shown.description)
+    }
+
+    @Test
+    fun aScreenshotReadTwiceIsListedOnce() {
+        val a = image("a.png")
+        val items = listOf(call(1, listOf(a)), call(2, listOf(image("b.png"))), call(3, listOf(a.copy())))
+        val (all, shown) = chatImagesToView(items, listOf(a.copy()), 0)!!
+        assertEquals(listOf("a.png", "b.png"), all.map { it.description })
+        assertEquals("a.png", shown.description)
+    }
+
+    @Test
+    fun anImageTheChatDoesNotListOpensItsOwnRow() {
+        val own = listOf(image("x.png"), image("y.png"))
+        val (all, shown) = chatImagesToView(listOf(ChatItem.UserText(1, "hi", listOf(image("a.png")))), own, 1)!!
+        assertEquals(listOf("x.png", "y.png"), all.map { it.description })
+        assertEquals("y.png", shown.description)
     }
 }
