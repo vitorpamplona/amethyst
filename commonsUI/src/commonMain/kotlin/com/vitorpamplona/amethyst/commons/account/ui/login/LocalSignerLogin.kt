@@ -25,26 +25,35 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.login_with_local_signer
 import com.vitorpamplona.amethyst.commons.resources.login_with_local_signer_waiting
-import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
+import com.vitorpamplona.amethyst.commons.resources.login_with_named_local_signer
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 
 /**
  * Logs in through a NIP-5F local signer: a signer app on this computer, reached over its Unix
- * socket. The signer asks the user which account to hand over; this waits for that answer.
+ * socket. The signer asks the user which account to hand over; this waits for that answer. The
+ * login screen shows it only while a signer answers ([LoginViewModel.showLocalSignerLogin]).
  */
 @Composable
 fun LocalSignerLoginButton(loginViewModel: LoginViewModel) {
-    val ownSigner = LocalAppPlatform.current.localSignerServer
+    // The signer names itself in its hello: "Login with Amber" says where the prompt will show.
+    val name =
+        loginViewModel.localSigner
+            ?.name
+            ?.trim()
+            ?.take(MAX_SIGNER_NAME)
+            ?.ifEmpty { null }
     LoggedOffSecondaryButton(
         text =
-            if (loginViewModel.localSignerPending) {
-                stringRes(Res.string.login_with_local_signer_waiting)
-            } else {
-                stringRes(Res.string.login_with_local_signer)
+            when {
+                loginViewModel.localSignerPending -> stringRes(Res.string.login_with_local_signer_waiting)
+                name != null -> stringRes(Res.string.login_with_named_local_signer, name)
+                else -> stringRes(Res.string.login_with_local_signer)
             },
         symbol = MaterialSymbols.DesktopWindows,
         enabled = loginViewModel.acceptedTerms && !loginViewModel.processingLogin,
-        // With Amethyst's own signer on, the socket answers with this app, which has no account to give.
-        onClick = { loginViewModel.loginWithLocalSigner(ownSignerServing = ownSigner?.isServing == true) },
+        onClick = loginViewModel::loginWithLocalSigner,
     )
 }
+
+/** A signer chooses its own name; past this it would crowd the button. */
+private const val MAX_SIGNER_NAME = 32

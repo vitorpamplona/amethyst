@@ -170,12 +170,21 @@ fun LoginPage(
                 RemoteSignerLoginButton(loginViewModel)
             }
         }
+        // Offered only while a signer on this computer answers: it can't be installed but closed
+        // and still log in, since nothing starts it on demand.
         if (platform.supportsLocalSignerLogin) {
+            val ownSigner = platform.localSignerServer
+            LaunchedEffect(loginViewModel) {
+                loginViewModel.watchLocalSigner { ownSigner?.isServing == true }
+            }
+        }
+        val showLocalSigner = platform.supportsLocalSignerLogin && loginViewModel.showLocalSignerLogin
+        if (showLocalSigner) {
             WithErrorBelow(loginViewModel.localSignerErrorManager) {
                 LocalSignerLoginButton(loginViewModel)
             }
         }
-        if (hasSignerApp || platform.supportsRemoteSignerLogin || platform.supportsLocalSignerLogin) {
+        if (hasSignerApp || platform.supportsRemoteSignerLogin || showLocalSigner) {
             OrDivider()
         }
 

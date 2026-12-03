@@ -5179,9 +5179,9 @@
     <string name="remote_signer_waiting">Waiting for your signer to approve…</string>
     <string name="remote_signer_login_failed">Could not log in with the remote signer: %1$s</string>
     <string name="login_with_local_signer">Login with a local signer</string>
+    <string name="login_with_named_local_signer">Login with %1$s</string>
     <string name="login_with_local_signer_waiting">Waiting for the signer…</string>
     <string name="local_signer_not_running">No local signer found</string>
-    <string name="local_signer_is_amethyst">Amethyst is the local signer</string>
     <string name="local_signer_login_declined">Login declined</string>
     <string name="local_signer_login_failed">Login failed: %1$s</string>
     <string name="local_signer_title">Local signer</string>

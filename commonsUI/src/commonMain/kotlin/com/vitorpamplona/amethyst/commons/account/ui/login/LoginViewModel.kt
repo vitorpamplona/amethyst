@@ -35,7 +35,6 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.invalid_key
 import com.vitorpamplona.amethyst.commons.resources.invalid_key_with_message
 import com.vitorpamplona.amethyst.commons.resources.key_is_required
-import com.vitorpamplona.amethyst.commons.resources.local_signer_is_amethyst
 import com.vitorpamplona.amethyst.commons.resources.local_signer_login_declined
 import com.vitorpamplona.amethyst.commons.resources.local_signer_login_failed
 import com.vitorpamplona.amethyst.commons.resources.local_signer_not_running
@@ -50,12 +49,14 @@ import com.vitorpamplona.quartz.nip19Bech32.Bech32Transcription
 import com.vitorpamplona.quartz.nip19Bech32.bech32.bechToBytes
 import com.vitorpamplona.quartz.nip5fSocketSigner.Nip5fError
 import com.vitorpamplona.quartz.nip5fSocketSigner.Nip5fException
+import com.vitorpamplona.quartz.nip5fSocketSigner.Nip5fSignerHello
 import com.vitorpamplona.quartz.nip5fSocketSigner.transport.Nip5fSignerUnavailableException
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
@@ -88,6 +89,16 @@ class LoginViewModel(
     /** Whether a local-signer login is waiting for the user to answer the signer. */
     var localSignerPending by mutableStateOf(false)
         private set
+
+    /**
+     * The NIP-5F signer answering on this computer, kept fresh by [watchLocalSigner] while the
+     * login screen shows; null when none does. The local-signer login is offered only then.
+     */
+    var localSigner by mutableStateOf<Nip5fSignerHello?>(null)
+        private set
+
+    /** Whether to show the local-signer login: a signer answers, or a login through one is under way. */
+    val showLocalSignerLogin by derivedStateOf { localSigner != null || localSignerPending }
 
     var key by mutableStateOf(TextFieldValue(""))
     var acceptedTerms by mutableStateOf(false)
@@ -310,20 +321,29 @@ class LoginViewModel(
     }
 
     /**
+     * Polls for a local signer until cancelled: run it while the login screen shows. A signer
+     * that starts or quits shows or hides the login within [LOCAL_SIGNER_POLL_MS]. Amethyst's own
+     * signer ([ownSignerServing]) doesn't count: it has no account to give this login.
+     */
+    suspend fun watchLocalSigner(ownSignerServing: () -> Boolean) {
+        if (!::accountSessionManager.isInitialized) return // previews
+        while (true) {
+            localSigner = if (ownSignerServing()) null else accountSessionManager.probeLocalSigner()
+            delay(LOCAL_SIGNER_POLL_MS)
+        }
+    }
+
+    /**
      * Logs in through the NIP-5F local signer on this computer, which asks the user to pick the
      * account. Waits for as long as the signer does.
      */
-    fun loginWithLocalSigner(ownSignerServing: Boolean = false) {
+    fun loginWithLocalSigner() {
         if (!acceptedTerms) {
             termsAcceptanceIsRequiredError = true
             return
         }
         if (processingLogin) return
         localSignerErrorManager.clearErrors()
-        if (ownSignerServing) {
-            localSignerErrorManager.error(Res.string.local_signer_is_amethyst)
-            return
-        }
         processingLogin = true
         localSignerPending = true
         viewModelScope.launch {
@@ -426,6 +446,9 @@ class LoginViewModel(
     }
 
     companion object {
+        /** How often the login screen looks for a local signer. */
+        const val LOCAL_SIGNER_POLL_MS = 2_500L
+
         /**
          * Where the `nostrconnect://` handshake happens; the signer replies on the same relays.
          * Several, so one relay going down doesn't break the login: the single default relay used
