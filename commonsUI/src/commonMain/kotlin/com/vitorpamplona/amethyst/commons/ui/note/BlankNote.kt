@@ -58,6 +58,7 @@ import com.vitorpamplona.amethyst.commons.resources.post_not_found_short
 import com.vitorpamplona.amethyst.commons.resources.post_was_flagged_as_inappropriate_by
 import com.vitorpamplona.amethyst.commons.resources.post_was_hidden
 import com.vitorpamplona.amethyst.commons.resources.post_was_hidden_due_to_too_many_hashtags
+import com.vitorpamplona.amethyst.commons.resources.reply_hidden_as_bot
 import com.vitorpamplona.amethyst.commons.resources.show_anyway
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -304,10 +305,15 @@ fun HiddenNoteByMe(
     modifier: Modifier = Modifier,
     onShowAnyway: () -> Unit,
 ) {
+    val choices by accountViewModel.account.hiddenUsers.flow
+        .collectAsStateWithLifecycle()
+    // Hidden only for coming too fast: say so, not "mentions your hidden users or words".
+    val tooFastReply = remember(note, choices) { !note.isHiddenFor(choices) && accountViewModel.account.isTooFastReply(note) }
     HiddenNoteByMe(
         modifier = modifier,
         hiddenBy = rememberHiddenWordSource(note, accountViewModel),
         onViewList = { nav.nav(Route.MuteSetView(it.curator, it.address.dTag)) },
+        tooFastReply = tooFastReply,
         onClick = onShowAnyway,
     )
 }
@@ -360,6 +366,7 @@ fun HiddenNoteByMe(
     modifier: Modifier = Modifier,
     hiddenBy: HiddenWordSource? = null,
     onViewList: (SubscribedMuteSet) -> Unit = {},
+    tooFastReply: Boolean = false,
     onClick: () -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -374,7 +381,7 @@ fun HiddenNoteByMe(
             ) {
                 if (hiddenBy == null) {
                     Text(
-                        text = stringRes(Res.string.post_was_hidden),
+                        text = stringRes(if (tooFastReply) Res.string.reply_hidden_as_bot else Res.string.post_was_hidden),
                         color = Color.Gray,
                         textAlign = TextAlign.Center,
                     )
