@@ -60,7 +60,9 @@ fun DevicesScreen(
                 ?.cwd
                 ?.let(::File)
         }
-    Scaffold(topBar = { ChatTopBar(title = stringRes(Res.string.devices_title), subtitle = chat?.state?.value?.title, nav = nav) {} }) { padding ->
+    // A pinned view ([view]) sits in a dock column whose own header already names it, so it
+    // draws no top bar of its own and starts level with the Devices panel beside it.
+    Scaffold(topBar = { if (view == null) ChatTopBar(title = stringRes(Res.string.devices_title), subtitle = chat?.state?.value?.title, nav = nav) {} }) { padding ->
         Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             DevicePanel(
                 chatKey = chatKey,
