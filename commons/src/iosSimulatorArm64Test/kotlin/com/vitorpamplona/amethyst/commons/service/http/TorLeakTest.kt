@@ -250,6 +250,20 @@ class TorLeakTest {
             }
         }
 
+    /** Guards [FakeHlsServer.close] the same way, for the origin the tests above put behind the proxy. */
+    @Test
+    fun anOriginClosedWhileItAcceptsDiesQuietlyAndRefusesAtOnce() =
+        withScope { scope ->
+            repeat(300) { cycle ->
+                val origin = FakeHlsServer.start(scope) { FakeHlsServer.Answer("origin", "text/plain") }
+                val probes = List(4) { scope.launch { LoopbackProbe.isTcpListening(origin.port, timeoutMs = 300) } }
+                delay(cycle % 3L)
+                origin.close()
+                assertFalse(LoopbackProbe.isTcpListening(origin.port), "cycle $cycle: the closed port still accepts")
+                probes.joinAll()
+            }
+        }
+
     private fun withScope(block: suspend (CoroutineScope) -> Unit) =
         runBlocking {
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

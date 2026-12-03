@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.video.hls
 
+import com.vitorpamplona.amethyst.commons.service.http.LoopbackProbe
 import io.ktor.network.selector.SelectorManager
 import io.ktor.network.sockets.InetSocketAddress
 import io.ktor.network.sockets.ServerSocket
@@ -32,10 +33,12 @@ import io.ktor.utils.io.writeFully
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -75,7 +78,9 @@ class FakeHlsServer private constructor(
         scope.launch {
             while (true) {
                 val socket = server.accept()
-                launch { serve(socket) }
+                // Closed on completion, not in serve(): a connection taken while close() cancels this
+                // loop gets a child that is cancelled before it starts, whose body never runs.
+                launch { serve(socket) }.invokeOnCompletion { socket.close() }
             }
         }
 
@@ -113,8 +118,6 @@ class FakeHlsServer private constructor(
             throw e
         } catch (e: Exception) {
             // The client hung up.
-        } finally {
-            socket.close()
         }
     }
 
@@ -128,9 +131,19 @@ class FakeHlsServer private constructor(
         return if (start <= end) start..end else null
     }
 
-    fun close() {
-        acceptor.cancel()
+    /**
+     * Stops the server, and returns once its port refuses (or after [LoopbackProbe.TIMEOUT_MS]).
+     *
+     * The accept loop is joined before the server closes: cancelling does not stop a loop inside
+     * `accept()`, and closing the server under it makes that `accept()` throw, uncaught in the test's
+     * SupervisorJob, which aborts the process on native. Then ktor-network closes the descriptor later,
+     * on the selector's thread, and Darwin keeps accepting until then, so this waits for the port to
+     * refuse before letting the selector go.
+     */
+    suspend fun close() {
+        acceptor.cancelAndJoin()
         server.close()
+        withTimeoutOrNull(LoopbackProbe.TIMEOUT_MS) { while (LoopbackProbe.isTcpListening(port)) delay(20) }
         selector.close()
     }
 
