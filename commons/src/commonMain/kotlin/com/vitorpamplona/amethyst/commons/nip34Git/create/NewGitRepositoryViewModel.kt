@@ -30,9 +30,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.nip34Git.DEFAULT_GRASP_RELAYS
+import com.vitorpamplona.amethyst.commons.nip34Git.DEFAULT_GRASP_SERVERS
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.nip34Git.grasp.GraspServer
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
@@ -95,10 +96,9 @@ class NewGitRepositoryViewModel : ViewModel() {
 
         // Fetched once up front, so a taken identifier shows while typing and Create needs no
         // round trip. GRASP servers serve repositories that already have code.
-        val graspRelays = DEFAULT_GRASP_SERVERS.mapNotNull { GraspServer.relayUrl(it)?.let(RelayUrlNormalizer::normalizeOrNull) }.toSet()
         ownIdentifiersJob =
             viewModelScope.launch(Dispatchers.IO) {
-                val found = account.myGitRepositoryIdentifiers(graspRelays) ?: return@launch
+                val found = account.myGitRepositoryIdentifiers(DEFAULT_GRASP_RELAYS) ?: return@launch
                 withContext(Dispatchers.Main) { ownIdentifiers = ownIdentifiers + found }
             }
 
@@ -242,10 +242,5 @@ class NewGitRepositoryViewModel : ViewModel() {
                 isCreating = false
             }
         }
-    }
-
-    companion object {
-        /** ngit's default GRASP servers, offered when the user has no kind:10317 list. */
-        val DEFAULT_GRASP_SERVERS = listOf("relay.ngit.dev", "gitnostr.com")
     }
 }

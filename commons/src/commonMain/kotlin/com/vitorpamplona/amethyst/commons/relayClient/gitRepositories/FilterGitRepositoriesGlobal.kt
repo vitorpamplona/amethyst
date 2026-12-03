@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.relayClient.gitRepositories
 
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.global.GlobalTopNavPerRelayFilterSet
+import com.vitorpamplona.amethyst.commons.nip34Git.plusDefaultGraspRelays
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
@@ -35,10 +36,10 @@ fun filterGitRepositoriesGlobal(
 ): List<RelayBasedFilter> {
     if (relays.set.isEmpty()) return emptyList()
 
-    return relays.set.map {
-        val since = since?.get(it.key)?.time ?: defaultSince ?: TimeUtils.oneWeekAgo()
+    return relays.set.keys.plusDefaultGraspRelays().map { relay ->
+        val since = since?.get(relay)?.time ?: defaultSince ?: TimeUtils.oneWeekAgo()
         RelayBasedFilter(
-            relay = it.key,
+            relay = relay,
             filter =
                 ExplainedFilter(
                     purpose = SubPurpose.TOPIC_FEED,
