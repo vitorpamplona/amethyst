@@ -38,8 +38,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.junit.Rule
@@ -63,6 +65,7 @@ class FeedItemAnimationsUiTest {
     private val keys = mutableStateListOf<Int>().apply { addAll(0 until 30) }
     private val heights = mutableStateMapOf<Int, Dp>()
     private val listState = LazyListState()
+    private val red = mutableStateMapOf<Int, Boolean>()
 
     private fun show() {
         compose.setContent {
@@ -75,7 +78,7 @@ class FeedItemAnimationsUiTest {
                             .fillMaxWidth()
                             .height(heights[key] ?: 100.dp)
                             .background(
-                                if (key == REMOVED) {
+                                if (key == REMOVED || red[key] == true) {
                                     Color.Red
                                 } else if (key % 2 == 0) {
                                     Color.Blue
@@ -102,6 +105,20 @@ class FeedItemAnimationsUiTest {
         assertTrue(listState.isScrollInProgress, "the drag should keep the scroll in progress")
     }
 
+    /** Flings the list up and lets the fling run a few frames, so it is still going. */
+    private fun startFling() {
+        compose.onNodeWithTag("list").performTouchInput {
+            swipeUp(startY = bottom - 10f, endY = top + 10f, durationMillis = 200)
+        }
+        frames(3)
+        assertTrue(listState.isScrollInProgress, "the fling should still be running")
+    }
+
+    private fun endFling() {
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
     private fun endDrag() {
         compose.onNodeWithTag("list").performTouchInput { up() }
         compose.mainClock.autoAdvance = true
@@ -119,8 +136,8 @@ class FeedItemAnimationsUiTest {
         return nextTop - bottom
     }
 
-    private fun growAndMeasureGap(): Dp {
-        val anchor = firstVisibleKey()
+    private fun growAndMeasureGap(below: Int = 0): Dp {
+        val anchor = keys[listState.firstVisibleItemIndex + below]
         heights[anchor] = 200.dp
         frames(2)
         return gapAfter(anchor)
@@ -151,6 +168,12 @@ class FeedItemAnimationsUiTest {
         startDrag()
         compose.runOnIdle { keys.remove(REMOVED) }
         frames(3)
+        assertEquals(0, removedPixels(), "the removed card should not be painted over the list")
+        endDrag()
+    }
+
+    /** Samples of the list's screenshot in the removed card's red, at any opacity worth seeing. */
+    private fun removedPixels(): Int {
         val pixels = compose.onNodeWithTag("list").captureToImage().toPixelMap()
         var reddish = 0
         for (x in 0 until pixels.width step 4) {
@@ -159,8 +182,33 @@ class FeedItemAnimationsUiTest {
                 if (c.red > 0.5f && c.red > c.blue + 0.2f && c.red > c.green + 0.2f) reddish++
             }
         }
-        assertEquals(0, reddish, "the removed card should not be painted over the list")
-        endDrag()
+        return reddish
+    }
+
+    @Test
+    fun aCardGrowingMidFlingMovesTheCardsBelowAtOnce() {
+        show()
+        startFling()
+        val gap = growAndMeasureGap(below = 1)
+        assertTrue(listState.isScrollInProgress, "the fling should still be running")
+        assertTrue(abs(gap.value) < 1f, "the next card should sit right under the grown one, but was $gap away")
+        endFling()
+    }
+
+    @Test
+    fun aCardRemovedMidFlingIsNotDrawnOverTheFeed() {
+        show()
+        startFling()
+        val removed = keys[listState.firstVisibleItemIndex + 1]
+        red[removed] = true
+        frames(1)
+        assertTrue(removedPixels() > 0, "the card to remove should be on screen before it goes")
+        compose.runOnIdle { keys.remove(removed) }
+        frames(3)
+        assertTrue(listState.isScrollInProgress, "the fling should still be running")
+        assertTrue(compose.onAllNodesWithTag("item$removed").fetchSemanticsNodes().isEmpty())
+        assertEquals(0, removedPixels(), "the removed card should not be painted over the list")
+        endFling()
     }
 
     private companion object {
