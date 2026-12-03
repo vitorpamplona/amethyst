@@ -61,6 +61,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.SpacedBy5dp
 import com.vitorpamplona.amethyst.commons.ui.theme.StdHorzSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.ui.theme.bitcoinColor
+import com.vitorpamplona.amethyst.commons.util.showAmountInteger
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
@@ -147,7 +148,12 @@ fun observeZapSender(
     zapNote: Note,
     accountViewModel: AccountViewModel,
 ): State<User?> =
-    produceState<User?>(initialValue = null, key1 = zapNote) {
+    produceState(
+        // Starts from the in-memory answer so the header doesn't swap from the provider's key
+        // to the sender a frame later on every re-open.
+        initialValue = remember(zapNote) { accountViewModel.cachedDecryptAmountMessage(zapNote)?.user },
+        key1 = zapNote,
+    ) {
         value = accountViewModel.innerDecryptAmountMessage(zapNote)?.user
     }
 
@@ -156,19 +162,22 @@ private fun parseAuthorCommentAndAmount(
     zapEventNote: Note,
     accountViewModel: AccountViewModel,
 ) = produceState(
-    ZapAmountCommentNotification(
-        user = null,
-        comment = null,
-        amount = null,
-    ),
+    // Starts from what's already in memory (the amount is on the receipt itself; the sender and
+    // comment are too unless it's a private zap not yet decrypted). Starting from all-nulls drew
+    // the card without its amount row and grew it once the async read landed, which shifted
+    // the feed every time the screen was re-opened.
+    remember(zapEventNote) {
+        accountViewModel.cachedDecryptAmountMessage(zapEventNote)
+            ?: ZapAmountCommentNotification(
+                user = null,
+                comment = null,
+                amount = (zapEventNote.event as? ZapReceiptEvent)?.amount?.let { showAmountInteger(it) },
+            )
+    },
     zapEventNote,
 ) {
     val newState = accountViewModel.innerDecryptAmountMessage(zapEventNote)
-    value = newState ?: ZapAmountCommentNotification(
-        user = null,
-        comment = null,
-        amount = null,
-    )
+    if (newState != null) value = newState
 }
 
 @Preview

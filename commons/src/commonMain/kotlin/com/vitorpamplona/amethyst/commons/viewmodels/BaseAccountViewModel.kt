@@ -1165,6 +1165,35 @@ open class BaseAccountViewModel(
         }
     }
 
+    /**
+     * What [innerDecryptAmountMessage] would return for [zapNote], built only from what is
+     * already in memory, so a zap card can open at its final size instead of growing when the
+     * async read lands. Null when the receipt carries no request, or the request is a private
+     * zap that has not been decrypted yet.
+     */
+    fun cachedDecryptAmountMessage(zapNote: Note): ZapAmountCommentNotification? {
+        val zapEvent = zapNote.event as? ZapReceiptEvent ?: return null
+        val request = zapEvent.zapRequest ?: return null
+        val amount = showAmountInteger(zapEvent.amount)
+
+        return if (request.isPrivateZap()) {
+            val decrypted = account.privateZapsDecryptionCache.cachedPrivateZap(request) ?: return null
+            ZapAmountCommentNotification(
+                LocalCache.checkGetOrCreateUser(decrypted.pubKey),
+                decrypted.content.ifBlank { null },
+                amount,
+                zapNote,
+            )
+        } else {
+            ZapAmountCommentNotification(
+                account.cache.getOrCreateUser(request.pubKey),
+                request.content.ifBlank { null },
+                amount,
+                zapNote,
+            )
+        }
+    }
+
     suspend fun innerDecryptAmountMessage(zapNote: Note): ZapAmountCommentNotification? {
         val zapEvent = zapNote.event as? ZapReceiptEvent ?: return null
         val zapRequest = zapEvent.zapRequest ?: return null
