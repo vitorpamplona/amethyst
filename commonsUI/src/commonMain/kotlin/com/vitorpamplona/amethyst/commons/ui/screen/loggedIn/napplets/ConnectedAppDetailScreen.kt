@@ -36,7 +36,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -127,6 +126,9 @@ import com.vitorpamplona.amethyst.commons.resources.nip46_signer_app_relays_titl
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_reconnecting
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_remote_app
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -616,15 +618,18 @@ private fun SitePermissionsSection(
                     )
                     Box {
                         TextButton(onClick = { menuOpen = true }) { Text(stringRes(decision.labelRes())) }
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            BrowserSitePermission.Decision.entries.forEach { option ->
-                                DropdownMenuItem(
-                                    text = { Text(stringRes(option.labelRes())) },
-                                    onClick = {
-                                        menuOpen = false
-                                        store.set(origin, permission, option)
-                                    },
-                                )
+                        RoundedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            RoundedMenuSection {
+                                BrowserSitePermission.Decision.entries.forEach { option ->
+                                    DropdownMenuItem(
+                                        text = { Text(stringRes(option.labelRes())) },
+                                        onClick = {
+                                            menuOpen = false
+                                            store.set(origin, permission, option)
+                                        },
+                                        modifier = RoundedMenuItemModifier,
+                                    )
+                                }
                             }
                         }
                     }

@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -53,6 +52,9 @@ import com.vitorpamplona.amethyst.commons.resources.podcast_value_stream_hint
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_stream_rate
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_stream_requires_wallet
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_streamed_total
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.playback.composable.MediaControllerState
 import com.vitorpamplona.amethyst.commons.ui.playback.player.LocalPlaybackPlatform
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -181,18 +183,21 @@ fun PodcastStreamingControl(
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.clickable { rateMenuOpen = true },
                 )
-                DropdownMenu(
+                RoundedDropdownMenu(
                     expanded = rateMenuOpen,
                     onDismissRequest = { rateMenuOpen = false },
                 ) {
-                    STREAM_RATE_CHOICES.forEach { choice ->
-                        DropdownMenuItem(
-                            text = { Text(stringRes(Res.string.podcast_value_stream_rate, choice.toInt())) },
-                            onClick = {
-                                rate = choice
-                                rateMenuOpen = false
-                            },
-                        )
+                    RoundedMenuSection {
+                        STREAM_RATE_CHOICES.forEach { choice ->
+                            DropdownMenuItem(
+                                text = { Text(stringRes(Res.string.podcast_value_stream_rate, choice.toInt())) },
+                                onClick = {
+                                    rate = choice
+                                    rateMenuOpen = false
+                                },
+                                modifier = RoundedMenuItemModifier,
+                            )
+                        }
                     }
                 }
             }

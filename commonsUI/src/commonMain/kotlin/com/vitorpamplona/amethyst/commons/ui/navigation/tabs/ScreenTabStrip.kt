@@ -46,7 +46,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -109,6 +108,8 @@ import com.vitorpamplona.amethyst.commons.resources.navigation_tab_to_window
 import com.vitorpamplona.amethyst.commons.resources.navigation_tab_unpin
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedCursorMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuRow
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
@@ -484,27 +485,30 @@ private fun TabListButton(
             var query by remember { mutableStateOf("") }
             val searchFocus = remember { FocusRequester() }
             LaunchedEffect(Unit) { searchFocus.requestFocus() }
-            DropdownMenu(expanded = true, onDismissRequest = { open = false }) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = { Text(stringRes(Res.string.navigation_tab_search)) },
-                    singleLine = true,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).width(280.dp).focusRequester(searchFocus),
-                )
-                Column(Modifier.heightIn(max = 420.dp)) {
-                    stacks.strip().forEach { entry ->
-                        key(entry.id) {
-                            val title = routeTitle(entry.route, accountViewModel)
-                            if (query.isBlank() || title.contains(query.trim(), ignoreCase = true)) {
-                                DropdownMenuItem(
-                                    text = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                    leadingIcon = { TabIcon(entry.route, accountViewModel, entry.id == stacks.top.id) },
-                                    onClick = {
-                                        open = false
-                                        stacks.activate(entry.id)
-                                    },
-                                )
+            RoundedDropdownMenu(expanded = true, onDismissRequest = { open = false }) {
+                RoundedMenuSection {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = { Text(stringRes(Res.string.navigation_tab_search)) },
+                        singleLine = true,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).width(280.dp).focusRequester(searchFocus),
+                    )
+                    Column(Modifier.heightIn(max = 420.dp)) {
+                        stacks.strip().forEach { entry ->
+                            key(entry.id) {
+                                val title = routeTitle(entry.route, accountViewModel)
+                                if (query.isBlank() || title.contains(query.trim(), ignoreCase = true)) {
+                                    DropdownMenuItem(
+                                        text = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                        leadingIcon = { TabIcon(entry.route, accountViewModel, entry.id == stacks.top.id) },
+                                        onClick = {
+                                            open = false
+                                            stacks.activate(entry.id)
+                                        },
+                                        modifier = RoundedMenuItemModifier,
+                                    )
+                                }
                             }
                         }
                     }

@@ -32,6 +32,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.buzz_pin
 import com.vitorpamplona.amethyst.commons.resources.buzz_unpin
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 
 /**
@@ -58,5 +59,6 @@ fun BuzzPinDropdownItem(
             closeMenu()
             onToggle()
         },
+        modifier = RoundedMenuItemModifier,
     )
 }

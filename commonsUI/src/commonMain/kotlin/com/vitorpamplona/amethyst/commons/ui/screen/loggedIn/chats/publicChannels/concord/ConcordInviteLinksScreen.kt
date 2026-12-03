@@ -36,7 +36,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -84,6 +83,9 @@ import com.vitorpamplona.amethyst.commons.resources.copy_to_clipboard
 import com.vitorpamplona.amethyst.commons.resources.dismiss
 import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
@@ -397,21 +399,25 @@ private fun InviteLinkRow(
         IconButton(enabled = enabled, onClick = { menuOpen = true }) {
             SymbolIcon(symbol = MaterialSymbols.MoreVert, contentDescription = stringRes(Res.string.more_options))
         }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            DropdownMenuItem(
-                text = { Text(stringRes(Res.string.copy_to_clipboard)) },
-                onClick = {
-                    menuOpen = false
-                    onCopy()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringRes(Res.string.concord_invite_revoke_action), color = MaterialTheme.colorScheme.error) },
-                onClick = {
-                    menuOpen = false
-                    onRevoke()
-                },
-            )
+        RoundedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            RoundedMenuSection {
+                DropdownMenuItem(
+                    text = { Text(stringRes(Res.string.copy_to_clipboard)) },
+                    onClick = {
+                        menuOpen = false
+                        onCopy()
+                    },
+                    modifier = RoundedMenuItemModifier,
+                )
+                DropdownMenuItem(
+                    text = { Text(stringRes(Res.string.concord_invite_revoke_action), color = MaterialTheme.colorScheme.error) },
+                    onClick = {
+                        menuOpen = false
+                        onRevoke()
+                    },
+                    modifier = RoundedMenuItemModifier,
+                )
+            }
         }
     }
 }

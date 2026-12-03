@@ -40,6 +40,7 @@ import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_copy_link
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_share_in_a_note
 import com.vitorpamplona.amethyst.commons.resources.quick_action_share
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberTextSharer
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
@@ -122,6 +123,7 @@ fun MuteSetShareMenuItems(
             close()
             actions.copyLink()
         },
+        modifier = RoundedMenuItemModifier,
     )
     DropdownMenuItem(
         text = { Text(stringRes(Res.string.hidden_words_lists_share_in_a_note)) },
@@ -129,5 +131,6 @@ fun MuteSetShareMenuItems(
             close()
             actions.shareInNote()
         },
+        modifier = RoundedMenuItemModifier,
     )
 }
