@@ -58,7 +58,7 @@ import com.vitorpamplona.amethyst.commons.resources.post_not_found_short
 import com.vitorpamplona.amethyst.commons.resources.post_was_flagged_as_inappropriate_by
 import com.vitorpamplona.amethyst.commons.resources.post_was_hidden
 import com.vitorpamplona.amethyst.commons.resources.post_was_hidden_due_to_too_many_hashtags
-import com.vitorpamplona.amethyst.commons.resources.reply_was_hidden_for_being_too_fast
+import com.vitorpamplona.amethyst.commons.resources.reply_hidden_as_bot
 import com.vitorpamplona.amethyst.commons.resources.show_anyway
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -381,7 +381,7 @@ fun HiddenNoteByMe(
             ) {
                 if (hiddenBy == null) {
                     Text(
-                        text = stringRes(if (tooFastReply) Res.string.reply_was_hidden_for_being_too_fast else Res.string.post_was_hidden),
+                        text = stringRes(if (tooFastReply) Res.string.reply_hidden_as_bot else Res.string.post_was_hidden),
                         color = Color.Gray,
                         textAlign = TextAlign.Center,
                     )

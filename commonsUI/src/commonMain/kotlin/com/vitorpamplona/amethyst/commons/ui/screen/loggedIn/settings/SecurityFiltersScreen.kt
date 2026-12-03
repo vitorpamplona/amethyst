@@ -51,8 +51,8 @@ import com.vitorpamplona.amethyst.commons.resources.hidden_words
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_title
 import com.vitorpamplona.amethyst.commons.resources.hide_community_rules_violations_explainer
 import com.vitorpamplona.amethyst.commons.resources.hide_community_rules_violations_title
-import com.vitorpamplona.amethyst.commons.resources.hide_too_fast_replies_explainer
-import com.vitorpamplona.amethyst.commons.resources.hide_too_fast_replies_title
+import com.vitorpamplona.amethyst.commons.resources.hide_reply_bots_explainer
+import com.vitorpamplona.amethyst.commons.resources.hide_reply_bots_title
 import com.vitorpamplona.amethyst.commons.resources.max_hashtag_limit_explainer
 import com.vitorpamplona.amethyst.commons.resources.max_hashtag_limit_title
 import com.vitorpamplona.amethyst.commons.resources.report_warning_threshold_explainer
@@ -227,8 +227,8 @@ private fun TooFastRepliesTile(accountViewModel: AccountViewModel) {
 
     SettingsControlRow(
         icon = MaterialSymbols.Timer,
-        title = stringRes(Res.string.hide_too_fast_replies_title),
-        description = stringRes(Res.string.hide_too_fast_replies_explainer),
+        title = stringRes(Res.string.hide_reply_bots_title),
+        description = stringRes(Res.string.hide_reply_bots_explainer),
     ) {
         SettingsStepper(
             value = seconds,
