@@ -128,6 +128,7 @@ import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.platform.AppBottomBar
+import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.QrCodeDrawer
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.SimpleQrCodeScanner
@@ -265,6 +266,9 @@ fun Nip46SignerScreen(
             if (enabled && activity.isNotEmpty()) {
                 ActivitySection(activity)
             }
+
+            // NIP-5F, where the platform has a signer socket (the desktop).
+            LocalAppPlatform.current.localSignerServer?.let { LocalSignerCard(it, account) }
 
             if (enabled) {
                 Text(

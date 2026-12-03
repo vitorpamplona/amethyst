@@ -45,6 +45,9 @@ import com.vitorpamplona.amethyst.commons.keystorage.KeyStoragePrompts
 import com.vitorpamplona.amethyst.commons.keystorage.KeyStorageStatus
 import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorage
 import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorageVault
+import com.vitorpamplona.amethyst.commons.localSigner.JvmLocalSignerPort
+import com.vitorpamplona.amethyst.commons.localSigner.LocalSignerHost
+import com.vitorpamplona.amethyst.commons.localSigner.LocalSignerServerState
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.UiSettingsFlow
@@ -631,6 +634,8 @@ class DesktopAppModules(
             // Same sockets as the app (Tor, blocked relays), but never filed into LocalCache.
             trustNetworkClientBuilder = { NostrClient(websocketBuilder) },
             remoteSignerAuthPrompts = remoteSignerAuthPrompts,
+            // NIP-5F: accounts that logged in through a signer on this computer sign over its socket.
+            localSignerPort = JvmLocalSignerPort,
             // Long device-group histories go through the account's Blossom servers, on the app's HTTP routes.
             marmotHistoryBlobs = { account -> marmotHistoryBlobsOf(account, roleBasedHttpClientBuilder) },
             // No metered networks to wait out on a desktop.
@@ -655,6 +660,25 @@ class DesktopAppModules(
             remoteSignerMetadata = REMOTE_SIGNER_METADATA,
             signerRelayRouting = torEvaluatorFlow,
             remoteSignerAuthPrompts = remoteSignerAuthPrompts,
+            localSignerPort = JvmLocalSignerPort,
+        )
+
+    /**
+     * NIP-5F: Amethyst as the signer of the other programs on this computer, on its Unix socket,
+     * asking through the same windows as the NIP-46 bunker. Off until the user turns it on.
+     */
+    val localSignerServer =
+        LocalSignerServerState(
+            port = JvmLocalSignerPort,
+            host =
+                LocalSignerHost(
+                    accounts = { accountsCache.accounts.value.values },
+                    activeAccount = { sessionManager.loggedInAccount()?.signer?.pubKey },
+                    clientStore = nip46ClientStore,
+                    consent = nip46Consent,
+                ),
+            settings = sharedSettingsStore,
+            scope = applicationIOScope,
         )
 
     /** Whether the main window has the focus; the account on screen holds its toasts back meanwhile. */
@@ -881,6 +905,9 @@ class DesktopAppModules(
     /** Starts the process-wide work: the saved account's session and the PoW jobs left on disk. */
     fun initiate() {
         startHeapWatchdog()
+
+        // Serves other programs on the signer socket if the user left it on.
+        localSignerServer.start()
 
         // Every account notified, once the first login is in: by then the keyring or the password
         // file has been opened, so the other accounts' keys load without a prompt of their own.

@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.account.ui.login.LoginViewModel
 import com.vitorpamplona.amethyst.commons.browser.BrowserSitePermissionStore
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteApp
 import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
+import com.vitorpamplona.amethyst.commons.localSigner.LocalSignerServerState
 import com.vitorpamplona.amethyst.commons.model.NavigationLayoutType
 import com.vitorpamplona.amethyst.commons.model.UiSettingsFlow
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -128,6 +129,18 @@ interface AppPlatform {
      * `nostrconnect://` code). Desktop and Android both do; Android is also a bunker for other apps.
      */
     val supportsRemoteSignerLogin: Boolean get() = false
+
+    /**
+     * Whether the login screen offers a NIP-5F local signer: a signer app on this computer that
+     * listens on a Unix socket. Only the desktop does.
+     */
+    val supportsLocalSignerLogin: Boolean get() = false
+
+    /**
+     * NIP-5F: Amethyst as the signer of the other programs on this computer, on its Unix socket.
+     * Only the desktop has one; the settings show its switch where it is not null.
+     */
+    val localSignerServer: LocalSignerServerState? get() = null
 
     /**
      * Whether a mouse or trackpad is the main pointer (the desktop), so dense controls need not be

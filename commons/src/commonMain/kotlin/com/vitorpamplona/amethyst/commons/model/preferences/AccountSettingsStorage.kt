@@ -316,6 +316,8 @@ fun AccountSettings.toAccountSecrets() =
         defaultPaymentSourceId = defaultPaymentSourceId.value,
         remoteSignerBunkerUri = remoteSignerBunkerUri,
         remoteSignerTransportKey = remoteSignerTransportKey,
+        localSignerSocket = localSignerSocket,
+        localSignerSecret = localSignerSecret,
     )
 
 /**
@@ -536,6 +538,8 @@ suspend fun AccountSettingsSource.toAccountSettings(): AccountSettings =
             externalSignerPackageName = externalSignerPackageName,
             remoteSignerBunkerUri = secrets.remoteSignerBunkerUri,
             remoteSignerTransportKey = secrets.remoteSignerTransportKey,
+            localSignerSocket = secrets.localSignerSocket,
+            localSignerSecret = secrets.localSignerSecret,
             localRelayServers = MutableStateFlow(localRelayServers),
             defaultFileServer = defaultFileServerResolved,
             stripLocationOnUpload = stripLocationOnUpload,

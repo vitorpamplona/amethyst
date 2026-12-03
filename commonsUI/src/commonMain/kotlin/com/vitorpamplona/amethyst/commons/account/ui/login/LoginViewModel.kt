@@ -35,6 +35,9 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.invalid_key
 import com.vitorpamplona.amethyst.commons.resources.invalid_key_with_message
 import com.vitorpamplona.amethyst.commons.resources.key_is_required
+import com.vitorpamplona.amethyst.commons.resources.local_signer_login_declined
+import com.vitorpamplona.amethyst.commons.resources.local_signer_login_failed
+import com.vitorpamplona.amethyst.commons.resources.local_signer_not_running
 import com.vitorpamplona.amethyst.commons.resources.login_bunker_not_supported
 import com.vitorpamplona.amethyst.commons.resources.login_nostrconnect_not_supported
 import com.vitorpamplona.amethyst.commons.resources.password_is_required
@@ -44,6 +47,9 @@ import com.vitorpamplona.amethyst.commons.tor.TorSettingsFlow
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip19Bech32.Bech32Transcription
 import com.vitorpamplona.quartz.nip19Bech32.bech32.bechToBytes
+import com.vitorpamplona.quartz.nip5fSocketSigner.Nip5fError
+import com.vitorpamplona.quartz.nip5fSocketSigner.Nip5fException
+import com.vitorpamplona.quartz.nip5fSocketSigner.transport.Nip5fSignerUnavailableException
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CancellationException
@@ -74,6 +80,13 @@ class LoginViewModel(
 
     /** Why the last `nostrconnect://` login failed, under the remote-signer button that started it. */
     val remoteSignerErrorManager = LoginErrorManager()
+
+    /** Why the last NIP-5F local-signer login failed, under its button. */
+    val localSignerErrorManager = LoginErrorManager()
+
+    /** Whether a local-signer login is waiting for the user to answer the signer. */
+    var localSignerPending by mutableStateOf(false)
+        private set
 
     var key by mutableStateOf(TextFieldValue(""))
     var acceptedTerms by mutableStateOf(false)
@@ -175,6 +188,7 @@ class LoginViewModel(
         errorManager.clearErrors()
         signerErrorManager.clearErrors()
         remoteSignerErrorManager.clearErrors()
+        localSignerErrorManager.clearErrors()
         passwordErrorManager.clearErrors()
         acceptedTerms = !requiresTermsAcceptance
         processingLogin = false
@@ -196,6 +210,7 @@ class LoginViewModel(
         // Also a signer's answer landing here: a new attempt, so the last one's error goes.
         signerErrorManager.clearErrors()
         remoteSignerErrorManager.clearErrors()
+        localSignerErrorManager.clearErrors()
         passwordErrorManager.clearErrors()
     }
 
@@ -214,6 +229,7 @@ class LoginViewModel(
         errorManager.clearErrors()
         signerErrorManager.clearErrors()
         remoteSignerErrorManager.clearErrors()
+        localSignerErrorManager.clearErrors()
         passwordErrorManager.clearErrors()
     }
 
@@ -288,6 +304,41 @@ class LoginViewModel(
             ) {
                 processingLogin = false
                 signerErrorManager.error(Res.string.sign_request_rejected_description)
+            }
+        }
+    }
+
+    /**
+     * Logs in through the NIP-5F local signer on this computer, which asks the user to pick the
+     * account. Waits for as long as the signer does.
+     */
+    fun loginWithLocalSigner() {
+        if (!acceptedTerms) {
+            termsAcceptanceIsRequiredError = true
+            return
+        }
+        if (processingLogin) return
+        localSignerErrorManager.clearErrors()
+        processingLogin = true
+        localSignerPending = true
+        viewModelScope.launch {
+            try {
+                accountSessionManager.loginWithLocalSigner(transientAccount = isTemporary)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Nip5fSignerUnavailableException) {
+                localSignerErrorManager.error(Res.string.local_signer_not_running, e.path)
+            } catch (e: Nip5fException) {
+                if (e.code == Nip5fError.DECLINED) {
+                    localSignerErrorManager.error(Res.string.local_signer_login_declined)
+                } else {
+                    localSignerErrorManager.error(Res.string.local_signer_login_failed, e.error.message)
+                }
+            } catch (e: Exception) {
+                localSignerErrorManager.error(Res.string.local_signer_login_failed, e.message ?: e::class.simpleName.orEmpty())
+            } finally {
+                localSignerPending = false
+                processingLogin = false
             }
         }
     }

@@ -170,7 +170,12 @@ fun LoginPage(
                 RemoteSignerLoginButton(loginViewModel)
             }
         }
-        if (hasSignerApp || platform.supportsRemoteSignerLogin) {
+        if (platform.supportsLocalSignerLogin) {
+            WithErrorBelow(loginViewModel.localSignerErrorManager) {
+                LocalSignerLoginButton(loginViewModel)
+            }
+        }
+        if (hasSignerApp || platform.supportsRemoteSignerLogin || platform.supportsLocalSignerLogin) {
             OrDivider()
         }
 

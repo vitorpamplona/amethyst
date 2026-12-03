@@ -50,6 +50,10 @@ data class AccountSecrets(
     val remoteSignerBunkerUri: String? = null,
     /** NIP-46 login: this client's transport private key (hex) for that signer. */
     val remoteSignerTransportKey: String? = null,
+    /** NIP-5F login: the Unix socket of the local signer this account signs through. */
+    val localSignerSocket: String? = null,
+    /** NIP-5F login: the secret that signer gave this client. */
+    val localSignerSecret: String? = null,
 )
 
 /**
@@ -71,6 +75,8 @@ internal object AccountSecretKeys {
     val legacyZapPaymentRequestServer = stringPreferencesKey("zapPaymentServer")
     val remoteSignerBunkerUri = stringPreferencesKey("remoteSignerBunkerUri")
     val remoteSignerTransportKey = stringPreferencesKey("remoteSignerTransportKey")
+    val localSignerSocket = stringPreferencesKey("localSignerSocket")
+    val localSignerSecret = stringPreferencesKey("localSignerSecret")
 
     /** Records that the one-off copy out of the legacy file has run for this account. */
     val migrated = stringPreferencesKey("migrated.accountSecrets")
