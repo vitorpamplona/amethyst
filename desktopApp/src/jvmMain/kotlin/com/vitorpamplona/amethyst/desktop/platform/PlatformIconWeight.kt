@@ -24,7 +24,8 @@ package com.vitorpamplona.amethyst.desktop.platform
  * Preferred Material Symbols stroke weight per host OS. Each desktop UI language
  * draws icons at a different visual weight; matching them makes the in-app icons
  * feel at home next to the OS's own. Values use the Material Symbols variation
- * axis (100 = Thin, 200 = ExtraLight, 300 = Light, 400 = Regular, …, 700 = Bold).
+ * axis (200 = ExtraLight, 300 = Light, 400 = Regular), the range the bundled font carries
+ * (see `tools/material-symbols-subset/subset.sh`).
  *
  * Reference calibration:
  * - macOS: SF Symbols "Regular" is visually lighter than 400 Material Symbols;
