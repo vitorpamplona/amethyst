@@ -11,7 +11,7 @@ and to only the variation the app draws.
 | | Full upstream | Subset |
 |---|---|---|
 | Size | ~11 MB | ~125 KB |
-| Glyphs | ~3500 | ~290 |
+| Symbols | ~3500 | ~290 (463 glyphs with their parts) |
 | Axes | FILL 0..1, GRAD -50..200, opsz 20..48, wght 100..700 | FILL 0..1, wght 200..400 |
 
 The subset cuts >10 MB out of every commons build artifact, every Android APK,

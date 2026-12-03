@@ -100,6 +100,10 @@ def main(font_path):
         print(f"Added {name} at U+{codepoint:04X}")
 
     font["maxp"].numGlyphs = len(order)
+    # The same inputs give the same bytes: without this, every rerun stamps the current time
+    # into `head` and the committed font shows as changed when nothing in it did.
+    font.recalcTimestamp = False
+    font["head"].modified = font["head"].created
     font.save(font_path)
     print(f"Wrote {font_path}")
 
