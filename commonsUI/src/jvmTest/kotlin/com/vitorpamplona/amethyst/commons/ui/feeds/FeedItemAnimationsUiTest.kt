@@ -52,7 +52,8 @@ import kotlin.test.assertTrue
 
 /**
  * With the stock `animateItem()` specs, under the same drag, the card after a grown one is still
- * drawn 100 dp up, over the grown card, and a removed card is still painted on top of the list.
+ * drawn 100 dp up, over the grown card, and a removed card still shows through the list, because
+ * the cards below it have not slid into its place yet.
  *
  * While a feed scrolls, its item animations must not leave cards behind the list: a card that grows
  * moves the cards below it at once, and a removed card is gone at once. When the list is idle the
@@ -78,7 +79,7 @@ class FeedItemAnimationsUiTest {
                             .fillMaxWidth()
                             .height(heights[key] ?: 100.dp)
                             .background(
-                                if (key == REMOVED || red[key] == true) {
+                                if (red[key] == true) {
                                     Color.Red
                                 } else if (key % 2 == 0) {
                                     Color.Blue
@@ -166,20 +167,45 @@ class FeedItemAnimationsUiTest {
     fun aCardRemovedMidScrollIsNotDrawnOverTheFeed() {
         show()
         startDrag()
-        compose.runOnIdle { keys.remove(REMOVED) }
-        frames(3)
+        removeRedCard(keys[listState.firstVisibleItemIndex + 1])
         assertEquals(0, removedPixels(), "the removed card should not be painted over the list")
         endDrag()
     }
 
-    /** Samples of the list's screenshot in the removed card's red, at any opacity worth seeing. */
+    @Test
+    fun aSlideRunningWhenAScrollStartsJumpsToItsEnd() {
+        show()
+        val anchor = firstVisibleKey()
+        heights[anchor] = 200.dp
+        frames(1)
+        assertTrue(abs(gapAfter(anchor).value) > 10f, "the next card should have started sliding while the list was idle")
+        startDrag()
+        val gap = gapAfter(anchor)
+        assertTrue(abs(gap.value) < 1f, "the slide should end once the scroll starts, but the next card was $gap away")
+        endDrag()
+    }
+
+    /** Paints [key] red, checks it is on screen, removes it, and lets three frames pass. */
+    private fun removeRedCard(key: Int) {
+        red[key] = true
+        frames(1)
+        assertTrue(removedPixels() > 0, "the card to remove should be on screen before it goes")
+        compose.runOnIdle { keys.remove(key) }
+        frames(3)
+        assertTrue(compose.onAllNodesWithTag("item$key").fetchSemanticsNodes().isEmpty(), "the removed card should be gone")
+    }
+
+    /**
+     * Samples of the list's screenshot with the removed card's red in them, at any opacity worth
+     * seeing: the other cards are pure blue or green and fill the list, so any red is that card.
+     */
     private fun removedPixels(): Int {
         val pixels = compose.onNodeWithTag("list").captureToImage().toPixelMap()
         var reddish = 0
         for (x in 0 until pixels.width step 4) {
             for (y in 0 until pixels.height step 4) {
                 val c = pixels[x, y]
-                if (c.red > 0.5f && c.red > c.blue + 0.2f && c.red > c.green + 0.2f) reddish++
+                if (c.red > 0.15f) reddish++
             }
         }
         return reddish
@@ -199,20 +225,9 @@ class FeedItemAnimationsUiTest {
     fun aCardRemovedMidFlingIsNotDrawnOverTheFeed() {
         show()
         startFling()
-        val removed = keys[listState.firstVisibleItemIndex + 1]
-        red[removed] = true
-        frames(1)
-        assertTrue(removedPixels() > 0, "the card to remove should be on screen before it goes")
-        compose.runOnIdle { keys.remove(removed) }
-        frames(3)
+        removeRedCard(keys[listState.firstVisibleItemIndex + 1])
         assertTrue(listState.isScrollInProgress, "the fling should still be running")
-        assertTrue(compose.onAllNodesWithTag("item$removed").fetchSemanticsNodes().isEmpty())
         assertEquals(0, removedPixels(), "the removed card should not be painted over the list")
         endFling()
-    }
-
-    private companion object {
-        // Visible at the top of the list once the drag has scrolled it a little.
-        const val REMOVED = 2
     }
 }
