@@ -35,7 +35,6 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.accessibility_send
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.Size25Modifier
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 
 /**
@@ -71,11 +70,14 @@ fun ThinSendButton(
                 symbol = MaterialSymbols.AutoMirrored.Send,
                 contentDescription = stringRes(id = Res.string.accessibility_send),
                 tint = MaterialTheme.colorScheme.placeholderText,
-                modifier = Size25Modifier,
+                modifier = IdleGlyphModifier,
             )
         }
     }
 }
 
+// Even glyph sizes: centered in the 40dp button or the 36dp disc, an odd one (25, 19) leaves a
+// half-dp gap that rounding puts on one side, so at 1x the arrow sat over a pixel low.
+private val IdleGlyphModifier = Modifier.size(24.dp)
 private val SendDiscModifier = Modifier.size(36.dp)
-private val SendGlyphModifier = Modifier.size(19.dp)
+private val SendGlyphModifier = Modifier.size(20.dp)
