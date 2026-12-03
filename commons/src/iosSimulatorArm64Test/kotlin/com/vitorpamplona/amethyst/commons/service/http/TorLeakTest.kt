@@ -31,6 +31,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -234,6 +236,24 @@ class TorLeakTest {
             }
         }
 
+    /**
+     * Guards the test proxy itself: closing it while its accept loop is busy with connections must
+     * neither take the test process down (an accept that throws under the close is uncaught on
+     * native) nor return while the port still accepts, which the tests above probe and rebind.
+     */
+    @Test
+    fun aProxyClosedWhileItAcceptsDiesQuietlyAndRefusesAtOnce() =
+        withScope { scope ->
+            repeat(CLOSE_CYCLES) { cycle ->
+                val socks = FakeSocks5.start(scope)
+                val probes = List(4) { scope.async { LoopbackProbe.isTcpListening(socks.port, timeoutMs = 300) } }
+                delay(cycle % 3L)
+                socks.close()
+                assertFalse(LoopbackProbe.isTcpListening(socks.port), "cycle $cycle: the closed port still accepts")
+                probes.awaitAll()
+            }
+        }
+
     private fun withScope(block: suspend (CoroutineScope) -> Unit) =
         runBlocking {
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -248,6 +268,9 @@ class TorLeakTest {
         const val REQUEST_TIMEOUT_MS = 5_000L
         const val TEST_TIMEOUT_MS = 180_000L
         const val SETTLE_MS = 300L
+
+        /** About 2 s on the simulator, where a close without the join and the wait failed about one run in four. */
+        const val CLOSE_CYCLES = 300
 
         /** NSURLErrorCannotFindHost: the name was resolved on the phone. */
         const val CANNOT_FIND_HOST = -1003L

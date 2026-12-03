@@ -39,11 +39,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
 
 /** One SOCKS5 CONNECT a [FakeSocks5] saw: ATYP (3 is a domain name), the address, the port. */
@@ -102,7 +104,9 @@ class FakeSocks5 private constructor(
             while (true) {
                 val socket = server.accept()
                 accepted.update { it + 1 }
-                launch { serve(socket) }
+                // Closed on completion, not in serve(): a connection taken while close() cancels this
+                // loop gets a child that is cancelled before it starts, whose body never runs.
+                launch { serve(socket) }.invokeOnCompletion { socket.close() }
             }
         }
 
@@ -162,8 +166,6 @@ class FakeSocks5 private constructor(
             throw e
         } catch (e: Exception) {
             // A client that hung up mid-exchange: what it sent is already recorded.
-        } finally {
-            socket.close()
         }
     }
 
@@ -219,9 +221,24 @@ class FakeSocks5 private constructor(
 
     private fun ByteArray.toCharArray() = CharArray(size) { (this[it].toInt() and 0xFF).toChar() }
 
-    fun close() {
-        acceptor.cancel()
+    /**
+     * Stops the proxy, and returns once its port refuses connections (or after
+     * [LoopbackProbe.TIMEOUT_MS]). The order matters, on two counts.
+     *
+     * The accept loop is cancelled and joined before the server closes. Cancelling does not stop a
+     * loop that is running inside `accept()`, and closing the server under it makes that `accept()`
+     * throw an IOException ("Accept failed", or the one the selector fails a pending accept with). The
+     * loop is a child of the test's SupervisorJob, so that exception goes uncaught, which aborts the
+     * test process on native.
+     *
+     * Then ktor-network on native closes the server's descriptor later, on the selector's thread, and
+     * a listening socket on Darwin keeps completing handshakes until then: so this waits for the port
+     * to refuse, as tests that probe or rebind it next need, before letting the selector go.
+     */
+    suspend fun close() {
+        acceptor.cancelAndJoin()
         server.close()
+        withTimeoutOrNull(LoopbackProbe.TIMEOUT_MS) { while (LoopbackProbe.isTcpListening(port)) delay(20) }
         selector.close()
     }
 
