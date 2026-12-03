@@ -48,6 +48,8 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.ui.components.SensitivityWarning
+import com.vitorpamplona.amethyst.commons.ui.feeds.FeedItemAnimations
+import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.CheckHiddenFeedWatchBlockAndReport
@@ -86,6 +88,8 @@ fun PublicChatsFeedLoaded(
         }
     }
 
+    val itemAnimations = rememberFeedItemAnimations(listState)
+
     LazyColumn(
         contentPadding = rememberFeedContentPadding(FeedPadding),
         state = listState,
@@ -94,7 +98,7 @@ fun PublicChatsFeedLoaded(
             pinned,
             key = { item -> "pinned-" + item.idHex },
         ) { item ->
-            PublicChatRow(item, pinned = true, accountViewModel, nav)
+            PublicChatRow(item, pinned = true, itemAnimations, accountViewModel, nav)
         }
 
         if (pinned.isNotEmpty() && unpinned.isNotEmpty()) {
@@ -107,7 +111,7 @@ fun PublicChatsFeedLoaded(
             unpinned,
             key = { _, item -> item.idHex },
         ) { _, item ->
-            PublicChatRow(item, pinned = false, accountViewModel, nav)
+            PublicChatRow(item, pinned = false, itemAnimations, accountViewModel, nav)
         }
     }
 }
@@ -116,12 +120,13 @@ fun PublicChatsFeedLoaded(
 private fun LazyItemScope.PublicChatRow(
     baseNote: Note,
     pinned: Boolean,
+    itemAnimations: FeedItemAnimations,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
     val modifier = Modifier.fillMaxWidth()
 
-    Box(Modifier.fillMaxWidth().animateItem()) {
+    Box(Modifier.fillMaxWidth().animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut)) {
         WatchNoteEvent(
             baseNote = baseNote,
             accountViewModel = accountViewModel,

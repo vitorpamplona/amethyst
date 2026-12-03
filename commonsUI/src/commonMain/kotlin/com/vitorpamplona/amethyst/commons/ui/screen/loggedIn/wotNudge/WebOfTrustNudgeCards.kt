@@ -50,7 +50,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -139,6 +138,7 @@ import com.vitorpamplona.amethyst.commons.resources.wot_sheet_key_title
 import com.vitorpamplona.amethyst.commons.resources.wot_sheet_note
 import com.vitorpamplona.amethyst.commons.resources.wot_sheet_suggested
 import com.vitorpamplona.amethyst.commons.resources.wot_sheet_title
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection

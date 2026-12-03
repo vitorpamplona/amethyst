@@ -174,6 +174,7 @@ class AccountFeedContentStates(
             account.kind3FollowList.flow,
             account.settings.syncedSettings.security.warnAboutPostsWithReports,
             account.settings.syncedSettings.security.reportWarningThreshold,
+            account.settings.syncedSettings.security.hideRepliesFasterThanSeconds,
         )
 
     private fun keptCurrent(
@@ -685,6 +686,21 @@ class AccountFeedContentStates(
                 notificationsEveryone.clear()
                 notificationsEveryone.invalidateData()
             }
+        }
+
+        // The too-fast reply limit (Account.isTooFastReply) can hide or show replies already in
+        // the notifications and chat lists. Their refresh only adds, so clear the card feeds first.
+        scope.launch(Dispatchers.IO) {
+            account.settings.syncedSettings.security.hideRepliesFasterThanSeconds
+                .drop(1)
+                .collect {
+                    dmKnown.invalidateData()
+                    dmNew.invalidateData()
+                    listOf(notifications, notificationsFollowing, notificationsEveryone).forEach { feed ->
+                        feed.clear()
+                        feed.invalidateData()
+                    }
+                }
         }
 
         // A new Web of Trust answer (see Account.trustVerdicts) moves people between Known and

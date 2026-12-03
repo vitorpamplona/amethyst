@@ -54,7 +54,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -187,12 +186,12 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_workstream_name_
 import com.vitorpamplona.amethyst.commons.resources.claude_code_worktree
 import com.vitorpamplona.amethyst.commons.resources.claude_code_worktree_desc
 import com.vitorpamplona.amethyst.commons.resources.devices_title
-import com.vitorpamplona.amethyst.commons.resources.refresh
 import com.vitorpamplona.amethyst.commons.resources.rename
 import com.vitorpamplona.amethyst.commons.resources.save
 import com.vitorpamplona.amethyst.commons.ui.components.FormFieldShape
 import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
@@ -256,7 +255,9 @@ fun ClaudeCodeSessionsScreen(
                     if (open != null) {
                         PaneScopedChat(open) { ClaudeCodeChatScreen(open.key, accountViewModel, detailNav) }
                     } else {
-                        NoChatOpen(onNew = { showNew.value = true })
+                        // The emulators, phones and simulators the chats test on, where an Android SDK or Xcode is installed.
+                        val devices = remember { Devices.supported }
+                        NoChatOpen(onNew = { showNew.value = true }, onDevices = if (devices) ({ nav.nav(Route.Devices()) }) else null)
                     }
                 },
                 splitFraction = split.fraction,
@@ -267,9 +268,33 @@ fun ClaudeCodeSessionsScreen(
     }
 }
 
-/** The pane beside the list with no chat open: a way to start one, and to jump to one. */
+/** What the list does now and then, out of the way of the list itself. */
 @Composable
-private fun NoChatOpen(onNew: () -> Unit) {
+private fun SessionsMenu(onStorage: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) { Icon(MaterialSymbols.MoreVert, contentDescription = null) }
+        RoundedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            RoundedMenuSection {
+                MenuRow(stringRes(Res.string.claude_code_storage)) {
+                    open = false
+                    onStorage()
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The pane beside the list with no chat open: a way to start one, and to jump to one. With no
+ * chat there is no device button in a chat's header, nor maybe in the dock yet (no emulator made),
+ * so the devices are offered here.
+ */
+@Composable
+private fun NoChatOpen(
+    onNew: () -> Unit,
+    onDevices: (() -> Unit)?,
+) {
     Column(
         Modifier.fillMaxSize().padding(32.dp),
         verticalArrangement = Arrangement.Center,
@@ -283,6 +308,13 @@ private fun NoChatOpen(onNew: () -> Unit) {
             Icon(MaterialSymbols.Add, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(InlineGap))
             Text(stringRes(Res.string.claude_code_new_workstream))
+        }
+        onDevices?.let {
+            TextButton(onClick = it) {
+                Icon(MaterialSymbols.PhoneAndroid, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(InlineGap))
+                Text(stringRes(Res.string.devices_title))
+            }
         }
     }
 }
@@ -322,21 +354,12 @@ private fun SessionsPane(
                         if (!searching) viewModel.search("")
                     }) { Icon(MaterialSymbols.Search, contentDescription = stringRes(Res.string.claude_code_search_hint)) }
                 }
-                // The emulators, phones and simulators the chats test on, where an Android SDK or Xcode is installed.
-                if (remember { Devices.supported }) {
-                    HoverTooltip(stringRes(Res.string.devices_title)) {
-                        IconButton(onClick = { nav.nav(Route.Devices()) }) { Icon(MaterialSymbols.PhoneAndroid, contentDescription = stringRes(Res.string.devices_title)) }
-                    }
-                }
-                HoverTooltip(stringRes(Res.string.claude_code_storage)) {
-                    IconButton(onClick = { showStorage = true }) { Icon(MaterialSymbols.Storage, contentDescription = stringRes(Res.string.claude_code_storage)) }
-                }
-                HoverTooltip(stringRes(Res.string.refresh)) {
-                    IconButton(onClick = { viewModel.refresh() }) { Icon(MaterialSymbols.Refresh, contentDescription = stringRes(Res.string.refresh)) }
-                }
+                // No refresh: the list re-reads itself while shown. Devices open from a chat, which
+                // gives them a workstream, or from the dock; here they had no chat to serve.
                 HoverTooltip(stringRes(Res.string.claude_code_new_workstream)) {
                     IconButton(onClick = { showNew = true }) { Icon(MaterialSymbols.Add, contentDescription = stringRes(Res.string.claude_code_new_workstream)) }
                 }
+                SessionsMenu(onStorage = { showStorage = true })
             }
         },
         // Alone on a narrow window it is a top-level screen like the others: the app's bottom bar

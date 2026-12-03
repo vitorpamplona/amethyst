@@ -118,10 +118,6 @@ class ClaudeCodeSessionsViewModel(
         }
     }
 
-    fun refresh() {
-        viewModelScope.launch { service.refresh() }
-    }
-
     fun filterProject(cwd: String?) {
         _projectFilter.value = cwd
     }

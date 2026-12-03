@@ -41,7 +41,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,6 +58,7 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_poll_deadline_days
 import com.vitorpamplona.amethyst.commons.resources.marmot_poll_deadline_hours
 import com.vitorpamplona.amethyst.commons.resources.marmot_poll_no_deadline
 import com.vitorpamplona.amethyst.commons.resources.marmot_poll_remove_option
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.CardSurfaces

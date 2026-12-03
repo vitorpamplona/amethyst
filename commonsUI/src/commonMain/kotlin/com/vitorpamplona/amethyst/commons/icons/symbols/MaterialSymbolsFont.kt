@@ -104,8 +104,7 @@ private fun symbolFont(
         FontVariation.Settings(
             FontVariation.weight((weight - adjustment).coerceIn(1, 1000)),
             FontVariation.Setting("FILL", fill),
-            FontVariation.Setting("opsz", MaterialSymbolsDefaults.OPTICAL_SIZE),
-            FontVariation.Setting("GRAD", MaterialSymbolsDefaults.GRADE),
+            // No grade or optical size: the bundled font has them fixed (see MaterialSymbolsDefaults).
         ),
 )
 

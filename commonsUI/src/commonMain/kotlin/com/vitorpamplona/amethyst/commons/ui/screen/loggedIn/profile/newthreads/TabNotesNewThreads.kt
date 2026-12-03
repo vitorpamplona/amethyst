@@ -45,6 +45,7 @@ import com.vitorpamplona.amethyst.commons.ui.feeds.PrefetchLoadedFeedMedia
 import com.vitorpamplona.amethyst.commons.ui.feeds.RefresheableBox
 import com.vitorpamplona.amethyst.commons.ui.feeds.StickToTopOnPrepend
 import com.vitorpamplona.amethyst.commons.ui.feeds.WatchScrollToTop
+import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
@@ -141,6 +142,8 @@ private fun FeedLoadedWithPinnedNotes(
         pinnedItems?.list?.firstOrNull()?.idHex ?: feedItems?.list?.firstOrNull()?.idHex,
     )
 
+    val itemAnimations = rememberFeedItemAnimations(listState)
+
     LazyColumn(
         contentPadding = FeedPadding,
         state = listState,
@@ -151,7 +154,7 @@ private fun FeedLoadedWithPinnedNotes(
                 key = { "pinned-${it.idHex}" },
                 contentType = { it.event?.kind ?: -1 },
             ) { item ->
-                Column(Modifier.fillMaxWidth().animateItem()) {
+                Column(Modifier.fillMaxWidth().animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut)) {
                     NoteCompose(
                         item,
                         modifier = Modifier.fillMaxWidth(),
@@ -174,7 +177,7 @@ private fun FeedLoadedWithPinnedNotes(
                 key = { _, item -> item.idHex },
                 contentType = { _, item -> item.event?.kind ?: -1 },
             ) { _, item ->
-                Row(Modifier.fillMaxWidth().animateItem()) {
+                Row(Modifier.fillMaxWidth().animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut)) {
                     NoteCompose(
                         item,
                         modifier = Modifier.fillMaxWidth(),

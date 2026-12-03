@@ -38,7 +38,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -106,6 +105,8 @@ import com.vitorpamplona.amethyst.commons.service.uploads.UploadingState
 import com.vitorpamplona.amethyst.commons.service.uploads.lastPathSegmentOrNull
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.RecordAudioBox
 import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -429,6 +430,8 @@ private fun CordnGroupChat(
                             Modifier.weight(1f).fillMaxWidth()
                         }.padding(horizontal = 12.dp),
                 ) {
+                    val itemAnimations = rememberFeedItemAnimations(listState)
+
                     LazyColumn(
                         state = listState,
                         // Anchored at the bottom like every other chat: a room opens on
@@ -451,7 +454,7 @@ private fun CordnGroupChat(
                                 if (accountViewModel.settings.isPerformanceMode()) {
                                     Modifier
                                 } else {
-                                    Modifier.animateItem()
+                                    Modifier.animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut)
                                 }
 
                             // One Column, so the item is a single placeable. `reverseLayout`

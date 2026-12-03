@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -70,6 +69,7 @@ import com.vitorpamplona.amethyst.commons.resources.napplet_inline_needs_you
 import com.vitorpamplona.amethyst.commons.resources.napplet_inline_run
 import com.vitorpamplona.amethyst.commons.resources.napplet_inline_stop
 import com.vitorpamplona.amethyst.commons.resources.retry
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.platform.InlineNappletStatus
 import com.vitorpamplona.amethyst.commons.ui.platform.InlineNappletSurface
 import com.vitorpamplona.quartz.nip5dNapplets.NappletManifest

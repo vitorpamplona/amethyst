@@ -38,7 +38,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -75,12 +74,14 @@ import com.vitorpamplona.amethyst.commons.notifications.containsEventId
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.notification_feed_is_empty
 import com.vitorpamplona.amethyst.commons.resources.refresh
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedError
 import com.vitorpamplona.amethyst.commons.ui.feeds.LoadingFeed
 import com.vitorpamplona.amethyst.commons.ui.feeds.RelayReachCursor
 import com.vitorpamplona.amethyst.commons.ui.feeds.RelayReachDetailDialog
 import com.vitorpamplona.amethyst.commons.ui.feeds.RelayReachMarkers
 import com.vitorpamplona.amethyst.commons.ui.feeds.StickToTopOnPrepend
+import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.BadgeCompose
@@ -324,6 +325,8 @@ private fun FeedLoaded(
         }
     }
 
+    val itemAnimations = rememberFeedItemAnimations(listState)
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = rememberFeedContentPadding(FeedPadding),
@@ -360,7 +363,7 @@ private fun FeedLoaded(
                                 CloseIcon()
                             }
                         }
-                        Row(Modifier.fillMaxWidth().animateItem()) {
+                        Row(Modifier.fillMaxWidth().animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut)) {
                             NoteCompose(
                                 baseNote = note,
                                 modifier = Modifier.fillMaxWidth(),
@@ -392,7 +395,7 @@ private fun FeedLoaded(
                 label = "highlightAnimation",
             )
 
-            Row(Modifier.fillMaxWidth().background(highlightColor).animateItem()) {
+            Row(Modifier.fillMaxWidth().background(highlightColor).animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut)) {
                 logTime(
                     debugMessage = { "CardFeedView $item" },
                 ) {

@@ -843,7 +843,8 @@ open class BaseAccountViewModel(
     ): NoteComposeReportState {
         val isFromLoggedIn = note.author?.pubkeyHex == userProfile().pubkeyHex
         val isFromLoggedInFollow = note.author?.let { followUsers.contains(it.pubkeyHex) } ?: true
-        val isPostHidden = note.isHiddenFor(accountChoices)
+        // A stranger's reply too fast to be a person's is hidden like a muted post: no warning card.
+        val isPostHidden = note.isHiddenFor(accountChoices) || account.isTooFastReply(note)
         val isHiddenAuthor = note.author?.let { account.isHidden(it) } == true
 
         val noteEvent = note.event
@@ -892,7 +893,8 @@ open class BaseAccountViewModel(
                     note.flow().reports.stateFlow,
                     account.settings.syncedSettings.security.warnAboutPostsWithReports,
                     account.settings.syncedSettings.security.reportWarningThreshold,
-                ) { reports, _, _ -> reports },
+                    account.settings.syncedSettings.security.hideRepliesFasterThanSeconds,
+                ) { reports, _, _, _ -> reports },
             ) { hiddenUsers, followingUsers, _, metadata, _ ->
                 emit(isNoteAcceptable(metadata.note, hiddenUsers, followingUsers.authors))
             }.onStart {
@@ -2081,6 +2083,8 @@ open class BaseAccountViewModel(
     fun updateShowSensitiveContent(show: Boolean?) = launchSigner { account.updateShowSensitiveContent(show) }
 
     fun updateMaxHashtagLimit(limit: Int) = launchSigner { account.updateMaxHashtagLimit(limit) }
+
+    fun updateHideRepliesFasterThan(seconds: Int) = launchSigner { account.updateHideRepliesFasterThan(seconds) }
 
     fun updateMinTrustScore(score: Int) = launchSigner { account.updateMinTrustScore(score) }
 

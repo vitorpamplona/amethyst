@@ -291,10 +291,16 @@ fun RenderThreadFeed(
     // Trust collapse below, so a blocked stranger never gets its collapsed row with their picture.
     val hiddenUsers by accountViewModel.account.hiddenUsers.flow
         .collectAsStateWithLifecycle()
+    // A stranger's reply too fast to be a person's (Account.isTooFastReply) leaves the thread too.
+    val tooFastLimit by accountViewModel.account.settings.syncedSettings.security.hideRepliesFasterThanSeconds
+        .collectAsStateWithLifecycle()
+    val follows by accountViewModel.account.kind3FollowList.flow
+        .collectAsStateWithLifecycle()
     val hiddenNotes =
-        remember(items, hiddenUsers) {
+        remember(items, hiddenUsers, tooFastLimit, follows) {
+            val account = accountViewModel.account
             // A git timeline row reports a change to the item; it is not a reply to hide.
-            items.list.filterTo(HashSet()) { !isGitTimelineEvent(it.event) && it.isHiddenFor(hiddenUsers) }
+            items.list.filterTo(HashSet()) { !isGitTimelineEvent(it.event) && (it.isHiddenFor(hiddenUsers) || account.isTooFastReply(it)) }
         }
     val hidden = remember(items, hiddenNotes, levels, noteId) { hiddenThreadReplies(items.list, levels, noteId, hiddenNotes) }
     val thread = hidden.thread

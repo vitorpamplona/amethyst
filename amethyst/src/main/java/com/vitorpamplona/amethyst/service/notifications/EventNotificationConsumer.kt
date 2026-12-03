@@ -229,6 +229,10 @@ class EventNotificationConsumer(
             }
         }
 
+        // A stranger's reply that came faster than a person types is a bot: the Notifications tab
+        // drops it (Security Filters), so it doesn't push either.
+        if (LocalCache.getNoteIfExists(event)?.let { account.isTooFastReply(it) } == true) return
+
         // Push applies the Web of Trust wherever the in-app feed does (Curated, or the split Everyone
         // tab with its filter on), with the same exemptions (curatedHidesByTrust). A process just
         // woken by this push may not have read the network index yet, so wait for it (tens of ms)

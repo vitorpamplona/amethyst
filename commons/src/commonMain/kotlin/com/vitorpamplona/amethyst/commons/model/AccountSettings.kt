@@ -2179,6 +2179,14 @@ class AccountSettings(
             false
         }
 
+    fun updateHideRepliesFasterThan(seconds: Int): Boolean =
+        if (syncedSettings.security.updateHideRepliesFasterThan(seconds)) {
+            saveAccountSettings()
+            true
+        } else {
+            false
+        }
+
     fun updateMinTrustScore(score: Int): Boolean =
         if (syncedSettings.security.updateMinTrustScore(score)) {
             saveAccountSettings()

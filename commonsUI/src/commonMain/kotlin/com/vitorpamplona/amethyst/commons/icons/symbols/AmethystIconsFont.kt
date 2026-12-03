@@ -70,7 +70,7 @@ fun AmethystIconGlyph(
     Material3Icon(
         painter = rememberMaterialSymbolPainter(symbol, tint, amethystIconsFontFamily()),
         contentDescription = contentDescription,
-        modifier = modifier,
+        modifier = fitButtonIcon(modifier),
         tint = Color.Unspecified,
     )
 }

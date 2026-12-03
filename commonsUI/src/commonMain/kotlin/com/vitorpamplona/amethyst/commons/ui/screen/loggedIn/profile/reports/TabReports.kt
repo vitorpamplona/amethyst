@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.profile.reports.dal.UserProfileReportFeedViewModel
+import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
@@ -50,18 +51,20 @@ fun TabReports(
 ) {
     Column(Modifier.fillMaxHeight()) {
         val items by feedViewModel.followersFlow.collectAsStateWithLifecycle()
+        val listState = rememberLazyListState()
+        val itemAnimations = rememberFeedItemAnimations(listState)
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = FeedPadding,
-            state = rememberLazyListState(),
+            state = listState,
         ) {
             itemsIndexed(
                 items,
                 key = { _, item -> item.idHex },
                 contentType = { _, item -> item.event?.kind ?: -1 },
             ) { _, item ->
-                Row(Modifier.fillMaxWidth().animateItem()) {
+                Row(Modifier.fillMaxWidth().animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut)) {
                     NoteCompose(
                         item,
                         modifier = Modifier.fillMaxWidth(),

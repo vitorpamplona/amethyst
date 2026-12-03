@@ -44,6 +44,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.hashtag_label_added_by
 import com.vitorpamplona.amethyst.commons.ui.feeds.PrefetchLoadedFeedMedia
+import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
@@ -75,6 +76,8 @@ fun HashtagFeedLoaded(
 
     PrefetchLoadedFeedMedia(loaded, listState, accountViewModel, mediaAtNoteWidth = true)
 
+    val itemAnimations = rememberFeedItemAnimations(listState)
+
     LazyColumn(
         contentPadding = rememberFeedContentPadding(FeedPadding),
         state = listState,
@@ -84,7 +87,7 @@ fun HashtagFeedLoaded(
             key = { _, item -> item.idHex },
             contentType = { _, item -> item.event?.kind ?: -1 },
         ) { _, item ->
-            Column(Modifier.fillMaxWidth().animateItem()) {
+            Column(Modifier.fillMaxWidth().animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut)) {
                 HashtagLabelAttribution(item, tag, accountViewModel)
 
                 NoteCompose(

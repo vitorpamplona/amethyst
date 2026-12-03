@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -29,7 +30,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.amethyst.commons.claudecode.AgentWorkspaces
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
@@ -95,6 +101,15 @@ class AddRepositoryRowUiTest {
     private lateinit var service: ClaudeCodeService
     private val realGh = GitHubPullRequests.runGh
 
+    /** Holds the panel's ViewModel, so the test can reach it. */
+    private val owner =
+        object : ViewModelStoreOwner {
+            override val viewModelStore = ViewModelStore()
+        }
+
+    /** Each test's ViewModels: their git work comes back on Main, so [tearDown] ends it while Main is still set. */
+    private val viewModels = mutableListOf<ViewModel>()
+
     @Before
     fun setUp() {
         // No GitHub here: the panel's rows (`gh pr view`) and its picker (`gh repo list`, `gh search
@@ -112,6 +127,14 @@ class AddRepositoryRowUiTest {
 
     @After
     fun tearDown() {
+        // Cancelling is not enough: a cancelled withContext(IO) still comes back through Main, and
+        // after the class puts Main back that fails whichever test runs next.
+        runBlocking {
+            viewModels.forEach {
+                it.viewModelScope.coroutineContext.job
+                    .cancelAndJoin()
+            }
+        }
         scope.cancel()
         GitHubPullRequests.runGh = realGh
         tmp.deleteRecursively()
@@ -157,7 +180,7 @@ class AddRepositoryRowUiTest {
         runBlocking { service.agentWorkspaces.create(listOf(libUrl), "Earlier", agentId = "claude") }
         runBlocking { service.refresh() }
         val chat = service.newChat(File(ws.dir), PermissionMode.AUTO)
-        val viewModel = ClaudeCodeWorkspaceViewModel(service, chat.key)
+        val viewModel = ClaudeCodeWorkspaceViewModel(service, chat.key).also { viewModels += it }
         viewModel.refresh()
         compose.waitUntil(30_000) { viewModel.rows.value.size == 1 }
         val picker = RepoPickerModel(service, scope)
@@ -195,10 +218,6 @@ class AddRepositoryRowUiTest {
                 .orEmpty()
         assertEquals(listOf(appUrl, libUrl), repos.map { it.url })
         assertTrue(File(ws.dir, repos.last().name).resolve(".git").exists())
-        runBlocking {
-            viewModel.viewModelScope.coroutineContext.job
-                .cancelAndJoin()
-        }
     }
 
     @Test
@@ -210,10 +229,14 @@ class AddRepositoryRowUiTest {
         val chat = service.newChat(File(ws.dir), PermissionMode.AUTO)
 
         compose.setContent {
-            AmethystPreviewTheme(dark = false) {
-                PullRequestsPanel(key = chat.key, busy = false, nav = mockk(relaxed = true), width = 420.dp, items = emptyList(), cwd = ws.dir, service = service)
+            CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                AmethystPreviewTheme(dark = false) {
+                    PullRequestsPanel(key = chat.key, busy = false, nav = mockk(relaxed = true), width = 420.dp, items = emptyList(), cwd = ws.dir, service = service)
+                }
             }
         }
+        compose.waitForIdle()
+        viewModels += ViewModelProvider.create(owner)["ClaudeCodePullRequestsPanel-${chat.key}", ClaudeCodeWorkspaceViewModel::class]
         // The workstream's one repository, and the + beside "Changes".
         compose.waitUntil(30_000) { compose.onAllNodesWithText("app").fetchSemanticsNodes().isNotEmpty() }
         shot("panel-1-before")

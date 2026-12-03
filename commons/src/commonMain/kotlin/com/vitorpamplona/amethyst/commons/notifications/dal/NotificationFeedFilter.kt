@@ -791,6 +791,8 @@ class NotificationFeedFilter(
             (noteEvent?.isTaggedUser(loggedInUserHex) == true || isNotifiablePublicChatReply(it, loggedInUserHex) || isReactionToMe || isThreadReplyToMe) &&
             (filterParams.isHiddenList || notifAuthor == null || !account.isHidden(notifAuthor)) &&
             (noteEvent !is EncryptedDmEvent || !account.isDecryptedContentHidden(noteEvent)) &&
+            // A stranger's reply that came faster than a person types: a bot (Security Filters).
+            !account.isTooFastReply(it) &&
             // For a Concord note the explicit p-tag above IS the relevance signal (the reply/reaction/
             // mention targets me directly), so skip the per-kind heuristic — which for a reaction would
             // otherwise need my target message already loaded to resolve replyTo.

@@ -47,7 +47,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -189,6 +188,7 @@ import com.vitorpamplona.amethyst.commons.routstr.RoutstrSetupViewModel
 import com.vitorpamplona.amethyst.commons.routstr.RoutstrStage
 import com.vitorpamplona.amethyst.commons.routstr.RoutstrTarget
 import com.vitorpamplona.amethyst.commons.routstr.RoutstrVerification
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.PillGood
 import com.vitorpamplona.amethyst.commons.ui.components.PillTextField
 import com.vitorpamplona.amethyst.commons.ui.components.PillTone
