@@ -37,6 +37,7 @@ import com.vitorpamplona.amethyst.commons.resources.invalid_key_with_message
 import com.vitorpamplona.amethyst.commons.resources.key_is_required
 import com.vitorpamplona.amethyst.commons.resources.local_signer_login_declined
 import com.vitorpamplona.amethyst.commons.resources.local_signer_login_failed
+import com.vitorpamplona.amethyst.commons.resources.local_signer_no_answer
 import com.vitorpamplona.amethyst.commons.resources.local_signer_not_running
 import com.vitorpamplona.amethyst.commons.resources.login_bunker_not_supported
 import com.vitorpamplona.amethyst.commons.resources.login_nostrconnect_not_supported
@@ -50,6 +51,7 @@ import com.vitorpamplona.quartz.nip19Bech32.bech32.bechToBytes
 import com.vitorpamplona.quartz.nip5fSocketSigner.Nip5fError
 import com.vitorpamplona.quartz.nip5fSocketSigner.Nip5fException
 import com.vitorpamplona.quartz.nip5fSocketSigner.Nip5fSignerHello
+import com.vitorpamplona.quartz.nip5fSocketSigner.client.Nip5fTimeoutException
 import com.vitorpamplona.quartz.nip5fSocketSigner.transport.Nip5fSignerUnavailableException
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -353,6 +355,8 @@ class LoginViewModel(
                 throw e
             } catch (e: Nip5fSignerUnavailableException) {
                 localSignerErrorManager.error(Res.string.local_signer_not_running)
+            } catch (e: Nip5fTimeoutException) {
+                localSignerErrorManager.error(Res.string.local_signer_no_answer)
             } catch (e: Nip5fException) {
                 if (e.code == Nip5fError.DECLINED) {
                     localSignerErrorManager.error(Res.string.local_signer_login_declined)

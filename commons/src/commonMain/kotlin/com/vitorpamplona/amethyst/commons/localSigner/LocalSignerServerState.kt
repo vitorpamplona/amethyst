@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.concurrent.Volatile
 
 /**
  * Amethyst as a NIP-5F local signer: listens on the computer's signer socket while [enabled] and
@@ -83,30 +84,39 @@ class LocalSignerServerState(
     /** The socket this signer serves at: the one every client uses by default. */
     val socket: String get() = port.defaultSocketPath()
 
+    /** Set once the user flips the switch: the saved value read at [start] no longer applies. */
+    @Volatile private var touched = false
+
     /** Reads the saved switch and starts serving if it was on. */
     fun start() {
         scope.launch {
             val on = settings.data.map { it[ENABLED] ?: false }.first()
-            _enabled.value = on
-            if (on) apply(true)
+            if (!touched) _enabled.value = on
+            sync()
         }
     }
 
     fun setEnabled(on: Boolean) {
+        touched = true
         _enabled.value = on
         scope.launch {
-            settings.edit { it[ENABLED] = on }
-            apply(on)
+            // Each toggle saves and applies the switch as it is now, not as it was when this
+            // one was launched: quick flips can run out of order, and must still end on the last.
+            settings.edit { it[ENABLED] = _enabled.value }
+            sync()
         }
     }
 
     /** Tries again after another signer let go of the socket. */
     fun retry() {
-        if (_enabled.value) scope.launch { apply(true) }
+        scope.launch { sync() }
     }
 
-    private suspend fun apply(on: Boolean) =
+    /** Brings the socket in line with the switch. */
+    private suspend fun sync() =
         lock.withLock {
+            val on = _enabled.value
+            if (on && _status.value is Status.Serving && server != null) return@withLock
             server?.stop()
             server = null
             if (!on) {
@@ -117,7 +127,9 @@ class LocalSignerServerState(
             _status.value =
                 try {
                     val listener = port.listen(path)
-                    server = Nip5fSignerServer(listener, host).also { it.start(scope) }
+                    val started = Nip5fSignerServer(listener, host)
+                    started.start(scope) { failure -> if (failure != null) scope.launch { onDied(started, path, failure) } }
+                    server = started
                     Log.i(TAG) { "Serving as a NIP-5F signer at $path" }
                     Status.Serving(path)
                 } catch (e: CancellationException) {
@@ -131,10 +143,22 @@ class LocalSignerServerState(
                 }
         }
 
+    /** The accept loop of [died] ended on an error: say so, so the user sees Retry. */
+    private suspend fun onDied(
+        died: Nip5fSignerServer,
+        path: String,
+        failure: Exception,
+    ) = lock.withLock {
+        if (server !== died) return@withLock
+        server = null
+        _status.value = Status.Failed(path, failure.message ?: failure::class.simpleName.orEmpty())
+    }
+
     /** Stops listening and removes the socket, for the app's exit. */
     fun stop() {
         server?.stop()
         server = null
+        _status.value = Status.Off
     }
 
     /** True while the socket is up, so closing the window keeps the app in the tray. */

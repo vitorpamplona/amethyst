@@ -5183,6 +5183,7 @@
     <string name="login_with_local_signer_waiting">Waiting for the signer…</string>
     <string name="local_signer_not_running">No local signer found</string>
     <string name="local_signer_login_declined">Login declined</string>
+    <string name="local_signer_no_answer">The signer didn't answer</string>
     <string name="local_signer_login_failed">Login failed: %1$s</string>
     <string name="local_signer_title">Local signer</string>
     <string name="local_signer_description">Sign for apps on this computer</string>

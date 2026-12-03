@@ -75,8 +75,12 @@ class LocalSignerHost(
     private val consent: Nip46ConsentPrompter,
     override val name: String = "Amethyst",
 ) : Nip5fSignerHost {
-    /** One authorizer per account, so session grants ("until restart") live as long as this host. */
-    private val authorizers = LargeCache<HexKey, Nip46PermissionAuthorizer>()
+    /**
+     * One authorizer per loaded account, so session grants ("until restart") last while it stays
+     * loaded. Kept with the [Account] it was built for: one logged out and back in is a new
+     * instance, with its own ledger and signer, and gets a new authorizer.
+     */
+    private val authorizers = LargeCache<HexKey, Pair<Account, Nip46PermissionAuthorizer>>()
 
     /** One login question at a time: two programs logging in at once would stack windows. */
     private val loginLock = Mutex()
@@ -88,21 +92,33 @@ class LocalSignerHost(
 
     private fun eligible(account: Account): Boolean = account.settings.isWriteable() && !account.settings.usesLocalSigner() && account.signer.isWriteable()
 
-    private fun accountFor(pubKey: HexKey): Account? = accounts().firstOrNull { it.signer.pubKey == pubKey }?.takeIf(::eligible)
+    private fun loaded(pubKey: HexKey): Account? = accounts().firstOrNull { it.signer.pubKey == pubKey }
 
-    private fun authorizerFor(account: Account): Nip46PermissionAuthorizer =
-        authorizers.getOrCreate(account.signer.pubKey) {
-            val signer = account.signer.withoutClientTag()
-            Nip46PermissionAuthorizer(
-                ledger = account.signerPermissionLedger,
-                signerPubKey = account.signer.pubKey,
-                // The NIP-5F secret was checked before the host is asked anything.
-                validateSecret = { _, _ -> true },
-                clientStore = clientStore,
-                opConsent = { coordinate, clientId, op, request -> consent.requestOp(coordinate, clientId, op, request, signer) },
-                coordinatePrefix = Nip46PermissionAuthorizer.NIP5F_COORDINATE_PREFIX,
-            )
-        }
+    private fun accountFor(pubKey: HexKey): Account? = loaded(pubKey)?.takeIf(::eligible)
+
+    private fun authorizerFor(account: Account): Nip46PermissionAuthorizer {
+        authorizers.get(account.signer.pubKey)?.let { (builtFor, authorizer) -> if (builtFor === account) return authorizer }
+        return newAuthorizer(account).also { authorizers.put(account.signer.pubKey, account to it) }
+    }
+
+    private fun newAuthorizer(account: Account): Nip46PermissionAuthorizer {
+        val signer = account.signer.withoutClientTag()
+        return Nip46PermissionAuthorizer(
+            ledger = account.signerPermissionLedger,
+            signerPubKey = account.signer.pubKey,
+            // The NIP-5F secret was checked before the host is asked anything.
+            validateSecret = { _, _ -> true },
+            clientStore = clientStore,
+            opConsent = { coordinate, clientId, op, request -> consent.requestOp(coordinate, clientId, op, request, signer) },
+            coordinatePrefix = Nip46PermissionAuthorizer.NIP5F_COORDINATE_PREFIX,
+        )
+    }
+
+    /** The login's record in the shared client store: there even while its account isn't loaded. */
+    private fun coordinateOf(
+        pubKey: HexKey,
+        clientId: String,
+    ) = "${Nip46PermissionAuthorizer.NIP5F_COORDINATE_PREFIX}:$pubKey:$clientId"
 
     override suspend fun isKnownClient(clientId: String): Boolean = clientStore.load(knownClientKey(clientId)) != null
 
@@ -150,7 +166,10 @@ class LocalSignerHost(
         clientId: String,
         pubKey: HexKey,
     ): Boolean {
-        val account = accountFor(pubKey) ?: return false
+        // An account not loaded yet (Amethyst starting) or no longer eligible keeps its logins:
+        // answering false would be error 4 and make the program log in again. Its signerFor is
+        // null instead, error 10, so the program keeps the login and only this request fails.
+        val account = loaded(pubKey) ?: return clientStore.load(coordinateOf(pubKey, clientId)) != null
         return authorizerFor(account).isPaired(clientId)
     }
 
@@ -158,8 +177,13 @@ class LocalSignerHost(
         clientId: String,
         pubKey: HexKey,
     ) {
-        val account = accounts().firstOrNull { it.signer.pubKey == pubKey } ?: return
-        authorizerFor(account).forget(clientId)
+        val account = loaded(pubKey)
+        if (account != null) {
+            authorizerFor(account).forget(clientId)
+        } else {
+            // Its ledger can't be reached while it isn't loaded; dropping the record ends the login.
+            clientStore.remove(coordinateOf(pubKey, clientId))
+        }
         revisionState.update { it + 1 }
     }
 
@@ -176,21 +200,9 @@ class LocalSignerHost(
         // Signing for another program: its template is signed as received, without our client tag.
         accountFor(pubKey)?.signer?.withoutClientTag()
 
-    /** Logs every program out of [account], as its Connected Apps "Forget" would. */
-    suspend fun forgetAll(account: Account) {
-        val authorizer = authorizerFor(account)
-        val prefix = "${Nip46PermissionAuthorizer.NIP5F_COORDINATE_PREFIX}:${account.signer.pubKey}:"
-        account.signerPermissionLedger.store
-            .allPolicies()
-            .keys
-            .filter { it.startsWith(prefix) }
-            .forEach { authorizer.forget(it.substringAfterLast(':')) }
-        revisionState.update { it + 1 }
-    }
-
     /** The programs logged in to [account]: their coordinate and what they said they are. */
     suspend fun loggedIn(account: Account): Map<String, Nip46ClientInfo?> {
-        val prefix = "${Nip46PermissionAuthorizer.NIP5F_COORDINATE_PREFIX}:${account.signer.pubKey}:"
+        val prefix = coordinateOf(account.signer.pubKey, "")
         return account.signerPermissionLedger.store
             .allPolicies()
             .keys
