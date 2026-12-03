@@ -109,7 +109,6 @@ import com.vitorpamplona.quartz.utils.BigDecimal
 import kotlinx.coroutines.launch
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
-import androidx.compose.material3.Icon as Material3Icon
 
 /**
  * Stash the pending nutzap and open the Reload Mint screen. Called from the zap
@@ -208,7 +207,7 @@ fun ReloadMintScreen(
                     nav = nav,
                 )
                 Spacer(Modifier.width(14.dp))
-                Material3Icon(
+                Icon(
                     imageVector = CustomHashTagIcons.Cashu,
                     contentDescription = null,
                     modifier = Modifier.size(26.dp),

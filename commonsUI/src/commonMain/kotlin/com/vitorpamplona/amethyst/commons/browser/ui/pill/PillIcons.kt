@@ -75,7 +75,6 @@ import com.vitorpamplona.amethyst.commons.resources.browser_pill_tile_other
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_tile_text
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_tor_title
 import org.jetbrains.compose.resources.StringResource
-import androidx.compose.material3.Icon as Material3Icon
 
 /** Tor's onion, as a vector (the same artwork as the Android `ic_tor` drawable). */
 val OnionIcon: ImageVector by lazy {
@@ -204,7 +203,7 @@ fun PillActionIcon(
     if (symbol != null) {
         Icon(symbol, contentDescription = contentDescription, modifier = Modifier.size(size), tint = tint, filled = filled)
     } else {
-        Material3Icon(OnionIcon, contentDescription = contentDescription, modifier = Modifier.size(size), tint = tint)
+        Icon(OnionIcon, contentDescription = contentDescription, modifier = Modifier.size(size), tint = tint)
     }
 }
 
@@ -216,7 +215,7 @@ fun SecurityIcon(
     tint: Color = securityTint(security),
 ) {
     when (security) {
-        Security.TOR -> Material3Icon(OnionIcon, contentDescription = null, modifier = Modifier.size(size), tint = tint)
+        Security.TOR -> Icon(OnionIcon, contentDescription = null, modifier = Modifier.size(size), tint = tint)
         Security.HTTPS -> Icon(MaterialSymbols.Lock, contentDescription = null, modifier = Modifier.size(size), tint = tint)
         Security.HTTP -> Icon(MaterialSymbols.NoEncryption, contentDescription = null, modifier = Modifier.size(size), tint = tint)
         Security.SANDBOX -> Icon(MaterialSymbols.Shield, contentDescription = null, modifier = Modifier.size(size), tint = tint, filled = true)

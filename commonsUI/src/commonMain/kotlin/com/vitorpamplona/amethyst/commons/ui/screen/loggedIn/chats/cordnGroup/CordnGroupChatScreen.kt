@@ -58,6 +58,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.takeOrElse
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.audio.RecordingResult
 import com.vitorpamplona.amethyst.commons.audio.WaveformData
@@ -106,6 +107,8 @@ import com.vitorpamplona.amethyst.commons.service.uploads.lastPathSegmentOrNull
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.RecordAudioBox
 import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LocalIconButtonIconSize
+import com.vitorpamplona.amethyst.commons.ui.components.LocalIconButtonSize
 import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
@@ -1346,13 +1349,15 @@ fun VoiceNoteButton(
     }
 
     RecordAudioBox(
-        modifier = Modifier.size(48.dp),
+        // An IconButton's size, so it lines up with the composer's other buttons.
+        modifier = Modifier.size(LocalIconButtonSize.current.takeOrElse { 48.dp }),
         onRecordTaken = onRecorded,
         maxDurationSeconds = null,
     ) { recording, _, _ ->
         Icon(
             symbol = if (recording) MaterialSymbols.Stop else MaterialSymbols.Mic,
             contentDescription = stringRes(if (recording) Res.string.cordn_voice_stop else Res.string.cordn_voice_record),
+            modifier = Modifier.size(LocalIconButtonIconSize.current.takeOrElse { 24.dp }),
             // Matches the attach icon beside it; red only while recording,
             // which is the one state worth pulling the eye.
             tint = if (recording) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.placeholderText,

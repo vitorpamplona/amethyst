@@ -23,13 +23,18 @@ package com.vitorpamplona.amethyst.commons.ui.navigation.topbars
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserPicture
@@ -37,6 +42,7 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.your_profile_image
 import com.vitorpamplona.amethyst.commons.search.SearchQuery
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LocalIconButtonSize
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -136,12 +142,16 @@ fun LoggedInUserPictureDrawer(
 ) {
     IconButton(onClick = onClick) {
         val profilePicture by observeUserPicture(accountViewModel.userProfile(), accountViewModel)
+        // Material's 40 dp button leaves a 3 dp ring around the 34 dp picture for its hover and
+        // press states; a smaller button (desktop's 32 dp) keeps that ring instead of filling up.
+        val buttonSize = LocalIconButtonSize.current
+        val pictureModifier = if (buttonSize.isSpecified) Modifier.size(buttonSize - 6.dp).clip(CircleShape) else HeaderPictureModifier
 
         RobohashFallbackAsyncImage(
             robot = accountViewModel.userProfile().pubkeyHex,
             model = profilePicture,
             contentDescription = stringRes(id = Res.string.your_profile_image),
-            modifier = HeaderPictureModifier,
+            modifier = pictureModifier,
             contentScale = ContentScale.Crop,
             loadProfilePicture = LocalDisplaySettings.current.showProfilePictures,
             loadRobohash = LocalDisplaySettings.current.loadRobohash,

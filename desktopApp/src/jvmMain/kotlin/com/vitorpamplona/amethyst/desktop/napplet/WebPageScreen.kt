@@ -124,7 +124,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.File
-import androidx.compose.material3.Icon as VectorIcon
 
 /**
  * Owns the page of one [Route.WebPage] screen. Scoped to the screen's back-stack entry, so Chromium
@@ -321,7 +320,7 @@ private fun BrowserToolbar(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        VectorIcon(
+                        Icon(
                             OnionIcon,
                             contentDescription = stringRes(Res.string.browser_pill_tor_title),
                             modifier = Modifier.size(18.dp),

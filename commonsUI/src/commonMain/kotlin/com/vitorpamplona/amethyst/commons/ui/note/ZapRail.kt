@@ -39,7 +39,6 @@ import com.vitorpamplona.amethyst.commons.resources.nutzap
 import com.vitorpamplona.amethyst.commons.resources.reload_mint_title
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.BitcoinOrange
-import androidx.compose.material3.Icon as Material3Icon
 
 /** Payment rails a zap-amount chip can offer, in canonical display order. */
 enum class ZapRail { CASHU, RELOAD, LIGHTNING, ONCHAIN }
@@ -92,7 +91,7 @@ fun ZapRailIcon(
     val cashuSize = size * 0.86f
     when (rail) {
         ZapRail.CASHU -> {
-            Material3Icon(
+            Icon(
                 imageVector = CustomHashTagIcons.Cashu,
                 contentDescription = stringRes(Res.string.nutzap),
                 modifier = Modifier.size(cashuSize),
@@ -106,7 +105,7 @@ fun ZapRailIcon(
             // Funds exist but in the wrong mint — a dimmed cashu logo with a
             // small "+" badge; tapping it opens the top-up screen.
             Box(contentAlignment = Alignment.BottomEnd) {
-                Material3Icon(
+                Icon(
                     imageVector = CustomHashTagIcons.Cashu,
                     contentDescription = stringRes(Res.string.reload_mint_title),
                     modifier = Modifier.size(cashuSize).alpha(0.5f),

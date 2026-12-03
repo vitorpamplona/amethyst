@@ -25,8 +25,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -103,5 +105,54 @@ class IconButtonIconSizeUiTest {
         assertSize("default", 24.dp)
         assertSize("headerSized", 28.dp)
         assertSize("small", 16.dp)
+    }
+
+    private val vector = ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f).build()
+
+    @Test
+    fun desktopButtonsFitVectorIconsToo() {
+        compose.setContent {
+            AmethystPreviewTheme(dark = false) {
+                CompositionLocalProvider(LocalIconButtonSize provides 32.dp, LocalIconButtonIconSize provides 20.dp) {
+                    Row {
+                        IconButton(onClick = {}) { Icon(vector, null, Modifier.testTag("vectorDefault")) }
+                        IconButton(onClick = {}) { Icon(vector, null, Modifier.testTag("vectorLarge").size(28.dp)) }
+                    }
+                }
+            }
+        }
+        assertSize("vectorDefault", 20.dp)
+        assertSize("vectorLarge", 20.dp)
+    }
+
+    @Composable
+    private fun ComposerButtons() {
+        EditFieldLeadingIcons {
+            Case("first")
+            Case("second")
+        }
+    }
+
+    @Test
+    fun phoneComposerButtonsDoNotOverlapAndKeepTheirIconsInPlace() {
+        compose.setContent {
+            AmethystPreviewTheme(dark = false) { ComposerButtons() }
+        }
+        // Material's 48 dp buttons overlapped by 12 dp put the icons at 12 and 48 dp.
+        compose.onNodeWithTag("first", useUnmergedTree = true).assertLeftPositionInRootIsEqualTo(12.dp)
+        compose.onNodeWithTag("second", useUnmergedTree = true).assertLeftPositionInRootIsEqualTo(48.dp)
+        assertSize("first", 24.dp)
+    }
+
+    @Test
+    fun desktopComposerButtonsKeepTheDesktopSize() {
+        compose.setContent {
+            AmethystPreviewTheme(dark = false) {
+                CompositionLocalProvider(LocalIconButtonSize provides 32.dp, LocalIconButtonIconSize provides 20.dp) { ComposerButtons() }
+            }
+        }
+        compose.onNodeWithTag("first", useUnmergedTree = true).assertLeftPositionInRootIsEqualTo(12.dp)
+        compose.onNodeWithTag("second", useUnmergedTree = true).assertLeftPositionInRootIsEqualTo(44.dp)
+        assertSize("second", 20.dp)
     }
 }

@@ -55,7 +55,6 @@ import com.vitorpamplona.amethyst.commons.ui.painterRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
-import androidx.compose.material3.Icon as Material3Icon
 
 @Composable
 fun SettingsSection(
@@ -144,7 +143,7 @@ fun SettingsItem(
         trailing = trailing,
         onClick = onClick,
     ) { tint ->
-        Material3Icon(
+        Icon(
             painter = painter,
             contentDescription = stringRes(title),
             modifier = Modifier.size(20.dp),
