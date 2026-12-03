@@ -104,6 +104,16 @@ A route nobody registered fails the first time it is opened (the desktop install
   draw through `AmethystIconGlyph`; Material icons are `MaterialSymbols` from a subset font, so
   a new codepoint needs `tools/material-symbols-subset/subset.sh`. Robohash is the one
   ImageVector-built asset: `references/icon-assets.md`.
+- **Menus are the rounded ones** (`ui/components/RoundedDropdownMenu.kt`), never Material's
+  `DropdownMenu`/`DropdownMenuItem` with `HorizontalDivider`s:
+  - `RoundedDropdownMenu` for a menu that drops from a button (a ⋮, a picker);
+  - `RoundedCursorMenu(at, …)` for a right click: its corner on the pointer (`at` is the click in
+    pixels from the top-left of the element the menu is composed in), flipped to stay inside the
+    window. Never place a context menu with a guessed offset;
+  - `RoundedMenuSection` groups rows (a new section, not a divider); `RoundedMenuRow` is the row
+    (icon, label, a check when `checked`, or a `trailing` control);
+  - `RoundedMenuSurface` + `SubmenuPositionProvider` for a submenu beside its row.
+  About 50 older Material menus remain in `commonsUI`: move one over when you touch it.
 - **Parse rich text through `CachedRichTextParser`**, never per recomposition:
   `references/rich-text-parsing.md`.
 - **Permissions in shared UI** go through an `expect fun rememberXPermission(): PlatformPermission`

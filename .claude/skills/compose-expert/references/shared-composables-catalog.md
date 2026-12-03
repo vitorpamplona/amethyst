@@ -41,7 +41,7 @@ component, `ls` the folder and grep for the concept.
 | Composable | File | Notes |
 |---|---|---|
 | `ClickableBox(modifier, onClick, [onLongClick], content)`, `ToggleableBox(...)` | `ClickableBox.kt` | Click / long-click / toggle containers |
-| `RoundedDropdownMenu(expanded, onDismissRequest, ..., content: ColumnScope.() -> Unit)`, `RoundedMenuSection`, `RoundedMenuItemModifier` | `RoundedDropdownMenu.kt` | The app's dropdown menu style |
+| `RoundedDropdownMenu(expanded, onDismissRequest, ..., content: ColumnScope.() -> Unit)`, `RoundedCursorMenu(at, onDismissRequest, content)`, `RoundedMenuSection`, `RoundedMenuRow(text, onClick, [leading], [checked], [trailing])`, `RoundedMenuSurface`, `SubmenuPositionProvider`, `RoundedMenuItemModifier` | `RoundedDropdownMenu.kt` | Every menu: from a button, at the pointer for a right click, and submenus |
 | `M3ActionDialog(title, onDismiss, content)`, `M3ActionSection`, `M3ActionRow(icon, text, ...)` | `M3ActionDialog.kt` | Action-sheet style dialog |
 | `M3LazyActionDialog(title, onDismiss, header, content: LazyListScope.() -> Unit)`, `M3ActionSectionLabel(label)` | `M3ActionDialog.kt` | The same dialog for long grouped lists (feed selector, model picker), with a fixed header such as a search field |
 | `TextSpinner(...)`, `SpinnerSelectionDialog(...)` | `TextSpinner.kt` | Option pickers over `ImmutableList<TitleExplainer>` |
