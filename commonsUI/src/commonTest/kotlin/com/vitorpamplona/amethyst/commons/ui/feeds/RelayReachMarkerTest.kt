@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.feeds
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -69,5 +70,26 @@ class RelayReachMarkerTest {
     @Test
     fun cursorNewerThanTheNewerRowIsNotInThisGap() {
         assertFalse(reachedFallsInGap(reachedUntil = 150, newerCreatedAt = 100, olderCreatedAt = 80))
+    }
+
+    @Test
+    fun pinnedBlockOutOfOrderIsExcludedFromTheTail() {
+        // The Messages list as seen on device: pinned rooms (1h, Oct 9, Oct 2) on top, then the
+        // unpinned rooms newest first. Markers belong only from the first unpinned row (index 3).
+        assertEquals(3, newestFirstTailStart(listOf(3_600L, 60L, 50L, 1_800L, 1_000L, 900L)))
+    }
+
+    @Test
+    fun alreadyNewestFirstListIsAllTail() {
+        assertEquals(0, newestFirstTailStart(listOf(100L, 90L, 90L, 10L)))
+        assertEquals(0, newestFirstTailStart(emptyList()))
+    }
+
+    @Test
+    fun rowsWithoutATimeSortAsOldest() {
+        // A pinned placeholder with no message (null) followed by a newer room breaks the order there.
+        assertEquals(2, newestFirstTailStart(listOf(100L, null, 80L, 70L)))
+        // A null at the very end is just the oldest row.
+        assertEquals(0, newestFirstTailStart(listOf(100L, 80L, null)))
     }
 }
