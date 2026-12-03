@@ -119,6 +119,8 @@ import com.vitorpamplona.amethyst.commons.resources.navigation_tab_to_window
 import com.vitorpamplona.amethyst.commons.resources.navigation_tab_unpin
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.layouts.LocalTitleBarOverlay
+import com.vitorpamplona.amethyst.commons.ui.layouts.windowDragRegion
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.LocalDockController
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.Nav
 import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
@@ -132,6 +134,7 @@ import kotlin.math.abs
 private val StripHeight = 40.dp
 private val TabHeight = 32.dp
 private val TabGap = 2.dp
+private val WindowDragSpacerWidth = 40.dp
 
 // How far a press goes sideways before it drags its tab instead of opening it: about a finger's slop.
 private val ReorderSlop = 8.dp
@@ -160,8 +163,9 @@ fun ScreenTabStrip(
     // Read once here and handed only to the tab it is for, so a flash recomposes that tab alone.
     val attention = stacks.attention
     val colors = MaterialTheme.colorScheme
+    val hasTitleBarOverlay = LocalTitleBarOverlay.current > 0.dp
 
-    Column(modifier.fillMaxWidth().background(colors.surfaceContainerLow)) {
+    Column(modifier.fillMaxWidth().windowDragRegion().background(colors.surfaceContainerLow)) {
         Row(
             Modifier.fillMaxWidth().height(StripHeight).padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -208,6 +212,10 @@ fun ScreenTabStrip(
                         }
                     }
                 }
+            }
+            if (hasTitleBarOverlay) {
+                // Guarantees an empty window-drag handle in the tab strip even when tabs fill the row.
+                Spacer(Modifier.width(WindowDragSpacerWidth))
             }
             StripButton(MaterialSymbols.Add, stringRes(Res.string.navigation_new_tab)) {
                 stacks.open(NavRequest(Route.Search(), forceNew = true))
