@@ -31,6 +31,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.Request
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
 @Immutable
@@ -55,6 +57,7 @@ class TranslationModelUnavailableException : Exception("Translation model unavai
  */
 object LanguageTranslatorService {
     private const val TAG = "LanguageTranslatorService"
+    private const val DOWNLOAD_ATTEMPTS = 5
     private const val COMPLETE_MARKER = ".complete"
 
     private val modelsRoot: File by lazy { File(Amethyst.instance.appContext.noBackupFilesDir, "opus-mt") }
@@ -178,22 +181,59 @@ object LanguageTranslatorService {
         }
     }
 
+    /**
+     * Downloads [url] to [dest] through a `.part` file. Model files are 50+ MB and mobile links
+     * drop streams, so a failed attempt resumes from the bytes already on disk (HTTP Range)
+     * instead of starting over, up to [DOWNLOAD_ATTEMPTS] times.
+     */
     private fun download(
         url: String,
         dest: File,
     ) {
         val client = Amethyst.instance.roleBasedHttpClientBuilder.okHttpClientForPreview(url)
         val partial = File(dest.parentFile, dest.name + ".part")
-        client.newCall(Request.Builder().url(url).build()).execute().use { response ->
-            if (!response.isSuccessful) throw TranslationModelUnavailableException()
-            response.body.byteStream().use { input ->
-                partial.outputStream().use { output -> input.copyTo(output) }
+        var lastError: Exception? = null
+
+        repeat(DOWNLOAD_ATTEMPTS) {
+            try {
+                val have = if (partial.exists()) partial.length() else 0L
+                val request = Request.Builder().url(url)
+                if (have > 0) request.header("Range", "bytes=$have-")
+
+                client.newCall(request.build()).execute().use { response ->
+                    when {
+                        response.code == 416 -> {
+                            // Nothing left to fetch past what we have (or a stale .part): restart clean.
+                            partial.delete()
+                            throw IOException("Range not satisfiable for $url")
+                        }
+
+                        !response.isSuccessful -> {
+                            throw TranslationModelUnavailableException()
+                        }
+
+                        else -> {
+                            val append = response.code == 206 && have > 0
+                            FileOutputStream(partial, append).use { output ->
+                                response.body.byteStream().use { input -> input.copyTo(output) }
+                            }
+                        }
+                    }
+                }
+
+                if (!partial.renameTo(dest)) {
+                    partial.delete()
+                    throw TranslationModelUnavailableException()
+                }
+                return
+            } catch (e: TranslationModelUnavailableException) {
+                throw e
+            } catch (e: IOException) {
+                lastError = e
+                Log.w(TAG, "Model download interrupted (${partial.length()} bytes kept): ${e.message}")
             }
         }
-        if (!partial.renameTo(dest)) {
-            partial.delete()
-            throw TranslationModelUnavailableException()
-        }
+        throw lastError ?: TranslationModelUnavailableException()
     }
 
     private fun translatorFor(model: OpusMtCatalog.Model): MarianOnnxTranslator {
