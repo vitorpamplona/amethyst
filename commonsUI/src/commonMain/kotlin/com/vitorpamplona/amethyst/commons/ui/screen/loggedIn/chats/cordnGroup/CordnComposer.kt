@@ -63,6 +63,7 @@ import com.vitorpamplona.amethyst.commons.ui.text.MentionPreservingInputTransfor
 import com.vitorpamplona.amethyst.commons.ui.text.currentWord
 import com.vitorpamplona.amethyst.commons.ui.text.replaceCurrentWord
 import com.vitorpamplona.amethyst.commons.ui.theme.EditFieldBorder
+import com.vitorpamplona.amethyst.commons.ui.theme.EditFieldLeadingIconsArrangement
 import com.vitorpamplona.amethyst.commons.ui.theme.EditFieldModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.EditFieldTrailingIconModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.SuggestionListDefaultHeightChat
@@ -248,6 +249,7 @@ fun CordnComposer(
                 // and nothing was pulling the row back in.
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = EditFieldLeadingIconsArrangement,
                     modifier = Modifier.padding(start = 4.dp, end = 4.dp),
                 ) {
                     // The app's own gallery picker, so this composer offers the same
