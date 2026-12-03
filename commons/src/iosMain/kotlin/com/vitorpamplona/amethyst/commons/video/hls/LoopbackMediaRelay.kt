@@ -56,6 +56,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -166,9 +167,15 @@ class LoopbackMediaRelay(
         }
     }
 
-    /** Test hook: closes the listening socket under the accept loop, as a reclaim does. */
-    internal fun closeListeningSocketForTest() {
-        listener?.server?.close()
+    /**
+     * Test hook: closes the listening socket under the accept loop, as a reclaim does. A reclaim is at
+     * once, but ktor-network closes the descriptor later, on its selector's thread, and until then
+     * the port still accepts: this returns once it refuses, or after [LoopbackProbe.TIMEOUT_MS].
+     */
+    internal suspend fun closeListeningSocketForTest() {
+        val current = listener ?: return
+        current.server.close()
+        withTimeoutOrNull(LoopbackProbe.TIMEOUT_MS) { while (LoopbackProbe.isTcpListening(current.port)) delay(20) }
     }
 
     private suspend fun listenLocked(): Int? =
