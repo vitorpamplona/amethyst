@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.login_with_local_signer
 import com.vitorpamplona.amethyst.commons.resources.login_with_local_signer_waiting
+import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 
 /**
@@ -33,6 +34,7 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
  */
 @Composable
 fun LocalSignerLoginButton(loginViewModel: LoginViewModel) {
+    val ownSigner = LocalAppPlatform.current.localSignerServer
     LoggedOffSecondaryButton(
         text =
             if (loginViewModel.localSignerPending) {
@@ -42,6 +44,7 @@ fun LocalSignerLoginButton(loginViewModel: LoginViewModel) {
             },
         symbol = MaterialSymbols.DesktopWindows,
         enabled = loginViewModel.acceptedTerms && !loginViewModel.processingLogin,
-        onClick = loginViewModel::loginWithLocalSigner,
+        // With Amethyst's own signer on, the socket answers with this app, which has no account to give.
+        onClick = { loginViewModel.loginWithLocalSigner(ownSignerServing = ownSigner?.isServing == true) },
     )
 }

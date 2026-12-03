@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.invalid_key
 import com.vitorpamplona.amethyst.commons.resources.invalid_key_with_message
 import com.vitorpamplona.amethyst.commons.resources.key_is_required
+import com.vitorpamplona.amethyst.commons.resources.local_signer_is_amethyst
 import com.vitorpamplona.amethyst.commons.resources.local_signer_login_declined
 import com.vitorpamplona.amethyst.commons.resources.local_signer_login_failed
 import com.vitorpamplona.amethyst.commons.resources.local_signer_not_running
@@ -312,13 +313,17 @@ class LoginViewModel(
      * Logs in through the NIP-5F local signer on this computer, which asks the user to pick the
      * account. Waits for as long as the signer does.
      */
-    fun loginWithLocalSigner() {
+    fun loginWithLocalSigner(ownSignerServing: Boolean = false) {
         if (!acceptedTerms) {
             termsAcceptanceIsRequiredError = true
             return
         }
         if (processingLogin) return
         localSignerErrorManager.clearErrors()
+        if (ownSignerServing) {
+            localSignerErrorManager.error(Res.string.local_signer_is_amethyst)
+            return
+        }
         processingLogin = true
         localSignerPending = true
         viewModelScope.launch {
@@ -327,7 +332,7 @@ class LoginViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Nip5fSignerUnavailableException) {
-                localSignerErrorManager.error(Res.string.local_signer_not_running, e.path)
+                localSignerErrorManager.error(Res.string.local_signer_not_running)
             } catch (e: Nip5fException) {
                 if (e.code == Nip5fError.DECLINED) {
                     localSignerErrorManager.error(Res.string.local_signer_login_declined)

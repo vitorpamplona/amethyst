@@ -58,7 +58,6 @@ import com.vitorpamplona.amethyst.commons.resources.local_signer_log_out
 import com.vitorpamplona.amethyst.commons.resources.local_signer_not_for_this_account
 import com.vitorpamplona.amethyst.commons.resources.local_signer_programs
 import com.vitorpamplona.amethyst.commons.resources.local_signer_retry
-import com.vitorpamplona.amethyst.commons.resources.local_signer_serving
 import com.vitorpamplona.amethyst.commons.resources.local_signer_title
 import com.vitorpamplona.amethyst.commons.resources.local_signer_unnamed_program
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -96,7 +95,7 @@ fun LocalSignerCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(stringRes(Res.string.local_signer_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Text(
-                        stringRes(Res.string.local_signer_description, server.socket),
+                        stringRes(Res.string.local_signer_description),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -105,12 +104,8 @@ fun LocalSignerCard(
             }
 
             when (val current = status) {
-                is LocalSignerServerState.Status.Serving -> {
-                    StatusText(stringRes(Res.string.local_signer_serving))
-                }
-
                 is LocalSignerServerState.Status.InUse -> {
-                    StatusText(stringRes(Res.string.local_signer_in_use, current.socket), error = true)
+                    StatusText(stringRes(Res.string.local_signer_in_use), error = true)
                     TextButton(onClick = server::retry) { Text(stringRes(Res.string.local_signer_retry)) }
                 }
 
@@ -119,7 +114,7 @@ fun LocalSignerCard(
                     TextButton(onClick = server::retry) { Text(stringRes(Res.string.local_signer_retry)) }
                 }
 
-                LocalSignerServerState.Status.Off -> {}
+                is LocalSignerServerState.Status.Serving, LocalSignerServerState.Status.Off -> {}
             }
 
             if (account.settings.usesLocalSigner()) {
