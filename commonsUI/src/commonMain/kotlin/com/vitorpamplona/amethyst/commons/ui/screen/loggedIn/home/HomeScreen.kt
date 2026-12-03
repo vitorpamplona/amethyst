@@ -84,6 +84,7 @@ import com.vitorpamplona.amethyst.commons.ui.feeds.RenderFeedContentState
 import com.vitorpamplona.amethyst.commons.ui.feeds.SaveableFeedContentState
 import com.vitorpamplona.amethyst.commons.ui.feeds.ScrollStateKeys
 import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
+import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.feeds.rememberForeverPagerState
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
@@ -455,6 +456,8 @@ fun FeedLoaded(
         if (cardsAppearedAtTop) listState.scrollToItem(0)
     }
 
+    val itemAnimations = rememberFeedItemAnimations(listState)
+
     LazyColumn(
         contentPadding = rememberFeedContentPadding(FeedPadding),
         state = listState,
@@ -482,7 +485,7 @@ fun FeedLoaded(
                 Row(
                     shown
                         .fillMaxWidth()
-                        .animateItem(),
+                        .animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut),
                 ) {
                     NoteCompose(
                         item,
