@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -51,6 +50,7 @@ import com.vitorpamplona.amethyst.commons.resources.backup_keys_nudge_backup_now
 import com.vitorpamplona.amethyst.commons.resources.backup_keys_nudge_body
 import com.vitorpamplona.amethyst.commons.resources.backup_keys_nudge_dismiss
 import com.vitorpamplona.amethyst.commons.resources.backup_keys_nudge_title
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.StdHorzSpacer

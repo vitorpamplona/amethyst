@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,6 +54,7 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_invite_device_failure
 import com.vitorpamplona.amethyst.commons.resources.marmot_invite_device_publish
 import com.vitorpamplona.amethyst.commons.resources.marmot_invite_device_rejected
 import com.vitorpamplona.amethyst.commons.resources.marmot_invite_device_success
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.rememberLongNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes

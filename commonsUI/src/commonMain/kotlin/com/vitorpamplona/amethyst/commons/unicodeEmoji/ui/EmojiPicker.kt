@@ -53,7 +53,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -121,6 +120,7 @@ import com.vitorpamplona.amethyst.commons.resources.emoji_skin_tone_medium
 import com.vitorpamplona.amethyst.commons.resources.emoji_skin_tone_medium_dark
 import com.vitorpamplona.amethyst.commons.resources.emoji_skin_tone_medium_light
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.note.LikedIcon
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.text.insertAtCursor

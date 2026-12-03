@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -127,6 +126,7 @@ import com.vitorpamplona.amethyst.commons.resources.napplet_desktop_fetching
 import com.vitorpamplona.amethyst.commons.resources.napplet_desktop_permission_title
 import com.vitorpamplona.amethyst.commons.resources.tor_waiting
 import com.vitorpamplona.amethyst.commons.service.call.CallSessionBridge
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.connectedApps.consent.BatchedConsentCard
 import com.vitorpamplona.amethyst.commons.ui.connectedApps.consent.ConsentInputGuard
 import com.vitorpamplona.amethyst.commons.ui.connectedApps.consent.SignerConnectCard

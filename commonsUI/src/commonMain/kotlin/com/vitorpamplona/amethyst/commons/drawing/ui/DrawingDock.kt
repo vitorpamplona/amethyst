@@ -43,7 +43,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -94,6 +93,7 @@ import com.vitorpamplona.amethyst.commons.resources.drawing_tool_pencil
 import com.vitorpamplona.amethyst.commons.resources.drawing_tool_spray
 import com.vitorpamplona.amethyst.commons.resources.drawing_undo
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import org.jetbrains.compose.resources.StringResource
 

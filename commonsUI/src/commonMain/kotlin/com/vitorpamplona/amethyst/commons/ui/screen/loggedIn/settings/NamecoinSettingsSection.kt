@@ -43,7 +43,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -131,6 +130,7 @@ import com.vitorpamplona.amethyst.commons.resources.namecoin_test_success
 import com.vitorpamplona.amethyst.commons.resources.namecoin_testing
 import com.vitorpamplona.amethyst.commons.resources.namecoin_testing_next_server
 import com.vitorpamplona.amethyst.commons.resources.namecoin_tls_info
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
 import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes

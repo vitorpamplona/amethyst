@@ -29,7 +29,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,6 +55,7 @@ import com.vitorpamplona.amethyst.commons.resources.nickname_dialog_description
 import com.vitorpamplona.amethyst.commons.resources.nickname_label
 import com.vitorpamplona.amethyst.commons.resources.nickname_note_label
 import com.vitorpamplona.amethyst.commons.resources.nickname_save
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.PromptDialog
 import com.vitorpamplona.amethyst.commons.ui.components.PromptShape
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField

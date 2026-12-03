@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,6 +64,7 @@ import com.vitorpamplona.amethyst.commons.service.image.toComposeImageBitmap
 import com.vitorpamplona.amethyst.commons.sno.SnoLighting
 import com.vitorpamplona.amethyst.commons.sno.SnoRasterScratch
 import com.vitorpamplona.amethyst.commons.sno.SnoRasterizer
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.quartz.cyberspace.deck0003Sno.SnoMode
 import com.vitorpamplona.quartz.cyberspace.deck0003Sno.SnoPayload
 import kotlinx.coroutines.Dispatchers

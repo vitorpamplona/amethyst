@@ -59,6 +59,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
 import com.vitorpamplona.amethyst.commons.ui.components.imageContentReceiver
@@ -238,8 +239,8 @@ fun ThinPaddingTextField(
                             },
                             placeholder = placeholder,
                             label = label,
-                            leadingIcon = leadingIcon,
-                            trailingIcon = trailingIcon,
+                            leadingIcon = remember(leadingIcon) { leadingIcon?.let(::inFieldSlot) },
+                            trailingIcon = remember(trailingIcon) { trailingIcon?.let(::inFieldSlot) },
                             prefix = prefix,
                             suffix = suffix,
                             supportingText = supportingText,
@@ -352,8 +353,8 @@ fun ThinPaddingTextField(
                         innerTextField = innerTextField,
                         placeholder = placeholder,
                         label = label,
-                        leadingIcon = leadingIcon,
-                        trailingIcon = trailingIcon,
+                        leadingIcon = remember(leadingIcon) { leadingIcon?.let(::inFieldSlot) },
+                        trailingIcon = remember(trailingIcon) { trailingIcon?.let(::inFieldSlot) },
                         prefix = prefix,
                         suffix = suffix,
                         supportingText = supportingText,
@@ -370,3 +371,9 @@ fun ThinPaddingTextField(
         )
     }
 }
+
+/**
+ * A field's icon slot keeps Material's icon buttons, whatever size the platform gives the rest
+ * ([LocalIconButtonSize]): the field's padding and its text's inset are laid out around them.
+ */
+private fun inFieldSlot(icons: @Composable () -> Unit): @Composable () -> Unit = { CompositionLocalProvider(LocalIconButtonSize provides Dp.Unspecified, content = icons) }

@@ -40,7 +40,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -74,6 +73,7 @@ import com.vitorpamplona.amethyst.commons.resources.cashu_settings_delete_confir
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_delete_recommendation
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_my_recommendations
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_no_recommendations
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
