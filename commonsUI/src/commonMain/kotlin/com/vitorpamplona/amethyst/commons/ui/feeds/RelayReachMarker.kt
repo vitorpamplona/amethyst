@@ -71,6 +71,22 @@ internal fun reachedFallsInGap(
         newerCreatedAt > reachedUntil &&
         (olderCreatedAt == null || olderCreatedAt <= reachedUntil)
 
+/**
+ * First index of the newest-first run that ends the list: every row from here on is at or older than the
+ * one before it. [reachedFallsInGap] only means anything over such a run, but a feed can lead with a
+ * block that breaks the order (the Messages list puts pinned rooms on top, whatever their age). In that
+ * block a cursor can match a gap too, so one relay's marker showed twice: once among the pinned rooms and
+ * once at its real depth. Callers treat rows before this index as hosting no marker.
+ *
+ * Rows with no time (null) count as the oldest possible, matching how the feed sorts them.
+ */
+internal fun newestFirstTailStart(createdAts: List<Long?>): Int {
+    for (i in createdAts.size - 1 downTo 1) {
+        if ((createdAts[i - 1] ?: Long.MIN_VALUE) < (createdAts[i] ?: Long.MIN_VALUE)) return i
+    }
+    return 0
+}
+
 /** How far one relay has paged into a feed's history, for an in-stream progress marker. */
 enum class RelayReachState {
     // Still paging older — its marker slides down (older) as it advances.
