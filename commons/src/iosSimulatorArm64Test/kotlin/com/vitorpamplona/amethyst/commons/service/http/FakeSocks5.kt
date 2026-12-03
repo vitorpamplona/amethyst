@@ -222,18 +222,13 @@ class FakeSocks5 private constructor(
     private fun ByteArray.toCharArray() = CharArray(size) { (this[it].toInt() and 0xFF).toChar() }
 
     /**
-     * Stops the proxy, and returns once its port refuses connections (or after
-     * [LoopbackProbe.TIMEOUT_MS]). The order matters, on two counts.
+     * Stops the proxy, and returns once its port refuses (or after [LoopbackProbe.TIMEOUT_MS]).
      *
-     * The accept loop is cancelled and joined before the server closes. Cancelling does not stop a
-     * loop that is running inside `accept()`, and closing the server under it makes that `accept()`
-     * throw an IOException ("Accept failed", or the one the selector fails a pending accept with). The
-     * loop is a child of the test's SupervisorJob, so that exception goes uncaught, which aborts the
-     * test process on native.
-     *
-     * Then ktor-network on native closes the server's descriptor later, on the selector's thread, and
-     * a listening socket on Darwin keeps completing handshakes until then: so this waits for the port
-     * to refuse, as tests that probe or rebind it next need, before letting the selector go.
+     * The accept loop is joined before the server closes: cancelling does not stop a loop inside
+     * `accept()`, and closing the server under it makes that `accept()` throw, uncaught in the test's
+     * SupervisorJob, which aborts the process on native. Then ktor-network closes the descriptor later,
+     * on the selector's thread, and Darwin keeps accepting until then, so this waits for the port to
+     * refuse before letting the selector go.
      */
     suspend fun close() {
         acceptor.cancelAndJoin()
