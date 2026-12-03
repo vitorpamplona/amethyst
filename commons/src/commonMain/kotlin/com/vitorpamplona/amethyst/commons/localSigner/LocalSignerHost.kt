@@ -169,8 +169,15 @@ class LocalSignerHost(
         // An account not loaded yet (Amethyst starting) or no longer eligible keeps its logins:
         // answering false would be error 4 and make the program log in again. Its signerFor is
         // null instead, error 10, so the program keeps the login and only this request fails.
-        val account = loaded(pubKey) ?: return clientStore.load(coordinateOf(pubKey, clientId)) != null
-        return authorizerFor(account).isPaired(clientId)
+        // A login is the ledger's policy plus the client record; a logout drops both.
+        val coordinate = coordinateOf(pubKey, clientId)
+        val account = loaded(pubKey) ?: return clientStore.load(coordinate) != null
+        val authorizer = authorizerFor(account)
+        if (!authorizer.isPaired(clientId)) return false
+        if (clientStore.load(coordinate) != null) return true
+        // Logged out while the account wasn't loaded: finish that logout in its ledger.
+        authorizer.forget(clientId)
+        return false
     }
 
     override suspend fun logout(
