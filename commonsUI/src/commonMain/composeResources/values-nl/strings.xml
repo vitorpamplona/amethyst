@@ -10122,7 +10122,6 @@
     <string name="media_crop_failed">Deze afbeelding kan hier niet worden bijgesneden. Opslaan gebruikt hem zoals hij is.</string>
     <string name="claude_code_new_workstream">Nieuwe workstream</string>
     <string name="claude_code_workstream_name">Naam</string>
-    <string name="claude_code_workstream_name_hint">Waar hij voor dient</string>
     <string name="claude_code_workstream_name_desc">Geeft de map en branch van de workstream hun naam.</string>
     <string name="claude_code_advanced">Geavanceerd</string>
     <string name="claude_code_where">Waar</string>

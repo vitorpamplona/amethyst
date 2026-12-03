@@ -107,6 +107,10 @@ class ClaudeCodeSessionsViewModel(
     private val _creating = MutableStateFlow(false)
     val creating: StateFlow<Boolean> = _creating.asStateFlow()
 
+    /** Whether a new workstream is being named after its first message, before its clones start. */
+    private val _naming = MutableStateFlow(false)
+    val naming: StateFlow<Boolean> = _naming.asStateFlow()
+
     /**
      * Re-reads the sessions every few seconds, so ones started in a terminal show up, for as
      * long as the caller runs it: the screen, while it is shown, not while a chat covers it.
@@ -288,11 +292,12 @@ class ClaudeCodeSessionsViewModel(
 
     /**
      * A new workstream called [name] on fresh clones of [urls]: its chat opens at once ([onReady]) while
-     * they clone, which can take minutes the first time a repository is used.
+     * they clone, which can take minutes the first time a repository is used. With no [name] it is named
+     * after [firstMessage] first ([naming] says while); the message goes out once the clones are in.
      */
     fun newWorkstream(
         urls: List<String>,
-        name: String,
+        name: String?,
         agentId: String? = null,
         /** Null for the workstream's own hands-off mode ([workstreamModeOf], [containerModeOf]). */
         permissionMode: PermissionMode? = null,
@@ -300,21 +305,27 @@ class ClaudeCodeSessionsViewModel(
         inContainer: Boolean = false,
         /** The container's environment; null for Default. */
         environmentId: String? = null,
+        /** What the chat says first. */
+        firstMessage: FirstMessage? = null,
         onReady: (String) -> Unit,
     ) {
         if (_creating.value) return
         _creating.value = true
         _newChatError.value = null
+        val given = name?.trim()?.ifEmpty { null }
         viewModelScope.launch {
             try {
                 val agent = agentId?.let { service.backend(it) } ?: service.backend
                 val mode = permissionMode ?: if (inContainer) containerModeOf(agent) else workstreamModeOf(agent.capabilities.modes)
                 if (inContainer) service.agentWorkspaces.lastEnvironment = environmentId
-                onReady(service.newWorkstream(urls, name.trim(), agent, inContainer, mode, environmentId).key)
+                // Without a name, the service asks the agent for one first: most of the wait before the chat opens.
+                _naming.value = given == null && firstMessage != null
+                onReady(service.newWorkstream(urls, given, agent, inContainer, mode, environmentId, firstMessage).key)
             } catch (e: IOException) {
                 Log.w(TAG, "Could not create the workstream", e)
                 _newChatError.value = NewChatError.CloneFailed(e.message)
             } finally {
+                _naming.value = false
                 _creating.value = false
             }
         }
@@ -329,6 +340,8 @@ class ClaudeCodeSessionsViewModel(
         inWorktree: Boolean,
         permissionMode: PermissionMode,
         agentId: String? = null,
+        /** What the chat says first. */
+        firstMessage: FirstMessage? = null,
         onReady: (String) -> Unit,
     ) {
         val dir = File(expandHome(folder))
@@ -356,7 +369,9 @@ class ClaudeCodeSessionsViewModel(
                         dir
                     }
                 _newChatError.value = null
-                onReady(service.newChat(cwd, permissionMode, agent = agentId?.let { service.backend(it) } ?: service.backend).key)
+                val chat = service.newChat(cwd, permissionMode, agent = agentId?.let { service.backend(it) } ?: service.backend)
+                firstMessage?.let { chat.send(it.text, it.images, it.imageFiles) }
+                onReady(chat.key)
             } finally {
                 _creating.value = false
             }

@@ -10874,7 +10874,6 @@
     <string name="media_crop_failed">Tego zdjęcia nie można tu wykadrować. Zapisz użyje go bez zmian.</string>
     <string name="claude_code_new_workstream">Nowy strumień pracy</string>
     <string name="claude_code_workstream_name">Nazwa</string>
-    <string name="claude_code_workstream_name_hint">Do czego służy</string>
     <string name="claude_code_workstream_name_desc">Nadaje nazwę folderowi i gałęzi strumienia pracy.</string>
     <string name="claude_code_advanced">Zaawansowane</string>
     <string name="claude_code_where">Gdzie</string>

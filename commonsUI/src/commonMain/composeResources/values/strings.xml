@@ -10757,7 +10757,10 @@
     <string name="media_crop_failed">This picture can't be cropped here. Save uses it as it is.</string>
     <string name="claude_code_new_workstream">New workstream</string>
     <string name="claude_code_workstream_name">Name</string>
-    <string name="claude_code_workstream_name_hint">What it’s for</string>
+    <string name="claude_code_workstream_name_auto">Named after your first message</string>
+    <string name="claude_code_naming_workstream">Naming the workstream…</string>
+    <string name="claude_code_starting">Starting…</string>
+    <string name="claude_code_first_message_hint">What should %1$s work on?</string>
     <string name="claude_code_workstream_name_desc">Names the workstream’s folder and branch.</string>
     <string name="claude_code_advanced">Advanced</string>
     <string name="claude_code_where">Where</string>

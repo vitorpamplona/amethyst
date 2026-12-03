@@ -9992,7 +9992,6 @@
     <string name="notification_for_account">Für %1$s: %2$s</string>
     <string name="claude_code_new_workstream">Neuer Workstream</string>
     <string name="claude_code_workstream_name">Name</string>
-    <string name="claude_code_workstream_name_hint">Wofür er ist</string>
     <string name="claude_code_workstream_name_desc">Benennt den Ordner und den Branch des Workstreams.</string>
     <string name="claude_code_advanced">Erweitert</string>
     <string name="claude_code_where">Wo</string>

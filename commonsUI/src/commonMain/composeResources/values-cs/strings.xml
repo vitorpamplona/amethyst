@@ -10696,7 +10696,6 @@
     <string name="notification_for_account">Pro %1$s: %2$s</string>
     <string name="claude_code_new_workstream">Nový pracovní proud</string>
     <string name="claude_code_workstream_name">Název</string>
-    <string name="claude_code_workstream_name_hint">K čemu slouží</string>
     <string name="claude_code_workstream_name_desc">Pojmenuje složku a větev pracovního proudu.</string>
     <string name="claude_code_advanced">Pokročilé</string>
     <string name="claude_code_where">Kde</string>

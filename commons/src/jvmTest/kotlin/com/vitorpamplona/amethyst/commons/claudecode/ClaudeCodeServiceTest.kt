@@ -602,6 +602,27 @@ class ClaudeCodeServiceTest {
         }
 
     @Test
+    fun aWorkstreamWithNoNameIsNamedAfterItsFirstMessageWhichWaitsForTheClones() =
+        runBlocking {
+            // No CLI here: the name comes from the message itself.
+            val chat = service.newWorkstream(listOf(remote("named")), null, firstMessage = FirstMessage("Please fix the login crash on Android"))
+            assertEquals(File(service.agentWorkspaces.workstreamsDir, "fix-login-crash-android").absolutePath, chat.state.value.cwd)
+            // The chat has no name of its own: it shows its first message, already there while it clones.
+            assertNull(chat.state.value.title)
+            waitFor {
+                chat.state.value.items
+                    .any { it is ChatItem.UserText && it.text == "Please fix the login crash on Android" }
+            }
+            waitFor { chat.state.value.cloning == null }
+            val workspace = service.agentWorkspaces.list().single()
+            assertEquals("fix-login-crash-android", workspace.title)
+            assertEquals("agent/fix-login-crash-android", workspace.repos.single().branch)
+            // The message went out after the clones: the CLI that can't start in tests is the only failure.
+            waitFor { chat.state.value.error != null }
+            assertFalse(chat.state.value.error is ChatError.CloneFailed, "${chat.state.value.error}")
+        }
+
+    @Test
     fun aWorkstreamThatCannotCloneSaysSoInItsChat() =
         runBlocking {
             val chat = service.newWorkstream(listOf(fileUrl(File(work, "missing.git"))), "Nowhere")

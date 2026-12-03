@@ -10939,7 +10939,6 @@
     <string name="media_crop_failed">Это изображение нельзя обрезать здесь. «Сохранить» использует его как есть.</string>
     <string name="claude_code_new_workstream">Новое направление работы</string>
     <string name="claude_code_workstream_name">Название</string>
-    <string name="claude_code_workstream_name_hint">Для чего оно</string>
     <string name="claude_code_workstream_name_desc">Даёт имя папке и ветке направления работы.</string>
     <string name="claude_code_advanced">Дополнительно</string>
     <string name="claude_code_where">Где</string>

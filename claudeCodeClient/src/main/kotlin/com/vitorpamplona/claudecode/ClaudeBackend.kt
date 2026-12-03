@@ -56,6 +56,7 @@ class ClaudeBackend(
             hostTools = true,
             modes = listOf(PermissionMode.DEFAULT, PermissionMode.ACCEPT_EDITS, PermissionMode.PLAN, PermissionMode.AUTO),
             liveSessions = true,
+            quickModel = "haiku",
         )
 
     override fun executable(): File? = findExecutable()

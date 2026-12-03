@@ -9990,7 +9990,6 @@
     <string name="notification_for_account">För %1$s: %2$s</string>
     <string name="claude_code_new_workstream">Nytt arbetsspår</string>
     <string name="claude_code_workstream_name">Namn</string>
-    <string name="claude_code_workstream_name_hint">Vad det är till för</string>
     <string name="claude_code_workstream_name_desc">Namnger arbetsspårets mapp och gren.</string>
     <string name="claude_code_advanced">Avancerat</string>
     <string name="claude_code_where">Var</string>

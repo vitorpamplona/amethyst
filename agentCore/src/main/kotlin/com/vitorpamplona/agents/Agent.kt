@@ -263,6 +263,8 @@ data class AgentCapabilities(
     val liveSessions: Boolean,
     /** The agent keeps an archived flag of its own ([AgentBackend.archive]). */
     val archive: Boolean = false,
+    /** A small, fast model for one-line side questions (naming a workstream); null for the agent's default. */
+    val quickModel: String? = null,
 )
 
 /** One coding agent the user installed: its sessions, and how to start it. */

@@ -10202,7 +10202,6 @@
     <string name="media_crop_failed">Esta imagen no se puede recortar aquí. Guardar la usa tal cual.</string>
     <string name="claude_code_new_workstream">Nueva línea de trabajo</string>
     <string name="claude_code_workstream_name">Nombre</string>
-    <string name="claude_code_workstream_name_hint">Para qué es</string>
     <string name="claude_code_workstream_name_desc">Da nombre a la carpeta y la rama de la línea de trabajo.</string>
     <string name="claude_code_advanced">Avanzado</string>
     <string name="claude_code_where">Dónde</string>

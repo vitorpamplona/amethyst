@@ -10122,7 +10122,6 @@
     <string name="media_crop_failed">Ez a kép itt nem vágható körbe. A Mentés változatlanul használja.</string>
     <string name="claude_code_new_workstream">Új munkaszál</string>
     <string name="claude_code_workstream_name">Név</string>
-    <string name="claude_code_workstream_name_hint">Mire szolgál</string>
     <string name="claude_code_workstream_name_desc">Ez lesz a munkaszál mappájának és ágának a neve.</string>
     <string name="claude_code_advanced">Speciális</string>
     <string name="claude_code_where">Hol</string>

@@ -9991,7 +9991,6 @@
     <string name="notification_for_account">Para %1$s: %2$s</string>
     <string name="claude_code_new_workstream">Nova frente de trabalho</string>
     <string name="claude_code_workstream_name">Nome</string>
-    <string name="claude_code_workstream_name_hint">Para que serve</string>
     <string name="claude_code_workstream_name_desc">Dá nome à pasta e à branch da frente de trabalho.</string>
     <string name="claude_code_advanced">Avançado</string>
     <string name="claude_code_where">Onde</string>
