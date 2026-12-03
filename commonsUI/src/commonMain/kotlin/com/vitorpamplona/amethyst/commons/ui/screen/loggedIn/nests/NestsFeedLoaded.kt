@@ -82,6 +82,8 @@ import com.vitorpamplona.amethyst.commons.resources.nests_section_scheduled
 import com.vitorpamplona.amethyst.commons.resources.wallet_loading
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
 import com.vitorpamplona.amethyst.commons.ui.components.SensitivityWarning
+import com.vitorpamplona.amethyst.commons.ui.feeds.FeedItemAnimations
+import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.DisplayAuthorBanner
@@ -165,21 +167,23 @@ fun NestsFeedLoaded(
     val scheduledLabel = stringRes(Res.string.nests_section_scheduled)
     val endedLabel = stringRes(Res.string.nests_section_recently_ended)
 
+    val itemAnimations = rememberFeedItemAnimations(listState)
+
     LazyColumn(
         contentPadding = rememberFeedContentPadding(FeedPadding),
         state = listState,
     ) {
         if (sections.live.isNotEmpty()) {
             sectionHeader("live", liveLabel)
-            fullSection(sections.live, accountViewModel, nav)
+            fullSection(sections.live, itemAnimations, accountViewModel, nav)
         }
         if (sections.scheduled.isNotEmpty()) {
             sectionHeader("scheduled", scheduledLabel)
-            fullSection(sections.scheduled, accountViewModel, nav)
+            fullSection(sections.scheduled, itemAnimations, accountViewModel, nav)
         }
         if (sections.ended.isNotEmpty()) {
             sectionHeader("ended", endedLabel)
-            compactSection(sections.ended, accountViewModel, nav)
+            compactSection(sections.ended, itemAnimations, accountViewModel, nav)
         }
     }
 }
@@ -217,12 +221,13 @@ private fun LazyListScope.sectionHeader(
 @OptIn(ExperimentalFoundationApi::class)
 private fun LazyListScope.fullSection(
     rooms: ImmutableList<Note>,
+    itemAnimations: FeedItemAnimations,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
     items(rooms.size, key = { rooms[it].idHex }) { index ->
         val item = rooms[index]
-        Row(Modifier.fillMaxWidth().animateItem()) {
+        Row(Modifier.fillMaxWidth().animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut)) {
             NestFeedCard(
                 baseNote = item,
                 modifier = Modifier.fillMaxWidth(),
@@ -237,12 +242,13 @@ private fun LazyListScope.fullSection(
 @OptIn(ExperimentalFoundationApi::class)
 private fun LazyListScope.compactSection(
     rooms: ImmutableList<Note>,
+    itemAnimations: FeedItemAnimations,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
     items(rooms.size, key = { rooms[it].idHex }) { index ->
         val item = rooms[index]
-        Row(Modifier.fillMaxWidth().animateItem()) {
+        Row(Modifier.fillMaxWidth().animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut)) {
             NestEndedCompactCard(
                 baseNote = item,
                 modifier = Modifier.fillMaxWidth(),

@@ -39,6 +39,7 @@ import com.vitorpamplona.amethyst.commons.ui.feeds.FeedEmpty
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedError
 import com.vitorpamplona.amethyst.commons.ui.feeds.LoadingFeed
 import com.vitorpamplona.amethyst.commons.ui.feeds.PrefetchLoadedFeedMedia
+import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.theme.FeedPadding
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -100,6 +101,8 @@ private fun GalleryFeedLoaded(
             1.0f
         }
 
+    val itemAnimations = rememberFeedItemAnimations(listState)
+
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
         contentPadding = FeedPadding,
@@ -114,7 +117,7 @@ private fun GalleryFeedLoaded(
                     Modifier
                         .aspectRatio(ratio)
                         .fillMaxSize()
-                        .animateItem(),
+                        .animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut),
                 accountViewModel = accountViewModel,
                 nav = nav,
             )
