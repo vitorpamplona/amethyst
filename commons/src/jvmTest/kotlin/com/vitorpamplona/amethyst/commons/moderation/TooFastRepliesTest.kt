@@ -106,7 +106,7 @@ class TooFastRepliesTest {
     @Test
     fun settingsSavedBeforeTheSettingExistedGetTheDefault() {
         val settings = JsonMapper.fromJson<AccountSyncedSettingsInternal>("""{"security":{"maxHashtagLimit":8}}""")
-        assertEquals(3, DEFAULT_TOO_FAST_REPLY_SECONDS)
+        assertEquals(5, DEFAULT_TOO_FAST_REPLY_SECONDS)
         assertEquals(DEFAULT_TOO_FAST_REPLY_SECONDS, settings.security.hideRepliesFasterThanSeconds)
     }
 }

@@ -413,7 +413,7 @@ class AccountPoWPreferences(
 const val MAX_TOO_FAST_REPLY_SECONDS = 60
 
 /** Default of the "hide replies faster than" setting, in seconds. */
-const val DEFAULT_TOO_FAST_REPLY_SECONDS = 3
+const val DEFAULT_TOO_FAST_REPLY_SECONDS = 5
 
 fun AccountChatPreferencesInternal.toChatroomKeys(): Set<ChatroomKey> = pinnedRooms.mapTo(mutableSetOf()) { ChatroomKey(it.toSet()) }
 
