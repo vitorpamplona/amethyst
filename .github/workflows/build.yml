@@ -30,6 +30,9 @@ jobs:
       - name: Compose catalog escaping (Android escapes render literally there)
         run: tools/agent-hooks/compose_escaping_check.py
 
+      - name: Shared UI icon buttons (commonsUI's IconButton/Icon, not Material's)
+        run: tools/agent-hooks/material_icon_import_check.py
+
       - name: Agent config (Claude Code and Codex read the same rules and skills)
         run: tools/agent-hooks/agent_config_check.py
 

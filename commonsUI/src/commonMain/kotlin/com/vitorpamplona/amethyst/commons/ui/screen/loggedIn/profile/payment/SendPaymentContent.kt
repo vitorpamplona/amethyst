@@ -106,7 +106,6 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
-import androidx.compose.material3.Icon as M3Icon
 
 /**
  * The payment rails the profile Send Payment screen can drive. [routeKey] is
@@ -227,7 +226,7 @@ private fun MethodIcon(
     modifier: Modifier,
 ) {
     if (method == ProfilePaymentMethod.CASHU) {
-        M3Icon(
+        Icon(
             imageVector = CustomHashTagIcons.Cashu,
             contentDescription = null,
             tint = tint,
@@ -567,7 +566,7 @@ private fun FromSelector(
                     onClick = { onSelect(source.id) },
                     leadingIcon = {
                         if (source.isCashu) {
-                            M3Icon(
+                            Icon(
                                 imageVector = CustomHashTagIcons.Cashu,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp),

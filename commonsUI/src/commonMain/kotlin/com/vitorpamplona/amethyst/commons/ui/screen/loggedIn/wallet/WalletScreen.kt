@@ -183,7 +183,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
-import androidx.compose.material3.Icon as Material3Icon
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1591,7 +1590,7 @@ internal fun WalletDetailRow(
 // rails line up.
 @Composable
 private fun BrandMark(icon: ImageVector) {
-    Material3Icon(
+    Icon(
         imageVector = icon,
         contentDescription = null,
         tint = Color.Unspecified,
