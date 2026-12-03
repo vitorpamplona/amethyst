@@ -20,30 +20,77 @@
  */
 package com.vitorpamplona.amethyst.commons.icons.symbols
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.constrain
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.material3.Icon as Material3Icon
 
 /**
- * The size of an icon inside an icon button smaller than Material's, provided by
- * [com.vitorpamplona.amethyst.commons.ui.components.IconButton]: the icon takes it where its call
- * site sets no size, and is never larger. Sizes picked for Material's 40 dp button (22, 24, 28 dp)
- * crowd a smaller one. Unspecified leaves icons as their call sites size them.
+ * How icons fit an icon button smaller than Material's: inside a button no larger than [button],
+ * an icon is [icon] where its call site sets no size, and never larger. Sizes picked for
+ * Material's 40 dp button (22, 24, 28 dp) crowd a smaller one. A button a call site made larger
+ * (a video's play button, a call's controls) is left alone, so is its icon.
  */
-val LocalButtonIconSize = staticCompositionLocalOf { Dp.Unspecified }
+@Immutable
+class ButtonIconFit(
+    val button: Dp,
+    val icon: Dp,
+) {
+    /** Before the call site's modifier: caps whatever size it sets. */
+    val cap: Modifier =
+        Modifier.layout { measurable, constraints ->
+            val buttonPx = button.roundToPx()
+            val iconPx = icon.roundToPx()
+            val inDefaultButton = constraints.maxWidth <= buttonPx && constraints.maxHeight <= buttonPx
+            val inner =
+                if (inDefaultButton) {
+                    Constraints(
+                        minWidth = minOf(constraints.minWidth, iconPx),
+                        maxWidth = minOf(constraints.maxWidth, iconPx),
+                        minHeight = minOf(constraints.minHeight, iconPx),
+                        maxHeight = minOf(constraints.maxHeight, iconPx),
+                    )
+                } else {
+                    constraints
+                }
+            val placeable = measurable.measure(inner)
+            val width = constraints.constrainWidth(placeable.width)
+            val height = constraints.constrainHeight(placeable.height)
+            layout(width, height) { placeable.place((width - placeable.width) / 2, (height - placeable.height) / 2) }
+        }
 
-/** [modifier] fitted to [LocalButtonIconSize]: a size it sets wins when it is no larger. */
+    /** After the call site's modifier: the size an icon takes when the call site sets none. */
+    val default: Modifier =
+        Modifier.layout { measurable, constraints ->
+            val buttonPx = button.roundToPx()
+            val inDefaultButton = constraints.hasBoundedWidth && constraints.maxWidth <= buttonPx
+            val inner = if (inDefaultButton) constraints.constrain(Constraints.fixed(icon.roundToPx(), icon.roundToPx())) else constraints
+            val placeable = measurable.measure(inner)
+            layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+        }
+}
+
+/**
+ * Provided by [com.vitorpamplona.amethyst.commons.ui.components.IconButton] to its content when
+ * the platform sizes buttons smaller than Material's; null leaves icons as their call sites size
+ * them.
+ */
+val LocalButtonIconFit = staticCompositionLocalOf<ButtonIconFit?> { null }
+
+/** [modifier] fitted to [LocalButtonIconFit]. */
 @Composable
 internal fun fitButtonIcon(modifier: Modifier): Modifier {
-    val size = LocalButtonIconSize.current
-    return if (size.isSpecified) Modifier.sizeIn(maxWidth = size, maxHeight = size).then(modifier).size(size) else modifier
+    val fit = LocalButtonIconFit.current ?: return modifier
+    return fit.cap.then(modifier).then(fit.default)
 }
 
 @Composable

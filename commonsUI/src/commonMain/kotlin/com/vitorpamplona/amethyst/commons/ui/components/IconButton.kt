@@ -27,12 +27,14 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.isSpecified
-import com.vitorpamplona.amethyst.commons.icons.symbols.LocalButtonIconSize
+import com.vitorpamplona.amethyst.commons.icons.symbols.ButtonIconFit
+import com.vitorpamplona.amethyst.commons.icons.symbols.LocalButtonIconFit
 import androidx.compose.material3.IconButton as MaterialIconButton
 
 /**
@@ -43,7 +45,7 @@ import androidx.compose.material3.IconButton as MaterialIconButton
 val LocalIconButtonSize = staticCompositionLocalOf { Dp.Unspecified }
 
 /**
- * The icon size inside an [IconButton] of [LocalIconButtonSize]: see [LocalButtonIconSize].
+ * The icon size inside an [IconButton] of [LocalIconButtonSize]: see [ButtonIconFit].
  * Material's 24 dp icon is drawn for its 40 dp button and crowds a smaller one.
  */
 val LocalIconButtonIconSize = staticCompositionLocalOf { Dp.Unspecified }
@@ -68,9 +70,10 @@ fun IconButton(
         // Its touch target too, or Material would still pad it to 48 dp. Only here: a text field
         // lays out its icon slots and text from that minimum, so it keeps the app's.
         val iconSize = LocalIconButtonIconSize.current
+        val fit = remember(size, iconSize) { if (iconSize.isSpecified) ButtonIconFit(size, iconSize) else null }
         CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides size) {
             MaterialIconButton(onClick, modifier.size(size), enabled, colors, interactionSource, shape) {
-                CompositionLocalProvider(LocalButtonIconSize provides iconSize, content = content)
+                CompositionLocalProvider(LocalButtonIconFit provides fit, content = content)
             }
         }
     } else {
