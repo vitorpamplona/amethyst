@@ -63,6 +63,7 @@ import com.vitorpamplona.amethyst.commons.resources.desktop_tray_quit
 import com.vitorpamplona.amethyst.commons.resources.desktop_tray_tooltip
 import com.vitorpamplona.amethyst.commons.service.QuicLogBridge
 import com.vitorpamplona.amethyst.commons.ui.app.AmethystApp
+import com.vitorpamplona.amethyst.commons.ui.components.LocalIconButtonIconSize
 import com.vitorpamplona.amethyst.commons.ui.components.LocalIconButtonSize
 import com.vitorpamplona.amethyst.commons.ui.components.animated.AnimatedImageFetcher
 import com.vitorpamplona.amethyst.commons.ui.navigation.drawer.LocalDrawerBadges
@@ -783,12 +784,19 @@ private fun DesktopTheme(
         // Material's icon button is a 40 dp circle in a 48 dp touch target: a row of 24 dp icons sat
         // 24 dp apart. With a mouse they are 32 dp, targets included; text fields, switches and
         // checkboxes keep Material's sizes, which their layouts are built around.
-        CompositionLocalProvider(LocalIconButtonSize provides DesktopIconButtonSize, content = content)
+        CompositionLocalProvider(
+            LocalIconButtonSize provides DesktopIconButtonSize,
+            LocalIconButtonIconSize provides DesktopIconButtonIconSize,
+            content = content,
+        )
     }
 }
 
 /** An icon button on desktop: sized for a mouse, where Material's are for a finger. */
 private val DesktopIconButtonSize = 32.dp
+
+// The dock's panel headers' size: Material's 24 dp leaves a 32 dp button no margin.
+private val DesktopIconButtonIconSize = 20.dp
 
 /**
  * X11 (and XWayland) docks and app switchers find a window's app by its WM_CLASS, matched against the

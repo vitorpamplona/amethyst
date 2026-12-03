@@ -20,11 +20,31 @@
  */
 package com.vitorpamplona.amethyst.commons.icons.symbols
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.material3.Icon as Material3Icon
+
+/**
+ * The size of an icon inside an icon button smaller than Material's, provided by
+ * [com.vitorpamplona.amethyst.commons.ui.components.IconButton]: the icon takes it where its call
+ * site sets no size, and is never larger. Sizes picked for Material's 40 dp button (22, 24, 28 dp)
+ * crowd a smaller one. Unspecified leaves icons as their call sites size them.
+ */
+val LocalButtonIconSize = staticCompositionLocalOf { Dp.Unspecified }
+
+/** [modifier] fitted to [LocalButtonIconSize]: a size it sets wins when it is no larger. */
+@Composable
+internal fun fitButtonIcon(modifier: Modifier): Modifier {
+    val size = LocalButtonIconSize.current
+    return if (size.isSpecified) Modifier.sizeIn(maxWidth = size, maxHeight = size).then(modifier).size(size) else modifier
+}
 
 @Composable
 fun Icon(
@@ -37,7 +57,7 @@ fun Icon(
     Material3Icon(
         painter = rememberMaterialSymbolPainter(symbol, tint, filled = filled),
         contentDescription = contentDescription,
-        modifier = modifier,
+        modifier = fitButtonIcon(modifier),
         // Tint is already baked into the painter draw; pass Unspecified so Material3 doesn't
         // double-tint via a ColorFilter.
         tint = Color.Unspecified,

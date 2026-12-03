@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.isSpecified
+import com.vitorpamplona.amethyst.commons.icons.symbols.LocalButtonIconSize
 import androidx.compose.material3.IconButton as MaterialIconButton
 
 /**
@@ -40,6 +41,12 @@ import androidx.compose.material3.IconButton as MaterialIconButton
  * one. Unspecified keeps Material's.
  */
 val LocalIconButtonSize = staticCompositionLocalOf { Dp.Unspecified }
+
+/**
+ * The icon size inside an [IconButton] of [LocalIconButtonSize]: see [LocalButtonIconSize].
+ * Material's 24 dp icon is drawn for its 40 dp button and crowds a smaller one.
+ */
+val LocalIconButtonIconSize = staticCompositionLocalOf { Dp.Unspecified }
 
 /**
  * Material's [MaterialIconButton], at [LocalIconButtonSize] when one is provided. Material fixes
@@ -60,8 +67,11 @@ fun IconButton(
     if (size.isSpecified) {
         // Its touch target too, or Material would still pad it to 48 dp. Only here: a text field
         // lays out its icon slots and text from that minimum, so it keeps the app's.
+        val iconSize = LocalIconButtonIconSize.current
         CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides size) {
-            MaterialIconButton(onClick, modifier.size(size), enabled, colors, interactionSource, shape, content)
+            MaterialIconButton(onClick, modifier.size(size), enabled, colors, interactionSource, shape) {
+                CompositionLocalProvider(LocalButtonIconSize provides iconSize, content = content)
+            }
         }
     } else {
         MaterialIconButton(onClick, modifier, enabled, colors, interactionSource, shape, content)

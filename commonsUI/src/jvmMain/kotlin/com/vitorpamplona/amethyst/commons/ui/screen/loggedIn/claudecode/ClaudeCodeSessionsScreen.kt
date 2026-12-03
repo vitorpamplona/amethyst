@@ -287,9 +287,6 @@ private fun NoChatOpen(onNew: () -> Unit) {
     }
 }
 
-/** The bar's icons: the size the dock's panel headers draw theirs at. */
-private val HeaderIconSize = Modifier.size(20.dp)
-
 /** The sessions list with its top bar; [selectedKey] is the chat open beside it, if any. */
 @Composable
 private fun SessionsPane(
@@ -323,22 +320,22 @@ private fun SessionsPane(
                     IconButton(onClick = {
                         searching = !searching
                         if (!searching) viewModel.search("")
-                    }) { Icon(MaterialSymbols.Search, contentDescription = stringRes(Res.string.claude_code_search_hint), modifier = HeaderIconSize) }
+                    }) { Icon(MaterialSymbols.Search, contentDescription = stringRes(Res.string.claude_code_search_hint)) }
                 }
                 // The emulators, phones and simulators the chats test on, where an Android SDK or Xcode is installed.
                 if (remember { Devices.supported }) {
                     HoverTooltip(stringRes(Res.string.devices_title)) {
-                        IconButton(onClick = { nav.nav(Route.Devices()) }) { Icon(MaterialSymbols.PhoneAndroid, contentDescription = stringRes(Res.string.devices_title), modifier = HeaderIconSize) }
+                        IconButton(onClick = { nav.nav(Route.Devices()) }) { Icon(MaterialSymbols.PhoneAndroid, contentDescription = stringRes(Res.string.devices_title)) }
                     }
                 }
                 HoverTooltip(stringRes(Res.string.claude_code_storage)) {
-                    IconButton(onClick = { showStorage = true }) { Icon(MaterialSymbols.Storage, contentDescription = stringRes(Res.string.claude_code_storage), modifier = HeaderIconSize) }
+                    IconButton(onClick = { showStorage = true }) { Icon(MaterialSymbols.Storage, contentDescription = stringRes(Res.string.claude_code_storage)) }
                 }
                 HoverTooltip(stringRes(Res.string.refresh)) {
-                    IconButton(onClick = { viewModel.refresh() }) { Icon(MaterialSymbols.Refresh, contentDescription = stringRes(Res.string.refresh), modifier = HeaderIconSize) }
+                    IconButton(onClick = { viewModel.refresh() }) { Icon(MaterialSymbols.Refresh, contentDescription = stringRes(Res.string.refresh)) }
                 }
                 HoverTooltip(stringRes(Res.string.claude_code_new_workstream)) {
-                    IconButton(onClick = { showNew = true }) { Icon(MaterialSymbols.Add, contentDescription = stringRes(Res.string.claude_code_new_workstream), modifier = HeaderIconSize) }
+                    IconButton(onClick = { showNew = true }) { Icon(MaterialSymbols.Add, contentDescription = stringRes(Res.string.claude_code_new_workstream)) }
                 }
             }
         },
