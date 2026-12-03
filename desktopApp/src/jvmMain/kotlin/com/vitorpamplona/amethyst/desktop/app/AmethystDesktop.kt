@@ -64,6 +64,7 @@ import com.vitorpamplona.amethyst.commons.resources.desktop_tray_quit
 import com.vitorpamplona.amethyst.commons.resources.desktop_tray_tooltip
 import com.vitorpamplona.amethyst.commons.service.QuicLogBridge
 import com.vitorpamplona.amethyst.commons.ui.app.AmethystApp
+import com.vitorpamplona.amethyst.commons.ui.components.LocalIconButtonSize
 import com.vitorpamplona.amethyst.commons.ui.components.animated.AnimatedImageFetcher
 import com.vitorpamplona.amethyst.commons.ui.navigation.drawer.LocalDrawerBadges
 import com.vitorpamplona.amethyst.commons.ui.navigation.drawer.LocalDrawerMetrics
@@ -782,7 +783,12 @@ private fun DesktopTheme(
     ) {
         // Material sizes every clickable to a 48 dp fingertip, so a 24 dp icon sat in 12 dp of
         // empty space on each side and a row of them spread 24 dp apart. A mouse hits 32 dp easily.
-        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides DesktopMinimumTarget, content = content)
+        CompositionLocalProvider(
+            LocalMinimumInteractiveComponentSize provides DesktopMinimumTarget,
+            // Material's icon button is a 40 dp circle of its own; at 32 dp a row of icons is 8 dp apart.
+            LocalIconButtonSize provides DesktopMinimumTarget,
+            content = content,
+        )
     }
 }
 

@@ -20,8 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.navigation.topbars
 
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.note.AmethystIcon
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.theme.Size40dp

@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,6 +44,7 @@ import com.vitorpamplona.amethyst.commons.resources.follow_set_absence_indicator
 import com.vitorpamplona.amethyst.commons.resources.follow_set_icon_description
 import com.vitorpamplona.amethyst.commons.resources.follow_set_public_presence_indicator
 import com.vitorpamplona.amethyst.commons.resources.remove_user_from_the_list
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.HalfHalfVertPadding
 import com.vitorpamplona.amethyst.commons.ui.theme.Size15Modifier

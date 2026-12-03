@@ -40,7 +40,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -79,6 +78,7 @@ import com.vitorpamplona.amethyst.commons.resources.wot_nudge_not_now
 import com.vitorpamplona.amethyst.commons.resources.wot_nudge_on_top
 import com.vitorpamplona.amethyst.commons.resources.wot_nudge_rings_you_follow
 import com.vitorpamplona.amethyst.commons.resources.wot_nudge_turn_on
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.util.showCount
 import kotlinx.coroutines.delay

@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.commons.ui.actions.uploads
 
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +37,7 @@ import com.vitorpamplona.amethyst.commons.resources.upload_media
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.LoadingAnimation
 import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.studio.GallerySelectSingleCropped
 import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.studio.ImageCropShape
