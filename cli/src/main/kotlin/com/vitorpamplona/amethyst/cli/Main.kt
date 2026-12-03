@@ -81,6 +81,7 @@ import com.vitorpamplona.amethyst.cli.commands.ReleasesCommands
 import com.vitorpamplona.amethyst.cli.commands.ScheduleCommands
 import com.vitorpamplona.amethyst.cli.commands.SearchCommand
 import com.vitorpamplona.amethyst.cli.commands.ServeCommand
+import com.vitorpamplona.amethyst.cli.commands.SignerCommand
 import com.vitorpamplona.amethyst.cli.commands.SnoCommands
 import com.vitorpamplona.amethyst.cli.commands.StatusCommand
 import com.vitorpamplona.amethyst.cli.commands.StoreCommands
@@ -350,6 +351,7 @@ private suspend fun dispatch(argv: Array<String>): Int {
         "podcast" -> PodcastCommands.dispatch(dataDir, tail)
         "podcast20" -> Podcast20Commands.dispatch(dataDir, tail)
         "bunker" -> BunkerCommand.run(dataDir, tail)
+        "signer" -> SignerCommand.run(dataDir, tail)
         "fof" -> FofCommand.dispatch(dataDir, tail)
         "trust" -> TrustCommand.dispatch(dataDir, tail)
         // `wot` overclaimed the whole web-of-trust concept for a cheap
@@ -392,7 +394,7 @@ private fun printVerbList() {
         |  releases:    releases
         |  games:       chess
         |  payments:    cashu offer debit
-        |  signing:     bunker
+        |  signing:     bunker signer
         |  agents:      agent schedule
         """.trimMargin(),
     )
@@ -576,6 +578,11 @@ private fun printUsage() {
         |  login --nostrconnect [--relay URL[,URL…]]   client-initiated: print a nostrconnect:// offer,
         |    [--name N] [--perms P] [--timeout SECS]     wait for a signer to connect, then persist it
         |                                                (--perms sign_event:1,nip44_encrypt,… requests ops)
+        |
+        |Local signer (NIP-5F):
+        |  signer [--socket PATH]          sign for programs on this computer over a Unix socket
+        |    [--perms P] [--interactive]    (default: ~/.local/share/nostr/signer.sock); same gating
+        |    [--timeout SECS]               flags as bunker. Runs until interrupt/timeout.
         |
         |Relays: `relay NOUN [add|remove|set|clear|list] …` (bare NOUN lists it)
         |  NOUN = outbox|inbox|nip65 (kind:10002)  dm (10050)  key-package (10051)

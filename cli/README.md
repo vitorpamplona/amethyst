@@ -283,6 +283,20 @@ amy --account bob login 'bunker://<alice-pubkey>?relay=wss://relay.example/&secr
 amy --account bob event --kind 1 --content "signed remotely"   # authored by alice
 ```
 
+### Local signing (NIP-5F socket)
+
+`amy signer` signs for programs on the same computer over a Unix socket, so a desktop app (Amethyst Desktop's "Login with a local signer", ngit, a script) uses amy's key without holding it.
+
+| Command | What it does |
+|---|---|
+| `amy signer [--socket PATH] [--perms P] [--interactive] [--timeout SECS]` | Serve the active local-key account at `$HOME/.local/share/nostr/signer.sock` (or `$NOSTR_SIGNER_SOCKET`, or `--socket`) until interrupted. Prints `{socket, pubkey}`. `--perms`/`--interactive` gate requests as in `bunker`, and `--interactive` also asks before each login; with neither, every login and request is approved. Logged-in clients are remembered in `~/.amy/<account>/local-signer.json` by their secret, so they stay logged in across restarts; a client's `disconnect` forgets it. `socket_in_use` when another signer (Amber, Amethyst) holds the socket; amy never takes it over. |
+
+```bash
+# terminal 1: sign relay AUTHs only, refuse everything else
+amy --account alice signer --perms sign_event:22242
+# terminal 2: any NIP-5F client finds the socket at the default path
+```
+
 ### Raw events
 
 | Command | What it does |
