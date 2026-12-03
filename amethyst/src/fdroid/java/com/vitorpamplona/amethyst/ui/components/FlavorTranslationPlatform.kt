@@ -142,6 +142,9 @@ private fun rememberTranslationConfig(
         } catch (_: Exception) {
             // Model not allowed to download yet, download failure, or ONNX error: keep the
             // original and don't cache, so a later attempt can succeed.
+        } catch (_: LinkageError) {
+            // A native library or class that can't load on this device (for example ONNX
+            // Runtime on an unsupported ABI) must not take the feed down: keep the original.
         }
     }
 

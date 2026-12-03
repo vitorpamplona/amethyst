@@ -707,11 +707,13 @@ dependencies {
     // No Google libraries and no translation server; models download per language pair.
     "fdroidImplementation"(libs.onnxruntime.android)
     "fdroidImplementation"(libs.optimaize.language.detector) {
-        // Only the profiles and the detector are used; logging goes nowhere. Its old
-        // com.intellij:annotations clashes with org.jetbrains:annotations already on the classpath.
-        exclude(group = "org.slf4j")
+        // Its old com.intellij:annotations clashes with org.jetbrains:annotations already on the
+        // classpath. slf4j-api stays: LanguageDetectorImpl creates its logger in a static
+        // initializer, so without it the first detection throws NoClassDefFoundError.
         exclude(group = "com.intellij", module = "annotations")
     }
+    // The detector's log lines go nowhere.
+    "fdroidImplementation"(libs.slf4j.nop)
 
     // Google Cast SDK — Chromecast support. Play flavor only because the
     // framework hard-depends on Google Play services, which is unavailable
