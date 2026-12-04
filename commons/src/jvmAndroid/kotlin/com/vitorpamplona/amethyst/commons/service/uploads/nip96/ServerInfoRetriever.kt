@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.service.uploads.nip96
 
+import com.vitorpamplona.amethyst.commons.service.http.stringAtMost
 import com.vitorpamplona.quartz.nip96FileStorage.info.ServerInfo
 import com.vitorpamplona.quartz.nip96FileStorage.info.ServerInfoParser
 import com.vitorpamplona.quartz.utils.Log
@@ -32,6 +33,11 @@ import okhttp3.coroutines.executeAsync
 
 class ServerInfoRetriever {
     val parser = ServerInfoParser()
+
+    companion object {
+        /** A NIP-96 server's info document is a small JSON file. */
+        const val MAX_BODY_BYTES = 512L * 1024
+    }
 
     suspend fun loadInfo(
         baseUrl: String,
@@ -50,7 +56,7 @@ class ServerInfoRetriever {
             client.newCall(request).executeAsync().use { response ->
                 withContext(Dispatchers.IO) {
                     if (response.isSuccessful) {
-                        val body = response.body.string()
+                        val body = response.body.stringAtMost(MAX_BODY_BYTES)
                         parser.parse(baseUrl, body)
                     } else {
                         throw Exception(

@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.service.lnurl
 
 import com.vitorpamplona.amethyst.commons.notices.InvoiceNotice
+import com.vitorpamplona.amethyst.commons.service.http.stringAtMost
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
 import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlEndpointCache
@@ -191,7 +192,7 @@ class LightningAddressResolver(
                 val request = Request.Builder().url(url).build()
                 httpClient.newCall(request).executeAsync().use { response ->
                     if (response.isSuccessful) {
-                        response.body.string()
+                        response.body.stringAtMost(MAX_BODY_BYTES)
                     } else {
                         null
                     }
@@ -222,11 +223,16 @@ class LightningAddressResolver(
                 val request = Request.Builder().url(url).build()
                 httpClient.newCall(request).executeAsync().use { response ->
                     // Return body even on error — caller extracts "reason" or "message" from JSON
-                    response.body.string()
+                    response.body.stringAtMost(MAX_BODY_BYTES)
                 }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 null
             }
         }
+
+    companion object {
+        /** LNURL-pay documents and invoice answers are a few KB; a bolt11 with routing hints stays well under this. */
+        const val MAX_BODY_BYTES = 64L * 1024
+    }
 }

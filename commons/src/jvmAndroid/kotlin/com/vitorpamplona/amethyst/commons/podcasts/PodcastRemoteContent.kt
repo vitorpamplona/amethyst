@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.podcasts
 
+import com.vitorpamplona.amethyst.commons.service.http.stringAtMost
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -50,10 +51,8 @@ object PodcastRemoteContent {
                         .build()
                 okHttpClient.newCall(request).executeAsync().use { response ->
                     if (!response.isSuccessful) return@use null
-                    val body = response.body
-                    // Reject an oversized declared length outright; cap the read for chunked bodies.
-                    if (body.contentLength() > MAX_BYTES) return@use null
-                    body.string().take(MAX_BYTES.toInt())
+                    // Refuses an oversized body without reading more than MAX_BYTES of it.
+                    response.body.stringAtMost(MAX_BYTES)
                 }
             } catch (e: CancellationException) {
                 throw e

@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo
 
+import com.vitorpamplona.amethyst.commons.service.http.stringAtMost
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.toHttp
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
@@ -30,11 +31,24 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.coroutines.executeAsync
+import java.time.Duration
 
-/** The OkHttp [Nip11Fetcher]. */
+/**
+ * The OkHttp [Nip11Fetcher]. Relay info is fetched for every relay a relay-list note shows, so
+ * the document is read only up to [MAX_BODY_BYTES], redirects are not followed (a relay's info
+ * lives at the relay's own URL, and a redirect could point the GET at a LAN address), and the
+ * whole call is bounded by [CALL_TIMEOUT].
+ */
 class Nip11Retriever(
     val okHttpClient: (NormalizedRelayUrl) -> OkHttpClient,
 ) : Nip11Fetcher {
+    companion object {
+        /** Far more than any relay's info document; small enough to hold in memory. */
+        const val MAX_BODY_BYTES = 256L * 1024
+
+        val CALL_TIMEOUT: Duration = Duration.ofSeconds(30)
+    }
+
     override suspend fun loadRelayInfo(
         relay: NormalizedRelayUrl,
         onInfo: (Nip11RelayInformation) -> Unit,
@@ -56,10 +70,16 @@ class Nip11Retriever(
             }
 
         try {
-            val client = okHttpClient(relay)
+            val client =
+                okHttpClient(relay)
+                    .newBuilder()
+                    .followRedirects(false)
+                    .followSslRedirects(false)
+                    .callTimeout(CALL_TIMEOUT)
+                    .build()
 
             client.newCall(request).executeAsync().use { response ->
-                val body = response.body.string()
+                val body = response.body.stringAtMost(MAX_BODY_BYTES)
                 try {
                     if (response.isSuccessful) {
                         if (body.startsWith("{")) {
