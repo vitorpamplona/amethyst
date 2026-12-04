@@ -42,6 +42,8 @@ class SkiaGifDecoder(
         val bitmap =
             Data.makeFromBytes(bytes).use { data ->
                 Codec.makeFromData(data).use { codec ->
+                    // The logical screen a GIF declares, refused before it is allocated.
+                    checkDecodable(codec.width, codec.height)
                     Bitmap().apply {
                         allocN32Pixels(codec.width, codec.height)
                         codec.readPixels(this, 0)
