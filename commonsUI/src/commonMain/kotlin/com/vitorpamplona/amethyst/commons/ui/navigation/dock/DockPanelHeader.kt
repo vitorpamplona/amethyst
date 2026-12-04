@@ -64,6 +64,7 @@ import com.vitorpamplona.amethyst.commons.model.dock.DockView
 import com.vitorpamplona.amethyst.commons.model.dock.DropTarget
 import com.vitorpamplona.amethyst.commons.model.dock.PanelId
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.back
 import com.vitorpamplona.amethyst.commons.resources.dock_back_to_dock
 import com.vitorpamplona.amethyst.commons.resources.dock_fold
 import com.vitorpamplona.amethyst.commons.resources.dock_maximize
@@ -74,6 +75,7 @@ import com.vitorpamplona.amethyst.commons.resources.dock_move_right
 import com.vitorpamplona.amethyst.commons.resources.dock_move_tab_above
 import com.vitorpamplona.amethyst.commons.resources.dock_move_up
 import com.vitorpamplona.amethyst.commons.resources.dock_open_in_window
+import com.vitorpamplona.amethyst.commons.resources.dock_panel_layout
 import com.vitorpamplona.amethyst.commons.resources.dock_panel_options
 import com.vitorpamplona.amethyst.commons.resources.dock_reset_layout
 import com.vitorpamplona.amethyst.commons.resources.dock_restore_size
@@ -329,17 +331,41 @@ internal fun PanelMenu(
     if (!expanded) return
     val actions = remember(id, placement, view, controller.layoutFlow.value, controller.overlay, controller.maximized) { panelActions(controller, id, placement, view) }
     val sections = remember(actions) { actions.sections() }
-    // The panel's own rows first (its content's, see PanelHeaderSlot), then the dock's.
-    val own = controller.headerSlot(id).takeUnless { it.tabbed }?.menu
+    // A panel with rows of its own (its content's, see PanelHeaderSlot) shows them from its header's
+    // button, and the dock's behind one row that opens them in place: they are seldom what the click
+    // was for. A right click on the strip icon is about the layout, so it goes straight to the dock's.
+    val own =
+        controller
+            .headerSlot(id)
+            .takeUnless { it.tabbed }
+            ?.menu
+            .takeIf { at == null }
+    var layoutRows by remember { mutableStateOf(own == null) }
     val rows: @Composable ColumnScope.() -> Unit = {
-        own?.invoke(this, onDismiss)
-        sections.forEach { section ->
+        if (!layoutRows && own != null) {
+            own(this, onDismiss)
             RoundedMenuSection {
-                section.forEach { action ->
-                    RoundedMenuRow(stringRes(action.label), leading = action.symbol, checked = action.checked == true, onClick = {
-                        onDismiss()
-                        action.run()
-                    })
+                RoundedMenuRow(
+                    stringRes(Res.string.dock_panel_layout),
+                    leading = MaterialSymbols.Dashboard,
+                    onClick = { layoutRows = true },
+                    trailing = { Icon(symbol = MaterialSymbols.ChevronRight, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                )
+            }
+        } else {
+            if (own != null) {
+                RoundedMenuSection {
+                    RoundedMenuRow(stringRes(Res.string.back), leading = MaterialSymbols.AutoMirrored.ArrowBack, onClick = { layoutRows = false })
+                }
+            }
+            sections.forEach { section ->
+                RoundedMenuSection {
+                    section.forEach { action ->
+                        RoundedMenuRow(stringRes(action.label), leading = action.symbol, checked = action.checked == true, onClick = {
+                            onDismiss()
+                            action.run()
+                        })
+                    }
                 }
             }
         }

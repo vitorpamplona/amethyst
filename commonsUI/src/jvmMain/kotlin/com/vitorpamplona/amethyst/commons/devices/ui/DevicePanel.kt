@@ -28,12 +28,14 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -122,8 +124,10 @@ import com.vitorpamplona.amethyst.commons.resources.device_ios_device_log
 import com.vitorpamplona.amethyst.commons.resources.device_ios_live
 import com.vitorpamplona.amethyst.commons.resources.device_ios_no_idb
 import com.vitorpamplona.amethyst.commons.resources.device_ios_no_simulators
+import com.vitorpamplona.amethyst.commons.resources.device_ios_polled
 import com.vitorpamplona.amethyst.commons.resources.device_ios_side_button
 import com.vitorpamplona.amethyst.commons.resources.device_ios_simulator
+import com.vitorpamplona.amethyst.commons.resources.device_ios_status_polled
 import com.vitorpamplona.amethyst.commons.resources.device_ios_stop
 import com.vitorpamplona.amethyst.commons.resources.device_live
 import com.vitorpamplona.amethyst.commons.resources.device_logcat
@@ -257,78 +261,87 @@ fun DevicePanel(
         } while (++tries < CONNECT_RETRIES)
     }
 
-    Column(modifier.fillMaxHeight()) {
-        Header(
-            state = state,
-            selected = device,
-            live = connection?.liveScreen == true,
-            viewModel = viewModel,
-            owner = owner,
-            onOpenFull = onOpenFull,
-            onClose = onClose,
-            onScreenshot =
-                onAttachScreenshot?.let { attach ->
-                    { scope.launch { viewModel.screenshotFile()?.let(attach) } }
-                },
-        )
-        CrashBanner(viewModel)
-        // Every state of a device draws in the same frame, so nothing jumps when it comes up.
-        val stage = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)
-        when {
-            !state.loaded -> EmptyState(MaterialSymbols.PhoneAndroid, stringRes(Res.string.device_looking), progress = true)
-            // No Android SDK says so only where there are no simulators either: a Mac with Xcode alone still has devices.
-            !state.anyPlatform -> EmptyState(MaterialSymbols.PhoneAndroid, stringRes(Res.string.devices_none_installed))
-            !state.android.adbFound && !state.ios.xcodeFound ->
-                EmptyState(
-                    MaterialSymbols.PhoneAndroid,
-                    stringRes(
-                        Res.string.device_no_adb,
-                        state.android.sdkDir
-                            ?.path
-                            .orEmpty(),
-                    ),
-                )
-            device == null ->
-                NoDevice(
-                    state,
-                    startsCopies = viewModel.startsCopies,
-                    modifier = Modifier.weight(1f),
-                    onStart = { viewModel.start(it.id) },
-                )
-            !online ->
-                DeviceFrame(PHONE_RATIO, focused = false, modifier = stage) {
-                    when (device.status) {
-                        DeviceStatus.STARTING -> FrameMessage(stringRes(Res.string.device_starting, device.name), progress = true)
-                        DeviceStatus.BOOTING -> FrameMessage(stringRes(Res.string.device_booting, device.name), progress = true)
-                        DeviceStatus.UNAUTHORIZED -> FrameMessage(stringRes(Res.string.device_unauthorized, device.name), progress = false)
-                        DeviceStatus.NO_PERMISSION -> FrameMessage(stringRes(Res.string.device_no_permission, device.name), progress = false)
-                        else -> FrameMessage(stringRes(Res.string.device_offline, device.name), progress = false)
+    // The device log opens from the header, under the phone; closed, it takes no room.
+    var logOpen by remember { mutableStateOf(false) }
+    val hasLog = online && !device.isDesktop
+    BoxWithConstraints(modifier.fillMaxHeight()) {
+        // The log takes at most this much of the panel, so the phone stays usable beside it in a short slot.
+        val logHeight = (maxHeight * LOG_SHARE).coerceIn(LOG_MIN, LOG_MAX)
+        Column(Modifier.fillMaxSize()) {
+            Header(
+                state = state,
+                selected = device,
+                live = connection?.liveScreen == true,
+                viewModel = viewModel,
+                owner = owner,
+                onOpenFull = onOpenFull,
+                onClose = onClose,
+                onScreenshot =
+                    onAttachScreenshot?.let { attach ->
+                        { scope.launch { viewModel.screenshotFile()?.let(attach) } }
+                    },
+                log = if (hasLog) logOpen else null,
+                onLog = { logOpen = !logOpen },
+            )
+            CrashBanner(viewModel)
+            // Every state of a device draws in the same frame, so nothing jumps when it comes up.
+            val stage = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp)
+            when {
+                !state.loaded -> EmptyState(MaterialSymbols.PhoneAndroid, stringRes(Res.string.device_looking), progress = true)
+                // No Android SDK says so only where there are no simulators either: a Mac with Xcode alone still has devices.
+                !state.anyPlatform -> EmptyState(MaterialSymbols.PhoneAndroid, stringRes(Res.string.devices_none_installed))
+                !state.android.adbFound && !state.ios.xcodeFound ->
+                    EmptyState(
+                        MaterialSymbols.PhoneAndroid,
+                        stringRes(
+                            Res.string.device_no_adb,
+                            state.android.sdkDir
+                                ?.path
+                                .orEmpty(),
+                        ),
+                    )
+                device == null ->
+                    NoDevice(
+                        state,
+                        startsCopies = viewModel.startsCopies,
+                        modifier = Modifier.weight(1f),
+                        onStart = { viewModel.start(it.id) },
+                    )
+                !online ->
+                    DeviceFrame(PHONE_RATIO, focused = false, modifier = stage) {
+                        when (device.status) {
+                            DeviceStatus.STARTING -> FrameMessage(stringRes(Res.string.device_starting, device.name), progress = true)
+                            DeviceStatus.BOOTING -> FrameMessage(stringRes(Res.string.device_booting, device.name), progress = true)
+                            DeviceStatus.UNAUTHORIZED -> FrameMessage(stringRes(Res.string.device_unauthorized, device.name), progress = false)
+                            DeviceStatus.NO_PERMISSION -> FrameMessage(stringRes(Res.string.device_no_permission, device.name), progress = false)
+                            else -> FrameMessage(stringRes(Res.string.device_offline, device.name), progress = false)
+                        }
+                    }
+                else -> {
+                    if (device.kind == DeviceKind.PHYSICAL) AgentLeave(device) { viewModel.allowAgent(device.serial, it) }
+                    val c = connection
+                    when {
+                        c != null -> LiveDeviceScreen(connection = c, activity = viewModel.activity, agentName = agentName, modifier = stage)
+                        // Without idb's companion a simulator has no screen to show here: say how to get it.
+                        device.isIos && !state.ios.idbFound -> DeviceFrame(PHONE_RATIO, focused = false, modifier = stage) { FrameMessage(stringRes(Res.string.device_ios_no_idb), progress = false) }
+                        else -> DeviceFrame(PHONE_RATIO, focused = false, modifier = stage) { FrameMessage("", progress = true) }
                     }
                 }
-            else -> {
-                if (device.kind == DeviceKind.PHYSICAL) AgentLeave(device) { viewModel.allowAgent(device.serial, it) }
-                val c = connection
-                when {
-                    c != null -> LiveDeviceScreen(connection = c, activity = viewModel.activity, agentName = agentName, modifier = stage)
-                    // Without idb's companion a simulator has no screen to show here: say how to get it.
-                    device.isIos && !state.ios.idbFound -> DeviceFrame(PHONE_RATIO, focused = false, modifier = stage) { FrameMessage(stringRes(Res.string.device_ios_no_idb), progress = false) }
-                    else -> DeviceFrame(PHONE_RATIO, focused = false, modifier = stage) { FrameMessage("", progress = true) }
-                }
             }
+            // A key that didn't reach the device; an AVD started from the picker while another device
+            // shows (the device list shows its failure beside each AVD when nothing runs).
+            val notes =
+                listOfNotNull(error) +
+                    if (device != null) {
+                        state.startFailures.map { (id, why) -> stringRes(Res.string.device_start_failed, state.startable(id)?.name ?: id, why) }
+                    } else {
+                        emptyList()
+                    }
+            notes.forEach { StatusCard(MaterialSymbols.Error, it, tint = MaterialTheme.colorScheme.error) }
+            RunStatus(viewModel)
+            // A desktop screen has no device log: its app's output is in its own run log.
+            if (hasLog) Logcat(viewModel, ios = device.isIos, open = logOpen, height = logHeight, onClose = { logOpen = false })
         }
-        // A key that didn't reach the device; an AVD started from the picker while another device
-        // shows (the device list shows its failure beside each AVD when nothing runs).
-        val notes =
-            listOfNotNull(error) +
-                if (device != null) {
-                    state.startFailures.map { (id, why) -> stringRes(Res.string.device_start_failed, state.startable(id)?.name ?: id, why) }
-                } else {
-                    emptyList()
-                }
-        notes.forEach { StatusCard(MaterialSymbols.Error, it, tint = MaterialTheme.colorScheme.error) }
-        RunStatus(viewModel)
-        // A desktop screen has no device log: its app's output is in its own run log.
-        if (online && !device.isDesktop) Logcat(viewModel, ios = device.isIos)
     }
 }
 
@@ -342,6 +355,9 @@ private fun Header(
     onOpenFull: (() -> Unit)?,
     onClose: (() -> Unit)?,
     onScreenshot: (() -> Unit)?,
+    /** Whether the device log is open; null where the device has none. */
+    log: Boolean?,
+    onLog: () -> Unit,
 ) {
     val dock = LocalDockController.current
     val targets by viewModel.targets.collectAsStateWithLifecycle()
@@ -355,17 +371,25 @@ private fun Header(
     val keys = selected?.status == DeviceStatus.ONLINE
     val hasMenu = selected != null || runs.size > 1 || onOpenFull != null || dock != null
     val picker: @Composable (Boolean) -> Unit = { compact -> DevicePicker(state, selected, live, viewModel, owner, compact) }
-    val runButton: @Composable () -> Unit = { RunButton(selected, runs, run.isRunning) }
+    // The header's buttons: a picture for the chat, the device log, and Run.
+    val buttons: @Composable () -> Unit = {
+        onScreenshot?.takeIf { keys }?.let { HeaderButton(MaterialSymbols.CameraAlt, stringRes(Res.string.device_screenshot_to_chat), onClick = it) }
+        log?.let { open -> HeaderButton(MaterialSymbols.Terminal, stringRes(if (ios) Res.string.device_ios_device_log else Res.string.device_logcat), selected = open, onClick = onLog) }
+        RunButton(selected, runs, run.isRunning)
+    }
     val rows: @Composable ColumnScope.(() -> Unit) -> Unit = { dismiss ->
-        // The phone's keys: a strip that stays open, so a key can be pressed again. Esc on the screen is back.
-        if (keys && selected != null) {
-            RoundedMenuSection { DeviceKeysRow(selected, viewModel) }
-        }
-        onScreenshot?.takeIf { keys }?.let { shoot ->
+        // Every variant (or scheme) of every app here.
+        if (runs.isNotEmpty()) {
             RoundedMenuSection {
-                MenuItem(stringRes(Res.string.device_screenshot_to_chat), leading = { MenuIcon(MaterialSymbols.CameraAlt, MaterialTheme.colorScheme.primary) }) {
-                    dismiss()
-                    shoot()
+                runs.forEach { (title, action) ->
+                    MenuItem(
+                        title = title,
+                        leading = { Icon(MaterialSymbols.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)) },
+                        enabled = selected?.isOnline == true && !run.isRunning,
+                    ) {
+                        dismiss()
+                        action()
+                    }
                 }
             }
         }
@@ -387,20 +411,10 @@ private fun Header(
                 }
             }
         }
-        // Every variant (or scheme) of every app here.
-        if (runs.isNotEmpty()) {
-            RoundedMenuSection {
-                runs.forEach { (title, action) ->
-                    MenuItem(
-                        title = title,
-                        leading = { Icon(MaterialSymbols.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)) },
-                        enabled = selected?.isOnline == true && !run.isRunning,
-                    ) {
-                        dismiss()
-                        action()
-                    }
-                }
-            }
+        // The phone's keys, for what a drag on the screen can't do (volume, power, rotation) or where
+        // gestures don't reach. Back is also Esc, or a drag in from the bezel's side.
+        if (keys && selected != null) {
+            RoundedMenuSection { DeviceKeysRow(selected, viewModel) }
         }
         if (selected?.isVirtual == true) {
             if (selected.canReset || selected.canColdBoot) {
@@ -438,14 +452,14 @@ private fun Header(
     val claimed =
         ClaimPanelHeader(
             title = { picker(true) },
-            actions = { runButton() },
+            actions = { buttons() },
             menu = if (hasMenu) rows else null,
         )
     if (claimed) return
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) { picker(false) }
-        runButton()
+        buttons()
         if (hasMenu) {
             Box {
                 IconButton(onClick = { menu = true }, modifier = Modifier.size(36.dp)) {
@@ -482,7 +496,12 @@ private fun DevicePicker(
                 .padding(horizontal = if (compact) 4.dp else 6.dp, vertical = if (compact) 2.dp else 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TonalIcon(deviceIcon(selected), size = if (compact) 28.dp else 36.dp)
+            // In the dock's header, a plain icon as other panels' headers have: the room goes to the name.
+            if (compact) {
+                Icon(deviceIcon(selected), contentDescription = null, tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(20.dp))
+            } else {
+                TonalIcon(deviceIcon(selected), size = 36.dp)
+            }
             Spacer(Modifier.width(if (compact) 8.dp else 10.dp))
             Column(Modifier.weight(1f, fill = false)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -502,6 +521,8 @@ private fun DevicePicker(
                             Res.string.device_ios_live
                         } else if (live) {
                             Res.string.device_live
+                        } else if (ios) {
+                            Res.string.device_ios_polled
                         } else {
                             Res.string.device_polled
                         },
@@ -566,6 +587,26 @@ private fun DevicePicker(
     }
 }
 
+/** One of the device's buttons in the header, tinted while what it opens is [selected]. */
+@Composable
+private fun HeaderButton(
+    symbol: MaterialSymbol,
+    label: String,
+    selected: Boolean = false,
+    onClick: () -> Unit,
+) {
+    HoverTooltip(label) {
+        IconButton(onClick = onClick, modifier = Modifier.size(32.dp)) {
+            Icon(
+                symbol,
+                contentDescription = label,
+                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(19.dp),
+            )
+        }
+    }
+}
+
 /** Run: the chat's app for the device shown (Gradle's, or Xcode's on a simulator), built and opened there. */
 @Composable
 private fun RunButton(
@@ -579,7 +620,7 @@ private fun RunButton(
             FilledIconButton(
                 onClick = action,
                 enabled = !running,
-                modifier = Modifier.size(36.dp),
+                modifier = Modifier.padding(start = 2.dp).size(32.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
             ) {
                 if (running) {
@@ -603,7 +644,13 @@ private fun statusLine(
     val how =
         when (device.status) {
             // A desktop screen says what it is (its details); the adb wording is Android's.
-            DeviceStatus.ONLINE -> if (device.isDesktop) null else stringRes(if (live) Res.string.device_status_live else Res.string.device_status_polled)
+            DeviceStatus.ONLINE ->
+                when {
+                    device.isDesktop -> null
+                    live -> stringRes(Res.string.device_status_live)
+                    device.isIos -> stringRes(Res.string.device_ios_status_polled)
+                    else -> stringRes(Res.string.device_status_polled)
+                }
             else -> null
         }
     return listOfNotNull(how, deviceDetails(device, owner)).joinToString(" · ")
@@ -985,39 +1032,24 @@ private fun CrashBanner(viewModel: DevicePanelViewModel) {
 
 private const val CRASH_LINES = 5
 
-/** The device's log, folded under the screen: the app's own lines, or everything at warning and up. */
+/**
+ * The device's log, under the phone while [open] (the header's log button opens it): the app's own
+ * lines, or everything at warning and up. Its name, the app-only filter and a close button over the lines. Closed, it takes no room and stops asking the
+ * device for lines.
+ */
 @Composable
 private fun Logcat(
     viewModel: DevicePanelViewModel,
     ios: Boolean,
+    open: Boolean,
+    /** How tall its lines may get. */
+    height: Dp,
+    onClose: () -> Unit,
 ) {
-    var open by remember { mutableStateOf(false) }
     var appOnly by remember { mutableStateOf(true) }
     LaunchedEffect(open, appOnly) { viewModel.showLogcat(open, appOnly) }
     // Folded away with the panel, or the device going offline: logcat stops asking adb.
     DisposableEffect(viewModel) { onDispose { viewModel.showLogcat(false) } }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable { open = !open }
-            .padding(start = 16.dp, end = 10.dp)
-            .heightIn(min = 44.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(MaterialSymbols.Terminal, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(10.dp))
-        Text(stringRes(if (ios) Res.string.device_ios_device_log else Res.string.device_logcat), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-        if (open) {
-            FilterChip(
-                selected = appOnly,
-                onClick = { appOnly = !appOnly },
-                label = { Text(stringRes(Res.string.device_logcat_app_only), style = MaterialTheme.typography.labelSmall) },
-                modifier = Modifier.padding(end = 6.dp),
-            )
-        }
-        Icon(if (open) MaterialSymbols.KeyboardArrowDown else MaterialSymbols.KeyboardArrowUp, contentDescription = null, tint = MaterialTheme.colorScheme.grayText, modifier = Modifier.size(20.dp))
-    }
     AnimatedVisibility(open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
         val lines by viewModel.logcat.collectAsStateWithLifecycle()
         val loading by viewModel.logcatLoading.collectAsStateWithLifecycle()
@@ -1026,24 +1058,45 @@ private fun Logcat(
         Surface(
             shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp).heightIn(min = 80.dp, max = 220.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
         ) {
-            if (loading && lines.isEmpty()) {
-                Box(Modifier.fillMaxWidth().heightIn(min = 80.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            Column {
+                Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 2.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(MaterialSymbols.Terminal, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringRes(if (ios) Res.string.device_ios_device_log else Res.string.device_logcat), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                    FilterChip(
+                        selected = appOnly,
+                        onClick = { appOnly = !appOnly },
+                        label = { Text(stringRes(Res.string.device_logcat_app_only), style = MaterialTheme.typography.labelSmall) },
+                    )
+                    IconButton(onClick = onClose, modifier = Modifier.size(32.dp)) {
+                        Icon(MaterialSymbols.Close, contentDescription = stringRes(Res.string.close), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                    }
                 }
-            } else if (lines.isEmpty()) {
-                Text(stringRes(Res.string.device_logcat_empty), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText, modifier = Modifier.padding(12.dp))
-            } else {
-                SelectionContainer {
-                    LazyColumn(state = list, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
-                        items(lines) { line -> LogLine(line) }
+                Box(Modifier.fillMaxWidth().heightIn(min = LOG_MIN.coerceAtMost(height), max = height)) {
+                    if (loading && lines.isEmpty()) {
+                        Box(Modifier.fillMaxWidth().heightIn(min = 80.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        }
+                    } else if (lines.isEmpty()) {
+                        Text(stringRes(Res.string.device_logcat_empty), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText, modifier = Modifier.padding(12.dp))
+                    } else {
+                        SelectionContainer {
+                            LazyColumn(state = list, modifier = Modifier.padding(start = 10.dp, end = 10.dp, bottom = 6.dp)) {
+                                items(lines) { line -> LogLine(line) }
+                            }
+                        }
                     }
                 }
             }
         }
     }
 }
+
+private const val LOG_SHARE = 0.35f
+private val LOG_MIN = 64.dp
+private val LOG_MAX = 220.dp
 
 private val LOG_FIELDS = Regex("\\s+")
 private val COMPACT_DATE = Regex("^\\d{4}-\\d\\d-\\d\\d ")

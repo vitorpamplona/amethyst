@@ -24,10 +24,11 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 
@@ -40,9 +41,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
  */
 @Stable
 class PanelHeaderSlot internal constructor() {
-    internal var title: (@Composable RowScope.() -> Unit)? by mutableStateOf(null)
-    internal var actions: (@Composable RowScope.() -> Unit)? by mutableStateOf(null)
-    internal var menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? by mutableStateOf(null)
+    // Never equal: Compose keeps a composable lambda's instance and swaps what it captured, so the
+    // same instance set again still has to redraw the header, or it shows what the content had first.
+    internal var title: (@Composable RowScope.() -> Unit)? by mutableStateOf(null, neverEqualPolicy())
+    internal var actions: (@Composable RowScope.() -> Unit)? by mutableStateOf(null, neverEqualPolicy())
+    internal var menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? by mutableStateOf(null, neverEqualPolicy())
 
     /** Whether the header shows tabs, where the [title] has no room: the content then draws its own bar. */
     internal var tabbed by mutableStateOf(false)
@@ -66,14 +69,13 @@ fun ClaimPanelHeader(
 ): Boolean {
     val slot = LocalPanelHeaderSlot.current ?: return false
     if (slot.tabbed) return false
-    val currentTitle by rememberUpdatedState(title)
-    val currentActions by rememberUpdatedState(actions)
-    val currentMenu by rememberUpdatedState(menu)
-    val hasMenu = menu != null
-    DisposableEffect(slot, hasMenu) {
-        slot.title = { currentTitle() }
-        slot.actions = { currentActions() }
-        slot.menu = if (hasMenu) ({ dismiss -> currentMenu?.invoke(this, dismiss) }) else null
+    // Every time the content composes, so the header draws what the content has now.
+    SideEffect {
+        slot.title = title
+        slot.actions = actions
+        slot.menu = menu
+    }
+    DisposableEffect(slot) {
         onDispose {
             slot.title = null
             slot.actions = null
