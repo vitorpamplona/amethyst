@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -59,6 +58,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.LocalMediaCapture
 import com.vitorpamplona.amethyst.commons.ui.components.ReportCaptureLoading
 import com.vitorpamplona.amethyst.commons.ui.components.rememberMediaSize
 import com.vitorpamplona.amethyst.commons.ui.note.autoShowImages
+import com.vitorpamplona.amethyst.commons.ui.note.rememberShowMedia
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertSpacer
@@ -136,7 +136,7 @@ fun PdfPreviewCard(
 ) {
     val capture = LocalMediaCapture.current
     val autoShow = accountViewModel.autoShowImages()
-    val showPdf = remember { mutableStateOf(capture != null || autoShow) }
+    val showPdf = rememberShowMedia(capture != null || autoShow)
 
     if (showPdf.value) {
         LoadedPdfPreviewCard(content, accountViewModel, onOpen, onLongPress)

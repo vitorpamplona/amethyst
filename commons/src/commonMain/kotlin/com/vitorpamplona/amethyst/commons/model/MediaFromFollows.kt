@@ -21,6 +21,8 @@
 package com.vitorpamplona.amethyst.commons.model
 
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
+import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
 
 /**
  * Whether a post's images, videos and link previews wait for a tap instead of loading on their
@@ -35,8 +37,47 @@ fun mediaWaitsForTap(
     follows: Set<HexKey>,
 ): Boolean = onlyFromFollows && (author == null || (author != me && author !in follows))
 
-/** [mediaWaitsForTap] for [note] in [account], as the settings and follow list stand now. */
+/**
+ * [mediaWaitsForTap] for media that comes from [author]'s post, or from a post they repost: a
+ * repost carries the reposted post as its content, so that post's [repostedAuthor] has to pass too
+ * (null when not known yet, which counts as a stranger).
+ */
+fun mediaWaitsForTap(
+    onlyFromFollows: Boolean,
+    author: HexKey?,
+    isRepost: Boolean,
+    repostedAuthor: HexKey?,
+    me: HexKey,
+    follows: Set<HexKey>,
+): Boolean =
+    mediaWaitsForTap(onlyFromFollows, author, me, follows) ||
+        (isRepost && mediaWaitsForTap(onlyFromFollows, repostedAuthor, me, follows))
+
+/**
+ * [mediaWaitsForTap] for everything [note] carries, as the settings and follow list stand now. For
+ * a repost that is the reposted post's media too, whose author decides as well.
+ */
 fun Account.mediaWaitsForTap(
     note: Note,
     onlyFromFollows: Boolean,
-): Boolean = mediaWaitsForTap(onlyFromFollows, note.author?.pubkeyHex, signer.pubKey, followingKeySet())
+): Boolean {
+    if (!onlyFromFollows) return false
+    val event = note.event
+    val isRepost = event is RepostEvent || event is GenericRepostEvent
+    // The reposted note once it is in the cache, else the copy the repost carries.
+    val repostedAuthor =
+        if (isRepost) {
+            note.replyTo
+                ?.lastOrNull()
+                ?.author
+                ?.pubkeyHex
+                ?: when (event) {
+                    is RepostEvent -> event.containedPost()?.pubKey
+                    is GenericRepostEvent -> event.containedPost()?.pubKey
+                    else -> null
+                }
+        } else {
+            null
+        }
+    return mediaWaitsForTap(true, note.author?.pubkeyHex, isRepost, repostedAuthor, signer.pubKey, followingKeySet())
+}

@@ -127,6 +127,7 @@ import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.note.BlankNote
 import com.vitorpamplona.amethyst.commons.ui.note.DownloadForOfflineIcon
 import com.vitorpamplona.amethyst.commons.ui.note.autoShowImages
+import com.vitorpamplona.amethyst.commons.ui.note.rememberShowMedia
 import com.vitorpamplona.amethyst.commons.ui.painterRes
 import com.vitorpamplona.amethyst.commons.ui.playback.composable.VideoView
 import com.vitorpamplona.amethyst.commons.ui.playback.composable.ZoomableVideoContent
@@ -362,11 +363,7 @@ fun LocalImageView(
         val capture = LocalMediaCapture.current
         val autoShow = accountViewModel.autoShowImages()
         val showImage =
-            remember {
-                mutableStateOf(
-                    alwayShowImage || capture != null || autoShow,
-                )
-            }
+            rememberShowMedia(alwayShowImage || capture != null || autoShow)
 
         val ratio = remember(content) { content.dim?.mediaRatioOrNull() ?: MediaAspectRatioCache.get(content.localJavaFile.toString()) }
         val context = LocalContext.current
@@ -500,11 +497,7 @@ fun UrlImageView(
     val capture = LocalMediaCapture.current
     val autoShow = accountViewModel.autoShowImages()
     val showImage =
-        remember {
-            mutableStateOf(
-                alwayShowImage || capture != null || autoShow,
-            )
-        }
+        rememberShowMedia(alwayShowImage || capture != null || autoShow)
 
     val context = LocalContext.current
     val imageModel =

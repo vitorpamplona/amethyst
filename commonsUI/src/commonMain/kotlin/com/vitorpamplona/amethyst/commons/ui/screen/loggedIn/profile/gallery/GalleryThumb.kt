@@ -27,8 +27,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -62,6 +60,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.WatchAuthor
 import com.vitorpamplona.amethyst.commons.ui.note.autoShowImages
 import com.vitorpamplona.amethyst.commons.ui.note.autoStartVideoPlayback
 import com.vitorpamplona.amethyst.commons.ui.note.elements.BannerImage
+import com.vitorpamplona.amethyst.commons.ui.note.rememberShowMedia
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.QuoteBorder
 import com.vitorpamplona.amethyst.commons.ui.theme.Size50Modifier
@@ -222,12 +221,7 @@ fun UrlImageView(
     val defaultModifier = Modifier.fillMaxSize()
 
     val autoShow = accountViewModel.autoShowImages()
-    val showImage =
-        remember {
-            mutableStateOf(
-                autoShow,
-            )
-        }
+    val showImage = rememberShowMedia(autoShow)
 
     val isVideo = content is MediaUrlVideo
     val imageModelUrl =

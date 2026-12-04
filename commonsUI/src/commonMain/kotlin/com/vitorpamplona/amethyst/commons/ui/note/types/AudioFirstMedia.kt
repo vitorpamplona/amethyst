@@ -52,12 +52,15 @@ fun rememberMediaTracks(
     url: String,
     mimeType: String?,
     accountViewModel: AccountViewModel,
+    /**
+     * Reading the track list downloads part of the file: false while it waits for a tap (a
+     * stranger's post with media only from follows); the caller passes true once the user taps.
+     */
+    mayProbe: Boolean = !LocalMediaWaitsForTap.current,
 ): MediaTracks? {
     val needsProbe = remember(url, mimeType) { mayHoldVideo(mimeType, url) }
     if (!needsProbe) return MediaTracks.UNKNOWN
-    // Reading the track list downloads part of the file: not from a stranger's server while their
-    // media waits for a tap (media only from follows).
-    if (LocalMediaWaitsForTap.current) return MediaTrackProbeCache.get(url) ?: MediaTracks.UNKNOWN
+    if (!mayProbe) return MediaTrackProbeCache.get(url) ?: MediaTracks.UNKNOWN
     val tracks by produceState(MediaTrackProbeCache.get(url), url, mimeType) {
         if (value == null) value = accountViewModel.httpClientBuilder.probeMediaTracks(url, mimeType)
     }

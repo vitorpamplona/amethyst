@@ -101,6 +101,8 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.rememberNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.routes.getRouteWithArguments
 import com.vitorpamplona.amethyst.commons.ui.navigation.shell.AppShellLayout
 import com.vitorpamplona.amethyst.commons.ui.navigation.shell.rememberLayoutChrome
+import com.vitorpamplona.amethyst.commons.ui.note.LocalMediaGate
+import com.vitorpamplona.amethyst.commons.ui.note.rememberMediaGate
 import com.vitorpamplona.amethyst.commons.ui.platform.AppPlatform
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
@@ -382,6 +384,8 @@ private fun AppNavigation(
         LocalUserFinderAccount provides accountViewModel.account,
         LocalEventFinder provides accountViewModel.dataSources().eventFinder,
         LocalHiddenWordsFlow provides accountViewModel.account.hiddenUsers.flow,
+        // "Media only from people you follow": watched once here, not by every post.
+        LocalMediaGate provides rememberMediaGate(accountViewModel),
     ) {
         val chrome = rememberLayoutChrome(layout, nav, accountViewModel, root)
 

@@ -43,4 +43,14 @@ class MediaFromFollowsTest {
         assertTrue(mediaWaitsForTap(true, stranger, me, follows))
         assertTrue(mediaWaitsForTap(true, null, me, follows), "an author not known yet")
     }
+
+    @Test
+    fun aRepostWaitsUnlessBothItsAuthorAndTheRepostedAuthorAreFollowed() {
+        assertTrue(mediaWaitsForTap(true, friend, isRepost = true, repostedAuthor = stranger, me, follows), "a friend reposting a stranger")
+        assertTrue(mediaWaitsForTap(true, friend, isRepost = true, repostedAuthor = null, me, follows), "a reposted author not known yet")
+        assertTrue(mediaWaitsForTap(true, stranger, isRepost = true, repostedAuthor = friend, me, follows), "a stranger reposting a friend")
+        assertFalse(mediaWaitsForTap(true, friend, isRepost = true, repostedAuthor = me, me, follows))
+        assertFalse(mediaWaitsForTap(true, friend, isRepost = false, repostedAuthor = null, me, follows), "not a repost")
+        assertFalse(mediaWaitsForTap(false, stranger, isRepost = true, repostedAuthor = stranger, me, follows), "the setting off")
+    }
 }

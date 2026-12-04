@@ -49,6 +49,7 @@ import com.vitorpamplona.amethyst.commons.resources.playable_media_untitled
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlVideo
 import com.vitorpamplona.amethyst.commons.ui.components.rememberMediaSize
 import com.vitorpamplona.amethyst.commons.ui.note.autoStartVideoPlayback
+import com.vitorpamplona.amethyst.commons.ui.note.rememberShowMedia
 import com.vitorpamplona.amethyst.commons.ui.playback.composable.DEFAULT_MUTED_SETTING
 import com.vitorpamplona.amethyst.commons.ui.playback.composable.GetVideoController
 import com.vitorpamplona.amethyst.commons.ui.playback.composable.MediaControllerState
@@ -151,7 +152,7 @@ fun PlayableAudioView(
         }
 
     val autoStart = accountViewModel.autoStartVideoPlayback()
-    var load by remember(content.url) { mutableStateOf(autoStart) }
+    var load by rememberShowMedia(autoStart, content.url)
     var playWhenConnected by remember(content.url) { mutableStateOf(false) }
     var active by remember(content.url) { mutableStateOf<MediaControllerState?>(null) }
     val controllerVisible = remember(content.url) { mutableStateOf(false) }

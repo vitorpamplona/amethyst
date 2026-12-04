@@ -60,9 +60,11 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewModelScope
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
+import com.vitorpamplona.amethyst.commons.audio.MediaTrackProbeCache
 import com.vitorpamplona.amethyst.commons.audio.MediaTracks
 import com.vitorpamplona.amethyst.commons.audio.WaveformData
 import com.vitorpamplona.amethyst.commons.audio.declaredAsAudio
+import com.vitorpamplona.amethyst.commons.audio.mayHoldVideo
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.MediaAspectRatioCache
@@ -83,6 +85,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.GenericLoadable
 import com.vitorpamplona.amethyst.commons.ui.components.HeldImagePlaceholder
 import com.vitorpamplona.amethyst.commons.ui.components.LocalMediaCapture
 import com.vitorpamplona.amethyst.commons.ui.components.LocalZoomSourceGroup
+import com.vitorpamplona.amethyst.commons.ui.components.MediaDownloadCard
 import com.vitorpamplona.amethyst.commons.ui.components.MediaFailureCard
 import com.vitorpamplona.amethyst.commons.ui.components.MediaKind
 import com.vitorpamplona.amethyst.commons.ui.components.UrlCachedPreviewer
@@ -106,6 +109,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.zoomSourceAnchor
 import com.vitorpamplona.amethyst.commons.ui.components.zoomSourceFor
 import com.vitorpamplona.amethyst.commons.ui.map.TileLocationPreviewMap
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.LocalMediaWaitsForTap
 import com.vitorpamplona.amethyst.commons.ui.note.autoShowImages
 import com.vitorpamplona.amethyst.commons.ui.note.autoStartVideoPlayback
 import com.vitorpamplona.amethyst.commons.ui.note.elements.DisplayUncitedHashtags
@@ -238,7 +242,24 @@ object DesktopNotePlatform : NotePlatform {
                 // ("Failed to retrieve video size").
                 // A WebM the note declares goes to Chromium, whatever its URL looks like.
                 ChromiumVideoRoute.declare(url, video?.mimeType)
-                val tracks = if (video != null && !isLive) rememberMediaTracks(url, video.mimeType, accountViewModel) else MediaTracks.UNKNOWN
+                // In a stranger's post (media only from follows) the track list can't be read
+                // before a tap, and without it an audio-only `.mp4` would open in the video
+                // engine and fail. Such a file waits behind a card; the tap reads it and loads.
+                val waits = LocalMediaWaitsForTap.current
+                var tapped by remember(url) { mutableStateOf(false) }
+                val mayProbe = !waits || tapped
+                if (video != null && !isLive && !mayProbe && mayHoldVideo(video.mimeType, url) && MediaTrackProbeCache.get(url) == null) {
+                    val heldRatio = MediaAspectRatioCache.videoRatio(url, content.dim.ratioOrNull()) ?: 16f / 9f
+                    MediaDownloadCard(
+                        url = url,
+                        kind = mediaKindOf(video.mimeType, url),
+                        sizeBytes = rememberMediaSize(video, accountViewModel),
+                        ratio = heldRatio,
+                        modifier = Modifier.fillMaxWidth().heightIn(max = MaxInlineMediaHeight).mediaClip(shape),
+                    ) { tapped = true }
+                    return
+                }
+                val tracks = if (video != null && !isLive) rememberMediaTracks(url, video.mimeType, accountViewModel, mayProbe) else MediaTracks.UNKNOWN
                 val isAudio =
                     video != null && !isLive &&
                         (tracks == MediaTracks.AUDIO_ONLY || (tracks != MediaTracks.HAS_VIDEO && declaredAsAudio(video.mimeType, url) == true))
@@ -275,7 +296,8 @@ object DesktopNotePlatform : NotePlatform {
                     onFullscreen = { position -> playFullscreen(url, position, source, cornerRadius) },
                     autoPlayWhenVisible = accountViewModel.settings.autoPlayVideos(),
                     pauseWhenHidden = true,
-                    loadOnDemand = !accountViewModel.autoStartVideoPlayback(),
+                    // A file the user just tapped to load ([tapped]) doesn't ask for a second tap.
+                    loadOnDemand = !accountViewModel.autoStartVideoPlayback() && !tapped,
                     sizeBytes = video?.let { rememberMediaSize(it, accountViewModel, held = !accountViewModel.autoStartVideoPlayback()) },
                 )
             }

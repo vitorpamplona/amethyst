@@ -184,7 +184,10 @@ private fun PrefetchVisibleMedia(
                         warmedFor = size
                     }
                     currentNotes.notesAround(ends, radius).forEach { note ->
-                        if (note.idHex !in warmed) {
+                        // A note whose media waits for a tap is skipped but not recorded, so it is
+                        // warmed once its author's media may load (the follow list loaded, or the
+                        // setting turned off).
+                        if (note.idHex !in warmed && !note.mediaWaitsForTap(accountViewModel)) {
                             note.warm(context, platform, accountViewModel, ends)?.let { videosByNote[note.idHex] = it.feedVideos() }
                             warmed.add(note.idHex)
                         }
@@ -349,7 +352,7 @@ private fun List<Note>.notesAfter(
 
 /**
  * Prefetches this note's media into Coil and warms its link previews, honoring the data-saver
- * gates. Returns what it found, null when the note has no event.
+ * gates. The caller skips notes whose media waits for a tap ([mediaWaitsForTap]). Returns what it found, null when the note has no event.
  */
 private fun Note.warm(
     context: PlatformContext,
@@ -359,9 +362,6 @@ private fun Note.warm(
 ): WarmTargets? {
     val targets = collectWarmTargets() ?: return null
     event?.let { warmMarkdown(it) }
-
-    // Media the user would have to tap to load is not fetched ahead either.
-    if (mediaWaitsForTap(accountViewModel)) return targets
 
     if (accountViewModel.settings.showImages()) {
         val box = ends.boxFor(targets.imageCount)
