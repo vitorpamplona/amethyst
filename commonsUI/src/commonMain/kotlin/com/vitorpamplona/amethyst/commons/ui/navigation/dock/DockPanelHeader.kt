@@ -38,6 +38,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,6 +64,7 @@ import com.vitorpamplona.amethyst.commons.model.dock.DockView
 import com.vitorpamplona.amethyst.commons.model.dock.DropTarget
 import com.vitorpamplona.amethyst.commons.model.dock.PanelId
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.back
 import com.vitorpamplona.amethyst.commons.resources.dock_back_to_dock
 import com.vitorpamplona.amethyst.commons.resources.dock_fold
 import com.vitorpamplona.amethyst.commons.resources.dock_maximize
@@ -73,6 +75,7 @@ import com.vitorpamplona.amethyst.commons.resources.dock_move_right
 import com.vitorpamplona.amethyst.commons.resources.dock_move_tab_above
 import com.vitorpamplona.amethyst.commons.resources.dock_move_up
 import com.vitorpamplona.amethyst.commons.resources.dock_open_in_window
+import com.vitorpamplona.amethyst.commons.resources.dock_panel_layout
 import com.vitorpamplona.amethyst.commons.resources.dock_panel_options
 import com.vitorpamplona.amethyst.commons.resources.dock_reset_layout
 import com.vitorpamplona.amethyst.commons.resources.dock_restore_size
@@ -113,6 +116,10 @@ internal fun PanelHeader(
 ) {
     val spec = controller.spec(active) ?: return
     val colors = MaterialTheme.colorScheme
+    val slot = controller.headerSlot(active)
+    val tabbed = tabs.size > 1
+    SideEffect { slot.tabbed = tabbed }
+    val ownTitle = slot.title.takeUnless { tabbed }
     Row(
         modifier
             .fillMaxWidth()
@@ -121,7 +128,10 @@ internal fun PanelHeader(
             .padding(start = 12.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (tabs.size <= 1) {
+        if (ownTitle != null) {
+            // The panel's own bar, in place of its name: it reaches the full screen from its menu.
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) { ownTitle() }
+        } else if (!tabbed) {
             Icon(symbol = spec.icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = colors.onBackground)
             Spacer(Modifier.width(10.dp))
             val onTitle = spec.onTitleClick
@@ -146,6 +156,7 @@ internal fun PanelHeader(
             }
         }
         spec.actions(this, scope)
+        if (!tabbed) slot.actions?.invoke(this)
         PanelMenuButton(controller, active, scope.placement, view)
         PutAwayButton(controller, active, scope.placement)
     }
@@ -320,14 +331,41 @@ internal fun PanelMenu(
     if (!expanded) return
     val actions = remember(id, placement, view, controller.layoutFlow.value, controller.overlay, controller.maximized) { panelActions(controller, id, placement, view) }
     val sections = remember(actions) { actions.sections() }
+    // A panel with rows of its own (its content's, see PanelHeaderSlot) shows them from its header's
+    // button, and the dock's behind one row that opens them in place: they are seldom what the click
+    // was for. A right click on the strip icon is about the layout, so it goes straight to the dock's.
+    val own =
+        controller
+            .headerSlot(id)
+            .takeUnless { it.tabbed }
+            ?.menu
+            .takeIf { at == null }
+    var layoutRows by remember { mutableStateOf(own == null) }
     val rows: @Composable ColumnScope.() -> Unit = {
-        sections.forEach { section ->
+        if (!layoutRows && own != null) {
+            own(this, onDismiss)
             RoundedMenuSection {
-                section.forEach { action ->
-                    RoundedMenuRow(stringRes(action.label), leading = action.symbol, checked = action.checked == true, onClick = {
-                        onDismiss()
-                        action.run()
-                    })
+                RoundedMenuRow(
+                    stringRes(Res.string.dock_panel_layout),
+                    leading = MaterialSymbols.Dashboard,
+                    onClick = { layoutRows = true },
+                    trailing = { Icon(symbol = MaterialSymbols.ChevronRight, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                )
+            }
+        } else {
+            if (own != null) {
+                RoundedMenuSection {
+                    RoundedMenuRow(stringRes(Res.string.back), leading = MaterialSymbols.AutoMirrored.ArrowBack, onClick = { layoutRows = false })
+                }
+            }
+            sections.forEach { section ->
+                RoundedMenuSection {
+                    section.forEach { action ->
+                        RoundedMenuRow(stringRes(action.label), leading = action.symbol, checked = action.checked == true, onClick = {
+                            onDismiss()
+                            action.run()
+                        })
+                    }
                 }
             }
         }

@@ -9884,6 +9884,8 @@
     <string name="device_anr">%1$s stopped responding</string>
     <string name="device_status_live">Live</string>
     <string name="device_status_polled">adb screenshots</string>
+    <string name="device_ios_status_polled">Screenshots</string>
+    <string name="device_ios_polled">Screenshots of the simulator: a few a second</string>
     <string name="device_none_hint">Start a virtual device to see it here, live.</string>
     <string name="device_ios_simulator">iOS simulator</string>
     <string name="device_ios_simulators">iOS simulators</string>
@@ -11153,6 +11155,7 @@
     <string name="dock_hide_all">Hide all panels</string>
     <string name="dock_show_all">Show panels again</string>
     <string name="dock_reset_layout">Reset panel layout</string>
+    <string name="dock_panel_layout">Panel layout</string>
     <string name="dock_toggle_panel">Show or fold %1$s</string>
     <string name="dock_drop_tab">Share this slot</string>
     <string name="dock_drop_above">Place above</string>
