@@ -102,31 +102,86 @@ object CalendarReminderScanner {
     ) {
         val windowEnd = now + leadMinutes * 60L
 
-        acceptedRsvpsInCache(pubKeys).forEach { rsvp ->
-            val targetAddress = rsvp.calendarEventAddress() ?: return@forEach
-            val targetNote = LocalCache.addressables.get(targetAddress) ?: return@forEach
-            val view = targetNote.appointmentView() ?: return@forEach
-            val start = view.startSeconds ?: return@forEach
-            val eventId =
-                (targetNote.event as? CalendarTimeSlotEvent)?.id
-                    ?: (targetNote.event as? CalendarDateSlotEvent)?.id
-                    ?: return@forEach
+        upcoming(pubKeys, now).forEach { appointment ->
+            if (appointment.start > windowEnd) return@forEach
+            if (log.wasNotified(appointment.eventId, appointment.start)) return@forEach
 
-            if (start !in now..windowEnd) return@forEach
-            if (log.wasNotified(eventId, start)) return@forEach
-
-            val delivered =
-                notify(
-                    DueCalendarReminder(
-                        eventId = eventId,
-                        title = view.title,
-                        minutesAway = ((start - now).coerceAtLeast(0L) / 60L).toInt(),
-                        deepLink = targetAddress.toNostrUriOrFallback(null, targetNote.event),
-                    ),
-                )
-            if (delivered) log.markNotified(eventId, start)
+            val delivered = notify(appointment.dueAt(now))
+            if (delivered) log.markNotified(appointment.eventId, appointment.start)
         }
 
         log.forgetBefore(now - PRUNE_AGE_SECONDS)
     }
+
+    /**
+     * Every appointment [pubKeys] accepted that has not started at [now], whatever the lead time:
+     * what a platform that schedules its notifications ahead (iOS) books. From LocalCache, so an
+     * RSVP whose appointment has not loaded yet is left out until it does.
+     */
+    fun upcoming(
+        pubKeys: Collection<HexKey>,
+        now: Long,
+    ): List<UpcomingAppointment> =
+        acceptedRsvpsInCache(pubKeys)
+            .mapNotNull { rsvp ->
+                val targetAddress = rsvp.calendarEventAddress() ?: return@mapNotNull null
+                val targetNote = LocalCache.addressables.get(targetAddress) ?: return@mapNotNull null
+                val view = targetNote.appointmentView() ?: return@mapNotNull null
+                val start = view.startSeconds ?: return@mapNotNull null
+                val eventId =
+                    (targetNote.event as? CalendarTimeSlotEvent)?.id
+                        ?: (targetNote.event as? CalendarDateSlotEvent)?.id
+                        ?: return@mapNotNull null
+                if (start < now) return@mapNotNull null
+                UpcomingAppointment(eventId, start, view.title, targetAddress.toNostrUriOrFallback(null, targetNote.event))
+            }.distinctBy { it.eventId to it.start }
+
+    /** Forgets the reminders of appointments that started more than a day before [now]. */
+    suspend fun prune(
+        log: CalendarReminderLogStore,
+        now: Long,
+    ) = log.forgetBefore(now - PRUNE_AGE_SECONDS)
+}
+
+/** An accepted appointment that has not started yet. */
+class UpcomingAppointment(
+    val eventId: HexKey,
+    /** Its start, in seconds. */
+    val start: Long,
+    val title: String?,
+    /** `nostr:naddr…` of the appointment, for a tap to open it. */
+    val deepLink: String,
+) {
+    /** The reminder for it at [now]. */
+    fun dueAt(now: Long) = DueCalendarReminder(eventId, title, ((start - now).coerceAtLeast(0L) / 60L).toInt(), deepLink)
+
+    /**
+     * When to remind the user, [leadMinutes] before [start], seen at [now]: [ReminderTime.At] that
+     * time when it is still ahead; [ReminderTime.Now] when the lead window has begun and no reminder
+     * went out for this start ([alreadyNotified]); else [ReminderTime.Never].
+     */
+    fun reminderTime(
+        leadMinutes: Int,
+        now: Long,
+        alreadyNotified: Boolean,
+    ): ReminderTime {
+        val fireAt = start - leadMinutes * 60L
+        return when {
+            start < now -> ReminderTime.Never
+            fireAt > now -> ReminderTime.At(fireAt)
+            alreadyNotified -> ReminderTime.Never
+            else -> ReminderTime.Now
+        }
+    }
+}
+
+sealed interface ReminderTime {
+    /** At [epochSeconds], ahead of now. */
+    class At(
+        val epochSeconds: Long,
+    ) : ReminderTime
+
+    data object Now : ReminderTime
+
+    data object Never : ReminderTime
 }

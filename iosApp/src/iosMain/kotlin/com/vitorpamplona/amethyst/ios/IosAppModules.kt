@@ -90,6 +90,7 @@ import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
 import com.vitorpamplona.amethyst.commons.service.pow.platformMinerWorkers
 import com.vitorpamplona.amethyst.commons.service.upload.KtorBlossomClient
 import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomMirrorQueue
+import com.vitorpamplona.amethyst.commons.service.uploads.nip96.Nip96Client
 import com.vitorpamplona.amethyst.commons.state.UiSettingsState
 import com.vitorpamplona.amethyst.commons.tor.AccountsTorStateConnector
 import com.vitorpamplona.amethyst.commons.tor.TorManager
@@ -101,6 +102,7 @@ import com.vitorpamplona.amethyst.commons.tor.supportedOn
 import com.vitorpamplona.amethyst.commons.ui.components.animated.AnimatedImageFetcher
 import com.vitorpamplona.amethyst.commons.util.isDebug
 import com.vitorpamplona.amethyst.commons.viewmodels.NestNetworkChangeBus
+import com.vitorpamplona.amethyst.ios.calendar.IosCalendarReminders
 import com.vitorpamplona.amethyst.ios.call.IosCallCoordinator
 import com.vitorpamplona.amethyst.ios.call.IosWebRtc
 import com.vitorpamplona.amethyst.ios.napplet.IosNappletHost
@@ -327,6 +329,7 @@ class IosAppModules(
     val mediaUploader by lazy {
         IosMediaUploader(
             blossom = blossom,
+            nip96 = Nip96Client(KtorNip96Transport(roleBasedHttpClientBuilder::ktorClientForUploads)),
             tempDir = (NSTemporaryDirectory().toPath() / "uploads"),
         )
     }
@@ -663,6 +666,9 @@ class IosAppModules(
     // As accounts load, feeds their DM, trusted, money and signer relays into torRelayState, which
     // re-evaluates which relays go through Tor and re-dials those that moved.
     val accountsTorStateConnector = AccountsTorStateConnector(accountsCache, torRelayState, applicationIOScope)
+
+    /** Calendar "starting soon" reminders, booked ahead as local notifications. */
+    val calendarReminders = IosCalendarReminders(appStores, { accountsCache.accounts.value.keys }, applicationIOScope).also { it.start() }
 
     companion object {
         /** How a NIP-46 bunker shows this app when it asks the user to approve it. */

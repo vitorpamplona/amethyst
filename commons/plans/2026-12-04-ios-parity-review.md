@@ -1,7 +1,7 @@
 ---
 title: "iOS vs Android: parity review"
 type: review
-status: findings; #1, #2, #3, #4 and #9 fixed 2026-12-04
+status: findings; #1, #2, #3, #4, #9, #10, #11 and #12 fixed 2026-12-04
 date: 2026-12-04
 owner: commons
 consumers: iosApp, commons, commonsUI
@@ -62,9 +62,9 @@ plan's "nobody has seen the app on a simulator" is out of date.
 | 7 | **LocalCache is never pruned** (verified) | iOS builds no `MemoryTrimmingService`. Memory warnings trim only the ViewModel feeds. Android (`AND/AppModules.kt:1265`) and desktop (`DesktopAppModules.kt:873`) prune `LocalCache`. On iOS a long session grows until jetsam kills the app. | `IOS/IosMemoryWarnings.kt`, `IOS/IosAccountViewModelHost.kt:55` | Build `MemoryTrimmingService(cache)` and drive it from memory warnings and background entry. Trim Coil's memory cache on the same signal |
 | 8 | **Nothing is flushed or finished on background** (verified: no `beginBackgroundTask` anywhere) | Android flushes Marmot receive state in `MainActivity.onStop` (`Account.kt:1370-1382`); iOS never does (`IOS/IosAppLifecycle.kt:66-70`). A post, upload, PoW job or publish in flight when the user swipes away is suspended within seconds and may be lost. PoW has no checkpoint store or restorer on iOS (`IOS/IosAppModules.kt:519-521`). | — | On `didEnterBackground`: flush Marmot state, wrap in-flight publishes, uploads and PoW in `UIApplication.beginBackgroundTask`, and checkpoint PoW jobs as desktop does (`PowJobRestorer`) |
 | 9 | ~~**Image crop tool offered and always fails**~~ **Fixed 2026-12-04** (verified) | `canCrop` defaults to true, but `cropImage` defaults to null (`C/service/uploads/MediaUploader.kt:100-104,159`), so the Studio's Crop ends in `CROP_FAILED`. The avatar/banner crop instead hands over the uncropped picture (`ImageCropDialog.kt:146-150`). | `IOS/IosMediaUploader.kt` overrides neither | Implement `cropImage` with `CGImageCreateWithImageInRect` + ImageIO (the transcoder already decodes), or return `canCrop = false`. **Done:** `IosImageTranscoder.crop` draws the oriented picture into a crop-sized UIKit canvas (orientation applied, no metadata, PNG kept, else JPEG 92, at most 16 MP as on Android) |
-| 10 | **Settings that do nothing on iOS** | "Mirror to all servers" and BUD-05 "optimize" show in media-server settings (`CUI/ui/actions/mediaServers/AllMediaServersLIstView.kt:217,373`), but `IosMediaUploader` has no mirroring (verified). The calendar-reminder toggle schedules nothing (`setCalendarRemindersScheduled` no-op). The "Translations" row shows with no translator behind it. | — | Implement or hide behind the platform flag, so App Review's 2.1 (completeness) does not find a dead control |
-| 11 | **Dead share buttons** | `FileSharer.ios.kt:42` is a no-op, which kills the calendar `.ics` export, "add to phone calendar" (it falls back to the `.ics` share, `PhoneCalendar.ios.kt:29`) and the relay ZIP export. Audio "save" goes through the video-only Photos call (`IOS/playback/IosPlaybackPlatform.kt:514`), so it likely fails. | `CUI-ios/ui/components/FileSharer.ios.kt` | `UIActivityViewController` for files (see §2.2) |
-| 12 | **Uploads to NIP-96 servers fail** with "Blossom only" | A user whose server list holds a NIP-96 server (the default lists may) gets an error. AES-GCM is the only cipher; any other gets the same misleading text (`IOS/IosMediaUploader.kt:176,195`). | — | NIP-96 over Ktor in `commons/nonJvmMain` (the converge plan's `HttpPort` would share Android's) |
+| 10 | ~~**Settings that do nothing on iOS**~~ **Fixed 2026-12-04** | "Mirror to all servers" and BUD-05 "optimize" show in media-server settings (`CUI/ui/actions/mediaServers/AllMediaServersLIstView.kt:217,373`), but `IosMediaUploader` has no mirroring (verified). The calendar-reminder toggle schedules nothing (`setCalendarRemindersScheduled` no-op). The "Translations" row shows with no translator behind it. | — | Implement or hide behind the platform flag, so App Review's 2.1 (completeness) does not find a dead control. **Done:** mirroring is shared (`C/service/upload/blossom/BlossomUploadMirror.kt`, Android delegates to it); "optimize" sends to BUD-05 `/media` on the chosen server, never an encrypted blob, and hashes what the server serves; reminders are booked ahead as local notifications (`IOS/calendar/IosCalendarReminders.kt`) and a tap opens the appointment; the Translations screen is withdrawn until a translator lands |
+| 11 | ~~**Dead share buttons**~~ **Fixed 2026-12-04** | `FileSharer.ios.kt:42` is a no-op, which kills the calendar `.ics` export, "add to phone calendar" (it falls back to the `.ics` share, `PhoneCalendar.ios.kt:29`) and the relay ZIP export. Audio "save" goes through the video-only Photos call (`IOS/playback/IosPlaybackPlatform.kt:514`), so it likely fails. | `CUI-ios/ui/components/FileSharer.ios.kt` | `UIActivityViewController` for files (see §2.2). **Done:** `CUI-ios/ui/components/IosShareSheet.kt` shares a file from a temp folder it removes when the sheet closes; the relay ZIP is a stored zip built in common code (`C/util/StoredZip.kt`); audio goes to Files through the document picker |
+| 12 | ~~**Uploads to NIP-96 servers fail** with "Blossom only"~~ **Fixed 2026-12-04** | A user whose server list holds a NIP-96 server (the default lists may) gets an error. AES-GCM is the only cipher; any other gets the same misleading text (`IOS/IosMediaUploader.kt:176,195`). | — | NIP-96 over Ktor in `commons/nonJvmMain` (the converge plan's `HttpPort` would share Android's). **Done:** the NIP-96 logic is common (`CUI/service/uploads/nip96/Nip96Client.kt`) over a transport (OkHttp, or `IOS/KtorNip96Transport.kt`); iOS verifies what the server serves as the desktop does. Any cipher encrypts, as on Android |
 
 ## 2. Parity gaps by area
 
@@ -96,7 +96,7 @@ Status: **done** · **partial** · **missing** · **hidden** (behind a flag on p
 | https App Links (njump, iris, primal, yakihonne, …) | mostly impossible | — | Universal links need an AASA file on the domain, so only `amethyst.social` is feasible |
 | Share targets (post, DM, picture, short, video, highlight, scan QR) | **missing** | `CUI-ios/actions/uploads/SharedMediaResolver.ios.kt:41-44` | Share Extension + App Group, handing off by URL scheme (needs the row above) |
 | Share out: text | partial (copies to clipboard) | `TextSharer.ios.kt` | `UIActivityViewController` |
-| Share out: image, file, note as image | **missing** (no-ops; "share as image" hidden) | `ImageSharer.ios.kt:30-49`, `FileSharer.ios.kt:42` | The same `UIActivityViewController`; one presenter already exists in `IOS/browser/IosBrowserFiles.kt:42` and `IosPlaybackPlatform.kt:429` |
+| Share out: image, file, note as image | files **done** (§1 #11); image and note as image still missing | `ImageSharer.ios.kt:30-49`, `FileSharer.ios.kt:42` | The same `UIActivityViewController`; one presenter already exists in `IOS/browser/IosBrowserFiles.kt:42` and `IosPlaybackPlatform.kt:429` |
 | Save image to gallery | missing (videos only) | `IosPlaybackPlatform.kt:389-409` | `creationRequestForAssetFromImage` in the image viewer |
 | Keyboard / paste image into composer | missing | `ImageContentReceiver.ios.kt:26` | Paste action reading `UIPasteboard.image` |
 | Sensitive clipboard (nsec) | partial (plain copy) | `ClipboardExt.ios.kt:41` | `UIPasteboard.setItems(…, options = [.localOnly: true, .expirationDate: …])` |
@@ -128,8 +128,8 @@ Status: **done** · **partial** · **missing** · **hidden** (behind a flag on p
 | Video trim, GIF crop/trim, trim preview | hidden | `MediaUploader` flags false; `canPlayTrimPreview` false | `AVAssetExportSession.timeRange`; AVPlayer for the preview |
 | Image crop | **broken** (§1 #9) | — | — |
 | HLS composer (`NewHlsVideo`) | hidden | Android-only screen (783 lines) | Screen to `commonsUI` behind a `MediaTranscoder` port; `AVAssetWriter` segmenting |
-| NIP-96 upload | **missing** (§1 #12) | — | — |
-| Mirror to all servers, BUD-05 optimize | **missing**, toggles still shown | `IosMediaUploader.kt` | Port `AndroidMediaUploader.kt:471-531` logic to the shared orchestrator |
+| NIP-96 upload | **done** (§1 #12) | — | — |
+| Mirror to all servers, BUD-05 optimize | **done** (§1 #10) | `IosMediaUploader.kt` | — |
 | Voice anonymizer | hidden | `canAnonymizeVoice` false | The `PitchShifter` is common; add `AVAudioFile` decode and AAC encode around it |
 | Audio tag probe (music/podcast composer) | missing | `probeAudioFile` null | `AVAsset.commonMetadata` |
 | Saved drawing backgrounds | missing | `drawingBackgroundsDir` null | Pass `filesPath / "drawing_backgrounds"` |
@@ -273,7 +273,7 @@ are a day or two each, and mostly shared code.
 **Phase 2: parity of daily features (4–6 weeks).**
 - Share Extension.
 - The video pipeline: compress, strip, thumbnail, dimensions, trim.
-- NIP-96, mirroring and BUD-10.
+- BUD-10 (NIP-96 and mirroring landed 2026-12-04).
 - PDFKit viewer.
 - Relay health and NOTIFY (the cache host's NIP-11/NIP-95 landed 2026-12-04).
 - WoT sync.

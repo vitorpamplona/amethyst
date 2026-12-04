@@ -42,6 +42,7 @@ import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomIdenticalMediaException
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomPaymentException
 import com.vitorpamplona.amethyst.commons.service.upload.FileHeader
+import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomUploadMirror
 import com.vitorpamplona.amethyst.commons.service.uploads.CompressorQuality
 import com.vitorpamplona.amethyst.commons.service.uploads.ImageCompressionPreview
 import com.vitorpamplona.amethyst.commons.service.uploads.ImageCrop
@@ -468,7 +469,7 @@ class AndroidMediaUploader(
                 // Fire-and-forget on the account scope AFTER the upload is finished: mirroring is
                 // pure background redundancy, so it must never delay, alter, or fail the upload the
                 // user already completed, and must not touch the on-screen progress state.
-                if (finalState is UploadingState.Finished && !buzzWorkspace && forcedSigner == null && account.settings.mirrorUploadsToAllServers.value) {
+                if (finalState is UploadingState.Finished && BlossomUploadMirror.wanted(account, buzzWorkspace, forcedSigner)) {
                     account.scope.launch(Dispatchers.IO) {
                         try {
                             mirrorToOtherServers(result, serverBaseUrl, account)
@@ -491,46 +492,13 @@ class AndroidMediaUploader(
             }
         }
 
-        /**
-         * BUD-04 mirror fan-out: asks every *other* Blossom server in the account's
-         * kind-10063 list to pull the freshly-uploaded blob from [result]'s URL. Runs
-         * in the background after the upload is finished (see caller), so it never
-         * delays the user's post or touches the upload progress UI; per-server failures
-         * are swallowed. Requires the blob's sha256 so server B can verify the download.
-         */
+        /** BUD-04: asks the account's other Blossom servers to pull the blob just uploaded. */
         private suspend fun mirrorToOtherServers(
             result: MediaUploadResult,
             primaryServerBaseUrl: String,
             account: Account,
-        ) {
-            val sourceUrl = result.url ?: return
-            val hash = result.sha256 ?: sourceUrl.substringAfterLast('/').substringBefore('.')
-            if (hash.length != 64) return
-
-            // Only the user's *explicitly configured* kind-10063 servers (flow), NOT the
-            // DEFAULT_MEDIA_SERVERS fallback that hostNameFlow injects — we must never fan
-            // uploads out to public defaults the user never opted into.
-            val primaryDomain = BlossomServerUrl.domain(primaryServerBaseUrl)
-            val targets =
-                account.blossomServers.flow.value
-                    .filter { BlossomServerUrl.domain(it) != primaryDomain }
-                    .distinct()
-
-            if (targets.isEmpty()) return
-
-            val contentType = result.type ?: "application/octet-stream"
-            // One token serves every target: upload tokens are not server-scoped (see uploadBlossom)
-            // and last an hour, so a remote signer is asked once instead of once per server.
-            val auth = account.createBlossomUploadAuth(hash, result.size ?: 0L, "Mirror $hash").toAuthorizationHeader()
-            targets.forEach { target ->
-                try {
-                    BlossomClient(Amethyst.instance.roleBasedHttpClientBuilder.okHttpClientForUploads(target))
-                        .mirrorOrUpload(sourceUrl, hash, contentType, target, auth)
-                } catch (e: Exception) {
-                    if (e is CancellationException) throw e
-                    Log.w("UploadOrchestrator", "Failed to mirror $hash to $target", e)
-                }
-            }
+        ) = BlossomUploadMirror.mirror(result.url, result.sha256, result.size, result.type, primaryServerBaseUrl, account) { target ->
+            BlossomClient(Amethyst.instance.roleBasedHttpClientBuilder.okHttpClientForUploads(target))
         }
 
         private fun trustWorkspaceDescriptor(

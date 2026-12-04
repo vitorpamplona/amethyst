@@ -48,7 +48,8 @@ interface FileSharer {
 
 /**
  * The platform's file sharing: Android writes the zip to its cache and shares it through the
- * app's `FileProvider`. Desktop and iOS have no share sheet wired yet and do nothing.
+ * app's `FileProvider`; iOS writes it to a temporary folder and opens the share sheet. Desktop has
+ * no share sheet wired yet and does nothing.
  */
 @Composable
 expect fun rememberFileSharer(): FileSharer

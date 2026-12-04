@@ -21,22 +21,28 @@
 package com.vitorpamplona.amethyst.commons.ui.components
 
 import androidx.compose.runtime.Composable
+import com.vitorpamplona.amethyst.commons.util.storedZip
 
-private object NoFileSharer : FileSharer {
+/** Files through the system share sheet: the relay settings zip, a calendar event's `.ics`. */
+private object IosFileSharer : FileSharer {
     override fun shareTextFilesAsZip(
         zipName: String,
         files: List<Pair<String, String>>,
         title: String,
-    ) {}
+    ) {
+        IosShareSheet.shareFile(zipName, storedZip(files.map { (name, content) -> name to content.encodeToByteArray() }))
+    }
 
     override fun shareTextFile(
         fileName: String,
         mimeType: String,
         content: String,
         title: String,
-    ) {}
+    ) {
+        // The extension tells iOS the type (an .ics opens in Calendar); the sheet has no title.
+        IosShareSheet.shareFile(fileName, content.encodeToByteArray())
+    }
 }
 
-/** No share sheet wired yet. */
 @Composable
-actual fun rememberFileSharer(): FileSharer = NoFileSharer
+actual fun rememberFileSharer(): FileSharer = IosFileSharer

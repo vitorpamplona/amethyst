@@ -63,8 +63,28 @@ class KtorBlossomClient(
         serverBaseUrl: String,
         authHeader: String?,
         onProgress: ((bytesWritten: Long, totalBytes: Long) -> Unit)?,
+    ): BlossomUploadResult = put(BlossomServerUrl.upload(serverBaseUrl), bytes, contentType, serverBaseUrl, authHeader, onProgress)
+
+    /**
+     * BUD-05 `PUT /media`: the server may optimize [bytes] (re-encode, resize, strip), so the blob
+     * it keeps can differ from the one sent. [authHeader] is a `t=media` token.
+     */
+    suspend fun uploadMedia(
+        bytes: ByteArray,
+        contentType: String,
+        serverBaseUrl: String,
+        authHeader: String?,
+        onProgress: ((bytesWritten: Long, totalBytes: Long) -> Unit)? = null,
+    ): BlossomUploadResult = put(BlossomServerUrl.media(serverBaseUrl), bytes, contentType, serverBaseUrl, authHeader, onProgress)
+
+    private suspend fun put(
+        uploadUrl: String,
+        bytes: ByteArray,
+        contentType: String,
+        serverBaseUrl: String,
+        authHeader: String?,
+        onProgress: ((bytesWritten: Long, totalBytes: Long) -> Unit)?,
     ): BlossomUploadResult {
-        val uploadUrl = BlossomServerUrl.upload(serverBaseUrl)
         val response =
             client(uploadUrl).put(uploadUrl) {
                 authHeader?.let { header("Authorization", it) }

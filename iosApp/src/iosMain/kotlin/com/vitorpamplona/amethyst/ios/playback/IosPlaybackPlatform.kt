@@ -56,7 +56,9 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.nip71Video.CaptionTrack
 import com.vitorpamplona.amethyst.commons.playback.CaptionFileParser
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.audio_saved_to_files
 import com.vitorpamplona.amethyst.commons.resources.close
+import com.vitorpamplona.amethyst.commons.resources.failed_to_save_the_audio
 import com.vitorpamplona.amethyst.commons.resources.failed_to_save_the_video
 import com.vitorpamplona.amethyst.commons.resources.play_on_another_device
 import com.vitorpamplona.amethyst.commons.resources.play_on_another_device_description
@@ -75,6 +77,7 @@ import com.vitorpamplona.amethyst.commons.ui.playback.player.VideoSurfaceStyle
 import com.vitorpamplona.amethyst.commons.ui.playback.player.VideoTrack
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.amethyst.ios.browser.IosBrowserFiles
 import com.vitorpamplona.amethyst.ios.playback.cache.IosVideoCache
 import com.vitorpamplona.amethyst.ios.toNSData
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
@@ -397,12 +400,20 @@ class IosPlaybackPlatform(
         val scope = rememberCoroutineScope()
         val saved = stringRes(Res.string.video_saved_to_the_gallery)
         val failed = stringRes(Res.string.failed_to_save_the_video)
+        val audioSaved = stringRes(Res.string.audio_saved_to_files)
+        val audioFailed = stringRes(Res.string.failed_to_save_the_audio)
         val currentDownload by rememberUpdatedState(download)
         return remember(videoUri) {
             {
                 scope.launch {
-                    val ok = saveVideoToPhotos(videoUri, mimeType, currentDownload)
-                    accountViewModel.toastManager.toast(if (ok) saved else failed, videoUri.substringAfterLast('/'))
+                    // Photos takes pictures and videos only: audio goes to Files.
+                    if (isAudio(videoUri, mimeType)) {
+                        val ok = saveToFiles(videoUri, currentDownload)
+                        accountViewModel.toastManager.toast(if (ok) audioSaved else audioFailed, videoUri.substringAfterLast('/'))
+                    } else {
+                        val ok = saveVideoToPhotos(videoUri, mimeType, currentDownload)
+                        accountViewModel.toastManager.toast(if (ok) saved else failed, videoUri.substringAfterLast('/'))
+                    }
                 }
             }
         }
@@ -484,6 +495,41 @@ private fun presentModally(controller: UIViewController) {
     // On iPad a sheet must point at something.
     controller.popoverPresentationController?.sourceView = top.view
     top.presentViewController(controller, animated = true, completion = null)
+}
+
+private val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "aac", "ogg", "oga", "opus", "wav", "flac", "weba")
+
+private fun isAudio(
+    uri: String,
+    mimeType: String?,
+): Boolean = mimeType?.startsWith("audio/", ignoreCase = true) ?: (uri.substringBefore('?').substringAfterLast('.', "").lowercase() in AUDIO_EXTENSIONS)
+
+/** Downloads [uri] and offers it to "Save to Files"; true when the user saved it. */
+@OptIn(ExperimentalForeignApi::class)
+private suspend fun saveToFiles(
+    uri: String,
+    download: suspend (String) -> ByteArray?,
+): Boolean {
+    val bytes =
+        try {
+            download(uri)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("IosPlaybackPlatform", "Could not download $uri", e)
+            null
+        } ?: return false
+    // Its own folder, so the file keeps the name it has on the server.
+    val folder = NSTemporaryDirectory() + NSUUID().UUIDString
+    val name = uri.substringBefore('?').substringAfterLast('/').ifBlank { "audio" }
+    if (!NSFileManager.defaultManager.createDirectoryAtPath(folder, withIntermediateDirectories = true, attributes = null, error = null)) return false
+    val path = "$folder/$name"
+    try {
+        if (!bytes.toNSData().writeToFile(path, atomically = true)) return false
+        return suspendCancellableCoroutine { cont -> IosBrowserFiles.export(path) { saved -> cont.resume(saved) } }
+    } finally {
+        NSFileManager.defaultManager.removeItemAtPath(folder, error = null)
+    }
 }
 
 /** Downloads [videoUri] and adds it to the photo library. */
