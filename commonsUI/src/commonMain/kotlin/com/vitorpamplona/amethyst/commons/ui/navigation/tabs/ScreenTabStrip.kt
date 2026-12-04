@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -44,17 +43,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -86,13 +81,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -118,7 +107,14 @@ import com.vitorpamplona.amethyst.commons.resources.navigation_tab_search
 import com.vitorpamplona.amethyst.commons.resources.navigation_tab_to_window
 import com.vitorpamplona.amethyst.commons.resources.navigation_tab_unpin
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedCursorMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuRow
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.layouts.LocalTitleBarOverlay
+import com.vitorpamplona.amethyst.commons.ui.layouts.windowDragRegion
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.LocalDockController
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.Nav
 import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
@@ -132,6 +128,7 @@ import kotlin.math.abs
 private val StripHeight = 40.dp
 private val TabHeight = 32.dp
 private val TabGap = 2.dp
+private val WindowDragSpacerWidth = 40.dp
 
 // How far a press goes sideways before it drags its tab instead of opening it: about a finger's slop.
 private val ReorderSlop = 8.dp
@@ -160,8 +157,9 @@ fun ScreenTabStrip(
     // Read once here and handed only to the tab it is for, so a flash recomposes that tab alone.
     val attention = stacks.attention
     val colors = MaterialTheme.colorScheme
+    val hasTitleBarOverlay = LocalTitleBarOverlay.current > 0.dp
 
-    Column(modifier.fillMaxWidth().background(colors.surfaceContainerLow)) {
+    Column(modifier.fillMaxWidth().windowDragRegion().background(colors.surfaceContainerLow)) {
         Row(
             Modifier.fillMaxWidth().height(StripHeight).padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -208,6 +206,10 @@ fun ScreenTabStrip(
                         }
                     }
                 }
+            }
+            if (hasTitleBarOverlay) {
+                // Guarantees an empty window-drag handle in the tab strip even when tabs fill the row.
+                Spacer(Modifier.width(WindowDragSpacerWidth))
             }
             StripButton(MaterialSymbols.Add, stringRes(Res.string.navigation_new_tab)) {
                 stacks.open(NavRequest(Route.Search(), forceNew = true))
@@ -425,9 +427,8 @@ private fun TabMenu(
 
     // Material's DropdownMenu would open at the tab's corner and keep 48dp off the window's top
     // edge, which the strip sits on: a long way from the cursor. This opens at the cursor itself.
-    val position = remember(at) { CursorMenuPositionProvider(at) }
-    Popup(popupPositionProvider = position, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
-        CursorMenuSurface {
+    RoundedCursorMenu(at, onDismiss) {
+        RoundedMenuSection {
             MenuItem(MaterialSymbols.Add, stringRes(Res.string.navigation_tab_duplicate), onDismiss) { stacks.duplicate(entry.id) }
             MenuItem(MaterialSymbols.PushPin, stringRes(if (stacks.isPinned(entry)) Res.string.navigation_tab_unpin else Res.string.navigation_tab_pin), onDismiss) {
                 stacks.setPinned(entry.id, !stacks.isPinned(entry))
@@ -441,61 +442,20 @@ private fun TabMenu(
             if (dock != null) {
                 MenuItem(MaterialSymbols.ViewColumn, stringRes(Res.string.dock_pin_screen), onDismiss) { dock.pinScreen(entry.route) }
             }
-            HorizontalDivider()
+        }
+        RoundedMenuSection {
             MenuItem(MaterialSymbols.Close, stringRes(Res.string.navigation_close_tab), onDismiss) { stacks.close(entry.id) }
             MenuItem(null, stringRes(Res.string.navigation_tab_close_others), onDismiss) { stacks.closeOthers(entry.id) }
             MenuItem(null, stringRes(Res.string.navigation_tab_close_right), onDismiss) { stacks.closeToTheRight(entry.id) }
             if (opened > 0) {
                 MenuItem(null, stringRes(Res.string.navigation_tab_close_opened, opened), onDismiss) { stacks.closeOpenedBy(entry.id) }
             }
-            if (stacks.canReopen) {
-                HorizontalDivider()
+        }
+        if (stacks.canReopen) {
+            RoundedMenuSection {
                 MenuItem(MaterialSymbols.History, stringRes(Res.string.navigation_reopen_closed), onDismiss) { stacks.reopenClosed() }
             }
         }
-    }
-}
-
-/** Material's menu container (its colors, elevation, 112–280dp width and 8dp ends), for a menu in its own Popup. */
-@Composable
-private fun CursorMenuSurface(content: @Composable () -> Unit) {
-    Surface(
-        shape = MenuDefaults.shape,
-        color = MenuDefaults.containerColor,
-        tonalElevation = MenuDefaults.TonalElevation,
-        shadowElevation = MenuDefaults.ShadowElevation,
-    ) {
-        Column(Modifier.widthIn(min = 112.dp, max = 280.dp).width(IntrinsicSize.Max).padding(vertical = 8.dp)) {
-            content()
-        }
-    }
-}
-
-/**
- * Places a context menu with its corner on the cursor, [at] from the anchor's top-left: below and
- * after it when it fits, else above or before it, and always inside the window.
- */
-private class CursorMenuPositionProvider(
-    private val at: IntOffset,
-) : PopupPositionProvider {
-    override fun calculatePosition(
-        anchorBounds: IntRect,
-        windowSize: IntSize,
-        layoutDirection: LayoutDirection,
-        popupContentSize: IntSize,
-    ): IntOffset {
-        val x = anchorBounds.left + at.x
-        val y = anchorBounds.top + at.y
-        val width = popupContentSize.width
-        val height = popupContentSize.height
-        val after = if (layoutDirection == LayoutDirection.Ltr) x else x - width
-        val before = if (layoutDirection == LayoutDirection.Ltr) x - width else x
-        val left = if (after >= 0 && after + width <= windowSize.width) after else before
-        val top = if (y + height <= windowSize.height) y else y - height
-        return IntOffset(
-            left.coerceAtMost(windowSize.width - width).coerceAtLeast(0),
-            top.coerceAtMost(windowSize.height - height).coerceAtLeast(0),
-        )
     }
 }
 
@@ -506,14 +466,10 @@ private fun MenuItem(
     onDismiss: () -> Unit,
     onClick: () -> Unit,
 ) {
-    DropdownMenuItem(
-        text = { Text(label) },
-        leadingIcon = { if (symbol != null) Icon(symbol, contentDescription = null, modifier = Modifier.size(18.dp)) else Spacer(Modifier.size(18.dp)) },
-        onClick = {
-            onDismiss()
-            onClick()
-        },
-    )
+    RoundedMenuRow(label, leading = symbol, onClick = {
+        onDismiss()
+        onClick()
+    })
 }
 
 /** Every open tab in a menu, filtered by what the user types: the way to a tab once the strip scrolls. */
@@ -529,27 +485,30 @@ private fun TabListButton(
             var query by remember { mutableStateOf("") }
             val searchFocus = remember { FocusRequester() }
             LaunchedEffect(Unit) { searchFocus.requestFocus() }
-            DropdownMenu(expanded = true, onDismissRequest = { open = false }) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = { Text(stringRes(Res.string.navigation_tab_search)) },
-                    singleLine = true,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).width(280.dp).focusRequester(searchFocus),
-                )
-                Column(Modifier.heightIn(max = 420.dp)) {
-                    stacks.strip().forEach { entry ->
-                        key(entry.id) {
-                            val title = routeTitle(entry.route, accountViewModel)
-                            if (query.isBlank() || title.contains(query.trim(), ignoreCase = true)) {
-                                DropdownMenuItem(
-                                    text = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                    leadingIcon = { TabIcon(entry.route, accountViewModel, entry.id == stacks.top.id) },
-                                    onClick = {
-                                        open = false
-                                        stacks.activate(entry.id)
-                                    },
-                                )
+            RoundedDropdownMenu(expanded = true, onDismissRequest = { open = false }) {
+                RoundedMenuSection {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = { Text(stringRes(Res.string.navigation_tab_search)) },
+                        singleLine = true,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).width(280.dp).focusRequester(searchFocus),
+                    )
+                    Column(Modifier.heightIn(max = 420.dp)) {
+                        stacks.strip().forEach { entry ->
+                            key(entry.id) {
+                                val title = routeTitle(entry.route, accountViewModel)
+                                if (query.isBlank() || title.contains(query.trim(), ignoreCase = true)) {
+                                    DropdownMenuItem(
+                                        text = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                        leadingIcon = { TabIcon(entry.route, accountViewModel, entry.id == stacks.top.id) },
+                                        onClick = {
+                                            open = false
+                                            stacks.activate(entry.id)
+                                        },
+                                        modifier = RoundedMenuItemModifier,
+                                    )
+                                }
                             }
                         }
                     }

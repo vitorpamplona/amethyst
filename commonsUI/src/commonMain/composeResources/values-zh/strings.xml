@@ -9844,12 +9844,6 @@
     <string name="media_trim_upload_failed">无法修剪此视频</string>
     <string name="media_crop_failed">此图片无法在此裁剪。“保存”将按原样使用。</string>
     <string name="claude_code_new_workstream">新工作流</string>
-    <string name="claude_code_workstream_name">名称</string>
-    <string name="claude_code_workstream_name_hint">用途</string>
-    <string name="claude_code_workstream_name_desc">用于命名工作流的文件夹和分支。</string>
-    <string name="claude_code_advanced">高级</string>
-    <string name="claude_code_where">位置</string>
-    <string name="claude_code_where_clones">全新克隆</string>
     <string name="claude_code_where_folder">此电脑上的文件夹</string>
     <plurals name="claude_code_workstream_cloning">
         <item quantity="other">正在克隆 %1$d 个仓库。现在发送的消息会在克隆完成后发出。</item>

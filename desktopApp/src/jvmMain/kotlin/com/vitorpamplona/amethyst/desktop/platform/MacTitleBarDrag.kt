@@ -20,12 +20,14 @@
  */
 package com.vitorpamplona.amethyst.desktop.platform
 
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
+import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -33,12 +35,14 @@ import com.sun.jna.Function
 import com.sun.jna.Library
 import com.sun.jna.Native
 import com.sun.jna.Pointer
+import com.vitorpamplona.amethyst.commons.ui.layouts.WindowDragRegions
 import com.vitorpamplona.amethyst.desktop.napplet.MacMainThread
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.cef.browser.mac.CefBrowserWindowMac
 import java.awt.MouseInfo
+import java.awt.Point
 import java.awt.Window
 import java.awt.event.MouseEvent
 import kotlin.concurrent.thread
@@ -127,51 +131,142 @@ fun TakeOverTitleBar(
 }
 
 /**
- * Moves [window] when a drag that starts within [band] of the top goes [WindowDragSlop] and nothing
- * under it claimed the movement: a press on a button that wobbles stays a click, and a tab dragged
- * past its own, smaller slop reorders instead. A double click there that nothing took (a tab takes
- * its clicks) does what the system's title bar does. Inert when [band] is 0 (full screen, other
- * platforms).
+ * Moves [window] when a primary-button drag that starts within [band] of the top (or inside a
+ * registered top-chrome [dragRegions] rectangle) goes [WindowDragSlop] and nothing under it claimed
+ * the movement: a press on a button that wobbles stays a click, and a tab or dock header dragged
+ * past its own, smaller slop claims its drag instead. Once the window starts moving, remaining
+ * moves and the release are consumed in [PointerEventPass.Initial] so clickable children under the
+ * pointer never fire on release. Background-window presses already swallowed by [clickToActivate]
+ * still drag the window cleanly. A double click there that nothing took does what the system's
+ * title bar does. Inert when [band] is 0 (full screen, other platforms).
  */
 fun Modifier.titleBarWindowDrag(
     window: Window,
     band: Dp,
+    dragRegions: WindowDragRegions? = null,
+): Modifier =
+    titleBarWindowDrag(
+        band = band,
+        dragRegions = dragRegions,
+        key = window,
+        screenScale = {
+            window.graphicsConfiguration
+                ?.defaultTransform
+                ?.scaleX
+                ?.toFloat()
+                ?.takeIf { it > 0f } ?: 1f
+        },
+        pointerScreenLocation = { MouseInfo.getPointerInfo()?.location },
+        windowLocation = { window.location },
+        moveWindow = { x, y -> window.setLocation(x, y) },
+        onDoubleClick = { thread(isDaemon = true) { MacTitleBar.doubleClick(window) } },
+    )
+
+internal fun Modifier.titleBarWindowDrag(
+    band: Dp,
+    dragRegions: WindowDragRegions? = null,
+    key: Any = Unit,
+    screenScale: () -> Float = { 1f },
+    pointerScreenLocation: () -> Point?,
+    windowLocation: () -> Point,
+    moveWindow: (x: Int, y: Int) -> Unit,
+    onDoubleClick: () -> Unit,
 ): Modifier =
     if (band <= 0.dp) {
         this
     } else {
-        pointerInput(window, band) {
-            awaitEachGesture {
-                // After everything under it: a child that takes the drag consumes it first.
-                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
-                if (down.position.y > band.toPx()) return@awaitEachGesture
-                val start = MouseInfo.getPointerInfo()?.location ?: return@awaitEachGesture
-                val origin = window.location
-                val slop = WindowDragSlop.toPx()
-                var moving = false
+        pointerInput(key, band, dragRegions) {
+            awaitPointerEventScope {
                 while (true) {
-                    val event = awaitPointerEvent(PointerEventPass.Final)
-                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    if (!change.pressed) {
-                        // Released where it was pressed, and not a click anything under it took.
-                        val clicks = (event.nativeEvent as? MouseEvent)?.clickCount ?: 0
-                        if (!moving && !change.isConsumed && clicks == 2) thread(isDaemon = true) { MacTitleBar.doubleClick(window) }
-                        break
+                    val pressInitial = awaitPointerEvent(PointerEventPass.Initial)
+                    if (pressInitial.type != PointerEventType.Press) continue
+                    val down = pressInitial.changes.firstOrNull { it.changedToDownIgnoreConsumed() } ?: continue
+                    if (down.type == PointerType.Mouse && !pressInitial.buttons.isPrimaryPressed) continue
+                    val isDirectHandle = dragRegions?.isDirect(down.position) == true
+                    val inZone = isDirectHandle || down.position.y <= band.toPx() || (dragRegions?.contains(down.position) == true)
+                    if (!inZone) continue
+
+                    // An outer Initial-pass modifier (clickToActivate on an unfocused window)
+                    // already consumed this press before children saw it, or the press landed on a
+                    // dedicated non-interactive drag handle (like the sidebar banner beside the
+                    // traffic lights) where scrollables underneath must not steal the drag.
+                    val swallowedAbove = down.isConsumed
+                    val directDrag = swallowedAbove || isDirectHandle
+                    if (isDirectHandle && !swallowedAbove) {
+                        down.consume()
                     }
-                    // A tab (or anything else) is dragging: the window stays.
-                    if (change.isConsumed && !moving) return@awaitEachGesture
-                    // Screen coordinates: the window moving under the pointer must not feed back.
-                    val now = MouseInfo.getPointerInfo()?.location ?: break
-                    val dx = now.x - start.x
-                    val dy = now.y - start.y
-                    if (!moving && hypot(dx.toDouble(), dy.toDouble()) < slop) continue
-                    moving = true
-                    window.setLocation(origin.x + dx, origin.y + dy)
-                    change.consume()
+
+                    // Advance past this Press event's Final pass so the inner loop starts on the
+                    // next event's Initial pass.
+                    awaitPointerEvent(PointerEventPass.Final)
+
+                    val start = pointerScreenLocation() ?: continue
+                    val origin = windowLocation()
+                    // MouseInfo and Window.location use AWT logical points, while toPx() includes
+                    // the display's HiDPI backing scale (2x on Retina).
+                    val scale = screenScale().takeIf { it > 0f } ?: 1f
+                    val slop = (if (directDrag) ActivationDragSlop else WindowDragSlop).toPx() / scale
+                    var moving = false
+
+                    while (true) {
+                        val eventInitial = awaitPointerEvent(PointerEventPass.Initial)
+                        val changeInitial = eventInitial.changes.firstOrNull { it.id == down.id } ?: break
+
+                        if (moving) {
+                            // Consume in Initial BEFORE children's Main pass so clickable children
+                            // under the moving window cancel instead of firing onClick on release.
+                            changeInitial.consume()
+                            if (!changeInitial.pressed) break
+                            val now = pointerScreenLocation() ?: break
+                            moveWindow(origin.x + (now.x - start.x), origin.y + (now.y - start.y))
+                            continue
+                        }
+
+                        if (directDrag) {
+                            changeInitial.consume()
+                            if (!changeInitial.pressed) {
+                                if (!swallowedAbove) {
+                                    val clicks = (eventInitial.nativeEvent as? MouseEvent)?.clickCount ?: 0
+                                    if (clicks == 2) onDoubleClick()
+                                }
+                                break
+                            }
+                            val now = pointerScreenLocation() ?: break
+                            val dx = now.x - start.x
+                            val dy = now.y - start.y
+                            if (hypot(dx.toDouble(), dy.toDouble()) < slop) continue
+                            moving = true
+                            moveWindow(origin.x + dx, origin.y + dy)
+                            continue
+                        }
+
+                        // After everything under it: a child that takes the drag consumes it first.
+                        val eventFinal = awaitPointerEvent(PointerEventPass.Final)
+                        val changeFinal = eventFinal.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!changeFinal.pressed) {
+                            // Released where it was pressed, and not a click anything under it took.
+                            val clicks = (eventFinal.nativeEvent as? MouseEvent)?.clickCount ?: 0
+                            if (!changeFinal.isConsumed && clicks == 2) onDoubleClick()
+                            break
+                        }
+                        // A tab, dock panel, text selection, or scrollable claimed this drag.
+                        if (changeFinal.isConsumed) break
+                        // Screen coordinates: the window moving under the pointer must not feed back.
+                        val now = pointerScreenLocation() ?: break
+                        val dx = now.x - start.x
+                        val dy = now.y - start.y
+                        if (hypot(dx.toDouble(), dy.toDouble()) < slop) continue
+                        moving = true
+                        moveWindow(origin.x + dx, origin.y + dy)
+                        changeFinal.consume()
+                    }
                 }
             }
         }
     }
 
-// Larger than a tab's reorder slop (8 dp), so a tab claims its drag before the window would move.
+// Larger than a tab's reorder slop and dock drag slop (8 dp), so they claim drags before the window moves.
 private val WindowDragSlop = 12.dp
+
+// Smaller slop when clickToActivate already hid the press from children on a background window.
+private val ActivationDragSlop = 4.dp

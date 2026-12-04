@@ -58,6 +58,7 @@ import com.vitorpamplona.amethyst.commons.ui.feeds.RelayReachMarkers
 import com.vitorpamplona.amethyst.commons.ui.feeds.RelayReachSentinels
 import com.vitorpamplona.amethyst.commons.ui.feeds.RelayReachState
 import com.vitorpamplona.amethyst.commons.ui.feeds.SaveableFeedContentState
+import com.vitorpamplona.amethyst.commons.ui.feeds.newestFirstTailStart
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.rooms.ChatroomHeaderCompose
@@ -202,9 +203,19 @@ private fun FeedLoaded(
             }
         }
 
+    // Pinned rooms lead the list regardless of age, so the list is newest-first only from the first
+    // unpinned row on. Markers and sentinels only use that part; otherwise a relay's cursor also matched
+    // a gap among the pinned rooms and its marker showed twice.
+    val markerTimes =
+        remember(items) {
+            val times = items.list.map { it.createdAt() }
+            val start = newestFirstTailStart(times)
+            times.mapIndexed { i, t -> if (i < start) null else t }
+        }
+
     // Hoisted load driver: pulls each relay's next page off viewport visibility, so feed reorders
     // (a live DM bumping a room) no longer re-fire paging. The markers below are pure UI.
-    RelayReachSentinels(limits, listState) { index -> items.list.getOrNull(index)?.createdAt() }
+    RelayReachSentinels(limits, listState) { index -> markerTimes.getOrNull(index) }
 
     // The relays behind a tapped in-stream "Relay sync" marker; non-null shows the per-relay popup so the
     // terse divider isn't a dead end — every count/name is one tap from the full breakdown (which relays,
@@ -247,8 +258,8 @@ private fun FeedLoaded(
             // oldest loaded room, so relays that have reached the bottom of the list sit there.
             RelayReachMarkers(
                 limits,
-                item.createdAt(),
-                items.list.getOrNull(index + 1)?.createdAt(),
+                markerTimes.getOrNull(index),
+                markerTimes.getOrNull(index + 1),
             ) { syncDetail = it }
         }
     }

@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -52,6 +51,9 @@ import com.vitorpamplona.amethyst.commons.resources.pow_settings_title
 import com.vitorpamplona.amethyst.commons.service.pow.PoWEstimator
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.pow.deviceHashesPerSecond
 import com.vitorpamplona.amethyst.commons.ui.pow.formatApproxDuration
@@ -116,70 +118,75 @@ fun PowOverrideButton(
             }
         }
 
-        DropdownMenu(
+        RoundedDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
-            // benchmarked on first open (~250 ms, cached after): each option
-            // shows what it would cost on THIS device, e.g. "24 bits · ≈ 45 seconds".
-            val hashRate by
-                produceState<Double?>(initialValue = null) {
-                    value = deviceHashesPerSecond()
-                }
+            RoundedMenuSection {
+                // benchmarked on first open (~250 ms, cached after): each option
+                // shows what it would cost on THIS device, e.g. "24 bits · ≈ 45 seconds".
+                val hashRate by
+                    produceState<Double?>(initialValue = null) {
+                        value = deviceHashesPerSecond()
+                    }
 
-            @Composable
-            fun eta(difficulty: Int): String? = hashRate?.let { formatApproxDuration(PoWEstimator.estimateSeconds(difficulty, it)) }
+                @Composable
+                fun eta(difficulty: Int): String? = hashRate?.let { formatApproxDuration(PoWEstimator.estimateSeconds(difficulty, it)) }
 
-            @Composable
-            fun withEta(
-                label: String,
-                difficulty: Int,
-            ): String = eta(difficulty)?.let { "$label · $it" } ?: label
+                @Composable
+                fun withEta(
+                    label: String,
+                    difficulty: Int,
+                ): String = eta(difficulty)?.let { "$label · $it" } ?: label
 
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        if (defaultDifficulty != null && defaultDifficulty > 0) {
-                            withEta(
-                                pluralStringRes(Res.plurals.pow_option_default_on, defaultDifficulty, defaultDifficulty),
-                                defaultDifficulty,
-                            )
-                        } else {
-                            stringRes(Res.string.pow_option_default_off)
-                        },
-                        fontWeight = if (!isOverridden) FontWeight.Bold else null,
-                    )
-                },
-                onClick = {
-                    onSelect(null)
-                    expanded = false
-                },
-            )
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        stringRes(Res.string.pow_option_off),
-                        fontWeight = if (isOverridden && !isActive) FontWeight.Bold else null,
-                    )
-                },
-                onClick = {
-                    onSelect(0)
-                    expanded = false
-                },
-            )
-            POW_PRESETS.forEach { preset ->
                 DropdownMenuItem(
                     text = {
                         Text(
-                            withEta(pluralStringRes(Res.plurals.pow_option_bits, preset, preset), preset),
-                            fontWeight = if (isOverridden && effectiveDifficulty == preset) FontWeight.Bold else null,
+                            if (defaultDifficulty != null && defaultDifficulty > 0) {
+                                withEta(
+                                    pluralStringRes(Res.plurals.pow_option_default_on, defaultDifficulty, defaultDifficulty),
+                                    defaultDifficulty,
+                                )
+                            } else {
+                                stringRes(Res.string.pow_option_default_off)
+                            },
+                            fontWeight = if (!isOverridden) FontWeight.Bold else null,
                         )
                     },
                     onClick = {
-                        onSelect(preset)
+                        onSelect(null)
                         expanded = false
                     },
+                    modifier = RoundedMenuItemModifier,
                 )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringRes(Res.string.pow_option_off),
+                            fontWeight = if (isOverridden && !isActive) FontWeight.Bold else null,
+                        )
+                    },
+                    onClick = {
+                        onSelect(0)
+                        expanded = false
+                    },
+                    modifier = RoundedMenuItemModifier,
+                )
+                POW_PRESETS.forEach { preset ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                withEta(pluralStringRes(Res.plurals.pow_option_bits, preset, preset), preset),
+                                fontWeight = if (isOverridden && effectiveDifficulty == preset) FontWeight.Bold else null,
+                            )
+                        },
+                        onClick = {
+                            onSelect(preset)
+                            expanded = false
+                        },
+                        modifier = RoundedMenuItemModifier,
+                    )
+                }
             }
         }
     }

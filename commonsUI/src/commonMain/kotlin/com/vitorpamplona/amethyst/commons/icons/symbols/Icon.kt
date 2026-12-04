@@ -26,6 +26,9 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -110,3 +113,33 @@ fun Icon(
         tint = Color.Unspecified,
     )
 }
+
+/**
+ * Material's icon from a vector, fitted to [LocalButtonIconFit] like the glyph icons are. The
+ * shared UI imports this one, not Material's, so its icons fit a desktop button too.
+ */
+@Composable
+fun Icon(
+    imageVector: ImageVector,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    tint: Color = LocalContentColor.current,
+) = Material3Icon(imageVector, contentDescription, fitButtonIcon(modifier), tint)
+
+/** Material's icon from a [Painter], fitted to [LocalButtonIconFit]: see the vector one. */
+@Composable
+fun Icon(
+    painter: Painter,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    tint: Color = LocalContentColor.current,
+) = Material3Icon(painter, contentDescription, fitButtonIcon(modifier), tint)
+
+/** Material's icon from a bitmap, fitted to [LocalButtonIconFit]: see the vector one. */
+@Composable
+fun Icon(
+    bitmap: ImageBitmap,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    tint: Color = LocalContentColor.current,
+) = Material3Icon(bitmap, contentDescription, fitButtonIcon(modifier), tint)

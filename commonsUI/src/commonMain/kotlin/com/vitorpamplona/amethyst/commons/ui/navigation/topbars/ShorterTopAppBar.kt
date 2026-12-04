@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.ui.layouts.windowDragRegion
 
 val TopBarSize = 50.dp
 
@@ -47,7 +48,7 @@ fun ShorterTopAppBar(
     scrollBehavior: TopAppBarScrollBehavior? = null,
 ) = TopAppBar(
     title,
-    modifier,
+    modifier.windowDragRegion(maxTop = 48.dp),
     navigationIcon,
     actions,
     expandedHeight,

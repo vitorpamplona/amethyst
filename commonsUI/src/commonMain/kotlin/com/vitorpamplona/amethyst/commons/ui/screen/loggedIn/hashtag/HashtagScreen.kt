@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,6 +55,9 @@ import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.resources.unmute_hashtag
 import com.vitorpamplona.amethyst.commons.search.SearchSeed
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
@@ -215,37 +217,41 @@ fun HashtagMuteMenu(
         )
     }
 
-    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-        if (isMuted) {
-            DropdownMenuItem(
-                text = { Text(stringRes(Res.string.unmute_hashtag)) },
-                onClick = {
-                    menuOpen = false
-                    if (!accountViewModel.isWriteable()) {
-                        accountViewModel.toastManager.toast(
-                            Res.string.read_only_user,
-                            Res.string.login_with_a_private_key_to_be_able_to_show_word,
-                        )
-                    } else {
-                        accountViewModel.showHashtag(tag)
-                    }
-                },
-            )
-        } else {
-            DropdownMenuItem(
-                text = { Text(stringRes(Res.string.mute_hashtag)) },
-                onClick = {
-                    menuOpen = false
-                    if (!accountViewModel.isWriteable()) {
-                        accountViewModel.toastManager.toast(
-                            Res.string.read_only_user,
-                            Res.string.login_with_a_private_key_to_be_able_to_hide_word,
-                        )
-                    } else {
-                        accountViewModel.hideHashtag(tag)
-                    }
-                },
-            )
+    RoundedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+        RoundedMenuSection {
+            if (isMuted) {
+                DropdownMenuItem(
+                    text = { Text(stringRes(Res.string.unmute_hashtag)) },
+                    onClick = {
+                        menuOpen = false
+                        if (!accountViewModel.isWriteable()) {
+                            accountViewModel.toastManager.toast(
+                                Res.string.read_only_user,
+                                Res.string.login_with_a_private_key_to_be_able_to_show_word,
+                            )
+                        } else {
+                            accountViewModel.showHashtag(tag)
+                        }
+                    },
+                    modifier = RoundedMenuItemModifier,
+                )
+            } else {
+                DropdownMenuItem(
+                    text = { Text(stringRes(Res.string.mute_hashtag)) },
+                    onClick = {
+                        menuOpen = false
+                        if (!accountViewModel.isWriteable()) {
+                            accountViewModel.toastManager.toast(
+                                Res.string.read_only_user,
+                                Res.string.login_with_a_private_key_to_be_able_to_hide_word,
+                            )
+                        } else {
+                            accountViewModel.hideHashtag(tag)
+                        }
+                    },
+                    modifier = RoundedMenuItemModifier,
+                )
+            }
         }
     }
 }

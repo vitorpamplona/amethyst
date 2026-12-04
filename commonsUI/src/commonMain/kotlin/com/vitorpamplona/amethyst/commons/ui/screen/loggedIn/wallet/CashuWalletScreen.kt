@@ -42,11 +42,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -157,6 +155,9 @@ import com.vitorpamplona.amethyst.commons.resources.topup_mint_action
 import com.vitorpamplona.amethyst.commons.resources.wallet_add_cashu_title
 import com.vitorpamplona.amethyst.commons.resources.wallet_sats
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.util.getText
@@ -186,7 +187,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
-import androidx.compose.material3.Icon as Material3Icon
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1013,7 +1013,7 @@ private fun MintRow(
             modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Material3Icon(
+            Icon(
                 imageVector = CustomHashTagIcons.Cashu,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
@@ -1423,11 +1423,13 @@ private fun MintPicker(
         )
         Icon(MaterialSymbols.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
     }
-    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-        mints.forEach { m ->
-            MintPickerItem(m) {
-                onPick(m)
-                expanded = false
+    RoundedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        RoundedMenuSection {
+            mints.forEach { m ->
+                MintPickerItem(m) {
+                    onPick(m)
+                    expanded = false
+                }
             }
         }
     }
@@ -1441,6 +1443,7 @@ private fun MintPickerItem(
     DropdownMenuItem(
         text = { Text(mint) },
         onClick = onClick,
+        modifier = RoundedMenuItemModifier,
     )
 }
 

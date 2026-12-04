@@ -160,7 +160,6 @@ private fun StripIcon(
 ) {
     val colors = MaterialTheme.colorScheme
     var menuAt by remember { mutableStateOf<IntOffset?>(null) }
-    val density = LocalDensity.current
     val badge = if (showing) PanelBadge.None else spec.badge(PanelBadgeScope(accountViewModel, foldedAt))
     val title = spec.label(accountViewModel)
     val label =
@@ -182,7 +181,7 @@ private fun StripIcon(
     Box {
         HoverTooltip(label) {
             // The badge sits outside the clipped button, so its rounded corner does not cut the count.
-            Box(Modifier.padding(vertical = 2.dp)) {
+            Box(Modifier.padding(vertical = ButtonInset)) {
                 Box(
                     Modifier
                         .size(StripButtonSize)
@@ -202,20 +201,9 @@ private fun StripIcon(
                                 while (true) {
                                     val event = awaitPointerEvent()
                                     if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+                                        // From the outer box the menu is anchored to: the button sits 2dp into it.
                                         val at = event.changes.first().position
-                                        menuAt =
-                                            with(density) {
-                                                IntOffset(
-                                                    at.x
-                                                        .toDp()
-                                                        .value
-                                                        .roundToInt(),
-                                                    at.y
-                                                        .toDp()
-                                                        .value
-                                                        .roundToInt(),
-                                                )
-                                            }
+                                        menuAt = IntOffset(at.x.roundToInt(), (at.y + ButtonInset.toPx()).roundToInt())
                                     }
                                 }
                             }
@@ -245,9 +233,12 @@ private fun StripIcon(
                 controller.layout().isInWindow(spec.id) -> PanelPlacement.WINDOW
                 else -> PanelPlacement.DOCKED
             }
-        PanelMenu(controller, spec.id, placement, view, expanded = menuAt != null, onDismiss = { menuAt = null }, offset = menuAt?.let { IntOffset(it.x - 160, it.y - 40) })
+        PanelMenu(controller, spec.id, placement, view, expanded = menuAt != null, onDismiss = { menuAt = null }, at = menuAt)
     }
 }
+
+/** The air above and below a strip button, inside the box its menu is anchored to. */
+private val ButtonInset = 2.dp
 
 /** The size of a strip button; the strip is this plus a little air. */
 private val StripButtonSize = 30.dp

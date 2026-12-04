@@ -9991,12 +9991,6 @@
     <string name="claude_code_loading_history">Verlauf wird geladen</string>
     <string name="notification_for_account">Für %1$s: %2$s</string>
     <string name="claude_code_new_workstream">Neuer Workstream</string>
-    <string name="claude_code_workstream_name">Name</string>
-    <string name="claude_code_workstream_name_hint">Wofür er ist</string>
-    <string name="claude_code_workstream_name_desc">Benennt den Ordner und den Branch des Workstreams.</string>
-    <string name="claude_code_advanced">Erweitert</string>
-    <string name="claude_code_where">Wo</string>
-    <string name="claude_code_where_clones">Frische Klone</string>
     <string name="claude_code_where_folder">Ein Ordner auf diesem Computer</string>
     <string name="claude_code_storage">Speicher</string>
     <string name="claude_code_storage_auto">Automatisch aufräumen</string>

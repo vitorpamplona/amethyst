@@ -39,11 +39,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -134,6 +132,9 @@ import com.vitorpamplona.amethyst.commons.resources.remove_from_messages
 import com.vitorpamplona.amethyst.commons.resources.unmute_notifications
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.rememberTextSharer
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.layouts.chatRowTitleWeight
@@ -422,111 +423,121 @@ fun ConcordChannelListScreen(
                     IconButton(onClick = { menuOpen = true }) {
                         SymbolIcon(symbol = MaterialSymbols.MoreVert, contentDescription = stringRes(Res.string.more_options))
                     }
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringRes(Res.string.concord_members_title)) },
-                            leadingIcon = { SymbolIcon(symbol = MaterialSymbols.Group, contentDescription = null) },
-                            onClick = {
-                                menuOpen = false
-                                nav.nav(Route.ConcordMembers(communityId))
-                            },
-                        )
-                        if (canInvite) {
+                    RoundedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        RoundedMenuSection {
                             DropdownMenuItem(
-                                text = { Text(stringRes(Res.string.concord_invite_action)) },
-                                leadingIcon = { SymbolIcon(symbol = MaterialSymbols.PersonAdd, contentDescription = null) },
-                                enabled = !minting,
+                                text = { Text(stringRes(Res.string.concord_members_title)) },
+                                leadingIcon = { SymbolIcon(symbol = MaterialSymbols.Group, contentDescription = null) },
                                 onClick = {
                                     menuOpen = false
-                                    minting = true
-                                    scope.launch {
-                                        try {
-                                            // Reports why when no link comes back, and never throws past cancellation.
-                                            inviteLink = accountViewModel.mintConcordInvite(communityId)
-                                        } finally {
-                                            // Always clear the flag — a thrown mint would otherwise leave the
-                                            // item disabled until the screen is recreated.
-                                            minting = false
+                                    nav.nav(Route.ConcordMembers(communityId))
+                                },
+                                modifier = RoundedMenuItemModifier,
+                            )
+                            if (canInvite) {
+                                DropdownMenuItem(
+                                    text = { Text(stringRes(Res.string.concord_invite_action)) },
+                                    leadingIcon = { SymbolIcon(symbol = MaterialSymbols.PersonAdd, contentDescription = null) },
+                                    enabled = !minting,
+                                    onClick = {
+                                        menuOpen = false
+                                        minting = true
+                                        scope.launch {
+                                            try {
+                                                // Reports why when no link comes back, and never throws past cancellation.
+                                                inviteLink = accountViewModel.mintConcordInvite(communityId)
+                                            } finally {
+                                                // Always clear the flag — a thrown mint would otherwise leave the
+                                                // item disabled until the screen is recreated.
+                                                minting = false
+                                            }
                                         }
-                                    }
-                                },
-                            )
-                        }
-                        // A Direct Invite (CORD-05 §6) hands keys to one known npub. No permission gates
-                        // it — none could, any keyholder can whisper keys — so neither does this item;
-                        // what it carries is bounded by the recipient's roles instead.
-                        DropdownMenuItem(
-                            text = { Text(stringRes(Res.string.concord_direct_invite_action)) },
-                            leadingIcon = { SymbolIcon(symbol = MaterialSymbols.Mail, contentDescription = null) },
-                            onClick = {
-                                menuOpen = false
-                                showDirectInvite = true
-                            },
-                        )
-                        // Deliberately not gated on CREATE_INVITE, unlike minting: the links listed
-                        // there are this account's own, authored by link-signer keys only we hold.
-                        // Gating on the bit would mean a demoted admin could no longer retire the
-                        // links they had already handed out — exactly when that matters most.
-                        DropdownMenuItem(
-                            text = { Text(stringRes(Res.string.concord_invite_links_action)) },
-                            leadingIcon = { SymbolIcon(symbol = MaterialSymbols.Link, contentDescription = null) },
-                            onClick = {
-                                menuOpen = false
-                                nav.nav(Route.ConcordInviteLinks(communityId))
-                            },
-                        )
-                        if (canEdit) {
+                                    },
+                                    modifier = RoundedMenuItemModifier,
+                                )
+                            }
+                            // A Direct Invite (CORD-05 §6) hands keys to one known npub. No permission gates
+                            // it — none could, any keyholder can whisper keys — so neither does this item;
+                            // what it carries is bounded by the recipient's roles instead.
                             DropdownMenuItem(
-                                text = { Text(stringRes(Res.string.concord_edit_title)) },
-                                leadingIcon = { SymbolIcon(symbol = MaterialSymbols.Edit, contentDescription = null) },
+                                text = { Text(stringRes(Res.string.concord_direct_invite_action)) },
+                                leadingIcon = { SymbolIcon(symbol = MaterialSymbols.Mail, contentDescription = null) },
                                 onClick = {
                                     menuOpen = false
-                                    nav.nav(Route.ConcordEdit(communityId))
+                                    showDirectInvite = true
                                 },
+                                modifier = RoundedMenuItemModifier,
+                            )
+                            // Deliberately not gated on CREATE_INVITE, unlike minting: the links listed
+                            // there are this account's own, authored by link-signer keys only we hold.
+                            // Gating on the bit would mean a demoted admin could no longer retire the
+                            // links they had already handed out — exactly when that matters most.
+                            DropdownMenuItem(
+                                text = { Text(stringRes(Res.string.concord_invite_links_action)) },
+                                leadingIcon = { SymbolIcon(symbol = MaterialSymbols.Link, contentDescription = null) },
+                                onClick = {
+                                    menuOpen = false
+                                    nav.nav(Route.ConcordInviteLinks(communityId))
+                                },
+                                modifier = RoundedMenuItemModifier,
+                            )
+                            if (canEdit) {
+                                DropdownMenuItem(
+                                    text = { Text(stringRes(Res.string.concord_edit_title)) },
+                                    leadingIcon = { SymbolIcon(symbol = MaterialSymbols.Edit, contentDescription = null) },
+                                    onClick = {
+                                        menuOpen = false
+                                        nav.nav(Route.ConcordEdit(communityId))
+                                    },
+                                    modifier = RoundedMenuItemModifier,
+                                )
+                            }
+                            // The same inbox choices the Messages rows offer: hide from Messages, mute,
+                            // block. Leave stays below with its own confirm, as it always has here.
+                            ConcordInboxActionsMenuItems(
+                                accountViewModel = accountViewModel,
+                                communityId = communityId,
+                                communityName = communityName,
+                                onDismiss = { menuOpen = false },
+                                onRequestBlock = { inboxDialogs.showBlock = true },
                             )
                         }
-                        // The same inbox choices the Messages rows offer: hide from Messages, mute,
-                        // block. Leave stays below with its own confirm, as it always has here.
-                        ConcordInboxActionsMenuItems(
-                            accountViewModel = accountViewModel,
-                            communityId = communityId,
-                            communityName = communityName,
-                            onDismiss = { menuOpen = false },
-                            onRequestBlock = { inboxDialogs.showBlock = true },
-                        )
-                        HorizontalDivider()
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    stringRes(Res.string.concord_leave_community),
-                                    color = MaterialTheme.colorScheme.error,
-                                )
-                            },
-                            leadingIcon = {
-                                SymbolIcon(symbol = MaterialSymbols.AutoMirrored.Logout, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                            },
-                            onClick = {
-                                menuOpen = false
-                                inboxDialogs.showLeave = true
-                            },
-                        )
-                        // Owner only, like the verifiers: anyone else's tombstone is ignored (CORD-02 §9).
-                        if (isOwner && state?.dissolved != true) {
+                        RoundedMenuSection {
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        stringRes(Res.string.concord_dissolve_community),
+                                        stringRes(Res.string.concord_leave_community),
                                         color = MaterialTheme.colorScheme.error,
                                     )
                                 },
                                 leadingIcon = {
-                                    SymbolIcon(symbol = MaterialSymbols.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                                    SymbolIcon(symbol = MaterialSymbols.AutoMirrored.Logout, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                                 },
                                 onClick = {
                                     menuOpen = false
-                                    showDissolve = true
+                                    inboxDialogs.showLeave = true
                                 },
+                                modifier = RoundedMenuItemModifier,
                             )
+                            // Owner only, like the verifiers: anyone else's tombstone is ignored (CORD-02 §9).
+                            if (isOwner && state?.dissolved != true) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            stringRes(Res.string.concord_dissolve_community),
+                                            color = MaterialTheme.colorScheme.error,
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        SymbolIcon(symbol = MaterialSymbols.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                                    },
+                                    onClick = {
+                                        menuOpen = false
+                                        showDissolve = true
+                                    },
+                                    modifier = RoundedMenuItemModifier,
+                                )
+                            }
                         }
                     }
                 },
@@ -963,6 +974,7 @@ fun ConcordInboxActionsMenuItems(
                 accountViewModel.removeConcordCommunityFromMessages(communityId)
             }
         },
+        modifier = RoundedMenuItemModifier,
     )
     DropdownMenuItem(
         text = { Text(stringRes(if (communityId in muted) Res.string.unmute_notifications else Res.string.mute_notifications)) },
@@ -970,6 +982,7 @@ fun ConcordInboxActionsMenuItems(
             onDismiss()
             accountViewModel.setConcordCommunityMuted(communityId, communityId !in muted)
         },
+        modifier = RoundedMenuItemModifier,
     )
     DropdownMenuItem(
         text = { Text(stringRes(if (communityId in blocked) Res.string.concord_unblock_community else Res.string.concord_block_community)) },
@@ -981,6 +994,7 @@ fun ConcordInboxActionsMenuItems(
                 onRequestBlock()
             }
         },
+        modifier = RoundedMenuItemModifier,
     )
     if (onRequestLeave != null) {
         DropdownMenuItem(
@@ -994,6 +1008,7 @@ fun ConcordInboxActionsMenuItems(
                 onDismiss()
                 onRequestLeave()
             },
+            modifier = RoundedMenuItemModifier,
         )
     }
 }
@@ -1165,47 +1180,53 @@ private fun ConcordChannelRowMenu(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            onRename?.let { rename ->
-                DropdownMenuItem(
-                    text = { Text(stringRes(Res.string.concord_channel_rename)) },
-                    onClick = {
-                        expanded = false
-                        rename()
-                    },
-                )
-            }
-            onTogglePrivate?.let { toggle ->
-                DropdownMenuItem(
-                    text = { Text(stringRes(if (isPrivate) Res.string.concord_channel_make_public else Res.string.concord_channel_make_private)) },
-                    onClick = {
-                        expanded = false
-                        toggle()
-                    },
-                )
-            }
-            onRotateKey?.let { rotate ->
-                DropdownMenuItem(
-                    text = { Text(stringRes(Res.string.concord_channel_rotate_key)) },
-                    onClick = {
-                        expanded = false
-                        rotate()
-                    },
-                )
-            }
-            onDelete?.let { delete ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            stringRes(Res.string.concord_channel_delete),
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    },
-                    onClick = {
-                        expanded = false
-                        delete()
-                    },
-                )
+        RoundedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            RoundedMenuSection {
+                onRename?.let { rename ->
+                    DropdownMenuItem(
+                        text = { Text(stringRes(Res.string.concord_channel_rename)) },
+                        onClick = {
+                            expanded = false
+                            rename()
+                        },
+                        modifier = RoundedMenuItemModifier,
+                    )
+                }
+                onTogglePrivate?.let { toggle ->
+                    DropdownMenuItem(
+                        text = { Text(stringRes(if (isPrivate) Res.string.concord_channel_make_public else Res.string.concord_channel_make_private)) },
+                        onClick = {
+                            expanded = false
+                            toggle()
+                        },
+                        modifier = RoundedMenuItemModifier,
+                    )
+                }
+                onRotateKey?.let { rotate ->
+                    DropdownMenuItem(
+                        text = { Text(stringRes(Res.string.concord_channel_rotate_key)) },
+                        onClick = {
+                            expanded = false
+                            rotate()
+                        },
+                        modifier = RoundedMenuItemModifier,
+                    )
+                }
+                onDelete?.let { delete ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                stringRes(Res.string.concord_channel_delete),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        },
+                        onClick = {
+                            expanded = false
+                            delete()
+                        },
+                        modifier = RoundedMenuItemModifier,
+                    )
+                }
             }
         }
     }

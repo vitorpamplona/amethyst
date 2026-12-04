@@ -77,6 +77,7 @@ import com.vitorpamplona.amethyst.commons.resources.quick_action_delete
 import com.vitorpamplona.amethyst.commons.ui.components.AddButton
 import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
 import com.vitorpamplona.amethyst.commons.ui.components.RemoveButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.rememberSafeImeInsets
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
@@ -240,6 +241,7 @@ private fun MuteSetEditorMenu(
                 close()
                 onRename()
             },
+            modifier = RoundedMenuItemModifier,
         )
         MuteSetShareMenuItems(share, close)
         DropdownMenuItem(
@@ -248,6 +250,7 @@ private fun MuteSetEditorMenu(
                 close()
                 onDelete()
             },
+            modifier = RoundedMenuItemModifier,
         )
     }
 }

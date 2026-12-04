@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -54,6 +53,9 @@ import com.vitorpamplona.amethyst.commons.resources.buzz_invite_link_title
 import com.vitorpamplona.amethyst.commons.resources.buzz_invite_share
 import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.rememberTextSharer
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -99,71 +101,77 @@ fun BuzzWorkspaceOverflowMenu(
         )
     }
 
-    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-        if (onAddAll != null) {
+    RoundedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+        RoundedMenuSection {
+            if (onAddAll != null) {
+                DropdownMenuItem(
+                    leadingIcon = {
+                        Icon(symbol = MaterialSymbols.DoneAll, contentDescription = null, modifier = Modifier.size(20.dp))
+                    },
+                    text = { Text(stringRes(Res.string.buzz_import_add_all)) },
+                    onClick = {
+                        menuOpen = false
+                        onAddAll()
+                    },
+                    modifier = RoundedMenuItemModifier,
+                )
+            }
             DropdownMenuItem(
                 leadingIcon = {
-                    Icon(symbol = MaterialSymbols.DoneAll, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Icon(symbol = MaterialSymbols.AutoAwesome, contentDescription = null, modifier = Modifier.size(20.dp))
                 },
-                text = { Text(stringRes(Res.string.buzz_import_add_all)) },
+                text = { Text(stringRes(Res.string.buzz_console_card_title)) },
                 onClick = {
                     menuOpen = false
-                    onAddAll()
+                    onOpenAgentConsole()
                 },
+                modifier = RoundedMenuItemModifier,
             )
-        }
-        DropdownMenuItem(
-            leadingIcon = {
-                Icon(symbol = MaterialSymbols.AutoAwesome, contentDescription = null, modifier = Modifier.size(20.dp))
-            },
-            text = { Text(stringRes(Res.string.buzz_console_card_title)) },
-            onClick = {
-                menuOpen = false
-                onOpenAgentConsole()
-            },
-        )
-        DropdownMenuItem(
-            leadingIcon = {
-                Icon(symbol = MaterialSymbols.PersonAdd, contentDescription = null, modifier = Modifier.size(20.dp))
-            },
-            text = { Text(stringRes(Res.string.buzz_community_add_people)) },
-            onClick = {
-                menuOpen = false
-                onAddPeople()
-            },
-        )
-        if (buzzInviteMintingSupported) {
             DropdownMenuItem(
                 leadingIcon = {
-                    if (minting) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    } else {
-                        Icon(symbol = MaterialSymbols.Link, contentDescription = null, modifier = Modifier.size(20.dp))
-                    }
+                    Icon(symbol = MaterialSymbols.PersonAdd, contentDescription = null, modifier = Modifier.size(20.dp))
                 },
-                text = { Text(stringRes(Res.string.buzz_invite_create)) },
-                enabled = !minting,
+                text = { Text(stringRes(Res.string.buzz_community_add_people)) },
                 onClick = {
                     menuOpen = false
-                    if (minting) return@DropdownMenuItem
-                    minting = true
-                    error = null
-                    scope.launch {
-                        try {
-                            result =
-                                accountViewModel.httpClientBuilder.mintBuzzInviteUrl(
-                                    relay = relay,
-                                    httpAuth = accountViewModel.account::createHTTPAuthorization,
-                                )
-                        } catch (e: Exception) {
-                            if (e is CancellationException) throw e
-                            error = e.message ?: e.toString()
-                        } finally {
-                            minting = false
+                    onAddPeople()
+                },
+                modifier = RoundedMenuItemModifier,
+            )
+            if (buzzInviteMintingSupported) {
+                DropdownMenuItem(
+                    leadingIcon = {
+                        if (minting) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(symbol = MaterialSymbols.Link, contentDescription = null, modifier = Modifier.size(20.dp))
                         }
-                    }
-                },
-            )
+                    },
+                    text = { Text(stringRes(Res.string.buzz_invite_create)) },
+                    enabled = !minting,
+                    onClick = {
+                        menuOpen = false
+                        if (minting) return@DropdownMenuItem
+                        minting = true
+                        error = null
+                        scope.launch {
+                            try {
+                                result =
+                                    accountViewModel.httpClientBuilder.mintBuzzInviteUrl(
+                                        relay = relay,
+                                        httpAuth = accountViewModel.account::createHTTPAuthorization,
+                                    )
+                            } catch (e: Exception) {
+                                if (e is CancellationException) throw e
+                                error = e.message ?: e.toString()
+                            } finally {
+                                minting = false
+                            }
+                        }
+                    },
+                    modifier = RoundedMenuItemModifier,
+                )
+            }
         }
     }
 

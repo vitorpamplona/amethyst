@@ -83,7 +83,6 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.wallet.paymentFromUri
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlinx.coroutines.launch
-import androidx.compose.material3.Icon as Material3Icon
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -182,7 +181,7 @@ fun WalletSendScreen(
                             label = stringRes(Res.string.action_scan),
                             onClick = { qrScanning = true },
                         ) {
-                            Material3Icon(
+                            Icon(
                                 painter = painterRes(Res.drawable.ic_qrcode, 3),
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp),

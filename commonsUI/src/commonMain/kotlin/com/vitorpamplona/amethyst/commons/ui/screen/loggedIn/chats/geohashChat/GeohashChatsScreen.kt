@@ -39,7 +39,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledTonalButton
@@ -73,6 +72,9 @@ import com.vitorpamplona.amethyst.commons.resources.geohash_chats_open
 import com.vitorpamplona.amethyst.commons.resources.leave
 import com.vitorpamplona.amethyst.commons.resources.location_channels
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.FabBottomBarPadded
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -300,21 +302,25 @@ private fun LocationChannelMenu(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(stringRes(Res.string.geohash_chats_open)) },
-                onClick = {
-                    expanded = false
-                    onOpen()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringRes(Res.string.leave)) },
-                onClick = {
-                    expanded = false
-                    onLeave()
-                },
-            )
+        RoundedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            RoundedMenuSection {
+                DropdownMenuItem(
+                    text = { Text(stringRes(Res.string.geohash_chats_open)) },
+                    onClick = {
+                        expanded = false
+                        onOpen()
+                    },
+                    modifier = RoundedMenuItemModifier,
+                )
+                DropdownMenuItem(
+                    text = { Text(stringRes(Res.string.leave)) },
+                    onClick = {
+                        expanded = false
+                        onLeave()
+                    },
+                    modifier = RoundedMenuItemModifier,
+                )
+            }
         }
     }
 }

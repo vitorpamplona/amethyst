@@ -47,7 +47,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
@@ -75,6 +74,9 @@ import androidx.compose.ui.unit.sp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import kotlin.math.roundToInt
 
 /*
@@ -231,17 +233,20 @@ private fun ServerMenu(
     onDismiss: () -> Unit,
     onPicked: () -> Unit = {},
 ) {
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        PrototypeComposer.SERVERS.forEach { server ->
-            DropdownMenuItem(
-                text = { Text(server) },
-                leadingIcon = { if (server == composer.server) Icon(MaterialSymbols.Check, contentDescription = null) },
-                onClick = {
-                    composer.server = server
-                    onDismiss()
-                    onPicked()
-                },
-            )
+    RoundedDropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        RoundedMenuSection {
+            PrototypeComposer.SERVERS.forEach { server ->
+                DropdownMenuItem(
+                    text = { Text(server) },
+                    leadingIcon = { if (server == composer.server) Icon(MaterialSymbols.Check, contentDescription = null) },
+                    onClick = {
+                        composer.server = server
+                        onDismiss()
+                        onPicked()
+                    },
+                    modifier = RoundedMenuItemModifier,
+                )
+            }
         }
     }
 }

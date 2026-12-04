@@ -32,9 +32,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -67,6 +64,9 @@ import com.vitorpamplona.amethyst.commons.resources.dock_reset_layout
 import com.vitorpamplona.amethyst.commons.resources.dock_save_layout
 import com.vitorpamplona.amethyst.commons.resources.save
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuRow
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 
 /**
@@ -130,50 +130,45 @@ internal fun DockLayoutsMenu(
 ) {
     if (!expanded) return
     val saved by controller.savedLayouts.collectAsStateWithLifecycle()
-    DropdownMenu(expanded = true, onDismissRequest = onDismiss) {
-        saved.keys.sorted().forEach { name ->
-            DropdownMenuItem(
-                text = { Text(name) },
-                leadingIcon = { Icon(symbol = MaterialSymbols.Dashboard, contentDescription = null, modifier = Modifier.size(20.dp)) },
-                trailingIcon = {
+    RoundedDropdownMenu(expanded = true, onDismissRequest = onDismiss) {
+        if (saved.isNotEmpty()) {
+            RoundedMenuSection {
+                saved.keys.sorted().forEach { name ->
                     val forget = stringRes(Res.string.dock_forget_layout, name)
-                    HoverTooltip(forget) {
-                        Box(
-                            Modifier
-                                .size(28.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .clickable {
-                                    controller.forgetLayout(name)
-                                },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(symbol = MaterialSymbols.Close, contentDescription = forget, modifier = Modifier.size(16.dp))
-                        }
-                    }
-                },
-                onClick = {
-                    onDismiss()
-                    controller.restoreLayout(name)
-                },
-            )
+                    RoundedMenuRow(
+                        name,
+                        leading = MaterialSymbols.Dashboard,
+                        onClick = {
+                            onDismiss()
+                            controller.restoreLayout(name)
+                        },
+                        trailing = {
+                            HoverTooltip(forget) {
+                                Box(
+                                    Modifier
+                                        .size(24.dp)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .clickable { controller.forgetLayout(name) },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(symbol = MaterialSymbols.Close, contentDescription = forget, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                                }
+                            }
+                        },
+                    )
+                }
+            }
         }
-        if (saved.isNotEmpty()) HorizontalDivider()
-        DropdownMenuItem(
-            text = { Text(stringRes(Res.string.dock_save_layout)) },
-            leadingIcon = { Icon(symbol = MaterialSymbols.Save, contentDescription = null, modifier = Modifier.size(20.dp)) },
-            onClick = {
+        RoundedMenuSection {
+            RoundedMenuRow(stringRes(Res.string.dock_save_layout), leading = MaterialSymbols.Save, onClick = {
                 onDismiss()
                 controller.namingLayout = true
-            },
-        )
-        DropdownMenuItem(
-            text = { Text(stringRes(Res.string.dock_reset_layout)) },
-            leadingIcon = { Icon(symbol = MaterialSymbols.RestartAlt, contentDescription = null, modifier = Modifier.size(20.dp)) },
-            onClick = {
+            })
+            RoundedMenuRow(stringRes(Res.string.dock_reset_layout), leading = MaterialSymbols.RestartAlt, onClick = {
                 onDismiss()
                 controller.reset()
-            },
-        )
+            })
+        }
     }
 }
 

@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -138,6 +137,9 @@ import com.vitorpamplona.amethyst.commons.resources.unarchive_conversation
 import com.vitorpamplona.amethyst.commons.resources.unmute_notifications
 import com.vitorpamplona.amethyst.commons.resources.unpin_conversation
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.layouts.ChatHeaderLayout
 import com.vitorpamplona.amethyst.commons.ui.layouts.chatRowTitleWeight
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -449,27 +451,30 @@ private fun ChannelRoomCompose(
         onLongClick = { menuOpen = true },
     )
 
-    DropdownMenu(
+    RoundedDropdownMenu(
         expanded = menuOpen,
         onDismissRequest = { menuOpen = false },
     ) {
-        DropdownMenuItem(
-            text = {
-                Text(
-                    stringRes(
-                        if (channel.idHex in mutedChats.value) {
-                            Res.string.unmute_notifications
-                        } else {
-                            Res.string.mute_notifications
-                        },
-                    ),
-                )
-            },
-            onClick = {
-                accountViewModel.toggleMutedPublicChat(channel.idHex)
-                menuOpen = false
-            },
-        )
+        RoundedMenuSection {
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        stringRes(
+                            if (channel.idHex in mutedChats.value) {
+                                Res.string.unmute_notifications
+                            } else {
+                                Res.string.mute_notifications
+                            },
+                        ),
+                    )
+                },
+                onClick = {
+                    accountViewModel.toggleMutedPublicChat(channel.idHex)
+                    menuOpen = false
+                },
+                modifier = RoundedMenuItemModifier,
+            )
+        }
     }
 }
 
@@ -641,8 +646,10 @@ fun MarmotChatSettingsMenu(
     settings: MarmotChatSettingsSnapshot,
     accountViewModel: AccountViewModel,
 ) {
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        MarmotChatSettingsMenuItems(nostrGroupId, settings, accountViewModel, onDismiss)
+    RoundedDropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        RoundedMenuSection {
+            MarmotChatSettingsMenuItems(nostrGroupId, settings, accountViewModel, onDismiss)
+        }
     }
 }
 
@@ -665,6 +672,7 @@ fun MarmotChatSettingsMenuItems(
                 accountViewModel.setMarmotChatSetting(nostrGroupId, MarmotChatSetting.PIN, !pinned)
                 onDone()
             },
+            modifier = RoundedMenuItemModifier,
         )
     }
     DropdownMenuItem(
@@ -673,6 +681,7 @@ fun MarmotChatSettingsMenuItems(
             accountViewModel.setMarmotChatSetting(nostrGroupId, MarmotChatSetting.MUTE, !muted)
             onDone()
         },
+        modifier = RoundedMenuItemModifier,
     )
     DropdownMenuItem(
         text = { Text(stringRes(if (archived) Res.string.unarchive_conversation else Res.string.archive_conversation)) },
@@ -680,6 +689,7 @@ fun MarmotChatSettingsMenuItems(
             accountViewModel.setMarmotChatSetting(nostrGroupId, MarmotChatSetting.ARCHIVE, !archived)
             onDone()
         },
+        modifier = RoundedMenuItemModifier,
     )
 }
 
@@ -848,6 +858,7 @@ private fun RelayGroupRoomCompose(
                 dismiss()
                 accountViewModel.removeRelayGroupFromMessages(channel)
             },
+            modifier = RoundedMenuItemModifier,
         )
         DropdownMenuItem(
             text = { Text(stringRes(Res.string.leave), color = MaterialTheme.colorScheme.error) },
@@ -855,6 +866,7 @@ private fun RelayGroupRoomCompose(
                 dismiss()
                 accountViewModel.leaveRelayGroup(channel)
             },
+            modifier = RoundedMenuItemModifier,
         )
     }
 }
@@ -934,8 +946,10 @@ fun RelayGroupRow(
             onLongClick = { menuOpen = true },
         )
 
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            menuContent(channel) { menuOpen = false }
+        RoundedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            RoundedMenuSection {
+                menuContent(channel) { menuOpen = false }
+            }
         }
     }
 }
@@ -987,6 +1001,7 @@ private fun ChannelInviteRoomCompose(
                 dismiss()
                 accountViewModel.acceptChannelInvite(channel)
             },
+            modifier = RoundedMenuItemModifier,
         )
         // Ignore is a local display choice that leaves me in the roster; Leave is the kind-9022 that
         // actually removes me from the channel. Keeping both means "get this off my list" never has
@@ -997,6 +1012,7 @@ private fun ChannelInviteRoomCompose(
                 dismiss()
                 accountViewModel.dismissChannelInvite(channel.groupId.id)
             },
+            modifier = RoundedMenuItemModifier,
         )
         DropdownMenuItem(
             text = { Text(stringRes(Res.string.channel_invite_leave), color = MaterialTheme.colorScheme.error) },
@@ -1004,6 +1020,7 @@ private fun ChannelInviteRoomCompose(
                 dismiss()
                 accountViewModel.leaveChannelInvite(channel)
             },
+            modifier = RoundedMenuItemModifier,
         )
     }
 }
@@ -1097,15 +1114,17 @@ private fun ConcordRoomCompose(
             onLongClick = { menuOpen = true },
         )
 
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            ConcordInboxActionsMenuItems(
-                accountViewModel = accountViewModel,
-                communityId = communityId,
-                communityName = communityName,
-                onDismiss = { menuOpen = false },
-                onRequestBlock = { inboxDialogs.showBlock = true },
-                onRequestLeave = { inboxDialogs.showLeave = true },
-            )
+        RoundedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            RoundedMenuSection {
+                ConcordInboxActionsMenuItems(
+                    accountViewModel = accountViewModel,
+                    communityId = communityId,
+                    communityName = communityName,
+                    onDismiss = { menuOpen = false },
+                    onRequestBlock = { inboxDialogs.showBlock = true },
+                    onRequestLeave = { inboxDialogs.showLeave = true },
+                )
+            }
         }
     }
 }
@@ -1267,15 +1286,17 @@ private fun ConcordServerRoomCompose(
             onLongClick = { menuOpen = true },
         )
 
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            ConcordInboxActionsMenuItems(
-                accountViewModel = accountViewModel,
-                communityId = row.communityId,
-                communityName = name,
-                onDismiss = { menuOpen = false },
-                onRequestBlock = { inboxDialogs.showBlock = true },
-                onRequestLeave = { inboxDialogs.showLeave = true },
-            )
+        RoundedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            RoundedMenuSection {
+                ConcordInboxActionsMenuItems(
+                    accountViewModel = accountViewModel,
+                    communityId = row.communityId,
+                    communityName = name,
+                    onDismiss = { menuOpen = false },
+                    onRequestBlock = { inboxDialogs.showBlock = true },
+                    onRequestLeave = { inboxDialogs.showLeave = true },
+                )
+            }
         }
     }
 }
@@ -1462,19 +1483,22 @@ private fun UserRoomCompose(
         hasNewMessages = hasNewMessages,
     )
 
-    DropdownMenu(
+    RoundedDropdownMenu(
         expanded = popupExpanded,
         onDismissRequest = { popupExpanded = false },
     ) {
-        DropdownMenuItem(
-            text = {
-                Text(stringRes(if (room in pinnedRooms.value) Res.string.unpin_conversation else Res.string.pin_conversation))
-            },
-            onClick = {
-                accountViewModel.toggleChatroomPin(room)
-                popupExpanded = false
-            },
-        )
+        RoundedMenuSection {
+            DropdownMenuItem(
+                text = {
+                    Text(stringRes(if (room in pinnedRooms.value) Res.string.unpin_conversation else Res.string.pin_conversation))
+                },
+                onClick = {
+                    accountViewModel.toggleChatroomPin(room)
+                    popupExpanded = false
+                },
+                modifier = RoundedMenuItemModifier,
+            )
+        }
     }
 }
 

@@ -81,6 +81,7 @@ class AskAsideTest {
         val reply: String?,
         /** Whether the copy is saved anyway, as Codex does; Claude Code writes none when asked not to. */
         val savesCopy: Boolean = true,
+        val quickModel: String? = null,
     ) : AgentBackend {
         val started = mutableListOf<AgentStartOptions>()
         val deleted = mutableListOf<String>()
@@ -102,6 +103,7 @@ class AskAsideTest {
                 hostTools = false,
                 modes = listOf(PermissionMode.DEFAULT, PermissionMode.PLAN),
                 liveSessions = false,
+                quickModel = quickModel,
             )
 
         override fun executable() = File(tmp, "fake")
@@ -296,4 +298,36 @@ class AskAsideTest {
         File(tmp, ".github/PULL_REQUEST_TEMPLATE.md").writeText("## Summary\n")
         assertEquals("## Summary\n", ClaudeCodeProposeViewModel.pullRequestTemplate(tmp))
     }
+
+    @Test
+    fun aWorkstreamIsNamedByTheAgentsQuickModelWithNoToolsAndNothingKept() =
+        runBlocking {
+            val agent = FakeAgent("fix-login-crash", quickModel = "haiku")
+            val service = service(agent)
+
+            assertEquals("fix-login-crash", service.nameWorkstream("Can you fix the crash when I log in?", agent))
+
+            val options = agent.started.single()
+            assertEquals("haiku", options.model)
+            assertNull(options.resumeSessionId)
+            assertTrue(options.onlyHostTools)
+            assertFalse(options.persist)
+            assertEquals(PermissionMode.PLAN, options.permissionMode)
+            assertTrue("Can you fix the crash when I log in?" in agent.sent.await())
+            assertIs<PermissionDecision.Deny>(agent.decisions.single())
+            // A copy the agent saved anyway goes.
+            assertEquals(listOf("copy"), agent.deleted)
+            assertTrue(agent.killed)
+        }
+
+    @Test
+    fun aWorkstreamTheAgentCannotNameIsNamedFromThePrompt() =
+        runBlocking {
+            val silent = FakeAgent(reply = null)
+            assertEquals("fix-crash-log", service(silent).nameWorkstream("Can you fix the crash when I log in?", silent, timeoutMs = 300))
+            assertTrue(silent.killed)
+
+            val chatty = FakeAgent("Sure! I would name this branch after the login crash it fixes.")
+            assertEquals("fix-crash-log", service(chatty).nameWorkstream("Can you fix the crash when I log in?", chatty))
+        }
 }

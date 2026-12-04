@@ -97,7 +97,6 @@ import com.vitorpamplona.amethyst.commons.resources.web_bookmarks
 import com.vitorpamplona.amethyst.commons.resources.workouts
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import org.jetbrains.compose.resources.StringResource
-import androidx.compose.material3.Icon as Material3Icon
 
 data class NavBarItemDef(
     val id: NavBarItem,
@@ -126,7 +125,7 @@ fun NavItemIcon(
     tint: Color,
 ) {
     if (imageVector != null) {
-        Material3Icon(
+        Icon(
             imageVector = imageVector,
             contentDescription = contentDescription,
             modifier = modifier,

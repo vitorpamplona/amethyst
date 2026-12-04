@@ -10121,12 +10121,6 @@
     <string name="media_trim_upload_failed">Kon deze video niet inkorten</string>
     <string name="media_crop_failed">Deze afbeelding kan hier niet worden bijgesneden. Opslaan gebruikt hem zoals hij is.</string>
     <string name="claude_code_new_workstream">Nieuwe workstream</string>
-    <string name="claude_code_workstream_name">Naam</string>
-    <string name="claude_code_workstream_name_hint">Waar hij voor dient</string>
-    <string name="claude_code_workstream_name_desc">Geeft de map en branch van de workstream hun naam.</string>
-    <string name="claude_code_advanced">Geavanceerd</string>
-    <string name="claude_code_where">Waar</string>
-    <string name="claude_code_where_clones">Verse klonen</string>
     <string name="claude_code_where_folder">Een map op deze computer</string>
     <plurals name="claude_code_workstream_cloning">
         <item quantity="one">%1$d repository klonen. Een bericht dat je nu stuurt, gaat eruit zodra hij binnen is.</item>

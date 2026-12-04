@@ -85,7 +85,6 @@ import com.vitorpamplona.quartz.nipA3PaymentTargets.PaymentTargetsEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.offer.Bolt12OfferListEvent
 import com.vitorpamplona.quartz.nipBCOnchainZaps.taproot.TaprootAddress
 import kotlinx.coroutines.launch
-import androidx.compose.material3.Icon as M3Icon
 
 private val CashuPurple = Color(0xFFA855F7)
 
@@ -267,7 +266,7 @@ private fun RailAndTargetChips(
                 // The Cashu vector is a monochrome outline drawn in black,
                 // meant to be tinted like a Material Symbol — untinted it
                 // disappears on dark backgrounds.
-                M3Icon(
+                Icon(
                     imageVector = CustomHashTagIcons.Cashu,
                     contentDescription = null,
                     tint = CashuPurple,

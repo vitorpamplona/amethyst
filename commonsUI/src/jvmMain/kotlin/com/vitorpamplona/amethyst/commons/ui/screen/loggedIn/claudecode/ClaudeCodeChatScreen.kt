@@ -83,6 +83,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -926,9 +927,10 @@ private fun Messages(
     val onLink = rememberChatLinks(nav)
     val markdownStyle = rememberChatMarkdownStyle()
     val textStyle = ChatTextStyle
-    // A sent image open full size: the message's images, and the one clicked.
+    // An image open full size, among every image in the chat: the viewer's arrows step through them.
     var viewing by remember { mutableStateOf<Pair<ImmutableList<BaseMediaContent>, BaseMediaContent>?>(null) }
-    val onOpenImage = remember { { images: List<SentImage>, index: Int -> viewing = sentImagesToView(images, index) } }
+    val items by rememberUpdatedState(state.items)
+    val onOpenImage = remember { { images: List<SentImage>, index: Int -> viewing = chatImagesToView(items, images, index) } }
     // Outside the SelectionContainer below: a dialog is another layout hierarchy, and its text
     // must not join the chat's selection.
     viewing?.let { (all, shown) ->
@@ -1706,9 +1708,12 @@ private fun PermissionCard(
     }
 }
 
-/** The app's chat composer: a rounded field with the send button inside; Stop while a turn runs. */
+/**
+ * The app's chat composer: a rounded field with the send button inside; Stop while a turn runs.
+ * While not [enabled] the user can still write, but nothing is sent (the text stays).
+ */
 @Composable
-private fun Composer(
+internal fun Composer(
     text: TextFieldState,
     commands: List<SlashCommand>,
     attachments: ComposerAttachments,
@@ -1717,12 +1722,15 @@ private fun Composer(
     busy: Boolean,
     onSend: (String, List<ComposerImage>) -> Unit,
     onStop: () -> Unit,
+    enabled: Boolean = true,
+    /** What the empty field says; by default, a message to the agent. */
+    placeholder: String? = null,
 ) {
     val scope = rememberCoroutineScope()
-    val canSend = text.text.isNotBlank() || attachments.images.isNotEmpty()
+    val canSend = enabled && (text.text.isNotBlank() || attachments.images.isNotEmpty())
     val send = {
         val value = text.text.toString()
-        if (value.isNotBlank() || attachments.images.isNotEmpty()) {
+        if (enabled && (value.isNotBlank() || attachments.images.isNotEmpty())) {
             onSend(value, attachments.take())
             text.clearText()
         }
@@ -1799,7 +1807,7 @@ private fun Composer(
         shape = EditFieldBorder,
         textStyle = ChatTextStyle,
         maxLines = 10,
-        placeholder = { Text(stringRes(Res.string.claude_code_message_hint, LocalAgentName.current), color = MaterialTheme.colorScheme.placeholderText) },
+        placeholder = { Text(placeholder ?: stringRes(Res.string.claude_code_message_hint, LocalAgentName.current), color = MaterialTheme.colorScheme.placeholderText) },
         colors =
             TextFieldDefaults.colors(
                 focusedIndicatorColor = Color.Transparent,
@@ -1974,7 +1982,7 @@ private fun ContainerChip(
 }
 
 @Composable
-private fun ModeChip(
+internal fun ModeChip(
     mode: PermissionMode,
     onMode: (PermissionMode) -> Unit,
     modes: List<PermissionMode>,
@@ -2259,6 +2267,45 @@ internal fun modeDescription(mode: PermissionMode): String =
         PermissionMode.AUTO -> stringRes(Res.string.claude_code_mode_auto_desc)
         else -> stringRes(Res.string.claude_code_mode_default_desc)
     }
+
+/**
+ * Every image in the chat, in the order it shows them: what the user sent, what tool calls
+ * returned, and the same inside subagents. A file shown twice (a screenshot read again) is listed
+ * once, where it first appears.
+ */
+internal fun chatImages(items: List<ChatItem>): List<SentImage> {
+    val all = LinkedHashMap<String, SentImage>()
+
+    fun collect(list: List<ChatItem>) {
+        list.forEach { item ->
+            when (item) {
+                is ChatItem.UserText -> item.images.forEach { image -> image.file?.let { all.putIfAbsent(it, image) } }
+                is ChatItem.ToolCall -> {
+                    item.images.forEach { image -> image.file?.let { all.putIfAbsent(it, image) } }
+                    collect(item.subagent)
+                }
+                else -> {}
+            }
+        }
+    }
+    collect(items)
+    return all.values.toList()
+}
+
+/**
+ * What a click on the image at [index] of [images] opens: every image of the chat's [items], that
+ * one shown. A click on an image the chat doesn't list (a row outside it) opens its own row's.
+ */
+internal fun chatImagesToView(
+    items: List<ChatItem>,
+    images: List<SentImage>,
+    index: Int,
+): Pair<ImmutableList<BaseMediaContent>, BaseMediaContent>? {
+    val clicked = images.getOrNull(index)?.file ?: return sentImagesToView(images, index)
+    val all = chatImages(items)
+    val at = all.indexOfFirst { it.file == clicked }
+    return if (at >= 0) sentImagesToView(all, at) else sentImagesToView(images, index)
+}
 
 /**
  * [images] as the app's image viewer takes them, with the one at [index] shown first: only those
