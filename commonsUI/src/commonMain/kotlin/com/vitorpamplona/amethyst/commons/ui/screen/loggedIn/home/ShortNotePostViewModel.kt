@@ -1470,12 +1470,12 @@ open class ShortNotePostViewModel :
         if (accountViewModel.settings.useTrackedBroadcasts()) {
             val (event, relays, extras) = accountViewModel.account.createPostEvent(template)
             accountViewModel.account.scope.launch {
+                accountViewModel.account.consumePostEvent(event, relays, extras)
                 accountViewModel.broadcastTracker.trackBroadcast(
                     event = event,
                     relays = relays,
                     client = accountViewModel.account.client,
                 )
-                accountViewModel.account.consumePostEvent(event, relays, extras)
             }
         } else {
             accountViewModel.account.signAndComputeBroadcast(template)
