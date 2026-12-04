@@ -557,6 +557,21 @@ open class Note(
         return total
     }
 
+    /**
+     * [countReactions] without the ones from users [isHidden] says the account hides, so muted
+     * or spamming accounts cannot pad the count.
+     */
+    fun countReactions(isHidden: (HexKey) -> Boolean): Int {
+        var total = 0
+        reactions.forEach { (_, notes) ->
+            notes.forEach { if (it.author?.pubkeyHex?.let(isHidden) != true) total++ }
+        }
+        return total
+    }
+
+    /** How many reposts, without the ones from users [isHidden] says the account hides. */
+    fun countBoosts(isHidden: (HexKey) -> Boolean): Int = boosts.count { it.author?.pubkeyHex?.let(isHidden) != true }
+
     fun addReply(note: Note) {
         syncLock.withLock {
             if (note !in replies) {

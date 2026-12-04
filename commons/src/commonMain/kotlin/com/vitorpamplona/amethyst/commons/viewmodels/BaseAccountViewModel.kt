@@ -2304,6 +2304,12 @@ open class BaseAccountViewModel(
 
     fun isThreadMutedFor(note: Note): Boolean = account.isThreadMuted(account.resolveThreadRoot(note))
 
+    /** Whether the account hides what [pubkey] posts: muted, blocked, or caught repeating spam. */
+    fun isHiddenAuthor(pubkey: HexKey): Boolean {
+        val hidden = account.hiddenUsers.flow.value
+        return pubkey in hidden.hiddenUsers || pubkey in hidden.spammers
+    }
+
     fun createStatus(newStatus: String) = launchSigner { account.createStatus(newStatus) }
 
     fun updateStatus(
