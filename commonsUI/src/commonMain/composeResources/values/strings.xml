@@ -1819,6 +1819,12 @@
     <string name="marmot_invite_device_banner">Marmot invites are going to another device and cannot be opened here.</string>
     <string name="marmot_invite_device_banner_dismiss">Dismiss</string>
     <string name="marmot_invite_device_publish">Publish from this device</string>
+    <string name="marmot_pending_invite_title">Encrypted group invite</string>
+    <string name="marmot_pending_invite_label">Invite</string>
+    <string name="marmot_pending_invite_from">Invited by %1$s. Not joined until you accept.</string>
+    <string name="marmot_pending_invite_unknown_sender">From an unknown sender. Not joined until you accept.</string>
+    <string name="marmot_pending_invite_accept">Accept and join</string>
+    <string name="marmot_pending_invite_decline">Decline</string>
     <string name="reset_marmot_confirm_title">Reset Marmot State?</string>
     <string name="reset_marmot_confirm_body">This will permanently delete every Marmot group chat, message history, and MLS key on this device for the current account. Peers will not be notified and may still see you in groups until their next commit. This cannot be undone. A new KeyPackage will be published the next time the app syncs.</string>
     <string name="reset_marmot_confirm_action">Reset</string>
@@ -3997,6 +4003,11 @@
     <string name="app_notification_mentions_channel_message">%1$s mentioned you</string>
     <string name="app_notification_mentions_channel_name">Mentions</string>
     <string name="app_notification_mentions_summary">New mentions</string>
+    <plurals name="app_notification_held_back_title">
+        <item quantity="one">%1$d notification held back</item>
+        <item quantity="other">%1$d notifications held back</item>
+    </plurals>
+    <string name="app_notification_held_back_body">Too many arrived at once from people you don't follow. Open Amethyst to see them in Notifications.</string>
     <string name="app_notification_new_message">New message</string>
     <string name="app_notification_nutzap_channel_message_from">Nutzap from %1$s</string>
     <string name="app_notification_onchain_channel_message_from">Onchain zap from %1$s</string>

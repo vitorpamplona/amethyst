@@ -79,6 +79,7 @@ import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotImportedHis
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSettings
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupChatroom
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupList
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotWelcomeInbox
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.syncMetadataTo
 import com.vitorpamplona.amethyst.commons.model.navigation.BottomBarEntry
 import com.vitorpamplona.amethyst.commons.model.navigation.NavBarItem
@@ -1391,6 +1392,9 @@ class Account(
 
     /** Pin, mute and archive of this account's Marmot chats, shared with its linked devices when device groups are on. */
     val marmotChatSettings = MarmotChatSettings(marmotLocalBlobs)
+
+    /** Marmot invites waiting for the user's answer, and how each group was joined. */
+    val marmotWelcomeInbox = MarmotWelcomeInbox(marmotLocalBlobs)
 
     /** How far each chat's imported device-group history counts as read; applied on every start. */
     val marmotImportedHistoryReads = MarmotImportedHistoryReads(marmotLocalBlobs)
@@ -4947,9 +4951,20 @@ class Account(
 
             // The device group is not a chat: no room, so no list, feed or notification ever shows it.
             marmotGroupList.isHidden = { id -> marmotDevices?.isDeviceGroup(id) == true }
+            marmotGroupList.joinRecordOf = { id -> marmotWelcomeInbox.joinRecord(id) }
 
             scope.launch(Dispatchers.IO) {
                 marmotChatSettings.load()
+                marmotWelcomeInbox.load()
+                marmotWelcomeInbox.joins.value.forEach { (id, record) -> marmotGroupList.applyJoinRecord(id, record) }
+
+                // An invite held because its sender was not followed yet (or the follow list had
+                // not loaded) joins as soon as the user follows them.
+                scope.launch(Dispatchers.IO) {
+                    combine(marmotWelcomeInbox.pending, kind3FollowList.flow) { pending, _ -> pending }
+                        .filter { it.isNotEmpty() }
+                        .collect { runCatchingCancellable { marmot.joinPendingInvitesFromFollows() } }
+                }
                 marmotManager.restoreAll()
 
                 // Device groups (behind their switch): load trust, announce this device, run the timers.

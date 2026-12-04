@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.UserContext
+import com.vitorpamplona.marmot.client.GroupMemberInfo
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -97,7 +98,12 @@ class MarmotGroupKnownSplitTest {
     fun followingAnAdminMovesTheGroupToKnown() =
         runTest(UnconfinedTestDispatcher()) {
             val list = MarmotGroupList(owner)
-            list.getOrCreateGroup(groupId).adminPubkeys.value = listOf(peer)
+            // The admin list alone is the group creator's claim: the admin must also be a member.
+            list.getOrCreateGroup(groupId).apply {
+                adminPubkeys.value = listOf(peer)
+                members.value = listOf(GroupMemberInfo(leafIndex = 0, pubkey = peer), GroupMemberInfo(leafIndex = 1, pubkey = owner))
+                memberCount.value = 2
+            }
             list.addMessage(groupId, chat(peer, "1".repeat(64)))
             val follows = MutableStateFlow<Set<HexKey>>(emptySet())
             val seen = mutableListOf<MarmotGroupSplit>()

@@ -2241,6 +2241,12 @@ open class BaseAccountViewModel(
         account.marmot.setMarmotChatSetting(nostrGroupId, setting, on)
     }
 
+    /** Joins the Marmot group a pending invite ([com.vitorpamplona.amethyst.commons.model.chats.MarmotWelcomeInviteNote]) is for. */
+    fun acceptMarmotInvite(welcomeId: HexKey) = launchSigner { account.marmot.acceptMarmotInvite(welcomeId) }
+
+    /** Drops a pending Marmot invite for good. */
+    fun declineMarmotInvite(welcomeId: HexKey) = launchSigner { account.marmot.declineMarmotInvite(welcomeId) }
+
     fun toggleMutedPublicChat(channelId: String) =
         launchSigner {
             account.toggleMutedPublicChat(channelId)

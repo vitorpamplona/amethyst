@@ -218,6 +218,8 @@ class ImportedMarmotHistoryNotificationsTest {
     fun aChatMutedAgainWhileTheLastTakeDownRunsIsTakenDownAgain() =
         runBlocking {
             account.marmotGroupList.getOrCreateGroup(chat)
+            // A chat the user is in, not a stranger's pending request: only those notify.
+            account.marmotGroupList.markAsKnown(chat)
             val gate = CompletableDeferred<Unit>()
             clearGate = gate
             account.marmot.setMarmotChatSetting(chat, MarmotChatSetting.MUTE, true)
@@ -244,6 +246,8 @@ class ImportedMarmotHistoryNotificationsTest {
     fun aMuteThatRanOutAndIsSetAgainTakesDownWhatWasShownMeanwhile() =
         runBlocking {
             account.marmotGroupList.getOrCreateGroup(chat)
+            // A chat the user is in, not a stranger's pending request: only those notify.
+            account.marmotGroupList.markAsKnown(chat)
             account.marmotChatSettings.applyRemote(chat, MarmotChatSetting.MUTE, (TimeUtils.now() + 2).toString())
             withTimeout(5_000) { while (chat !in cleared) delay(20) }
             withTimeout(5_000) {

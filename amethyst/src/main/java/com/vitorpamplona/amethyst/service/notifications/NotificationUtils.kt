@@ -50,6 +50,8 @@ import coil3.request.allowHardware
 import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.amethyst.R
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.moderation.notifications.sanitizeNotificationBody
+import com.vitorpamplona.amethyst.commons.moderation.notifications.sanitizeNotificationTitle
 import com.vitorpamplona.amethyst.commons.notifications.NotificationAccountLabel
 import com.vitorpamplona.amethyst.commons.notifications.NotificationMessage
 import com.vitorpamplona.amethyst.commons.notifications.NotificationRoutes
@@ -283,7 +285,46 @@ object NotificationUtils {
         forAccount = forAccount,
     )
 
+    /**
+     * Posts a standard notification. [messageTitle] and [messageBody] usually carry text others
+     * wrote (a display name, a reaction, a note), so they are cleaned first: no direction
+     * overrides or control characters that could disguise what they say, one line for the title,
+     * and capped lengths ([sanitizeNotificationTitle], [sanitizeNotificationBody]).
+     */
     suspend fun NotificationManager.postStandard(
+        category: NotificationCategory,
+        id: String,
+        messageTitle: String,
+        messageBody: String,
+        time: Long,
+        pictureUrl: String?,
+        uri: String,
+        applicationContext: Context,
+        bigPictureUrl: String? = null,
+        badgeUrl: String? = null,
+        inlineReply: InlineReplyTarget? = null,
+        groupKey: String = category.group,
+        summaryId: Int = category.summaryId,
+        /** Which account this is for ([notificationAccountFor]). */
+        forAccount: NotificationAccount? = null,
+    ) = postStandardSanitized(
+        category = category,
+        id = id,
+        messageTitle = sanitizeNotificationTitle(messageTitle),
+        messageBody = sanitizeNotificationBody(messageBody),
+        time = time,
+        pictureUrl = pictureUrl,
+        uri = uri,
+        applicationContext = applicationContext,
+        bigPictureUrl = bigPictureUrl,
+        badgeUrl = badgeUrl,
+        inlineReply = inlineReply,
+        groupKey = groupKey,
+        summaryId = summaryId,
+        forAccount = forAccount,
+    )
+
+    private suspend fun NotificationManager.postStandardSanitized(
         category: NotificationCategory,
         id: String,
         messageTitle: String,
@@ -370,7 +411,53 @@ object NotificationUtils {
     // Conversation notification (MessagingStyle: DMs, replies, group chat)
     // ---------------------------------------------------------------------
 
+    /**
+     * Posts a conversation notification. The sender's name, the message, the parent message and
+     * the chat's label are text others wrote, cleaned the same way as [postStandard]'s.
+     */
     suspend fun NotificationManager.postConversation(
+        category: NotificationCategory,
+        id: String,
+        senderName: String,
+        pictureUrl: String?,
+        messageBody: String,
+        time: Long,
+        uri: String,
+        applicationContext: Context,
+        accountPictureUrl: String? = null,
+        parent: ParentMessage? = null,
+        replyAction: ReplyAction? = null,
+        publicInlineReply: InlineReplyTarget? = null,
+        addMarkRead: Boolean = true,
+        conversation: Conversation? = null,
+        groupKey: String = category.group,
+        summaryId: Int = category.summaryId,
+        /** Which account this is for ([notificationAccountFor]). */
+        forAccount: NotificationAccount? = null,
+        /** The Marmot chat a group message belongs to, so muting it can take this down ([cancelMarmotGroup]). */
+        marmotGroupId: String? = null,
+    ) = postConversationSanitized(
+        category = category,
+        id = id,
+        senderName = sanitizeNotificationTitle(senderName),
+        pictureUrl = pictureUrl,
+        messageBody = sanitizeNotificationBody(messageBody),
+        time = time,
+        uri = uri,
+        applicationContext = applicationContext,
+        accountPictureUrl = accountPictureUrl,
+        parent = parent?.let { it.copy(senderName = sanitizeNotificationTitle(it.senderName), body = sanitizeNotificationBody(it.body)) },
+        replyAction = replyAction,
+        publicInlineReply = publicInlineReply,
+        addMarkRead = addMarkRead,
+        conversation = conversation?.let { it.copy(label = sanitizeNotificationTitle(it.label)) },
+        groupKey = groupKey,
+        summaryId = summaryId,
+        forAccount = forAccount,
+        marmotGroupId = marmotGroupId,
+    )
+
+    private suspend fun NotificationManager.postConversationSanitized(
         category: NotificationCategory,
         id: String,
         senderName: String,

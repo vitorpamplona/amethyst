@@ -67,6 +67,8 @@ object ZapNotificationComposer {
         val zapRequestEvent = zapRequestNote.event as? ZapRequestEvent ?: return null
         // Resolve the (possibly private) zapper once; never decrypt again on each render.
         val decrypted = NotificationContent.decryptZapContentAuthor(zapRequestEvent, account.signer) ?: return null
+        // The real zapper is known only now, for a private zap: a hidden one never notifies.
+        if (account.isHidden(decrypted.pubKey)) return null
         val sender = LocalCache.getOrCreateUser(decrypted.pubKey)
         val comment = decrypted.content.ifBlank { null }
         val amount = showAmount(zapAmount)
@@ -88,6 +90,7 @@ object ZapNotificationComposer {
     ): NotificationDraft? {
         val zappedNote = event.linkedEventIds().lastOrNull()?.let { LocalCache.checkGetOrCreateNote(it) }
         if (zappedNote != null && !account.isAcceptable(zappedNote)) return null
+        if (account.isHidden(event.pubKey)) return null
         val sender = LocalCache.getOrCreateUser(event.pubKey)
 
         return draft(
@@ -107,6 +110,7 @@ object ZapNotificationComposer {
     ): NotificationDraft? {
         val zappedNote = event.zappedEvent()?.let { LocalCache.checkGetOrCreateNote(it) }
         if (zappedNote != null && !account.isAcceptable(zappedNote)) return null
+        if (account.isHidden(event.pubKey)) return null
         val sender = LocalCache.getOrCreateUser(event.pubKey)
         val sats = event.claimedAmountInSats()
 

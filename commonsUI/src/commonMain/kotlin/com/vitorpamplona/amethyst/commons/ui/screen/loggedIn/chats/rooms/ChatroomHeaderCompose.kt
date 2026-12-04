@@ -57,6 +57,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.chatMessageMarksRoomAsRead
 import com.vitorpamplona.amethyst.commons.model.chats.ConcordDirectInviteNote
 import com.vitorpamplona.amethyst.commons.model.chats.ConcordServerRoomNote
+import com.vitorpamplona.amethyst.commons.model.chats.MarmotWelcomeInviteNote
 import com.vitorpamplona.amethyst.commons.model.chats.PinnedChatroomNote
 import com.vitorpamplona.amethyst.commons.model.chats.RelayGroupServerRoomNote
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordChannel
@@ -123,6 +124,12 @@ import com.vitorpamplona.amethyst.commons.resources.geohash_chat
 import com.vitorpamplona.amethyst.commons.resources.leave
 import com.vitorpamplona.amethyst.commons.resources.loading_feed
 import com.vitorpamplona.amethyst.commons.resources.marmot_group
+import com.vitorpamplona.amethyst.commons.resources.marmot_pending_invite_accept
+import com.vitorpamplona.amethyst.commons.resources.marmot_pending_invite_decline
+import com.vitorpamplona.amethyst.commons.resources.marmot_pending_invite_from
+import com.vitorpamplona.amethyst.commons.resources.marmot_pending_invite_label
+import com.vitorpamplona.amethyst.commons.resources.marmot_pending_invite_title
+import com.vitorpamplona.amethyst.commons.resources.marmot_pending_invite_unknown_sender
 import com.vitorpamplona.amethyst.commons.resources.mute_notifications
 import com.vitorpamplona.amethyst.commons.resources.muted_chat_content_description
 import com.vitorpamplona.amethyst.commons.resources.pin_conversation
@@ -224,6 +231,7 @@ fun ChatroomHeaderCompose(
             baseNote is PinnedChatroomNote ||
             baseNote is ConcordServerRoomNote ||
             baseNote is ConcordDirectInviteNote ||
+            baseNote is MarmotWelcomeInviteNote ||
             (
                 baseNote.event == null &&
                     baseNote.inGatherers?.any {
@@ -285,6 +293,11 @@ private fun ChatroomEntry(
 
     if (lastMessage is ConcordDirectInviteNote) {
         ConcordDirectInviteRoomCompose(lastMessage, accountViewModel, nav)
+        return
+    }
+
+    if (lastMessage is MarmotWelcomeInviteNote) {
+        MarmotWelcomeInviteRoomCompose(lastMessage, accountViewModel)
         return
     }
 
@@ -1211,6 +1224,73 @@ private fun ConcordDirectInviteRoomCompose(
         fallbackSymbol = MaterialSymbols.Group,
         onClick = { nav.nav(Route.Concords) },
     )
+}
+
+/**
+ * A Marmot invite from someone the user does not follow, held before anything is joined: who
+ * sent it, and a tap that offers Accept (join the group now) or Decline (drop it for good).
+ */
+@Composable
+private fun MarmotWelcomeInviteRoomCompose(
+    row: MarmotWelcomeInviteNote,
+    accountViewModel: AccountViewModel,
+) {
+    val invite = row.invite
+    val inviter = invite.inviter
+    val lastContent =
+        if (inviter != null) {
+            val senderName = observeUserNameByHex(inviter, accountViewModel)
+            stringRes(Res.string.marmot_pending_invite_from, senderName)
+        } else {
+            stringRes(Res.string.marmot_pending_invite_unknown_sender)
+        }
+    var menuOpen by remember { mutableStateOf(false) }
+
+    Box {
+        ChannelName(
+            channelIdHex = invite.welcome.id,
+            channelPicture = null,
+            channelTitle = { modifier ->
+                ChannelTitleWithLabelInfo(
+                    stringRes(Res.string.marmot_pending_invite_title),
+                    MaterialSymbols.Group,
+                    Res.string.marmot_pending_invite_label,
+                    modifier,
+                )
+            },
+            channelLastTime = row.createdAt(),
+            channelLastContent = lastContent,
+            hasNewMessages = true,
+            loadProfilePicture = LocalDisplaySettings.current.showProfilePictures,
+            loadRobohash = LocalDisplaySettings.current.loadRobohash,
+            autoPlayGif =
+                accountViewModel.settings.autoPlayVideosFlow
+                    .collectAsStateWithLifecycle()
+                    .value,
+            fallbackSymbol = MaterialSymbols.Group,
+            onClick = { menuOpen = true },
+            onLongClick = { menuOpen = true },
+        )
+
+        RoundedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            RoundedMenuSection {
+                DropdownMenuItem(
+                    text = { Text(stringRes(Res.string.marmot_pending_invite_accept)) },
+                    onClick = {
+                        accountViewModel.acceptMarmotInvite(invite.welcome.id)
+                        menuOpen = false
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringRes(Res.string.marmot_pending_invite_decline)) },
+                    onClick = {
+                        accountViewModel.declineMarmotInvite(invite.welcome.id)
+                        menuOpen = false
+                    },
+                )
+            }
+        }
+    }
 }
 
 @Composable

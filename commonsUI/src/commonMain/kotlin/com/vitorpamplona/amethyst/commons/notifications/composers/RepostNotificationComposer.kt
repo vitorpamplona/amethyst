@@ -54,6 +54,8 @@ object RepostNotificationComposer {
     ): NotificationDraft? {
         val boostedNote = boostedEventId?.let { LocalCache.checkGetOrCreateNote(it) }
         if (boostedNote != null && !account.isAcceptable(boostedNote)) return null
+        // A booster the account hid never notifies.
+        if (account.isHidden(boosterPubkey)) return null
 
         val booster = LocalCache.getOrCreateUser(boosterPubkey)
         val uri = NotificationRoutes.notificationsUri(NotificationRoutes.accountNpub(account), id)

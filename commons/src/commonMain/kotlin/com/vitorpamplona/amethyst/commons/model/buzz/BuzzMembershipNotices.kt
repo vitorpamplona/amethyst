@@ -65,15 +65,30 @@ fun membershipNoticeFilter(me: HexKey) =
  * [workspaces] is passed in rather than read from a singleton because the joined set is per account
  * (`Account.buzzWorkspaces`): whose workspaces to prefer is a question only the caller can answer.
  */
-private fun Note.membershipRelay(workspaces: Set<NormalizedRelayUrl>): NormalizedRelayUrl? {
+private fun Note.membershipRelay(
+    workspaces: Set<NormalizedRelayUrl>,
+    relaySelf: (NormalizedRelayUrl) -> HexKey?,
+): NormalizedRelayUrl? {
+    val author = event?.pubKey ?: return null
     val seen = relays
     if (seen.isEmpty()) return null
-    return seen.firstOrNull { it in workspaces } ?: seen.first()
+    // Only a relay that signed the notice itself vouches for it: the notice is the relay's word
+    // about its own channel, and anyone can publish a kind-44100 naming any channel and any target.
+    // A relay whose NIP-11 `self` is not known yet vouches for nothing until it is.
+    val signedBy = { relay: NormalizedRelayUrl -> relaySelf(relay)?.equals(author, ignoreCase = true) == true }
+    return seen.firstOrNull { it in workspaces && signedBy(it) } ?: seen.firstOrNull(signedBy)
 }
 
-/** Flattens a cached kind-44100/44101 into a [MembershipNotice], or null when it isn't usable. */
-fun Note.toMembershipNotice(workspaces: Set<NormalizedRelayUrl>): MembershipNotice? {
-    val relay = membershipRelay(workspaces) ?: return null
+/**
+ * Flattens a cached kind-44100/44101 into a [MembershipNotice], or null when it isn't usable:
+ * not a membership notice, or not signed by the relay that served it ([relaySelf] gives each
+ * relay's NIP-11 `self` key).
+ */
+fun Note.toMembershipNotice(
+    workspaces: Set<NormalizedRelayUrl>,
+    relaySelf: (NormalizedRelayUrl) -> HexKey? = LocalCache::relaySelfPubKey,
+): MembershipNotice? {
+    val relay = membershipRelay(workspaces, relaySelf) ?: return null
     return when (val noteEvent = event) {
         is MemberAddedNotificationEvent ->
             noteEvent.channel()?.let {
@@ -89,7 +104,10 @@ fun Note.toMembershipNotice(workspaces: Set<NormalizedRelayUrl>): MembershipNoti
     }
 }
 
-fun List<Note>.toMembershipNotices(workspaces: Set<NormalizedRelayUrl>): List<MembershipNotice> = mapNotNull { it.toMembershipNotice(workspaces) }
+fun List<Note>.toMembershipNotices(
+    workspaces: Set<NormalizedRelayUrl>,
+    relaySelf: (NormalizedRelayUrl) -> HexKey? = LocalCache::relaySelfPubKey,
+): List<MembershipNotice> = mapNotNull { it.toMembershipNotice(workspaces, relaySelf) }
 
 private fun Note.isMembershipNoticeFor(me: HexKey): Boolean =
     when (val noteEvent = event) {
@@ -120,7 +138,7 @@ fun LocalCache.membershipNotices(
     notes
         .filterIntoSet { _, note -> note.isMembershipNoticeFor(me) }
         .toList()
-        .toMembershipNotices(workspaces)
+        .toMembershipNotices(workspaces, this::relaySelfPubKey)
 
 /**
  * The Buzz type of every channel whose kind-39000 the cache already holds, keyed by group id.

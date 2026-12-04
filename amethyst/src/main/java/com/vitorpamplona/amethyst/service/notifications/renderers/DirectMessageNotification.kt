@@ -90,6 +90,8 @@ object DirectMessageNotification {
         val chatNote = LocalCache.getNoteIfExists(eventId) ?: return
 
         val author = chatNote.author ?: return
+        // A sender the account hid never notifies, even in a room that is already known.
+        if (account.isHidden(author.pubkeyHex)) return
 
         // A process woken by this push may not have read the trust network yet.
         account.trustNetwork.awaitLoaded()

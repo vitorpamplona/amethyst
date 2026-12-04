@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.notifications.composers
 
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.moderation.notifications.reactionSymbolForNotification
 import com.vitorpamplona.amethyst.commons.notifications.NotificationContent
 import com.vitorpamplona.amethyst.commons.notifications.NotificationDraft
 import com.vitorpamplona.amethyst.commons.notifications.NotificationMessage
@@ -51,6 +52,8 @@ object ReactionNotificationComposer {
         val reactedPostId = event.originalPost().lastOrNull() ?: return null
         val reactedNote = LocalCache.checkGetOrCreateNote(reactedPostId)
         if (reactedNote != null && !account.isAcceptable(reactedNote)) return null
+        // A reactor the account hid never notifies, whoever wrote the reacted note.
+        if (account.isHidden(event.pubKey)) return null
 
         val author = LocalCache.getOrCreateUser(event.pubKey)
         val reactionContent = event.content
@@ -90,10 +93,12 @@ object ReactionNotificationComposer {
         }
     }
 
+    // The content is the reactor's own text and lands in the title: only a short emoji run is
+    // shown as itself, anything else (a sentence, a fake warning) shows as a plain like.
     private fun symbolFor(content: String): String =
         when {
             content == ReactionEvent.LIKE || content.isBlank() -> LIKE_EMOJI
             content == ReactionEvent.DISLIKE -> DISLIKE_EMOJI
-            else -> content
+            else -> reactionSymbolForNotification(content) ?: LIKE_EMOJI
         }
 }

@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.service.notifications
 
 import android.os.Looper
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.quartz.experimental.notifications.wake.WakeUpEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
@@ -133,5 +134,42 @@ class NotificationDispatcherPredicateTest {
             LocalCache.justConsume(dm, null, true)
 
             assertTrue("DM rumors are routed to the private DM renderer on purpose", accepts(dm))
+        }
+
+    private fun wakeUpAbout(
+        signer: NostrSignerInternal,
+        about: TextNoteEvent,
+    ) = runBlocking { signer.sign(WakeUpEvent.build(EventHintBundle(about))) }
+
+    @Test
+    fun `a WakeUp a relay pushed from an unknown key does not wake anything`() =
+        runBlocking {
+            val subject = other.sign(TextNoteEvent.build("subject of a forged wake"))
+            val wake = wakeUpAbout(NostrSignerInternal(KeyPair()), subject)
+            LocalCache.justConsume(wake, relay, false)
+
+            assertFalse("only the push path or my own keys can wake the device", accepts(wake))
+        }
+
+    @Test
+    fun `a WakeUp the push path unwrapped still wakes the device`() =
+        runBlocking {
+            val subject = other.sign(TextNoteEvent.build("subject of a push wake"))
+            // The push server signs each WakeUp with a throwaway key.
+            val wake = wakeUpAbout(NostrSignerInternal(KeyPair()), subject)
+            NotificationGuards.wakeUps.markFromPush(wake.id)
+            LocalCache.justConsume(wake, null, false)
+
+            assertTrue("a WakeUp sealed to me inside a push is the push server's", accepts(wake))
+        }
+
+    @Test
+    fun `a WakeUp signed by my own key still wakes the device`() =
+        runBlocking {
+            val subject = other.sign(TextNoteEvent.build("subject of my own wake"))
+            val wake = wakeUpAbout(me, subject)
+            LocalCache.justConsume(wake, relay, false)
+
+            assertTrue(accepts(wake))
         }
 }

@@ -36,6 +36,20 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
+/**
+ * Receives the events Pokey (a relay-listening notification app) forwards with its implicit
+ * `com.shared.NOSTR` broadcast, registered at runtime only.
+ *
+ * Pokey sends that broadcast with no permission and without sharing its identity, so Android
+ * cannot tell us who sent it, and requiring a permission Pokey does not hold would stop it working.
+ * Any installed app can therefore send one, and every payload is treated like an event from an
+ * unknown relay: its signature is checked on insert, it passes every notification gate (muted
+ * senders, Web of Trust, the rate limiter), WakeUps are refused
+ * ([com.vitorpamplona.amethyst.commons.notifications.guards.BroadcastEventIntake]), and the
+ * payload size and rate are capped. There is no manifest-declared receiver: since Android 8 it
+ * could not receive Pokey's implicit broadcast anyway, and it only let other apps target us with
+ * an explicit intent that woke the process.
+ */
 class PokeyReceiver : BroadcastReceiver() {
     companion object {
         const val POKEY_ACTION = "com.shared.NOSTR"
@@ -70,14 +84,19 @@ class PokeyReceiver : BroadcastReceiver() {
     ) {
         if (intent.action == POKEY_ACTION) { // it's best practice to verify intent action before performing any operation
             val eventStr = intent.getStringExtra("EVENT")
-            Log.d(TAG) { "New Pokey Notification Arrived $eventStr" }
+            Log.d(TAG) { "New Pokey Notification Arrived (${eventStr?.length ?: 0} chars)" }
 
-            if (eventStr == null) return
+            if (eventStr == null || !NotificationGuards.broadcasts.admitPayload(eventStr)) {
+                Log.d(TAG) { "Dropped a Pokey broadcast: empty, oversized, or over the rate" }
+                return
+            }
 
             scope.launch {
                 try {
+                    val event = Event.fromJson(eventStr)
+                    if (!NotificationGuards.broadcasts.admitEvent(event)) return@launch
                     // Feeds the shared cache; NotificationDispatcher observes and dispatches.
-                    LocalCache.justConsume(Event.fromJson(eventStr), null, false)
+                    LocalCache.justConsume(event, null, false)
                 } catch (e: Exception) {
                     Log.e(TAG, "Failed to parse Pokey Event", e)
                 }

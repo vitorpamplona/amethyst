@@ -24,6 +24,9 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.chatMessageMarksRoomAsRead
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotJoinRecord
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotWelcomeAction
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.decideMarmotWelcome
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.syncMetadataTo
 import com.vitorpamplona.amethyst.commons.model.privateChatLastReadRoute
 import com.vitorpamplona.amethyst.commons.model.privateChats.ChatroomList
@@ -40,6 +43,7 @@ import com.vitorpamplona.quartz.experimental.ephemChat.chat.EphemeralChatEvent
 import com.vitorpamplona.quartz.marmot.mip02Welcome.WelcomeEvent
 import com.vitorpamplona.quartz.marmot.mip03GroupMessages.GroupEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.IEvent
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKeyable
 import com.vitorpamplona.quartz.nip21UriScheme.toNostrUri
@@ -406,7 +410,8 @@ class GiftWrapEventHandler(
             // Marmot Welcomes need MLS processing in addition to being cached,
             // but they do not route through the normal eventProcessor consumer.
             if (MarmotInboundProcessor.isWelcomeEvent(innerGift)) {
-                processMarmotWelcomeFlow(innerGift, account)
+                // No seal: nothing proves who sent it, so it waits for the user.
+                processMarmotWelcomeFlow(innerGift, account, inviter = null)
             } else {
                 eventProcessor.consumeEvent(innerGift, innerGiftNote, publicNote)
             }
@@ -444,10 +449,14 @@ class GiftWrapEventHandler(
  * Welcomes are wrapped GiftWrap → Seal → Welcome per
  * [com.vitorpamplona.marmot.mip02Welcome.WelcomeGiftWrap]).
  */
-private suspend fun processMarmotWelcomeFlow(
+internal suspend fun processMarmotWelcomeFlow(
     innerEvent: Event,
     account: Account,
+    /** The key that sealed the Welcome (NIP-59), its only proven sender; null when unknown. */
+    inviter: HexKey?,
     attempt: Int = 0,
+    /** The user accepted this invite by hand ([AccountMarmotActions.acceptMarmotInvite]). */
+    acceptedByUser: Boolean = false,
 ) {
     val manager = account.marmotManager ?: return
     if (innerEvent !is WelcomeEvent) {
@@ -458,6 +467,35 @@ private suspend fun processMarmotWelcomeFlow(
     if (manager.isTerminallyIngested(innerEvent.id)) return
     // Out of retries this session: a re-delivered wrap waits for the next app start.
     if (attempt == 0 && account.marmot.welcomeRetriesExhausted(innerEvent.id)) return
+
+    // Joining publishes a fresh KeyPackage, dials the group's relays and notifies: a stranger's
+    // invite waits as a pending invite for the user to accept ([MarmotWelcomeInbox]).
+    val inbox = account.marmotWelcomeInbox
+    inbox.load()
+    val action =
+        decideMarmotWelcome(
+            inviter = inviter,
+            ownKey = account.signer.pubKey,
+            isFollowing = { account.isFollowing(it) },
+            isHidden = { account.isHidden(it) },
+            declined = inbox.isDeclined(innerEvent.id),
+            acceptedByUser = acceptedByUser,
+        )
+    when (action) {
+        MarmotWelcomeAction.IGNORE -> {
+            return
+        }
+
+        MarmotWelcomeAction.HOLD -> {
+            Log.d("MarmotDbg") { "processMarmotWelcomeFlow: holding ${innerEvent.id.take(8)}… from ${inviter?.take(8)} for the user" }
+            inbox.hold(innerEvent, inviter)
+            return
+        }
+
+        MarmotWelcomeAction.JOIN -> {
+            Unit
+        }
+    }
 
     // The same join amy's catch-up runs: it also records the group's system-row baseline, and
     // marks the Welcome terminally ingested once nothing more can come of it (joined, already
@@ -480,8 +518,14 @@ private suspend fun processMarmotWelcomeFlow(
                 "processMarmotWelcomeFlow: Joined ${result.nostrGroupId.take(8)}… needsKeyPackageRotation=${result.needsKeyPackageRotation}"
             }
 
+            // Remember who brought us in, so Known / New Requests and pushes go by the real inviter
+            // rather than by the admin list the group's own metadata claims.
+            val record = MarmotJoinRecord(inviter = inviter, accepted = acceptedByUser || inviter == account.signer.pubKey)
+            inbox.recordJoin(result.nostrGroupId, record)
+
             // Sync MIP-01 metadata from group extensions to chatroom
             val chatroom = account.marmotGroupList.getOrCreateGroup(result.nostrGroupId)
+            chatroom.joinRecord = record
             chatroom.awaitingReinvite.value = false
             manager.syncMetadataTo(result.nostrGroupId, chatroom)
             Log.d("MarmotDbg") {
@@ -503,7 +547,8 @@ private suspend fun processMarmotWelcomeFlow(
             // Fire the "You've been added to <group>" notification. Welcomes
             // have no `p` tag, so the cache-observer path can't route them;
             // this is the single point where we know the recipient account.
-            account.marmotNotifier().notifyWelcome(innerEvent, account)
+            // Not for an invite the user just accepted by hand: they know.
+            if (!acceptedByUser) account.marmotNotifier().notifyWelcome(innerEvent, account)
             account.marmotDevices?.afterIngest()
         }
 
@@ -519,7 +564,7 @@ private suspend fun processMarmotWelcomeFlow(
         is MarmotIngestResult.Failure -> {
             Log.w("MarmotDbg") { "processMarmotWelcomeFlow: ERROR (attempt ${attempt + 1}) ${result.message}" }
             // One that can never succeed is already marked terminal; anything else can pass.
-            if (!manager.isTerminallyIngested(innerEvent.id)) scheduleWelcomeRetry(innerEvent, account, attempt)
+            if (!manager.isTerminallyIngested(innerEvent.id)) scheduleWelcomeRetry(innerEvent, account, inviter, attempt, acceptedByUser)
         }
 
         else -> {
@@ -538,7 +583,9 @@ private val WELCOME_RETRY_DELAYS_MS = longArrayOf(30_000L, 120_000L, 600_000L)
 private fun scheduleWelcomeRetry(
     welcome: WelcomeEvent,
     account: Account,
+    inviter: HexKey?,
     attempt: Int,
+    acceptedByUser: Boolean,
 ) {
     if (attempt >= WELCOME_RETRY_DELAYS_MS.size) {
         account.marmot.markWelcomeRetriesExhausted(welcome.id)
@@ -548,7 +595,7 @@ private fun scheduleWelcomeRetry(
     account.scope.launch(Dispatchers.IO) {
         delay(WELCOME_RETRY_DELAYS_MS[attempt])
         account.marmot.releaseWelcomeRetry(welcome.id)
-        processMarmotWelcomeFlow(welcome, account, attempt + 1)
+        processMarmotWelcomeFlow(welcome, account, inviter, attempt + 1, acceptedByUser)
     }
 }
 
@@ -579,7 +626,7 @@ class SealEventHandler(
                     rumorNote.recordRumorHost(envelope)
                 }
             }
-            processExistingSeal(rumorId, publicNote)
+            processExistingSeal(rumorId, publicNote, sealAuthor = event.pubKey)
         }
     }
 
@@ -654,7 +701,7 @@ class SealEventHandler(
         // to the MLS flow for group joining in addition to caching — there's
         // no normal eventProcessor consumer for kind:444.
         if (MarmotInboundProcessor.isWelcomeEvent(innerRumor)) {
-            processMarmotWelcomeFlow(innerRumor, account)
+            processMarmotWelcomeFlow(innerRumor, account, inviter = event.pubKey)
         } else {
             eventProcessor.consumeEvent(innerRumor, innerRumorNote, publicNote)
         }
@@ -668,6 +715,7 @@ class SealEventHandler(
     private suspend fun processExistingSeal(
         rumorId: String,
         publicNote: Note,
+        sealAuthor: HexKey,
     ) {
         cache.copyRelaysFromTo(publicNote, rumorId)
         val innerRumorNote = cache.getOrCreateNote(rumorId)
@@ -675,7 +723,7 @@ class SealEventHandler(
             // A re-delivered Welcome goes back through the MLS flow, which returns at once
             // when it already joined; one that failed the first time gets another chance.
             if (MarmotInboundProcessor.isWelcomeEvent(innerRumor)) {
-                processMarmotWelcomeFlow(innerRumor, account)
+                processMarmotWelcomeFlow(innerRumor, account, inviter = sealAuthor)
             } else {
                 eventProcessor.consumeEvent(innerRumor, innerRumorNote, publicNote)
             }

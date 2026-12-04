@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.marmot
 
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.chats.ChatFeedType
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupRelays
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.PerUserEoseManager
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.AccountQueryState
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
@@ -77,15 +78,14 @@ class MarmotGroupEventsEoseManager(
                 } ?: continue
 
             // Use group-specific relays from MLS metadata; fall back to home relays
+            // Capped and stripped of private addresses: the list is the group creator's word.
             val metadata = manager.groupView(groupId)
             val groupRelays =
-                metadata
-                    ?.relays
-                    ?.mapNotNull {
-                        com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
-                            .normalizeOrNull(it)
-                    }?.toSet()
-            val relaysForGroup = if (!groupRelays.isNullOrEmpty()) groupRelays else fallbackRelays
+                MarmotGroupRelays.select(
+                    metadata?.relays,
+                    ownRelays = fallbackRelays + key.account.outboxRelays.flow.value,
+                )
+            val relaysForGroup = groupRelays.ifEmpty { fallbackRelays }
             Log.d("MarmotDbg") {
                 "MarmotGroupEventsEoseManager.updateFilter: group=${groupId.take(8)}… → ${relaysForGroup.size} relay(s) " +
                     "(metadataRelays=${groupRelays?.size ?: 0}, usingFallback=${groupRelays.isNullOrEmpty()}): ${relaysForGroup.map { it.url }}"

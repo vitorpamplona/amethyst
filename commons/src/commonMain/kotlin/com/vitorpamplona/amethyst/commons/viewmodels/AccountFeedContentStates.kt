@@ -503,6 +503,18 @@ class AccountFeedContentStates(
                 }
         }
 
+        // Pending Marmot invites (a stranger's Welcome held for the user's answer) are rows on
+        // Messages › New Requests; they are not cache events either. Rebuild when the set moves, and
+        // when a group is joined (accepting one swaps its invite row for the group's own row).
+        scope.launch(Dispatchers.IO) {
+            account.marmotWelcomeInbox.pending
+                .drop(1)
+                .collect {
+                    dmNew.invalidateData()
+                    dmKnown.invalidateData()
+                }
+        }
+
         // Joining/leaving a geohash location channel (kind 10081 list) changes the Messages list but
         // no event flows through LocalCache, so force a rebuild — otherwise a just-joined cell (whose
         // ephemeral messages haven't arrived yet) wouldn't show its placeholder row until later.
