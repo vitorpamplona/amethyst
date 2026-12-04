@@ -80,6 +80,7 @@ import com.vitorpamplona.amethyst.commons.service.MediaLoadFailure
 import com.vitorpamplona.amethyst.commons.ui.components.DisplayBlurHash
 import com.vitorpamplona.amethyst.commons.ui.components.DisplayUrlWithLoadingSymbol
 import com.vitorpamplona.amethyst.commons.ui.components.GenericLoadable
+import com.vitorpamplona.amethyst.commons.ui.components.HeldImagePlaceholder
 import com.vitorpamplona.amethyst.commons.ui.components.LocalMediaCapture
 import com.vitorpamplona.amethyst.commons.ui.components.LocalZoomSourceGroup
 import com.vitorpamplona.amethyst.commons.ui.components.MediaFailureCard
@@ -105,6 +106,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.zoomSourceAnchor
 import com.vitorpamplona.amethyst.commons.ui.components.zoomSourceFor
 import com.vitorpamplona.amethyst.commons.ui.map.TileLocationPreviewMap
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.autoShowImages
 import com.vitorpamplona.amethyst.commons.ui.note.autoStartVideoPlayback
 import com.vitorpamplona.amethyst.commons.ui.note.elements.DisplayUncitedHashtags
 import com.vitorpamplona.amethyst.commons.ui.note.platform.EpisodeControl
@@ -265,7 +267,8 @@ object DesktopNotePlatform : NotePlatform {
                     shape = shape,
                     pictureSource = source,
                     declaredRatio = content.dim.ratioOrNull(),
-                    posterUrl = (content as? MediaUrlVideo)?.artworkUri,
+                    // The poster is an image on the sender's server: it waits whenever images do.
+                    posterUrl = (content as? MediaUrlVideo)?.artworkUri?.takeIf { accountViewModel.autoShowImages() },
                     blurhash = content.blurhash,
                     thumbhash = content.thumbhash,
                     isLive = (content as? MediaUrlVideo)?.isLiveStream == true,
@@ -291,6 +294,14 @@ object DesktopNotePlatform : NotePlatform {
                 val ratio = content.dim.ratioOrNull() ?: MediaAspectRatioCache.get(url)
                 // Crop asks the image to cover the cell its caller sized (a gallery's), not to keep its shape.
                 val size = if (contentScale == ContentScale.Crop) Modifier.croppedImageSize(ratio, MaxInlineMediaHeight) else Modifier.inlineImageSize(ratio, MaxInlineMediaHeight)
+                // A remote image the user hasn't let load (the data saver, or a stranger's post with
+                // media only from follows) waits for a tap, so its server isn't asked for it until then.
+                val autoShow = accountViewModel.autoShowImages() || LocalMediaCapture.current != null
+                var tapped by remember(url) { mutableStateOf(false) }
+                if (content is MediaUrlContent && !autoShow && !tapped) {
+                    HeldImagePlaceholder(content, ratio, contentScale, size.mediaClip(shape), accountViewModel) { tapped = true }
+                    return
+                }
                 val modifier =
                     size
                         // Where the viewer grows the image out of, and shrinks it back into.

@@ -69,6 +69,7 @@ import com.vitorpamplona.amethyst.commons.resources.content_warning_with_reason
 import com.vitorpamplona.amethyst.commons.resources.show_anyway
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
+import com.vitorpamplona.amethyst.commons.ui.note.autoShowImages
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ButtonBorder
 import com.vitorpamplona.amethyst.commons.ui.theme.ButtonPadding
@@ -144,7 +145,9 @@ fun ContentWarningGate(
 
     var showContentWarningNote by remember(accountState) { mutableStateOf(accountState.value != true) }
 
-    if (showContentWarningNote && preloadUrls.isNotEmpty()) {
+    // Warms the cache only for images that would load on their own anyway (the data saver, and
+    // media only from follows): a preload is a request to the image's server all the same.
+    if (showContentWarningNote && preloadUrls.isNotEmpty() && accountViewModel.autoShowImages()) {
         val context = LocalPlatformContext.current
         LaunchedEffect(preloadUrls) {
             preloadUrls.forEach { url ->

@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.browser.OmniboxInput
@@ -65,10 +67,13 @@ import com.vitorpamplona.amethyst.commons.service.MediaSizeCache
 import com.vitorpamplona.amethyst.commons.service.MediaSizeRole
 import com.vitorpamplona.amethyst.commons.service.resolveMediaSize
 import com.vitorpamplona.amethyst.commons.ui.cartridges.CartSizeLabel
+import com.vitorpamplona.amethyst.commons.ui.cartridges.LocalMediaIsCart
 import com.vitorpamplona.amethyst.commons.ui.note.DownloadForOfflineIcon
+import com.vitorpamplona.amethyst.commons.ui.note.LocalMediaWaitsForTap
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.Size35dp
 import com.vitorpamplona.amethyst.commons.ui.theme.Size50dp
+import com.vitorpamplona.amethyst.commons.ui.theme.Size75dp
 import com.vitorpamplona.amethyst.commons.util.formatFileSize
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -125,6 +130,9 @@ fun rememberMediaSize(
     held: Boolean = true,
 ): Long? {
     if (declaredSize != null || !held) return declaredSize
+    // A stranger's post with media only from follows: even a HEAD would show their server the
+    // user's IP address, which is what the setting promises not to do.
+    if (LocalMediaWaitsForTap.current) return null
     // Keyed by the URL so a recycled feed slot never shows the previous file's size for a frame.
     return key(url) {
         // Only this URL's entry: an answer for another file doesn't recompose this placeholder.
@@ -197,6 +205,51 @@ fun IconWithSizeLabel(
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         icon()
         MediaSizeLabel(kind, sizeBytes, showKind = showKind, pill = true)
+    }
+}
+
+/**
+ * A remote image held back until [onLoad]: its blurhash under the download icon and size, when the
+ * note has a hash and [slot] has a shape (a known [ratio], or a [ContentScale.Crop] cell the caller
+ * sized); else a card filling [slot] when it has a shape; else a compact row. [slot] must already
+ * carry the image's size and clip.
+ */
+@Composable
+fun HeldImagePlaceholder(
+    content: MediaUrlContent,
+    ratio: Float?,
+    contentScale: ContentScale,
+    slot: Modifier,
+    accountViewModel: AccountViewModel,
+    onLoad: () -> Unit,
+) {
+    val sizeBytes = rememberMediaSize(content, accountViewModel)
+    // A game cartridge has its Play button in the middle: only the size goes under it.
+    val isCart = LocalMediaIsCart.current
+    val hasShape = ratio != null || contentScale == ContentScale.Crop
+    when {
+        hasShape && (content.blurhash != null || content.thumbhash != null) -> {
+            Box(slot.clickable(onClick = onLoad), contentAlignment = Alignment.Center) {
+                DisplayBlurHash(content.blurhash, content.description, ContentScale.Crop, Modifier.matchParentSize(), thumbhash = content.thumbhash)
+                if (isCart) {
+                    CartSizeLabel(sizeBytes)
+                } else {
+                    IconWithSizeLabel(MediaKind.IMAGE, sizeBytes) {
+                        IconButton(modifier = Modifier.size(Size75dp), onClick = onLoad) {
+                            DownloadForOfflineIcon(Size75dp, Color.White)
+                        }
+                    }
+                }
+            }
+        }
+
+        hasShape -> {
+            MediaDownloadCard(content.url, MediaKind.IMAGE, sizeBytes, null, slot, underCartPlay = isCart, onLoad = onLoad)
+        }
+
+        else -> {
+            MediaDownloadRow(content.url, MediaKind.IMAGE, sizeBytes, Modifier, onLoad)
+        }
     }
 }
 

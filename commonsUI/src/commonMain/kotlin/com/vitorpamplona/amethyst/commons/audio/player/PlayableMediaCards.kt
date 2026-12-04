@@ -80,6 +80,7 @@ import com.vitorpamplona.amethyst.commons.resources.pause
 import com.vitorpamplona.amethyst.commons.resources.picture_in_picture
 import com.vitorpamplona.amethyst.commons.resources.play
 import com.vitorpamplona.amethyst.commons.resources.playable_media_untitled
+import com.vitorpamplona.amethyst.commons.ui.note.LocalMediaWaitsForTap
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.util.formatFileSize
 import kotlin.math.abs
@@ -263,11 +264,14 @@ fun AudioCoverCard(
                 .clip(shape)
                 .clickableWithoutRipple(onClick),
     ) {
+        // A stranger's cover waits like the rest of their media (media only from follows): the
+        // generated cover stands in for it.
+        val artwork = info.artworkUrl?.takeUnless { LocalMediaWaitsForTap.current }
         // The generated cover sits under the artwork, so a slow or failed load still reads as a cover.
-        GeneratedCover(info.seed, Modifier.fillMaxSize(), icon = null, record = info.artworkUrl == null)
-        if (info.artworkUrl != null) {
+        GeneratedCover(info.seed, Modifier.fillMaxSize(), icon = null, record = artwork == null)
+        if (artwork != null) {
             AsyncImage(
-                model = info.artworkUrl,
+                model = artwork,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),

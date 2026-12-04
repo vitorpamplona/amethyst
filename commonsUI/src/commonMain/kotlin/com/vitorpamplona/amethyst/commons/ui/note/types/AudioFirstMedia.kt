@@ -36,6 +36,7 @@ import com.vitorpamplona.amethyst.commons.audio.mayHoldVideo
 import com.vitorpamplona.amethyst.commons.audio.probeMediaTracks
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.LocalMediaWaitsForTap
 import com.vitorpamplona.amethyst.commons.ui.note.platform.MusicTrackAudioPlayer
 import com.vitorpamplona.amethyst.commons.ui.note.platform.NoteMediaView
 import com.vitorpamplona.amethyst.commons.ui.note.platform.RenderAudioWithWaveform
@@ -54,6 +55,9 @@ fun rememberMediaTracks(
 ): MediaTracks? {
     val needsProbe = remember(url, mimeType) { mayHoldVideo(mimeType, url) }
     if (!needsProbe) return MediaTracks.UNKNOWN
+    // Reading the track list downloads part of the file: not from a stranger's server while their
+    // media waits for a tap (media only from follows).
+    if (LocalMediaWaitsForTap.current) return MediaTrackProbeCache.get(url) ?: MediaTracks.UNKNOWN
     val tracks by produceState(MediaTrackProbeCache.get(url), url, mimeType) {
         if (value == null) value = accountViewModel.httpClientBuilder.probeMediaTracks(url, mimeType)
     }

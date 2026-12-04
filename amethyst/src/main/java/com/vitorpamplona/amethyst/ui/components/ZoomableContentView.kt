@@ -100,6 +100,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.ContentWarningGate
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
 import com.vitorpamplona.amethyst.commons.ui.components.DisplayBlurHash
 import com.vitorpamplona.amethyst.commons.ui.components.DisplayUrlWithLoadingSymbol
+import com.vitorpamplona.amethyst.commons.ui.components.HeldImagePlaceholder
 import com.vitorpamplona.amethyst.commons.ui.components.IconWithSizeLabel
 import com.vitorpamplona.amethyst.commons.ui.components.ImageUrlWithDownloadButton
 import com.vitorpamplona.amethyst.commons.ui.components.InformationDialog
@@ -188,7 +189,19 @@ fun ZoomableContentView(
                 modifier = mediaSizingModifier(ratio, contentScale),
                 backdrop = (content.thumbhash ?: content.blurhash)?.let { { BlurhashBackdrop(content.blurhash, content.description, content.thumbhash) } },
             ) {
-                if (content.isAnimatedMedia()) {
+                // A GIF plays from the network like any image: it waits for a tap when images do
+                // (the data saver, or a stranger's post with media only from follows).
+                val autoShowGif = accountViewModel.autoShowImages() || LocalMediaCapture.current != null
+                var gifTapped by remember(content.url) { mutableStateOf(false) }
+                if (content.isAnimatedMedia() && !autoShowGif && !gifTapped) {
+                    val slot =
+                        when {
+                            contentScale == ContentScale.Crop -> Modifier.fillMaxSize()
+                            ratio != null -> Modifier.fillMaxWidth().mediaAspectRatio(ratio)
+                            else -> Modifier.fillMaxWidth()
+                        }
+                    HeldImagePlaceholder(content, ratio, contentScale, slot, accountViewModel) { gifTapped = true }
+                } else if (content.isAnimatedMedia()) {
                     // The anchor lets the viewer grow out of, and shrink back into, the gif.
                     Box(modifier = boundsTrackingModifier) {
                         GifVideoView(
