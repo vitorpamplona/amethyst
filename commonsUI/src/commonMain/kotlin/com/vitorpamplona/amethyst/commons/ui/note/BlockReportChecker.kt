@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.note
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel.NoteComposeReportState
 
 @Composable
 fun CheckHiddenFeedWatchBlockAndReport(
@@ -42,7 +44,9 @@ fun CheckHiddenFeedWatchBlockAndReport(
 ) {
     if (ignoreAllBlocksAndReports) {
         // Ignores reports as well
-        normalNote(true)
+        ProvideMediaFromFollowsGate(note, accountViewModel) {
+            normalNote(true)
+        }
     } else {
         WatchBlockAndReport(note, showHiddenWarning, modifier, accountViewModel, nav) { canPreview ->
             normalNote(canPreview)
@@ -67,6 +71,23 @@ fun WatchBlockAndReport(
             mutableStateOf(false)
         }
 
+    // Every post drawn through here decides for its own author whether its media loads on its own.
+    ProvideMediaFromFollowsGate(note, accountViewModel) {
+        RenderBlockAndReport(note, isHidden, showAnyway, showHiddenWarning, modifier, accountViewModel, nav, normalNote)
+    }
+}
+
+@Composable
+private fun RenderBlockAndReport(
+    note: Note,
+    isHidden: NoteComposeReportState,
+    showAnyway: MutableState<Boolean>,
+    showHiddenWarning: Boolean,
+    modifier: Modifier,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+    normalNote: @Composable (canPreview: Boolean) -> Unit,
+) {
     when {
         showAnyway.value -> {
             normalNote(true)

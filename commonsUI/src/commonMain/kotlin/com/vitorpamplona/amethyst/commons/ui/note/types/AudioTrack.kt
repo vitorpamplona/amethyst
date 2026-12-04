@@ -60,6 +60,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.TranslatableRichTextView
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.ClickableUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
+import com.vitorpamplona.amethyst.commons.ui.note.autoShowImages
 import com.vitorpamplona.amethyst.commons.ui.note.elements.DisplayUncitedHashtags
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -102,7 +103,7 @@ fun RenderAudioTrackHeader(
         title = title,
         subtitle = type,
     ) {
-        if (cover != null && accountViewModel.settings.showImages()) {
+        if (cover != null && accountViewModel.autoShowImages()) {
             AsyncImage(
                 model = cover,
                 contentDescription = title,

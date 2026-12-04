@@ -49,6 +49,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.LocalMediaCapture
 import com.vitorpamplona.amethyst.commons.ui.components.UrlPreviewCard
 import com.vitorpamplona.amethyst.commons.ui.components.UrlPreviewState
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.autoShowUrlPreview
 import com.vitorpamplona.amethyst.commons.ui.note.platform.rememberUrlPreviewState
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.StdHorzSpacer
@@ -111,7 +112,7 @@ fun DisplayUrlExternalId(
 
     // Respect the data-saver/privacy gate: fetching the preview reaches out to the
     // third-party page, so when previews are off this stays a plain link chip.
-    if (LocalMediaCapture.current == null && !accountViewModel.settings.showUrlPreview()) {
+    if (LocalMediaCapture.current == null && !accountViewModel.autoShowUrlPreview()) {
         chip()
         return
     }

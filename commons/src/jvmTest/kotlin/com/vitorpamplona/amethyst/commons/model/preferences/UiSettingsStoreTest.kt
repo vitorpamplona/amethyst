@@ -201,6 +201,7 @@ class UiSettingsStoreTest {
                     automaticallyDownloadTranslationModels = ConnectivityType.ALWAYS,
                     hideWalletBalances = true,
                     chatLayout = ChatLayoutType.COMPACT,
+                    mediaOnlyFromFollows = true,
                 )
 
             store.save(settings)

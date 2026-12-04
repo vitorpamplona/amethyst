@@ -31,6 +31,7 @@ import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlPdf
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlVideo
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.autoShowUrlPreview
 import com.vitorpamplona.amethyst.commons.ui.note.platform.ZoomableContentView
 import com.vitorpamplona.amethyst.commons.ui.theme.RichTextBlockPadding
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -46,7 +47,7 @@ fun LoadUrlPreview(
     accountViewModel: AccountViewModel,
     nav: INav? = null,
 ) {
-    if (LocalMediaCapture.current == null && !accountViewModel.settings.showUrlPreview()) {
+    if (LocalMediaCapture.current == null && !accountViewModel.autoShowUrlPreview()) {
         ClickableUrlOrBlossom(urlText, url)
     } else {
         LoadUrlPreviewDirect(url, urlText, callbackUri, accountViewModel, nav)

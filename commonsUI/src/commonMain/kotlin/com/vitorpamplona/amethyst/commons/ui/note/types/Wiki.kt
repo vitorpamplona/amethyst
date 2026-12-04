@@ -54,6 +54,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.MyAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.TranslatableRichTextViewer
 import com.vitorpamplona.amethyst.commons.ui.content.RenderDocument
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.autoShowUrlPreview
 import com.vitorpamplona.amethyst.commons.ui.note.elements.DefaultImageHeader
 import com.vitorpamplona.amethyst.commons.ui.note.elements.DefaultImageHeaderBackground
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -105,7 +106,7 @@ private fun WikiArticleHeader(
                 ),
     ) {
         Column {
-            if (LocalMediaCapture.current != null || accountViewModel.settings.showUrlPreview()) {
+            if (LocalMediaCapture.current != null || accountViewModel.autoShowUrlPreview()) {
                 image?.let {
                     MyAsyncImage(
                         imageUrl = it,

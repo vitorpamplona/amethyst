@@ -4101,6 +4101,8 @@
     <string name="automatically_show_profile_picture_description">Show Profile pictures</string>
     <string name="automatically_show_url_preview">URL Preview</string>
     <string name="automatically_show_url_preview_description">Show URL previews</string>
+    <string name="media_only_from_follows">Media only from people you follow</string>
+    <string name="media_only_from_follows_description">Images, videos and link previews load on their own only in posts by people you follow. The rest wait for a tap, so their servers don't see your IP address.</string>
     <string name="autoplay_videos">Autoplay Videos</string>
     <string name="autoplay_videos_description">Automatically play videos when visible on screen</string>
     <string name="avif_metadata_strip_failed">Cannot strip metadata from AVIF: %1$s</string>

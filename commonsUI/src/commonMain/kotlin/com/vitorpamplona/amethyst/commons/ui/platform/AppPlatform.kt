@@ -40,6 +40,7 @@ import com.vitorpamplona.amethyst.commons.resources.front_page_can_leave
 import com.vitorpamplona.amethyst.commons.service.spellcheck.SpellCheckService
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.ComposerDialogSizes
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.LocalMediaWaitsForTap
 import com.vitorpamplona.amethyst.commons.ui.payments.PayToAppProbe
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.ScanOutcome
 import com.vitorpamplona.amethyst.commons.ui.settings.SettingsCategory
@@ -512,14 +513,20 @@ fun rememberConcordImageModel(
 @Composable
 fun rememberNappletIconModel(coordinate: String): String? = LocalAppPlatform.current.rememberNappletIconModel(coordinate)
 
-/** Prefetches the files of the site [author] / [identifier] (as its launch names it, `""` for a root). */
+/**
+ * Prefetches the files of the site [author] / [identifier] (as its launch names it, `""` for a
+ * root). Not in a post whose media waits for a tap ([LocalMediaWaitsForTap]).
+ */
 @Composable
 fun PrefetchNappletFiles(
     author: String,
     identifier: String,
     paths: List<PathTag>,
     servers: List<String>,
-) = LocalAppPlatform.current.PrefetchNappletFiles(author, identifier, paths, servers)
+) {
+    if (LocalMediaWaitsForTap.current) return
+    LocalAppPlatform.current.PrefetchNappletFiles(author, identifier, paths, servers)
+}
 
 val runsNappletsInline: Boolean
     @Composable get() = LocalAppPlatform.current.runsNappletsInline

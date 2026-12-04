@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.resources.audio_card_untitled_no_forma
 import com.vitorpamplona.amethyst.commons.resources.playable_media_untitled
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlVideo
 import com.vitorpamplona.amethyst.commons.ui.components.rememberMediaSize
+import com.vitorpamplona.amethyst.commons.ui.note.autoStartVideoPlayback
 import com.vitorpamplona.amethyst.commons.ui.playback.composable.DEFAULT_MUTED_SETTING
 import com.vitorpamplona.amethyst.commons.ui.playback.composable.GetVideoController
 import com.vitorpamplona.amethyst.commons.ui.playback.composable.MediaControllerState
@@ -109,7 +110,7 @@ fun PlayableAudioView(
         }
 
     // The card is drawn whatever the setting says; ask the host for a size only while files are held back.
-    val size = rememberMediaSize(content, accountViewModel, held = !accountViewModel.settings.startVideoPlayback())
+    val size = rememberMediaSize(content, accountViewModel, held = !accountViewModel.autoStartVideoPlayback())
 
     val info =
         remember(content, authorName, size) {
@@ -149,7 +150,8 @@ fun PlayableAudioView(
             )
         }
 
-    var load by remember(content.url) { mutableStateOf(accountViewModel.settings.startVideoPlayback()) }
+    val autoStart = accountViewModel.autoStartVideoPlayback()
+    var load by remember(content.url) { mutableStateOf(autoStart) }
     var playWhenConnected by remember(content.url) { mutableStateOf(false) }
     var active by remember(content.url) { mutableStateOf<MediaControllerState?>(null) }
     val controllerVisible = remember(content.url) { mutableStateOf(false) }

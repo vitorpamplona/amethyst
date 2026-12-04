@@ -97,6 +97,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.HighlightQuoteIndent
 import com.vitorpamplona.amethyst.commons.ui.note.HighlightQuoteSpacing
 import com.vitorpamplona.amethyst.commons.ui.note.HighlightedQuote
+import com.vitorpamplona.amethyst.commons.ui.note.autoShowUrlPreview
 import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.DisplayExternalId
 import com.vitorpamplona.amethyst.commons.ui.note.platform.rememberUrlPreviewState
 import com.vitorpamplona.amethyst.commons.ui.richtext.CreateClickableTextWithEmoji
@@ -506,7 +507,7 @@ private fun HighlightSourceFromUrl(
 
     // Fetching the preview reaches out to the third-party page: only when the user allows it.
     val previewInfo =
-        if (LocalMediaCapture.current != null || accountViewModel.settings.showUrlPreview()) {
+        if (LocalMediaCapture.current != null || accountViewModel.autoShowUrlPreview()) {
             (rememberUrlPreviewState(absoluteUrl, accountViewModel) as? UrlPreviewState.Loaded)?.previewInfo
         } else {
             null

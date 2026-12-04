@@ -43,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.content.CachedDocuments
 import com.vitorpamplona.amethyst.commons.feeds.FeedState
 import com.vitorpamplona.amethyst.commons.model.MediaAspectRatioCache
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.mediaWaitsForTap
 import com.vitorpamplona.amethyst.commons.model.toImmutableListOfLists
 import com.vitorpamplona.amethyst.commons.richtext.CachedRichTextParser
 import com.vitorpamplona.amethyst.commons.richtext.ExpandableTextCutOffCalculator
@@ -191,6 +192,7 @@ private fun PrefetchVisibleMedia(
 
                     fun List<Note>.videos() =
                         flatMap { note ->
+                            if (note.mediaWaitsForTap(accountViewModel)) return@flatMap emptyList()
                             videosByNote.getOrPut(note.idHex) { note.collectWarmTargets()?.feedVideos() ?: emptyList() }
                         }
 
@@ -358,6 +360,9 @@ private fun Note.warm(
     val targets = collectWarmTargets() ?: return null
     event?.let { warmMarkdown(it) }
 
+    // Media the user would have to tap to load is not fetched ahead either.
+    if (mediaWaitsForTap(accountViewModel)) return targets
+
     if (accountViewModel.settings.showImages()) {
         val box = ends.boxFor(targets.imageCount)
         targets.forEachImage { url, videoUrlForDims -> context.prefetchImage(url, videoUrlForDims, box) }
@@ -369,6 +374,9 @@ private fun Note.warm(
     }
     return targets
 }
+
+/** Whether this note's media waits for a tap: "media only from people you follow", and a stranger wrote it. */
+private fun Note.mediaWaitsForTap(accountViewModel: AccountViewModel): Boolean = accountViewModel.account.mediaWaitsForTap(this, accountViewModel.settings.uiSettingsFlow.mediaOnlyFromFollows.value)
 
 /** The set of URLs worth warming ahead of a note scrolling into view. */
 private class WarmTargets {

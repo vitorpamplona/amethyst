@@ -59,6 +59,8 @@ import com.vitorpamplona.amethyst.commons.ui.components.mediaKind
 import com.vitorpamplona.amethyst.commons.ui.components.rememberMediaSize
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.WatchAuthor
+import com.vitorpamplona.amethyst.commons.ui.note.autoShowImages
+import com.vitorpamplona.amethyst.commons.ui.note.autoStartVideoPlayback
 import com.vitorpamplona.amethyst.commons.ui.note.elements.BannerImage
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.QuoteBorder
@@ -219,10 +221,11 @@ fun UrlImageView(
 ) {
     val defaultModifier = Modifier.fillMaxSize()
 
+    val autoShow = accountViewModel.autoShowImages()
     val showImage =
         remember {
             mutableStateOf(
-                accountViewModel.settings.showImages(),
+                autoShow,
             )
         }
 
@@ -233,7 +236,7 @@ fun UrlImageView(
             mimeType = content.mimeType,
             isVideo = isVideo,
             artworkUri = (content as? MediaUrlVideo)?.artworkUri,
-            startVideoPlayback = accountViewModel.settings.startVideoPlayback(),
+            startVideoPlayback = accountViewModel.autoStartVideoPlayback(),
         )
 
     CrossfadeIfEnabled(targetState = showImage.value, contentAlignment = Alignment.Center) {

@@ -43,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
 import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
 import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
 import com.vitorpamplona.amethyst.commons.ui.note.UserCompose
+import com.vitorpamplona.amethyst.commons.ui.note.autoShowUrlPreview
 import com.vitorpamplona.amethyst.commons.ui.note.platform.LoadUrlPreview
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.util.isWebLink
@@ -185,7 +186,7 @@ fun LinkMemberRow(
     }
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        if (LocalMediaCapture.current != null || accountViewModel.settings.showUrlPreview()) {
+        if (LocalMediaCapture.current != null || accountViewModel.autoShowUrlPreview()) {
             Box(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 LoadUrlPreview(url, url, null, accountViewModel, nav)
             }

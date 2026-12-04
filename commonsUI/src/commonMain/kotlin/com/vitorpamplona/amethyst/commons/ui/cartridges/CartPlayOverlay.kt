@@ -55,6 +55,7 @@ import com.vitorpamplona.amethyst.commons.richtext.EncryptedMediaUrlImage
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
 import com.vitorpamplona.amethyst.commons.ui.components.MediaKind
 import com.vitorpamplona.amethyst.commons.ui.components.MediaSizeLabel
+import com.vitorpamplona.amethyst.commons.ui.note.autoShowImages
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -79,7 +80,7 @@ fun rememberConfirmedCartUrl(
     val blossom = remember(content.url) { if (content.url.startsWith("blossom:")) BlossomUri.parse(content.url) else null }
     val url = if (blossom != null) rememberBlossomServerUrl(content.url) else content.url
     val httpUrl = url ?: return null
-    val mayProbe = content.dim != null || accountViewModel.settings.showImages()
+    val mayProbe = content.dim != null || accountViewModel.autoShowImages()
     val isCart by produceState(CartDetector.known(httpUrl), httpUrl, mayProbe) {
         if (value == null && mayProbe) value = CartDetector.hasCartShape(httpUrl, content.dim, accountViewModel.httpClientBuilder)
     }

@@ -142,6 +142,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_group_member_count
 import com.vitorpamplona.amethyst.commons.resources.relay_group_role_admin
 import com.vitorpamplona.amethyst.commons.resources.relay_group_role_member
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.autoShowImages
 import com.vitorpamplona.amethyst.commons.ui.note.timeAbsoluteNoDot
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.buzzSystemMessageText
@@ -1364,7 +1365,7 @@ fun RenderBuzzSetWorkspaceProfile(
         tone = if (icon != null) KindTone.Primary else KindTone.Neutral,
     ) {
         // The icon URL is the author's: honor the viewer's no-images setting before fetching it.
-        if (icon != null && accountViewModel.settings.showImages()) {
+        if (icon != null && accountViewModel.autoShowImages()) {
             AsyncImage(
                 model = icon,
                 contentDescription = null,

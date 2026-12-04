@@ -96,6 +96,8 @@ import com.vitorpamplona.amethyst.commons.resources.font_size_description
 import com.vitorpamplona.amethyst.commons.resources.language
 import com.vitorpamplona.amethyst.commons.resources.language_description
 import com.vitorpamplona.amethyst.commons.resources.language_system_default
+import com.vitorpamplona.amethyst.commons.resources.media_only_from_follows
+import com.vitorpamplona.amethyst.commons.resources.media_only_from_follows_description
 import com.vitorpamplona.amethyst.commons.resources.navigation_layout
 import com.vitorpamplona.amethyst.commons.resources.navigation_layout_deck
 import com.vitorpamplona.amethyst.commons.resources.navigation_layout_description
@@ -200,6 +202,8 @@ fun SettingsScreen(
             AutoplayVideosTile(sharedPrefs)
             SettingsDivider()
             UrlPreviewTile(sharedPrefs)
+            SettingsDivider()
+            MediaOnlyFromFollowsTile(sharedPrefs)
             SettingsDivider()
             ProfilePictureTile(sharedPrefs)
             if (LocalTranslationPlatform.current.downloadsModels) {
@@ -454,6 +458,18 @@ private fun ProfilePictureTile(sharedPrefs: UiSettingsFlow) {
         labelRes = { it.shortLabelRes() },
         selected = value,
         onSelect = { sharedPrefs.automaticallyShowProfilePictures.tryEmit(it) },
+    )
+}
+
+@Composable
+private fun MediaOnlyFromFollowsTile(sharedPrefs: UiSettingsFlow) {
+    val checked by sharedPrefs.mediaOnlyFromFollows.collectAsState()
+    SettingsSwitchTile(
+        icon = MaterialSymbols.PrivacyTip,
+        title = Res.string.media_only_from_follows,
+        description = Res.string.media_only_from_follows_description,
+        checked = checked,
+        onCheckedChange = { sharedPrefs.mediaOnlyFromFollows.value = it },
     )
 }
 

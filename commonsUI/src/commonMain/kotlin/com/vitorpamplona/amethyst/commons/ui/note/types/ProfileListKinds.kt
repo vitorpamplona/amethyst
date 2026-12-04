@@ -125,6 +125,8 @@ import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
 import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
+import com.vitorpamplona.amethyst.commons.ui.note.autoShowImages
+import com.vitorpamplona.amethyst.commons.ui.note.autoShowUrlPreview
 import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
 import com.vitorpamplona.amethyst.commons.ui.note.platform.LoadUrlPreview
 import com.vitorpamplona.amethyst.commons.ui.note.platform.ZoomableContentView
@@ -294,7 +296,7 @@ fun RenderEmojiList(
         hasEntries = emojis.isNotEmpty() || packs.isNotEmpty(),
     ) {
         if (emojis.isNotEmpty()) {
-            if (accountViewModel.settings.showImages()) {
+            if (accountViewModel.autoShowImages()) {
                 val tileModifier = rememberEmojiTileModifier()
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -381,7 +383,7 @@ private fun ChipImageOrIcon(
     icon: MaterialSymbol,
     accountViewModel: AccountViewModel,
 ) {
-    val picture = url?.takeIf { it.isNotBlank() && accountViewModel.settings.showImages() }
+    val picture = url?.takeIf { it.isNotBlank() && accountViewModel.autoShowImages() }
     Box(
         modifier = Modifier.size(ChipImageSize).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center,
@@ -418,7 +420,7 @@ fun RenderStickerPack(
     ) {
         KindCardText(baseNote, description, backgroundColor, accountViewModel, nav)
 
-        if (accountViewModel.settings.showImages()) {
+        if (accountViewModel.autoShowImages()) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -1255,7 +1257,7 @@ fun RenderWebBookmark(
         subtitle = if (pageTitle != null) shownUrl else null,
     ) {
         if (url.isNotBlank()) {
-            if (isWebLink(url) && kindCardCanPreview() && accountViewModel.settings.showUrlPreview()) {
+            if (isWebLink(url) && kindCardCanPreview() && accountViewModel.autoShowUrlPreview()) {
                 LoadUrlPreview(url, shownUrl, null, accountViewModel, nav)
             } else {
                 ClickableUrl(url = url, displayText = shownUrl, style = MaterialTheme.typography.bodySmall)

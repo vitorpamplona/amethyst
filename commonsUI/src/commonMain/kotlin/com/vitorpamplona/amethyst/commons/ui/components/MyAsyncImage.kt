@@ -41,6 +41,7 @@ import com.vitorpamplona.amethyst.commons.richtext.isAnimatedMediaUrl
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
 import com.vitorpamplona.amethyst.commons.ui.components.LoadingAnimation
 import com.vitorpamplona.amethyst.commons.ui.note.DownloadForOfflineIcon
+import com.vitorpamplona.amethyst.commons.ui.note.autoShowImages
 import com.vitorpamplona.amethyst.commons.ui.note.platform.GifVideoView
 import com.vitorpamplona.amethyst.commons.ui.theme.Size40dp
 import com.vitorpamplona.amethyst.commons.ui.theme.Size6dp
@@ -79,7 +80,8 @@ fun MyAsyncImage(
     } else {
         val ratio = MediaAspectRatioCache.get(imageUrl)
         val capture = LocalMediaCapture.current
-        val showImage = remember { mutableStateOf(capture != null || accountViewModel.settings.showImages()) }
+        val autoShow = accountViewModel.autoShowImages()
+        val showImage = remember { mutableStateOf(capture != null || autoShow) }
 
         CrossfadeIfEnabled(targetState = showImage.value, contentAlignment = Alignment.Center) {
             if (it) {

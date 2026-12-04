@@ -79,6 +79,10 @@ data class UiSettings(
     val navigationLayout: NavigationLayoutType = NavigationLayoutType.STACK,
     // How a chat room draws its messages: bubbles, compact IRC-style lines, or open full-width text.
     val chatLayout: ChatLayoutType = ChatLayoutType.BUBBLES,
+    // Images, videos and link previews in posts load on their own only when the author is someone
+    // the user follows (or the user): fetching them shows the user's IP address to whoever runs
+    // the server. Media from anyone else waits for a tap.
+    val mediaOnlyFromFollows: Boolean = false,
 )
 
 /**

@@ -195,6 +195,14 @@ object AmethystSettings {
                 Route.Settings,
                 listOf("avatars", "pictures", "data"),
             ),
+            onOff(
+                "app.media_only_from_follows",
+                "Media only from people you follow",
+                "Loads images, videos and link previews on their own only in posts by people you follow. Anyone else's wait for a tap, so their servers don't see your IP address.",
+                ui.mediaOnlyFromFollows,
+                Route.Settings,
+                listOf("images", "video", "privacy", "ip", "strangers", "follows"),
+            ),
             choice(
                 "app.translation_models",
                 "Download translation models",

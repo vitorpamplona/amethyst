@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.FoundLogProof
 import com.vitorpamplona.amethyst.commons.ui.note.GeocacheCard
 import com.vitorpamplona.amethyst.commons.ui.note.GeocacheFoundLogCard
 import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
+import com.vitorpamplona.amethyst.commons.ui.note.autoShowImages
 import com.vitorpamplona.amethyst.commons.ui.note.platform.LocationPreviewMap
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -67,7 +68,7 @@ fun RenderGeocache(
     val claimed = remember(noteEvent) { noteEvent.firstToFindWinner() != null }
     val distance = distanceToCache(noteEvent, accountViewModel)
 
-    GeocacheCard(noteEvent, (LocalMediaCapture.current != null || accountViewModel.settings.showImages()), claimed, distance) { latitude, longitude, pinColor, pinEmoji, pinAlpha, aspectRatio ->
+    GeocacheCard(noteEvent, (LocalMediaCapture.current != null || accountViewModel.autoShowImages()), claimed, distance) { latitude, longitude, pinColor, pinEmoji, pinAlpha, aspectRatio ->
         LocationPreviewMap(
             latitude = latitude,
             longitude = longitude,
@@ -161,7 +162,7 @@ fun RenderGeocacheFoundLog(
     val noteEvent = baseNote.event as? GeocacheFoundLogEvent ?: return
     val address = remember(noteEvent) { noteEvent.geocache() }
     val hasProof = remember(noteEvent) { noteEvent.hasVerificationAttached() }
-    val showImages = (LocalMediaCapture.current != null || accountViewModel.settings.showImages())
+    val showImages = (LocalMediaCapture.current != null || accountViewModel.autoShowImages())
 
     if (address == null) {
         GeocacheFoundLogCard(noteEvent, showImages, FoundLogProof.NONE)

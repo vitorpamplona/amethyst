@@ -105,6 +105,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.zoomSourceAnchor
 import com.vitorpamplona.amethyst.commons.ui.components.zoomSourceFor
 import com.vitorpamplona.amethyst.commons.ui.map.TileLocationPreviewMap
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.autoStartVideoPlayback
 import com.vitorpamplona.amethyst.commons.ui.note.elements.DisplayUncitedHashtags
 import com.vitorpamplona.amethyst.commons.ui.note.platform.EpisodeControl
 import com.vitorpamplona.amethyst.commons.ui.note.platform.EpisodePlayhead
@@ -197,9 +198,10 @@ object DesktopNotePlatform : NotePlatform {
         if (artworkUri != null) {
             VideoStillFrame(model = artworkUri, ratio = ratio, blurhash = blurhash, thumbhash = thumbhash, borderModifier = border, contentDescription = description)
         } else {
+            val autoStart = accountViewModel.autoStartVideoPlayback()
             VideoStillFrame(
                 key = url,
-                loadFrame = { if (isLive || !accountViewModel.settings.startVideoPlayback()) null else VideoThumbnailCache.getThumbnail(url) },
+                loadFrame = { if (isLive || !autoStart) null else VideoThumbnailCache.getThumbnail(url) },
                 ratio = ratio,
                 blurhash = blurhash,
                 thumbhash = thumbhash,
@@ -248,7 +250,7 @@ object DesktopNotePlatform : NotePlatform {
                         waveform = video.waveform?.let { WaveformData(it) },
                         artworkUrl = video.artworkUri,
                         // Ask the host only while media is held back, as on Android.
-                        sizeBytes = rememberMediaSize(video, accountViewModel, held = !accountViewModel.settings.startVideoPlayback()),
+                        sizeBytes = rememberMediaSize(video, accountViewModel, held = !accountViewModel.autoStartVideoPlayback()),
                     )
                     return
                 }
@@ -270,8 +272,8 @@ object DesktopNotePlatform : NotePlatform {
                     onFullscreen = { position -> playFullscreen(url, position, source, cornerRadius) },
                     autoPlayWhenVisible = accountViewModel.settings.autoPlayVideos(),
                     pauseWhenHidden = true,
-                    loadOnDemand = !accountViewModel.settings.startVideoPlayback(),
-                    sizeBytes = video?.let { rememberMediaSize(it, accountViewModel, held = !accountViewModel.settings.startVideoPlayback()) },
+                    loadOnDemand = !accountViewModel.autoStartVideoPlayback(),
+                    sizeBytes = video?.let { rememberMediaSize(it, accountViewModel, held = !accountViewModel.autoStartVideoPlayback()) },
                 )
             }
 
@@ -564,8 +566,8 @@ object DesktopNotePlatform : NotePlatform {
             onFullscreen = { position -> playFullscreen(videoUri, position, source, cornerRadius) },
             autoPlayWhenVisible = accountViewModel.settings.autoPlayVideos(),
             pauseWhenHidden = true,
-            loadOnDemand = !accountViewModel.settings.startVideoPlayback(),
-            sizeBytes = rememberMediaSize(videoUri, mediaKindOf(mimeType, videoUri), accountViewModel, mimeType, held = !accountViewModel.settings.startVideoPlayback()),
+            loadOnDemand = !accountViewModel.autoStartVideoPlayback(),
+            sizeBytes = rememberMediaSize(videoUri, mediaKindOf(mimeType, videoUri), accountViewModel, mimeType, held = !accountViewModel.autoStartVideoPlayback()),
         )
     }
 
@@ -743,7 +745,7 @@ object DesktopNotePlatform : NotePlatform {
                 artist = note.author?.toBestDisplayName(),
                 waveform = waveform,
                 artworkUrl = coverUri,
-                sizeBytes = rememberMediaSize(mediaUri, MediaKind.AUDIO, accountViewModel, held = !accountViewModel.settings.startVideoPlayback()),
+                sizeBytes = rememberMediaSize(mediaUri, MediaKind.AUDIO, accountViewModel, held = !accountViewModel.autoStartVideoPlayback()),
             )
         } else {
             VideoView(

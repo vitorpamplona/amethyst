@@ -58,6 +58,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.LoadingAnimation
 import com.vitorpamplona.amethyst.commons.ui.components.LocalMediaCapture
 import com.vitorpamplona.amethyst.commons.ui.components.ReportCaptureLoading
 import com.vitorpamplona.amethyst.commons.ui.components.rememberMediaSize
+import com.vitorpamplona.amethyst.commons.ui.note.autoShowImages
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertSpacer
@@ -134,7 +135,8 @@ fun PdfPreviewCard(
     onLongPress: (() -> Unit)? = null,
 ) {
     val capture = LocalMediaCapture.current
-    val showPdf = remember { mutableStateOf(capture != null || accountViewModel.settings.showImages()) }
+    val autoShow = accountViewModel.autoShowImages()
+    val showPdf = remember { mutableStateOf(capture != null || autoShow) }
 
     if (showPdf.value) {
         LoadedPdfPreviewCard(content, accountViewModel, onOpen, onLongPress)

@@ -47,6 +47,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.mediaAspectRatio
 import com.vitorpamplona.amethyst.commons.ui.components.mediaKindOf
 import com.vitorpamplona.amethyst.commons.ui.components.rememberMediaSize
 import com.vitorpamplona.amethyst.commons.ui.note.DownloadForOfflineIcon
+import com.vitorpamplona.amethyst.commons.ui.note.autoStartVideoPlayback
 import com.vitorpamplona.amethyst.commons.ui.theme.Size75dp
 import com.vitorpamplona.amethyst.commons.ui.theme.imageModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.videoGalleryModifier
@@ -118,7 +119,7 @@ fun VideoView(
     // The size the event declares: a held-back placeholder shows it (else it asks the host).
     sizeBytes: Long? = null,
 ) {
-    val initialAutoStart = if (alwaysShowVideo) true else accountViewModel.settings.startVideoPlayback()
+    val initialAutoStart = if (alwaysShowVideo) true else accountViewModel.autoStartVideoPlayback()
     // Reset the manual-show toggle when the video URI changes so a recycled feed slot
     // doesn't inherit "tapped to show" state from a prior video.
     val automaticallyStartPlayback = remember(videoUri) { mutableStateOf(initialAutoStart) }
@@ -160,7 +161,7 @@ fun VideoView(
     if (LocalMediaCapture.current != null && waveform == null && !RichTextParser.isAudioContent(mimeType, videoUri)) {
         // Coil's VideoFrameDecoder reads the first frame of a file, which means downloading all of
         // it: only where the user lets videos load. An HLS playlist has no frame to decode.
-        val frameFromVideo = !isLiveStream && !isHlsMedia(videoUri, mimeType) && accountViewModel.settings.startVideoPlayback()
+        val frameFromVideo = !isLiveStream && !isHlsMedia(videoUri, mimeType) && accountViewModel.autoStartVideoPlayback()
         VideoStillFrame(
             model = artworkUri ?: videoUri.takeIf { frameFromVideo },
             ratio = ratio,
