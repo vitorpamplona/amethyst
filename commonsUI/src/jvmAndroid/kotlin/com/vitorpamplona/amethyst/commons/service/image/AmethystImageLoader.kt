@@ -72,6 +72,7 @@ fun buildAmethystImageLoader(
     blossomServerResolver: (() -> BlossomServerResolver)?,
     readAuth: BlossomReadAuthTokenProvider?,
     logger: Logger? = null,
+    isEncrypted: (url: String) -> Boolean = { false },
     wrapNetworkFetcher: (fetcher: Fetcher, diskCacheKey: String) -> Fetcher = { fetcher, _ -> fetcher },
     decoders: ComponentRegistry.Builder.() -> Unit = {},
     fetchers: ComponentRegistry.Builder.(ConcurrentRequestStrategy) -> Unit = {},
@@ -97,14 +98,14 @@ fun buildAmethystImageLoader(
             add(SnoFetcher.Factory)
             add(ThumbHashFetcher.Factory)
             blossomServerResolver?.let {
-                add(BlossomFetcher.Factory(it, callFactory, concurrentRequests, readAuth, wrapNetworkFetcher))
+                add(BlossomFetcher.Factory(it, callFactory, concurrentRequests, readAuth, isEncrypted, wrapNetworkFetcher))
             }
             fetchers(concurrentRequests)
             add(Base64Fetcher.BKeyer)
             add(BlurHashFetcher.BKeyer)
             add(SnoFetcher.SKeyer)
             add(ThumbHashFetcher.TKeyer)
-            add(OkHttpFactory(callFactory, concurrentRequests, readAuth, blossomServerResolver, wrapNetworkFetcher))
+            add(OkHttpFactory(callFactory, concurrentRequests, readAuth, blossomServerResolver, isEncrypted, wrapNetworkFetcher))
         }.build()
 }
 
@@ -119,6 +120,9 @@ class OkHttpFactory(
     concurrentRequestStrategy: ConcurrentRequestStrategy,
     private val readAuth: BlossomReadAuthTokenProvider? = null,
     private val blossomServerResolver: (() -> BlossomServerResolver)? = null,
+    // Whether a URL is encrypted media, which the network stack decrypts: its bytes can't hash
+    // to the name of the ciphertext, and the decryptor checks that name itself.
+    private val isEncrypted: (url: String) -> Boolean = { false },
     // Last, so callers can pass it as a trailing lambda.
     private val wrapFetcher: (fetcher: Fetcher, diskCacheKey: String) -> Fetcher = { fetcher, _ -> fetcher },
 ) : Fetcher.Factory<Uri> {
@@ -154,36 +158,19 @@ class OkHttpFactory(
             fallback = { other -> networkFetcher(other, blobOptions, blobKey, imageLoader) },
             cached = {
                 val onDisk = options.diskCachePolicy.readEnabled && imageLoader.diskCache?.openSnapshot(blobKey)?.use { true } == true
-                // Read from disk only: the URL is the one that just failed.
-                if (onDisk) networkFetcher(url, blobOptions.copy(networkCachePolicy = CachePolicy.DISABLED), blobKey, imageLoader).fetch() else null
+                // Read from disk only: the URL is the one that just failed. Checked like a mirror's
+                // copy: whatever filed it under the blob's key, it must be the blob.
+                if (onDisk) {
+                    networkFetcher(url, blobOptions.copy(networkCachePolicy = CachePolicy.DISABLED), blobKey, imageLoader).fetch()?.takeIf { result ->
+                        isEncrypted(url) || keepIfItHashesTo(result, blob.sha256, imageLoader, blobKey)
+                    }
+                } else {
+                    null
+                }
             },
             isOnline = { connectivityCheckers.get(options.context).isOnline() },
-            verify = { result -> keepIfItHashesTo(result, blob.sha256, imageLoader, blobKey) },
+            verify = { result -> isEncrypted(url) || keepIfItHashesTo(result, blob.sha256, imageLoader, blobKey) },
         )
-    }
-
-    /**
-     * Whether the bytes in [result] hash to [sha256]. When they don't, the copy is closed and
-     * removed from the disk cache, so nothing finds it under the blob's key later.
-     */
-    private fun keepIfItHashesTo(
-        result: FetchResult?,
-        sha256: String,
-        imageLoader: ImageLoader,
-        blobKey: String,
-    ): Boolean {
-        val source = (result as? SourceFetchResult)?.source ?: return true
-        val actual =
-            try {
-                source.sha256Hex()
-            } catch (e: IOException) {
-                Log.w("BlossomFallbackFetcher", "Could not hash the mirror's copy", e)
-                null
-            }
-        if (actual == null || actual.equals(sha256, ignoreCase = true)) return true
-        source.close()
-        imageLoader.diskCache?.remove(blobKey)
-        return false
     }
 
     private fun networkFetcher(
@@ -208,6 +195,30 @@ class OkHttpFactory(
         )
 
     private fun isApplicable(data: Uri): Boolean = data.scheme == "http" || data.scheme == "https"
+}
+
+/**
+ * Whether the bytes in [result] hash to [sha256]. When they don't, the copy is closed and
+ * removed from the disk cache, so nothing finds it under the blob's key later.
+ */
+internal fun keepIfItHashesTo(
+    result: FetchResult?,
+    sha256: String,
+    imageLoader: ImageLoader,
+    blobKey: String,
+): Boolean {
+    val source = (result as? SourceFetchResult)?.source ?: return true
+    val actual =
+        try {
+            source.sha256Hex()
+        } catch (e: IOException) {
+            Log.w("BlossomFallbackFetcher", "Could not hash the mirror's copy", e)
+            null
+        }
+    if (actual == null || actual.equals(sha256, ignoreCase = true)) return true
+    source.close()
+    imageLoader.diskCache?.remove(blobKey)
+    return false
 }
 
 /** One [ConnectivityChecker] per context (there is one app context), not one per fetch. */

@@ -56,6 +56,8 @@ object DesktopImageLoaderSetup {
         clientForUrl: (String) -> Call.Factory,
         blossomServerResolver: (() -> BlossomServerResolver)? = null,
         readAuth: BlossomReadAuthTokenProvider? = null,
+        // Encrypted media, decrypted on its way in: exempt from the blob hash check.
+        isEncrypted: (url: String) -> Boolean = { false },
     ) {
         val loader =
             buildAmethystImageLoader(
@@ -65,6 +67,7 @@ object DesktopImageLoaderSetup {
                 callFactory = clientForUrl,
                 blossomServerResolver = blossomServerResolver,
                 readAuth = readAuth,
+                isEncrypted = isEncrypted,
                 decoders = {
                     add(SvgDecoder.Factory())
                     add(SkiaGifDecoder.Factory())

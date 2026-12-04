@@ -65,6 +65,8 @@ class ImageLoaderSetup {
             // Signs the BUD-01 retry when a gated host answers 401. Null keeps every
             // fetch anonymous (tests, pre-configuration call sites).
             readAuth: BlossomReadAuthTokenProvider? = null,
+            // Encrypted media, decrypted on its way in: exempt from the blob hash check.
+            isEncrypted: (url: String) -> Boolean = { false },
         ) {
             SingletonImageLoader.setUnsafe(
                 buildAmethystImageLoader(
@@ -75,6 +77,7 @@ class ImageLoaderSetup {
                     blossomServerResolver = blossomServerResolver,
                     readAuth = readAuth,
                     logger = debugLogger,
+                    isEncrypted = isEncrypted,
                     // Keeps the platform ImageDecoder reachable for whatever comes back; see
                     // [SystemFileSystemFetcher].
                     wrapNetworkFetcher = { fetcher, key -> fetcher.onSystemFileSystem(key) },
