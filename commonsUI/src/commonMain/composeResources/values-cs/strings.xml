@@ -6075,10 +6075,10 @@
     <string name="theme_description">Tmavé, světlé nebo systémové téma</string>
     <string name="this_message_will_disappear_in">Tato zpráva zmizí za %1$s</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">+%1$d\nodpověď</item>
-        <item quantity="few">+%1$d\nodpovědi</item>
-        <item quantity="many">+%1$d\nodpovědi</item>
-        <item quantity="other">+%1$d\nodpovědí</item>
+        <item quantity="one">+%1$d odpověď</item>
+        <item quantity="few">+%1$d odpovědi</item>
+        <item quantity="many">+%1$d odpovědi</item>
+        <item quantity="other">+%1$d odpovědí</item>
     </plurals>
     <string name="today">Dnes</string>
     <string name="tor_custom">Vlastní</string>

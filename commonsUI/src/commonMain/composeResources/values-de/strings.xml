@@ -5747,8 +5747,8 @@
     <string name="theme_description">Dunkles, helles oder Systemdesign</string>
     <string name="this_message_will_disappear_in">Diese Nachricht verschwindet in %1$s</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">+%1$d\nAntwort</item>
-        <item quantity="other">+%1$d\nAntworten</item>
+        <item quantity="one">+%1$d Antwort</item>
+        <item quantity="other">+%1$d Antworten</item>
     </plurals>
     <string name="today">Heute</string>
     <string name="tor_custom">Benutzerdefiniert</string>

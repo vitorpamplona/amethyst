@@ -2666,7 +2666,7 @@
     <string name="theme_description">ธีม: มืด, สว่าง หรือระบบ</string>
     <string name="this_message_will_disappear_in">ข้อความนี้จะหายไปใน %1$s</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="other">+%1$d\nการตอบกลับ</item>
+        <item quantity="other">+%1$d การตอบกลับ</item>
     </plurals>
     <string name="today">วันนี้</string>
     <string name="tor_custom">ปรับแต่ง</string>

@@ -3061,8 +3061,8 @@
     <string name="theme_description">Sombre, Clair ou thème Système</string>
     <string name="this_message_will_disappear_in">Ce message disparaîtra dans %1$s</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">+%1$d\nréponse</item>
-        <item quantity="other">+%1$d\nréponses</item>
+        <item quantity="one">+%1$d réponse</item>
+        <item quantity="other">+%1$d réponses</item>
     </plurals>
     <string name="today">Aujourd'hui</string>
     <string name="tor_custom">Personnalisé</string>

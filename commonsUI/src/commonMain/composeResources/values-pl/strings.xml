@@ -6063,10 +6063,10 @@
     <string name="theme_description">Motyw ciemny, jasny lub automatyczny</string>
     <string name="this_message_will_disappear_in">Ta wiadomość zniknie za %1$s</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">+%1$d\nodpowiedź</item>
-        <item quantity="few">+%1$d\nodpowiedzi</item>
-        <item quantity="many">+%1$d\nOdpowiedzi</item>
-        <item quantity="other">+%1$d\nodpowiedzi</item>
+        <item quantity="one">+%1$d odpowiedź</item>
+        <item quantity="few">+%1$d odpowiedzi</item>
+        <item quantity="many">+%1$d Odpowiedzi</item>
+        <item quantity="other">+%1$d odpowiedzi</item>
     </plurals>
     <string name="today">Dzisiaj</string>
     <string name="tor_custom">Niestandardowy</string>

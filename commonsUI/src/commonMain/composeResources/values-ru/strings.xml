@@ -2973,10 +2973,10 @@
     <string name="theme_description">Тёмная, светлая или системная тема</string>
     <string name="this_message_will_disappear_in">Это сообщение исчезнет через %1$s</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">+%1$d\\nответ</item>
-        <item quantity="few">+%1$d\\nответа</item>
-        <item quantity="many">+%1$d\\nответов</item>
-        <item quantity="other">+%1$d\\nответа</item>
+        <item quantity="one">+%1$d ответ</item>
+        <item quantity="few">+%1$d ответа</item>
+        <item quantity="many">+%1$d ответов</item>
+        <item quantity="other">+%1$d ответа</item>
     </plurals>
     <string name="today">Сегодня</string>
     <string name="tor_custom">Настраиваемый</string>

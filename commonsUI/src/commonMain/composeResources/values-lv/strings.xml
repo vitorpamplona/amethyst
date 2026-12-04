@@ -2930,9 +2930,9 @@
     <string name="theme_description">Tumšs, gaišs vai sistēmas dizains</string>
     <string name="this_message_will_disappear_in">Šī ziņa pazudīs pēc %1$s</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="zero">+%1$d\natbildes</item>
-        <item quantity="one">+%1$d\natbilde</item>
-        <item quantity="other">+%1$d\natbildes</item>
+        <item quantity="zero">+%1$d atbildes</item>
+        <item quantity="one">+%1$d atbilde</item>
+        <item quantity="other">+%1$d atbildes</item>
     </plurals>
     <string name="today">Šodien</string>
     <string name="tor_custom">Pielāgots</string>

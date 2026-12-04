@@ -5746,8 +5746,8 @@
     <string name="theme_description">Tema Escuro, Claro ou Padrão</string>
     <string name="this_message_will_disappear_in">Esta mensagem desaparecerá em %1$s</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">+%1$d\nresposta</item>
-        <item quantity="other">+%1$d\nrespostas</item>
+        <item quantity="one">+%1$d resposta</item>
+        <item quantity="other">+%1$d respostas</item>
     </plurals>
     <string name="today">Hoje</string>
     <string name="tor_custom">Personalizado</string>
