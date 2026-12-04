@@ -35,7 +35,6 @@ import android.os.Messenger
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
@@ -200,9 +199,6 @@ class NappletHostActivity : ComponentActivity() {
         recreate()
     }
 
-    // The chrome sees touches first, so a swipe down on its handle opens it over the page.
-    override fun dispatchTouchEvent(ev: MotionEvent): Boolean = chrome?.dispatchTouchEvent(ev) { super.dispatchTouchEvent(it) } ?: super.dispatchTouchEvent(ev)
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         SandboxComposeResources.ensure(this)
@@ -328,6 +324,17 @@ class NappletHostActivity : ComponentActivity() {
                 if (actionId.isNotEmpty()) keyActions.register(actionId, result.stringOrNull("binding")?.ifEmpty { null })
             }
             notifyIfSensitive(result)
+        }
+
+        override fun onAccountSwitched(
+            launchToken: String,
+            webViewProfile: String?,
+        ) {
+            if (isDestroyed) return
+            intent.putExtra(NappletHostContract.EXTRA_LAUNCH_TOKEN, launchToken)
+            intent.putExtra(NappletHostContract.EXTRA_WEBVIEW_PROFILE, webViewProfile)
+            intent.putExtra(NappletHostContract.EXTRA_USE_TOR, useTor)
+            recreate()
         }
 
         override fun onRoute(usesTor: Boolean) {
@@ -731,6 +738,7 @@ class NappletHostActivity : ComponentActivity() {
                             torForced = !useTor && routedOverTor,
                             canFavorite = false,
                             hasAccessInfo = true,
+                            hasAccountSwitch = config?.hasAccountSwitch == true && profile != HostProfile.WEBXDC && profile != HostProfile.PAPER,
                         ),
                 ),
             listener = chromeListener,
@@ -755,6 +763,7 @@ class NappletHostActivity : ComponentActivity() {
                             BrowserChrome.Action.STOP -> liveWebView()?.stopLoading()
                             BrowserChrome.Action.TOR -> setNetworkMode(!useTor)
                             BrowserChrome.Action.ACCESS_INFO -> showAccessDialog()
+                            BrowserChrome.Action.SWITCH_ACCOUNT -> requestAccountSwitch()
                             BrowserChrome.Action.SITE_SETTINGS -> openPermissions()
                             else -> Unit
                         }
@@ -790,6 +799,17 @@ class NappletHostActivity : ComponentActivity() {
 
             override fun onPanelsChanged() = syncBackState()
         }
+
+    /** Asks the main-process broker to show the account picker and reload this app if the user switches. */
+    private fun requestAccountSwitch() {
+        val replyTo = session?.replyMessenger ?: return
+        val msg =
+            Message.obtain(null, NappletIpc.MSG_SWITCH_ACCOUNT).apply {
+                this.replyTo = replyTo
+                data = Bundle().apply { putString(NappletIpc.KEY_LAUNCH_TOKEN, launchToken) }
+            }
+        if (brokerMessenger != null) sendToBroker(msg)
+    }
 
     /**
      * Ask the broker to open this napplet's editable permission screen. The sandbox can't state its own

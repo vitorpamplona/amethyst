@@ -56,6 +56,8 @@ object ClaudeEvents {
                     // A subagent running in the background, until it reports back.
                     "task_started", "task_progress" -> message.toolUseId?.let { AgentEvent.SubagentRunning(it, true) }
                     "task_notification" -> message.toolUseId?.let { AgentEvent.SubagentRunning(it, false) }
+                    // The whole list, after every change; it keeps coming after the turn's result.
+                    "background_tasks_changed" -> message.backgroundTasks?.let { AgentEvent.BackgroundTasks(it) }
                     else -> null
                 }
             is ClaudeMessage.Result -> {

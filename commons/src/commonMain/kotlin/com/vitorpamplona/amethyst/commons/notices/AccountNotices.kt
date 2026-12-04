@@ -88,6 +88,15 @@ sealed interface EmojiListNotice : UserNotice {
     data object NotLoaded : EmojiListNotice
 }
 
+/** The subscriptions to Hidden Words Lists could not be changed. */
+sealed interface MuteSetSubscriptionNotice : UserNotice {
+    /**
+     * This device has no copy of the subscription list and none of the account's relays answered,
+     * so a list written now could replace the real one.
+     */
+    data object ListNotLoaded : MuteSetSubscriptionNotice
+}
+
 /** A note action the user asked for that can't be done. */
 sealed interface NoteActionNotice : UserNotice {
     data object CannotQuoteDraft : NoteActionNotice

@@ -43,7 +43,7 @@ data class UiSettings(
     val useTrackedBroadcasts: BooleanType = BooleanType.ALWAYS,
     val automaticallyCreateDrafts: BooleanType = BooleanType.ALWAYS,
     val showHomeNewThreadsTab: Boolean = true,
-    val showHomeConversationsTab: Boolean = true,
+    val showHomeConversationsTab: Boolean = false,
     val showHomeEverythingTab: Boolean = false,
     val showProfileBadges: Boolean = true,
     val showProfileAppRecommendations: Boolean = true,

@@ -28,10 +28,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -59,6 +57,10 @@ import com.vitorpamplona.amethyst.commons.resources.geocache_owner_lock_ftf_expl
 import com.vitorpamplona.amethyst.commons.resources.geocache_owner_no_finders
 import com.vitorpamplona.amethyst.commons.resources.geocache_owner_qr_warning
 import com.vitorpamplona.amethyst.commons.resources.geocache_owner_show_qr
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.QrCodeDrawer
@@ -111,43 +113,49 @@ fun GeocacheOwnerActions(
         )
     }
 
-    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-        DropdownMenuItem(
-            text = { Text(stringRes(Res.string.geocache_owner_edit)) },
-            onClick = {
-                menuOpen = false
-                nav.nav(Route.EditGeocache(address))
-            },
-        )
-
-        if (!listing.isArchived()) {
+    RoundedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+        RoundedMenuSection {
             DropdownMenuItem(
-                text = { Text(stringRes(Res.string.geocache_owner_archive)) },
+                text = { Text(stringRes(Res.string.geocache_owner_edit)) },
                 onClick = {
                     menuOpen = false
-                    confirmArchive = true
+                    nav.nav(Route.EditGeocache(address))
                 },
+                modifier = RoundedMenuItemModifier,
             )
-        }
 
-        if (listing.isFirstToFind() && !FirstToFindResolver.isLockedIn(listing)) {
-            DropdownMenuItem(
-                text = { Text(stringRes(Res.string.geocache_owner_lock_ftf)) },
-                onClick = {
-                    menuOpen = false
-                    confirmLockIn = true
-                },
-            )
-        }
+            if (!listing.isArchived()) {
+                DropdownMenuItem(
+                    text = { Text(stringRes(Res.string.geocache_owner_archive)) },
+                    onClick = {
+                        menuOpen = false
+                        confirmArchive = true
+                    },
+                    modifier = RoundedMenuItemModifier,
+                )
+            }
 
-        if (listing.requiresVerification()) {
-            DropdownMenuItem(
-                text = { Text(stringRes(Res.string.geocache_owner_show_qr)) },
-                onClick = {
-                    menuOpen = false
-                    showQr = true
-                },
-            )
+            if (listing.isFirstToFind() && !FirstToFindResolver.isLockedIn(listing)) {
+                DropdownMenuItem(
+                    text = { Text(stringRes(Res.string.geocache_owner_lock_ftf)) },
+                    onClick = {
+                        menuOpen = false
+                        confirmLockIn = true
+                    },
+                    modifier = RoundedMenuItemModifier,
+                )
+            }
+
+            if (listing.requiresVerification()) {
+                DropdownMenuItem(
+                    text = { Text(stringRes(Res.string.geocache_owner_show_qr)) },
+                    onClick = {
+                        menuOpen = false
+                        showQr = true
+                    },
+                    modifier = RoundedMenuItemModifier,
+                )
+            }
         }
     }
 

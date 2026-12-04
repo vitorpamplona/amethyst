@@ -73,6 +73,7 @@ import com.vitorpamplona.amethyst.commons.model.rooms.roomFor
 import com.vitorpamplona.amethyst.commons.model.unwrapToNote
 import com.vitorpamplona.amethyst.commons.model.zapraiserStatus
 import com.vitorpamplona.amethyst.commons.notices.Bolt12OfferNotice
+import com.vitorpamplona.amethyst.commons.notices.CashuMeltOutcome
 import com.vitorpamplona.amethyst.commons.notices.CashuRedeemNotice
 import com.vitorpamplona.amethyst.commons.notices.ConcordNotice
 import com.vitorpamplona.amethyst.commons.notices.EmojiListNotice
@@ -842,7 +843,8 @@ open class BaseAccountViewModel(
     ): NoteComposeReportState {
         val isFromLoggedIn = note.author?.pubkeyHex == userProfile().pubkeyHex
         val isFromLoggedInFollow = note.author?.let { followUsers.contains(it.pubkeyHex) } ?: true
-        val isPostHidden = note.isHiddenFor(accountChoices)
+        // A stranger's reply too fast to be a person's is hidden like a muted post: no warning card.
+        val isPostHidden = note.isHiddenFor(accountChoices) || account.isTooFastReply(note)
         val isHiddenAuthor = note.author?.let { account.isHidden(it) } == true
 
         val noteEvent = note.event
@@ -891,7 +893,8 @@ open class BaseAccountViewModel(
                     note.flow().reports.stateFlow,
                     account.settings.syncedSettings.security.warnAboutPostsWithReports,
                     account.settings.syncedSettings.security.reportWarningThreshold,
-                ) { reports, _, _ -> reports },
+                    account.settings.syncedSettings.security.hideRepliesFasterThanSeconds,
+                ) { reports, _, _, _ -> reports },
             ) { hiddenUsers, followingUsers, _, metadata, _ ->
                 emit(isNoteAcceptable(metadata.note, hiddenUsers, followingUsers.authors))
             }.onStart {
@@ -1161,6 +1164,35 @@ open class BaseAccountViewModel(
     ) {
         viewModelScope.launch(Dispatchers.IO) {
             onNewState(innerDecryptAmountMessage(zapRequest, zapEvent)?.copy(zapNote = zapEvent))
+        }
+    }
+
+    /**
+     * What [innerDecryptAmountMessage] would return for [zapNote], built only from what is
+     * already in memory, so a zap card can open at its final size instead of growing when the
+     * async read lands. Null when the receipt carries no request, or the request is a private
+     * zap that has not been decrypted yet.
+     */
+    fun cachedDecryptAmountMessage(zapNote: Note): ZapAmountCommentNotification? {
+        val zapEvent = zapNote.event as? ZapReceiptEvent ?: return null
+        val request = zapEvent.zapRequest ?: return null
+        val amount = showAmountInteger(zapEvent.amount)
+
+        return if (request.isPrivateZap()) {
+            val decrypted = account.privateZapsDecryptionCache.cachedPrivateZap(request) ?: return null
+            ZapAmountCommentNotification(
+                LocalCache.checkGetOrCreateUser(decrypted.pubKey),
+                decrypted.content.ifBlank { null },
+                amount,
+                zapNote,
+            )
+        } else {
+            ZapAmountCommentNotification(
+                account.cache.getOrCreateUser(request.pubKey),
+                request.content.ifBlank { null },
+                amount,
+                zapNote,
+            )
         }
     }
 
@@ -1895,6 +1927,32 @@ open class BaseAccountViewModel(
      */
     fun leaveConcordCommunity(communityId: String) = launchSigner { account.concord.leaveConcordCommunity(communityId) }
 
+    /**
+     * Take a Concord community off Messages WITHOUT leaving it: hide it locally so its rows stop
+     * showing, but send nothing — I stay in the kind-13302 list, the hub still lists it, and
+     * re-showing is local too. The soft counterpart to [leaveConcordCommunity], mirroring the
+     * relay-group "Remove from Messages" toggle.
+     */
+    fun removeConcordCommunityFromMessages(communityId: String) = account.concordInboxStates.setHidden(communityId, true)
+
+    /** Put a (hidden) Concord community back on Messages. Membership is untouched by both halves. */
+    fun addConcordCommunityToMessages(communityId: String) = account.concordInboxStates.setHidden(communityId, false)
+
+    /** Mute/unmute a Concord community: muted rows and badges always read quiet. Local, like hiding. */
+    fun setConcordCommunityMuted(
+        communityId: String,
+        muted: Boolean,
+    ) = account.concordInboxStates.setMuted(communityId, muted)
+
+    /**
+     * Leave + hide a Concord community and ignore its future Direct Invites (see
+     * [com.vitorpamplona.amethyst.commons.model.AccountConcordActions.blockConcordCommunity]).
+     */
+    fun blockConcordCommunity(communityId: String) = launchSigner { account.concord.blockConcordCommunity(communityId) }
+
+    /** Lift a community block. Re-invites can surface again; membership is not restored. */
+    fun unblockConcordCommunity(communityId: String) = account.concord.unblockConcordCommunity(communityId)
+
     fun createRelayGroupInvite(
         channel: RelayGroupChannel,
         code: String,
@@ -2054,6 +2112,8 @@ open class BaseAccountViewModel(
     fun updateShowSensitiveContent(show: Boolean?) = launchSigner { account.updateShowSensitiveContent(show) }
 
     fun updateMaxHashtagLimit(limit: Int) = launchSigner { account.updateMaxHashtagLimit(limit) }
+
+    fun updateHideRepliesFasterThan(seconds: Int) = launchSigner { account.updateHideRepliesFasterThan(seconds) }
 
     fun updateMinTrustScore(score: Int) = launchSigner { account.updateMinTrustScore(score) }
 
@@ -3120,6 +3180,19 @@ open class BaseAccountViewModel(
     ) = launchSigner {
         val response = ClinkDebitPayer.payInvoice(account, host.moneyOpRelays, pointer, bolt11)
         withContext(Dispatchers.Main) { onResult(response) }
+    }
+
+    /**
+     * Pays a single BOLT-11 by melting NIP-60 ecash — the cashu-rail counterpart of
+     * [payInvoiceViaClinkDebit] / [sendZapPaymentRequestFor]. Synchronous settlement:
+     * [onResult] receives a [CashuMeltOutcome] on the main dispatcher.
+     */
+    fun payInvoiceViaCashuMelt(
+        bolt11: String,
+        onResult: (CashuMeltOutcome) -> Unit,
+    ) = launchSigner {
+        val outcome = account.cashuWalletState.payInvoice(bolt11)
+        withContext(Dispatchers.Main) { onResult(outcome) }
     }
 
     fun getInteractiveStoryReadingState(dATag: String): AddressableNote = LocalCache.getOrCreateAddressableNote(InteractiveStoryReadingStateEvent.createAddress(account.signer.pubKey, dATag))

@@ -52,9 +52,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -141,6 +139,10 @@ import com.vitorpamplona.amethyst.commons.service.uploads.video.VideoInfo
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.FilePreviewPlaceholder
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.UploadProgressOverMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.rememberVideoThumbnail
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.ComparisonImages
 import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.longEdge
 import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.qualityName
@@ -905,16 +907,19 @@ private fun ServerChip(
             Text(server.name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).widthIn(max = 140.dp))
             if (servers.size > 1) Icon(MaterialSymbols.ExpandMore, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            servers.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(option.name) },
-                    leadingIcon = { if (option == server) Icon(MaterialSymbols.Check, contentDescription = null) },
-                    onClick = {
-                        onPick(option)
-                        open = false
-                    },
-                )
+        RoundedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            RoundedMenuSection {
+                servers.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(option.name) },
+                        leadingIcon = { if (option == server) Icon(MaterialSymbols.Check, contentDescription = null) },
+                        onClick = {
+                            onPick(option)
+                            open = false
+                        },
+                        modifier = RoundedMenuItemModifier,
+                    )
+                }
             }
         }
     }

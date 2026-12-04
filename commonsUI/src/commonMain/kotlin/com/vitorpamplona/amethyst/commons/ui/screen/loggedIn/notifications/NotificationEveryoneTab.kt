@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -51,6 +50,9 @@ import com.vitorpamplona.amethyst.commons.resources.notification_tab_mode_menu
 import com.vitorpamplona.amethyst.commons.resources.notification_tab_mode_trust_description
 import com.vitorpamplona.amethyst.commons.resources.notification_tab_mode_trust_inactive
 import com.vitorpamplona.amethyst.commons.resources.notification_tab_web_of_trust
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.Size20Modifier
@@ -101,33 +103,35 @@ fun NotificationEveryoneTab(
                     )
                 }
 
-                DropdownMenu(
+                RoundedDropdownMenu(
                     expanded = menuOpen,
                     onDismissRequest = { menuOpen = false },
                     modifier = Modifier.widthIn(max = 320.dp),
                 ) {
-                    TabModeItem(
-                        title = stringRes(Res.string.notification_tab_web_of_trust),
-                        description =
-                            stringRes(
-                                if (trustActive) Res.string.notification_tab_mode_trust_description else Res.string.notification_tab_mode_trust_inactive,
-                            ),
-                        selected = useTrust,
-                        onClick = {
-                            menuOpen = false
-                            accountViewModel.account.settings.changeEveryoneNotificationsUseTrust(true)
-                            if (!trustActive) nav.nav(Route.WebOfTrust)
-                        },
-                    )
-                    TabModeItem(
-                        title = stringRes(Res.string.notification_tab_everyone),
-                        description = stringRes(Res.string.notification_tab_mode_everyone_description),
-                        selected = !useTrust,
-                        onClick = {
-                            menuOpen = false
-                            accountViewModel.account.settings.changeEveryoneNotificationsUseTrust(false)
-                        },
-                    )
+                    RoundedMenuSection {
+                        TabModeItem(
+                            title = stringRes(Res.string.notification_tab_web_of_trust),
+                            description =
+                                stringRes(
+                                    if (trustActive) Res.string.notification_tab_mode_trust_description else Res.string.notification_tab_mode_trust_inactive,
+                                ),
+                            selected = useTrust,
+                            onClick = {
+                                menuOpen = false
+                                accountViewModel.account.settings.changeEveryoneNotificationsUseTrust(true)
+                                if (!trustActive) nav.nav(Route.WebOfTrust)
+                            },
+                        )
+                        TabModeItem(
+                            title = stringRes(Res.string.notification_tab_everyone),
+                            description = stringRes(Res.string.notification_tab_mode_everyone_description),
+                            selected = !useTrust,
+                            onClick = {
+                                menuOpen = false
+                                accountViewModel.account.settings.changeEveryoneNotificationsUseTrust(false)
+                            },
+                        )
+                    }
                 }
             }
         },
@@ -154,5 +158,6 @@ private fun TabModeItem(
             }
         },
         onClick = onClick,
+        modifier = RoundedMenuItemModifier,
     )
 }

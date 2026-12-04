@@ -68,7 +68,8 @@ fun ClaudeCodeSettingsAssistantScreen(
     val accountTools = remember(accountViewModel) { AccountToolServer(accountViewModel) }
     val access = remember(accountViewModel) { OnlineAgentBackend.Access.of(accountViewModel) }
     val screenTools = remember { desktopScreenTools() }
-    val chat by produceState<ClaudeChat?>(null, tools, accountTools) { value = ClaudeCodeService.shared.settingsAssistant(tools, title, accountTools, access, screenTools) }
+    val extraTools = rememberAssistantExtraTools(accountViewModel, nav)
+    val chat by produceState<ClaudeChat?>(null, tools, accountTools) { value = ClaudeCodeService.shared.settingsAssistant(tools, title, accountTools, access, screenTools, extraTools) }
     // Asked once per visit to this screen: coming back to it must not ask again.
     var asked by rememberSaveable(question) { mutableStateOf(false) }
     LaunchedEffect(chat, question) {
@@ -110,7 +111,8 @@ fun BindAssistantTools(
     val accountTools = remember(accountViewModel) { AccountToolServer(accountViewModel) }
     val access = remember(accountViewModel) { OnlineAgentBackend.Access.of(accountViewModel) }
     val screenTools = remember { desktopScreenTools() }
-    SideEffect { ClaudeCodeService.shared.bindAssistant(tools, accountTools, access, screenTools) }
+    val extraTools = rememberAssistantExtraTools(accountViewModel, nav)
+    SideEffect { ClaudeCodeService.shared.bindAssistant(tools, accountTools, access, screenTools, extraTools) }
 }
 
 private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)

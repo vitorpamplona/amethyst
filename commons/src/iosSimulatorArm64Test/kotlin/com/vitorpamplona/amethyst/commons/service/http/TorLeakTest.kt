@@ -33,6 +33,8 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -231,6 +233,20 @@ class TorLeakTest {
                 refusing.close()
                 silent.close()
                 http.close()
+            }
+        }
+
+    /** Guards [FakeSocks5.close] itself, which the tests above rely on. About 2 s on the simulator. */
+    @Test
+    fun aProxyClosedWhileItAcceptsDiesQuietlyAndRefusesAtOnce() =
+        withScope { scope ->
+            repeat(300) { cycle ->
+                val socks = FakeSocks5.start(scope)
+                val probes = List(4) { scope.launch { LoopbackProbe.isTcpListening(socks.port, timeoutMs = 300) } }
+                delay(cycle % 3L)
+                socks.close()
+                assertFalse(LoopbackProbe.isTcpListening(socks.port), "cycle $cycle: the closed port still accepts")
+                probes.joinAll()
             }
         }
 

@@ -204,6 +204,10 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.MusicPlaylist
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.MusicTracksScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.NewMusicPlaylistScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.NewMusicTrackScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets.MuteSetEditorScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets.MuteSetMetadataScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets.MuteSetViewScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets.MuteSetsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.napplets.ConnectedAppDetailScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.napplets.ConnectedAppsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.napplets.NappletsScreen
@@ -460,6 +464,10 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEnd<Route.InterestSets> { ListOfInterestSetsScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.InterestSetView> { InterestSetScreen(it.dTag, accountViewModel, nav) }
     composerArgs<Route.InterestSetMetadataEdit>(ComposerSize.FORM) { InterestSetMetadataScreen(it.dTag, accountViewModel, nav) }
+    composableFromEnd<Route.MuteSets> { MuteSetsScreen(accountViewModel, nav) }
+    composerArgs<Route.MuteSetMetadataEdit>(ComposerSize.FORM) { MuteSetMetadataScreen(it.dTag, accountViewModel, nav) }
+    composableFromEndArgs<Route.MuteSetEditor> { MuteSetEditorScreen(it.dTag, accountViewModel, nav) }
+    composableFromEndArgs<Route.MuteSetView> { MuteSetViewScreen(it.pubKeyHex, it.dTag, accountViewModel, nav) }
     composableFromBottomArgs<Route.PostBookmarkManagement> { PostBookmarkListManagementScreen(it.postId, accountViewModel, nav) }
     composableFromBottomArgs<Route.ArticleBookmarkManagement> { ArticleBookmarkListManagementScreen(Address(it.kind, it.pubKeyHex, it.dTag), accountViewModel, nav) }
     composableFromEnd<Route.EmojiPacks> { ListOfEmojiPacksScreen(accountViewModel, nav) }

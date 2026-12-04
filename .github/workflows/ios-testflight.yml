@@ -24,7 +24,7 @@ on:
       in_app_wallets:
         description: 'Offer the Cashu and on-chain wallets (App Store guideline 3.1.5(i): only for an organization account)'
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -40,7 +40,8 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 120
     env:
-      AMETHYST_IOS_IN_APP_WALLETS: ${{ inputs.in_app_wallets && 'true' || 'false' }}
+      # A tag push has no inputs: it keeps the wallets on, like a manual run's default.
+      AMETHYST_IOS_IN_APP_WALLETS: ${{ (github.event_name != 'workflow_dispatch' || inputs.in_app_wallets) && 'true' || 'false' }}
     steps:
       - name: Check for the signing secrets
         id: secrets

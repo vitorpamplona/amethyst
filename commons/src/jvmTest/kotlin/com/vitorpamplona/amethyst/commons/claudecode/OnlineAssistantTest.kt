@@ -220,9 +220,9 @@ class OnlineAssistantTest {
                 chat.state.value.pendingPermissions
                     .single()
             assertTrue(card.suppressAlwaysAllow && card.defaultToNo, "a screenshot must be asked about each time")
-            assertTrue(
-                chat.state.value.permissionNotes[card.requestId]!!
-                    .contains("picture of the Amethyst window"),
+            assertEquals(
+                ApprovalCard(listOf(CardText.Text(CardKey.SCREEN_SCREENSHOT))),
+                chat.state.value.permissionCards[card.requestId],
             )
 
             chat.approve(card, always = false)

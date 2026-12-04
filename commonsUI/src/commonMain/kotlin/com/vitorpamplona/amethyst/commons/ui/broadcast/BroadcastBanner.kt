@@ -47,7 +47,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -106,6 +105,7 @@ import com.vitorpamplona.amethyst.commons.service.pow.PoWJobState
 import com.vitorpamplona.amethyst.commons.service.pow.PoWRateEstimate
 import com.vitorpamplona.amethyst.commons.service.pow.formatHashRate
 import com.vitorpamplona.amethyst.commons.service.pow.powKindLabelRes
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.pow.deviceRate
 import com.vitorpamplona.amethyst.commons.ui.pow.formatTimeLeft

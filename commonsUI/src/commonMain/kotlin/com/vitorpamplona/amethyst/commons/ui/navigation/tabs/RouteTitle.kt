@@ -200,6 +200,8 @@ fun routeIcon(
         is Route.Room -> MaterialSymbols.Mail
         is Route.Note -> MaterialSymbols.AutoMirrored.Article
         is Route.WebPage, is Route.WebApp -> MaterialSymbols.Language
+        // A second device view pinned to the dock wears the Devices panel's own icon.
+        is Route.Devices -> MaterialSymbols.PhoneAndroid
         // Concord's screens: the community as the Concord section draws it, a channel as its #.
         is Route.ConcordServer, is Route.ConcordMembers, is Route.Concords -> MaterialSymbols.Group
         is Route.Concord -> MaterialSymbols.Tag

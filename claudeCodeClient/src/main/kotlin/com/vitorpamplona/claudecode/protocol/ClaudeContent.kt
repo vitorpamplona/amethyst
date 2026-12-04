@@ -54,26 +54,41 @@ object ClaudeContent {
                     toolUseId = obj.string("tool_use_id") ?: "",
                     text = toolResultText(obj["content"]),
                     isError = obj.boolean("is_error") ?: false,
+                    images =
+                        (obj["content"] as? JsonArray)
+                            .orEmpty()
+                            .filterIsInstance<JsonObject>()
+                            .filter { it.string("type") == "image" }
+                            .map { image(it) },
                 )
-            "image" -> ContentBlock.Image((obj["source"] as? JsonObject)?.string("media_type"))
+            "image" -> image(obj)
             else -> ContentBlock.Other(type, obj)
         }
     }
 
-    /** A tool result's content is a string or an array of text and image blocks. */
+    /**
+     * An image block: `{"source":{"type":"base64","media_type":…,"data":…}}`, or MCP's own
+     * `{"data":…,"mimeType":…}` when a tool's result is passed on as the tool wrote it. A `url`
+     * source keeps no bytes here.
+     */
+    private fun image(obj: JsonObject): ContentBlock.Image {
+        val source = obj["source"] as? JsonObject
+        if (source == null && obj.string("data") != null) return ContentBlock.Image(obj.string("mimeType"), base64 = obj.string("data"))
+        return ContentBlock.Image(source?.string("media_type"), base64 = source?.takeIf { it.string("type") == "base64" }?.string("data"))
+    }
+
+    /** A tool result's text: a string, or the text blocks of an array (its images are kept apart, see [parse]). */
     private fun toolResultText(content: JsonElement?): String =
         when (content) {
             null -> ""
             is JsonPrimitive -> if (content.isString) content.content else content.toString()
             is JsonArray ->
-                content.joinToString("\n") { block ->
-                    val obj = block as? JsonObject
-                    when (obj?.string("type")) {
-                        "text" -> obj.string("text") ?: ""
-                        "image" -> "[image]"
-                        else -> block.toString()
+                content
+                    .filter { (it as? JsonObject)?.string("type") != "image" }
+                    .joinToString("\n") { block ->
+                        val obj = block as? JsonObject
+                        if (obj?.string("type") == "text") obj.string("text") ?: "" else block.toString()
                     }
-                }
             is JsonObject -> content.toString()
         }
 }

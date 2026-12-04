@@ -54,8 +54,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Badge
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.Surface
@@ -135,10 +133,13 @@ import com.vitorpamplona.amethyst.commons.service.AppServices
 import com.vitorpamplona.amethyst.commons.tor.TorServiceStatus
 import com.vitorpamplona.amethyst.commons.tor.waitingForTor
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
+import com.vitorpamplona.amethyst.commons.ui.layouts.LocalTitleBarOverlay
 import com.vitorpamplona.amethyst.commons.ui.layouts.NavigationStyle
+import com.vitorpamplona.amethyst.commons.ui.layouts.windowDragRegion
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.NavBarCatalog
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.NavBarItemDef
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.NavItemIcon
@@ -187,12 +188,24 @@ fun DrawerContent(
     openSheet: () -> Unit,
     accountViewModel: AccountViewModel,
 ) {
+    val titleBarOverlay = LocalTitleBarOverlay.current
     ModalDrawerSheet(
         windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Start),
         drawerContainerColor = MaterialTheme.colorScheme.background,
         drawerTonalElevation = 0.dp,
     ) {
-        DrawerContentBody(nav, openSheet, accountViewModel)
+        Box(Modifier.fillMaxSize()) {
+            DrawerContentBody(nav, openSheet, accountViewModel)
+            if (titleBarOverlay > 0.dp) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .fillMaxWidth()
+                        .height(titleBarOverlay)
+                        .windowDragRegion(direct = true),
+                )
+            }
+        }
     }
 }
 
@@ -214,18 +227,32 @@ fun PermanentDrawerContent(
     accountViewModel: AccountViewModel,
     accountMenu: AccountMenu? = null,
 ) {
+    val titleBarOverlay = LocalTitleBarOverlay.current
     // As wide as the shell makes it: the user can drag its edge (see MultiPaneShell).
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground,
     ) {
-        Column(
-            Modifier.windowInsetsPadding(
-                WindowInsets.systemBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Start),
-            ),
+        Box(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(
+                    WindowInsets.systemBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Start),
+                ),
         ) {
             DrawerContentBody(nav, openSheet, accountViewModel, accountMenu)
+            if (titleBarOverlay > 0.dp) {
+                // Lets the profile banner extend behind macOS's traffic lights while keeping the
+                // top strip directly grabbable even when the sidebar is scrolled.
+                Box(
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .fillMaxWidth()
+                        .height(titleBarOverlay)
+                        .windowDragRegion(direct = true),
+                )
+            }
         }
     }
 }
@@ -352,6 +379,18 @@ fun ProfileContentTemplate(
                 contentDescription = stringRes(Res.string.profile_banner),
                 contentScale = ContentScale.Crop,
                 modifier = bannerModifier,
+            )
+        }
+
+        if (LocalTitleBarOverlay.current > 0.dp) {
+            // The upper 70.dp of the banner sits above the avatar (profileContentHeaderModifier)
+            // behind macOS's traffic lights; register it as a direct window-drag handle so dragging
+            // anywhere on it moves the window instead of scrolling the drawer.
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(70.dp)
+                    .windowDragRegion(direct = true),
             )
         }
 

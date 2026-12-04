@@ -45,11 +45,9 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -118,6 +116,10 @@ import com.vitorpamplona.amethyst.commons.search.SearchScope
 import com.vitorpamplona.amethyst.commons.search.SearchSortOrder
 import com.vitorpamplona.amethyst.commons.search.SearchSource
 import com.vitorpamplona.amethyst.commons.search.searchHistoryStorage
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.namecoin.NamecoinResolutionRow
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
@@ -1029,33 +1031,37 @@ private fun RelayWaitProgress(viewModel: SearchBarViewModel) {
             color = MaterialTheme.colorScheme.placeholderText,
         )
 
-        DropdownMenu(expanded = showing, onDismissRequest = { showing = false }) {
-            Text(
-                text = pluralStringRes(Res.plurals.search_waiting_on_relays, asked.size, waiting.size, asked.size),
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.padding(horizontal = Size10dp, vertical = Size5dp),
-            )
-
-            waiting.sortedBy { it.url }.forEach { relay ->
-                DropdownMenuItem(
-                    text = { Text(relay.displayUrl(), style = MaterialTheme.typography.bodySmall) },
-                    onClick = { showing = false },
+        RoundedDropdownMenu(expanded = showing, onDismissRequest = { showing = false }) {
+            RoundedMenuSection {
+                Text(
+                    text = pluralStringRes(Res.plurals.search_waiting_on_relays, asked.size, waiting.size, asked.size),
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(horizontal = Size10dp, vertical = Size5dp),
                 )
-            }
 
-            // The ones already in, dimmed: "three of eight" is easier to read against the list it
-            // came from than on its own.
-            (asked intersect answered).sortedBy { it.url }.forEach { relay ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = relay.displayUrl(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.placeholderText,
-                        )
-                    },
-                    onClick = { showing = false },
-                )
+                waiting.sortedBy { it.url }.forEach { relay ->
+                    DropdownMenuItem(
+                        text = { Text(relay.displayUrl(), style = MaterialTheme.typography.bodySmall) },
+                        onClick = { showing = false },
+                        modifier = RoundedMenuItemModifier,
+                    )
+                }
+
+                // The ones already in, dimmed: "three of eight" is easier to read against the list it
+                // came from than on its own.
+                (asked intersect answered).sortedBy { it.url }.forEach { relay ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = relay.displayUrl(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.placeholderText,
+                            )
+                        },
+                        onClick = { showing = false },
+                        modifier = RoundedMenuItemModifier,
+                    )
+                }
             }
         }
     }

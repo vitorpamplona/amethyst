@@ -190,7 +190,8 @@ object ConcordSubscriptionPlanner {
      *    channel's backlog into a community the user has only glanced at. The full history still pages
      *    in on open (the backward history pager).
      *
-     * The returned filters `groupByRelay` into one REQ per relay, one filter per channel.
+     * The returned filters `groupByRelay` into one REQ per relay, one filter per channel. A channel
+     * [include] turns down (given its last-read time) gets no filter.
      */
     fun channelPreviewFilters(
         entry: ConcordCommunityListEntry,
@@ -199,6 +200,7 @@ object ConcordSubscriptionPlanner {
         catchUpLimit: Int = 50,
         previewLimit: Int = 10,
         accountPubKey: HexKey? = null,
+        include: (channelIdHex: String, lastRead: Long) -> Boolean = { _, _ -> true },
     ): List<RelayBasedFilter> {
         val authorsByChannel = LinkedHashMap<ConcordChannelId, MutableSet<String>>()
         val relaysByChannel = HashMap<ConcordChannelId, Set<NormalizedRelayUrl>>()
@@ -209,6 +211,7 @@ object ConcordSubscriptionPlanner {
         }
         return authorsByChannel.flatMap { (channelId, authors) ->
             val lastRead = lastReadFor(channelId.channelId)
+            if (!include(channelId.channelId, lastRead)) return@flatMap emptyList()
             val filter =
                 if (lastRead > 0L) {
                     ExplainedFilter(

@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model.privateChats
 
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
@@ -28,6 +29,7 @@ import kotlin.test.assertEquals
 
 class ChatPreviewTextTest {
     private val labels = ChatPreviewLabels(photo = "Photo", video = "Video", note = "Note")
+    private val hidden = "Message hidden"
     private val hex = "460c25e682fda7832b52d1f22d3d22b3176d972f60dcdc3212ed8c92ef85065c"
     private val names = mapOf(hex to "Vitor")
 
@@ -79,5 +81,63 @@ class ChatPreviewTextTest {
         assertEquals("[github block/buzz@main] a3870 fix the build", tidy("[github block/buzz@main] `a3870` **fix** the build"))
         assertEquals("the docs here", tidy("the [docs](https://example.com/docs) here"))
         assertEquals("Title quoted", tidy("## Title\n> quoted"))
+    }
+
+    @Test
+    fun emptyMatcherLeavesPreviewUntouched() {
+        assertEquals(
+            "Alice: hello there",
+            ChatPreviewText.filterHiddenWords("Alice: hello there", HiddenWordsMatcher.EMPTY, hidden),
+        )
+    }
+
+    @Test
+    fun matchingHiddenWordReplacesPreviewIgnoringCase() {
+        val matcher = HiddenWordsMatcher.of(setOf("spamword"))
+        assertEquals(
+            hidden,
+            ChatPreviewText.filterHiddenWords("Alice: check out SPAMWORD now", matcher, hidden),
+        )
+        assertEquals(
+            "Alice: totally fine",
+            ChatPreviewText.filterHiddenWords("Alice: totally fine", matcher, hidden),
+        )
+    }
+
+    @Test
+    fun mutedWordInRawUrlHidesPreviewAfterTidyReplacesLinkWithPhoto() {
+        val matcher = HiddenWordsMatcher.of(setOf("badhost.example"))
+        val raw = "Alice: https://badhost.example/img.jpg"
+        val tidied = tidy(raw)
+        assertEquals("Alice: Photo", tidied)
+        assertEquals(
+            hidden,
+            ChatPreviewText.filterHiddenWords(tidied, matcher, hidden, rawText = raw),
+        )
+    }
+
+    @Test
+    fun mutedWordSplitByMarkdownEmphasisIsCaughtAfterTidy() {
+        val matcher = HiddenWordsMatcher.of(setOf("badword"))
+        val raw = "Alice: **bad**word"
+        val tidied = tidy(raw)
+        assertEquals("Alice: badword", tidied)
+        assertEquals(
+            hidden,
+            ChatPreviewText.filterHiddenWords(tidied, matcher, hidden, rawText = raw),
+        )
+    }
+
+    @Test
+    fun blankTextStaysBlankEvenWithMatcher() {
+        val matcher = HiddenWordsMatcher.of(setOf("spam"))
+        assertEquals("", ChatPreviewText.filterHiddenWords("", matcher, hidden))
+    }
+
+    @Test
+    fun formatAuthorPreviewHandlesNullAndBlankBody() {
+        assertEquals("hi", ChatPreviewText.formatAuthorPreview(null, "hi"))
+        assertEquals("Alice", ChatPreviewText.formatAuthorPreview("Alice", "   "))
+        assertEquals("Alice: hi", ChatPreviewText.formatAuthorPreview("Alice", "hi"))
     }
 }

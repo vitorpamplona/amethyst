@@ -515,8 +515,11 @@ class NotificationFeedFilter(
         // Concord Direct Invites waiting on an answer. Like a "you were added to a channel" (44100) they
         // are a standing question, not a chat message, so they ignore the Messages toggle. They are not
         // events in the cache (see ConcordDirectInviteNote), so they are appended here and rebuilt by
-        // AccountFeedContentStates when the pending set moves.
-        val concordDirectInvites = account.concord.pendingConcordDirectInviteNotes.value
+        // AccountFeedContentStates when the pending set moves. Blocked communities never surface.
+        val blockedConcordCommunities = account.concordInboxStates.blocked.value
+        val concordDirectInvites =
+            account.concord.pendingConcordDirectInviteNotes.value
+                .filter { it.invite.communityId !in blockedConcordCommunities }
 
         return sort(notifications + marmotMessages + concordDirectInvites)
     }
@@ -788,6 +791,8 @@ class NotificationFeedFilter(
             (noteEvent?.isTaggedUser(loggedInUserHex) == true || isNotifiablePublicChatReply(it, loggedInUserHex) || isReactionToMe || isThreadReplyToMe) &&
             (filterParams.isHiddenList || notifAuthor == null || !account.isHidden(notifAuthor)) &&
             (noteEvent !is EncryptedDmEvent || !account.isDecryptedContentHidden(noteEvent)) &&
+            // A stranger's reply that came faster than a person types: a bot (Security Filters).
+            !account.isTooFastReply(it) &&
             // For a Concord note the explicit p-tag above IS the relevance signal (the reply/reaction/
             // mention targets me directly), so skip the per-kind heuristic — which for a reaction would
             // otherwise need my target message already loaded to resolve replyTo.

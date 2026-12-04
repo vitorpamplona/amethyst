@@ -80,6 +80,15 @@ sealed interface AgentEvent {
         val window: Long?,
     ) : AgentEvent
 
+    /**
+     * Everything the agent runs in the background now, whole each time: subagents, shells, and what
+     * those started in turn. It outlives the turn: the agent can end its turn and wait on these, and
+     * an empty list says the last one is done.
+     */
+    data class BackgroundTasks(
+        val tasks: List<BackgroundTask>,
+    ) : AgentEvent
+
     /** A subagent started by [toolUseId] runs in the background, or stopped. */
     data class SubagentRunning(
         val toolUseId: String,
@@ -184,6 +193,11 @@ data class AgentStartOptions(
     /** Folders put first on the PATH of the process and the commands it runs, ahead of [environment]'s. */
     val pathFirst: List<File> = emptyList(),
     /**
+     * Run inside this container instead of on this machine: [cwd] and the other folders are the
+     * container's paths, the agent is the one installed in its image, and [pathFirst] is ignored.
+     */
+    val container: ContainerExec? = null,
+    /**
      * More folders the agent works in besides [cwd], whose own instructions and skills it should
      * load (a workstream's clones). Agents with no such notion ignore it.
      */
@@ -249,6 +263,8 @@ data class AgentCapabilities(
     val liveSessions: Boolean,
     /** The agent keeps an archived flag of its own ([AgentBackend.archive]). */
     val archive: Boolean = false,
+    /** A small, fast model for one-line side questions (naming a workstream); null for the agent's default. */
+    val quickModel: String? = null,
 )
 
 /** One coding agent the user installed: its sessions, and how to start it. */
@@ -311,4 +327,18 @@ data class PlanStep(
     val status: Status,
 ) {
     enum class Status { PENDING, IN_PROGRESS, COMPLETED }
+}
+
+/**
+ * Work an agent runs in the background. [kind] is the agent's own word for it (Claude Code's
+ * `local_agent` for a subagent, `local_bash` for a shell); [parentId] is the task that started it.
+ */
+data class BackgroundTask(
+    val id: String,
+    val kind: String?,
+    val description: String?,
+    val parentId: String? = null,
+) {
+    /** A subagent, not a command left running. */
+    val isSubagent: Boolean get() = kind == "local_agent"
 }

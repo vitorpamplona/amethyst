@@ -59,6 +59,7 @@ import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestUpdateEvent
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
+import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.starterPack.StarterPackEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.chat.LiveActivitiesChatMessageEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.streaming.LiveActivitiesEvent
@@ -259,6 +260,15 @@ fun routeForInner(
 
         is StarterPackEvent -> {
             Route.FollowPack(noteEvent.address())
+        }
+
+        // A mute set opens its detail screen, or the editor when it is one of the account's own.
+        is MuteSetEvent -> {
+            if (noteEvent.pubKey == loggedIn.signer.pubKey) {
+                Route.MuteSetEditor(noteEvent.dTag())
+            } else {
+                Route.MuteSetView(noteEvent.pubKey, noteEvent.dTag())
+            }
         }
 
         is ChatroomKeyable -> {

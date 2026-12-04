@@ -96,6 +96,12 @@ class NappletSandboxSession(
 
         /** Whether the process route is Tor right now, for a launch with a network of its own. */
         fun onRoute(usesTor: Boolean) {}
+
+        /** The user switched accounts in the main process; relaunch under [launchToken] and [webViewProfile]. */
+        fun onAccountSwitched(
+            launchToken: String,
+            webViewProfile: String?,
+        ) {}
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -180,7 +186,16 @@ class NappletSandboxSession(
     fun onBrokerConnected() = ipc.reportAttended()
 
     // A broker answer for this launch, from its reply Messenger.
-    private fun onBrokerMessage(msg: Message): Boolean = ipc.onBrokerMessage(msg) { host.onReply(it) }
+    private fun onBrokerMessage(msg: Message): Boolean {
+        if (msg.what == NappletIpc.MSG_ACCOUNT_SWITCHED) {
+            val data = msg.data ?: return true
+            val newToken = data.getString(NappletIpc.KEY_LAUNCH_TOKEN)?.takeIf { it.isNotBlank() } ?: return true
+            val newProfile = data.getString(NappletIpc.KEY_WEBVIEW_PROFILE)
+            host.onAccountSwitched(newToken, newProfile)
+            return true
+        }
+        return ipc.onBrokerMessage(msg) { host.onReply(it) }
+    }
 
     /** Posts [payload] to the shell straight away (a key action, the keyboard): no broker involved. */
     fun postToShell(payload: String) {

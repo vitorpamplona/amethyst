@@ -57,6 +57,8 @@ class WebShortcutActivity : ComponentActivity() {
                 !torWanted ||
                     withTimeoutOrNull(TOR_WAIT_MS) { app.torManager.status.first { it is TorServiceStatus.Active } } != null
             if (torReady) {
+                // Populate accountsFlow() on cold start so the browser pill knows whether to show Switch account.
+                app.sessionManager.localPreferences.allSavedAccounts()
                 FavoriteAppLauncher.launchUrl(this@WebShortcutActivity, url)
             } else {
                 startActivity(Intent(this@WebShortcutActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

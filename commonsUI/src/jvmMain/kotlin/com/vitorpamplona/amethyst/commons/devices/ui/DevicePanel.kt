@@ -54,7 +54,6 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -80,6 +79,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -96,6 +96,9 @@ import com.vitorpamplona.amethyst.commons.devices.StartableDevice
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.dock.DropTarget
+import com.vitorpamplona.amethyst.commons.model.dock.PanelId
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.close
 import com.vitorpamplona.amethyst.commons.resources.copy
@@ -110,6 +113,7 @@ import com.vitorpamplona.amethyst.commons.resources.device_cold_boot
 import com.vitorpamplona.amethyst.commons.resources.device_copy_hint
 import com.vitorpamplona.amethyst.commons.resources.device_crashed
 import com.vitorpamplona.amethyst.commons.resources.device_crashed_native
+import com.vitorpamplona.amethyst.commons.resources.device_desktop
 import com.vitorpamplona.amethyst.commons.resources.device_emulator
 import com.vitorpamplona.amethyst.commons.resources.device_home
 import com.vitorpamplona.amethyst.commons.resources.device_installing
@@ -134,6 +138,7 @@ import com.vitorpamplona.amethyst.commons.resources.device_no_permission
 import com.vitorpamplona.amethyst.commons.resources.device_none
 import com.vitorpamplona.amethyst.commons.resources.device_none_hint
 import com.vitorpamplona.amethyst.commons.resources.device_offline
+import com.vitorpamplona.amethyst.commons.resources.device_open_another_view
 import com.vitorpamplona.amethyst.commons.resources.device_open_full
 import com.vitorpamplona.amethyst.commons.resources.device_open_log
 import com.vitorpamplona.amethyst.commons.resources.device_other_copy
@@ -166,10 +171,13 @@ import com.vitorpamplona.amethyst.commons.resources.device_volume_up
 import com.vitorpamplona.amethyst.commons.resources.devices_none_installed
 import com.vitorpamplona.amethyst.commons.resources.dismiss
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.navigation.dock.DockController
+import com.vitorpamplona.amethyst.commons.ui.navigation.dock.LocalDockController
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.allGoodColor
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
@@ -179,6 +187,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 import java.io.IOException
+import java.util.UUID
 
 /** How wide the device panel's dock column starts. */
 val DevicePanelWidth = 380.dp
@@ -212,10 +221,12 @@ fun DevicePanel(
     onAttachScreenshot: ((File) -> Unit)? = null,
     onOpenFull: (() -> Unit)? = null,
     onClose: (() -> Unit)? = null,
+    /** An extra view of the same devices (another dock panel), with a device pick of its own. */
+    view: String? = null,
 ) {
     val viewModel =
-        rememberViewModel(key = "DevicePanel-$chatKey-$owner-${folder?.path}") {
-            DevicePanelViewModel(Devices.shared, Devices.runners, chatKey, folder, owner, ownerLabel)
+        rememberViewModel(key = "DevicePanel-$chatKey-$owner-${folder?.path}-$view") {
+            DevicePanelViewModel(Devices.shared, Devices.runners, chatKey, folder, owner, ownerLabel, view)
         }
     // The ViewModel outlives the panel (it is the chat screen's): it polls adb only while shown.
     DisposableEffect(viewModel) {
@@ -304,6 +315,7 @@ fun DevicePanel(
                 }
                 KeysBar(
                     ios = device.isIos,
+                    desktop = device.isDesktop,
                     onKey = viewModel::press,
                     onRotate = viewModel::rotate,
                     onScreenshot =
@@ -325,7 +337,8 @@ fun DevicePanel(
                 }
         notes.forEach { StatusCard(MaterialSymbols.Error, it, tint = MaterialTheme.colorScheme.error) }
         RunStatus(viewModel)
-        if (online) Logcat(viewModel, ios = device.isIos)
+        // A desktop screen has no device log: its app's output is in its own run log.
+        if (online && !device.isDesktop) Logcat(viewModel, ios = device.isIos)
     }
 }
 
@@ -341,6 +354,7 @@ private fun Header(
 ) {
     var picking by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
+    val dock = LocalDockController.current
     val targets by viewModel.targets.collectAsStateWithLifecycle()
     val run by viewModel.runState.collectAsStateWithLifecycle()
     val ios = selected?.isIos == true
@@ -459,7 +473,7 @@ private fun Header(
                 }
             }
         }
-        if (selected != null || runs.size > 1 || onOpenFull != null) {
+        if (selected != null || runs.size > 1 || onOpenFull != null || dock != null) {
             Box {
                 IconButton(onClick = { menu = true }, modifier = Modifier.size(36.dp)) {
                     Icon(MaterialSymbols.MoreVert, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
@@ -470,6 +484,16 @@ private fun Header(
                             MenuItem(stringRes(Res.string.device_open_full), leading = { MenuIcon(MaterialSymbols.AutoMirrored.OpenInNew) }) {
                                 menu = false
                                 open()
+                            }
+                        }
+                    }
+                    // Another view of these devices below this one, with a pick of its own: Android and iOS side by
+                    // side. Dragged onto this one's header, it becomes a tab.
+                    dock?.let { controller ->
+                        RoundedMenuSection {
+                            MenuItem(stringRes(Res.string.device_open_another_view), leading = { MenuIcon(MaterialSymbols.Add) }) {
+                                menu = false
+                                openAnotherDeviceView(controller, viewModel.chatKey)
                             }
                         }
                     }
@@ -537,7 +561,8 @@ private fun statusLine(
     if (device == null) return stringRes(Res.string.device_pick)
     val how =
         when (device.status) {
-            DeviceStatus.ONLINE -> stringRes(if (live) Res.string.device_status_live else Res.string.device_status_polled)
+            // A desktop screen says what it is (its details); the adb wording is Android's.
+            DeviceStatus.ONLINE -> if (device.isDesktop) null else stringRes(if (live) Res.string.device_status_live else Res.string.device_status_polled)
             else -> null
         }
     return listOfNotNull(how, deviceDetails(device, owner)).joinToString(" · ")
@@ -553,6 +578,7 @@ private fun deviceDetails(
             DeviceKind.EMULATOR -> stringRes(Res.string.device_emulator)
             DeviceKind.SIMULATOR -> d.osVersion ?: stringRes(Res.string.device_ios_simulator)
             DeviceKind.PHYSICAL -> stringRes(Res.string.device_phone)
+            DeviceKind.DISPLAY, DeviceKind.OFFSCREEN -> d.osVersion ?: stringRes(Res.string.device_desktop)
         },
         when {
             d.owner == null -> null
@@ -566,6 +592,7 @@ private fun deviceIcon(device: DeviceInfo?) =
     when (device?.kind) {
         DeviceKind.SIMULATOR -> MaterialSymbols.PhoneIphone
         DeviceKind.PHYSICAL -> MaterialSymbols.Usb
+        DeviceKind.DISPLAY, DeviceKind.OFFSCREEN -> MaterialSymbols.DesktopWindows
         else -> MaterialSymbols.PhoneAndroid
     }
 
@@ -734,7 +761,12 @@ private fun startableHere(
     }
 
 /** An iPhone for iOS, an Android phone for Android. */
-private fun platformIcon(platform: DevicePlatform) = if (platform == DevicePlatform.IOS) MaterialSymbols.PhoneIphone else MaterialSymbols.PhoneAndroid
+private fun platformIcon(platform: DevicePlatform) =
+    when (platform) {
+        DevicePlatform.IOS -> MaterialSymbols.PhoneIphone
+        DevicePlatform.DESKTOP -> MaterialSymbols.DesktopWindows
+        DevicePlatform.ANDROID -> MaterialSymbols.PhoneAndroid
+    }
 
 /** A phone: whether agents may use it, the user's call. */
 @Composable
@@ -772,6 +804,8 @@ private fun KeysBar(
     ios: Boolean,
     onKey: (DeviceKey) -> Unit,
     onRotate: () -> Unit,
+    /** A desktop screen: only Escape and the screenshot; a desktop has no home, rotation, volume or power. */
+    desktop: Boolean = false,
     onScreenshot: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -781,19 +815,31 @@ private fun KeysBar(
         val button = if (compact) 30.dp else 36.dp
         ToolbarPill {
             ToolbarButton(MaterialSymbols.AutoMirrored.ArrowBack, stringRes(if (ios) Res.string.device_ios_back else Res.string.device_back), size = button) { onKey(DeviceKey.BACK) }
-            ToolbarButton(MaterialSymbols.RadioButtonUnchecked, stringRes(Res.string.device_home), size = button) { onKey(DeviceKey.HOME) }
-            ToolbarButton(MaterialSymbols.CropSquare, stringRes(Res.string.device_recents), size = button) { onKey(DeviceKey.RECENTS) }
-            if (!compact) ToolbarDivider()
-            ToolbarButton(MaterialSymbols.ScreenRotation, stringRes(Res.string.device_rotate), size = button, onClick = onRotate)
-            ToolbarButton(MaterialSymbols.AutoMirrored.VolumeDown, stringRes(Res.string.device_volume_down), size = button) { onKey(DeviceKey.VOLUME_DOWN) }
-            ToolbarButton(MaterialSymbols.AutoMirrored.VolumeUp, stringRes(Res.string.device_volume_up), size = button) { onKey(DeviceKey.VOLUME_UP) }
-            ToolbarButton(MaterialSymbols.PowerSettingsNew, stringRes(if (ios) Res.string.device_ios_side_button else Res.string.device_power), size = button) { onKey(DeviceKey.POWER) }
+            if (!desktop) DeviceKeys(ios, button, compact, onKey, onRotate)
             onScreenshot?.let {
                 if (!compact) ToolbarDivider()
                 ToolbarButton(MaterialSymbols.CameraAlt, stringRes(Res.string.device_screenshot_to_chat), size = button, tint = MaterialTheme.colorScheme.primary, onClick = it)
             }
         }
     }
+}
+
+/** A phone's own keys: home, recents, rotation, volume and power. */
+@Composable
+private fun DeviceKeys(
+    ios: Boolean,
+    button: Dp,
+    compact: Boolean,
+    onKey: (DeviceKey) -> Unit,
+    onRotate: () -> Unit,
+) {
+    ToolbarButton(MaterialSymbols.RadioButtonUnchecked, stringRes(Res.string.device_home), size = button) { onKey(DeviceKey.HOME) }
+    ToolbarButton(MaterialSymbols.CropSquare, stringRes(Res.string.device_recents), size = button) { onKey(DeviceKey.RECENTS) }
+    if (!compact) ToolbarDivider()
+    ToolbarButton(MaterialSymbols.ScreenRotation, stringRes(Res.string.device_rotate), size = button, onClick = onRotate)
+    ToolbarButton(MaterialSymbols.AutoMirrored.VolumeDown, stringRes(Res.string.device_volume_down), size = button) { onKey(DeviceKey.VOLUME_DOWN) }
+    ToolbarButton(MaterialSymbols.AutoMirrored.VolumeUp, stringRes(Res.string.device_volume_up), size = button) { onKey(DeviceKey.VOLUME_UP) }
+    ToolbarButton(MaterialSymbols.PowerSettingsNew, stringRes(if (ios) Res.string.device_ios_side_button else Res.string.device_power), size = button) { onKey(DeviceKey.POWER) }
 }
 
 /** A one-line note in a soft card: a run's progress or outcome, a failure. */
@@ -947,6 +993,7 @@ private fun Logcat(
     }
     AnimatedVisibility(open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
         val lines by viewModel.logcat.collectAsStateWithLifecycle()
+        val loading by viewModel.logcatLoading.collectAsStateWithLifecycle()
         val list = rememberLazyListState()
         LaunchedEffect(lines.size) { if (lines.isNotEmpty()) list.scrollToItem(lines.size - 1) }
         Surface(
@@ -954,7 +1001,11 @@ private fun Logcat(
             color = MaterialTheme.colorScheme.surfaceContainerLowest,
             modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp).heightIn(min = 80.dp, max = 220.dp),
         ) {
-            if (lines.isEmpty()) {
+            if (loading && lines.isEmpty()) {
+                Box(Modifier.fillMaxWidth().heightIn(min = 80.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                }
+            } else if (lines.isEmpty()) {
                 Text(stringRes(Res.string.device_logcat_empty), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText, modifier = Modifier.padding(12.dp))
             } else {
                 SelectionContainer {
@@ -1016,4 +1067,17 @@ private fun LogLine(line: String) {
             color = if (level == "E" || level == "F" || level == "W") color else MaterialTheme.colorScheme.onSurface,
         )
     }
+}
+
+/**
+ * Opens another view of [chatKey]'s devices as a dock panel of its own, below the Devices panel,
+ * with a device pick of its own. The dock's own moves make it a tab or put it anywhere else.
+ */
+private fun openAnotherDeviceView(
+    dock: DockController,
+    chatKey: String?,
+) {
+    val anchor = dock.layout().locate(PanelId.DEVICES)
+    val id = dock.pinScreen(Route.Devices(chatKey, view = UUID.randomUUID().toString()))
+    anchor?.let { dock.move(id, DropTarget.Split(it.column, it.slot, below = true)) }
 }

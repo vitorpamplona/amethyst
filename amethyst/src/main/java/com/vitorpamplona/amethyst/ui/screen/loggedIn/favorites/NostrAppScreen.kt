@@ -69,6 +69,7 @@ import com.vitorpamplona.amethyst.commons.resources.favorite_apps
 import com.vitorpamplona.amethyst.commons.tor.TorType
 import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.navigation.shell.LocalAccountSwitcher
 import com.vitorpamplona.amethyst.commons.ui.platform.AppBottomBar
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -171,9 +172,11 @@ private fun EmbeddedNostrAppTab(
     // Off for this site, yet on Tor because another open page needs it (Tor always wins in `:napplet`).
     val torForced = controller.isTorForced
 
+    val accountSwitcher = LocalAccountSwitcher.current
+
     // Stable per app (title/coordinate/isFavorite don't change often), so the tab layer isn't recomposed every frame.
     val chrome =
-        remember(title, coordinate, isFavorite, torOn, torForced, textZoom, controller) {
+        remember(title, coordinate, isFavorite, torOn, torForced, textZoom, controller, accountSwitcher) {
             EmbeddedTabChrome(
                 ui =
                     BrowserPillUi(
@@ -187,6 +190,7 @@ private fun EmbeddedNostrAppTab(
                                 torOn = torOn,
                                 torForced = torForced,
                                 hasAccessInfo = true,
+                                hasAccountSwitch = accountSwitcher?.hasMultipleAccounts == true,
                             ),
                         isFavorite = isFavorite,
                         textZoom = textZoom,
@@ -207,6 +211,7 @@ private fun EmbeddedNostrAppTab(
                             EmbeddedTabHost.rebuild(id)
                             networkEpoch++
                         }
+                        BrowserChrome.Action.SWITCH_ACCOUNT -> accountSwitcher?.open(Route.NostrApp(coordinate))
                         BrowserChrome.Action.SITE_SETTINGS -> nav.nav(Route.ConnectedAppDetail(permissionCoordinate))
                         BrowserChrome.Action.FAVORITE -> {
                             val favId = "nostr:$coordinate"

@@ -41,10 +41,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -126,6 +124,9 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_user_fallback_name
 import com.vitorpamplona.amethyst.commons.resources.members
 import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.resources.remove
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.rememberLongNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
@@ -257,8 +258,10 @@ fun MarmotGroupInfoScreen(
                         IconButton(onClick = { settingsMenu = true }) {
                             Icon(symbol = MaterialSymbols.MoreVert, contentDescription = stringRes(Res.string.more_options))
                         }
-                        DropdownMenu(expanded = settingsMenu, onDismissRequest = { settingsMenu = false }) {
-                            MarmotChatSettingsMenuItems(nostrGroupId, chatSettings, accountViewModel) { settingsMenu = false }
+                        RoundedDropdownMenu(expanded = settingsMenu, onDismissRequest = { settingsMenu = false }) {
+                            RoundedMenuSection {
+                                MarmotChatSettingsMenuItems(nostrGroupId, chatSettings, accountViewModel) { settingsMenu = false }
+                            }
                         }
                     }
                     IconButton(

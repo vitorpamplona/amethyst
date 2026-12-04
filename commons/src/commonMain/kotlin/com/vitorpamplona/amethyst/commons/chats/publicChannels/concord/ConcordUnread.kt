@@ -53,13 +53,18 @@ fun concordChannelUnreadCountFlow(
     channelKey: String,
 ): Flow<Int> {
     val channel = LocalCache.getOrCreateConcordChannel(ConcordChannelId(communityId, channelKey))
+    // A muted community never lights a dot or a badge: the whole point of the mute is a quiet row
+    // that still syncs. Combine the live muted set rather than snapshotting isMuted once at flow
+    // construction, because callers (grouped Messages rows, channel list, Concord hub) remember
+    // this flow across mute toggles.
     // The notes flow drives recomputation (each new message re-emits its channel state); the count
     // itself reads the channel's own note store, so it survives the base-typed ChannelState.channel.
     return combine(
+        account.concordInboxStates.muted,
         account.loadLastReadFlow(concordChannelLastReadRoute(communityId, channelKey)),
         channel.flow().notes.stateFlow,
-    ) { lastRead, _ ->
-        channel.newMessagesSince(account, lastRead)
+    ) { muted, lastRead, _ ->
+        if (communityId in muted) 0 else channel.newMessagesSince(account, lastRead)
     }
 }
 

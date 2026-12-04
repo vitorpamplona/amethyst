@@ -33,11 +33,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -92,6 +90,10 @@ import com.vitorpamplona.amethyst.commons.resources.concord_role_kicked
 import com.vitorpamplona.amethyst.commons.resources.concord_role_left
 import com.vitorpamplona.amethyst.commons.resources.concord_role_owner
 import com.vitorpamplona.amethyst.commons.resources.more_options
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
@@ -401,69 +403,76 @@ private fun ConcordMemberRow(
                 IconButton(onClick = { expanded = true }) {
                     SymbolIcon(symbol = MaterialSymbols.MoreVert, contentDescription = stringRes(Res.string.more_options))
                 }
-                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                    if (canToggleAdmin) {
-                        DropdownMenuItem(
-                            text = { Text(stringRes(if (isAdmin) Res.string.concord_members_remove_admin else Res.string.concord_members_make_admin)) },
-                            onClick = {
-                                accountViewModel.setConcordAdmin(communityId, entry.pubkey, makeAdmin = !isAdmin)
-                                expanded = false
-                            },
-                        )
-                    }
-                    if (viewerCanManageRoles) {
-                        DropdownMenuItem(
-                            text = {
-                                Column {
-                                    Text(stringRes(Res.string.concord_members_roles))
-                                    rolesBlockedReason?.let {
-                                        Text(
-                                            it,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
+                RoundedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    RoundedMenuSection {
+                        if (canToggleAdmin) {
+                            DropdownMenuItem(
+                                text = { Text(stringRes(if (isAdmin) Res.string.concord_members_remove_admin else Res.string.concord_members_make_admin)) },
+                                onClick = {
+                                    accountViewModel.setConcordAdmin(communityId, entry.pubkey, makeAdmin = !isAdmin)
+                                    expanded = false
+                                },
+                                modifier = RoundedMenuItemModifier,
+                            )
+                        }
+                        if (viewerCanManageRoles) {
+                            DropdownMenuItem(
+                                text = {
+                                    Column {
+                                        Text(stringRes(Res.string.concord_members_roles))
+                                        rolesBlockedReason?.let {
+                                            Text(
+                                                it,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
                                     }
-                                }
-                            },
-                            enabled = rolesBlockedReason == null,
-                            onClick = {
-                                editRoles = true
-                                expanded = false
-                            },
-                        )
-                    }
-                    if (canKick) {
-                        DropdownMenuItem(
-                            text = { Text(stringRes(Res.string.concord_members_kick)) },
-                            onClick = {
-                                confirmKick = true
-                                expanded = false
-                            },
-                        )
-                    }
-                    if (canBan) {
-                        DropdownMenuItem(
-                            text = { Text(stringRes(if (isBanned) Res.string.concord_members_unban else Res.string.concord_members_ban)) },
-                            onClick = {
-                                // Unbanning restores access, so only a ban asks first.
-                                if (isBanned) accountViewModel.setConcordBan(communityId, entry.pubkey, ban = false) else confirmBan = true
-                                expanded = false
-                            },
-                        )
-                    }
-                    if (canRemove) {
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    stringRes(Res.string.concord_members_remove),
-                                    color = MaterialTheme.colorScheme.error,
-                                )
-                            },
-                            onClick = {
-                                confirmRemove = true
-                                expanded = false
-                            },
-                        )
+                                },
+                                enabled = rolesBlockedReason == null,
+                                onClick = {
+                                    editRoles = true
+                                    expanded = false
+                                },
+                                modifier = RoundedMenuItemModifier,
+                            )
+                        }
+                        if (canKick) {
+                            DropdownMenuItem(
+                                text = { Text(stringRes(Res.string.concord_members_kick)) },
+                                onClick = {
+                                    confirmKick = true
+                                    expanded = false
+                                },
+                                modifier = RoundedMenuItemModifier,
+                            )
+                        }
+                        if (canBan) {
+                            DropdownMenuItem(
+                                text = { Text(stringRes(if (isBanned) Res.string.concord_members_unban else Res.string.concord_members_ban)) },
+                                onClick = {
+                                    // Unbanning restores access, so only a ban asks first.
+                                    if (isBanned) accountViewModel.setConcordBan(communityId, entry.pubkey, ban = false) else confirmBan = true
+                                    expanded = false
+                                },
+                                modifier = RoundedMenuItemModifier,
+                            )
+                        }
+                        if (canRemove) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        stringRes(Res.string.concord_members_remove),
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                },
+                                onClick = {
+                                    confirmRemove = true
+                                    expanded = false
+                                },
+                                modifier = RoundedMenuItemModifier,
+                            )
+                        }
                     }
                 }
             }

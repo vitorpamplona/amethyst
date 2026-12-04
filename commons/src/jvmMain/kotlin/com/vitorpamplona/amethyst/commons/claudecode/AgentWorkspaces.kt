@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.claudecode
 
 import androidx.compose.runtime.Immutable
+import com.vitorpamplona.amethyst.commons.claudecode.containers.WorkstreamContainer
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -79,6 +80,8 @@ data class AgentWorkspace(
     val restoredAt: Long? = null,
     /** What the agent asked the user to publish, by repository folder: a pull request waiting on their click. */
     val publishRequests: Map<String, PublishRequest> = emptyMap(),
+    /** The container it runs in, whose volume holds its clones; null when they are on this computer. */
+    val container: WorkstreamContainer? = null,
 ) {
     /** Its clones are gone for now, kept as what brings them back. */
     val isFreed: Boolean get() = freedAt != null
@@ -353,6 +356,8 @@ class AgentWorkspaces(
         nostrRepos: Map<String, NostrRepoRef> = emptyMap(),
         /** The workstream's folder, from [claim]; claimed here when null. */
         claimed: File? = null,
+        /** The container the clones go into, already bound to the folder ([AgentContainers.create]). */
+        container: WorkstreamContainer? = null,
     ): AgentWorkspace {
         val clean = urls.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         if (clean.isEmpty()) throw IOException("No repositories")
@@ -380,6 +385,7 @@ class AgentWorkspaces(
                         repos = repos,
                         createdAt = System.currentTimeMillis(),
                         agentId = agentId,
+                        container = container,
                     )
                 save(workspace)
                 countUses(workspace.repos.map { it.url })
@@ -576,6 +582,41 @@ class AgentWorkspaces(
         if (updated != workspace) save(updated)
         return updated
     }
+
+    /** Changes [id]'s container as [change] makes it, and saves it; null when the workstream or its container is gone. */
+    fun updateContainer(
+        id: String,
+        change: (WorkstreamContainer) -> WorkstreamContainer,
+    ): AgentWorkspace? = update(id) { ws -> ws.container?.let { ws.copy(container = change(it)) } ?: ws }
+
+    /** The environment the last container workstream started from, offered first next time. */
+    var lastEnvironment: String?
+        get() =
+            File(metaDir, "last-environment.txt")
+                .takeIf { it.isFile }
+                ?.readText()
+                ?.trim()
+                ?.ifEmpty { null }
+        set(value) {
+            try {
+                if (!metaDir.mkdirs() && !metaDir.isDirectory) throw IOException("Could not create $metaDir")
+                File(metaDir, "last-environment.txt").writeText(value.orEmpty())
+            } catch (e: IOException) {
+                Log.w(TAG, "Could not save the last environment", e)
+            }
+        }
+
+    /** Whether the last workstream ran in a container: New Session offers the same next time. */
+    var lastInContainer: Boolean
+        get() = File(metaDir, "last-run.txt").let { it.isFile && it.readText().trim() == "container" }
+        set(value) {
+            try {
+                if (!metaDir.mkdirs() && !metaDir.isDirectory) throw IOException("Could not create $metaDir")
+                File(metaDir, "last-run.txt").writeText(if (value) "container" else "host")
+            } catch (e: IOException) {
+                Log.w(TAG, "Could not save where the last workstream ran", e)
+            }
+        }
 
     /** The agent the last session started with ([com.vitorpamplona.agents.AgentBackend.id]), offered first next time. */
     var lastAgent: String?

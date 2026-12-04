@@ -21,8 +21,11 @@
 package com.vitorpamplona.amethyst.commons.devices
 
 import com.vitorpamplona.amethyst.commons.claudecode.AndroidSdk
+import com.vitorpamplona.amethyst.commons.claudecode.containers.ContainerRuntime
 import com.vitorpamplona.amethyst.commons.devices.android.AndroidAppRunner
 import com.vitorpamplona.amethyst.commons.devices.android.AndroidBackend
+import com.vitorpamplona.amethyst.commons.devices.desktop.DesktopBackend
+import com.vitorpamplona.amethyst.commons.devices.desktop.OffscreenProtocol
 import com.vitorpamplona.amethyst.commons.devices.ios.IosAppRunner
 import com.vitorpamplona.amethyst.commons.devices.ios.IosBackend
 import com.vitorpamplona.iossimulator.XcodeTools
@@ -35,6 +38,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -44,6 +48,9 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -174,12 +181,14 @@ class Devices(
         when (platform) {
             DevicePlatform.ANDROID -> AndroidSetup(error = why)
             DevicePlatform.IOS -> IosSetup(xcodeFound = true, error = why)
+            DevicePlatform.DESKTOP -> DesktopSetup(error = why)
         }
 
     private fun PlatformSetup.withError(why: String): PlatformSetup =
         when (this) {
             is AndroidSetup -> copy(error = why)
             is IosSetup -> copy(error = why)
+            is DesktopSetup -> copy(error = why)
         }
 
     private suspend fun merge() {
@@ -196,6 +205,7 @@ class Devices(
                     startable = all.flatMap { s -> s.startable.sortedByDescending { it.rank } },
                     android = all.firstNotNullOfOrNull { it.setup as? AndroidSetup } ?: AndroidSetup(),
                     ios = all.firstNotNullOfOrNull { it.setup as? IosSetup } ?: IosSetup(),
+                    desktop = all.firstNotNullOfOrNull { it.setup as? DesktopSetup } ?: DesktopSetup(),
                     loaded = true,
                     startFailures = all.fold(emptyMap()) { acc, s -> acc + s.startFailures },
                 )
@@ -240,22 +250,55 @@ class Devices(
         }
     }
 
-    /** [start] in the background, for a button; a failure shows in [DevicesState.startFailures]. */
+    /**
+     * [start] in the background, for a button; a failure shows in [DevicesState.startFailures].
+     * [onListed] gets the device's serial as soon as the list shows it, still starting, so a panel
+     * can switch to it then rather than keep showing the device it had until the boot ends.
+     */
     fun startInBackground(
         id: String,
         options: StartOptions = StartOptions(),
         owner: String? = null,
         ownerLabel: String? = null,
+        onListed: (String) -> Unit = {},
+        /** The start failed: whatever [onListed] picked is gone. */
+        onFailed: () -> Unit = {},
         onBooted: (String) -> Unit = {},
     ) {
         scope.launch {
-            try {
-                onBooted(start(id, options, owner = owner, ownerLabel = ownerLabel))
-            } catch (e: IOException) {
-                Log.w(TAG, "Could not start $id", e)
-            }
+            // Followed for the whole start, not just its first sight: an emulator is listed under a
+            // stand-in serial until adb names it, and a pick left on the stand-in would point at nothing.
+            val listed =
+                launch {
+                    _state
+                        .map { state -> state.devices.firstOrNull { it.isStartOf(id, owner) }?.serial }
+                        .filterNotNull()
+                        .distinctUntilChanged()
+                        .collect { onListed(it) }
+                }
+            val serial =
+                try {
+                    start(id, options, owner = owner, ownerLabel = ownerLabel)
+                } catch (e: IOException) {
+                    Log.w(TAG, "Could not start $id", e)
+                    null
+                } finally {
+                    // Joined, not just cancelled: a stand-in pick still under way would land after the
+                    // real one below (this scope has several threads).
+                    listed.cancelAndJoin()
+                }
+            if (serial != null) onBooted(serial) else onFailed()
         }
     }
+
+    /** Forgets [chatKey]'s pick: it shows its own copy, or nothing, again. */
+    fun unselect(chatKey: String) = _selection.update { it - chatKey }
+
+    /** Whether this is what starting [id] for [owner] made (or reused): the same source and owner, not on its way out. */
+    private fun DeviceInfo.isStartOf(
+        id: String,
+        owner: String?,
+    ): Boolean = source == id && this.owner == owner && status != DeviceStatus.OFFLINE
 
     /** Shuts a virtual device down; a copy goes with its changes. */
     suspend fun stop(serial: String) {
@@ -326,14 +369,15 @@ class Devices(
     ) = _selection.update { it + (chatKey to serial) }
 
     /**
-     * The device [chatKey] works on: the one picked for it if still there, else its own copy, else
-     * the only one online that isn't another workstream's copy.
+     * The device [chatKey] works on: the one picked for it if still there, else its own copy. A
+     * workstream never borrows a device it didn't pick or start: switching streams shows that
+     * stream's device or none. Without a [chatKey] (the Devices screen), the only one online.
      */
     fun selected(chatKey: String?): DeviceInfo? {
         val devices = _state.value.devices
-        chatKey?.let { key -> _selection.value[key]?.let { serial -> devices.firstOrNull { it.serial == serial }?.let { return it } } }
-        chatKey?.let { key -> devices.firstOrNull { it.owner == key && it.status != DeviceStatus.OFFLINE }?.let { return it } }
-        return devices.filter { it.isOnline && (it.owner == null || it.owner == chatKey) }.singleOrNull()
+        if (chatKey == null) return devices.filter { it.isOnline && it.owner == null }.singleOrNull()
+        _selection.value[chatKey]?.let { serial -> devices.firstOrNull { it.serial == serial }?.let { return it } }
+        return devices.firstOrNull { it.owner == chatKey && it.status != DeviceStatus.OFFLINE }
     }
 
     private val crashLock = Mutex()
@@ -403,9 +447,10 @@ class Devices(
 
         val android: AndroidBackend by lazy { AndroidBackend() }
         val ios: IosBackend by lazy { IosBackend() }
+        val desktop: DesktopBackend by lazy { DesktopBackend() }
 
         val shared: Devices by lazy {
-            Devices(listOf(android, ios)).also { devices ->
+            Devices(listOf(android, ios, desktop)).also { devices ->
                 Runtime.getRuntime().addShutdownHook(Thread({ devices.shutdown() }, "devices-shutdown"))
             }
         }
@@ -419,6 +464,8 @@ class Devices(
          * Whether this computer can run devices at all: an Android SDK, or Xcode's simulators (a
          * Mac). The device panel and the agents' device tools are offered only then.
          */
-        val supported: Boolean by lazy { AndroidSdk.home() != null || XcodeTools().available }
+        val supported: Boolean by lazy {
+            AndroidSdk.home() != null || XcodeTools().available || ContainerRuntime.find() != null || OffscreenProtocol.dir().isDirectory
+        }
     }
 }

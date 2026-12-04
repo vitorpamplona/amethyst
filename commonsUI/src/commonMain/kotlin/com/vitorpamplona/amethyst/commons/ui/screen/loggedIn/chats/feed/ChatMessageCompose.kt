@@ -52,8 +52,11 @@ import com.vitorpamplona.amethyst.commons.model.ChatLayoutType
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.navigation.routeFor
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeFor
+import com.vitorpamplona.amethyst.commons.model.privateChats.ChatPreviewText
 import com.vitorpamplona.amethyst.commons.model.privateChats.isSubjectOnlyChatMessage
 import com.vitorpamplona.amethyst.commons.notifications.NotificationContent
+import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.chat_preview_hidden
 import com.vitorpamplona.amethyst.commons.ui.components.LocalInlineQuoteRenderer
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.RenderZapRaiser
@@ -84,6 +87,8 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.Re
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.hasEncryptedMediaV2
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.hasMip04Media
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.isBuzzActivityRow
+import com.vitorpamplona.amethyst.commons.ui.screen.rememberHiddenWordsMatcher
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ReactionRowZapraiser
 import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -715,14 +720,26 @@ fun NoteRow(
  * The text a one-line chat preview (room list, workspace rows) shows for [note]: the latest edit's
  * text when there is one — the room shows the edit, so the list must too — with `nostr:` user
  * references rewritten to `@Name`, as the bubble renders them.
+ *
+ * When [authorPrefix] is supplied, formats `"$authorPrefix: $body"` (or [authorPrefix] if the
+ * body is blank). If the message or author matches any of the account's hidden words, the whole
+ * preview is replaced with "Message hidden" without touching membership.
  */
 @Composable
 fun observeChatPreviewText(
     note: Note,
     max: Int = 200,
+    authorPrefix: String? = null,
 ): String {
-    val content = observeChatEdit(note)?.event?.content ?: note.event?.content ?: ""
-    return remember(content, max) { NotificationContent.resolveMentions(content, max).text }
+    val raw = observeChatEdit(note)?.event?.content ?: note.event?.content ?: ""
+    val resolved = remember(raw, max) { NotificationContent.resolveMentions(raw, max).text }
+    val matcher = rememberHiddenWordsMatcher()
+    val hiddenLabel = stringRes(Res.string.chat_preview_hidden)
+    return remember(resolved, raw, authorPrefix, matcher, hiddenLabel) {
+        val combined = ChatPreviewText.formatAuthorPreview(authorPrefix, resolved)
+        val rawCombined = ChatPreviewText.formatAuthorPreview(authorPrefix, raw)
+        ChatPreviewText.filterHiddenWords(combined, matcher, hiddenLabel, rawText = rawCombined)
+    }
 }
 
 /**

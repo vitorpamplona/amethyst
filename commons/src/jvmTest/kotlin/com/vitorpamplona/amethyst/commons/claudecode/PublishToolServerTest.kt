@@ -298,7 +298,7 @@ class PublishToolServerTest {
                 }
             val url = remote("lib")
             val args = JsonObject(mapOf("url" to JsonPrimitive(url)))
-            assertEquals("Add $url to this workstream, with push access to a new agent/ branch there", tools.describe(WorkstreamToolServer.ADD_REPOSITORY, args))
+            assertEquals(ApprovalCard(listOf(CardText.Text(CardKey.WORKSTREAM_ADD_REPOSITORY, listOf(CardText.Verbatim(url))))), tools.card(WorkstreamToolServer.ADD_REPOSITORY, args))
             val added = tools.call(WorkstreamToolServer.ADD_REPOSITORY, args)
             assertFalse(added.isError, added.text)
             assertTrue(added.text.contains("lib/") && added.text.contains("After this turn"), added.text)

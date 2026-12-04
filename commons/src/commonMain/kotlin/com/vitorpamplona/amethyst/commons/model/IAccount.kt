@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model
 
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupList
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
 import com.vitorpamplona.amethyst.commons.model.privateChats.ChatroomList
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.CursorHoldersByKey
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
@@ -34,7 +35,6 @@ import com.vitorpamplona.quartz.nip47WalletConnect.rpc.Request
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.Response
 import com.vitorpamplona.quartz.nip57Zaps.IPrivateZapsDecryptionCache
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
-import com.vitorpamplona.quartz.utils.DualCase
 
 /**
  * Interface for NIP-47 wallet connect signer state.
@@ -54,17 +54,27 @@ interface INwcSignerState {
  */
 data class LiveHiddenUsers(
     val showSensitiveContent: Boolean?,
-    val hiddenWordsCase: List<DualCase>,
+    /**
+     * [hiddenWords] and [listWords] together, built once per change of either. Handed out as the
+     * same instance while both stay the same, so two values compare equal.
+     */
+    val hiddenWordsMatcher: HiddenWordsMatcher,
     val hiddenUsersHashCodes: Set<Int>,
     val spammersHashCodes: Set<Int>,
     // Raw sets for amethyst-specific usage
     val hiddenUsers: Set<String> = emptySet(),
     val spammers: Set<String> = emptySet(),
+    /** The account's own hidden words, from its mute list and block list. */
     val hiddenWords: Set<String> = emptySet(),
     val mutedThreads: Set<String> = emptySet(),
     // Lowercased hashtags (without the leading '#') the user has muted via NIP-51 `"t"` entries.
     val hiddenHashtags: Set<String> = emptySet(),
     val maxHashtagLimit: Int = 8,
+    /**
+     * The words of the subscribed mute sets that apply, over every such set. No titles and no
+     * grouping by set, so a new version of a set that changes only its title changes nothing here.
+     */
+    val listWords: Set<String> = emptySet(),
 ) {
     fun isUserHidden(userHex: String) = hiddenUsers.contains(userHex) || spammers.contains(userHex)
 
@@ -81,6 +91,7 @@ data class LiveHiddenUsers(
     fun spammersAddedOnly(newer: LiveHiddenUsers): Set<String>? {
         if (newer.hiddenUsers != hiddenUsers ||
             newer.hiddenWords != hiddenWords ||
+            newer.listWords != listWords ||
             newer.hiddenHashtags != hiddenHashtags ||
             newer.mutedThreads != mutedThreads ||
             newer.showSensitiveContent != showSensitiveContent ||
@@ -97,7 +108,7 @@ data class LiveHiddenUsers(
         val EMPTY =
             LiveHiddenUsers(
                 showSensitiveContent = null,
-                hiddenWordsCase = emptyList(),
+                hiddenWordsMatcher = HiddenWordsMatcher.EMPTY,
                 hiddenUsersHashCodes = emptySet(),
                 spammersHashCodes = emptySet(),
             )
@@ -132,7 +143,7 @@ interface IAccount {
 
     /** Content filter settings */
     val showSensitiveContent: Boolean?
-    val hiddenWordsCase: List<DualCase>
+    val hiddenWordsMatcher: HiddenWordsMatcher
     val hiddenUsersHashCodes: Set<Int>
     val spammersHashCodes: Set<Int>
 

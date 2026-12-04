@@ -93,9 +93,11 @@ private const val SEEN_IDS_FLUSH_MS = 2_000L
  * Auto-forget a connected app after this long with no activity. Each connected NIP-46 app makes the
  * signer hold a background relay subscription indefinitely, so an app paired once and abandoned would
  * leak a relay connection forever; pruning idle apps bounds that growth. Last-used is stamped on
- * connect and on every serviced request, so an app still in use is never pruned.
+ * connect and on every serviced request, so an app still in use is never pruned. 90 days, not
+ * fewer: a key signs some things rarely (a release key, monthly), and a week forgot its apps between
+ * uses.
  */
-private const val IDLE_PRUNE_SECONDS = 7 * 24 * 60 * 60L
+private const val IDLE_PRUNE_SECONDS = 90 * 24 * 60 * 60L
 
 /**
  * Runs Amethyst as a NIP-46 remote signer ("bunker") for the account, so other

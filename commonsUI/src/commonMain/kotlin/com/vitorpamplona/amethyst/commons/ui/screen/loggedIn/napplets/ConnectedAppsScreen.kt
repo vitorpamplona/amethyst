@@ -402,8 +402,11 @@ private suspend fun loadConnectedApps(
         // NIP-46 remote-signer clients have their own screen (Nip46ConnectedAppsScreen) because,
         // unlike napplets/browser origins, each holds a live background relay subscription that
         // needs managing. Exclude them here so this screen stays napplet/nsite/browser only.
-        .filter { coordinate -> coordinate.substringBefore(':') != Nip46PermissionAuthorizer.COORDINATE_PREFIX }
-        .map { coordinate ->
+        // NIP-5F local-signer programs are managed from the local signer's own settings.
+        .filter { coordinate ->
+            val prefix = coordinate.substringBefore(':')
+            prefix != Nip46PermissionAuthorizer.COORDINATE_PREFIX && prefix != Nip46PermissionAuthorizer.NIP5F_COORDINATE_PREFIX
+        }.map { coordinate ->
             ConnectedAppEntry(
                 coordinate = coordinate,
                 signerPolicy = signerPolicies[coordinate],

@@ -40,7 +40,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -95,6 +94,9 @@ import com.vitorpamplona.amethyst.commons.resources.buzz_dm_new
 import com.vitorpamplona.amethyst.commons.resources.buzz_dm_title
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.remove_from_messages
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -287,38 +289,42 @@ private fun DmRowCard(
                             .size(28.dp)
                             .padding(4.dp),
                 )
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringRes(Res.string.buzz_dm_add_member)) },
-                        leadingIcon = {
-                            Icon(
-                                symbol = MaterialSymbols.PersonAdd,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        },
-                        onClick = {
-                            menuOpen = false
-                            addMemberOpen = true
-                        },
-                    )
-                    // A toggle, like the channel rows: hiding a DM is a per-viewer, reversible
-                    // relay-side flag (kind-41012 / the 30622 snapshot), never a departure — so a
-                    // hidden conversation must offer its own way back rather than vanishing for good.
-                    DropdownMenuItem(
-                        text = { Text(stringRes(if (isHidden) Res.string.add_to_messages else Res.string.remove_from_messages)) },
-                        leadingIcon = {
-                            Icon(
-                                symbol = if (isHidden) MaterialSymbols.Add else MaterialSymbols.VisibilityOff,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        },
-                        onClick = {
-                            menuOpen = false
-                            if (isHidden) viewModel.addToMessages(row) else viewModel.removeFromMessages(row)
-                        },
-                    )
+                RoundedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    RoundedMenuSection {
+                        DropdownMenuItem(
+                            text = { Text(stringRes(Res.string.buzz_dm_add_member)) },
+                            leadingIcon = {
+                                Icon(
+                                    symbol = MaterialSymbols.PersonAdd,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            },
+                            onClick = {
+                                menuOpen = false
+                                addMemberOpen = true
+                            },
+                            modifier = RoundedMenuItemModifier,
+                        )
+                        // A toggle, like the channel rows: hiding a DM is a per-viewer, reversible
+                        // relay-side flag (kind-41012 / the 30622 snapshot), never a departure — so a
+                        // hidden conversation must offer its own way back rather than vanishing for good.
+                        DropdownMenuItem(
+                            text = { Text(stringRes(if (isHidden) Res.string.add_to_messages else Res.string.remove_from_messages)) },
+                            leadingIcon = {
+                                Icon(
+                                    symbol = if (isHidden) MaterialSymbols.Add else MaterialSymbols.VisibilityOff,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            },
+                            onClick = {
+                                menuOpen = false
+                                if (isHidden) viewModel.addToMessages(row) else viewModel.removeFromMessages(row)
+                            },
+                            modifier = RoundedMenuItemModifier,
+                        )
+                    }
                 }
             }
         }

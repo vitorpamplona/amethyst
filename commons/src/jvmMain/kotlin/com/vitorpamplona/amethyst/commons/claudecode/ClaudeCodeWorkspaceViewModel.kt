@@ -329,29 +329,34 @@ class ClaudeCodeWorkspaceViewModel(
     /** Why the last [addRepository] failed, in git's or the app's words. */
     val addRepositoryError: StateFlow<String?> = _addRepositoryError.asStateFlow()
 
+    /** What "Add repository" offers: the same picker as a new workstream's ([RepoPickerModel]). */
+    val repoPicker = RepoPickerModel(service, viewModelScope)
+
     /**
-     * Adds [url] to the workstream with push access for its chats ([ClaudeCodeService.addRepository]),
-     * then shows it; [onAdded] once it is there.
+     * Adds [urls] to the workstream, one after another, with push access for its chats
+     * ([ClaudeCodeService.addRepository]), then shows them; [onAdded] once all are there. The first
+     * that fails stops the rest and says why; those added before it stay.
      */
-    fun addRepository(
-        url: String,
+    fun addRepositories(
+        urls: List<String>,
         onAdded: () -> Unit,
     ) {
         val ws = workspace ?: return
-        if (_addingRepository.value || url.isBlank()) return
+        val clean = urls.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (_addingRepository.value || clean.isEmpty()) return
         _addingRepository.value = true
         _addRepositoryError.value = null
         viewModelScope.launch {
             try {
-                service.addRepository(ws, url)
-                refresh()
+                clean.forEach { url -> service.addRepository(service.workspaceAt(ws.dir) ?: ws, url) }
                 onAdded()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _addRepositoryError.value = e.message ?: e::class.simpleName ?: url
+                _addRepositoryError.value = e.message ?: e::class.simpleName
             } finally {
                 _addingRepository.value = false
+                refresh()
             }
         }
     }

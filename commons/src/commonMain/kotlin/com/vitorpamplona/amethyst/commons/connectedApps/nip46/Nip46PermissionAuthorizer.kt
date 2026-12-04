@@ -101,6 +101,12 @@ class Nip46PermissionAuthorizer(
      * treated as deny, so a headless signer only ever performs pre-granted operations.
      */
     val opConsent: (suspend (coordinate: String, clientPubKey: HexKey, op: NostrSignerOp, request: BunkerRequest) -> SignerOpGrant)? = null,
+    /**
+     * The ledger namespace of this authorizer's clients: [COORDINATE_PREFIX] for NIP-46 bunker
+     * clients, [NIP5F_COORDINATE_PREFIX] for NIP-5F local-signer clients, whose ids are hashes of
+     * the secrets they were given.
+     */
+    val coordinatePrefix: String = COORDINATE_PREFIX,
 ) : Nip46RequestAuthorizer {
     // Session-only ("allow until the signer restarts") grants: coordinate + op key, held in memory
     // and never persisted — mirrors the napplet broker's sessionAllows. Guarded by [throttleLock].
@@ -119,7 +125,7 @@ class Nip46PermissionAuthorizer(
     private val connectLock = Mutex()
 
     /** The ledger coordinate for [clientPubKey] under this account. */
-    fun coordinateFor(clientPubKey: HexKey): String = coordinateFor(signerPubKey, clientPubKey)
+    fun coordinateFor(clientPubKey: HexKey): String = "$coordinatePrefix:$signerPubKey:$clientPubKey"
 
     private suspend fun touchLastUsed(coordinate: String) {
         val now = TimeUtils.now()
@@ -292,7 +298,7 @@ class Nip46PermissionAuthorizer(
             ledger.store
                 .allPolicies()
                 .keys
-                .filter { belongsTo(it, signerPubKey) }
+                .filter { it.startsWith("$coordinatePrefix:$signerPubKey:") }
                 .filter { (ledger.lastUsed(it) ?: 0L) < cutoff }
                 .mapNotNull { clientPubKeyOf(it) }
         stale.forEach { forget(it) }
@@ -302,6 +308,13 @@ class Nip46PermissionAuthorizer(
     companion object {
         /** Ledger coordinate namespace for NIP-46 remote-signer clients. */
         const val COORDINATE_PREFIX = "nip46"
+
+        /** Ledger coordinate namespace for NIP-5F local-signer clients: `nip5f:<signerPubKey>:<clientId>`. */
+        const val NIP5F_COORDINATE_PREFIX = "nip5f"
+
+        private val SIGNER_PREFIXES = listOf("$COORDINATE_PREFIX:", "$NIP5F_COORDINATE_PREFIX:")
+
+        private fun signerPrefixOf(coordinate: String): String? = SIGNER_PREFIXES.firstOrNull { coordinate.startsWith(it) }
 
         private const val ACK = "ack"
 
@@ -327,13 +340,11 @@ class Nip46PermissionAuthorizer(
         /** The client pubkey of a `nip46:<signer>:<client>` coordinate, or `null` if it is not one. */
         fun clientPubKeyOf(coordinate: String): HexKey? = if (coordinate.startsWith("$COORDINATE_PREFIX:")) coordinate.substringAfterLast(':') else null
 
-        /** The signer (account identity) pubkey of a `nip46:<signer>:<client>` coordinate, or `null`. */
-        fun signerPubKeyOf(coordinate: String): HexKey? =
-            if (coordinate.startsWith("$COORDINATE_PREFIX:")) {
-                coordinate.substringAfter("$COORDINATE_PREFIX:").substringBefore(':').ifBlank { null }
-            } else {
-                null
-            }
+        /** The signer (account identity) pubkey of a `nip46:`/`nip5f:<signer>:<client>` coordinate, or `null`. */
+        fun signerPubKeyOf(coordinate: String): HexKey? {
+            val prefix = signerPrefixOf(coordinate) ?: return null
+            return coordinate.substringAfter(prefix).substringBefore(':').ifBlank { null }
+        }
 
         /**
          * Parses a NIP-46 `perms` string (the comma-separated permission list a client advertises in

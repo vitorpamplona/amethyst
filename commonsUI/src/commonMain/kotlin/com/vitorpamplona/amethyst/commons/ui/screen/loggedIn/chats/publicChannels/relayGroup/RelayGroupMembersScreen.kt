@@ -38,10 +38,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -90,6 +88,10 @@ import com.vitorpamplona.amethyst.commons.resources.relay_group_remove_user
 import com.vitorpamplona.amethyst.commons.resources.relay_group_remove_user_confirm
 import com.vitorpamplona.amethyst.commons.resources.relay_group_role_admin
 import com.vitorpamplona.amethyst.commons.resources.relay_group_role_moderator
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarExtensibleWithBackButton
@@ -409,86 +411,93 @@ private fun RelayGroupMemberRow(
                         modifier = Modifier.size(20.dp),
                     )
                 }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    val declaredRoles = channel.groupRoles
-                    if (declaredRoles.isNotEmpty()) {
-                        // The relay declares its own role set (kind 39003) — offer exactly those
-                        // instead of the built-in admin/moderator pair. Roles are privilege grants,
-                        // so only admins assign them; the relay is the final authority.
-                        if (viewerIsAdmin) {
-                            declaredRoles.forEach { role ->
-                                val alreadyHasRole = entry.roles.any { it.equals(role.name, true) }
-                                if (!alreadyHasRole) {
-                                    DropdownMenuItem(
-                                        text = {
-                                            Column {
-                                                Text(stringRes(Res.string.relay_group_assign_role, role.name))
-                                                role.description?.let {
-                                                    Text(
-                                                        text = it,
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    )
+                RoundedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    RoundedMenuSection {
+                        val declaredRoles = channel.groupRoles
+                        if (declaredRoles.isNotEmpty()) {
+                            // The relay declares its own role set (kind 39003) — offer exactly those
+                            // instead of the built-in admin/moderator pair. Roles are privilege grants,
+                            // so only admins assign them; the relay is the final authority.
+                            if (viewerIsAdmin) {
+                                declaredRoles.forEach { role ->
+                                    val alreadyHasRole = entry.roles.any { it.equals(role.name, true) }
+                                    if (!alreadyHasRole) {
+                                        DropdownMenuItem(
+                                            text = {
+                                                Column {
+                                                    Text(stringRes(Res.string.relay_group_assign_role, role.name))
+                                                    role.description?.let {
+                                                        Text(
+                                                            text = it,
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        )
+                                                    }
                                                 }
-                                            }
-                                        },
-                                        onClick = {
-                                            menuOpen = false
-                                            // Additive: NIP-29 allows multiple roles per member and the menu only
-                                            // offers roles they lack, so keep the ones they already hold. Buzz has
-                                            // one role per member and read the old one first, so send the new alone.
-                                            val roles = if (isBuzzRelay) listOf(role.name) else entry.roles + role.name
-                                            accountViewModel.putRelayGroupUser(channel, entry.pubkey, roles)
-                                        },
-                                    )
+                                            },
+                                            onClick = {
+                                                menuOpen = false
+                                                // Additive: NIP-29 allows multiple roles per member and the menu only
+                                                // offers roles they lack, so keep the ones they already hold. Buzz has
+                                                // one role per member and read the old one first, so send the new alone.
+                                                val roles = if (isBuzzRelay) listOf(role.name) else entry.roles + role.name
+                                                accountViewModel.putRelayGroupUser(channel, entry.pubkey, roles)
+                                            },
+                                            modifier = RoundedMenuItemModifier,
+                                        )
+                                    }
                                 }
                             }
+                        } else {
+                            // No 39003 role set advertised: fall back to the built-in admin/moderator shortcuts.
+                            if (viewerIsAdmin && entry.membership != RelayGroupMembership.ADMIN) {
+                                DropdownMenuItem(
+                                    text = { Text(stringRes(Res.string.relay_group_make_admin)) },
+                                    onClick = {
+                                        menuOpen = false
+                                        accountViewModel.putRelayGroupUser(channel, entry.pubkey, listOf(RelayGroupMembership.ROLE_ADMIN))
+                                    },
+                                    modifier = RoundedMenuItemModifier,
+                                )
+                            }
+                            // Buzz's roles are owner/admin/member/guest/bot — there is no moderator, and a
+                            // role it cannot parse fails the whole put-user. Offering it there is offering a
+                            // menu item that cannot do anything.
+                            if (!isBuzzRelay && entry.membership != RelayGroupMembership.MODERATOR && entry.membership != RelayGroupMembership.ADMIN) {
+                                DropdownMenuItem(
+                                    text = { Text(stringRes(Res.string.relay_group_make_moderator)) },
+                                    onClick = {
+                                        menuOpen = false
+                                        accountViewModel.putRelayGroupUser(channel, entry.pubkey, listOf(RelayGroupMembership.ROLE_MODERATOR))
+                                    },
+                                    modifier = RoundedMenuItemModifier,
+                                )
+                            }
                         }
-                    } else {
-                        // No 39003 role set advertised: fall back to the built-in admin/moderator shortcuts.
-                        if (viewerIsAdmin && entry.membership != RelayGroupMembership.ADMIN) {
+                        if (entry.membership == RelayGroupMembership.MODERATOR || entry.membership == RelayGroupMembership.ADMIN) {
                             DropdownMenuItem(
-                                text = { Text(stringRes(Res.string.relay_group_make_admin)) },
+                                text = { Text(stringRes(Res.string.relay_group_demote_member)) },
                                 onClick = {
                                     menuOpen = false
-                                    accountViewModel.putRelayGroupUser(channel, entry.pubkey, listOf(RelayGroupMembership.ROLE_ADMIN))
+                                    accountViewModel.putRelayGroupUser(channel, entry.pubkey, emptyList())
                                 },
+                                modifier = RoundedMenuItemModifier,
                             )
                         }
-                        // Buzz's roles are owner/admin/member/guest/bot — there is no moderator, and a
-                        // role it cannot parse fails the whole put-user. Offering it there is offering a
-                        // menu item that cannot do anything.
-                        if (!isBuzzRelay && entry.membership != RelayGroupMembership.MODERATOR && entry.membership != RelayGroupMembership.ADMIN) {
-                            DropdownMenuItem(
-                                text = { Text(stringRes(Res.string.relay_group_make_moderator)) },
-                                onClick = {
-                                    menuOpen = false
-                                    accountViewModel.putRelayGroupUser(channel, entry.pubkey, listOf(RelayGroupMembership.ROLE_MODERATOR))
-                                },
-                            )
-                        }
-                    }
-                    if (entry.membership == RelayGroupMembership.MODERATOR || entry.membership == RelayGroupMembership.ADMIN) {
                         DropdownMenuItem(
-                            text = { Text(stringRes(Res.string.relay_group_demote_member)) },
+                            text = {
+                                Text(
+                                    text = stringRes(Res.string.relay_group_remove_user),
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            },
                             onClick = {
                                 menuOpen = false
-                                accountViewModel.putRelayGroupUser(channel, entry.pubkey, emptyList())
+                                confirmRemove = true
                             },
+                            modifier = RoundedMenuItemModifier,
                         )
                     }
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = stringRes(Res.string.relay_group_remove_user),
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        },
-                        onClick = {
-                            menuOpen = false
-                            confirmRemove = true
-                        },
-                    )
                 }
             }
         }

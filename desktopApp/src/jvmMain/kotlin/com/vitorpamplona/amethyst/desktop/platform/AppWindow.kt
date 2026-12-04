@@ -51,6 +51,7 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
+import com.vitorpamplona.amethyst.commons.devices.desktop.OffscreenProtocol
 import com.vitorpamplona.amethyst.commons.ui.render.SoftwareDrawing
 import com.vitorpamplona.quartz.utils.Log
 import org.jetbrains.skiko.GraphicsApi
@@ -108,7 +109,9 @@ fun AppWindow(
     visible: Boolean = true,
     content: @Composable AppWindowScope.() -> Unit,
 ) {
-    if (WaylandDisplay.isActive) {
+    if (OffscreenProtocol.enabled()) {
+        OffscreenWindow(state, title, content)
+    } else if (WaylandDisplay.isActive) {
         WaylandWindow(onCloseRequest, state, title, icon, undecorated, transparent, resizable, alwaysOnTop, fullscreenDevice, onPreviewKeyEvent, visible, content)
     } else {
         Window(
@@ -147,6 +150,47 @@ fun AppWindow(
         }
     }
 }
+
+/**
+ * A window drawn off screen ([OffscreenHost]), with `AMETHYST_OFFSCREEN=1`: the same content,
+ * composed in a root of its own with the parent's locals carried over (as [WaylandWindow] does),
+ * at the window's size, for agents and the device panel to look at and drive. The [JFrame] the
+ * content may ask for is never shown.
+ */
+@Composable
+private fun OffscreenWindow(
+    state: WindowState,
+    title: String,
+    content: @Composable AppWindowScope.() -> Unit,
+) {
+    val currentContent by rememberUpdatedState(content)
+    val parentLocals by rememberUpdatedState(currentCompositionLocalContext)
+    val frame = remember { JFrame(title) }
+    DisposableEffect(frame) {
+        val width =
+            state.size.width.value
+                .takeIf { it.isFinite() && it > 0 }
+                ?.toInt() ?: OFFSCREEN_WIDTH
+        val height =
+            state.size.height.value
+                .takeIf { it.isFinite() && it > 0 }
+                ?.toInt() ?: OFFSCREEN_HEIGHT
+        val scope = AppWindowScope(frame, frameScope = null)
+        val host =
+            OffscreenHost(title, width, height, frame) {
+                CompositionLocalProvider(parentLocals) { ProvideDesktopUiScale { currentContent(scope) } }
+            }
+        host.start()
+        Log.i("AppWindow") { "\"$title\" draws off screen at ${width}x$height on localhost:${host.port}" }
+        onDispose {
+            host.close()
+            frame.dispose()
+        }
+    }
+}
+
+private const val OFFSCREEN_WIDTH = 1280
+private const val OFFSCREEN_HEIGHT = 800
 
 /**
  * A [JFrame] holding a [ComposePanel] that draws through Swing ([RenderSettings.SwingGraphics]):

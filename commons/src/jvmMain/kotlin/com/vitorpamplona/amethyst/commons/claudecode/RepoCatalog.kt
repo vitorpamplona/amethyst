@@ -118,7 +118,7 @@ object RepoCatalog {
     suspend fun github(gh: File? = GitHubPullRequests.find()): List<RepoCandidate> =
         withContext(Dispatchers.IO) {
             gh ?: return@withContext emptyList()
-            val result = GitWorkspace.run(File(System.getProperty("user.home")), listOf(gh.path, "repo", "list", "--limit", "200", "--json", "nameWithOwner,url,description"), timeoutSeconds = 60)
+            val result = GitHubPullRequests.runGh(File(System.getProperty("user.home")), listOf(gh.path, "repo", "list", "--limit", "200", "--json", "nameWithOwner,url,description"), 60)
             if (result.code != 0) emptyList() else parseGitHub(result.output, "nameWithOwner")
         }
 
@@ -131,7 +131,7 @@ object RepoCatalog {
         runInterruptible(Dispatchers.IO) {
             gh ?: return@runInterruptible emptyList()
             if (query.isBlank() || query.startsWith("-")) return@runInterruptible emptyList()
-            val result = GitWorkspace.run(File(System.getProperty("user.home")), listOf(gh.path, "search", "repos", "--limit", "20", "--json", "fullName,url,description", "--", query), timeoutSeconds = 60)
+            val result = GitHubPullRequests.runGh(File(System.getProperty("user.home")), listOf(gh.path, "search", "repos", "--limit", "20", "--json", "fullName,url,description", "--", query), 60)
             if (result.code != 0) emptyList() else parseGitHub(result.output, "fullName")
         }
 

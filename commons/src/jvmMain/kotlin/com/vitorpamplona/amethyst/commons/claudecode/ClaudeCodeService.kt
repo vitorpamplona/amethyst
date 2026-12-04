@@ -31,6 +31,10 @@ import com.vitorpamplona.agents.HostToolServer
 import com.vitorpamplona.agents.PermissionDecision
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.TranscriptEntry
+import com.vitorpamplona.amethyst.commons.claudecode.containers.AgentContainers
+import com.vitorpamplona.amethyst.commons.claudecode.containers.ContainerLaunch
+import com.vitorpamplona.amethyst.commons.claudecode.containers.SetupFailedException
+import com.vitorpamplona.amethyst.commons.claudecode.containers.SetupState
 import com.vitorpamplona.amethyst.commons.devices.DeviceToolServer
 import com.vitorpamplona.amethyst.commons.devices.Devices
 import com.vitorpamplona.amethyst.commons.util.appDataDir
@@ -58,6 +62,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -102,9 +107,11 @@ data class ClaudeSessionRow(
     val lastTurnFailed: Boolean = false,
     /** It waits on the user's answers to its questions ([ChatState.isAsking]). */
     val asking: Boolean = false,
+    /** How many tasks its agent still runs in the background ([ChatState.backgroundTasks]). */
+    val backgroundTasks: Int = 0,
 ) {
     /** The agent waits on the user: for an approval, or to read how its turn ended. */
-    val needsYou: Boolean get() = needsUser(appStatus, unseenFinish)
+    val needsYou: Boolean get() = needsUser(appStatus, unseenFinish, backgroundTasks)
 }
 
 /** A chat that wants the user: it waits on an approval, or its turn ended. */
@@ -148,6 +155,14 @@ fun workstreamModeOf(modes: List<PermissionMode>): PermissionMode =
     }
 
 /**
+ * The mode a container workstream's agent starts in: it can do anything inside the container and
+ * nothing outside it, so nothing needs asking, as on Claude Code on the web.
+ */
+fun containerModeOf(agent: AgentBackend): PermissionMode =
+    // Claude Code keeps bypass off its picker on this computer, but takes it at start: inside a container it is the web's mode.
+    if (agent.id == ClaudeBackend.ID || PermissionMode.BYPASS in agent.capabilities.modes) PermissionMode.BYPASS else workstreamModeOf(agent.capabilities.modes)
+
+/**
  * Claude Code on this computer: the sessions it saved and the chats open in the app. One per
  * process ([shared]), so the chats outlive the screens that show them.
  */
@@ -163,6 +178,9 @@ class ClaudeCodeService(
     val online: OnlineAgentBackend = OnlineAgentBackend(OnlineSessionStore(File(appDataDir, ONLINE_SESSIONS_FOLDER))),
     /** Whether coding chats get the Android device tools: when an Android SDK is installed here. */
     private val deviceTools: Boolean = Devices.supported,
+    /** The containers workstreams run in, when the user picks one for a new workstream. */
+    val agentContainers: AgentContainers =
+        AgentContainers(agentWorkspaces.root, mirrorOf = { url -> runBlocking { agentWorkspaces.refreshMirror(url) } }),
 ) {
     /** Every agent whose sessions the list shows: the coding agents, and the assistant's online one. */
     private val allAgents: List<AgentBackend> get() = backends + online
@@ -253,6 +271,91 @@ class ClaudeCodeService(
      * change it from several threads, and none may undo another's change.
      */
     private val workspacesState = MutableStateFlow<List<AgentWorkspace>>(emptyList())
+
+    /** Workstreams whose clones live in a container, bound once so the app's git finds them there. */
+    private val boundContainers = ConcurrentHashMap.newKeySet<String>()
+
+    private fun bindContainers(list: List<AgentWorkspace>) {
+        list.forEach { ws -> ws.container?.let { if (boundContainers.add(ws.id)) agentContainers.bind(File(ws.dir), it) } }
+        if (list.any { it.container != null }) watchIdleContainers()
+    }
+
+    init {
+        // Codex threads that ran in a container are saved in its workstream's Codex home: listed beside the host's.
+        backends.filterIsInstance<CodexBackend>().forEach { codex ->
+            codex.otherHomes = { workspacesState.value.filter { it.container != null }.map { agentContainers.codexHomeOf(it.id) } }
+        }
+    }
+
+    /** When a chat last worked in each container workstream, by its id. */
+    private val containerActivity = ConcurrentHashMap<String, Long>()
+
+    /** Container workstreams whose setup script is running: busy, though no chat is. */
+    private val settingUp = ConcurrentHashMap.newKeySet<String>()
+
+    /** Whether anything of the app's runs in [workspace]'s container: a chat's turn, its setup, a build gate. */
+    private fun containerBusy(workspace: AgentWorkspace): Boolean =
+        isBusy(workspace) ||
+            workspace.id in settingUp ||
+            gates.values.any { gate ->
+                val path =
+                    gate.root.absoluteFile
+                        .normalize()
+                        .path
+                (path == workspace.dir || path.startsWith(workspace.dir + File.separator)) && gate.stateNow() is GateState.Running
+            }
+
+    @Volatile
+    private var idleWatch: Job? = null
+
+    /**
+     * Stops a container workstream's container once none of its chats has worked for
+     * [CONTAINER_IDLE_MS], as the web pauses an idle VM: its files stay in the volume, and the next
+     * message starts it again ([containerFor]). What it ran in the background ends.
+     */
+    private fun watchIdleContainers() {
+        if (idleWatch?.isActive == true) return
+        idleWatch =
+            scope.launch(Dispatchers.IO) {
+                while (true) {
+                    delay(IDLE_CHECK_MS)
+                    val now = System.currentTimeMillis()
+                    workspacesState.value.filter { it.container != null }.forEach { ws ->
+                        if (containerBusy(ws)) {
+                            containerActivity[ws.id] = now
+                            return@forEach
+                        }
+                        val last = containerActivity.getOrPut(ws.id) { now }
+                        if (now - last < CONTAINER_IDLE_MS) return@forEach
+                        val runtime = agentContainers.runtime() ?: return@forEach
+                        val name = ws.container!!.name
+                        if (runtime.state(name) != "running") return@forEach
+                        // Idle chats end first, so their next message starts the agent and the container again.
+                        chatsIn(ws).forEach { it.close() }
+                        runtime.stop(name)
+                        Log.d(TAG) { "Stopped the idle container of ${ws.id}" }
+                    }
+                }
+            }
+    }
+
+    /**
+     * The container a chat in [dir] starts its agent in, started when it was stopped; null for a
+     * folder whose files are on this computer.
+     */
+    private suspend fun containerFor(dir: File): ContainerLaunch? {
+        val workspace = agentWorkspaces.of(dir) ?: return null
+        val container = workspace.container ?: return null
+        containerActivity[workspace.id] = System.currentTimeMillis()
+        watchIdleContainers()
+        if (container.setup == SetupState.FAILED) throw SetupFailedException(agentContainers.setupLog(workspace.id))
+        agentContainers.ensureRunning(workspace)
+        return ContainerLaunch(
+            exec = agentContainers.execTarget(container),
+            clones = workspace.repos.map { File(workspace.dir, it.name) },
+            environment = agentContainers.execEnvironment(workspace),
+        )
+    }
 
     private val knownWorkspaces: List<AgentWorkspace> get() = workspacesState.value
 
@@ -363,6 +466,8 @@ class ClaudeCodeService(
             chats.update { it - chat.key }
         }
         recountNeedsYou()
+        // Its clones are in the container's volume: they go with it.
+        workspace.container?.let { agentContainers.remove(File(workspace.dir), it) }
         agentWorkspaces.delete(workspace)
         workspacesState.update { list -> list.filter { it.id != workspace.id } }
         // Its emulator copies held only its work.
@@ -464,6 +569,8 @@ class ClaudeCodeService(
         lockOf(workspace).withLock {
             val current = latest(workspace)
             if (current.isFreed) return@withLock true
+            // A container's clones aren't on this computer to free: the container stops when idle instead.
+            if (current.container != null) return@withLock false
             // A message sent meanwhile marks its chat busy before it waits for this lock.
             if (isBusy(current) || agentWorkspaces.cannotFree(current)) return@withLock false
             // Idle, each ends at once; the folder they started in stays, only the clones go.
@@ -513,6 +620,8 @@ class ClaudeCodeService(
                     // Saved first: a chat that restarts reads its scope from memory, else from here.
                     sessions.forEach { id -> pushScopeStore.load(id)?.let { pushScopeStore.save(id, grant(it)) } }
                     live.forEach { it.regrantPush(grant) }
+                    // In a container, the GitHub proxy is what lets the new repository through.
+                    if (updated.container != null) agentContainers.grant(updated)
                     replaceWorkspace(updated)
                     updated
                 }
@@ -691,7 +800,7 @@ class ClaudeCodeService(
                 .filter { !projects.containsKey(it) }
                 .forEach { cwd -> computeProject(cwd)?.let { projects[cwd] = it } }
             elsewhere.value = liveSessions()
-            workspacesState.value = agentWorkspaces.list()
+            workspacesState.value = agentWorkspaces.list().also(::bindContainers)
             _preferences.value = agentWorkspaces.preferences()
         }
         _loaded.value = true
@@ -705,16 +814,23 @@ class ClaudeCodeService(
         scope.launch { refresh() }
     }
 
+    /** The session a row's [key] names: a session a chat cleared away from carries [CLEARED_KEY]. */
+    private fun sessionOf(key: String): String = key.removePrefix(CLEARED_KEY)
+
     /** The chat for [key]: an open one, or a saved session opened from its file. */
     fun chat(key: String): ClaudeChat? {
         chats.value[key]?.let { return it }
         if (key.startsWith(WORKSPACE_KEY)) return workspaceChat(key)
-        chats.value.values
-            .firstOrNull { it.state.value.sessionId == key }
-            ?.let { return it }
+        val sessionId = sessionOf(key)
+        // A session a chat cleared away from opens on its own, never as the chat that left it.
+        if (sessionId == key) {
+            chats.value.values
+                .firstOrNull { it.state.value.sessionId == key }
+                ?.let { return it }
+        }
         val info =
-            saved.value.firstOrNull { it.sessionId == key }
-                ?: allAgents.firstNotNullOfOrNull { agent -> agent.session(key)?.also { owners[it.sessionId] = agent } }
+            saved.value.firstOrNull { it.sessionId == sessionId }
+                ?: allAgents.firstNotNullOfOrNull { agent -> agent.session(sessionId)?.also { owners[it.sessionId] = agent } }
                 ?: return null
         // A folder that is gone stays the chat's folder: the history reads, and the chat refuses
         // to start rather than resume in some other folder. A session that never named one shows
@@ -768,31 +884,145 @@ class ClaudeCodeService(
      * A new workstream called [name]: a chat in a folder of its own, open at once, while fresh clones of
      * [urls] are made into it on a new branch each. The agent starts once they are in, in its
      * most hands-off mode ([workstreamModeOf]): the clones are the workstream's alone, and pushes are the user's.
+     * With no [name], it is named after [firstMessage] ([nameWorkstream]), which goes out once the clones are in.
      * Throws [IOException] only when the folder can't be made; a failed clone shows in the chat.
      */
     suspend fun newWorkstream(
         urls: List<String>,
-        name: String,
+        name: String?,
         agent: AgentBackend = backend,
-        permissionMode: PermissionMode = workstreamModeOf(agent.capabilities.modes),
+        /** In a container of its own, its clones in the container's volume, instead of on this computer. */
+        inContainer: Boolean = false,
+        permissionMode: PermissionMode = if (inContainer) containerModeOf(agent) else workstreamModeOf(agent.capabilities.modes),
+        /** The container's environment ([AgentEnvironments]); null for Default. */
+        environmentId: String? = null,
+        /** What the chat says first, sent once the clones are in. */
+        firstMessage: FirstMessage? = null,
     ): ClaudeChat {
         val clean = urls.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         if (clean.isEmpty()) throw IOException("No repositories")
-        val dir = agentWorkspaces.claim(name, clean)
-        val chat = newChat(dir, permissionMode, title = name, agent = agent)
+        val given = name?.trim()?.ifEmpty { null }
+        val named = given ?: firstMessage?.let { nameWorkstream(it.text, agent) }
+        val dir = agentWorkspaces.claim(named, clean)
+        // A name the user gave is the chat's too; a made-up one only names the folder and branch,
+        // and the chat shows its first message, as every chat with no name of its own does.
+        val chat = newChat(dir, permissionMode, title = given, agent = agent)
         // On the service's scope: the workstream keeps cloning while the user reads something else.
         val cloning =
             scope.async(Dispatchers.IO) {
                 // A repository Amethyst knows from a NIP-34 announcement can take a proposal back.
                 val nostrRepos = clean.mapNotNull { url -> RepoCatalog.nostrRepoOf(url)?.let { url to it } }.toMap()
-                val workspace = agentWorkspaces.create(clean, name, agentId = agent.id, nostrRepos = nostrRepos, claimed = dir)
+                val container =
+                    if (inContainer) {
+                        try {
+                            chat.preparing(PrepareStep.CONTAINER)
+                            agentContainers.create(dir.name, dir, environmentId) { line -> chat.preparing(PrepareStep.IMAGE, line) }.also { chat.preparing(null) }
+                        } catch (e: Throwable) {
+                            // Nothing was cloned yet: the folder goes, as a failed clone's does.
+                            if (!dir.deleteRecursively()) Log.w(TAG) { "Could not remove $dir" }
+                            throw e
+                        }
+                    } else {
+                        null
+                    }
+                if (container != null) boundContainers.add(dir.name)
+                val workspace =
+                    try {
+                        agentWorkspaces.create(clean, named, agentId = agent.id, nostrRepos = nostrRepos, claimed = dir, container = container)
+                    } catch (e: Throwable) {
+                        container?.let { agentContainers.remove(dir, it) }
+                        throw e
+                    }
+                if (container != null) agentContainers.grant(workspace)
                 // Offered first next time; only once they cloned, so a mistyped URL isn't.
                 agentWorkspaces.saveGroup(RepoGroup(LAST_GROUP, workspace.repos.map { it.url }))
                 workspacesState.update { list -> listOf(workspace) + list.filter { it.id != workspace.id } }
                 rebuildRows()
+                if (container?.setup == SetupState.PENDING) setUp(workspace, chat)
             }
         chat.waitFor(cloning, clean.size)
+        // After [ClaudeChat.waitFor]: the message shows now and goes out once the clones are in.
+        firstMessage?.let { chat.send(it.text, it.images, it.imageFiles) }
         return chat
+    }
+
+    /**
+     * A name for a workstream that starts with [prompt]: asked of [agent] on its quick model, with no
+     * tools and nothing saved, or the prompt's first words when it can't answer in [timeoutMs].
+     * Null when neither makes a name (a slash command alone): the folder is then named after its repository.
+     */
+    suspend fun nameWorkstream(
+        prompt: String,
+        agent: AgentBackend = backend,
+        timeoutMs: Long = NAMING_TIMEOUT_MS,
+    ): String? {
+        if (prompt.isBlank()) return null
+        // A folder of its own, empty: the agent reads nothing there, and Codex's saved copy is listed under it alone.
+        val dir = File(agentWorkspaces.root, NAMING_FOLDER)
+        val ready = withContext(Dispatchers.IO) { dir.mkdirs() || dir.isDirectory }
+        val reply =
+            if (ready && agent.executable() != null) {
+                val options =
+                    AgentStartOptions(
+                        cwd = dir,
+                        model = agent.capabilities.quickModel,
+                        permissionMode = if (PermissionMode.PLAN in agent.capabilities.modes) PermissionMode.PLAN else PermissionMode.DEFAULT,
+                        onlyHostTools = true,
+                        persist = false,
+                    )
+                askOnce(agent, options, WorkstreamNames.namingPrompt(prompt), timeoutMs, ownSessionId = null)
+            } else {
+                if (!ready) Log.w(TAG) { "Could not create $dir" }
+                null
+            }
+        return WorkstreamNames.fromReply(reply) ?: WorkstreamNames.fromPrompt(prompt)
+    }
+
+    /**
+     * Runs [workspace]'s environment setup, showing its output in [chat], and records how it went.
+     * Throws [SetupFailedException] when it fails: the chat shows it with its way on ([retrySetup], [skipSetup]).
+     */
+    private suspend fun setUp(
+        workspace: AgentWorkspace,
+        chat: ClaudeChat,
+    ) {
+        chat.preparing(PrepareStep.SETUP)
+        settingUp.add(workspace.id)
+        try {
+            agentContainers.runSetup(workspace) { line -> chat.preparing(PrepareStep.SETUP, line) }
+            agentWorkspaces.updateContainer(workspace.id) { it.copy(setup = SetupState.DONE) }?.let(::replaceWorkspace)
+        } catch (e: SetupFailedException) {
+            agentWorkspaces.updateContainer(workspace.id) { it.copy(setup = SetupState.FAILED) }?.let(::replaceWorkspace)
+            throw e
+        } finally {
+            settingUp.remove(workspace.id)
+            containerActivity[workspace.id] = System.currentTimeMillis()
+            chat.preparing(null)
+        }
+    }
+
+    /** Runs the setup of chat [key]'s workstream again, after it failed. */
+    fun retrySetup(key: String) {
+        val chat = chats.value[key] ?: return
+        val workspace = agentWorkspaces.of(File(chat.state.value.cwd)) ?: return
+        scope.launch(Dispatchers.IO) {
+            try {
+                setUp(workspace, chat)
+                chat.setupSettled()
+            } catch (e: SetupFailedException) {
+                chat.setupFailed(e.log)
+            } catch (e: IOException) {
+                Log.w(TAG, "Could not run the setup again", e)
+            }
+        }
+    }
+
+    /** Goes on in chat [key]'s workstream without its failed setup. */
+    fun skipSetup(key: String) {
+        val chat = chats.value[key] ?: return
+        val workspace = agentWorkspaces.of(File(chat.state.value.cwd)) ?: return
+        agentWorkspaces.updateContainer(workspace.id) { it.copy(setup = SetupState.SKIPPED) }?.let(::replaceWorkspace)
+        chat.setupSettled()
     }
 
     /**
@@ -801,7 +1031,7 @@ class ClaudeCodeService(
      */
     fun fork(key: String): ClaudeChat? {
         val source = chats.value[key]?.state?.value
-        val sessionId = source?.sessionId ?: saved.value.firstOrNull { it.sessionId == key }?.sessionId ?: return null
+        val sessionId = source?.sessionId ?: saved.value.firstOrNull { it.sessionId == sessionOf(key) }?.sessionId ?: return null
         val cwd = source?.cwd ?: saved.value.firstOrNull { it.sessionId == sessionId }?.cwd ?: return null
         val agent = chats.value[key]?.backend ?: backendOf(sessionId)
         return open("fork-${UUID.randomUUID()}", sessionId, File(cwd), null, source?.permissionMode ?: savedModeOf(sessionId), null, fork = true, agent = agent)
@@ -819,7 +1049,7 @@ class ClaudeCodeService(
     ): ClaudeChat? {
         val chat = chats.value[key]
         val source = chat?.state?.value
-        val sessionId = source?.sessionId ?: saved.value.firstOrNull { it.sessionId == key }?.sessionId ?: return null
+        val sessionId = source?.sessionId ?: saved.value.firstOrNull { it.sessionId == sessionOf(key) }?.sessionId ?: return null
         val cwd = source?.cwd ?: saved.value.firstOrNull { it.sessionId == sessionId }?.cwd ?: return null
         val mode = source?.permissionMode ?: savedModeOf(sessionId)
         val model = source?.modelChoice
@@ -938,6 +1168,7 @@ class ClaudeCodeService(
                 workstreamOf = { agentWorkspaces.of(it) },
                 pushScopes = pushScopeStore,
                 restoreFolder = ::restoreBeforeStart,
+                containerFor = ::containerFor,
                 folderBrief = { dir ->
                     val workspace =
                         agentWorkspaces.of(dir)?.let { ws ->
@@ -1141,7 +1372,7 @@ class ClaudeCodeService(
                     // the agent's to write, and must not move another branch with the user's git.
                     val remote = GitWorkspace.git(dir, "config", "--get", "branch.${repo.branch}.remote")?.trim()?.takeIf { it.isNotEmpty() && it != "." } ?: "origin"
                     val ref = "refs/heads/${repo.branch}"
-                    GitWorkspace.run(dir, listOf("git", "push", "--set-upstream", remote, "$ref:$ref"), timeoutSeconds = 300)
+                    GitWorkspace.run(dir, listOf("git", "push", "--set-upstream", remote, "$ref:$ref"), timeoutSeconds = GitHubPullRequests.PUSH_TIMEOUT_SECONDS, environment = AndroidSdk.environment())
                 }
             if (push.code != 0) PublishOutcome.Blocked("the push", push.output.trim().takeLast(GATE_TAIL_CHARS)) else PublishOutcome.Opened(url, notes = checked.notes, updated = true)
         }
@@ -1266,6 +1497,21 @@ class ClaudeCodeService(
                 // Claude Code then writes no copy at all; Codex saves it, and it is deleted below.
                 persist = false,
             )
+        return askOnce(agent, options, prompt, timeoutMs, ownSessionId = state.sessionId)
+    }
+
+    /**
+     * Starts [agent] with [options], sends [prompt], and gives the reply's text, or null when it can't start
+     * or says nothing in [timeoutMs]. Every approval is refused; a session it saved other than
+     * [ownSessionId] is deleted afterwards and never listed ([asideCopies]).
+     */
+    private suspend fun askOnce(
+        agent: AgentBackend,
+        options: AgentStartOptions,
+        prompt: String,
+        timeoutMs: Long,
+        ownSessionId: String?,
+    ): String? {
         val connection =
             try {
                 agent.start(options, scope)
@@ -1289,7 +1535,7 @@ class ClaudeCodeService(
                                 }.collect { event ->
                                     when (event) {
                                         is AgentEvent.SessionStarted ->
-                                            if (event.sessionId != state.sessionId) {
+                                            if (event.sessionId != ownSessionId) {
                                                 copyId = event.sessionId
                                                 // Saved while the agent writes: a refresh meanwhile would list it.
                                                 if (asideCopies.add(event.sessionId)) rebuildRows()
@@ -1403,8 +1649,9 @@ class ClaudeCodeService(
         account: AccountToolServer? = null,
         access: OnlineAgentBackend.Access? = null,
         screen: ScreenToolServer? = null,
+        extra: List<HostToolServer> = emptyList(),
     ): ClaudeChat {
-        bindAssistant(settings, account, access, screen)
+        bindAssistant(settings, account, access, screen, extra)
         settingsAssistantKey?.let { key -> chats.value[key]?.let { return it } }
         // Finding the agent program reads the disk (each PATH folder): not on the caller's thread.
         val agent = withContext(Dispatchers.IO) { assistantAgent() }
@@ -1437,10 +1684,12 @@ class ClaudeCodeService(
         account: AccountToolServer?,
         access: OnlineAgentBackend.Access? = null,
         screen: ScreenToolServer? = null,
+        extra: List<HostToolServer> = emptyList(),
     ) {
         settingsTools.target = settings
         accountTools.target = account
         screenTools.target = screen
+        extra.forEach { server -> extraTools.firstOrNull { it.name == server.name }?.target = server }
         if (access != null) online.access = access
     }
 
@@ -1453,7 +1702,7 @@ class ClaudeCodeService(
         chats.value.values
             .firstOrNull { it.state.value.sessionId == key }
             ?.let { return it.state.value.kind == ChatKind.SETTINGS }
-        return saved.value.any { it.sessionId == key && isAssistantFolder(it.cwd) }
+        return saved.value.any { it.sessionId == sessionOf(key) && isAssistantFolder(it.cwd) }
     }
 
     /** Whether [cwd] is the assistant's own folder, where only its sessions run. */
@@ -1485,7 +1734,7 @@ class ClaudeCodeService(
             PermissionMode.DEFAULT,
             null,
             kind = ChatKind.SETTINGS,
-            mcpServers = listOf(settingsTools, accountTools, screenTools),
+            mcpServers = listOf(settingsTools, accountTools, screenTools) + extraTools,
             agent = chosen ?: sessionId?.let { backendOf(it) }?.takeIf { it.capabilities.hostTools } ?: assistantAgent(),
             launchOptions = { options ->
                 options.copy(
@@ -1493,8 +1742,9 @@ class ClaudeCodeService(
                     preApprovedTools =
                         listOf(SettingsToolServer.SEARCH, SettingsToolServer.GET, SettingsToolServer.OPEN).map(settingsTools::qualifiedName) +
                             AccountToolServer.READ_ONLY_TOOLS.map(accountTools::qualifiedName) +
-                            ScreenToolServer.READ_ONLY_TOOLS.map(screenTools::qualifiedName),
-                    instructions = SettingsToolServer.SYSTEM_PROMPT,
+                            ScreenToolServer.READ_ONLY_TOOLS.map(screenTools::qualifiedName) +
+                            AssistantTools.SPECS.flatMap { spec -> spec.readOnly.map(spec::qualifiedName) },
+                    instructions = AssistantTools.SYSTEM_PROMPT,
                 )
             },
         )
@@ -1504,6 +1754,7 @@ class ClaudeCodeService(
     private val settingsTools = BoundToolServer(SettingsToolServer.NAME, SettingsToolServer.TOOLS)
     private val accountTools = BoundToolServer(AccountToolServer.NAME, AccountToolServer.TOOLS, AccountToolServer.ALWAYS_ASK)
     private val screenTools = BoundToolServer(ScreenToolServer.NAME, ScreenToolServer.TOOLS, ScreenToolServer.ALWAYS_ASK)
+    private val extraTools = AssistantTools.SPECS.map { BoundToolServer(it.name, it.tools, it.alwaysAsk) }
 
     @Volatile
     private var settingsAssistantKey: String? = null
@@ -1535,6 +1786,9 @@ class ClaudeCodeService(
     fun shutdown() {
         chats.value.values.forEach { it.kill() }
         gates.values.forEach { it.cancel() }
+        // As the web pauses its VMs: the containers stop with the app, their clones kept, and start with the next message.
+        idleWatch?.cancel()
+        agentContainers.stopAll(workspacesState.value.mapNotNull { it.container })
     }
 
     @Synchronized
@@ -1548,6 +1802,8 @@ class ClaudeCodeService(
                     chat.state.value.sessionId
                         ?.let { it to chat }
                 }.toMap()
+        // Sessions an open chat left with `/clear`: each a conversation of its own now.
+        val clearedAway = open.values.flatMapTo(HashSet()) { it.clearedSessions }
         val live = elsewhere.value
         val gone = goneFolders
         val appArchived = preferences.value.archivedSessions
@@ -1569,7 +1825,7 @@ class ClaudeCodeService(
                 // Its clones are gone for now: no size to show; the next message brings them back.
                 val freed = workspace?.isFreed == true
                 ClaudeSessionRow(
-                    key = chat?.key ?: info.sessionId,
+                    key = chat?.key ?: if (info.sessionId in clearedAway) CLEARED_KEY + info.sessionId else info.sessionId,
                     sessionId = info.sessionId,
                     title = chat?.state?.value?.title ?: info.title,
                     lastPrompt = info.lastPrompt,
@@ -1580,6 +1836,12 @@ class ClaudeCodeService(
                     unseenFinish = chat?.state?.value?.unseenFinish == true,
                     lastTurnFailed = chat?.state?.value?.lastTurnFailed == true,
                     asking = chat?.state?.value?.isAsking == true,
+                    backgroundTasks =
+                        chat
+                            ?.state
+                            ?.value
+                            ?.backgroundTasks
+                            ?.size ?: 0,
                     openElsewhere = live[info.sessionId]?.takeIf { it.pid !in ownPids },
                     project = projectOf(info.cwd),
                     archived = info.cwd in gone || info.archived || info.sessionId in appArchived,
@@ -1614,6 +1876,7 @@ class ClaudeCodeService(
                         unseenFinish = state.unseenFinish,
                         lastTurnFailed = state.lastTurnFailed,
                         asking = state.isAsking,
+                        backgroundTasks = state.backgroundTasks.size,
                         openElsewhere = null,
                         project = projectOf(state.cwd),
                         workspace = workspaceOf(state.cwd),
@@ -1651,10 +1914,18 @@ class ClaudeCodeService(
     }
 
     companion object {
+        /** A container workstream stops after this long with no chat working in it. */
+        const val CONTAINER_IDLE_MS = 15 * 60_000L
+        private const val IDLE_CHECK_MS = 60_000L
+
         private const val TAG = "ClaudeCodeService"
 
         /** How long [askAside] waits for an answer. */
         private const val ASIDE_TIMEOUT_MS = 180_000L
+
+        /** How long [nameWorkstream] waits for the agent before naming the workstream from the prompt itself. */
+        private const val NAMING_TIMEOUT_MS = 20_000L
+        private const val NAMING_FOLDER = ".naming"
         private const val ASIDE_NO_TOOLS = "No tools here: answer from the conversation and the message alone."
 
         /** The repositories of the last workspace, offered first next time. */
@@ -1683,6 +1954,12 @@ class ClaudeCodeService(
 
         /** The key of a workspace's row when no session works in it yet. */
         const val WORKSPACE_KEY = "workspace:"
+
+        /**
+         * Before a session a live chat left with `/clear`: its row opens that session's history,
+         * while the chat goes on in the new one.
+         */
+        const val CLEARED_KEY = "cleared:"
 
         /** The app's one service. Its processes end with the app. */
         val shared: ClaudeCodeService by lazy {

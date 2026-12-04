@@ -48,6 +48,13 @@ import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupRepos
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupViewMode
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcBackupPayload
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcWalletEntryNorm
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetsLog
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSetsRepository
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSetsSavedCopy
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSetsRepository
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSetsSavedCopy
+import com.vitorpamplona.amethyst.commons.model.payments.EXTERNAL_WALLET_APP_ID
+import com.vitorpamplona.amethyst.commons.model.payments.InAppWallets
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentSourceResolver
 import com.vitorpamplona.amethyst.commons.model.preferences.FollowListSlot
@@ -75,11 +82,13 @@ import com.vitorpamplona.quartz.nip51Lists.favoriteAlgoFeedsList.FavoriteAlgoFee
 import com.vitorpamplona.quartz.nip51Lists.geohashList.GeohashListEvent
 import com.vitorpamplona.quartz.nip51Lists.interestList.InterestListEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.MuteListEvent
+import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.BlockedRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.FavoriteRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.IndexerRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.TrustedRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.simpleGroupList.SimpleGroupListEvent
+import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip60Cashu.wallet.CashuWalletEvent
 import com.vitorpamplona.quartz.nip61Nutzaps.info.NutzapInfoEvent
@@ -89,6 +98,7 @@ import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.TrustProviderListEvent
 import com.vitorpamplona.quartz.nipA3PaymentTargets.PaymentTargetsEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.offer.Bolt12OfferListEvent
+import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.channels.BufferOverflow
@@ -121,6 +131,13 @@ class AccountSettings(
     var remoteSignerBunkerUri: String? = null,
     /** NIP-46 login: this client's transport private key (hex) for [remoteSignerBunkerUri]. */
     var remoteSignerTransportKey: String? = null,
+    /**
+     * NIP-5F login: the Unix socket of the local signer that holds this account's key. Desktop only.
+     * The signer named this account when the user picked it at login, and every request names it.
+     */
+    var localSignerSocket: String? = null,
+    /** NIP-5F login: the secret that signer gave this client, sent in every hello. */
+    var localSignerSecret: String? = null,
     var localRelayServers: MutableStateFlow<Set<String>> = MutableStateFlow(setOf()),
     var defaultFileServer: ServerName = DEFAULT_MEDIA_SERVERS[0],
     var stripLocationOnUpload: Boolean = true,
@@ -233,6 +250,12 @@ class AccountSettings(
     var backupBlockedRelayList: BlockedRelayListEvent? = null,
     var backupTrustedRelayList: TrustedRelayListEvent? = null,
     var backupMuteList: MuteListEvent? = null,
+    /** The last-known list of mute sets the account subscribes to, see [SubscribedMuteSetsSavedCopy]. */
+    var backupSubscribedMuteSetsList: SubscribedMuteSetsListEvent? = null,
+    /** The last-known version of each subscribed mute set, see [SubscribedMuteSetsSavedCopy]. */
+    var backupSubscribedMuteSets: List<MuteSetEvent> = emptyList(),
+    /** The last-known version of each mute set the account owns, see [OwnedMuteSetsSavedCopy]. */
+    var backupOwnedMuteSets: List<MuteSetEvent> = emptyList(),
     var backupPrivateHomeRelayList: PrivateOutboxRelayListEvent? = null,
     var backupAppSpecificData: AppSpecificDataEvent? = null,
     var backupPublicChatList: PublicChatListEvent? = null,
@@ -319,8 +342,9 @@ class AccountSettings(
     // from the inbox and dropped from the always-on downloading routes. Defaults to everything on.
     val enabledChatFeeds: MutableStateFlow<Set<ChatFeedType>> = MutableStateFlow(ChatFeedType.ALL),
     // Which event-kind groups the Home feed downloads (assembler) and renders (DAL). A disabled group
-    // is both dropped from the always-on home relay filters and hidden from the tabs. Everything on by default.
-    val enabledHomeFeedTypes: MutableStateFlow<Set<HomeFeedType>> = MutableStateFlow(HomeFeedType.ALL),
+    // is both dropped from the always-on home relay filters and hidden from the tabs. Everything but
+    // HomeFeedType.DISABLED_BY_DEFAULT on by default.
+    val enabledHomeFeedTypes: MutableStateFlow<Set<HomeFeedType>> = MutableStateFlow(HomeFeedType.DEFAULT_ENABLED),
     // The per-situation toggles applied under RelayAuthPolicy.CUSTOM.
     val relayAuthTrustMyRelaysAndVenues: MutableStateFlow<Boolean> = MutableStateFlow(true),
     val relayAuthTrustReadFollows: MutableStateFlow<Boolean> = MutableStateFlow(true),
@@ -329,7 +353,16 @@ class AccountSettings(
 ) : EphemeralChatRepository,
     RelayGroupRepository,
     ConcordListRepository,
-    PublicChatListRepository {
+    PublicChatListRepository,
+    SubscribedMuteSetsRepository,
+    OwnedMuteSetsRepository {
+    /**
+     * Whether a cashu wallet is configured: what [defaultPaymentSource] and every picker of a
+     * payment source read, as a flow so the Wallet tab's default marker recomputes when the
+     * wallet appears (created, or restored from relays) or is removed.
+     */
+    val cashuWalletConfigured = MutableStateFlow(backupCashuWallet != null)
+
     val saveable = MutableStateFlow(AccountSettingsUpdater(null))
     val syncedSettings: AccountSyncedSettings = AccountSyncedSettings(AccountSyncedSettingsInternal())
 
@@ -365,10 +398,13 @@ class AccountSettings(
         slowSyncedChanges.tryEmit(Unit)
     }
 
-    fun isWriteable(): Boolean = keyPair.privKey != null || externalSignerPackageName != null || usesRemoteSigner()
+    fun isWriteable(): Boolean = keyPair.privKey != null || externalSignerPackageName != null || usesRemoteSigner() || usesLocalSigner()
 
     /** Whether this account signs through a NIP-46 remote signer it logged in with. */
     fun usesRemoteSigner(): Boolean = remoteSignerBunkerUri != null && remoteSignerTransportKey != null
+
+    /** Whether this account signs through a NIP-5F local signer (a Unix socket) it logged in with. */
+    fun usesLocalSigner(): Boolean = localSignerSocket != null
 
     fun updateRelayGroupViewMode(mode: RelayGroupViewMode) {
         if (relayGroupViewMode.value != mode) {
@@ -536,8 +572,23 @@ class AccountSettings(
         return false
     }
 
-    /** The selected default spend rail across both NWC wallets and CLINK debits. */
-    fun defaultPaymentSource(): PaymentSource? = PaymentSourceResolver.resolveDefault(nwcWallets.value, clinkDebitWallets.value, defaultPaymentSourceId.value)
+    /**
+     * The selected default spend rail across NWC wallets, CLINK debits and the cashu wallet;
+     * the one definition of "the default", which every payment path and the Wallet tab's
+     * marker resolve through. `null` is another wallet app: picked
+     * through [EXTERNAL_WALLET_APP_ID], or all that is left. The cashu wallet is the default
+     * only when it was picked ([PaymentSourceResolver]), and only on a front end that offers
+     * it ([InAppWallets]): one that hides the wallet has nothing to show for a payment from
+     * it, so a default pointing at it resolves to the next source there, and is kept for the
+     * front ends that offer it.
+     */
+    fun defaultPaymentSource(): PaymentSource? =
+        PaymentSourceResolver.resolveDefault(
+            nwcWallets.value,
+            clinkDebitWallets.value,
+            defaultPaymentSourceId.value,
+            cashuWalletConfigured = cashuWalletConfigured.value && InAppWallets.offered,
+        )
 
     /**
      * The NWC wallet to use for NWC-only flows (balance display, mint top-up). Resolves
@@ -676,22 +727,27 @@ class AccountSettings(
     /** Resets the default to the first remaining source if it no longer points at anything. */
     private fun reassignDefaultIfMissing() {
         val id = defaultPaymentSourceId.value ?: return
-        val exists = nwcWallets.value.any { it.id == id } || clinkDebitWallets.value.any { it.id == id }
-        if (!exists) {
+        if (!hasPaymentSource(id)) {
             defaultPaymentSourceId.tryEmit(PaymentSourceResolver.resolveDefault(nwcWallets.value, clinkDebitWallets.value, null)?.id)
         }
     }
 
-    /** Selects the unified default across both NWC wallets and CLINK debits. */
+    /** Selects the unified default across NWC wallets, CLINK debits, the cashu wallet and another wallet app. */
     fun setDefaultPaymentSource(sourceId: String): Boolean {
-        val exists = nwcWallets.value.any { it.id == sourceId } || clinkDebitWallets.value.any { it.id == sourceId }
-        if (defaultPaymentSourceId.value != sourceId && exists) {
+        if (defaultPaymentSourceId.value != sourceId && hasPaymentSource(sourceId)) {
             defaultPaymentSourceId.tryEmit(sourceId)
             saveAccountSettings()
             return true
         }
         return false
     }
+
+    /** Whether [sourceId] can be picked: a configured source, or another wallet app. */
+    private fun hasPaymentSource(sourceId: String): Boolean =
+        sourceId == EXTERNAL_WALLET_APP_ID ||
+            nwcWallets.value.any { it.id == sourceId } ||
+            clinkDebitWallets.value.any { it.id == sourceId } ||
+            (sourceId == PaymentSource.Cashu.ID && cashuWalletConfigured.value)
 
     fun renameNwcWallet(
         walletId: String,
@@ -1425,6 +1481,7 @@ class AccountSettings(
             is ConcordCommunityListEvent -> updateConcordListTo(incoming)
             is TrustProviderListEvent -> updateTrustProviderListTo(incoming)
             is MuteListEvent -> updateMuteList(incoming)
+            is SubscribedMuteSetsListEvent -> updateSubscribedMuteSetsListTo(incoming)
             // NIP-78 only raises a conflict when its blob was emptied, and an empty blob is
             // stored without merging the settings handed with it, so defaults are safe here.
             // A non-empty one needs the decrypted settings only the caller has; it lands when
@@ -1499,6 +1556,7 @@ class AccountSettings(
         // Replaceable: keep the latest by id (id changes on each re-sign).
         if (backupGuard.accept(backupCashuWallet, newWallet) { updateCashuWallet(newWallet) }) {
             backupCashuWallet = newWallet
+            cashuWalletConfigured.value = true
             saveAccountSettings()
         }
     }
@@ -1531,6 +1589,8 @@ class AccountSettings(
         backupGuard.drop(backupSlotOf(CashuWalletEvent.KIND))
         if (backupCashuWallet != null) {
             backupCashuWallet = null
+            cashuWalletConfigured.value = false
+            reassignDefaultIfRemoved(PaymentSource.Cashu.ID)
             saveAccountSettings()
         }
     }
@@ -1773,6 +1833,43 @@ class AccountSettings(
         }
     }
 
+    override fun subscribedMuteSetsList() = backupSubscribedMuteSetsList
+
+    override fun updateSubscribedMuteSetsListTo(newList: SubscribedMuteSetsListEvent?) {
+        // The entries this app writes are all private (encrypted content), so an empty `tags` is
+        // NOT an empty list: guard only on null.
+        if (newList == null) return
+
+        val wasHeldBack = isHeldBack(newList)
+        if (backupGuard.accept(backupSubscribedMuteSetsList, newList) { updateSubscribedMuteSetsListTo(newList) }) {
+            backupSubscribedMuteSetsList = newList
+            saveAccountSettings()
+            Log.i(MuteSetsLog.TAG) { "Saved subscription list is now ${MuteSetsLog.version(newList)}" }
+        } else if (!wasHeldBack && isHeldBack(newList)) {
+            // "My subscriptions came back / went away": a version signed elsewhere dropped entries.
+            Log.i(MuteSetsLog.TAG) { "Subscription list ${MuteSetsLog.version(newList)}, signed elsewhere, held back: it drops entries the saved one has, which stays until the user decides" }
+        }
+    }
+
+    // Whether an open backup conflict is about [incoming]: the guard holds it back until the user decides.
+    private fun isHeldBack(incoming: Event) =
+        backupGuard.conflicts.value.values
+            .any { it.incoming.id == incoming.id }
+
+    override fun subscribedMuteSets() = backupSubscribedMuteSets
+
+    override fun updateSubscribedMuteSetsTo(sets: List<MuteSetEvent>) {
+        backupSubscribedMuteSets = sets
+        saveAccountSettings()
+    }
+
+    override fun ownedMuteSets() = backupOwnedMuteSets
+
+    override fun updateOwnedMuteSetsTo(sets: List<MuteSetEvent>) {
+        backupOwnedMuteSets = sets
+        saveAccountSettings()
+    }
+
     /**
      * A version built from these live settings, back from the relays: kept as the backup but not
      * merged, since the live settings may have moved on while it was out (see
@@ -1999,9 +2096,21 @@ class AccountSettings(
             if (timestampInSecs <= current) return false
             if (lastTime.compareAndSet(current, timestampInSecs)) break
         }
+        // Opening a Concord channel is what moves a never-opened community from Messages ›
+        // New Requests to Known (ChatroomListKnownFeedFilter's quiet gate). Last-read writes
+        // produce no cache event, so the feeds need a signal: this counter pulses once per
+        // successful Concord read-mark, and AccountFeedContentStates coalesces the burst a
+        // channel's messages make while they show.
+        if (route.startsWith("Concord/")) concordLastReadUpdates.value += 1
         saveAccountSettings()
         return true
     }
+
+    /**
+     * Bumped on every successful last-read write to a `Concord/` route (see [markAsRead]). The
+     * value itself is meaningless — it is a change signal, sampled by the inbox rebuild.
+     */
+    val concordLastReadUpdates = MutableStateFlow(0L)
 
     // ---
     // attestations
@@ -2064,6 +2173,14 @@ class AccountSettings(
 
     fun updateMaxHashtagLimit(limit: Int): Boolean =
         if (syncedSettings.security.updateMaxHashtagLimit(limit)) {
+            saveAccountSettings()
+            true
+        } else {
+            false
+        }
+
+    fun updateHideRepliesFasterThan(seconds: Int): Boolean =
+        if (syncedSettings.security.updateHideRepliesFasterThan(seconds)) {
             saveAccountSettings()
             true
         } else {

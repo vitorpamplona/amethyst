@@ -93,6 +93,12 @@ class Nip65RelayListState(
      */
     fun assumedDefaults(note: Note): Set<NormalizedRelayUrl> = if (nip65Event(note) == null) Constants.bootstrapInbox + Constants.eventFinderRelays else emptySet()
 
+    /**
+     * Whether the account's own relay list is known (in the cache or its backup), so its outbox is
+     * its own and not the app's defaults standing in for it: the [assumedDefaults] predicate.
+     */
+    fun isOwnListKnown(): Boolean = nip65Event(nip65ListNote) != null
+
     val assumedDefaultsFlow =
         getNIP65RelayListFlow()
             .map { assumedDefaults(it.note) }

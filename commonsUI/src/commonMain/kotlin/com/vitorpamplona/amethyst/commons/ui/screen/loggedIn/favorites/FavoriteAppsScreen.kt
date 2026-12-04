@@ -39,7 +39,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -70,6 +69,9 @@ import com.vitorpamplona.amethyst.commons.resources.favorite_app_remove
 import com.vitorpamplona.amethyst.commons.resources.favorite_app_still_loading
 import com.vitorpamplona.amethyst.commons.resources.favorite_apps
 import com.vitorpamplona.amethyst.commons.resources.favorite_apps_empty
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.platform.AppBottomBar
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
@@ -236,15 +238,18 @@ internal fun FavoriteAppCell(
             style = MaterialTheme.typography.labelMedium,
         )
 
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            DropdownMenuItem(
-                text = { Text(stringRes(Res.string.favorite_app_remove)) },
-                leadingIcon = { Icon(MaterialSymbols.Delete, contentDescription = null) },
-                onClick = {
-                    menuOpen = false
-                    onRemove()
-                },
-            )
+        RoundedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            RoundedMenuSection {
+                DropdownMenuItem(
+                    text = { Text(stringRes(Res.string.favorite_app_remove)) },
+                    leadingIcon = { Icon(MaterialSymbols.Delete, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onRemove()
+                    },
+                    modifier = RoundedMenuItemModifier,
+                )
+            }
         }
     }
 }

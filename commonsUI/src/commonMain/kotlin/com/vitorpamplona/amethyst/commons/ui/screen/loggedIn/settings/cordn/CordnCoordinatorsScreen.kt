@@ -36,10 +36,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -106,6 +104,10 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_group_unavailable_deta
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_save
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
 import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
@@ -389,26 +391,30 @@ private fun CoordinatorCard(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringRes(Res.string.cordn_coordinators_remove)) },
-                        onClick = {
-                            menuOpen = false
-                            scope.launch { runtime.forget(config.pubKey) }
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = stringRes(Res.string.cordn_coordinators_purge),
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        },
-                        onClick = {
-                            menuOpen = false
-                            confirmingPurge = true
-                        },
-                    )
+                RoundedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    RoundedMenuSection {
+                        DropdownMenuItem(
+                            text = { Text(stringRes(Res.string.cordn_coordinators_remove)) },
+                            onClick = {
+                                menuOpen = false
+                                scope.launch { runtime.forget(config.pubKey) }
+                            },
+                            modifier = RoundedMenuItemModifier,
+                        )
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = stringRes(Res.string.cordn_coordinators_purge),
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            },
+                            onClick = {
+                                menuOpen = false
+                                confirmingPurge = true
+                            },
+                            modifier = RoundedMenuItemModifier,
+                        )
+                    }
                 }
             }
         }

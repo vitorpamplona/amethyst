@@ -41,7 +41,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -93,6 +92,7 @@ import com.vitorpamplona.amethyst.commons.resources.reload_mint_summary_funded
 import com.vitorpamplona.amethyst.commons.resources.reload_mint_title
 import com.vitorpamplona.amethyst.commons.resources.reload_mint_topup_label
 import com.vitorpamplona.amethyst.commons.resources.sats
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -109,7 +109,6 @@ import com.vitorpamplona.quartz.utils.BigDecimal
 import kotlinx.coroutines.launch
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
-import androidx.compose.material3.Icon as Material3Icon
 
 /**
  * Stash the pending nutzap and open the Reload Mint screen. Called from the zap
@@ -208,7 +207,7 @@ fun ReloadMintScreen(
                     nav = nav,
                 )
                 Spacer(Modifier.width(14.dp))
-                Material3Icon(
+                Icon(
                     imageVector = CustomHashTagIcons.Cashu,
                     contentDescription = null,
                     modifier = Modifier.size(26.dp),

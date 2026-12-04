@@ -41,10 +41,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -115,6 +113,10 @@ import com.vitorpamplona.amethyst.commons.resources.deck_workspace_number
 import com.vitorpamplona.amethyst.commons.resources.deck_workspaces
 import com.vitorpamplona.amethyst.commons.resources.dismiss
 import com.vitorpamplona.amethyst.commons.resources.save
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.layouts.NavigationStyle
 import com.vitorpamplona.amethyst.commons.ui.layouts.ScreenLayoutSpec
@@ -247,37 +249,43 @@ private fun DeckToolbar(
             IconButton(onClick = { menu = true }) {
                 Icon(MaterialSymbols.Dashboard, contentDescription = stringRes(Res.string.deck_workspaces), modifier = Modifier.size(22.dp))
             }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                layout.workspaces.forEachIndexed { index, workspace ->
-                    DropdownMenuItem(
-                        text = { Text(workspaceName(workspace.name, index)) },
-                        leadingIcon = {
-                            if (index == layout.active) Icon(MaterialSymbols.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                        },
-                        onClick = {
-                            settings.updateDeck { it.switchTo(index) }
-                            menu = false
-                        },
-                    )
+            RoundedDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                RoundedMenuSection {
+                    layout.workspaces.forEachIndexed { index, workspace ->
+                        DropdownMenuItem(
+                            text = { Text(workspaceName(workspace.name, index)) },
+                            leadingIcon = {
+                                if (index == layout.active) Icon(MaterialSymbols.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                            },
+                            onClick = {
+                                settings.updateDeck { it.switchTo(index) }
+                                menu = false
+                            },
+                            modifier = RoundedMenuItemModifier,
+                        )
+                    }
                 }
-                HorizontalDivider()
-                if (layout.workspaces.size < DeckLayout.MAX_WORKSPACES) {
-                    DropdownMenuItem(
-                        text = { Text(stringRes(Res.string.deck_save_workspace)) },
-                        onClick = {
-                            menu = false
-                            onSaveWorkspace()
-                        },
-                    )
-                }
-                if (layout.workspaces.size > 1) {
-                    DropdownMenuItem(
-                        text = { Text(stringRes(Res.string.deck_delete_workspace, workspaceName(layout.current.name, layout.active))) },
-                        onClick = {
-                            settings.updateDeck { it.deleteWorkspace(it.active) }
-                            menu = false
-                        },
-                    )
+                RoundedMenuSection {
+                    if (layout.workspaces.size < DeckLayout.MAX_WORKSPACES) {
+                        DropdownMenuItem(
+                            text = { Text(stringRes(Res.string.deck_save_workspace)) },
+                            onClick = {
+                                menu = false
+                                onSaveWorkspace()
+                            },
+                            modifier = RoundedMenuItemModifier,
+                        )
+                    }
+                    if (layout.workspaces.size > 1) {
+                        DropdownMenuItem(
+                            text = { Text(stringRes(Res.string.deck_delete_workspace, workspaceName(layout.current.name, layout.active))) },
+                            onClick = {
+                                settings.updateDeck { it.deleteWorkspace(it.active) }
+                                menu = false
+                            },
+                            modifier = RoundedMenuItemModifier,
+                        )
+                    }
                 }
             }
         }

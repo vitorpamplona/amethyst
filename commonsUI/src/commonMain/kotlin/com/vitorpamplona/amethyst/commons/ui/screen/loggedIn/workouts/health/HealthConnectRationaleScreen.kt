@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -56,6 +55,7 @@ import com.vitorpamplona.amethyst.commons.resources.health_connect_rationale_pri
 import com.vitorpamplona.amethyst.commons.resources.health_connect_rationale_steps
 import com.vitorpamplona.amethyst.commons.resources.health_connect_rationale_title
 import com.vitorpamplona.amethyst.commons.resources.health_connect_rationale_what_title
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ShorterTopAppBar
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 

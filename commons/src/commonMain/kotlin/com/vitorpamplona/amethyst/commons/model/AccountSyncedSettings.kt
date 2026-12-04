@@ -68,6 +68,7 @@ class AccountSyncedSettings(
             MutableStateFlow(internalSettings.security.sendKind0EventsToLocalRelay),
             MutableStateFlow(internalSettings.security.addClientTag),
             MutableStateFlow(internalSettings.security.minTrustScore.coerceIn(0, 100)),
+            MutableStateFlow(internalSettings.security.hideRepliesFasterThanSeconds.coerceIn(0, MAX_TOO_FAST_REPLY_SECONDS)),
         )
     val videoPlayer =
         AccountVideoPlayerPreferences(
@@ -121,6 +122,7 @@ class AccountSyncedSettings(
                     security.sendKind0EventsToLocalRelay.value,
                     security.addClientTag.value,
                     security.minTrustScore.value,
+                    security.hideRepliesFasterThanSeconds.value,
                 ),
             videoPlayer = AccountVideoPlayerPreferencesInternal(videoPlayer.buttonItems.value, videoPlayer.captionsEnabled.value),
             media = AccountMediaPreferencesInternal(media.audioVisualizer.value.name),
@@ -210,6 +212,11 @@ class AccountSyncedSettings(
         val minTrustScore = syncedSettingsInternal.security.minTrustScore.coerceIn(0, 100)
         if (security.minTrustScore.value != minTrustScore) {
             security.minTrustScore.tryEmit(minTrustScore)
+        }
+
+        val hideRepliesFasterThan = syncedSettingsInternal.security.hideRepliesFasterThanSeconds.coerceIn(0, MAX_TOO_FAST_REPLY_SECONDS)
+        if (security.hideRepliesFasterThanSeconds.value != hideRepliesFasterThan) {
+            security.hideRepliesFasterThanSeconds.tryEmit(hideRepliesFasterThan)
         }
 
         val newVideoPlayerButtonItems =
@@ -402,6 +409,12 @@ class AccountPoWPreferences(
     }
 }
 
+/** Upper bound of the "hide replies faster than" setting: past a minute it would hide people. */
+const val MAX_TOO_FAST_REPLY_SECONDS = 60
+
+/** Default of the "hide replies faster than" setting, in seconds. */
+const val DEFAULT_TOO_FAST_REPLY_SECONDS = 5
+
 fun AccountChatPreferencesInternal.toChatroomKeys(): Set<ChatroomKey> = pinnedRooms.mapTo(mutableSetOf()) { ChatroomKey(it.toSet()) }
 
 @Stable
@@ -414,7 +427,19 @@ class AccountSecurityPreferences(
     var sendKind0EventsToLocalRelay: MutableStateFlow<Boolean> = MutableStateFlow(false),
     val addClientTag: MutableStateFlow<Boolean> = MutableStateFlow(true),
     val minTrustScore: MutableStateFlow<Int> = MutableStateFlow(DefaultMinTrustScore),
+    /** Seconds; a stranger's reply this close to its parent is hidden. 0 = off. */
+    val hideRepliesFasterThanSeconds: MutableStateFlow<Int> = MutableStateFlow(DEFAULT_TOO_FAST_REPLY_SECONDS),
 ) {
+    fun updateHideRepliesFasterThan(seconds: Int): Boolean {
+        val clamped = seconds.coerceIn(0, MAX_TOO_FAST_REPLY_SECONDS)
+        return if (hideRepliesFasterThanSeconds.value != clamped) {
+            hideRepliesFasterThanSeconds.update { clamped }
+            true
+        } else {
+            false
+        }
+    }
+
     fun updateMinTrustScore(score: Int): Boolean {
         val clamped = score.coerceIn(0, 100)
         return if (minTrustScore.value != clamped) {

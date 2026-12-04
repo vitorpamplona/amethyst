@@ -40,7 +40,7 @@ class PaymentSourceResolverTest {
 
     @Test
     fun allListsNwcBeforeDebits() {
-        val sources = PaymentSourceResolver.all(listOf(nwc("a")), listOf(debit("b")))
+        val sources = PaymentSourceResolver.all(listOf(nwc("a")), listOf(debit("b")), cashuWalletConfigured = false)
         assertTrue(sources[0] is PaymentSource.Nwc)
         assertTrue(sources[1] is PaymentSource.ClinkDebit)
     }
@@ -85,5 +85,61 @@ class PaymentSourceResolverTest {
     fun debitSourceCannotShowBalance() {
         assertTrue(PaymentSource.Nwc(nwc("a")).canShowBalance)
         assertTrue(!PaymentSource.ClinkDebit(debit("b")).canShowBalance)
+    }
+
+    @Test
+    fun cashuOnlyWhenWalletConfigured() {
+        val with = PaymentSourceResolver.all(emptyList(), emptyList(), cashuWalletConfigured = true)
+        assertEquals(listOf<PaymentSource>(PaymentSource.Cashu), with)
+        val without = PaymentSourceResolver.all(emptyList(), emptyList(), cashuWalletConfigured = false)
+        assertTrue(without.isEmpty())
+    }
+
+    @Test
+    fun cashuIsNeverTheImplicitDefault() {
+        // Alone it is no default: the zap goes to a wallet app, which confirms before paying,
+        // as before the cashu rail existed. The account picks the wallet to melt from it.
+        val alone = PaymentSourceResolver.resolveDefault(emptyList(), emptyList(), defaultId = null, cashuWalletConfigured = true)
+        assertNull(alone)
+
+        val withNwc = PaymentSourceResolver.resolveDefault(listOf(nwc("a")), emptyList(), defaultId = null, cashuWalletConfigured = true)
+        assertTrue(withNwc is PaymentSource.Nwc)
+
+        val withDebit = PaymentSourceResolver.resolveDefault(emptyList(), listOf(debit("b")), defaultId = null, cashuWalletConfigured = true)
+        assertTrue(withDebit is PaymentSource.ClinkDebit)
+    }
+
+    @Test
+    fun explicitCashuDefaultBeatsOtherSources() {
+        val resolved = PaymentSourceResolver.resolveDefault(listOf(nwc("a")), listOf(debit("b")), defaultId = PaymentSource.Cashu.ID, cashuWalletConfigured = true)
+        assertTrue(resolved is PaymentSource.Cashu)
+
+        // A "cashu" default with no wallet behind it self-heals to the first source.
+        val stale = PaymentSourceResolver.resolveDefault(listOf(nwc("a")), emptyList(), defaultId = PaymentSource.Cashu.ID, cashuWalletConfigured = false)
+        assertEquals("a", stale?.id)
+    }
+
+    @Test
+    fun cashuCanBePickedExplicitly() {
+        val picked = PaymentSourceResolver.resolveDefault(emptyList(), emptyList(), defaultId = PaymentSource.Cashu.ID, cashuWalletConfigured = true)
+        assertTrue(picked is PaymentSource.Cashu)
+
+        // A stale explicit "cashu" with no wallet behind it still self-heals (to nothing here).
+        val stale = PaymentSourceResolver.resolveDefault(emptyList(), emptyList(), defaultId = PaymentSource.Cashu.ID, cashuWalletConfigured = false)
+        assertNull(stale)
+    }
+
+    @Test
+    fun anotherWalletAppPickedAsTheDefaultIsNoSourceEvenWithWalletsConfigured() {
+        // An explicit pick, not a missing one: it must not fall through to the implicit default.
+        val resolved =
+            PaymentSourceResolver.resolveDefault(
+                listOf(nwc("a")),
+                listOf(debit("b")),
+                defaultId = EXTERNAL_WALLET_APP_ID,
+                cashuWalletConfigured = true,
+            )
+
+        assertNull(resolved)
     }
 }

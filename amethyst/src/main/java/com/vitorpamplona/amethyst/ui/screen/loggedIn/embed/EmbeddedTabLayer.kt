@@ -70,6 +70,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
@@ -342,6 +343,7 @@ fun EmbeddedTabLayer(barFavoriteIds: List<String>) {
                 Box(
                     Modifier
                         .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.42f))
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,

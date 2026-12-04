@@ -33,6 +33,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteApp
 import com.vitorpamplona.amethyst.commons.favorites.favoriteCoordinateOf
 import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
+import com.vitorpamplona.amethyst.commons.localSigner.LocalSignerServerState
 import com.vitorpamplona.amethyst.commons.model.NavigationLayoutType
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -94,6 +95,8 @@ class DesktopAppPlatform(
     private val nappletHost: DesktopNappletHost? = null,
     // The composer dialog sizes the user dragged to, kept between runs.
     override val composerDialogSizes: ComposerDialogSizes = ComposerDialogSizes.InMemory,
+    // NIP-5F: Amethyst as the signer of the other programs on this computer.
+    override val localSignerServer: LocalSignerServerState? = null,
 ) : AppPlatform {
     override val appFlavor: String get() = "desktop"
 
@@ -117,6 +120,9 @@ class DesktopAppPlatform(
 
     // Desktop has no signer app to hand keys to; a NIP-46 remote signer plays that role.
     override val supportsRemoteSignerLogin: Boolean get() = true
+
+    // NIP-5F: a signer on this computer, over its Unix socket.
+    override val supportsLocalSignerLogin: Boolean get() = true
 
     override val hasFinePointer: Boolean get() = true
 

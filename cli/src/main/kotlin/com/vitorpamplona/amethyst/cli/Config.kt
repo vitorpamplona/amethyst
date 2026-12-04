@@ -228,6 +228,9 @@ class DataDir(
     val identityFile = File(root, "identity.json")
     val stateFile = File(root, "state.json")
     val aliasesFile = File(root, "aliases.json")
+
+    /** Clients logged in to `amy signer` (NIP-5F): their ids, which are hashes of their secrets. */
+    val localSignerFile = File(root, "local-signer.json")
     val cashuFile = File(root, "cashu.json")
     val concordFile = File(root, "concord.json")
     val concordInvitesFile = File(root, "concord-invites.json")

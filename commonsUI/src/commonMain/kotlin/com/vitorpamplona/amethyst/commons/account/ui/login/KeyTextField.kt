@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -53,11 +52,11 @@ import com.vitorpamplona.amethyst.commons.resources.login_key_placeholder_bunker
 import com.vitorpamplona.amethyst.commons.resources.login_with_qr_code
 import com.vitorpamplona.amethyst.commons.resources.nsec_npub_hex_private_key
 import com.vitorpamplona.amethyst.commons.resources.show_password
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.painterRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.SimpleQrCodeScanner
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
-import androidx.compose.material3.Icon as PainterIcon
 
 /**
  * The key, `npub` or address to log in with. [acceptsBunker] says so in the placeholder where a
@@ -112,7 +111,7 @@ fun KeyTextField(
         trailingIcon = {
             Row {
                 IconButton(onClick = { scannerOpen = true }) {
-                    PainterIcon(
+                    Icon(
                         painter = painterRes(Res.drawable.ic_qrcode, 5),
                         contentDescription = stringRes(Res.string.login_with_qr_code),
                         modifier = Modifier.size(22.dp),

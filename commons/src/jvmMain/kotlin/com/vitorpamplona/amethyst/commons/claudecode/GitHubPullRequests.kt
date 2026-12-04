@@ -62,6 +62,12 @@ object GitHubPullRequests {
     /** How [open] says the fork it needed couldn't be made. */
     const val FORK_FAILED = "Could not fork"
 
+    /**
+     * How long a push may take: the repository's own git pre-push hook runs with it (Amethyst's
+     * runs the tests and Android lint), and its builds need the Android SDK ([AndroidSdk]).
+     */
+    const val PUSH_TIMEOUT_SECONDS = 60 * 60L
+
     sealed interface Result {
         data class Opened(
             val url: String,
@@ -76,8 +82,16 @@ object GitHubPullRequests {
         ) : Result
     }
 
-    /** The `gh` program: on PATH, or where its installers put it. */
+    /**
+     * Set to `1`, [find] finds no `gh`: the build sets it for every test JVM, so a test never runs
+     * the developer's `gh`, signed in as them, by accident. A test that means to exercise `gh`
+     * passes its own and stands in for it with [runGh].
+     */
+    const val NO_GH_ENV = "AMETHYST_NO_GH"
+
+    /** The `gh` program: on PATH, or where its installers put it. None when [NO_GH_ENV] is set. */
     fun find(environment: Map<String, String> = System.getenv()): File? {
+        if (environment[NO_GH_ENV] == "1") return null
         val windows = System.getProperty("os.name").orEmpty().startsWith("Windows")
         val names = if (windows) listOf("gh.exe", "gh") else listOf("gh")
         val dirs =
@@ -118,9 +132,9 @@ object GitHubPullRequests {
                     if (GitWorkspace.run(dir, listOf("git", "remote", "set-url", FORK_REMOTE, url)).code != 0) {
                         GitWorkspace.run(dir, listOf("git", "remote", "add", FORK_REMOTE, url))
                     }
-                    GitWorkspace.run(dir, listOf("git", "push", "--set-upstream", FORK_REMOTE, "refs/heads/$branch:refs/heads/$branch"), timeoutSeconds = 300)
+                    GitWorkspace.run(dir, listOf("git", "push", "--set-upstream", FORK_REMOTE, "refs/heads/$branch:refs/heads/$branch"), timeoutSeconds = PUSH_TIMEOUT_SECONDS, environment = AndroidSdk.environment())
                 } else {
-                    GitWorkspace.run(dir, listOf("git", "push", "--set-upstream", "origin", "refs/heads/$branch:refs/heads/$branch"), timeoutSeconds = 300)
+                    GitWorkspace.run(dir, listOf("git", "push", "--set-upstream", "origin", "refs/heads/$branch:refs/heads/$branch"), timeoutSeconds = PUSH_TIMEOUT_SECONDS, environment = AndroidSdk.environment())
                 }
             if (push.code != 0) return@withContext Result.Failed(push.output.trim().takeLast(2000))
             val command =
@@ -242,9 +256,13 @@ object GitHubPullRequests {
         return if (onGitHub) AgentWorkspaces.ownerAndName(url).takeIf { it.count { c -> c == '/' } == 1 } else null
     }
 
-    /** How `gh` runs: the user's program. Tests stand in for it; git itself always runs for real. */
+    /**
+     * How `gh` runs for pull requests and the repository picker ([RepoCatalog]): the user's
+     * program, signed in as them. Public so tests in any module can stand in for it ([NO_GH_ENV]
+     * keeps the real one out of their way). git itself always runs for real.
+     */
     @Volatile
-    internal var runGh: (File, List<String>, Long) -> GitWorkspace.Result = { dir, command, timeout -> GitWorkspace.run(dir, command, timeoutSeconds = timeout) }
+    var runGh: (File, List<String>, Long) -> GitWorkspace.Result = { dir, command, timeout -> GitWorkspace.run(dir, command, timeoutSeconds = timeout) }
 
     private fun headOwnerOf(pr: JsonObject): String? = ((pr["headRepositoryOwner"] as? JsonObject)?.get("login") as? JsonPrimitive)?.content
 

@@ -40,7 +40,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,6 +47,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -63,14 +63,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.claudecode.ChatItem
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeWorkspaceViewModel
+import com.vitorpamplona.amethyst.commons.claudecode.NostrWorkspaces
+import com.vitorpamplona.amethyst.commons.claudecode.RepoPickerModel
 import com.vitorpamplona.amethyst.commons.claudecode.WorkspaceRepoRow
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.claude_code_add_repositories
 import com.vitorpamplona.amethyst.commons.resources.claude_code_add_repository
 import com.vitorpamplona.amethyst.commons.resources.claude_code_add_repository_failed
-import com.vitorpamplona.amethyst.commons.resources.claude_code_add_repository_hint
 import com.vitorpamplona.amethyst.commons.resources.claude_code_add_repository_note
 import com.vitorpamplona.amethyst.commons.resources.claude_code_artifact_open_failed
 import com.vitorpamplona.amethyst.commons.resources.claude_code_changes
@@ -88,12 +90,13 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_pr_view
 import com.vitorpamplona.amethyst.commons.resources.claude_code_published_section
 import com.vitorpamplona.amethyst.commons.resources.claude_code_session_panel
 import com.vitorpamplona.amethyst.commons.resources.refresh
-import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 
@@ -123,10 +126,12 @@ internal fun PullRequestsPanel(
     items: List<ChatItem>,
     cwd: String,
     modifier: Modifier = Modifier,
+    /** The app's own; a test passes one of its own. */
+    service: ClaudeCodeService = ClaudeCodeService.shared,
 ) {
     val published = rememberSessionArtifacts(items, cwd)
     val open = rememberArtifactOpener()
-    val viewModel = rememberViewModel(key = "ClaudeCodePullRequestsPanel-$key") { ClaudeCodeWorkspaceViewModel(ClaudeCodeService.shared, key) }
+    val viewModel = rememberViewModel(key = "ClaudeCodePullRequestsPanel-$key") { ClaudeCodeWorkspaceViewModel(service, key) }
     val rows by viewModel.rows.collectAsStateWithLifecycle()
     val loading by viewModel.loading.collectAsStateWithLifecycle()
     var addingRepository by remember { mutableStateOf(false) }
@@ -206,27 +211,76 @@ internal fun PullRequestsPanel(
     }
 }
 
-/** A clone URL to add to the workstream, with push access for its chats: the user's grant. */
+/**
+ * Repositories to add to the workstream, with push access for its chats (the user's grant): the
+ * same picker as a new workstream's, less the repositories the workstream already has.
+ */
 @Composable
-private fun AddRepositoryRow(
+internal fun AddRepositoryRow(
     viewModel: ClaudeCodeWorkspaceViewModel,
+    picker: RepoPickerModel = viewModel.repoPicker,
     onDone: () -> Unit,
 ) {
-    var url by remember { mutableStateOf("") }
+    val picked = remember { mutableStateListOf<String>() }
+    var typing by remember { mutableStateOf("") }
     val adding by viewModel.addingRepository.collectAsStateWithLifecycle()
     val error by viewModel.addRepositoryError.collectAsStateWithLifecycle()
+    val groups by picker.repoGroups.collectAsStateWithLifecycle()
+    val all by picker.repoCandidates.collectAsStateWithLifecycle()
+    val searching by picker.searchingGitHub.collectAsStateWithLifecycle()
+    val rows by viewModel.rows.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) {
+        picker.loadRepoCatalog()
+        picker.searchRepos("")
+    }
+    // What the workstream has is no choice: it is there already.
+    val present = remember(rows) { rows.map { NostrWorkspaces.normalize(it.status.repo.url) }.toSet() }
+    val candidates = remember(all, present) { all.filter { NostrWorkspaces.normalize(it.url) !in present } }
+
+    fun pick(url: String) {
+        if (NostrWorkspaces.normalize(url) !in present && url !in picked) picked.add(url)
+    }
+
+    fun addTyped() {
+        splitUrls(typing).forEach(::pick)
+        typing = ""
+        picker.searchRepos("")
+    }
+
     Column(Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FormTextField(
-                value = url,
-                onValueChange = { url = it },
-                placeholder = stringRes(Res.string.claude_code_add_repository_hint),
-                textStyle = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f),
-            )
-            Button(onClick = { viewModel.addRepository(url.trim(), onDone) }, enabled = url.isNotBlank() && !adding) {
-                Text(stringRes(Res.string.claude_code_add_repository))
-            }
+        RepoPicker(
+            repos = picked,
+            candidates = candidates,
+            groups = groups,
+            searchingGitHub = searching,
+            adding = typing,
+            onAddingChange = {
+                typing = it
+                picker.searchRepos(it)
+            },
+            onAdd = ::addTyped,
+            onPick = ::pick,
+            onRemove = { picked.remove(it) },
+            onUseGroup = { group -> group.urls.forEach(::pick) },
+            onForgetGroup = { picker.deleteGroup(it.name) },
+            onSaveGroup = { name ->
+                addTyped()
+                picker.saveGroup(name, picked.toList())
+            },
+        )
+        Button(
+            onClick = {
+                addTyped()
+                viewModel.addRepositories(picked.toList()) {
+                    picked.clear()
+                    onDone()
+                }
+            },
+            enabled = (picked.isNotEmpty() || looksLikeUrl(typing)) && !adding,
+            modifier = Modifier.align(Alignment.End),
+        ) {
+            val count = picked.size + if (looksLikeUrl(typing)) splitUrls(typing).size else 0
+            Text(if (count == 0) stringRes(Res.string.claude_code_add_repository) else pluralStringRes(Res.plurals.claude_code_add_repositories, count, count))
         }
         if (adding) LinearProgressIndicator(Modifier.fillMaxWidth())
         Text(stringRes(Res.string.claude_code_add_repository_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText)

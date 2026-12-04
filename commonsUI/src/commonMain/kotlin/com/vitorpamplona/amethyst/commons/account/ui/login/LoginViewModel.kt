@@ -35,6 +35,10 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.invalid_key
 import com.vitorpamplona.amethyst.commons.resources.invalid_key_with_message
 import com.vitorpamplona.amethyst.commons.resources.key_is_required
+import com.vitorpamplona.amethyst.commons.resources.local_signer_login_declined
+import com.vitorpamplona.amethyst.commons.resources.local_signer_login_failed
+import com.vitorpamplona.amethyst.commons.resources.local_signer_no_answer
+import com.vitorpamplona.amethyst.commons.resources.local_signer_not_running
 import com.vitorpamplona.amethyst.commons.resources.login_bunker_not_supported
 import com.vitorpamplona.amethyst.commons.resources.login_nostrconnect_not_supported
 import com.vitorpamplona.amethyst.commons.resources.password_is_required
@@ -44,11 +48,17 @@ import com.vitorpamplona.amethyst.commons.tor.TorSettingsFlow
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip19Bech32.Bech32Transcription
 import com.vitorpamplona.quartz.nip19Bech32.bech32.bechToBytes
+import com.vitorpamplona.quartz.nip5fSocketSigner.Nip5fError
+import com.vitorpamplona.quartz.nip5fSocketSigner.Nip5fException
+import com.vitorpamplona.quartz.nip5fSocketSigner.Nip5fSignerHello
+import com.vitorpamplona.quartz.nip5fSocketSigner.client.Nip5fTimeoutException
+import com.vitorpamplona.quartz.nip5fSocketSigner.transport.Nip5fSignerUnavailableException
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
@@ -74,6 +84,23 @@ class LoginViewModel(
 
     /** Why the last `nostrconnect://` login failed, under the remote-signer button that started it. */
     val remoteSignerErrorManager = LoginErrorManager()
+
+    /** Why the last NIP-5F local-signer login failed, under its button. */
+    val localSignerErrorManager = LoginErrorManager()
+
+    /** Whether a local-signer login is waiting for the user to answer the signer. */
+    var localSignerPending by mutableStateOf(false)
+        private set
+
+    /**
+     * The NIP-5F signer answering on this computer, kept fresh by [watchLocalSigner] while the
+     * login screen shows; null when none does. The local-signer login is offered only then.
+     */
+    var localSigner by mutableStateOf<Nip5fSignerHello?>(null)
+        private set
+
+    /** Whether to show the local-signer login: a signer answers, or a login through one is under way. */
+    val showLocalSignerLogin by derivedStateOf { localSigner != null || localSignerPending }
 
     var key by mutableStateOf(TextFieldValue(""))
     var acceptedTerms by mutableStateOf(false)
@@ -175,6 +202,7 @@ class LoginViewModel(
         errorManager.clearErrors()
         signerErrorManager.clearErrors()
         remoteSignerErrorManager.clearErrors()
+        localSignerErrorManager.clearErrors()
         passwordErrorManager.clearErrors()
         acceptedTerms = !requiresTermsAcceptance
         processingLogin = false
@@ -196,6 +224,7 @@ class LoginViewModel(
         // Also a signer's answer landing here: a new attempt, so the last one's error goes.
         signerErrorManager.clearErrors()
         remoteSignerErrorManager.clearErrors()
+        localSignerErrorManager.clearErrors()
         passwordErrorManager.clearErrors()
     }
 
@@ -214,6 +243,7 @@ class LoginViewModel(
         errorManager.clearErrors()
         signerErrorManager.clearErrors()
         remoteSignerErrorManager.clearErrors()
+        localSignerErrorManager.clearErrors()
         passwordErrorManager.clearErrors()
     }
 
@@ -288,6 +318,56 @@ class LoginViewModel(
             ) {
                 processingLogin = false
                 signerErrorManager.error(Res.string.sign_request_rejected_description)
+            }
+        }
+    }
+
+    /**
+     * Polls for a local signer until cancelled: run it while the login screen shows. A signer
+     * that starts or quits shows or hides the login within [LOCAL_SIGNER_POLL_MS]. Amethyst's own
+     * signer ([ownSignerServing]) doesn't count: it has no account to give this login.
+     */
+    suspend fun watchLocalSigner(ownSignerServing: () -> Boolean) {
+        if (!::accountSessionManager.isInitialized) return // previews
+        while (true) {
+            localSigner = if (ownSignerServing()) null else accountSessionManager.probeLocalSigner()
+            delay(LOCAL_SIGNER_POLL_MS)
+        }
+    }
+
+    /**
+     * Logs in through the NIP-5F local signer on this computer, which asks the user to pick the
+     * account. Waits for as long as the signer does.
+     */
+    fun loginWithLocalSigner() {
+        if (!acceptedTerms) {
+            termsAcceptanceIsRequiredError = true
+            return
+        }
+        if (processingLogin) return
+        localSignerErrorManager.clearErrors()
+        processingLogin = true
+        localSignerPending = true
+        viewModelScope.launch {
+            try {
+                accountSessionManager.loginWithLocalSigner(transientAccount = isTemporary)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Nip5fSignerUnavailableException) {
+                localSignerErrorManager.error(Res.string.local_signer_not_running)
+            } catch (e: Nip5fTimeoutException) {
+                localSignerErrorManager.error(Res.string.local_signer_no_answer)
+            } catch (e: Nip5fException) {
+                if (e.code == Nip5fError.DECLINED) {
+                    localSignerErrorManager.error(Res.string.local_signer_login_declined)
+                } else {
+                    localSignerErrorManager.error(Res.string.local_signer_login_failed, e.error.message)
+                }
+            } catch (e: Exception) {
+                localSignerErrorManager.error(Res.string.local_signer_login_failed, e.message ?: e::class.simpleName.orEmpty())
+            } finally {
+                localSignerPending = false
+                processingLogin = false
             }
         }
     }
@@ -370,6 +450,9 @@ class LoginViewModel(
     }
 
     companion object {
+        /** How often the login screen looks for a local signer. */
+        const val LOCAL_SIGNER_POLL_MS = 2_500L
+
         /**
          * Where the `nostrconnect://` handshake happens; the signer replies on the same relays.
          * Several, so one relay going down doesn't break the login: the single default relay used

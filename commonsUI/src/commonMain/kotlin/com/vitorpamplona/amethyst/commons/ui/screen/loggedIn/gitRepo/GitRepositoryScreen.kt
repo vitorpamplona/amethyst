@@ -39,12 +39,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -109,6 +107,10 @@ import com.vitorpamplona.amethyst.commons.resources.git_repo_tab_issues
 import com.vitorpamplona.amethyst.commons.resources.git_repo_tab_patches
 import com.vitorpamplona.amethyst.commons.resources.git_status_draft
 import com.vitorpamplona.amethyst.commons.resources.loading_feed
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalDisappearingScaffoldPadding
@@ -899,22 +901,26 @@ private fun LabelMenu(
             )
             Icon(symbol = MaterialSymbols.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.grayText)
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(stringRes(Res.string.git_repo_label_all)) },
-                onClick = {
-                    onSelectLabel(null)
-                    expanded = false
-                },
-            )
-            labels.forEach { label ->
+        RoundedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            RoundedMenuSection {
                 DropdownMenuItem(
-                    text = { Text(label, fontWeight = if (label == selectedLabel) FontWeight.SemiBold else FontWeight.Normal) },
+                    text = { Text(stringRes(Res.string.git_repo_label_all)) },
                     onClick = {
-                        onSelectLabel(if (label == selectedLabel) null else label)
+                        onSelectLabel(null)
                         expanded = false
                     },
+                    modifier = RoundedMenuItemModifier,
                 )
+                labels.forEach { label ->
+                    DropdownMenuItem(
+                        text = { Text(label, fontWeight = if (label == selectedLabel) FontWeight.SemiBold else FontWeight.Normal) },
+                        onClick = {
+                            onSelectLabel(if (label == selectedLabel) null else label)
+                            expanded = false
+                        },
+                        modifier = RoundedMenuItemModifier,
+                    )
+                }
             }
         }
     }

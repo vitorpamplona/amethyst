@@ -51,9 +51,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -121,6 +119,10 @@ import com.vitorpamplona.amethyst.commons.resources.emoji_skin_tone_medium
 import com.vitorpamplona.amethyst.commons.resources.emoji_skin_tone_medium_dark
 import com.vitorpamplona.amethyst.commons.resources.emoji_skin_tone_medium_light
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.note.LikedIcon
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.text.insertAtCursor
@@ -202,7 +204,7 @@ private fun EmojiPickerMenuButton(
     Box(modifier) {
         EmojiPickerIcon(tint) { open = true }
 
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        RoundedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             EmojiPicker(
                 emojiPacks = emojiPacks,
                 onPickUnicode = {
@@ -861,38 +863,41 @@ private fun SkinToneSelector(
             }
         }
 
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            )
-            SkinTone.entries.forEach { option ->
-                val details = ToneOptions.getValue(option)
-                DropdownMenuItem(
-                    leadingIcon = { ToneSwatch(option, 18.dp) },
-                    text = { Text(stringRes(details.label)) },
-                    trailingIcon = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(details.sample, style = TabEmojiStyle)
-                            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-                                if (option == tone) {
-                                    Icon(
-                                        symbol = MaterialSymbols.Check,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                        tint = MaterialTheme.colorScheme.primary,
-                                    )
+        RoundedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            RoundedMenuSection {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+                SkinTone.entries.forEach { option ->
+                    val details = ToneOptions.getValue(option)
+                    DropdownMenuItem(
+                        leadingIcon = { ToneSwatch(option, 18.dp) },
+                        text = { Text(stringRes(details.label)) },
+                        trailingIcon = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(details.sample, style = TabEmojiStyle)
+                                Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                                    if (option == tone) {
+                                        Icon(
+                                            symbol = MaterialSymbols.Check,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                            tint = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
                                 }
                             }
-                        }
-                    },
-                    onClick = {
-                        onChange(option)
-                        open = false
-                    },
-                )
+                        },
+                        onClick = {
+                            onChange(option)
+                            open = false
+                        },
+                        modifier = RoundedMenuItemModifier,
+                    )
+                }
             }
         }
     }

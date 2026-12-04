@@ -287,6 +287,15 @@ sealed interface ZapNotice : UserNotice {
     data class FallbackFailed(
         val message: String,
     ) : ZapNotice
+
+    /**
+     * Melting cashu to settle a zap invoice did not go through — or did, and only the wallet's
+     * recording failed ([CashuMeltNotice.PaidUnrecorded]), which is never phrased as a reason
+     * to zap again.
+     */
+    data class CashuMeltFailed(
+        val failure: CashuMeltNotice,
+    ) : ZapNotice
 }
 
 /** Podcasting-2.0 value-for-value payments. */

@@ -38,10 +38,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -97,6 +95,10 @@ import com.vitorpamplona.amethyst.commons.resources.drss_set_picture
 import com.vitorpamplona.amethyst.commons.resources.drss_untitled
 import com.vitorpamplona.amethyst.commons.resources.drss_write_list
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectSingleFromGallery
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.types.DrssChip
@@ -402,12 +404,18 @@ private fun DrssTreeRow(
                 IconButton(onClick = { menu = true }) {
                     Icon(symbol = MaterialSymbols.MoreVert, contentDescription = null, tint = MaterialTheme.colorScheme.grayText)
                 }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    actions.forEach { (label, action) ->
-                        DropdownMenuItem(text = { Text(label) }, onClick = {
-                            menu = false
-                            action()
-                        })
+                RoundedDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    RoundedMenuSection {
+                        actions.forEach { (label, action) ->
+                            DropdownMenuItem(
+                                text = { Text(label) },
+                                onClick = {
+                                    menu = false
+                                    action()
+                                },
+                                modifier = RoundedMenuItemModifier,
+                            )
+                        }
                     }
                 }
             }

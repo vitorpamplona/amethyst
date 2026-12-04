@@ -48,6 +48,8 @@ import java.io.File
 fun DevicesScreen(
     chatKey: String?,
     nav: INav,
+    // An extra view of the chat's devices (a dock panel of its own): its own pick.
+    view: String? = null,
 ) {
     val chat = remember(chatKey) { chatKey?.let { ClaudeCodeService.shared.chat(it) } }
     val folder =
@@ -58,10 +60,13 @@ fun DevicesScreen(
                 ?.cwd
                 ?.let(::File)
         }
-    Scaffold(topBar = { ChatTopBar(title = stringRes(Res.string.devices_title), subtitle = chat?.state?.value?.title, nav = nav) {} }) { padding ->
+    // A pinned view ([view]) sits in a dock column whose own header already names it, so it
+    // draws no top bar of its own and starts level with the Devices panel beside it.
+    Scaffold(topBar = { if (view == null) ChatTopBar(title = stringRes(Res.string.devices_title), subtitle = chat?.state?.value?.title, nav = nav) {} }) { padding ->
         Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             DevicePanel(
                 chatKey = chatKey,
+                view = view,
                 folder = folder,
                 agentName = chat?.backend?.shortName ?: "Claude",
                 // From a chat, its workstream's device and copies; alone, the virtual devices themselves.

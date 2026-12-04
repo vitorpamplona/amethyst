@@ -49,12 +49,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -125,6 +123,10 @@ import com.vitorpamplona.amethyst.commons.resources.manage_stored_files_empty
 import com.vitorpamplona.amethyst.commons.resources.my_blossom_data
 import com.vitorpamplona.amethyst.commons.resources.quick_action_share
 import com.vitorpamplona.amethyst.commons.resources.retry
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.edgeToEdgeDialogProperties
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
@@ -297,23 +299,27 @@ private fun BlobManagerOverflowMenu(
         IconButton(onClick = { open = true }) {
             Icon(symbol = MaterialSymbols.MoreVert, contentDescription = stringRes(Res.string.blossom_more_actions))
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(
-                text = { Text(stringRes(Res.string.blossom_refresh)) },
-                leadingIcon = { OverflowMenuIcon(MaterialSymbols.Sync) },
-                onClick = {
-                    open = false
-                    onRefresh()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringRes(Res.string.blossom_import_menu)) },
-                leadingIcon = { OverflowMenuIcon(MaterialSymbols.CloudDownload) },
-                onClick = {
-                    open = false
-                    onImport()
-                },
-            )
+        RoundedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            RoundedMenuSection {
+                DropdownMenuItem(
+                    text = { Text(stringRes(Res.string.blossom_refresh)) },
+                    leadingIcon = { OverflowMenuIcon(MaterialSymbols.Sync) },
+                    onClick = {
+                        open = false
+                        onRefresh()
+                    },
+                    modifier = RoundedMenuItemModifier,
+                )
+                DropdownMenuItem(
+                    text = { Text(stringRes(Res.string.blossom_import_menu)) },
+                    leadingIcon = { OverflowMenuIcon(MaterialSymbols.CloudDownload) },
+                    onClick = {
+                        open = false
+                        onImport()
+                    },
+                    modifier = RoundedMenuItemModifier,
+                )
+            }
         }
     }
 }
@@ -887,15 +893,18 @@ private fun BlossomReportDialog(
                     OutlinedButton(onClick = { typeMenuOpen = true }, modifier = Modifier.fillMaxWidth()) {
                         Text(type.code)
                     }
-                    DropdownMenu(expanded = typeMenuOpen, onDismissRequest = { typeMenuOpen = false }) {
-                        ReportType.entries.forEach { rt ->
-                            DropdownMenuItem(
-                                text = { Text(rt.code) },
-                                onClick = {
-                                    type = rt
-                                    typeMenuOpen = false
-                                },
-                            )
+                    RoundedDropdownMenu(expanded = typeMenuOpen, onDismissRequest = { typeMenuOpen = false }) {
+                        RoundedMenuSection {
+                            ReportType.entries.forEach { rt ->
+                                DropdownMenuItem(
+                                    text = { Text(rt.code) },
+                                    onClick = {
+                                        type = rt
+                                        typeMenuOpen = false
+                                    },
+                                    modifier = RoundedMenuItemModifier,
+                                )
+                            }
                         }
                     }
                 }

@@ -41,6 +41,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -53,6 +54,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -106,6 +108,18 @@ import kotlin.reflect.KClass
 import com.vitorpamplona.amethyst.commons.model.deck.DeckLayout as DeckColumnsLayout
 
 /**
+ * Exposes the shell's account-switcher sheet to nested screens (such as an in-app browser pill) so
+ * they can switch accounts and land back on a chosen [Route] instead of returning to Home.
+ */
+@Immutable
+class AccountSwitcherAccess(
+    val hasMultipleAccounts: Boolean,
+    val open: (afterSwitchRoute: Route?) -> Unit,
+)
+
+val LocalAccountSwitcher = staticCompositionLocalOf<AccountSwitcherAccess?> { null }
+
+/**
  * The navigation shell around [content] at every window size: the modal drawer (phones), the rail
  * (medium windows), or the permanently docked drawer (wide, landscape, tall windows), plus the
  * docked notification feed when the window has room for it and the account-switcher sheet.
@@ -124,7 +138,8 @@ fun AppShellLayout(
     nav: Nav,
     drawerContent: @Composable (openAccountSwitcher: () -> Unit) -> Unit,
     permanentDrawerContent: @Composable (openAccountSwitcher: () -> Unit) -> Unit,
-    accountSwitcherContent: @Composable () -> Unit,
+    accountSwitcherContent: @Composable (afterSwitchRoute: Route?, dismiss: () -> Unit) -> Unit,
+    hasMultipleAccounts: Boolean = false,
     suspendEdgeSwipe: () -> Boolean = { false },
     /**
      * What the navigation layout adds: the deck's columns, beside the main screen in place of the
@@ -138,6 +153,7 @@ fun AppShellLayout(
     val topStrip = chrome.topStrip
     val scope = rememberCoroutineScope()
     var openAccountSwitcherBottomSheet by rememberSaveable { mutableStateOf(false) }
+    var pendingAfterSwitchRoute by remember { mutableStateOf<Route?>(null) }
 
     val sheetState =
         rememberModalSheetState(
@@ -149,7 +165,32 @@ fun AppShellLayout(
     // Calling show() here as well moved the sheet's target to shown before its first frame, so the
     // scrim's fade, keyed on that target, started fully dark: on iOS the screen blinked to dark
     // before the sheet slid up.
-    val openSheetFunction = remember { { openAccountSwitcherBottomSheet = true } }
+    val openSheetWithRoute =
+        remember {
+            { route: Route? ->
+                pendingAfterSwitchRoute = route
+                openAccountSwitcherBottomSheet = true
+            }
+        }
+    val openSheetFunction = remember(openSheetWithRoute) { { openSheetWithRoute(null) } }
+    val dismissSheet =
+        remember(scope, sheetState) {
+            {
+                scope
+                    .launch { sheetState.hide() }
+                    .invokeOnCompletion {
+                        if (!sheetState.isVisible) {
+                            openAccountSwitcherBottomSheet = false
+                            pendingAfterSwitchRoute = null
+                        }
+                    }
+                Unit
+            }
+        }
+    val accountSwitcherAccess =
+        remember(hasMultipleAccounts, openSheetWithRoute) {
+            AccountSwitcherAccess(hasMultipleAccounts = hasMultipleAccounts, open = openSheetWithRoute)
+        }
 
     // The layout tier can change while the app runs (fold/unfold, rotation, window resize)
     // and the shells below place `content` at different composition positions. Movable
@@ -202,34 +243,28 @@ fun AppShellLayout(
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
-        if (docked) {
-            PermanentDrawerShell(accountViewModel, nav, { permanentDrawerContent(openSheetFunction) }, deckSlot, topStrip, movableContent)
-        } else {
-            ModalDrawerShell(accountViewModel, nav, { drawerContent(openSheetFunction) }, suspendEdgeSwipe, deckSlot, movableContent)
-        }
-        // Over everything while a panel is dragged: where it would land.
-        if (dock != null) {
-            DockDragOverlay(dock)
-            DockLayoutNameDialog(dock)
+    CompositionLocalProvider(LocalAccountSwitcher provides accountSwitcherAccess) {
+        Box(Modifier.fillMaxSize()) {
+            if (docked) {
+                PermanentDrawerShell(accountViewModel, nav, { permanentDrawerContent(openSheetFunction) }, deckSlot, topStrip, movableContent)
+            } else {
+                ModalDrawerShell(accountViewModel, nav, { drawerContent(openSheetFunction) }, suspendEdgeSwipe, deckSlot, movableContent)
+            }
+            // Over everything while a panel is dragged: where it would land.
+            if (dock != null) {
+                DockDragOverlay(dock)
+                DockLayoutNameDialog(dock)
+            }
         }
     }
 
     // Sheet content
     if (openAccountSwitcherBottomSheet) {
         ModalBottomSheet(
-            onDismissRequest = {
-                scope
-                    .launch { sheetState.hide() }
-                    .invokeOnCompletion {
-                        if (!sheetState.isVisible) {
-                            openAccountSwitcherBottomSheet = false
-                        }
-                    }
-            },
+            onDismissRequest = dismissSheet,
             sheetState = sheetState,
         ) {
-            accountSwitcherContent()
+            accountSwitcherContent(pendingAfterSwitchRoute, dismissSheet)
         }
     }
 }

@@ -56,6 +56,7 @@ class ClaudeBackend(
             hostTools = true,
             modes = listOf(PermissionMode.DEFAULT, PermissionMode.ACCEPT_EDITS, PermissionMode.PLAN, PermissionMode.AUTO),
             liveSessions = true,
+            quickModel = "haiku",
         )
 
     override fun executable(): File? = findExecutable()
@@ -110,6 +111,7 @@ class ClaudeBackend(
                         (if (options.additionalDirectories.isNotEmpty()) mapOf(ADDED_DIRS_INSTRUCTIONS to "1") else emptyMap()) +
                         options.environment,
                 pathFirst = options.pathFirst,
+                container = options.container,
                 sdkMcpServers = options.hostTools,
                 strictMcpConfig = options.onlyHostTools,
                 tools = if (options.onlyHostTools) emptyList() else null,

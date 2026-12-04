@@ -273,6 +273,15 @@ object NappletLauncher {
             // Opaque per-account storage partition, so a napplet/nSite can't carry one npub's cookies
             // and localStorage into another. Derived here (the sandbox never sees the pubkey).
             putString(NappletHostContract.EXTRA_WEBVIEW_PROFILE, NappletWebViewProfiles.current())
+            putBoolean(
+                NappletHostContract.EXTRA_HAS_ACCOUNT_SWITCH,
+                (
+                    Amethyst.instance.sessionManager.localPreferences
+                        .accountsFlow()
+                        .value
+                        ?.size ?: 0
+                ) > 1,
+            )
             launch.webxdc?.let { NappletHostContract.putWebxdc(this, it) }
             launch.paper?.let { putByteArray(NappletHostContract.EXTRA_PAPER_HTML, it) }
         }

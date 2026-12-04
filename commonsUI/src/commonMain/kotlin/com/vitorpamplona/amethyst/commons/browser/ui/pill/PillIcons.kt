@@ -64,6 +64,7 @@ import com.vitorpamplona.amethyst.commons.resources.browser_pill_security_tor
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_share
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_site_settings
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_stop
+import com.vitorpamplona.amethyst.commons.resources.browser_pill_switch_account
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_text_size
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_tile_copy
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_tile_desktop
@@ -74,7 +75,6 @@ import com.vitorpamplona.amethyst.commons.resources.browser_pill_tile_other
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_tile_text
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_tor_title
 import org.jetbrains.compose.resources.StringResource
-import androidx.compose.material3.Icon as Material3Icon
 
 /** Tor's onion, as a vector (the same artwork as the Android `ic_tor` drawable). */
 val OnionIcon: ImageVector by lazy {
@@ -104,6 +104,7 @@ fun pillSymbolFor(action: Action): MaterialSymbol? =
         Action.ADD_TO_HOME_SCREEN -> MaterialSymbols.AddToHomeScreen
         Action.OPEN_IN_BROWSER_APP -> MaterialSymbols.OpenInBrowser
         Action.OPEN_FULL_SCREEN -> MaterialSymbols.OpenInFull
+        Action.SWITCH_ACCOUNT -> MaterialSymbols.AccountCircle
         Action.TOR -> null
         Action.ACCESS_INFO -> MaterialSymbols.Shield
         Action.SITE_SETTINGS -> MaterialSymbols.Tune
@@ -132,6 +133,7 @@ fun pillLabelFor(
         Action.ADD_TO_HOME_SCREEN -> Res.string.browser_pill_add_home
         Action.OPEN_IN_BROWSER_APP -> Res.string.browser_pill_other_browser
         Action.OPEN_FULL_SCREEN -> Res.string.browser_pill_full_screen
+        Action.SWITCH_ACCOUNT -> Res.string.browser_pill_switch_account
         Action.TOR -> Res.string.browser_pill_tor_title
         Action.ACCESS_INFO -> Res.string.browser_pill_access
         Action.SITE_SETTINGS -> Res.string.browser_pill_site_settings
@@ -201,7 +203,7 @@ fun PillActionIcon(
     if (symbol != null) {
         Icon(symbol, contentDescription = contentDescription, modifier = Modifier.size(size), tint = tint, filled = filled)
     } else {
-        Material3Icon(OnionIcon, contentDescription = contentDescription, modifier = Modifier.size(size), tint = tint)
+        Icon(OnionIcon, contentDescription = contentDescription, modifier = Modifier.size(size), tint = tint)
     }
 }
 
@@ -213,7 +215,7 @@ fun SecurityIcon(
     tint: Color = securityTint(security),
 ) {
     when (security) {
-        Security.TOR -> Material3Icon(OnionIcon, contentDescription = null, modifier = Modifier.size(size), tint = tint)
+        Security.TOR -> Icon(OnionIcon, contentDescription = null, modifier = Modifier.size(size), tint = tint)
         Security.HTTPS -> Icon(MaterialSymbols.Lock, contentDescription = null, modifier = Modifier.size(size), tint = tint)
         Security.HTTP -> Icon(MaterialSymbols.NoEncryption, contentDescription = null, modifier = Modifier.size(size), tint = tint)
         Security.SANDBOX -> Icon(MaterialSymbols.Shield, contentDescription = null, modifier = Modifier.size(size), tint = tint, filled = true)

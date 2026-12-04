@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.resources.private_bookmark_add_action_
 import com.vitorpamplona.amethyst.commons.resources.private_bookmark_presence_indicator
 import com.vitorpamplona.amethyst.commons.resources.public_bookmark_add_action_label
 import com.vitorpamplona.amethyst.commons.resources.public_bookmark_presence_indicator
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionDialog
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionRow
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionSection

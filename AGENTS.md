@@ -275,8 +275,8 @@ tools/desktop-run/run-headless.sh start
 ./gradlew :amethyst:installDebug
 
 # Build against a local quartz checkout (../quartz) instead of the published artifact.
-# Switching -PquartzDir on or off changes every module's classpath: stop the daemons first
-# (`./gradlew --stop` leaves the Kotlin daemon running), or one daemon ends up holding both.
+# -PquartzDir on/off changes every classpath: stop the daemons (--stop spares the Kotlin
+# one), but only when nothing else builds: it stops every daemon on the machine.
 ./gradlew -PquartzDir=../quartz :commons:jvmTest
 ./gradlew --stop; pkill -f '[o]rg.jetbrains.kotlin.daemon.KotlinCompileDaemon'
 
@@ -419,11 +419,11 @@ python3 tools/icon-font/build_icon_font.py \
 
 Both outputs must be committed together: codepoints are assigned in filename order,
 so adding an icon renumbers the ones after it, and a stale `AmethystIcons.kt` then
-points at the wrong glyph. Needs `fonttools` (`pip install fonttools`). The script
+points at the wrong glyph. Needs `pip install fonttools`. The script
 prints any icon it could not convert — an icon that is skipped must keep using its
-`ImageVector`.
- See `tools/material-symbols-subset/README.md` for details and
-prerequisites (`pip install fonttools brotli`).
+`ImageVector`. Setup: `tools/material-symbols-subset/README.md`.
+
+Menus: `RoundedDropdownMenu`; `RoundedCursorMenu` on right click. Not Material's.
 
 ## Code Formatting
 After completing any task that modifies Kotlin files, always run:

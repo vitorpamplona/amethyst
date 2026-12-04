@@ -27,10 +27,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -91,6 +89,10 @@ import com.vitorpamplona.amethyst.commons.resources.relay_group_role_moderator
 import com.vitorpamplona.amethyst.commons.resources.relay_group_threads_title
 import com.vitorpamplona.amethyst.commons.resources.remove_from_messages
 import com.vitorpamplona.amethyst.commons.search.SearchSeed
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.rememberTextSharer
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.SearchTopBarAction
@@ -344,160 +346,173 @@ fun RelayGroupTopBar(
                         modifier = Modifier.size(22.dp),
                     )
                 }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    // Pin/Unpin moved here off the community-list row. A local favorite, so it's offered
-                    // for any Buzz channel/forum regardless of membership; DMs are never pinned.
-                    if (isBuzzRelay && !isDm) {
-                        BuzzPinDropdownItem(channel.groupId, accountViewModel) { menuOpen = false }
-                    }
-                    // A DM's Add/Remove-from-Messages, moved off the DM list row. It rides the per-viewer
-                    // 30622 hide snapshot (kind-41012 hide / re-open), not the kind-10009 list, and is
-                    // shown regardless of the membership gate below.
-                    if (isBuzzRelay && isDm) {
-                        val dmHidden = channel.groupId.id in (hiddenDms[myPubkey] ?: emptySet())
-                        DropdownMenuItem(
-                            text = { Text(stringRes(if (dmHidden) Res.string.add_to_messages else Res.string.remove_from_messages)) },
-                            onClick = {
-                                menuOpen = false
-                                if (dmHidden) {
-                                    val participants =
-                                        channel.event
-                                            ?.buzzParticipants()
-                                            ?.filter { it != myPubkey }
-                                            .orEmpty()
-                                    accountViewModel.unhideBuzzDm(channel.groupId.relayUrl, participants.ifEmpty { listOf(myPubkey) })
-                                } else {
-                                    accountViewModel.hideBuzzDm(channel)
-                                }
-                            },
-                        )
-                    }
-                    if (!isDm) {
-                        DropdownMenuItem(
-                            text = { Text(stringRes(Res.string.relay_group_threads_title)) },
-                            onClick = {
-                                menuOpen = false
-                                nav.nav(Route.RelayGroupThreads(channel.groupId.id, channel.groupId.relayUrl.url))
-                            },
-                        )
-                    }
-                    // The agent surface: this channel's job backlog (43001-43006) and workflow runs
-                    // (46020 + lifecycle) folded into one **Agent work** board, where the human-approval
-                    // gate is an inline card state. A menu entry rather than an icon — it's a view of
-                    // the channel reached occasionally, and icons pushed the bar back to four, truncating
-                    // the channel name and relay the title row is there to show.
-                    if (isBuzzRelay && !isDm) {
-                        DropdownMenuItem(
-                            text = { Text(stringRes(Res.string.buzz_agent_work_title)) },
-                            onClick = {
-                                menuOpen = false
-                                nav.nav(Route.BuzzAgentWork(channel.groupId.id, channel.groupId.relayUrl.url))
-                            },
-                        )
-                    }
-                    if (naddr != null) {
-                        val textSharer = rememberTextSharer()
-                        val shareLinkTitle = stringRes(Res.string.quick_action_share_browser_link)
-                        val shareChooserTitle = stringRes(Res.string.quick_action_share)
-                        DropdownMenuItem(
-                            text = { Text(stringRes(Res.string.quick_action_share)) },
-                            onClick = {
-                                menuOpen = false
-                                textSharer.shareRelayGroupLink(naddr, shareLinkTitle, shareChooserTitle)
-                            },
-                        )
-                    }
-                    if (showMembershipActions) {
-                        DropdownMenuItem(
-                            text = { Text(stringRes(Res.string.relay_group_menu_members)) },
-                            onClick = {
-                                menuOpen = false
-                                nav.nav(Route.RelayGroupMembers(channel.groupId.id, channel.groupId.relayUrl.url))
-                            },
-                        )
-                        if (displayMembership == RelayGroupMembership.ADMIN) {
+                RoundedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    RoundedMenuSection {
+                        // Pin/Unpin moved here off the community-list row. A local favorite, so it's offered
+                        // for any Buzz channel/forum regardless of membership; DMs are never pinned.
+                        if (isBuzzRelay && !isDm) {
+                            BuzzPinDropdownItem(channel.groupId, accountViewModel) { menuOpen = false }
+                        }
+                        // A DM's Add/Remove-from-Messages, moved off the DM list row. It rides the per-viewer
+                        // 30622 hide snapshot (kind-41012 hide / re-open), not the kind-10009 list, and is
+                        // shown regardless of the membership gate below.
+                        if (isBuzzRelay && isDm) {
+                            val dmHidden = channel.groupId.id in (hiddenDms[myPubkey] ?: emptySet())
                             DropdownMenuItem(
-                                text = { Text(stringRes(Res.string.relay_group_menu_edit)) },
+                                text = { Text(stringRes(if (dmHidden) Res.string.add_to_messages else Res.string.remove_from_messages)) },
                                 onClick = {
                                     menuOpen = false
-                                    nav.nav(Route.RelayGroupEdit(channel.groupId.id, channel.groupId.relayUrl.url))
+                                    if (dmHidden) {
+                                        val participants =
+                                            channel.event
+                                                ?.buzzParticipants()
+                                                ?.filter { it != myPubkey }
+                                                .orEmpty()
+                                        accountViewModel.unhideBuzzDm(channel.groupId.relayUrl, participants.ifEmpty { listOf(myPubkey) })
+                                    } else {
+                                        accountViewModel.hideBuzzDm(channel)
+                                    }
                                 },
+                                modifier = RoundedMenuItemModifier,
                             )
                         }
-                        if (displayMembership.canModerate()) {
+                        if (!isDm) {
                             DropdownMenuItem(
-                                text = { Text(stringRes(Res.string.relay_group_invite_title)) },
+                                text = { Text(stringRes(Res.string.relay_group_threads_title)) },
                                 onClick = {
                                     menuOpen = false
-                                    showInvite = true
+                                    nav.nav(Route.RelayGroupThreads(channel.groupId.id, channel.groupId.relayUrl.url))
                                 },
+                                modifier = RoundedMenuItemModifier,
                             )
                         }
-                        // Two distinct actions, never conflated: the Messages toggle adds/drops the group
-                        // on my kind-10009 list but keeps my relay membership either way; "Leave" sends
-                        // the kind-9022 that actually removes me. Same split as the channel-invite card.
-                        // (A DM's Messages toggle is the hide/unhide item above — it rides a different
-                        // mechanism and must show even when these membership actions don't.)
-                        //
-                        // Reads the live kind-10009 list rather than assuming the group is on it: this
-                        // bar also opens for channels reached from the workspace browse (a Buzz relay
-                        // lists every channel you're a member of, joined or not) and for ones you removed
-                        // earlier — both need the "Add" half. And because it's a reversible toggle, remove
-                        // does NOT pop back: you're still a member reading the channel, and staying is
-                        // what makes the entry flip so the action is visibly undoable. Leave still pops.
-                        val onMyList = channel.groupId in joinedGroupIds
-                        DropdownMenuItem(
-                            text = { Text(stringRes(if (onMyList) Res.string.remove_from_messages else Res.string.add_to_messages)) },
-                            onClick = {
-                                menuOpen = false
-                                if (onMyList) {
-                                    accountViewModel.removeRelayGroupFromMessages(channel)
-                                } else {
-                                    accountViewModel.addRelayGroupToMessages(channel)
-                                }
-                            },
-                        )
-                        // A Buzz open channel lets a non-member read and post, but there is nothing to
-                        // leave until they join (the Join button above stands in for it).
-                        if (displayMembership.isMember() || !isBuzzRelay) {
+                        // The agent surface: this channel's job backlog (43001-43006) and workflow runs
+                        // (46020 + lifecycle) folded into one **Agent work** board, where the human-approval
+                        // gate is an inline card state. A menu entry rather than an icon — it's a view of
+                        // the channel reached occasionally, and icons pushed the bar back to four, truncating
+                        // the channel name and relay the title row is there to show.
+                        if (isBuzzRelay && !isDm) {
                             DropdownMenuItem(
-                                text = { Text(stringRes(Res.string.leave), color = MaterialTheme.colorScheme.error) },
+                                text = { Text(stringRes(Res.string.buzz_agent_work_title)) },
                                 onClick = {
                                     menuOpen = false
-                                    accountViewModel.leaveRelayGroup(channel)
-                                    if (canPop) nav.popBack()
+                                    nav.nav(Route.BuzzAgentWork(channel.groupId.id, channel.groupId.relayUrl.url))
                                 },
+                                modifier = RoundedMenuItemModifier,
                             )
                         }
-                        // Archive/Unarchive (kind-9002 `archived` tag) — a reversible hide-from-the-sidebar,
-                        // Buzz-only and admin-gated like Delete but NOT destructive, so no confirm dialog.
-                        // A DM is never archived (it has its own hide), so this is channels/forums only.
-                        if (isBuzzRelay && !isDm && displayMembership == RelayGroupMembership.ADMIN) {
-                            val archived = channel.isArchived()
+                        if (naddr != null) {
+                            val textSharer = rememberTextSharer()
+                            val shareLinkTitle = stringRes(Res.string.quick_action_share_browser_link)
+                            val shareChooserTitle = stringRes(Res.string.quick_action_share)
                             DropdownMenuItem(
-                                text = { Text(stringRes(if (archived) Res.string.buzz_channel_unarchive else Res.string.buzz_channel_archive)) },
+                                text = { Text(stringRes(Res.string.quick_action_share)) },
                                 onClick = {
                                     menuOpen = false
-                                    accountViewModel.archiveRelayGroup(channel, !archived)
+                                    textSharer.shareRelayGroupLink(naddr, shareLinkTitle, shareChooserTitle)
                                 },
+                                modifier = RoundedMenuItemModifier,
                             )
                         }
-                        // Deleting the whole channel/group (kind-9008) is destructive for everyone, so it's
-                        // shown ONLY to an admin/owner — the same authorization gate as Edit above — and
-                        // routed through a confirmation dialog rather than firing on tap.
-                        if (displayMembership == RelayGroupMembership.ADMIN) {
+                        if (showMembershipActions) {
                             DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = stringRes(if (isBuzzRelay) Res.string.buzz_channel_delete else Res.string.relay_group_delete),
-                                        color = MaterialTheme.colorScheme.error,
-                                    )
-                                },
+                                text = { Text(stringRes(Res.string.relay_group_menu_members)) },
                                 onClick = {
                                     menuOpen = false
-                                    confirmDelete = true
+                                    nav.nav(Route.RelayGroupMembers(channel.groupId.id, channel.groupId.relayUrl.url))
                                 },
+                                modifier = RoundedMenuItemModifier,
                             )
+                            if (displayMembership == RelayGroupMembership.ADMIN) {
+                                DropdownMenuItem(
+                                    text = { Text(stringRes(Res.string.relay_group_menu_edit)) },
+                                    onClick = {
+                                        menuOpen = false
+                                        nav.nav(Route.RelayGroupEdit(channel.groupId.id, channel.groupId.relayUrl.url))
+                                    },
+                                    modifier = RoundedMenuItemModifier,
+                                )
+                            }
+                            if (displayMembership.canModerate()) {
+                                DropdownMenuItem(
+                                    text = { Text(stringRes(Res.string.relay_group_invite_title)) },
+                                    onClick = {
+                                        menuOpen = false
+                                        showInvite = true
+                                    },
+                                    modifier = RoundedMenuItemModifier,
+                                )
+                            }
+                            // Two distinct actions, never conflated: the Messages toggle adds/drops the group
+                            // on my kind-10009 list but keeps my relay membership either way; "Leave" sends
+                            // the kind-9022 that actually removes me. Same split as the channel-invite card.
+                            // (A DM's Messages toggle is the hide/unhide item above — it rides a different
+                            // mechanism and must show even when these membership actions don't.)
+                            //
+                            // Reads the live kind-10009 list rather than assuming the group is on it: this
+                            // bar also opens for channels reached from the workspace browse (a Buzz relay
+                            // lists every channel you're a member of, joined or not) and for ones you removed
+                            // earlier — both need the "Add" half. And because it's a reversible toggle, remove
+                            // does NOT pop back: you're still a member reading the channel, and staying is
+                            // what makes the entry flip so the action is visibly undoable. Leave still pops.
+                            val onMyList = channel.groupId in joinedGroupIds
+                            DropdownMenuItem(
+                                text = { Text(stringRes(if (onMyList) Res.string.remove_from_messages else Res.string.add_to_messages)) },
+                                onClick = {
+                                    menuOpen = false
+                                    if (onMyList) {
+                                        accountViewModel.removeRelayGroupFromMessages(channel)
+                                    } else {
+                                        accountViewModel.addRelayGroupToMessages(channel)
+                                    }
+                                },
+                                modifier = RoundedMenuItemModifier,
+                            )
+                            // A Buzz open channel lets a non-member read and post, but there is nothing to
+                            // leave until they join (the Join button above stands in for it).
+                            if (displayMembership.isMember() || !isBuzzRelay) {
+                                DropdownMenuItem(
+                                    text = { Text(stringRes(Res.string.leave), color = MaterialTheme.colorScheme.error) },
+                                    onClick = {
+                                        menuOpen = false
+                                        accountViewModel.leaveRelayGroup(channel)
+                                        if (canPop) nav.popBack()
+                                    },
+                                    modifier = RoundedMenuItemModifier,
+                                )
+                            }
+                            // Archive/Unarchive (kind-9002 `archived` tag) — a reversible hide-from-the-sidebar,
+                            // Buzz-only and admin-gated like Delete but NOT destructive, so no confirm dialog.
+                            // A DM is never archived (it has its own hide), so this is channels/forums only.
+                            if (isBuzzRelay && !isDm && displayMembership == RelayGroupMembership.ADMIN) {
+                                val archived = channel.isArchived()
+                                DropdownMenuItem(
+                                    text = { Text(stringRes(if (archived) Res.string.buzz_channel_unarchive else Res.string.buzz_channel_archive)) },
+                                    onClick = {
+                                        menuOpen = false
+                                        accountViewModel.archiveRelayGroup(channel, !archived)
+                                    },
+                                    modifier = RoundedMenuItemModifier,
+                                )
+                            }
+                            // Deleting the whole channel/group (kind-9008) is destructive for everyone, so it's
+                            // shown ONLY to an admin/owner — the same authorization gate as Edit above — and
+                            // routed through a confirmation dialog rather than firing on tap.
+                            if (displayMembership == RelayGroupMembership.ADMIN) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = stringRes(if (isBuzzRelay) Res.string.buzz_channel_delete else Res.string.relay_group_delete),
+                                            color = MaterialTheme.colorScheme.error,
+                                        )
+                                    },
+                                    onClick = {
+                                        menuOpen = false
+                                        confirmDelete = true
+                                    },
+                                    modifier = RoundedMenuItemModifier,
+                                )
+                            }
                         }
                     }
                 }

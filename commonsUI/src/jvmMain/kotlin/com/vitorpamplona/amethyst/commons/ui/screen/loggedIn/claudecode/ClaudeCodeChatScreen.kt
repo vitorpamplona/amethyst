@@ -21,6 +21,8 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -64,7 +66,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -76,11 +77,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -100,6 +103,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
@@ -115,6 +119,8 @@ import com.vitorpamplona.agents.SlashCommand
 import com.vitorpamplona.amethyst.commons.chats.ui.ThinSendButton
 import com.vitorpamplona.amethyst.commons.claudecode.AccountToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.AgentWorkspace
+import com.vitorpamplona.amethyst.commons.claudecode.ApprovalCard
+import com.vitorpamplona.amethyst.commons.claudecode.AssistantTools
 import com.vitorpamplona.amethyst.commons.claudecode.ChatError
 import com.vitorpamplona.amethyst.commons.claudecode.ChatItem
 import com.vitorpamplona.amethyst.commons.claudecode.ChatKind
@@ -128,6 +134,8 @@ import com.vitorpamplona.amethyst.commons.claudecode.GitHubPullRequests
 import com.vitorpamplona.amethyst.commons.claudecode.GitWorkInfo
 import com.vitorpamplona.amethyst.commons.claudecode.NostrRepoRef
 import com.vitorpamplona.amethyst.commons.claudecode.NoticeKind
+import com.vitorpamplona.amethyst.commons.claudecode.PrepareStep
+import com.vitorpamplona.amethyst.commons.claudecode.Preparing
 import com.vitorpamplona.amethyst.commons.claudecode.PublishedArtifact
 import com.vitorpamplona.amethyst.commons.claudecode.PublishedArtifacts
 import com.vitorpamplona.amethyst.commons.claudecode.ReviewItem
@@ -138,6 +146,7 @@ import com.vitorpamplona.amethyst.commons.claudecode.SentImage
 import com.vitorpamplona.amethyst.commons.claudecode.ToolKind
 import com.vitorpamplona.amethyst.commons.claudecode.ToolView
 import com.vitorpamplona.amethyst.commons.claudecode.ToolViews
+import com.vitorpamplona.amethyst.commons.claudecode.containers.AgentEnvironment
 import com.vitorpamplona.amethyst.commons.claudecode.firstPromptLine
 import com.vitorpamplona.amethyst.commons.claudecode.hasOpenWork
 import com.vitorpamplona.amethyst.commons.claudecode.toChatRows
@@ -172,6 +181,7 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_attach
 import com.vitorpamplona.amethyst.commons.resources.claude_code_attach_failed
 import com.vitorpamplona.amethyst.commons.resources.claude_code_attach_pick
 import com.vitorpamplona.amethyst.commons.resources.claude_code_changes
+import com.vitorpamplona.amethyst.commons.resources.claude_code_container_chip
 import com.vitorpamplona.amethyst.commons.resources.claude_code_context_tooltip
 import com.vitorpamplona.amethyst.commons.resources.claude_code_context_used
 import com.vitorpamplona.amethyst.commons.resources.claude_code_context_used_little
@@ -185,18 +195,23 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_folder_gone
 import com.vitorpamplona.amethyst.commons.resources.claude_code_fork
 import com.vitorpamplona.amethyst.commons.resources.claude_code_fork_hint
 import com.vitorpamplona.amethyst.commons.resources.claude_code_intro_question
+import com.vitorpamplona.amethyst.commons.resources.claude_code_jump_latest
 import com.vitorpamplona.amethyst.commons.resources.claude_code_loading_history
 import com.vitorpamplona.amethyst.commons.resources.claude_code_message_hint
 import com.vitorpamplona.amethyst.commons.resources.claude_code_mode_accept_edits
 import com.vitorpamplona.amethyst.commons.resources.claude_code_mode_accept_edits_desc
 import com.vitorpamplona.amethyst.commons.resources.claude_code_mode_auto
 import com.vitorpamplona.amethyst.commons.resources.claude_code_mode_auto_desc
+import com.vitorpamplona.amethyst.commons.resources.claude_code_mode_bypass
+import com.vitorpamplona.amethyst.commons.resources.claude_code_mode_bypass_desc
 import com.vitorpamplona.amethyst.commons.resources.claude_code_mode_default
 import com.vitorpamplona.amethyst.commons.resources.claude_code_mode_default_desc
 import com.vitorpamplona.amethyst.commons.resources.claude_code_mode_plan
 import com.vitorpamplona.amethyst.commons.resources.claude_code_mode_plan_desc
 import com.vitorpamplona.amethyst.commons.resources.claude_code_new_session
+import com.vitorpamplona.amethyst.commons.resources.claude_code_new_since_jump
 import com.vitorpamplona.amethyst.commons.resources.claude_code_not_installed
+import com.vitorpamplona.amethyst.commons.resources.claude_code_notice_cleared
 import com.vitorpamplona.amethyst.commons.resources.claude_code_notice_interrupted
 import com.vitorpamplona.amethyst.commons.resources.claude_code_notice_process_ended
 import com.vitorpamplona.amethyst.commons.resources.claude_code_notice_turn_failed
@@ -212,6 +227,9 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_repub
 import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_run
 import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_setting
 import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_title
+import com.vitorpamplona.amethyst.commons.resources.claude_code_preparing_container
+import com.vitorpamplona.amethyst.commons.resources.claude_code_preparing_image
+import com.vitorpamplona.amethyst.commons.resources.claude_code_preparing_setup
 import com.vitorpamplona.amethyst.commons.resources.claude_code_proposal_closed
 import com.vitorpamplona.amethyst.commons.resources.claude_code_proposal_merged
 import com.vitorpamplona.amethyst.commons.resources.claude_code_published_count
@@ -236,6 +254,9 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_settings_starter
 import com.vitorpamplona.amethyst.commons.resources.claude_code_settings_starter_notifications
 import com.vitorpamplona.amethyst.commons.resources.claude_code_settings_starter_privacy
 import com.vitorpamplona.amethyst.commons.resources.claude_code_settings_starter_text
+import com.vitorpamplona.amethyst.commons.resources.claude_code_setup_failed
+import com.vitorpamplona.amethyst.commons.resources.claude_code_setup_retry
+import com.vitorpamplona.amethyst.commons.resources.claude_code_setup_skip
 import com.vitorpamplona.amethyst.commons.resources.claude_code_starter_explain
 import com.vitorpamplona.amethyst.commons.resources.claude_code_starter_explain_repos
 import com.vitorpamplona.amethyst.commons.resources.claude_code_starter_review_branch
@@ -255,6 +276,7 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_tool_group_web
 import com.vitorpamplona.amethyst.commons.resources.claude_code_turn_done
 import com.vitorpamplona.amethyst.commons.resources.claude_code_turn_done_after
 import com.vitorpamplona.amethyst.commons.resources.claude_code_turn_done_terminal
+import com.vitorpamplona.amethyst.commons.resources.claude_code_turn_waiting_background
 import com.vitorpamplona.amethyst.commons.resources.claude_code_uncommitted_files
 import com.vitorpamplona.amethyst.commons.resources.claude_code_update_pr
 import com.vitorpamplona.amethyst.commons.resources.claude_code_view_proposal
@@ -271,6 +293,7 @@ import com.vitorpamplona.amethyst.commons.richtext.BaseMediaContent
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.pickFiles
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.ThinPaddingTextField
@@ -304,7 +327,6 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 
 /** The widest a chat column gets: past this, lines are too long to read. */
 internal val ChatColumnMaxWidth = 760.dp
@@ -319,15 +341,6 @@ private const val DEVICE_DOT_REFRESH_MS = 10_000L
 
 /** The agent a chat talks to, as its sentences name it. */
 internal val LocalAgentName = staticCompositionLocalOf { "Claude" }
-
-/** How many rows from the end the view may be and still follow new ones. */
-private const val FOLLOW_SLACK = 3
-
-/**
- * Past the last item's top, clamped to the list's end: a tall last row (an error banner, a long
- * reply) shows whole instead of stopping at its first line.
- */
-private const val TO_ITS_END = 100_000
 
 /** One Claude Code session: its history, the live turn, and the approvals it waits on. */
 @Composable
@@ -361,10 +374,13 @@ fun ClaudeCodeChatScreen(
     val folderGone = remember(state.cwd, state.status) { !File(state.cwd).isDirectory }
 
     LaunchedEffect(Unit) { chat.refreshGit() }
-    // On screen, how a turn ends is seen: the list doesn't flag it as waiting to be read.
-    DisposableEffect(chat) {
-        val release = chat.viewing()
-        onDispose { release() }
+    // On screen in the window the user is in, how a turn ends is seen: the list doesn't flag it
+    // as waiting to be read. A window in the background counts as away, so coming back to it
+    // marks what arrived meanwhile ([ClaudeChatState.newSince]).
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    DisposableEffect(chat, windowFocused) {
+        val release = if (windowFocused) chat.viewing() else null
+        onDispose { release?.invoke() }
     }
     // Whether a terminal holds the session decides the read-only bar: kept current while shown.
     LaunchedEffect(Unit) {
@@ -394,8 +410,8 @@ fun ClaudeCodeChatScreen(
     val pending = state.pendingPermissions.firstOrNull()
     // The answers being filled in for [pending]'s questions: the key handler reads them too.
     val questionForm = remember(pending?.requestId) { pending?.questions?.let { QuestionForm(it) } }
-    // Sends the failed message again; a saved session's message with images can't be, so its text
-    // goes back into the composer to send with them by hand.
+    // Sends the failed message again; one whose images the saved session didn't keep can't be, so
+    // its text goes back into the composer to send with them by hand.
     val retry: (() -> Unit)? =
         if (openElsewhere || folderGone) {
             null
@@ -597,7 +613,15 @@ fun ClaudeCodeChatScreen(
                     ) {
                         Column(Modifier.widthIn(max = ChatColumnMaxWidth).fillMaxSize()) {
                             // A start that failed can be tried again; a gone folder or a failed clone can't.
-                            state.error?.let { ErrorBanner(it, onRetry = retry?.takeIf { _ -> state.lastTurnFailed && !state.isBusy }) }
+                            state.error?.let {
+                                ErrorBanner(
+                                    it,
+                                    onRetry = retry?.takeIf { _ -> state.lastTurnFailed && !state.isBusy },
+                                    onRetrySetup = viewModel::retrySetup,
+                                    onSkipSetup = viewModel::skipSetup,
+                                )
+                            }
+                            state.preparing?.let { PreparingNote(it) }
                             state.cloning?.let { CloningNote(it) }
                             if (runningApp) InlineNote(stringRes(Res.string.claude_code_app_running))
                             runError?.let { Banner(stringRes(Res.string.claude_code_run_failed, it)) }
@@ -649,6 +673,7 @@ fun ClaudeCodeChatScreen(
                                 }
                                 PermissionCard(
                                     request = request,
+                                    card = state.permissionCards[request.requestId],
                                     note = state.permissionNotes[request.requestId],
                                     cwd = state.cwd,
                                     onAllow = { viewModel.approve(request, always = false) },
@@ -697,6 +722,8 @@ fun ClaudeCodeChatScreen(
                                     onMode = { viewModel.setPermissionMode(it) },
                                     onModel = { viewModel.setModel(it) },
                                     modes = chat.backend.capabilities.modes,
+                                    environment = viewModel.environment,
+                                    onEditEnvironment = viewModel::saveEnvironment,
                                 )
                             }
                         }
@@ -843,9 +870,6 @@ internal fun DiffStat(
 
 internal val AddedColor = Color(0xFF3FB950)
 
-/** Chats that already opened at their newest message: they reopen where they were left. */
-private val landedChats: MutableSet<String> = ConcurrentHashMap.newKeySet()
-
 @Composable
 private fun Messages(
     chatKey: String,
@@ -882,107 +906,142 @@ private fun Messages(
             waiting &&
             state.streamingText.isEmpty() &&
             state.items.lastOrNull().let { it is ChatItem.AssistantText || it is ChatItem.ToolCall }
+    // What arrived while the user was away: a divider before its first row.
+    val newRows = remember(rows, state.newSince) { NewRows.of(rows, state.items, state.newSince) }
+    val leading = if (!state.historyLoaded || showIntro) 1 else 0
     // Every item the list below emits, in the same order, so the last index is the list's own.
     val itemCount =
-        (if (!state.historyLoaded || showIntro) 1 else 0) +
+        leading +
             rows.size +
+            (if (newRows.divider) 1 else 0) +
             (if (state.streamingText.isNotEmpty()) 1 else 0) +
             (if (busy) 1 else 0) +
             (if (showDone) 1 else 0) +
             (if (showResume) 1 else 0)
-    // Opening a chat lands on its newest message: the history arrives after the first frame,
-    // when the only row in view is the loading note at the top. Only the first time: coming
-    // back keeps where the user left it.
-    val landed = remember(chatKey) { booleanArrayOf(chatKey in landedChats) }
-    // Follows the conversation while its end is in view; someone scrolled up to read is left there.
-    // Keyed on the last row and on the turn running too: when a turn ends, its live status leaves
-    // as the reply or the error arrives, and the count alone stays the same.
-    LaunchedEffect(itemCount, rows.lastOrNull()?.key, busy, state.streamingText.length / 200) {
-        if (!state.historyLoaded || itemCount == 0) return@LaunchedEffect
-        val last = itemCount - 1
-        if (!landed[0]) {
-            landed[0] = true
-            landedChats.add(chatKey)
-            listState.scrollToItem(last, TO_ITS_END)
-            return@LaunchedEffect
-        }
-        val lastVisible =
-            listState.layoutInfo.visibleItemsInfo
-                .lastOrNull()
-                ?.index
-        if (lastVisible == null || lastVisible >= last - FOLLOW_SLACK) listState.animateScrollToItem(last, TO_ITS_END)
-    }
+    // Opening a chat lands on its newest message, and the view follows the conversation until
+    // the user scrolls up to read; back at the end, it follows again. Kept per chat, so a chat
+    // left at its end comes back at its new end. Keyed on the last row and on the turn running
+    // too: when a turn ends, its live status leaves as the reply arrives, and the count stays.
+    val follow = remember(chatKey) { ChatFollow.of(chatKey) }
+    FollowChatEnd(listState, follow, itemCount, listOf(rows.lastOrNull()?.key, busy, state.streamingText.length / 200, newRows.divider))
+    val scope = rememberCoroutineScope()
     val onLink = rememberChatLinks(nav)
     val markdownStyle = rememberChatMarkdownStyle()
     val textStyle = ChatTextStyle
-    // A sent image open full size: the message's images, and the one clicked.
+    // An image open full size, among every image in the chat: the viewer's arrows step through them.
     var viewing by remember { mutableStateOf<Pair<ImmutableList<BaseMediaContent>, BaseMediaContent>?>(null) }
-    val onOpenImage = remember { { images: List<SentImage>, index: Int -> viewing = sentImagesToView(images, index) } }
+    val items by rememberUpdatedState(state.items)
+    val onOpenImage = remember { { images: List<SentImage>, index: Int -> viewing = chatImagesToView(items, images, index) } }
     // Outside the SelectionContainer below: a dialog is another layout hierarchy, and its text
     // must not join the chat's selection.
     viewing?.let { (all, shown) ->
         ZoomableImageDialog(imageUrl = shown, allImages = all, onDismiss = { viewing = null }, accountViewModel = accountViewModel)
     }
     // One selection for the whole chat: any part of any message, or a run across several, copies.
-    SelectionContainer(modifier.fillMaxWidth()) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = Gutter, vertical = Gutter),
-            verticalArrangement = Arrangement.spacedBy(PartGap),
-        ) {
-            if (!state.historyLoaded) {
-                item { CenterNote(stringRes(Res.string.claude_code_loading_history)) }
-            }
-            if (showIntro) {
-                item(key = "intro") { EmptyChatIntro(state, onStarter) }
-            }
-            // A call the user stopped never gets a result: it only spins while the turn runs, and
-            // not while it waits for the user.
-            val turnRunning = state.status == ChatStatus.WORKING
-            // Waiting on the user is still the turn: a call that runs meanwhile has not stopped.
-            val turnLive = turnRunning || state.status == ChatStatus.NEEDS_APPROVAL
-            items(rows, key = { it.key }) { row ->
-                when (row) {
-                    is ChatRow.ToolGroup -> ToolGroupRow(row, state.cwd, turnRunning)
-                    is ChatRow.Published ->
-                        PublishedRow(
-                            row,
-                            state.cwd,
-                            turnLive,
-                            waitingForApproval = state.pendingPermissions.any { it.toolUseId == row.call.toolUseId },
-                        )
-                    is ChatRow.Single ->
-                        when (val item = row.item) {
-                            // A new turn: more room above it than between the parts of a reply.
-                            is ChatItem.UserText ->
-                                Box(Modifier.padding(top = GroupGap - PartGap)) {
-                                    UserBubble(item.text, item.images, textStyle, onLink, onEditFrom?.let { edit -> { edit(item) } }, onOpenImage)
+    val dividerIndex = if (newRows.divider) leading + newRows.before else null
+    Box(modifier.fillMaxWidth()) {
+        SelectionContainer(Modifier.fillMaxSize()) {
+            CompositionLocalProvider(LocalOpenImage provides onOpenImage) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = Gutter, vertical = Gutter),
+                    verticalArrangement = Arrangement.spacedBy(PartGap),
+                ) {
+                    if (!state.historyLoaded) {
+                        item { CenterNote(stringRes(Res.string.claude_code_loading_history)) }
+                    }
+                    if (showIntro) {
+                        item(key = "intro") { EmptyChatIntro(state, onStarter) }
+                    }
+                    // A call the user stopped never gets a result: it only spins while the turn runs, and
+                    // not while it waits for the user.
+                    val turnRunning = state.status == ChatStatus.WORKING
+                    // Waiting on the user is still the turn: a call that runs meanwhile has not stopped.
+                    val turnLive = turnRunning || state.status == ChatStatus.NEEDS_APPROVAL
+                    val rowContent: @Composable (ChatRow) -> Unit = { row ->
+                        when (row) {
+                            is ChatRow.ToolGroup -> ToolGroupRow(row, state.cwd, turnRunning)
+                            is ChatRow.Published ->
+                                PublishedRow(
+                                    row,
+                                    state.cwd,
+                                    turnLive,
+                                    waitingForApproval = state.pendingPermissions.any { it.toolUseId == row.call.toolUseId },
+                                )
+                            is ChatRow.Single ->
+                                when (val item = row.item) {
+                                    // A new turn: more room above it than between the parts of a reply.
+                                    is ChatItem.UserText ->
+                                        Box(Modifier.padding(top = GroupGap - PartGap)) {
+                                            UserBubble(item.text, item.images, textStyle, onLink, onEditFrom?.let { edit -> { edit(item) } }, onOpenImage)
+                                        }
+                                    is ChatItem.AssistantText -> ChatMarkdown(item.text, onLink, Modifier.fillMaxWidth(), style = markdownStyle, textStyle = textStyle, codeBlocks = true)
+                                    is ChatItem.ToolCall ->
+                                        when (ToolKind.of(item.name)) {
+                                            ToolKind.EDIT -> FileChangeRow(item, state.cwd, turnRunning)
+                                            ToolKind.QUESTION -> QuestionCallRow(item, waiting = busy)
+                                            else -> ToolCallRow(item, state.cwd, turnRunning)
+                                        }
+                                    is ChatItem.Notice -> NoticeRow(item, onRetry = onRetry?.takeIf { !busy && item === state.items.lastOrNull() })
                                 }
-                            is ChatItem.AssistantText -> ChatMarkdown(item.text, onLink, Modifier.fillMaxWidth(), style = markdownStyle, textStyle = textStyle, codeBlocks = true)
-                            is ChatItem.ToolCall ->
-                                when (ToolKind.of(item.name)) {
-                                    ToolKind.EDIT -> FileChangeRow(item, state.cwd, turnRunning)
-                                    ToolKind.QUESTION -> QuestionCallRow(item, waiting = busy)
-                                    else -> ToolCallRow(item, state.cwd, turnRunning)
-                                }
-                            is ChatItem.Notice -> NoticeRow(item, onRetry = onRetry?.takeIf { !busy && item === state.items.lastOrNull() })
                         }
+                    }
+                    val newSince = state.newSince
+                    if (newSince != null && newRows.divider) {
+                        items(rows.subList(0, newRows.before), key = { it.key }) { row -> rowContent(row) }
+                        item(key = "new-since") {
+                            NewSinceDivider(
+                                newSince = newSince,
+                                rows = newRows,
+                                onAsked =
+                                    newRows.askedRow?.let { asked ->
+                                        {
+                                            scope.launch {
+                                                follow.following = false
+                                                listState.animateScrollToItem(leading + asked)
+                                            }
+                                        }
+                                    },
+                            )
+                        }
+                        items(rows.subList(newRows.before, rows.size), key = { it.key }) { row -> rowContent(row) }
+                    } else {
+                        items(rows, key = { it.key }) { row -> rowContent(row) }
+                    }
+                    if (state.streamingText.isNotEmpty()) {
+                        item(key = "streaming") { StreamingMarkdown(state.streamingText, onLink, Modifier.fillMaxWidth(), style = markdownStyle, textStyle = textStyle) }
+                    }
+                    if (busy) {
+                        item(key = "status") { LiveStatus(state) }
+                    }
+                    if (showDone) {
+                        item(key = "done") { TurnDone(state, inTerminal = terminalStatus != null) }
+                    }
+                    if (showResume) {
+                        // A fork looks like its source until it starts: say what the first message does.
+                        item(key = "resume") { CenterNote(stringRes(if (state.forking) Res.string.claude_code_fork_hint else Res.string.claude_code_resume_hint)) }
+                    }
                 }
             }
-            if (state.streamingText.isNotEmpty()) {
-                // Plain until the message is complete: markdown would re-parse on every delta.
-                item(key = "streaming") { Text(state.streamingText, style = textStyle) }
+        }
+        // Where the user left off, when it is above the view; and the way back down after reading up.
+        val showBackToNew by remember(dividerIndex) { derivedStateOf { dividerIndex != null && listState.firstVisibleItemIndex > dividerIndex } }
+        val showLatest by remember(follow) { derivedStateOf { !follow.following && listState.canScrollForward } }
+        AnimatedVisibility(showBackToNew, Modifier.align(Alignment.TopCenter).padding(top = 8.dp), enter = fadeIn(), exit = fadeOut()) {
+            ScrollPill(MaterialSymbols.ArrowUpward, stringRes(Res.string.claude_code_new_since_jump), highlight = true) {
+                scope.launch {
+                    follow.following = false
+                    dividerIndex?.let { listState.animateScrollToItem(it) }
+                }
             }
-            if (busy) {
-                item(key = "status") { LiveStatus(state) }
-            }
-            if (showDone) {
-                item(key = "done") { TurnDone(state, inTerminal = terminalStatus != null) }
-            }
-            if (showResume) {
-                // A fork looks like its source until it starts: say what the first message does.
-                item(key = "resume") { CenterNote(stringRes(if (state.forking) Res.string.claude_code_fork_hint else Res.string.claude_code_resume_hint)) }
+        }
+        AnimatedVisibility(showLatest, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp), enter = fadeIn(), exit = fadeOut()) {
+            ScrollPill(MaterialSymbols.ArrowDownward, stringRes(Res.string.claude_code_jump_latest), highlight = false) {
+                scope.launch {
+                    follow.following = true
+                    listState.animateScrollToItem(itemCount - 1, TO_ITS_END)
+                }
             }
         }
     }
@@ -1170,11 +1229,14 @@ private fun TurnDone(
 ) {
     val agent = LocalAgentName.current
     val took = state.lastTurnMillis?.takeIf { !inTerminal && state.turnEndedAt != null }
+    // A turn can end on subagents or shells still running: the agent takes the next turn itself
+    // when they report back, so the user isn't up yet.
+    val background = state.backgroundTasks.size.takeIf { !inTerminal && it > 0 }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
         // Centering on the line box sits the check below the letters, whose capitals ride high in
         // it: lift it to their middle.
         Icon(
-            MaterialSymbols.CheckCircle,
+            if (background != null) MaterialSymbols.HourglassTop else MaterialSymbols.CheckCircle,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             filled = true,
@@ -1183,6 +1245,7 @@ private fun TurnDone(
         Spacer(Modifier.width(10.dp))
         Text(
             when {
+                background != null -> pluralStringRes(Res.plurals.claude_code_turn_waiting_background, background, agent, background)
                 inTerminal -> stringRes(Res.string.claude_code_turn_done_terminal, agent)
                 took != null -> stringRes(Res.string.claude_code_turn_done_after, agent, elapsed(took / 1000))
                 else -> stringRes(Res.string.claude_code_turn_done, agent)
@@ -1445,6 +1508,7 @@ private fun NoticeRow(
 ) {
     when (notice.kind) {
         NoticeKind.INTERRUPTED -> CenterNote(stringRes(Res.string.claude_code_notice_interrupted))
+        NoticeKind.CLEARED -> CenterNote(stringRes(Res.string.claude_code_notice_cleared))
         NoticeKind.CLI_NOTE -> CenterNote(notice.detail ?: "")
         // An error is not a stop the user chose: it says so in the error's colors, and offers a retry.
         NoticeKind.TURN_FAILED, NoticeKind.PROCESS_ENDED ->
@@ -1480,6 +1544,34 @@ private fun CloningNote(repositories: Int) {
         CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 1.5.dp, color = MaterialTheme.colorScheme.grayText)
         Spacer(Modifier.width(InlineGap))
         Text(pluralStringRes(Res.plurals.claude_code_workstream_cloning, repositories, repositories), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText)
+    }
+}
+
+/** A container workstream getting ready: the step, and the last lines it printed. */
+@Composable
+private fun PreparingNote(preparing: Preparing) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 1.5.dp, color = MaterialTheme.colorScheme.grayText)
+            Spacer(Modifier.width(InlineGap))
+            val label =
+                when (preparing.step) {
+                    PrepareStep.IMAGE -> Res.string.claude_code_preparing_image
+                    PrepareStep.CONTAINER -> Res.string.claude_code_preparing_container
+                    PrepareStep.SETUP -> Res.string.claude_code_preparing_setup
+                }
+            Text(stringRes(label), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText)
+        }
+        if (preparing.lines.isNotEmpty()) {
+            Text(
+                preparing.lines.joinToString("\n"),
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                color = MaterialTheme.colorScheme.grayText,
+                maxLines = 6,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 12.dp + InlineGap, top = 4.dp),
+            )
+        }
     }
 }
 
@@ -1522,7 +1614,9 @@ private fun alwaysLabel(request: PermissionRequest): String? {
 @Composable
 private fun PermissionCard(
     request: PermissionRequest,
-    /** What the call would do, from the chat's own tool (a setting's before and after). */
+    /** What the call would do, from the chat's own tool (a setting's before and after), worded here. */
+    card: ApprovalCard?,
+    /** The same from a tool that words it itself, in English. */
     note: String?,
     cwd: String,
     onAllow: () -> Unit,
@@ -1530,6 +1624,7 @@ private fun PermissionCard(
     onDeny: () -> Unit,
 ) {
     val view = rememberToolView(request.toolName, request.input, cwd, pending = true)
+    val described = card?.let { approvalCardText(it) } ?: note
     // A page, deck or doc for claude.ai: asked as what it publishes, not as the tool's JSON.
     val publishing = remember(request.toolName, request.input) { PublishedArtifacts.of(request.toolName, request.input.toString(), null) }
     Surface(
@@ -1544,9 +1639,9 @@ private fun PermissionCard(
                 Text(
                     when {
                         // A post, an upload or a payment from the assistant: it acts as the user, not on a setting.
-                        note != null && request.toolName.startsWith(ACCOUNT_TOOLS_PREFIX) -> stringRes(Res.string.amethyst_assistant_permission_act, LocalAgentName.current)
-                        note != null && request.toolName.startsWith(SCREEN_TOOLS_PREFIX) -> stringRes(Res.string.amethyst_assistant_permission_screen, LocalAgentName.current)
-                        note != null -> stringRes(Res.string.claude_code_permission_setting)
+                        described != null && (request.toolName.startsWith(ACCOUNT_TOOLS_PREFIX) || AssistantTools.isAssistantTool(request.toolName)) -> stringRes(Res.string.amethyst_assistant_permission_act, LocalAgentName.current)
+                        described != null && request.toolName.startsWith(SCREEN_TOOLS_PREFIX) -> stringRes(Res.string.amethyst_assistant_permission_screen, LocalAgentName.current)
+                        described != null -> stringRes(Res.string.claude_code_permission_setting)
                         publishing != null ->
                             stringRes(
                                 when {
@@ -1569,9 +1664,9 @@ private fun PermissionCard(
                 )
             }
             when {
-                note != null ->
+                described != null ->
                     Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        Text(note, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(12.dp))
+                        Text(described, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(12.dp))
                     }
                 publishing != null -> PublishPreview(publishing, cwd)
                 view is ToolView.FileChange ->
@@ -1587,7 +1682,7 @@ private fun PermissionCard(
             }
             // The app's own tools (a setting) are approved one change at a time: "always" would let
             // the assistant change any setting unasked.
-            val always = if (note != null) null else alwaysLabel(request)
+            val always = if (described != null) null else alwaysLabel(request)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (request.defaultToNo) {
                     Button(onClick = onDeny) { Text(stringRes(Res.string.claude_code_deny)) }
@@ -1615,9 +1710,12 @@ private fun PermissionCard(
     }
 }
 
-/** The app's chat composer: a rounded field with the send button inside; Stop while a turn runs. */
+/**
+ * The app's chat composer: a rounded field with the send button inside; Stop while a turn runs.
+ * While not [enabled] the user can still write, but nothing is sent (the text stays).
+ */
 @Composable
-private fun Composer(
+internal fun Composer(
     text: TextFieldState,
     commands: List<SlashCommand>,
     attachments: ComposerAttachments,
@@ -1626,12 +1724,15 @@ private fun Composer(
     busy: Boolean,
     onSend: (String, List<ComposerImage>) -> Unit,
     onStop: () -> Unit,
+    enabled: Boolean = true,
+    /** What the empty field says; by default, a message to the agent. */
+    placeholder: String? = null,
 ) {
     val scope = rememberCoroutineScope()
-    val canSend = text.text.isNotBlank() || attachments.images.isNotEmpty()
+    val canSend = enabled && (text.text.isNotBlank() || attachments.images.isNotEmpty())
     val send = {
         val value = text.text.toString()
-        if (value.isNotBlank() || attachments.images.isNotEmpty()) {
+        if (enabled && (value.isNotBlank() || attachments.images.isNotEmpty())) {
             onSend(value, attachments.take())
             text.clearText()
         }
@@ -1708,7 +1809,7 @@ private fun Composer(
         shape = EditFieldBorder,
         textStyle = ChatTextStyle,
         maxLines = 10,
-        placeholder = { Text(stringRes(Res.string.claude_code_message_hint, LocalAgentName.current), color = MaterialTheme.colorScheme.placeholderText) },
+        placeholder = { Text(placeholder ?: stringRes(Res.string.claude_code_message_hint, LocalAgentName.current), color = MaterialTheme.colorScheme.placeholderText) },
         colors =
             TextFieldDefaults.colors(
                 focusedIndicatorColor = Color.Transparent,
@@ -1746,12 +1847,16 @@ private fun ComposerFooter(
     onMode: (PermissionMode) -> Unit,
     onModel: (String?) -> Unit,
     modes: List<PermissionMode>,
+    /** The container's environment, for a chat that runs in one. */
+    environment: AgentEnvironment? = null,
+    onEditEnvironment: (AgentEnvironment) -> Unit = {},
 ) {
     Row(
         Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 8.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // The settings assistant asks before every change whatever the mode: no mode to pick.
+        environment?.let { ContainerChip(it, onEditEnvironment) }
         if (state.kind != ChatKind.SETTINGS) ModeChip(state.permissionMode, onMode, modes.filter { it in PICKABLE_MODES })
         ModelChip(state, onModel)
         Spacer(Modifier.weight(1f))
@@ -1845,8 +1950,41 @@ private fun OpenElsewhereBar(onFork: () -> Unit) {
     }
 }
 
+/** Where the chat runs: a container, from this environment; a click edits the environment. */
 @Composable
-private fun ModeChip(
+private fun ContainerChip(
+    environment: AgentEnvironment,
+    onSave: (AgentEnvironment) -> Unit,
+) {
+    var editing by remember { mutableStateOf(false) }
+    val color = MaterialTheme.colorScheme.primary
+    Row(
+        Modifier
+            .padding(end = 6.dp)
+            .clip(RoundedCornerShape(50))
+            .background(color.copy(alpha = 0.12f))
+            .clickable { editing = true }
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringRes(Res.string.claude_code_container_chip, environment.name), style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)
+    }
+    if (editing) {
+        EnvironmentEditorDialog(
+            initial = environment,
+            onSave = {
+                onSave(it)
+                editing = false
+            },
+            onArchive = { editing = false },
+            onDismiss = { editing = false },
+            canArchive = false,
+        )
+    }
+}
+
+@Composable
+internal fun ModeChip(
     mode: PermissionMode,
     onMode: (PermissionMode) -> Unit,
     modes: List<PermissionMode>,
@@ -2083,6 +2221,8 @@ private fun ErrorBanner(
     error: ChatError,
     /** Offered where trying again can work: the agent wasn't installed, or didn't start. */
     onRetry: (() -> Unit)? = null,
+    onRetrySetup: () -> Unit = {},
+    onSkipSetup: () -> Unit = {},
 ) {
     val action = onRetry?.let { stringRes(Res.string.try_again) }
     when (error) {
@@ -2091,6 +2231,12 @@ private fun ErrorBanner(
         ChatError.FolderGone -> Banner(stringRes(Res.string.claude_code_folder_gone))
         ChatError.HeldElsewhere -> Banner(stringRes(Res.string.claude_code_open_elsewhere_readonly))
         is ChatError.CloneFailed -> Banner(stringRes(Res.string.claude_code_workspace_clone_failed, error.message ?: ""))
+        is ChatError.SetupFailed ->
+            Column {
+                Banner(stringRes(Res.string.claude_code_setup_failed), stringRes(Res.string.claude_code_setup_retry), onAction = onRetrySetup)
+                if (error.log.isNotBlank()) Box(Modifier.padding(horizontal = 16.dp)) { CodeBlock(error.log, maxHeight = 200) }
+                TextButton(onClick = onSkipSetup, modifier = Modifier.padding(horizontal = 16.dp)) { Text(stringRes(Res.string.claude_code_setup_skip)) }
+            }
         is ChatError.Exited ->
             Column {
                 Banner(stringRes(Res.string.claude_code_error_exited, LocalAgentName.current, error.code?.toString() ?: "?"))
@@ -2110,6 +2256,7 @@ internal fun modeLabel(mode: PermissionMode): String =
         PermissionMode.ACCEPT_EDITS -> stringRes(Res.string.claude_code_mode_accept_edits)
         PermissionMode.PLAN -> stringRes(Res.string.claude_code_mode_plan)
         PermissionMode.AUTO -> stringRes(Res.string.claude_code_mode_auto)
+        PermissionMode.BYPASS -> stringRes(Res.string.claude_code_mode_bypass)
         else -> stringRes(Res.string.claude_code_mode_default)
     }
 
@@ -2118,9 +2265,49 @@ internal fun modeDescription(mode: PermissionMode): String =
     when (mode) {
         PermissionMode.ACCEPT_EDITS -> stringRes(Res.string.claude_code_mode_accept_edits_desc)
         PermissionMode.PLAN -> stringRes(Res.string.claude_code_mode_plan_desc)
+        PermissionMode.BYPASS -> stringRes(Res.string.claude_code_mode_bypass_desc)
         PermissionMode.AUTO -> stringRes(Res.string.claude_code_mode_auto_desc)
         else -> stringRes(Res.string.claude_code_mode_default_desc)
     }
+
+/**
+ * Every image in the chat, in the order it shows them: what the user sent, what tool calls
+ * returned, and the same inside subagents. A file shown twice (a screenshot read again) is listed
+ * once, where it first appears.
+ */
+internal fun chatImages(items: List<ChatItem>): List<SentImage> {
+    val all = LinkedHashMap<String, SentImage>()
+
+    fun collect(list: List<ChatItem>) {
+        list.forEach { item ->
+            when (item) {
+                is ChatItem.UserText -> item.images.forEach { image -> image.file?.let { all.putIfAbsent(it, image) } }
+                is ChatItem.ToolCall -> {
+                    item.images.forEach { image -> image.file?.let { all.putIfAbsent(it, image) } }
+                    collect(item.subagent)
+                }
+                else -> {}
+            }
+        }
+    }
+    collect(items)
+    return all.values.toList()
+}
+
+/**
+ * What a click on the image at [index] of [images] opens: every image of the chat's [items], that
+ * one shown. A click on an image the chat doesn't list (a row outside it) opens its own row's.
+ */
+internal fun chatImagesToView(
+    items: List<ChatItem>,
+    images: List<SentImage>,
+    index: Int,
+): Pair<ImmutableList<BaseMediaContent>, BaseMediaContent>? {
+    val clicked = images.getOrNull(index)?.file ?: return sentImagesToView(images, index)
+    val all = chatImages(items)
+    val at = all.indexOfFirst { it.file == clicked }
+    return if (at >= 0) sentImagesToView(all, at) else sentImagesToView(images, index)
+}
 
 /**
  * [images] as the app's image viewer takes them, with the one at [index] shown first: only those

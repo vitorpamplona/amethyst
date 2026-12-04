@@ -32,14 +32,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -66,6 +64,10 @@ import com.vitorpamplona.amethyst.commons.resources.git_repo_item_count
 import com.vitorpamplona.amethyst.commons.resources.git_repo_retry
 import com.vitorpamplona.amethyst.commons.resources.git_repo_search_files
 import com.vitorpamplona.amethyst.commons.resources.git_repo_tags
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
@@ -223,22 +225,26 @@ private fun BranchSelector(
             Icon(MaterialSymbols.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        RoundedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             if (branches.isNotEmpty()) {
-                SectionHeader(stringRes(Res.string.git_repo_branches))
-                branches.forEach { name ->
-                    GitRefMenuItem(name, MaterialSymbols.AltRoute, selected = name == current) {
-                        expanded = false
-                        if (name != current) onSelectRef(name)
+                RoundedMenuSection {
+                    SectionHeader(stringRes(Res.string.git_repo_branches))
+                    branches.forEach { name ->
+                        GitRefMenuItem(name, MaterialSymbols.AltRoute, selected = name == current) {
+                            expanded = false
+                            if (name != current) onSelectRef(name)
+                        }
                     }
                 }
             }
             if (tags.isNotEmpty()) {
-                SectionHeader(stringRes(Res.string.git_repo_tags))
-                tags.forEach { name ->
-                    GitRefMenuItem(name, MaterialSymbols.Tag, selected = name == current) {
-                        expanded = false
-                        if (name != current) onSelectRef(name)
+                RoundedMenuSection {
+                    SectionHeader(stringRes(Res.string.git_repo_tags))
+                    tags.forEach { name ->
+                        GitRefMenuItem(name, MaterialSymbols.Tag, selected = name == current) {
+                            expanded = false
+                            if (name != current) onSelectRef(name)
+                        }
                     }
                 }
             }
@@ -276,6 +282,7 @@ internal fun GitRefMenuItem(
         },
         leadingIcon = { Icon(symbol, contentDescription = null, modifier = Modifier.size(16.dp)) },
         onClick = onClick,
+        modifier = RoundedMenuItemModifier,
     )
 }
 

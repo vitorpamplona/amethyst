@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.notices.EmojiListNotice
 import com.vitorpamplona.amethyst.commons.notices.InvoiceNotice
 import com.vitorpamplona.amethyst.commons.notices.LnurlFailureDetail
 import com.vitorpamplona.amethyst.commons.notices.MarmotNotice
+import com.vitorpamplona.amethyst.commons.notices.MuteSetSubscriptionNotice
 import com.vitorpamplona.amethyst.commons.notices.NoWalletFound
 import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
 import com.vitorpamplona.amethyst.commons.notices.NutzapNotice
@@ -122,6 +123,7 @@ import com.vitorpamplona.amethyst.commons.resources.error_parsing_error_message
 import com.vitorpamplona.amethyst.commons.resources.error_parsing_json_from_lightning_address_check_the_user_s_lightning_setup_with_user
 import com.vitorpamplona.amethyst.commons.resources.error_parsing_json_from_lightning_address_s_invoice_fetch_check_the_user_s_lightning_setup_with_user
 import com.vitorpamplona.amethyst.commons.resources.error_unable_to_fetch_invoice
+import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_title
 import com.vitorpamplona.amethyst.commons.resources.incorrect_invoice_amount_sats_from_it_should_have_been
 import com.vitorpamplona.amethyst.commons.resources.it_s_not_possible_to_quote_to_a_draft_note
 import com.vitorpamplona.amethyst.commons.resources.lightning_amount_above_receiver_maximum
@@ -132,6 +134,7 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_emoji_upload_failed
 import com.vitorpamplona.amethyst.commons.resources.marmot_group_default_name
 import com.vitorpamplona.amethyst.commons.resources.marmot_media_epoch_moved
 import com.vitorpamplona.amethyst.commons.resources.missing_lud16
+import com.vitorpamplona.amethyst.commons.resources.mute_set_subscriptions_not_loaded_description
 import com.vitorpamplona.amethyst.commons.resources.no_lightning_address_set
 import com.vitorpamplona.amethyst.commons.resources.no_wallet_found
 import com.vitorpamplona.amethyst.commons.resources.nutzap_failed_no_event
@@ -292,6 +295,8 @@ fun UserNotice.text(): NoticeText =
 
         EmojiListNotice.NotLoaded -> text(Res.string.emoji_list_not_loaded_title, Res.string.emoji_list_not_loaded_description)
 
+        MuteSetSubscriptionNotice.ListNotLoaded -> text(Res.string.hidden_words_lists_title, Res.string.mute_set_subscriptions_not_loaded_description)
+
         NoteActionNotice.CannotQuoteDraft -> text(Res.string.draft_note, Res.string.it_s_not_possible_to_quote_to_a_draft_note)
         NoteActionNotice.ReadOnlyCannotBoost -> text(Res.string.read_only_user, Res.string.login_with_a_private_key_to_be_able_to_boost_posts)
         NoteActionNotice.CitesPrivateNote -> text(Res.string.private_rumor_info_title, Res.string.private_note_cited_publicly)
@@ -430,6 +435,7 @@ fun UserNotice.text(): NoticeText =
         is ZapNotice.Bolt12PaymentFailed -> NoticeText(Res.string.bolt12_zap_error, str(Res.string.bolt12_payment_failed, raw(detail)))
         ZapNotice.Bolt12PaymentTimedOut -> NoticeText(Res.string.bolt12_zap_error, str(Res.string.bolt12_payment_failed, NwcFailure.TimedOut.txt()))
         is ZapNotice.FallbackFailed -> NoticeText(Res.string.error_dialog_zap_error, raw(message))
+        is ZapNotice.CashuMeltFailed -> NoticeText(failure.failureTitle(Res.string.error_dialog_zap_error), failure.txt())
 
         V4VNotice.NoRecipients -> text(Res.string.podcast_value_error_title, Res.string.podcast_value_no_recipients)
         V4VNotice.KeysendNotSupported -> text(Res.string.podcast_value_error_title, Res.string.podcast_value_keysend_not_supported)

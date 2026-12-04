@@ -33,7 +33,12 @@ enum class ConcordViewMode {
     ;
 
     companion object {
-        val DEFAULT = INLINE
+        /**
+         * GROUPED is the default: joining a community with many channels must not flood the inbox
+         * with one row per channel (a single invite used to add eight rows at once). INLINE stays
+         * one setting away in Settings › Messages.
+         */
+        val DEFAULT = GROUPED
 
         fun fromName(name: String?): ConcordViewMode = entries.firstOrNull { it.name == name } ?: DEFAULT
     }

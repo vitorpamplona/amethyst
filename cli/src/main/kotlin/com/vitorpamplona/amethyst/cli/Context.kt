@@ -38,6 +38,7 @@ import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupBlobSt
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevices
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSettings
 import com.vitorpamplona.amethyst.commons.relays.dialableRelays
+import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.marmot.RecipientRelayFetcher
 import com.vitorpamplona.marmot.client.MarmotManager
@@ -675,6 +676,18 @@ class Context(
         com.vitorpamplona.amethyst.commons.relays.index
             .PreferencesIndexRelays()
             .effective()
+
+    /**
+     * Where [author]'s events are found: our outbox, plus for someone else their NIP-65 outbox
+     * and the index relays. Ours stays in for them too: their list may name only relays amy
+     * drops from other people's lists (loopback, private ranges).
+     */
+    suspend fun readRelaysOf(author: HexKey): Set<NormalizedRelayUrl> =
+        if (author == identity.pubKeyHex) {
+            outboxRelays()
+        } else {
+            outboxRelays() + relaysOf(author)?.dialableWriteRelays().orEmpty() + indexRelays()
+        }
 
     /**
      * Seed relays for "look up someone we know nothing about" queries —

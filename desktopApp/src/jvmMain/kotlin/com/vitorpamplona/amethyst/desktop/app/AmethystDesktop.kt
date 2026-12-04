@@ -63,7 +63,11 @@ import com.vitorpamplona.amethyst.commons.resources.desktop_tray_quit
 import com.vitorpamplona.amethyst.commons.resources.desktop_tray_tooltip
 import com.vitorpamplona.amethyst.commons.service.QuicLogBridge
 import com.vitorpamplona.amethyst.commons.ui.app.AmethystApp
+import com.vitorpamplona.amethyst.commons.ui.components.LocalIconButtonIconSize
+import com.vitorpamplona.amethyst.commons.ui.components.LocalIconButtonSize
 import com.vitorpamplona.amethyst.commons.ui.components.animated.AnimatedImageFetcher
+import com.vitorpamplona.amethyst.commons.ui.layouts.LocalWindowDragRegions
+import com.vitorpamplona.amethyst.commons.ui.layouts.WindowDragRegions
 import com.vitorpamplona.amethyst.commons.ui.navigation.drawer.LocalDrawerBadges
 import com.vitorpamplona.amethyst.commons.ui.navigation.drawer.LocalDrawerMetrics
 import com.vitorpamplona.amethyst.commons.ui.note.elements.NowProvider
@@ -291,6 +295,8 @@ fun main(args: Array<String>) {
     // settings go first and Chromium last: its teardown can wait out its 3 s bound.
     Runtime.getRuntime().addShutdownHook(
         Thread {
+            // Removes the NIP-5F socket, so the next signer to start does not find a stale one.
+            runCatching { modules.localSignerServer.stop() }
             runCatching { modules.flushUiPrefs() }
             runCatching { modules.flushAccountSettings() }
             runCatching { modules.flushMarmotReceivedState() }
@@ -316,6 +322,7 @@ fun main(args: Array<String>) {
             concordImageDir = File(filesDir, "concord-images").apply { mkdirs() }.also { it.restrictToOwner("AmethystDesktop") },
             nappletHost = nappletHost,
             composerDialogSizes = DesktopComposerDialogSizes(composerDialogSizes),
+            localSignerServer = modules.localSignerServer,
         )
     val root = DesktopAppRoot(modules, nappletHost)
 
@@ -386,7 +393,7 @@ fun main(args: Array<String>) {
         // An account's NIP-46 signer keeps answering apps once the window is closed, as Android's runs
         // from a background service: the app stays up in the tray (and quits where there is no tray),
         // and the tray's own Quit, the menu's or Cmd+Q end it.
-        val signerRunning by remember { modules.accountsCache.anySignerRunning() }.collectAsState(false)
+        val signerRunning by remember { modules.accountsCache.anySignerRunning(modules.localSignerServer) }.collectAsState(false)
         // The tray icon's files while a tray can show; null when there is none (closing then quits).
         // Windows and Linux draw from these files, not a Painter: a Painter is drawn off-screen
         // first, which can fail (no DirectX 12 on Windows), leaving no icon while the window hides.
@@ -623,84 +630,92 @@ fun main(args: Array<String>) {
                                 // tabs can be dragged to a new place.
                                 var titleBarTakenOver by remember { mutableStateOf(false) }
                                 TakeOverTitleBar(window) { titleBarTakenOver = true }
+                                val activeDragRegions =
+                                    remember { WindowDragRegions() }.takeIf { titleBarTakenOver && titleBar > 0.dp }
                                 // A click on the window in the background only brings it forward.
                                 Box(
                                     Modifier
                                         .fillMaxSize()
                                         .clickToActivate(window, LocalWindowInfo.current)
                                         .trackWheelScrolling(wheelScrolling)
-                                        .titleBarWindowDrag(window, if (titleBarTakenOver) titleBar else 0.dp),
+                                        .titleBarWindowDrag(
+                                            window = window,
+                                            band = if (titleBarTakenOver) titleBar else 0.dp,
+                                            dragRegions = activeDragRegions,
+                                        ),
                                 ) {
-                                    Column(Modifier.fillMaxSize()) {
-                                        ProvideTitleBarInsets(titleBar) {
-                                            // The window's size reads 0 x 0 until its first layout. Composed before
-                                            // then, the app picked the phone layout, composed all of it and threw it
-                                            // away a frame later for the real one: ~1.2 s of a cold start's UI thread.
-                                            // Latched: once sized, a later 0 x 0 report (a hidden or minimized window on
-                                            // some platforms) must not tear down the account, its screens and subscriptions.
-                                            val windowInfo = LocalWindowInfo.current
-                                            var windowSized by remember { mutableStateOf(windowInfo.containerSize != IntSize.Zero) }
-                                            if (!windowSized) {
-                                                LaunchedEffect(windowInfo) {
-                                                    snapshotFlow { windowInfo.containerSize }.first { it != IntSize.Zero }
-                                                    windowSized = true
-                                                }
-                                            }
-                                            Box(Modifier.weight(1f).fillMaxWidth()) {
-                                                if (windowSized) {
-                                                    // Claude Code sessions waiting on the user, beside their drawer item.
-                                                    CompositionLocalProvider(LocalDrawerBadges provides mapOf(NavBarItem.CLAUDE_CODE to ClaudeCodeService.shared.needsYou)) {
-                                                        AmethystApp(modules.sessionManager, root)
+                                    CompositionLocalProvider(LocalWindowDragRegions provides activeDragRegions) {
+                                        Column(Modifier.fillMaxSize()) {
+                                            ProvideTitleBarInsets(titleBar) {
+                                                // The window's size reads 0 x 0 until its first layout. Composed before
+                                                // then, the app picked the phone layout, composed all of it and threw it
+                                                // away a frame later for the real one: ~1.2 s of a cold start's UI thread.
+                                                // Latched: once sized, a later 0 x 0 report (a hidden or minimized window on
+                                                // some platforms) must not tear down the account, its screens and subscriptions.
+                                                val windowInfo = LocalWindowInfo.current
+                                                var windowSized by remember { mutableStateOf(windowInfo.containerSize != IntSize.Zero) }
+                                                if (!windowSized) {
+                                                    LaunchedEffect(windowInfo) {
+                                                        snapshotFlow { windowInfo.containerSize }.first { it != IntSize.Zero }
+                                                        windowSized = true
                                                     }
                                                 }
-                                                // Toasts show here unless a screen window has the focus (it shows them).
-                                                if (windows.focusedScreenWindow == null) {
-                                                    SnackbarHost(platform.snackbarHostState, Modifier.align(Alignment.BottomCenter))
-                                                }
-                                                if (askQuit) {
-                                                    PrintQuitDialog(
-                                                        onKeepPrinting = {
-                                                            askQuit = false
-                                                            MacQuitResponse.declined()
-                                                            windows.hideForPrint()
-                                                        },
-                                                        onQuit = {
-                                                            askQuit = false
-                                                            // Quit once the cancelled runs have recorded it (or a few
-                                                            // seconds passed): a morning cancelled unrecorded resumes
-                                                            // at the next launch.
-                                                            quitScope.launch {
-                                                                printers.cancelAllAndSettle()
-                                                                quit()
-                                                            }
-                                                        },
-                                                        onDismiss = {
-                                                            askQuit = false
-                                                            MacQuitResponse.declined()
-                                                        },
-                                                    )
-                                                }
-                                                if (explainTray) {
-                                                    TrayExplainDialog(
-                                                        onKeepRunning = {
-                                                            explainTray = false
-                                                            trayExplained.set()
-                                                            windows.hideToTray(root.navigator.stacks?.arrangement)
-                                                        },
-                                                        onQuit = {
-                                                            explainTray = false
-                                                            trayExplained.set()
-                                                            requestQuit()
-                                                        },
-                                                        // Dismissed: the window stays, and the next close asks again.
-                                                        onDismiss = { explainTray = false },
-                                                    )
+                                                Box(Modifier.weight(1f).fillMaxWidth()) {
+                                                    if (windowSized) {
+                                                        // Claude Code sessions waiting on the user, beside their drawer item.
+                                                        CompositionLocalProvider(LocalDrawerBadges provides mapOf(NavBarItem.CLAUDE_CODE to ClaudeCodeService.shared.needsYou)) {
+                                                            AmethystApp(modules.sessionManager, root)
+                                                        }
+                                                    }
+                                                    // Toasts show here unless a screen window has the focus (it shows them).
+                                                    if (windows.focusedScreenWindow == null) {
+                                                        SnackbarHost(platform.snackbarHostState, Modifier.align(Alignment.BottomCenter))
+                                                    }
+                                                    if (askQuit) {
+                                                        PrintQuitDialog(
+                                                            onKeepPrinting = {
+                                                                askQuit = false
+                                                                MacQuitResponse.declined()
+                                                                windows.hideForPrint()
+                                                            },
+                                                            onQuit = {
+                                                                askQuit = false
+                                                                // Quit once the cancelled runs have recorded it (or a few
+                                                                // seconds passed): a morning cancelled unrecorded resumes
+                                                                // at the next launch.
+                                                                quitScope.launch {
+                                                                    printers.cancelAllAndSettle()
+                                                                    quit()
+                                                                }
+                                                            },
+                                                            onDismiss = {
+                                                                askQuit = false
+                                                                MacQuitResponse.declined()
+                                                            },
+                                                        )
+                                                    }
+                                                    if (explainTray) {
+                                                        TrayExplainDialog(
+                                                            onKeepRunning = {
+                                                                explainTray = false
+                                                                trayExplained.set()
+                                                                windows.hideToTray(root.navigator.stacks?.arrangement)
+                                                            },
+                                                            onQuit = {
+                                                                explainTray = false
+                                                                trayExplained.set()
+                                                                requestQuit()
+                                                            },
+                                                            // Dismissed: the window stays, and the next close asks again.
+                                                            onDismiss = { explainTray = false },
+                                                        )
+                                                    }
                                                 }
                                             }
+                                            // Whatever plays keeps playing across screens and after its card
+                                            // scrolls away; this bar is where it is paused, seeked or stopped.
+                                            NowPlayingBar()
                                         }
-                                        // Whatever plays keeps playing across screens and after its card
-                                        // scrolls away; this bar is where it is paused, seeked or stopped.
-                                        NowPlayingBar()
                                     }
                                     // The video player's full-screen button: the playing video over the
                                     // whole window, in OS full screen.
@@ -778,9 +793,23 @@ private fun DesktopTheme(
         iconWeight = PlatformIconWeight.current,
         typography = DesktopTypography,
         showHover = showHover,
-        content = content,
-    )
+    ) {
+        // Material's icon button is a 40 dp circle in a 48 dp touch target: a row of 24 dp icons sat
+        // 24 dp apart. With a mouse they are 32 dp, targets included; text fields, switches and
+        // checkboxes keep Material's sizes, which their layouts are built around.
+        CompositionLocalProvider(
+            LocalIconButtonSize provides DesktopIconButtonSize,
+            LocalIconButtonIconSize provides DesktopIconButtonIconSize,
+            content = content,
+        )
+    }
 }
+
+/** An icon button on desktop: sized for a mouse, where Material's are for a finger. */
+private val DesktopIconButtonSize = 32.dp
+
+// The dock's panel headers' size: Material's 24 dp leaves a 32 dp button no margin.
+private val DesktopIconButtonIconSize = 20.dp
 
 /**
  * X11 (and XWayland) docks and app switchers find a window's app by its WM_CLASS, matched against the

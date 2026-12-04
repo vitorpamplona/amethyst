@@ -47,15 +47,26 @@ sealed interface ContentBlock {
         val summary: String? get() = toolInputSummary(input)
     }
 
+    /** What a tool gave back: its [text], and the [images] it returned (a screenshot it read, a picture an MCP tool made). */
     data class ToolResult(
         val toolUseId: String,
         val text: String,
         val isError: Boolean,
+        val images: List<Image> = emptyList(),
     ) : ContentBlock
 
+    /**
+     * An image in a message. A saved conversation keeps the image itself: its bytes as [base64],
+     * or the [path] of the file it was read from. Either is null when the agent kept neither.
+     */
     data class Image(
         val mediaType: String?,
-    ) : ContentBlock
+        val base64: String? = null,
+        val path: String? = null,
+    ) : ContentBlock {
+        // The bytes can run to megabytes: a log line names the image, not its contents.
+        override fun toString(): String = "Image(mediaType=$mediaType, base64=${base64?.let { "${it.length} chars" }}, path=$path)"
+    }
 
     data class Other(
         val type: String?,

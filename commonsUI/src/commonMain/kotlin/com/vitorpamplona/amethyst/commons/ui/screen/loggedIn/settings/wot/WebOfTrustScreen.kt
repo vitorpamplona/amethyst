@@ -50,12 +50,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -178,6 +176,10 @@ import com.vitorpamplona.amethyst.commons.resources.wot_syncing
 import com.vitorpamplona.amethyst.commons.resources.wot_use_provider
 import com.vitorpamplona.amethyst.commons.resources.wot_waiting_wifi_body
 import com.vitorpamplona.amethyst.commons.resources.wot_waiting_wifi_title
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -848,34 +850,39 @@ private fun ProviderMenu(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            if (site != null) {
+        RoundedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            RoundedMenuSection {
+                if (site != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringRes(Res.string.wot_open_website)) },
+                        leadingIcon = { MenuIcon(MaterialSymbols.OpenInBrowser) },
+                        onClick = {
+                            open = false
+                            actions.onOpenSite(site)
+                        },
+                        modifier = RoundedMenuItemModifier,
+                    )
+                }
                 DropdownMenuItem(
-                    text = { Text(stringRes(Res.string.wot_open_website)) },
-                    leadingIcon = { MenuIcon(MaterialSymbols.OpenInBrowser) },
+                    text = { Text(stringRes(Res.string.wot_redownload)) },
+                    leadingIcon = { MenuIcon(MaterialSymbols.CloudDownload) },
+                    enabled = canRedownload,
                     onClick = {
                         open = false
-                        actions.onOpenSite(site)
+                        actions.onRedownload()
                     },
+                    modifier = RoundedMenuItemModifier,
+                )
+                DropdownMenuItem(
+                    text = { Text(stringRes(Res.string.wot_remove_provider), color = MaterialTheme.colorScheme.error) },
+                    leadingIcon = { MenuIcon(MaterialSymbols.Delete, isDanger = true) },
+                    onClick = {
+                        open = false
+                        actions.onRemoveProvider()
+                    },
+                    modifier = RoundedMenuItemModifier,
                 )
             }
-            DropdownMenuItem(
-                text = { Text(stringRes(Res.string.wot_redownload)) },
-                leadingIcon = { MenuIcon(MaterialSymbols.CloudDownload) },
-                enabled = canRedownload,
-                onClick = {
-                    open = false
-                    actions.onRedownload()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringRes(Res.string.wot_remove_provider), color = MaterialTheme.colorScheme.error) },
-                leadingIcon = { MenuIcon(MaterialSymbols.Delete, isDanger = true) },
-                onClick = {
-                    open = false
-                    actions.onRemoveProvider()
-                },
-            )
         }
     }
 }

@@ -38,7 +38,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -76,6 +75,7 @@ import com.vitorpamplona.amethyst.commons.resources.sats
 import com.vitorpamplona.amethyst.commons.resources.topup_mint_amount_label
 import com.vitorpamplona.amethyst.commons.resources.topup_mint_confirm
 import com.vitorpamplona.amethyst.commons.resources.topup_mint_title
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -86,7 +86,6 @@ import com.vitorpamplona.amethyst.commons.wallet.ReloadSource
 import com.vitorpamplona.amethyst.commons.wallet.TopUpMintViewModel
 import com.vitorpamplona.amethyst.commons.wallet.TopUpStatus
 import kotlinx.coroutines.launch
-import androidx.compose.material3.Icon as Material3Icon
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -140,7 +139,7 @@ fun TopUpMintScreen(
                     modifier = Modifier.fillMaxWidth().padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Material3Icon(
+                    Icon(
                         imageVector = CustomHashTagIcons.Cashu,
                         contentDescription = null,
                         modifier = Modifier.size(26.dp),

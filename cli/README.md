@@ -283,6 +283,20 @@ amy --account bob login 'bunker://<alice-pubkey>?relay=wss://relay.example/&secr
 amy --account bob event --kind 1 --content "signed remotely"   # authored by alice
 ```
 
+### Local signing (NIP-5F socket)
+
+`amy signer` signs for programs on the same computer over a Unix socket, so a desktop app (Amethyst Desktop's "Login with a local signer", ngit, a script) uses amy's key without holding it.
+
+| Command | What it does |
+|---|---|
+| `amy signer [--socket PATH] [--perms P] [--interactive] [--timeout SECS]` | Serve the active local-key account at `$HOME/.local/share/nostr/signer.sock` (or `$NOSTR_SIGNER_SOCKET`, or `--socket`) until interrupted. Prints `{socket, pubkey}`. `--perms`/`--interactive` gate requests as in `bunker`, and `--interactive` also asks before each login; with neither, every login and request is approved. Logged-in clients are remembered in `~/.amy/<account>/local-signer.json` by their secret, so they stay logged in across restarts; a client's `disconnect` forgets it. `socket_in_use` when another signer (Amber, Amethyst) holds the socket; amy never takes it over. |
+
+```bash
+# terminal 1: sign relay AUTHs only, refuse everything else
+amy --account alice signer --perms sign_event:22242
+# terminal 2: any NIP-5F client finds the socket at the default path
+```
+
 ### Raw events
 
 | Command | What it does |
@@ -464,6 +478,38 @@ verbs and `use`/`unuse` any pack as `naddr1…` or `30030:<pubkey>:<d>`.
 | `amy emoji import PACK SOURCE [--private] [--replace] [--server URL] [--dry-run]` | Bulk add in one new version of the pack. SOURCE is a folder of images (recursive), a `.zip` of images, one image, or a text list of `shortcode url` lines. Images upload to `--server` or the first server of your kind:10063 Blossom list and are named after the file (`party parrot.gif` → `party_parrot`, repeats get `_2`); shortcodes already in the pack are skipped before uploading. Uploads run four at a time; a failed one is reported under `failed` and doesn't stop the rest. Images over 10 MB are listed in `too_large`; a folder or `.zip` is read up to 2,000 images (256 MB of them), with `truncated: true` past that; a `.zip` over 128 MB is refused. |
 | `amy emoji list` | The packs (and loose emojis) in your kind:10030 emoji list. |
 | `amy emoji use PACK` / `amy emoji unuse PACK` | Add / remove a pack, yours or anyone's, to / from your emoji list. |
+
+### Mute sets (NIP-51)
+
+Named public lists of words to hide that anyone can subscribe to, and your
+subscription list: the sets whose words you apply on top of your own. Built by the
+same commons `MuteSetActions` the app's Hidden Words Lists screens use, so the word
+rules are the app's: a word is trimmed and lowercased, shorter than 3 characters is
+refused, a set holds at most 1,000 words, and the sets you subscribe to apply at most
+5,000 words together, in list order. Every edit fetches the newest version from your
+relays first; amy keeps no saved copy. SET is your set's `d` tag, or any set as
+`naddr1…` or `<kind>:<pubkey>:<d>`. Every verb takes `--timeout SECS` (default 8)
+and refuses a flag given twice: several values go comma-separated in one.
+
+| Command | What it does |
+|---|---|
+| `amy muteset list [USER]` | A user's sets (default: yours), in the app's order. `{pubkey, count, sets: [{d_tag, address, naddr, author, title, description, word_count, event_id, created_at}]}`. |
+| `amy muteset show SET` | One set: its summary plus `mine`, `subscribed` (null when your list could not be read) and `words`. A set the relays do not hold is `not_found`. |
+| `amy muteset create --title T [--description D] [--words W[,W…]] [--d DTAG] [--subscribe]` | Publish a new set (`exists` if you already have that `d` tag). Words are cleaned by the rules; the output repeats them under `words`. `--subscribe` subscribes too, with your first outbox relay as the hint: its result is under `subscription` (`{changed, based_on, event_id, published_to, rejected_by}`, or `{changed: false, error, detail}`). A failed subscription leaves the set published. |
+| `amy muteset edit SET [--title T] [--description D]` | Rename; an empty `--description` clears it. `changed: false` when nothing would change. |
+| `amy muteset add SET WORD[,WORD…]` | Add words in one new version: `{d_tag, changed, added, refused: [{word, reason}], word_count, based_on}`, `reason` one of `too_short`, `already_there`, `list_full`. Exits 0 when the set was edited or every word was refused: a refusal is the rules' answer, not an error. |
+| `amy muteset remove SET WORD[,WORD…]` | Remove words, matched exactly as the set holds them: `{d_tag, changed, removed, missing, word_count, based_on}`. |
+| `amy muteset delete SET` | NIP-09 deletion request for your set: `{d_tag, address, deleted_event_id, still_subscribed}`. It only deletes; `still_subscribed` says you still subscribe to it. |
+| `amy muteset subscriptions` | Your subscriptions in list order (public entries, then private ones decrypted): `{pubkey, event_id, count, applied_word_count, word_limit, subscriptions: [{address, naddr, curator, d_tag, relay_hint, private, title, word_count, raw_word_count, state, created_at}]}`. `state` is `applied`, `over_limit` (the set that would pass the limit and every one after it) or `unavailable` (not on the relays). |
+| `amy muteset subscribe SET [--relay URL]` | Add a private entry, encrypted to yourself (`--relay` is the hint; an `naddr`'s relay otherwise): `{address, naddr, title, found, changed, based_on}`. Already subscribed is `changed: false`. |
+| `amy muteset unsubscribe SET` | Remove every entry for the set, public or private: `{address, naddr, changed, based_on}`. |
+
+Writes add `event_id`, `created_at`, `published_to` and `rejected_by`. Subscribing
+and unsubscribing need your list's current version: when no relay answers and the
+local store has none, nothing is signed and the verb fails with `no_relay_served`
+(exit 1), so a list amy could not see is never replaced by a new one. The list is read
+from the write relays of your own relay list (looked up first on a fresh machine), not
+from the default relays amy falls back to: a default relay's "none" proves nothing.
 
 ### Cashu wallet (NIP-60 / NIP-61)
 

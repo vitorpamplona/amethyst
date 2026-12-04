@@ -43,6 +43,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -317,6 +318,12 @@ internal fun ComposerImageRow(
     }
 }
 
+/**
+ * Opens a message's or a tool call's images full size, from the one at the index. The chat
+ * provides it; a row outside a chat shows the pictures without opening them.
+ */
+internal val LocalOpenImage = staticCompositionLocalOf<((List<SentImage>, Int) -> Unit)?> { null }
+
 /** The images a message carried: their pictures while the files are there, a placeholder after. */
 @Composable
 internal fun SentImageRow(
@@ -327,19 +334,46 @@ internal fun SentImageRow(
 ) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         images.forEachIndexed { index, image ->
-            val picture by produceState<ImageBitmap?>(null, image.file) {
-                value =
-                    image.file?.let { path ->
-                        withContext(Dispatchers.IO) {
-                            val file = File(path)
-                            if (file.isFile) thumbnail(file.readBytes()) else null
-                        }
-                    }
+            val picture by produceState(image.file?.let(SentThumbnails::cached), image.file) {
+                if (value == null) value = image.file?.let { path -> withContext(Dispatchers.IO) { SentThumbnails.load(path) } }
             }
             val name = image.name
             val open = onOpen?.takeIf { picture != null }?.let { { it(index) } }
             if (name != null) HoverTooltip(name) { ImageTile(picture, 96.dp, open) } else ImageTile(picture, 96.dp, open)
         }
+    }
+}
+
+/**
+ * The sent images' small pictures, by file: a chat's rows leave and come back as it scrolls, and
+ * reading and scaling a full screenshot again each time is the slow part. A file is never
+ * rewritten in place (a pasted image is a new file; a saved one is named by its contents).
+ */
+private object SentThumbnails {
+    /** About 230 KB each at the largest: a few long chats' worth. */
+    private const val MAX = 48
+
+    private val byPath =
+        object : LinkedHashMap<String, ImageBitmap>(MAX, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>?) = size > MAX
+        }
+
+    fun cached(path: String): ImageBitmap? = synchronized(byPath) { byPath[path] }
+
+    /** Reads and scales [path]; call off the main thread. Null while the file isn't there. */
+    fun load(path: String): ImageBitmap? {
+        cached(path)?.let { return it }
+        val file = File(path)
+        if (!file.isFile) return null
+        val picture =
+            try {
+                thumbnail(file.readBytes())
+            } catch (e: IOException) {
+                Log.w("ClaudeCodeAttachments", "Could not read $path", e)
+                null
+            } ?: return null
+        synchronized(byPath) { byPath[path] = picture }
+        return picture
     }
 }
 

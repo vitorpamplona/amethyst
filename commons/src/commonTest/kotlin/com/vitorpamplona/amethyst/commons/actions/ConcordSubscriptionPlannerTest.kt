@@ -141,6 +141,16 @@ class ConcordSubscriptionPlannerTest {
             assertEquals(listOf(1059), preview.filter.kinds) // stored wraps only — not ephemeral 21059 typing
             val general = ConcordActions.publicChannel(community.communityRoot, community.generalChannelId, community.rootEpoch).publicKeyHex
             assertTrue(preview.filter.authors?.contains(general) == true, "no limit:1 preview for #general")
+
+            // A channel the caller already warmed from this last-read time gets no filter.
+            var asked: Pair<String, Long>? = null
+            val skipped =
+                ConcordSubscriptionPlanner.channelPreviewFilters(entry, state, lastReadFor = { 0L }, include = { id, lastRead ->
+                    asked = id to lastRead
+                    false
+                })
+            assertTrue(skipped.isEmpty(), "a channel turned down by include was still fetched")
+            assertEquals(community.generalChannelIdHex to 0L, asked)
         }
 
     @Test

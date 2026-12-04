@@ -29,10 +29,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -69,6 +67,10 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_hub_link
 import com.vitorpamplona.amethyst.commons.resources.cordn_invitations_entry_action
 import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.platform.AppBottomBar
@@ -342,25 +344,27 @@ private fun CordnGroupListMenu(nav: INav) {
     IconButton(onClick = { menuOpen = true }) {
         Icon(symbol = MaterialSymbols.MoreVert, contentDescription = stringRes(Res.string.more_options))
     }
-    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-        CordnGroupListMenuItem(Res.string.cordn_create_action, MaterialSymbols.Add) {
-            menuOpen = false
-            nav.nav(Route.CordnCreateGroup)
-        }
-        // Invitations are fetched only when someone opens that screen (every call to a
-        // coordinator is metadata, spec/00.md §8), so this is a plain way in, never a badge.
-        CordnGroupListMenuItem(Res.string.cordn_groups_menu_invitations, MaterialSymbols.MoveToInbox) {
-            menuOpen = false
-            nav.nav(Route.CordnInvitations)
-        }
-        // Where a cordn1… or cordn.net link someone shared gets pasted, scanned and joined.
-        CordnGroupListMenuItem(Res.string.cordn_hub_link, MaterialSymbols.Link) {
-            menuOpen = false
-            nav.nav(Route.CordnLink())
-        }
-        CordnGroupListMenuItem(Res.string.cordn_groups_manage, MaterialSymbols.Dns) {
-            menuOpen = false
-            nav.nav(Route.CordnCoordinators)
+    RoundedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+        RoundedMenuSection {
+            CordnGroupListMenuItem(Res.string.cordn_create_action, MaterialSymbols.Add) {
+                menuOpen = false
+                nav.nav(Route.CordnCreateGroup)
+            }
+            // Invitations are fetched only when someone opens that screen (every call to a
+            // coordinator is metadata, spec/00.md §8), so this is a plain way in, never a badge.
+            CordnGroupListMenuItem(Res.string.cordn_groups_menu_invitations, MaterialSymbols.MoveToInbox) {
+                menuOpen = false
+                nav.nav(Route.CordnInvitations)
+            }
+            // Where a cordn1… or cordn.net link someone shared gets pasted, scanned and joined.
+            CordnGroupListMenuItem(Res.string.cordn_hub_link, MaterialSymbols.Link) {
+                menuOpen = false
+                nav.nav(Route.CordnLink())
+            }
+            CordnGroupListMenuItem(Res.string.cordn_groups_manage, MaterialSymbols.Dns) {
+                menuOpen = false
+                nav.nav(Route.CordnCoordinators)
+            }
         }
     }
 }
@@ -375,5 +379,6 @@ private fun CordnGroupListMenuItem(
         text = { Text(stringRes(label)) },
         leadingIcon = { Icon(symbol = symbol, contentDescription = null) },
         onClick = onClick,
+        modifier = RoundedMenuItemModifier,
     )
 }

@@ -82,6 +82,7 @@ import com.vitorpamplona.amethyst.commons.ui.feeds.RenderFeedContentState
 import com.vitorpamplona.amethyst.commons.ui.feeds.SaveableFeedContentState
 import com.vitorpamplona.amethyst.commons.ui.feeds.ScrollStateKeys
 import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
+import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.FabBottomBarPadded
@@ -182,6 +183,8 @@ fun RelayGroupDiscoveryScreen(
                         // bucketing the whole feed here is cheap; the per-row live state (metadata,
                         // message preview) still streams lazily inside each row as it scrolls on.
                         val entries = remember(items.list) { toRelayRailEntries(items.list) }
+                        val itemAnimations = rememberFeedItemAnimations(listState)
+
                         LazyColumn(
                             contentPadding = rememberFeedContentPadding(FeedPadding),
                             modifier = Modifier.fillMaxWidth(),
@@ -194,9 +197,9 @@ fun RelayGroupDiscoveryScreen(
                             ) { _, entry ->
                                 when (entry) {
                                     is RelayRailEntry.Header ->
-                                        RelayRailHeader(entry.relay, entry.groupCount, Modifier.animateItem(), accountViewModel, nav)
+                                        RelayRailHeader(entry.relay, entry.groupCount, Modifier.animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut), accountViewModel, nav)
                                     is RelayRailEntry.GroupRow ->
-                                        RelayGroupRailRow(entry.note, entry.isFirst, entry.isLast, Modifier.animateItem(), follows.authors, accountViewModel, nav)
+                                        RelayGroupRailRow(entry.note, entry.isFirst, entry.isLast, Modifier.animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut), follows.authors, accountViewModel, nav)
                                 }
                             }
                         }

@@ -42,8 +42,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -94,6 +92,9 @@ import com.vitorpamplona.amethyst.commons.resources.drawing_tool_pencil
 import com.vitorpamplona.amethyst.commons.resources.drawing_tool_spray
 import com.vitorpamplona.amethyst.commons.resources.drawing_undo
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import org.jetbrains.compose.resources.StringResource
 
@@ -322,23 +323,25 @@ private fun SizeButton(state: DrawingEditorState) {
                 }
             }
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            Column(Modifier.width(240.dp).padding(horizontal = 16.dp, vertical = 8.dp)) {
-                Text(label, style = MaterialTheme.typography.labelLarge)
-                Canvas(Modifier.fillMaxWidth().height(48.dp)) {
-                    val stroke = (state.width * PREVIEW_UNIT.toPx() * 2f).coerceAtLeast(1.5.dp.toPx())
-                    val path =
-                        Path().apply {
-                            moveTo(stroke, size.height * 0.65f)
-                            cubicTo(size.width * 0.3f, size.height * 0.05f, size.width * 0.6f, size.height * 1.0f, size.width - stroke, size.height * 0.35f)
-                        }
-                    drawPath(path, ink, style = Stroke(stroke, cap = StrokeCap.Round))
+        RoundedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            RoundedMenuSection {
+                Column(Modifier.width(240.dp).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Text(label, style = MaterialTheme.typography.labelLarge)
+                    Canvas(Modifier.fillMaxWidth().height(48.dp)) {
+                        val stroke = (state.width * PREVIEW_UNIT.toPx() * 2f).coerceAtLeast(1.5.dp.toPx())
+                        val path =
+                            Path().apply {
+                                moveTo(stroke, size.height * 0.65f)
+                                cubicTo(size.width * 0.3f, size.height * 0.05f, size.width * 0.6f, size.height * 1.0f, size.width - stroke, size.height * 0.35f)
+                            }
+                        drawPath(path, ink, style = Stroke(stroke, cap = StrokeCap.Round))
+                    }
+                    Slider(
+                        value = state.width,
+                        onValueChange = { state.width = it },
+                        valueRange = DrawingEditorState.MIN_WIDTH..DrawingEditorState.MAX_WIDTH,
+                    )
                 }
-                Slider(
-                    value = state.width,
-                    onValueChange = { state.width = it },
-                    valueRange = DrawingEditorState.MIN_WIDTH..DrawingEditorState.MAX_WIDTH,
-                )
             }
         }
     }

@@ -33,7 +33,9 @@ import com.vitorpamplona.amethyst.commons.model.chats.ConcordServerRoomNote
 import com.vitorpamplona.amethyst.commons.model.chats.PinnedChatroomNote
 import com.vitorpamplona.amethyst.commons.model.chats.RelayGroupServerRoomNote
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordChannel
+import com.vitorpamplona.amethyst.commons.model.concord.ConcordCommunitySession
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordViewMode
+import com.vitorpamplona.amethyst.commons.model.concordChannelLastReadRoute
 import com.vitorpamplona.amethyst.commons.model.geohashChat.GeohashChatChannel
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupChatroom
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
@@ -270,39 +272,49 @@ class ChatroomListKnownFeedFilter(
         // channel). In GROUPED mode all of a community's channels collapse into one community row
         // positioned by that community's newest message. Concord groups by community exactly as
         // NIP-29 groups by host relay above; both interleave with the rest of Messages by recency.
+        // Communities this account hid from Messages ("Remove from Messages") emit no rows in
+        // either mode; the Concord hub is the way back to them. Never-opened communities are
+        // quiet: they sort under New Requests until the user opens any channel of theirs, the
+        // same participation gate Marmot groups apply to invitees.
+        val hiddenConcordCommunities = account.concordInboxStates.hidden.value
         val concordChannels =
             if (!isEnabled(ChatFeedType.CONCORD)) {
                 emptyList()
             } else {
-                when (account.settings.concordViewMode.value) {
-                    ConcordViewMode.INLINE ->
-                        account.concordSessions.sessions().flatMap { session ->
-                            // Not folded yet (just joined, or its Control Plane never arrived): no
-                            // channels to list, so show the community itself. Skipping it made a
-                            // community whose genesis is missing invisible everywhere, with no way in
-                            // and no way to leave it.
-                            val state = session.state.value ?: return@flatMap listOf<Note>(ConcordServerRoomNote(session.entry.id, null))
-                            state.channels.keys.map { channelIdHex ->
-                                val channel = LocalCache.getOrCreateConcordChannel(ConcordChannelId(session.entry.id, channelIdHex))
-                                channel.newestConcordNote(account) ?: channel.placeholderNote()
-                            }
-                        }
+                account.concordSessions
+                    .sessions()
+                    .filter { session -> session.entry.id !in hiddenConcordCommunities && account.isConcordCommunityOpened(session) }
+                    .let { opened ->
+                        when (account.settings.concordViewMode.value) {
+                            ConcordViewMode.INLINE ->
+                                opened.flatMap { session ->
+                                    // Not folded yet (just joined, or its Control Plane never arrived): no
+                                    // channels to list, so show the community itself. Skipping it made a
+                                    // community whose genesis is missing invisible everywhere, with no way in
+                                    // and no way to leave it.
+                                    val state = session.state.value ?: return@flatMap listOf<Note>(ConcordServerRoomNote(session.entry.id, null))
+                                    state.channels.keys.map { channelIdHex ->
+                                        val channel = LocalCache.getOrCreateConcordChannel(ConcordChannelId(session.entry.id, channelIdHex))
+                                        channel.newestConcordNote(account) ?: channel.placeholderNote()
+                                    }
+                                }
 
-                    ConcordViewMode.GROUPED ->
-                        // One row per joined community, carrying the newest message across ALL its channels.
-                        account.concordSessions.sessions().map { session ->
-                            // An unfolded community still gets its row (see INLINE above).
-                            val state = session.state.value
-                            val newest =
-                                state
-                                    ?.channels
-                                    ?.keys
-                                    .orEmpty()
-                                    .mapNotNull { LocalCache.getOrCreateConcordChannel(ConcordChannelId(session.entry.id, it)).newestConcordNote(account) }
-                                    .maxByOrNull { it.createdAt() ?: 0L }
-                            ConcordServerRoomNote(session.entry.id, newest)
+                            ConcordViewMode.GROUPED ->
+                                // One row per joined community, carrying the newest message across ALL its channels.
+                                opened.map { session ->
+                                    // An unfolded community still gets its row (see INLINE above).
+                                    val state = session.state.value
+                                    val newest =
+                                        state
+                                            ?.channels
+                                            ?.keys
+                                            .orEmpty()
+                                            .mapNotNull { LocalCache.getOrCreateConcordChannel(ConcordChannelId(session.entry.id, it)).newestConcordNote(account) }
+                                            .maxByOrNull { it.createdAt() ?: 0L }
+                                    ConcordServerRoomNote(session.entry.id, newest)
+                                }
                         }
-                }
+                    }
             }
 
         return sort(
@@ -522,13 +534,24 @@ class ChatroomListKnownFeedFilter(
         account: Account,
     ): MutableMap<String, Note> {
         if (!isEnabled(ChatFeedType.CONCORD)) return mutableMapOf()
+        val hiddenCommunities = account.concordInboxStates.hidden.value
+        // A message landing in a never-opened community must not graft a Known row in through the
+        // additive path: the community stays a New Request until the user opens it (see
+        // [isConcordCommunityOpened]), so this filter enforces the same gate feed() does.
+        val quietCommunities =
+            account.concordSessions
+                .sessions()
+                .filterNot { account.isConcordCommunityOpened(it) }
+                .mapTo(HashSet()) { it.entry.id }
         // Newest new message per channel (INLINE) or per community (GROUPED).
         val grouped = account.settings.concordViewMode.value == ConcordViewMode.GROUPED
         val newestPerKey = mutableMapOf<String, Note>()
         newItems.forEach { newNote ->
             val channel = newNote.inGatherers?.firstNotNullOfOrNull { it as? ConcordChannel } ?: return@forEach
             if (newNote.event == null || !account.isAcceptable(newNote)) return@forEach
-            val key = if (grouped) channel.channelId.communityId else channel.channelId.toKey()
+            val communityId = channel.channelId.communityId
+            if (communityId in hiddenCommunities || communityId in quietCommunities) return@forEach
+            val key = if (grouped) communityId else channel.channelId.toKey()
             val last = newestPerKey[key]
             if (last == null || (newNote.createdAt() ?: 0L) > (last.createdAt() ?: 0L)) newestPerKey[key] = newNote
         }
@@ -747,4 +770,17 @@ class ChatroomListKnownFeedFilter(
     // metadata/create note for the same channel instead of duplicating it
     // (which would yield the same LazyColumn key twice).
     private fun publicChannelIdOf(note: Note): String? = publicChatChannelIdOf(note.event)
+}
+
+/**
+ * True when ANY channel of this community has an advanced last-read marker: the user has been
+ * inside it. Shared by [ChatroomListKnownFeedFilter] and [ChatroomListNewFeedFilter] so a joined
+ * community sits in strictly one tab: New Requests until opened, Known once any channel has been
+ * opened. Only the open channel's read-marking advances these routes, so never-opened communities
+ * stay put without any new state to persist. An unfolded community (no Control Plane yet) has no
+ * channels and therefore reads as not opened.
+ */
+internal fun Account.isConcordCommunityOpened(session: ConcordCommunitySession): Boolean {
+    val state = session.state.value ?: return false
+    return state.channels.keys.any { channel -> loadLastRead(concordChannelLastReadRoute(session.entry.id, channel)) > 0 }
 }

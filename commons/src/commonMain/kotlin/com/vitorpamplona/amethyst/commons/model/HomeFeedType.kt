@@ -138,8 +138,20 @@ enum class HomeFeedType(
     ;
 
     companion object {
-        /** Every group, enabled by default so a fresh (or never-customized) account loads everything. */
+        /** Every group. */
         val ALL: Set<HomeFeedType> = entries.toSet()
+
+        /** Groups switched off on an account that never saved a choice: Git issues and PRs are niche. */
+        val DISABLED_BY_DEFAULT: Set<HomeFeedType> = setOf(GIT)
+
+        /** What a fresh account loads: everything except [DISABLED_BY_DEFAULT]. */
+        val DEFAULT_ENABLED: Set<HomeFeedType> = ALL - DISABLED_BY_DEFAULT
+
+        /**
+         * The enabled set for a stored list of disabled codes. Null means the account never saved
+         * one, so it gets [DEFAULT_ENABLED]; an empty string is a saved "everything on".
+         */
+        fun enabledFromStored(disabled: String?): Set<HomeFeedType> = if (disabled == null) DEFAULT_ENABLED else ALL - decode(disabled)
 
         fun fromCode(code: String?): HomeFeedType? = entries.firstOrNull { it.code == code }
 

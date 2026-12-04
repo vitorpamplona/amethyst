@@ -74,6 +74,7 @@ import com.vitorpamplona.amethyst.commons.resources.amount_in_sats
 import com.vitorpamplona.amethyst.commons.resources.copied_to_clipboard
 import com.vitorpamplona.amethyst.commons.resources.copy_to_clipboard
 import com.vitorpamplona.amethyst.commons.resources.custom_zaps_add_a_message_example
+import com.vitorpamplona.amethyst.commons.resources.payment_not_confirmed
 import com.vitorpamplona.amethyst.commons.resources.sats
 import com.vitorpamplona.amethyst.commons.resources.send_payment_amount
 import com.vitorpamplona.amethyst.commons.resources.send_payment_done
@@ -105,7 +106,6 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
-import androidx.compose.material3.Icon as M3Icon
 
 /**
  * The payment rails the profile Send Payment screen can drive. [routeKey] is
@@ -180,6 +180,11 @@ sealed interface PaymentFlowStage {
     data class Failure(
         val message: String,
     ) : PaymentFlowStage
+
+    /** The mint has not confirmed the payment: it may still go out, so there is no "Try again". */
+    data class NotConfirmed(
+        val message: String,
+    ) : PaymentFlowStage
 }
 
 private fun ProfilePaymentMethod.symbol(): MaterialSymbol =
@@ -221,7 +226,7 @@ private fun MethodIcon(
     modifier: Modifier,
 ) {
     if (method == ProfilePaymentMethod.CASHU) {
-        M3Icon(
+        Icon(
             imageVector = CustomHashTagIcons.Cashu,
             contentDescription = null,
             tint = tint,
@@ -427,6 +432,22 @@ fun SendPaymentContent(
                     }
                 }
             }
+
+            is PaymentFlowStage.NotConfirmed -> {
+                ResultCard(
+                    symbol = MaterialSymbols.Error,
+                    tint = MaterialTheme.colorScheme.error,
+                    title = stringRes(Res.string.payment_not_confirmed),
+                    detail = stage.message,
+                )
+                Button(
+                    onClick = onDone,
+                    shape = ButtonBorder,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringRes(Res.string.send_payment_done))
+                }
+            }
         }
 
         Spacer(Modifier.height(8.dp))
@@ -545,7 +566,7 @@ private fun FromSelector(
                     onClick = { onSelect(source.id) },
                     leadingIcon = {
                         if (source.isCashu) {
-                            M3Icon(
+                            Icon(
                                 imageVector = CustomHashTagIcons.Cashu,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp),

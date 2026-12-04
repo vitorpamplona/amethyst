@@ -609,6 +609,7 @@ object LocalPreferences : AccountSessionStore {
                 accountSettings.externalSignerPackageName != null,
                 accountSettings.transientAccount,
                 loggedInWithRemoteSigner = accountSettings.usesRemoteSigner(),
+                loggedInWithLocalSigner = accountSettings.usesLocalSigner(),
             )
         updateCurrentAccount(accInfo)
         addAccount(accInfo)

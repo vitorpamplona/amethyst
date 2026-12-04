@@ -60,10 +60,22 @@ object CodexItems {
     }
 
     /** How many images a `userMessage` carried. */
-    fun userImages(item: JsonObject): Int =
-        (item["content"] as? JsonArray).orEmpty().count {
-            val kind = (it as? JsonObject)?.text("type")
-            kind == "image" || kind == "localImage"
+    fun userImages(item: JsonObject): List<ContentBlock.Image> =
+        (item["content"] as? JsonArray).orEmpty().mapNotNull {
+            val input = it as? JsonObject ?: return@mapNotNull null
+            when (input.text("type")) {
+                // What `turn/start` was given: a data URL (see [imageInput]) or a web one.
+                "image" -> {
+                    val url = input.text("url")
+                    val dataUrl = url?.takeIf { u -> u.startsWith("data:") && u.contains(";base64,") }
+                    ContentBlock.Image(
+                        mediaType = dataUrl?.substringAfter("data:")?.substringBefore(";"),
+                        base64 = dataUrl?.substringAfter(";base64,"),
+                    )
+                }
+                "localImage" -> ContentBlock.Image(null, path = input.text("path"))
+                else -> null
+            }
         }
 
     /** The call a tool-like item makes, or null for an item that isn't one. */
@@ -123,10 +135,14 @@ object CodexItems {
             "fileChange" -> ContentBlock.ToolResult(id, if (failed) "The change was not applied ($status)." else "", failed)
             "mcpToolCall" -> {
                 val error = (item["error"] as? JsonObject)?.text("message")
-                val content = ((item["result"] as? JsonObject)?.get("content") as? JsonArray).orEmpty()
-                val text = content.mapNotNull { (it as? JsonObject)?.text("text") }.joinToString("\n")
-                ContentBlock.ToolResult(id, error ?: text, failed || error != null)
+                val content = ((item["result"] as? JsonObject)?.get("content") as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
+                val text = content.mapNotNull { it.text("text") }.joinToString("\n")
+                // MCP's image content: `{"type":"image","data":…,"mimeType":…}`.
+                val images = content.filter { it.text("type") == "image" }.map { ContentBlock.Image(it.text("mimeType"), base64 = it.text("data")) }
+                ContentBlock.ToolResult(id, error ?: text, failed || error != null, images)
             }
+            // The picture the agent looked at is the file it opened: shown from there.
+            "imageView" -> ContentBlock.ToolResult(id, "", failed, listOfNotNull(item.text("path")?.let { ContentBlock.Image(null, path = it) }))
             else -> ContentBlock.ToolResult(id, status.orEmpty(), failed)
         }
     }
@@ -146,7 +162,7 @@ object CodexItems {
                 val item = itemElement as? JsonObject ?: return@item
                 val id = id(item)
                 userText(item)?.let { text ->
-                    val blocks = List(userImages(item)) { ContentBlock.Image(null) } + listOfNotNull(text.takeIf { it.isNotBlank() }?.let { ContentBlock.Text(it) })
+                    val blocks = userImages(item) + listOfNotNull(text.takeIf { it.isNotBlank() }?.let { ContentBlock.Text(it) })
                     entries.add(TranscriptEntry(id, TranscriptEntry.Role.USER, blocks, null, null, parentUuid = previousTurn))
                     return@item
                 }

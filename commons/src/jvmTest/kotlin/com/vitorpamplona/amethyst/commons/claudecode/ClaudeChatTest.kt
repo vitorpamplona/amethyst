@@ -38,15 +38,20 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -123,6 +128,7 @@ class ClaudeChatTest {
         title: String? = null,
         /** How many starts fail, as a CLI that can't run would, before one works. */
         failedStarts: Int = 0,
+        clock: () -> Long = System::currentTimeMillis,
     ): ClaudeChat {
         chatScope = CoroutineScope(StandardTestDispatcher(testScheduler) + SupervisorJob())
         var failuresLeft = failedStarts
@@ -143,6 +149,7 @@ class ClaudeChatTest {
             scope = chatScope,
             onSessionChanged = {},
             inspectGit = { null },
+            clock = clock,
         )
     }
 
@@ -307,6 +314,126 @@ class ClaudeChatTest {
             assertFalse(chat.state.value.lastTurnFailed)
             assertNotNull(chat.state.value.turnStartedAt)
             assertTrue(chat.state.value.turnStartedAt!! >= failed.turnEndedAt!!)
+            chatScope.cancel()
+        }
+
+    @Test
+    fun aReopenedChatSendsItsSavedImagesAgain() =
+        runTest {
+            val png = ByteArrayOutputStream().also { ImageIO.write(BufferedImage(4, 4, BufferedImage.TYPE_INT_RGB), "png", it) }.toByteArray()
+            val base64 = Base64.getEncoder().encodeToString(png)
+            val config = Files.createTempDirectory("claude-config").toFile()
+            val project = File(config, "projects/-work").also { it.mkdirs() }
+            File(project, "s-1.jsonl").writeText(
+                """{"type":"user","uuid":"u0","parentUuid":null,"sessionId":"s-1","message":{"role":"user","content":[{"type":"image","source":{"type":"base64","media_type":"image/png","data":"$base64"}},{"type":"text","text":"what is this?"}]}}""" + "\n",
+            )
+            val cli = ScriptedCli().apply { failTurns = true }
+            chatScope = CoroutineScope(StandardTestDispatcher(testScheduler) + SupervisorJob())
+            val chat =
+                ClaudeChat(
+                    key = "s-1",
+                    resumeSessionId = "s-1",
+                    cwd = File("."),
+                    title = null,
+                    permissionMode = PermissionMode.DEFAULT,
+                    model = null,
+                    backend = ClaudeBackend(ClaudeSessionStore(config), ClaudeCodeStarter { _, scope -> ClaudeCodeConnection(cli, scope).also { it.initialize() } }),
+                    scope = chatScope,
+                    onSessionChanged = {},
+                    inspectGit = { null },
+                )
+
+            // The history and the images are read on the IO dispatcher, which the test clock doesn't drive.
+            suspend fun settle(done: () -> Boolean) {
+                repeat(400) {
+                    advanceUntilIdle()
+                    if (done()) return
+                    Thread.sleep(10)
+                }
+            }
+            settle { chat.state.value.historyLoaded }
+            val shown =
+                (
+                    chat.state.value.items
+                        .single() as ChatItem.UserText
+                ).images.single()
+            assertTrue(File(assertNotNull(shown.file)).isFile)
+
+            assertTrue(chat.retry())
+            settle { cli.written.any { it.contains("\"type\":\"user\"") } }
+            val sent = cli.written.single { it.contains("\"type\":\"user\"") }
+            assertTrue(sent.contains("\"type\":\"image\""), "the image did not go again: $sent")
+            assertTrue(sent.contains("what is this?"))
+            chatScope.cancel()
+        }
+
+    @Test
+    fun comingBackMarksWhatArrivedWhileAway() =
+        runTest {
+            val cli = ScriptedCli()
+            var now = 1_000_000L
+            val chat = newChat(cli, clock = { now })
+            val release = chat.viewing()
+            chat.send("Create hello.txt")
+            advanceUntilIdle()
+            // The user leaves while the agent waits for an approval given elsewhere.
+            val lastSeen =
+                chat.state.value.items
+                    .last()
+                    .id
+            release()
+            chat.approve(
+                chat.state.value.pendingPermissions
+                    .single(),
+                always = false,
+            )
+            advanceUntilIdle()
+            assertTrue(
+                chat.state.value.items
+                    .last()
+                    .id > lastSeen,
+                "nothing arrived while away",
+            )
+            assertNull(chat.state.value.newSince, "marked before the user came back")
+
+            now += ClaudeChat.AWAY_MS + 1_000
+            val back = chat.viewing()
+            assertEquals(NewSince(afterId = lastSeen, leftAt = 1_000_000L), chat.state.value.newSince)
+
+            // A short absence keeps the mark; writing again clears it.
+            back()
+            now += 2_000
+            val again = chat.viewing()
+            assertEquals(
+                lastSeen,
+                chat.state.value.newSince
+                    ?.afterId,
+            )
+            chat.send("Thanks")
+            advanceUntilIdle()
+            assertNull(chat.state.value.newSince)
+            again()
+            chatScope.cancel()
+        }
+
+    @Test
+    fun aShortAbsenceOrNothingNewMarksNothing() =
+        runTest {
+            val cli = ScriptedCli()
+            var now = 1_000_000L
+            val chat = newChat(cli, clock = { now })
+            chat.viewing()()
+            chat.send("Create hello.txt")
+            advanceUntilIdle()
+            // Rows came in, but the user was gone for less than AWAY_MS.
+            now += ClaudeChat.AWAY_MS - 1
+            val back = chat.viewing()
+            assertNull(chat.state.value.newSince)
+            // Long gone, but nothing came in.
+            back()
+            now += ClaudeChat.AWAY_MS * 10
+            chat.viewing()
+            assertNull(chat.state.value.newSince)
             chatScope.cancel()
         }
 

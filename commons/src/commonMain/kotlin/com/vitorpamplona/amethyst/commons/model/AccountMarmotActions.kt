@@ -523,8 +523,54 @@ class AccountMarmotActions(
         Log.d("MarmotDbg") {
             "fetchKeyPackageAndAddMember: group=${nostrGroupId.take(8)}… member=${memberPubKey.take(8)}…"
         }
-        val manager = account.marmotManager ?: return "Error: Marmot not initialized"
+        if (account.marmotManager == null) return "Error: Marmot not initialized"
         if (!account.isWriteable()) return "Error: Account is read-only"
+
+        val lookup = lookupInviteKeyPackages(nostrGroupId, memberPubKey) ?: return "Error: Marmot not initialized"
+        val keyPackages = lookup.keyPackages
+
+        if (keyPackages.isEmpty()) {
+            Log.w("MarmotDbg") {
+                "fetchKeyPackageAndAddMember: NO valid KeyPackage found for ${memberPubKey.take(8)}… on any of ${lookup.relays.size} relay(s): ${lookup.relays.map { it.url }}"
+            }
+            return "Error: No KeyPackage found for this user. They may not have published one yet."
+        }
+
+        Log.d("MarmotDbg") {
+            "fetchKeyPackageAndAddMember: got ${keyPackages.size} KeyPackage(s) " +
+                "${keyPackages.map { "id=${it.id.take(8)}… kind=${it.kind}" }} authored=${memberPubKey.take(8)}…"
+        }
+
+        // The commit goes to the GROUP's relays (its routing component), where
+        // every member listens. Our own outbox is only the fallback for a group
+        // that names none: a member reading other relays would never see the
+        // commit and fall an epoch behind.
+        val groupRelays = marmotGroupRelays(nostrGroupId).toList()
+
+        Log.d("MarmotDbg") {
+            "fetchKeyPackageAndAddMember: addMarmotGroupMember → groupRelays=${groupRelays.size}: ${groupRelays.map { it.url }}"
+        }
+
+        addMarmotGroupMembers(
+            nostrGroupId = nostrGroupId,
+            keyPackageEvents = keyPackages,
+            groupRelays = groupRelays,
+        )
+
+        return "Success: Member added to group"
+    }
+
+    /**
+     * The KeyPackages [memberPubKey] published where an inviter can find them, one per device, each
+     * one [nostrGroupId] can take. A group that does not exist yet takes any, which is how a new
+     * group checks that everyone it is for can be invited before it is created. Null while Marmot
+     * isn't running on this account.
+     */
+    suspend fun lookupInviteKeyPackages(
+        nostrGroupId: HexKey,
+        memberPubKey: HexKey,
+    ): KeyPackageFetcher.InviteLookup? {
+        val manager = account.marmotManager ?: return null
 
         // Per MIP-00, invitees advertise the relays that host their
         // KeyPackages in a kind:10051 KeyPackageRelayListEvent. Look
@@ -562,38 +608,13 @@ class AccountMarmotActions(
                 targetKeyPackageRelays = memberKeyPackageRelays,
                 compatible = manager.inviteCompatibility(nostrGroupId),
             )
-        val keyPackages = lookup.keyPackages
-
-        if (keyPackages.isEmpty()) {
+        if (lookup.keyPackages.isEmpty()) {
             Log.w("MarmotDbg") {
-                "fetchKeyPackageAndAddMember: NO valid KeyPackage found for ${memberPubKey.take(8)}… on any of ${lookup.relays.size} relay(s) " +
-                    "(memberKeyPackageRelays=${memberKeyPackageRelays.size}, memberOutbox=${memberOutbox.size}, myOutbox=${myOutbox.size}): ${lookup.relays.map { it.url }}"
+                "lookupInviteKeyPackages: none for ${memberPubKey.take(8)}… " +
+                    "(memberKeyPackageRelays=${memberKeyPackageRelays.size}, memberOutbox=${memberOutbox.size}, myOutbox=${myOutbox.size})"
             }
-            return "Error: No KeyPackage found for this user. They may not have published one yet."
         }
-
-        Log.d("MarmotDbg") {
-            "fetchKeyPackageAndAddMember: got ${keyPackages.size} KeyPackage(s) " +
-                "${keyPackages.map { "id=${it.id.take(8)}… kind=${it.kind}" }} authored=${memberPubKey.take(8)}…"
-        }
-
-        // The commit goes to the GROUP's relays (its routing component), where
-        // every member listens. Our own outbox is only the fallback for a group
-        // that names none: a member reading other relays would never see the
-        // commit and fall an epoch behind.
-        val groupRelays = marmotGroupRelays(nostrGroupId).toList()
-
-        Log.d("MarmotDbg") {
-            "fetchKeyPackageAndAddMember: addMarmotGroupMember → groupRelays=${groupRelays.size}: ${groupRelays.map { it.url }}"
-        }
-
-        addMarmotGroupMembers(
-            nostrGroupId = nostrGroupId,
-            keyPackageEvents = keyPackages,
-            groupRelays = groupRelays,
-        )
-
-        return "Success: Member added to group"
+        return lookup
     }
 
     /**

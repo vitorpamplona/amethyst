@@ -36,7 +36,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -74,6 +73,7 @@ import com.vitorpamplona.amethyst.commons.resources.concord_home_loading
 import com.vitorpamplona.amethyst.commons.resources.concord_home_title
 import com.vitorpamplona.amethyst.commons.resources.concord_member_count
 import com.vitorpamplona.amethyst.commons.resources.concord_show_all_channels
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.FabBottomBarPadded
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -486,7 +486,7 @@ private fun ConcordChannelRow(
                     null
                 } else if (author != null) {
                     val authorName by observeUserName(author, accountViewModel)
-                    "$authorName: ${observeChatPreviewText(note, 80)}"
+                    observeChatPreviewText(note, 80, authorPrefix = authorName)
                 } else {
                     observeChatPreviewText(note, 80)
                 }
