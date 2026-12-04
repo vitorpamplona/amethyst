@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.model.nip51Lists
 
+import com.vitorpamplona.amethyst.commons.util.matchingSkeleton
+import com.vitorpamplona.amethyst.commons.util.needsMatchingSkeleton
 import com.vitorpamplona.quartz.nip01Core.metadata.UserMetadata
 import com.vitorpamplona.quartz.utils.DualCase
 import com.vitorpamplona.quartz.utils.containsIgnoreCase
@@ -183,8 +185,22 @@ class HiddenWordsMatcher private constructor(
         }
     }
 
-    /** Whether any of the words is in [text]; never, when there are none (unlike `containsAny`, which an empty list matches). */
+    /**
+     * Whether any of the words is in [text]; never, when there are none (unlike `containsAny`,
+     * which an empty list matches).
+     *
+     * First as written. Then, only when [text] has a char that could disguise a word (an
+     * invisible one, a fullwidth, mathematical or circled letter, a Cyrillic or Greek lookalike of
+     * a Latin one), once more over its [matchingSkeleton], which the terms also include. Plain text
+     * pays for one pass and allocates nothing.
+     */
     fun matches(text: String): Boolean {
+        if (isEmpty) return false
+        if (matchesAsWritten(text)) return true
+        return needsMatchingSkeleton(text) && matchesAsWritten(matchingSkeleton(text))
+    }
+
+    private fun matchesAsWritten(text: String): Boolean {
         if (nodeCount > 1 && scan(text)) return true
         for (term in unfoldable) {
             if (text.containsIgnoreCase(term.lowercase, term.uppercase)) return true
@@ -295,7 +311,9 @@ class HiddenWordsMatcher private constructor(
         /**
          * The terms a matcher is built from, for [ownWords] and then [listWords]: one per
          * lowercased word, so a word that differs only in case between two sources is matched
-         * once, with the cases of its first spelling.
+         * once, with the cases of its first spelling. A word that has chars [matchingSkeleton]
+         * rewrites (a zero-width space, fullwidth letters) also adds its skeleton, so it finds
+         * the plain spelling too.
          */
         fun matcherTerms(
             ownWords: Set<String>,
@@ -306,6 +324,10 @@ class HiddenWordsMatcher private constructor(
             val add = { word: String ->
                 val lowercase = word.lowercase()
                 if (seen.add(lowercase)) terms.add(DualCase(lowercase, word.uppercase()))
+                if (needsMatchingSkeleton(word)) {
+                    val skeleton = matchingSkeleton(word)
+                    if (skeleton.isNotEmpty() && seen.add(skeleton)) terms.add(DualCase(skeleton, skeleton.uppercase()))
+                }
             }
             ownWords.forEach(add)
             listWords.forEach(add)

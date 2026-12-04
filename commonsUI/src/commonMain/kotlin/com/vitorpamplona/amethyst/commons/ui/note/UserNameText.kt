@@ -31,10 +31,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.vitorpamplona.amethyst.commons.model.ImmutableListOfLists
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.ui.richtext.CreateTextWithEmoji
+import com.vitorpamplona.amethyst.commons.util.displaySafeName
 
 /**
  * A user's name on one line: [displayName] with its custom emojis resolved against [tags], or the
- * shortened npub of [user] while no name is known.
+ * shortened npub of [user] while no name is known. Bidi controls and zero-width chars are dropped
+ * ([displaySafeName]): they let a name read like someone else's, or turn the text after it around.
  *
  * Callers pick the name (a petname, the profile's best name, ...) and the tags its emojis come from.
  */
@@ -50,7 +52,7 @@ fun UserNameText(
 ) {
     if (displayName != null) {
         CreateTextWithEmoji(
-            text = displayName,
+            text = remember(displayName) { displaySafeName(displayName) },
             tags = tags,
             fontWeight = fontWeight,
             textAlign = textAlign,

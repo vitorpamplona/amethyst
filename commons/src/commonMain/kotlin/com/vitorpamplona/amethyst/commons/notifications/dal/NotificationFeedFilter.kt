@@ -32,6 +32,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.filterIntoSet
+import com.vitorpamplona.amethyst.commons.model.isInMutedThread
 import com.vitorpamplona.amethyst.commons.model.isMutedPublicChatMessage
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupChatroom
 import com.vitorpamplona.amethyst.commons.model.observables.CandidateSet
@@ -730,7 +731,7 @@ class NotificationFeedFilter(
             val target = it.replyTo?.lastOrNull()
             if (target != null &&
                 (
-                    account.isThreadMuted(account.resolveThreadRoot(target)) ||
+                    target.isInMutedThread(account.hiddenUsers.flow.value.mutedThreads) ||
                         isMutedPublicChatMessage(target.event, account.settings.mutedPublicChats.value)
                 )
             ) {

@@ -4597,8 +4597,7 @@ class Account(
     override fun isAcceptable(note: Note): Boolean {
         if (isConcordBanned(note)) return false
         if (isConcordExpired(note) || isUnbelievedConcordTimerNotice(note)) return false
-        val mutedThreads = hiddenUsers.flow.value.mutedThreads
-        if (mutedThreads.isNotEmpty() && mutedThreads.contains(resolveThreadRoot(note))) return false
+        if (note.isInMutedThread(hiddenUsers.flow.value.mutedThreads)) return false
         return note.author?.let { isAcceptable(it) } ?: true &&
             // if user hasn't hided this author
             isAcceptableDirect(note) &&

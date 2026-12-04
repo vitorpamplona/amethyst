@@ -45,7 +45,6 @@ import com.vitorpamplona.quartz.nip01Core.tags.hashtags.anyHashTag
 import com.vitorpamplona.quartz.nip01Core.tags.publishedAt.PublishedAtProvider
 import com.vitorpamplona.quartz.nip03Timestamp.VerificationState
 import com.vitorpamplona.quartz.nip10Notes.BaseThreadedEvent
-import com.vitorpamplona.quartz.nip10Notes.threadRootIdOrSelf
 import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
@@ -1692,9 +1691,7 @@ open class Note(
             return true
         }
 
-        if (accountChoices.mutedThreads.isNotEmpty() &&
-            accountChoices.mutedThreads.contains(thisEvent.threadRootIdOrSelf())
-        ) {
+        if (isInMutedThread(accountChoices.mutedThreads)) {
             return true
         }
 
