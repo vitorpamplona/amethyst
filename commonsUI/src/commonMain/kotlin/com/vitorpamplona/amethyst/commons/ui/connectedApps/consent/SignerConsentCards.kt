@@ -64,10 +64,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.connectedApps.consent.ConsentPublisher
 import com.vitorpamplona.amethyst.commons.connectedApps.consent.PendingConsent
 import com.vitorpamplona.amethyst.commons.connectedApps.consent.SignerConnectInfo
+import com.vitorpamplona.amethyst.commons.connectedApps.consent.SignerConsentChoices
 import com.vitorpamplona.amethyst.commons.connectedApps.consent.SignerConsentInfo
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppSignerPolicy
+import com.vitorpamplona.amethyst.commons.connectedApps.signers.SensitiveSignerOps
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.SignerOpGrant
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteApp
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteAppIcon
@@ -86,6 +89,9 @@ import com.vitorpamplona.amethyst.commons.resources.napplet_consent_allow_always
 import com.vitorpamplona.amethyst.commons.resources.napplet_consent_fewer_options
 import com.vitorpamplona.amethyst.commons.resources.napplet_consent_hide_event
 import com.vitorpamplona.amethyst.commons.resources.napplet_consent_more_options
+import com.vitorpamplona.amethyst.commons.resources.napplet_consent_published_by
+import com.vitorpamplona.amethyst.commons.resources.napplet_consent_publisher_followed
+import com.vitorpamplona.amethyst.commons.resources.napplet_consent_sensitive_note
 import com.vitorpamplona.amethyst.commons.resources.napplet_consent_show_event
 import com.vitorpamplona.amethyst.commons.resources.napplet_consent_waiting_long
 import com.vitorpamplona.amethyst.commons.resources.napplet_consent_wants_to
@@ -102,6 +108,7 @@ import com.vitorpamplona.amethyst.commons.resources.napplet_signer_allow_once
 import com.vitorpamplona.amethyst.commons.resources.napplet_signer_allow_session
 import com.vitorpamplona.amethyst.commons.resources.napplet_signer_deny_once
 import com.vitorpamplona.amethyst.commons.resources.napplet_signer_deny_op
+import com.vitorpamplona.amethyst.commons.resources.nip46_connect_perm_asks_each_time
 import com.vitorpamplona.amethyst.commons.resources.nip46_connect_requests_title
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_batch_allow
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_batch_deny
@@ -170,7 +177,10 @@ fun SignerConsentCard(
                 info.appletTitle,
                 style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
+            ConsentPublisherLine(info.publisher)
             Text(
                 stringRes(Res.string.napplet_consent_wants_to, info.operationSummary),
                 style = MaterialTheme.typography.bodyMedium,
@@ -203,93 +213,10 @@ fun SignerConsentCard(
         HorizontalDivider()
         Spacer(Modifier.height(8.dp))
 
-        // Primary: the NARROWEST "remember" available. For decrypt that is "always allow for
-        // Alice" — one broad decrypt grant would otherwise hand over every conversation
-        // forever, and scoping the op itself would mean a prompt per conversation.
-        val narrowOp = info.narrowOp
-        val narrowOpLabel = info.narrowOpLabel
-        if (narrowOp != null && narrowOpLabel != null) {
-            Button(
-                onClick = { onGrant(SignerOpGrant.AllowForOp(narrowOp)) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-            ) {
-                Text(narrowOpLabel)
-            }
-            // The broad grant stays available, but demoted below the scoped one.
-            OutlinedButton(
-                onClick = { onGrant(SignerOpGrant.AllowForOp(info.op)) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-            ) {
-                Text(stringRes(Res.string.napplet_consent_allow_always))
-            }
+        if (!SignerConsentChoices.offersStandingGrant(info)) {
+            SensitiveGrantButtons(info, onGrant)
         } else {
-            Button(
-                onClick = { onGrant(SignerOpGrant.AllowForOp(info.op)) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-            ) {
-                Text(stringRes(Res.string.napplet_consent_allow_always))
-            }
-        }
-
-        // Secondary: allow just once
-        OutlinedButton(
-            onClick = { onGrant(SignerOpGrant.AllowOnce) },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-        ) {
-            Text(stringRes(Res.string.napplet_signer_allow_once))
-        }
-
-        // "More options" toggle: session and time-bound grants
-        TextButton(
-            onClick = { showMoreOptions = !showMoreOptions },
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    if (showMoreOptions) {
-                        stringRes(Res.string.napplet_consent_fewer_options)
-                    } else {
-                        stringRes(Res.string.napplet_consent_more_options)
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Icon(
-                    if (showMoreOptions) MaterialSymbols.ExpandLess else MaterialSymbols.ExpandMore,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        }
-
-        if (showMoreOptions) {
-            OutlinedButton(
-                onClick = { onGrant(SignerOpGrant.AllowForSession(info.op)) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-            ) {
-                Text(stringRes(Res.string.napplet_signer_allow_session))
-            }
-            OutlinedButton(
-                onClick = { onGrant(SignerOpGrant.AllowUntil(info.op, TimeUtils.now() + 86_400L)) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-            ) {
-                Text(stringRes(Res.string.napplet_signer_allow_24h))
-            }
-            OutlinedButton(
-                onClick = { onGrant(SignerOpGrant.AllowUntil(info.op, TimeUtils.now() + 30L * 86_400L)) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-            ) {
-                Text(stringRes(Res.string.napplet_signer_allow_30d))
-            }
-            OutlinedButton(
-                onClick = { onGrant(SignerOpGrant.AllowAll) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-            ) {
-                Text(stringRes(Res.string.napplet_signer_allow_all))
-            }
+            StandingGrantButtons(info, showMoreOptions, { showMoreOptions = !showMoreOptions }, onGrant)
         }
 
         Spacer(Modifier.height(4.dp))
@@ -310,6 +237,145 @@ fun SignerConsentCard(
         ) {
             // Names what is remembered (the op), which can be broader than this request's headline.
             Text(stringRes(Res.string.napplet_signer_deny_op, info.rememberedOpLabel ?: info.operationSummary))
+        }
+    }
+}
+
+/**
+ * The grants for an op no app may keep a standing grant for ([SignerConsentChoices]): "Allow once"
+ * is the primary button, "for this session" the only wider choice, and a line says why.
+ */
+@Composable
+private fun SensitiveGrantButtons(
+    info: SignerConsentInfo,
+    onGrant: (SignerOpGrant) -> Unit,
+) {
+    Text(
+        stringRes(Res.string.napplet_consent_sensitive_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp),
+    )
+    Button(
+        onClick = { onGrant(SignerOpGrant.AllowOnce) },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+    ) {
+        Text(stringRes(Res.string.napplet_signer_allow_once))
+    }
+    // The per-counterparty decrypt grant reads one conversation the user named, so it may stay.
+    val narrowOp = info.narrowOp
+    val narrowOpLabel = info.narrowOpLabel
+    if (narrowOp != null && narrowOpLabel != null && !SensitiveSignerOps.isSensitive(narrowOp)) {
+        OutlinedButton(
+            onClick = { onGrant(SignerOpGrant.AllowForOp(narrowOp)) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        ) {
+            Text(narrowOpLabel)
+        }
+    }
+    OutlinedButton(
+        onClick = { onGrant(SignerOpGrant.AllowForSession(info.op)) },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+    ) {
+        Text(stringRes(Res.string.napplet_signer_allow_session))
+    }
+    Spacer(Modifier.height(8.dp))
+}
+
+/** Every grant, for an ordinary op: the narrowest "always" first, then once, then the rest folded. */
+@Composable
+private fun StandingGrantButtons(
+    info: SignerConsentInfo,
+    showMoreOptions: Boolean,
+    onToggleMoreOptions: () -> Unit,
+    onGrant: (SignerOpGrant) -> Unit,
+) {
+    // Primary: the NARROWEST "remember" available. For decrypt that is "always allow for
+    // Alice" — one broad decrypt grant would otherwise hand over every conversation
+    // forever, and scoping the op itself would mean a prompt per conversation.
+    val narrowOp = info.narrowOp
+    val narrowOpLabel = info.narrowOpLabel
+    if (narrowOp != null && narrowOpLabel != null) {
+        Button(
+            onClick = { onGrant(SignerOpGrant.AllowForOp(narrowOp)) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        ) {
+            Text(narrowOpLabel)
+        }
+        // The broad grant stays available, but demoted below the scoped one.
+        OutlinedButton(
+            onClick = { onGrant(SignerOpGrant.AllowForOp(info.op)) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        ) {
+            Text(stringRes(Res.string.napplet_consent_allow_always))
+        }
+    } else {
+        Button(
+            onClick = { onGrant(SignerOpGrant.AllowForOp(info.op)) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        ) {
+            Text(stringRes(Res.string.napplet_consent_allow_always))
+        }
+    }
+
+    // Secondary: allow just once
+    OutlinedButton(
+        onClick = { onGrant(SignerOpGrant.AllowOnce) },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+    ) {
+        Text(stringRes(Res.string.napplet_signer_allow_once))
+    }
+
+    // "More options" toggle: session and time-bound grants
+    TextButton(
+        onClick = onToggleMoreOptions,
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                if (showMoreOptions) {
+                    stringRes(Res.string.napplet_consent_fewer_options)
+                } else {
+                    stringRes(Res.string.napplet_consent_more_options)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Icon(
+                if (showMoreOptions) MaterialSymbols.ExpandLess else MaterialSymbols.ExpandMore,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+
+    if (showMoreOptions) {
+        OutlinedButton(
+            onClick = { onGrant(SignerOpGrant.AllowForSession(info.op)) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        ) {
+            Text(stringRes(Res.string.napplet_signer_allow_session))
+        }
+        OutlinedButton(
+            onClick = { onGrant(SignerOpGrant.AllowUntil(info.op, TimeUtils.now() + 86_400L)) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        ) {
+            Text(stringRes(Res.string.napplet_signer_allow_24h))
+        }
+        OutlinedButton(
+            onClick = { onGrant(SignerOpGrant.AllowUntil(info.op, TimeUtils.now() + 30L * 86_400L)) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        ) {
+            Text(stringRes(Res.string.napplet_signer_allow_30d))
+        }
+        OutlinedButton(
+            onClick = { onGrant(SignerOpGrant.AllowAll) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        ) {
+            Text(stringRes(Res.string.napplet_signer_allow_all))
         }
     }
 }
@@ -464,9 +530,10 @@ private fun WaitingTooLongNote(requestedAtMillis: Long) {
 
 /**
  * Shown when more than one request is awaiting consent at once (the signer services requests
- * concurrently). Lists each with a checkbox — all selected by default — and resolves the selected
- * ones together as Allow or Deny. "Remember" makes an Allow persist per-op ([SignerOpGrant.AllowForOp]);
- * off is a one-time [SignerOpGrant.AllowOnce]. Requests left unselected stay pending and re-render
+ * concurrently). Lists each with a checkbox — every one but the sensitive ones selected at first —
+ * and resolves the selected ones together as Allow or Deny. "Remember" makes an Allow persist per-op
+ * ([SignerOpGrant.AllowForOp]) except for sensitive ops, which are allowed once; off is a one-time
+ * [SignerOpGrant.AllowOnce] ([SignerConsentChoices.batchGrant]). Requests left unselected stay pending and re-render
  * (as this list, or the single-request dialog once one remains).
  */
 @Composable
@@ -482,7 +549,9 @@ fun BatchedConsentCard(
     // re-seeding — drop resolved tokens but KEEP the user's deselections, and never auto-select a
     // newly-arrived request. Otherwise a request landing (or resolving) mid-decision would silently
     // re-check everything, and an "Allow selected" tap would grant ops the user deselected or never saw.
-    var selected by remember { mutableStateOf(tokens) }
+    // Sensitive requests (a follow-list or relay-list write, a deletion, a decrypt) start unticked:
+    // each one has to be chosen on purpose.
+    var selected by remember { mutableStateOf(SignerConsentChoices.initiallySelected(pending)) }
     LaunchedEffect(tokens) { selected = selected intersect tokens }
     var rememberChoice by remember { mutableStateOf(false) }
     // Tokens whose full preview (rendered event + JSON, or encrypt/decrypt plaintext) is expanded.
@@ -562,17 +631,30 @@ fun BatchedConsentCard(
                             onCheckedChange = { on -> selected = if (on) selected + p.token else selected - p.token },
                         )
                         Column(modifier = Modifier.weight(1f)) {
+                            // What it does comes first and is never cut to one line: a cut row could
+                            // hide that this request is a deletion or a list wipe.
+                            val sensitive = !SignerConsentChoices.offersStandingGrant(p.info)
                             Text(
-                                "${p.info.appletTitle} · ${p.info.operationSummary}",
+                                p.info.operationSummary,
                                 style = MaterialTheme.typography.bodyMedium,
+                                color = if (sensitive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                p.info.appletTitle,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             if (p.info.contentPreview.isNotBlank()) {
                                 Text(
                                     p.info.contentPreview,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
@@ -610,13 +692,12 @@ fun BatchedConsentCard(
 
         Button(
             onClick = {
-                val tokens = pending.filter { it.token in selected }
-                // Per-op remember uses each request's own op; one-time is a single AllowOnce.
-                if (rememberChoice) {
-                    tokens.forEach { onResolve(listOf(it.token), SignerOpGrant.AllowForOp(it.info.narrowOp ?: it.info.op)) }
-                } else {
-                    onResolve(tokens.map { it.token }, SignerOpGrant.AllowOnce)
-                }
+                val chosen = pending.filter { it.token in selected }
+                // Per-op remember uses each request's own op, except sensitive ones, which are
+                // allowed once; the one-time answers go out together.
+                val (remembered, once) = chosen.partition { SignerConsentChoices.batchGrant(it.info, rememberChoice) is SignerOpGrant.AllowForOp }
+                remembered.forEach { onResolve(listOf(it.token), SignerConsentChoices.batchGrant(it.info, rememberChoice)) }
+                if (once.isNotEmpty()) onResolve(once.map { it.token }, SignerOpGrant.AllowOnce)
             },
             enabled = selected.isNotEmpty(),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
@@ -675,7 +756,10 @@ fun SignerConnectCard(
                 info.appletTitle,
                 style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
+            ConsentPublisherLine(info.publisher)
             Text(
                 stringRes(Res.string.napplet_connect_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
@@ -711,14 +795,20 @@ fun SignerConnectCard(
                         style = MaterialTheme.typography.labelLarge,
                     )
                     info.requestedPermissions.forEach { perm ->
+                        // A sensitive one is not pre-granted: it asks every time, and says so in
+                        // warning colors instead of a green check.
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(
-                                MaterialSymbols.Check,
+                                if (perm.sensitive) MaterialSymbols.Warning else MaterialSymbols.Check,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = if (perm.sensitive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(16.dp),
                             )
-                            Text(perm, style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                if (perm.sensitive) stringRes(Res.string.nip46_connect_perm_asks_each_time, perm.label) else perm.label,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (perm.sensitive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                            )
                         }
                     }
                 }
@@ -790,6 +880,31 @@ fun SignerConnectCard(
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
+    }
+}
+
+/**
+ * Who published the napplet asking: a name and a short npub, which the napplet's own title and icon
+ * cannot fake, and a hint when the user follows them. Nothing for a website or a NIP-46 app.
+ */
+@Composable
+fun ConsentPublisherLine(publisher: ConsentPublisher?) {
+    publisher ?: return
+    Text(
+        stringRes(Res.string.napplet_consent_published_by, publisher.name ?: publisher.shortNpub, publisher.shortNpub),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+    if (publisher.followed) {
+        Text(
+            stringRes(Res.string.napplet_consent_publisher_followed),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

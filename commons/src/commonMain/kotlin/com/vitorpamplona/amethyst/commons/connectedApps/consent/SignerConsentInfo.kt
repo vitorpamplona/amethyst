@@ -90,6 +90,24 @@ data class SignerConsentInfo(
      * after that is never used.
      */
     val requestedAtMillis: Long = TimeUtils.nowMillis(),
+    /** Who published the napplet asking, when it is one: its title and icon are that person's choice. */
+    val publisher: ConsentPublisher? = null,
+)
+
+/**
+ * The author of a napplet, shown on its prompts next to the title the author picked: a display name
+ * (when the cache has one), a short npub that cannot be faked by a name, and whether the user follows them.
+ */
+data class ConsentPublisher(
+    val name: String?,
+    val shortNpub: String,
+    val followed: Boolean,
+)
+
+/** One permission a connecting app declared; [sensitive] ones are never pre-granted and ask each time. */
+data class RequestedPermission(
+    val label: String,
+    val sensitive: Boolean = false,
 )
 
 /** One per-operation consent request waiting on the user, as the batched sheet renders it. */
@@ -124,5 +142,7 @@ data class SignerConnectInfo(
      * shown so the user gives INFORMED consent before those ops are pre-granted. Empty for flows that
      * carry no declaration (bunker connect), which just show the trust picker.
      */
-    val requestedPermissions: List<String> = emptyList(),
+    val requestedPermissions: List<RequestedPermission> = emptyList(),
+    /** Who published the napplet connecting, when it is one. */
+    val publisher: ConsentPublisher? = null,
 )

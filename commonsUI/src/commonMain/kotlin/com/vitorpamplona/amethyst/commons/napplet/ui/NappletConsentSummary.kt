@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.commons.napplet.ui
 
 import com.vitorpamplona.amethyst.commons.browser.BrowserIconRegistry
-import com.vitorpamplona.amethyst.commons.browser.OmniboxInput
 import com.vitorpamplona.amethyst.commons.connectedApps.consent.counterpartyLabel
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.napplet.ConsentSubject
@@ -29,7 +28,6 @@ import com.vitorpamplona.amethyst.commons.napplet.NappletCapability
 import com.vitorpamplona.amethyst.commons.napplet.NappletConsentInfo
 import com.vitorpamplona.amethyst.commons.napplet.NappletIdentity
 import com.vitorpamplona.amethyst.commons.napplet.protocol.NappletRequest
-import com.vitorpamplona.amethyst.commons.napplet.resolveNappletMeta
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.napplet_consent_common
 import com.vitorpamplona.amethyst.commons.resources.napplet_consent_diff_follow_added
@@ -68,7 +66,6 @@ import com.vitorpamplona.amethyst.commons.resources.napplet_consent_sign
 import com.vitorpamplona.amethyst.commons.resources.napplet_consent_storage
 import com.vitorpamplona.amethyst.commons.resources.napplet_consent_upload
 import com.vitorpamplona.amethyst.commons.resources.napplet_consent_wants_described
-import com.vitorpamplona.amethyst.commons.resources.napplet_fallback_title
 import com.vitorpamplona.amethyst.commons.ui.loadPluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
@@ -99,14 +96,7 @@ class NappletConsentSummary(
         capability: NappletCapability,
         request: NappletRequest,
     ): NappletConsentInfo {
-        val untitled = loadStringRes(Res.string.napplet_fallback_title, identity.authorPubKey.take(8))
-        val (title, iconUrl) =
-            if (identity.authorPubKey == "browser") {
-                val host = OmniboxInput.hostOf(identity.identifier) ?: identity.identifier
-                host to browserIcons.iconModelFor(host)
-            } else {
-                resolveNappletMeta(identity.authorPubKey, identity.identifier, untitled)
-            }
+        val (title, iconUrl) = consentTitleAndIcon(browserIcons, identity)
         val consequence = consequenceFor(request)
         return NappletConsentInfo(
             appletTitle = title,
@@ -119,6 +109,7 @@ class NappletConsentSummary(
             iconUrl = iconUrl,
             rawData = rawEventFor(request),
             subject = consequence?.subject,
+            publisher = publisherOf(identity, account),
         )
     }
 

@@ -22,7 +22,10 @@ package com.vitorpamplona.amethyst.commons.napplet.ui
 
 import com.vitorpamplona.amethyst.commons.browser.BrowserIconRegistry
 import com.vitorpamplona.amethyst.commons.browser.OmniboxInput
+import com.vitorpamplona.amethyst.commons.connectedApps.consent.ConsentPublisher
+import com.vitorpamplona.amethyst.commons.connectedApps.consent.ConsentText
 import com.vitorpamplona.amethyst.commons.connectedApps.consent.Nip46ConsentInfoBuilder
+import com.vitorpamplona.amethyst.commons.connectedApps.consent.RequestedPermission
 import com.vitorpamplona.amethyst.commons.connectedApps.consent.SignerConnectInfo
 import com.vitorpamplona.amethyst.commons.connectedApps.consent.SignerConsentInfo
 import com.vitorpamplona.amethyst.commons.connectedApps.consent.counterpartyLabel
@@ -67,14 +70,7 @@ suspend fun buildSignerConsentInfo(
     account: Account? = null,
     recentEncryptions: NappletRecentEncryptions? = null,
 ): SignerConsentInfo {
-    val untitled = loadStringRes(Res.string.napplet_fallback_title, identity.authorPubKey.take(8))
-    val (title, iconUrl) =
-        if (identity.authorPubKey == "browser") {
-            val host = OmniboxInput.hostOf(identity.identifier) ?: identity.identifier
-            host to browserIcons.iconModelFor(host)
-        } else {
-            resolveNappletMeta(identity.authorPubKey, identity.identifier, untitled)
-        }
+    val (title, iconUrl) = consentTitleAndIcon(browserIcons, identity)
     // A decrypt grant can be scoped to one conversation: offer "always allow for Alice" next to the
     // broad "always allow", instead of only the all-conversations-forever choice. Mirrors the NIP-46
     // dialog, so the same decision reads the same way whichever surface asked.
@@ -133,6 +129,7 @@ suspend fun buildSignerConsentInfo(
         appletTitle = title,
         coordinate = identity.coordinate,
         op = op,
+        publisher = publisherOf(identity, account),
         operationSummary = summary,
         contentPreview = preview,
         rawData = rawData,
@@ -217,27 +214,22 @@ suspend fun buildConnectInfo(
     // The account the app connects to, shown so the user knows which identity they hand over.
     account: Account? = null,
 ): SignerConnectInfo {
-    val untitled = loadStringRes(Res.string.napplet_fallback_title, identity.authorPubKey.take(8))
-    val (title, iconUrl) =
-        if (identity.authorPubKey == "browser") {
-            val host = OmniboxInput.hostOf(identity.identifier) ?: identity.identifier
-            host to browserIcons.iconModelFor(host)
-        } else {
-            resolveNappletMeta(identity.authorPubKey, identity.identifier, untitled)
-        }
+    val (title, iconUrl) = consentTitleAndIcon(browserIcons, identity)
     val domain =
         if (identity.authorPubKey == "browser") {
             OmniboxInput.hostOf(identity.identifier) ?: identity.identifier
         } else {
-            identity.identifier.ifBlank { identity.authorPubKey.take(12) + "…" }
+            ConsentText.singleLine(identity.identifier).ifBlank { identity.authorPubKey.take(12) + "…" }
         }
     // Only the capabilities that actually get pre-granted are listed; SHELL/THEME never prompt and
-    // VALUE is per-use, so listing them would overstate what accepting hands over.
+    // VALUE and UPLOAD keep asking (per use, or per session), so listing them would overstate what
+    // accepting hands over.
     val preGranted =
         declared
-            .filter { it.requiresConsent && !it.requiresPerUseConsent }
+            .filter { it.requiresConsent && it.canGrantAlways }
             .map { loadStringRes(it.labelRes()) }
             .sorted()
+            .map { RequestedPermission(it) }
     return SignerConnectInfo(
         appletTitle = title,
         coordinate = identity.coordinate,
@@ -247,5 +239,42 @@ suspend fun buildConnectInfo(
         accountPicture = account?.userProfile()?.profilePicture(),
         accountPubKey = account?.pubKey,
         requestedPermissions = preGranted,
+        publisher = publisherOf(identity, account),
+    )
+}
+
+/**
+ * The prompt's title and icon. A napplet's title is whatever its author wrote, so it is kept to one
+ * short line; who that author is shows next to it ([publisherOf]).
+ */
+internal suspend fun consentTitleAndIcon(
+    browserIcons: BrowserIconRegistry,
+    identity: NappletIdentity,
+): Pair<String, String?> =
+    if (identity.authorPubKey == "browser") {
+        val host = OmniboxInput.hostOf(identity.identifier) ?: identity.identifier
+        host to browserIcons.iconModelFor(host)
+    } else {
+        val untitled = loadStringRes(Res.string.napplet_fallback_title, identity.authorPubKey.take(8))
+        val (title, icon) = resolveNappletMeta(identity.authorPubKey, identity.identifier, untitled)
+        ConsentText.singleLine(title).ifBlank { untitled } to icon
+    }
+
+/** The napplet's publisher as the prompt shows it; null for a website, which has no Nostr author. */
+internal fun publisherOf(
+    identity: NappletIdentity,
+    account: Account?,
+): ConsentPublisher? {
+    if (identity.authorPubKey == "browser") return null
+    val author = LocalCache.checkGetOrCreateUser(identity.authorPubKey) ?: return null
+    return ConsentPublisher(
+        name =
+            author
+                .metadataOrNull()
+                ?.bestName()
+                ?.let { ConsentText.singleLine(it, max = 40) }
+                ?.ifBlank { null },
+        shortNpub = author.pubkeyDisplayHex(),
+        followed = account?.isFollowing(author.pubkeyHex) ?: false,
     )
 }

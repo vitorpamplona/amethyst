@@ -52,7 +52,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.connectedApps.consent.ConsentText
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteApp
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteAppIcon
 import com.vitorpamplona.amethyst.commons.napplet.NappletConsentInfo
@@ -65,6 +67,7 @@ import com.vitorpamplona.amethyst.commons.resources.napplet_consent_hide_event
 import com.vitorpamplona.amethyst.commons.resources.napplet_consent_not_now
 import com.vitorpamplona.amethyst.commons.resources.napplet_consent_show_event
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
+import com.vitorpamplona.amethyst.commons.ui.connectedApps.consent.ConsentPublisherLine
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 
 /**
@@ -108,7 +111,10 @@ fun NappletConsentCard(
                 info.appletTitle,
                 style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
+            ConsentPublisherLine(info.publisher)
             if (info.capabilityLabel.isNotBlank()) {
                 Text(
                     info.capabilityLabel,
@@ -120,7 +126,7 @@ fun NappletConsentCard(
             // A website's title is already its host; repeating the URL under it says nothing.
             if (!info.coordinate.startsWith("browser:")) {
                 Text(
-                    info.coordinate.substringAfter(':', "").ifBlank { info.coordinate.substringBefore(':').take(12) + "…" },
+                    ConsentText.singleLine(info.coordinate.substringAfter(':', "")).ifBlank { info.coordinate.substringBefore(':').take(12) + "…" },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,

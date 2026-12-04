@@ -20,8 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.connectedApps.consent
 
+import com.vitorpamplona.amethyst.commons.connectedApps.consent.ConsentText
 import com.vitorpamplona.amethyst.commons.connectedApps.consent.Nip46ConsentInfoBuilder
 import com.vitorpamplona.amethyst.commons.connectedApps.consent.Nip46ConsentStrings
+import com.vitorpamplona.amethyst.commons.connectedApps.consent.RequestedPermission
 import com.vitorpamplona.amethyst.commons.connectedApps.consent.SignerConnectInfo
 import com.vitorpamplona.amethyst.commons.connectedApps.consent.SignerConsentInfo
 import com.vitorpamplona.amethyst.commons.connectedApps.consent.SignerFace
@@ -29,6 +31,7 @@ import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46ClientStore
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46PermissionAuthorizer
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppConnectResult
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerOp
+import com.vitorpamplona.amethyst.commons.connectedApps.signers.SensitiveSignerOps
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.SignerOpGrant
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
@@ -95,7 +98,7 @@ class Nip46ConsentPrompts(
                 name = name,
                 domain = url?.ifBlank { null } ?: (Nip46PermissionAuthorizer.clientPubKeyOf(coordinate)?.take(12)?.plus("…") ?: ""),
                 image = image,
-                requestedPermissions = requestedOps.map { it.label() },
+                requestedPermissions = requestedOps.map { RequestedPermission(it.label(), SensitiveSignerOps.isSensitive(it)) },
             ),
         )
 
@@ -138,13 +141,13 @@ class Nip46ConsentPrompts(
         name: String?,
         domain: String,
         image: String?,
-        requestedPermissions: List<String> = emptyList(),
+        requestedPermissions: List<RequestedPermission> = emptyList(),
     ): SignerConnectInfo {
         val account = accountFace(coordinate)
         return SignerConnectInfo(
             appletTitle = appTitle(name),
             coordinate = coordinate,
-            domain = domain,
+            domain = ConsentText.singleLine(domain),
             iconUrl = image,
             accountName = account.name,
             accountPicture = account.picture,
@@ -153,8 +156,8 @@ class Nip46ConsentPrompts(
         )
     }
 
-    /** The name the app gave itself, or "a remote app" when it gave none. */
-    private suspend fun appTitle(name: String?): String = name?.ifBlank { null } ?: loadStringRes(Res.string.nip46_signer_remote_app)
+    /** The name the app gave itself, on one short line, or "a remote app" when it gave none. */
+    private suspend fun appTitle(name: String?): String = name?.let { ConsentText.singleLine(it) }?.ifBlank { null } ?: loadStringRes(Res.string.nip46_signer_remote_app)
 
     /** The account being signed for, from the coordinate's signer pubkey. */
     private fun accountFace(coordinate: String): SignerFace = Nip46PermissionAuthorizer.signerPubKeyOf(coordinate)?.let(faceOf) ?: SignerFace(name = null, picture = null, pubKey = null)

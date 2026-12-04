@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.napplet
 
+import com.vitorpamplona.amethyst.commons.connectedApps.consent.ConsentPublisher
+
 /** Everything the consent dialog needs to describe what an applet is asking permission to do. */
 data class NappletConsentInfo(
     val appletTitle: String,
@@ -42,6 +44,8 @@ data class NappletConsentInfo(
      * Null for multi-account edits and every other request.
      */
     val subject: ConsentSubject? = null,
+    /** Who published the napplet: its title and icon are that person's own choice. Null for a website. */
+    val publisher: ConsentPublisher? = null,
 )
 
 /** A single account a consent dialog is about: enough to draw an avatar and a name. */

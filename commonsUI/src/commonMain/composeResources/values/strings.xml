@@ -1027,6 +1027,9 @@
     <string name="napplet_permissions_ask_each_time">Ask me each time</string>
     <string name="napplet_none_found">No nApplets found yet.</string>
     <string name="napplet_consent_allow_always">Always allow</string>
+    <string name="napplet_consent_sensitive_note">This can change or reveal your account data, so it can only be allowed once or for this session.</string>
+    <string name="napplet_consent_published_by">By %1$s · %2$s</string>
+    <string name="napplet_consent_publisher_followed">You follow the publisher</string>
     <string name="napplet_consent_allow_once">Allow once</string>
     <string name="napplet_consent_deny_always">Never allow</string>
     <string name="napplet_consent_not_now">Not now</string>
@@ -1096,6 +1099,7 @@
     <string name="nip46_signer_app_relays_inbox">Signs over your inbox relays — this app brought none of its own, so it keeps no extra background connection.</string>
     <string name="nip46_signer_app_relays_own_hint">Amethyst holds a background connection to each of these while this app stays connected. Forget the app to drop them.</string>
     <string name="nip46_connect_requests_title">This app is requesting:</string>
+    <string name="nip46_connect_perm_asks_each_time">%1$s (asks every time)</string>
     <string name="nip46_signer_background_hint">Amethyst keeps a background connection (shown as an ongoing notification) so it can answer signing requests while closed.</string>
     <string name="nip46_signer_hero_title">Sign for other apps</string>
     <string name="nip46_signer_turn_on">Turn on signer</string>
