@@ -2583,19 +2583,57 @@ open class EventCache :
     /**
      * NIP-29 addressables (kinds 39000-39005) are authoritative for a group's metadata,
      * roster, roles and pins ONLY when signed by the relay's own key — the NIP-11 `self`
-     * pubkey. This returns false only when we can positively tell an event is NOT relay-signed
-     * (the relay advertises a `self` and the event's author differs), so a stray or malicious
-     * user-published 39000/39001/… served by a lax relay can't overwrite a group's state (e.g.
-     * inject itself into the admin list). When `self` isn't known yet — the NIP-11 doc hasn't
-     * loaded, or the relay doesn't advertise one — we don't block, so legitimate groups still
-     * populate and this never regresses a relay whose key we simply haven't fetched.
+     * pubkey — so a stray or malicious user-published 39000/39001/… served by a lax relay can't
+     * overwrite a group's state (e.g. inject itself into the admin list).
+     *
+     * While `self` is unknown (the NIP-11 doc hasn't loaded, or the relay advertises none) the
+     * event can't be told apart from a forgery, so it is not applied: it waits in
+     * [relaySelfKeyHold] while the doc is fetched, and is applied then ([releaseRelaySignedGroupEvents]).
      */
     private fun isRelaySignedGroupEvent(
         event: Event,
         relay: NormalizedRelayUrl,
     ): Boolean {
-        val self = appHost.relaySelfPubKey(relay) ?: return true
+        val self = appHost.relaySelfPubKey(relay)
+        if (self == null) {
+            if (relaySelfKeyHold.hold(event, relay)) lookUpRelaySelfKey(relay)
+            return false
+        }
         return event.pubKey == self
+    }
+
+    /** NIP-29 events waiting for their relay's `self` key ([isRelaySignedGroupEvent]). */
+    val relaySelfKeyHold = RelaySelfKeyHold()
+
+    /**
+     * The NIP-11 `self` key of [relay] when known. While it is not, a lookup is started (once),
+     * so a caller that must withhold until then gets an answer on a later read.
+     */
+    fun relaySelfPubKey(relay: NormalizedRelayUrl): HexKey? {
+        val self = appHost.relaySelfPubKey(relay)
+        if (self == null && relaySelfKeyHold.claimLookup(relay)) lookUpRelaySelfKey(relay)
+        return self
+    }
+
+    /** Fetches [relay]'s NIP-11 doc; the caller has claimed the lookup in [relaySelfKeyHold]. */
+    private fun lookUpRelaySelfKey(relay: NormalizedRelayUrl) {
+        appHost.scope.launch {
+            try {
+                appHost.nip11Cache.loadRelayInfo(
+                    relay = relay,
+                    onInfo = { if (it.self != null) releaseRelaySignedGroupEvents(relay) },
+                    onError = { _, _, _ -> },
+                )
+            } finally {
+                relaySelfKeyHold.lookupEnded(relay)
+            }
+        }
+    }
+
+    /** Applies the NIP-29 events [relay] served before its `self` key was known. */
+    fun releaseRelaySignedGroupEvents(relay: NormalizedRelayUrl) {
+        if (appHost.relaySelfPubKey(relay) == null) return
+        relaySelfKeyHold.release(relay).forEach { justConsume(it, relay, true) }
     }
 
     /**
@@ -2825,7 +2863,7 @@ open class EventCache :
         wasVerified: Boolean,
     ): Boolean =
         consumeBuzzTimelineEvent(event, relay, wasVerified).also {
-            if (relay != null && isRelaySignedGroupEvent(event, relay) && event.payload()?.type == SystemMessagePayload.CHANNEL_DELETED) {
+            if (relay != null && event.payload()?.type == SystemMessagePayload.CHANNEL_DELETED && isRelaySignedGroupEvent(event, relay)) {
                 event.channel()?.let { channelId -> RelayGroupDeletions.markDeleted(GroupId(channelId, relay)) }
             }
         }

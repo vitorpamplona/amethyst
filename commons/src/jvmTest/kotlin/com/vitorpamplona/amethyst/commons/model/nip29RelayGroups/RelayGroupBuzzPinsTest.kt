@@ -135,6 +135,7 @@ class RelayGroupBuzzPinsTest {
     @Test
     fun theCacheFoldsTheRelaySignedListIntoTheChannel() {
         val cache = EventCache()
+        cache.appHost = RelaySelfKnownHost(relay, relaySelf)
         assertTrue(cache.justConsume(pins(100, msg1, msg2), relay, true))
         assertEquals(listOf(msg1, msg2), cache.getRelayGroupChannelIfExists(GroupId(gid, relay))?.pinnedEventIds)
     }
