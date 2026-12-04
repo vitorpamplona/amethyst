@@ -32,6 +32,7 @@ import android.webkit.MimeTypeMap
 import androidx.annotation.RequiresApi
 import androidx.core.net.toFile
 import androidx.core.net.toUri
+import com.vitorpamplona.amethyst.commons.util.uniqueFileIn
 import com.vitorpamplona.amethyst.ui.actions.MediaSaverToDisk.AMETHYST_SUBDIRECTORY
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
@@ -287,7 +288,8 @@ object MediaSaverToDisk {
                 if (!exists()) mkdirs()
             }
 
-        val outputFile = File(subdirectory, fileName)
+        // Never over an existing file: a second download with the same name gets " (1)".
+        val outputFile = uniqueFileIn(subdirectory, fileName)
 
         outputFile.outputStream().use { contentSource.readAll(it.sink()) }
 
