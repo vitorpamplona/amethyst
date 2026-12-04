@@ -116,6 +116,7 @@ import com.vitorpamplona.amethyst.commons.resources.device_crashed
 import com.vitorpamplona.amethyst.commons.resources.device_crashed_native
 import com.vitorpamplona.amethyst.commons.resources.device_desktop
 import com.vitorpamplona.amethyst.commons.resources.device_emulator
+import com.vitorpamplona.amethyst.commons.resources.device_folder_gone
 import com.vitorpamplona.amethyst.commons.resources.device_home
 import com.vitorpamplona.amethyst.commons.resources.device_installing
 import com.vitorpamplona.amethyst.commons.resources.device_ios_back
@@ -958,7 +959,10 @@ private fun StatusCard(
 @Composable
 private fun RunStatus(viewModel: DevicePanelViewModel) {
     val run by viewModel.runState.collectAsStateWithLifecycle()
+    val folderGone by viewModel.folderGone.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
+    // Run has nothing to build: say why, rather than a missing gradlew's path.
+    if (folderGone) StatusCard(MaterialSymbols.Info, stringRes(Res.string.device_folder_gone))
     when (val r = run) {
         is AppRunState.Building -> StatusCard(null, stringRes(Res.string.device_building, r.label, r.variant), progress = true)
         is AppRunState.Installing -> StatusCard(null, stringRes(Res.string.device_installing, r.packageName), progress = true)

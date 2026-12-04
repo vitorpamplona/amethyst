@@ -126,16 +126,36 @@ class DevicePanelViewModel(
     /** The last thing that failed here (a key, the screenshot), as the device said it. */
     val error: StateFlow<String?> = _error.asStateFlow()
 
-    init {
-        folder?.let { dir ->
+    private val _folderGone = MutableStateFlow(false)
+
+    /**
+     * Whether the chat's folder is gone: its workstream was cleaned up (archived, or freed to give
+     * the disk back), and Run has nothing to build until a message to the chat brings it back.
+     */
+    val folderGone: StateFlow<Boolean> = _folderGone.asStateFlow()
+
+    /** Looks for the apps in the chat's folder again: it may have gone, or come back, since. */
+    private fun findTargets() {
+        val dir = folder ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            val gone = !dir.isDirectory
+            _folderGone.value = gone
+            if (gone) {
+                _targets.value = emptyList()
+                return@launch
+            }
             // Each platform looks on its own: Gradle's settings and Xcode's projects, read at once.
             runners.forEach { runner ->
-                viewModelScope.launch(Dispatchers.IO) {
+                launch {
                     val found = runner.targets(dir)
                     _targets.update { (it.filter { t -> t.platform != runner.platform } + found).sortedBy { t -> t.platform } }
                 }
             }
         }
+    }
+
+    init {
+        findTargets()
         // An error belongs to the device it came from: gone with it, or when another is shown.
         viewModelScope.launch {
             selected
@@ -158,6 +178,8 @@ class DevicePanelViewModel(
      */
     fun shown(): () -> Unit {
         if (showing++ == 0) {
+            // The chat's workstream may have been cleaned up, or brought back, while this was hidden.
+            findTargets()
             releaseWatch = devices.watch()
             crashJob =
                 viewModelScope.launch {
@@ -292,6 +314,11 @@ class DevicePanelViewModel(
     ) {
         val serial = selected.value?.serial ?: return
         val runner = runners.firstOrNull { it.platform == target.platform } ?: return
+        // Found before its workstream was cleaned up: there is nothing left to build.
+        if (!target.root.isDirectory) {
+            findTargets()
+            return
+        }
         viewModelScope.launch {
             try {
                 runner.run(target, variant, serial)

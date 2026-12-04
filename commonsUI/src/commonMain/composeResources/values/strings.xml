@@ -9860,6 +9860,7 @@
     <string name="device_installing">Installing %1$s…</string>
     <string name="device_run_done">%1$s is open on the device</string>
     <string name="device_run_failed">The run failed: %1$s</string>
+    <string name="device_folder_gone">This chat's workstream was cleaned up, so there is no app to run. Send the chat a message to bring its files back.</string>
     <string name="device_open_log">Open the build log</string>
     <string name="device_logcat">Logcat</string>
     <string name="device_logcat_empty">Nothing logged yet</string>
