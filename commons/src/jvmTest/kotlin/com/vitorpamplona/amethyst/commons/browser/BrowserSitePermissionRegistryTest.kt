@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okio.Path.Companion.toOkioPath
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -104,8 +105,8 @@ class BrowserSitePermissionRegistryTest {
         scope.cancel()
     }
 
-    // What escapes the registry's scope, instead of reaching the next runTest as it would on a scope without
-    // a handler.
+    // What escapes the registry's scope. Without a handler it would be uncaught on its thread, and
+    // kotlinx-coroutines-test would blame it on whichever runTest starts next.
     private val escaped = ConcurrentLinkedQueue<Throwable>()
     private val registryJob = SupervisorJob()
     private val registryScope = CoroutineScope(Dispatchers.IO + registryJob + CoroutineExceptionHandler { _, e -> escaped += e })
@@ -113,10 +114,7 @@ class BrowserSitePermissionRegistryTest {
     private val file get() = File(folder.root, "perms.preferences_pb")
 
     /** A store whose writes number [failWrites] (counted from 1) fail the way a refused rename does. */
-    private fun failingStore(
-        failWrites: Set<Int> = emptySet(),
-        failReads: Set<Int> = emptySet(),
-    ): DataStore<Preferences> = PreferenceDataStoreFactory.create(storage = RefusingStorage(FileStorage(PreferencesFileSerializer) { file }, failWrites, failReads), scope = scope)
+    private fun failingStore(failWrites: Set<Int>): DataStore<Preferences> = PreferenceDataStoreFactory.create(storage = RefusingStorage(file, failWrites = failWrites), scope = scope)
 
     /** The answers on disk, read past the store's cache. */
     private suspend fun onDisk(): Map<String, Any> =
@@ -132,6 +130,12 @@ class BrowserSitePermissionRegistryTest {
 
     private suspend fun waitFor(condition: suspend () -> Boolean) = withTimeout(5_000) { while (!condition()) delay(20) }
 
+    @After
+    fun cancelScopes() {
+        scope.cancel()
+        registryScope.cancel()
+    }
+
     @Test
     fun aFailedWriteDoesNotStopTheAnswersAfterIt() =
         runBlocking {
@@ -143,8 +147,6 @@ class BrowserSitePermissionRegistryTest {
             assertEquals(mapOf("https://b.example|microphone" to "BLOCK"), onDisk())
             // The session keeps the answer whose write failed.
             assertEquals(Decision.ALLOW, registry.decision("https://a.example", BrowserSitePermission.CAMERA))
-            scope.cancel()
-            registryScope.cancel()
         }
 
     @Test
@@ -156,8 +158,6 @@ class BrowserSitePermissionRegistryTest {
 
             waitFor { escaped.isNotEmpty() || "https://b.example|microphone" in onDisk() }
             assertEquals(emptyList<Throwable>(), escaped.toList())
-            scope.cancel()
-            registryScope.cancel()
         }
 
     @Test
@@ -174,17 +174,15 @@ class BrowserSitePermissionRegistryTest {
             // next write takes it out of the cache as well, so a restart allows the camera again.
             assertEquals(mapOf("https://a.example|camera" to "ALLOW", "https://b.example|microphone" to "BLOCK"), onDisk())
             val second = BrowserSitePermissionRegistry(registryScope).also { it.attach(dataStore) }
-            waitFor { second.decisions.value.size == 2 }
+            withTimeout(5_000) { second.decisions.first { it.size == 2 } }
             assertEquals(Decision.ALLOW, second.decision("https://a.example", BrowserSitePermission.CAMERA))
             assertEquals(emptyList<Throwable>(), escaped.toList())
-            scope.cancel()
-            registryScope.cancel()
         }
 
     @Test
     fun anUnreadableStoreLetsNothingEscapeAndKeepsWriting() =
         runBlocking {
-            val storage = RefusingStorage(FileStorage(PreferencesFileSerializer) { file }, failReads = setOf(1))
+            val storage = RefusingStorage(file, failReads = setOf(1))
             val registry = BrowserSitePermissionRegistry(registryScope).also { it.attach(PreferenceDataStoreFactory.create(storage = storage, scope = scope)) }
             waitFor { storage.reads.get() >= 1 }
             registry.set("https://a.example", BrowserSitePermission.CAMERA, Decision.ALLOW)
@@ -193,21 +191,20 @@ class BrowserSitePermissionRegistryTest {
             waitFor { escaped.isNotEmpty() || ("https://a.example|camera" in onDisk() && registryJob.children.count() == 1) }
             assertEquals(emptyList<Throwable>(), escaped.toList())
             assertEquals(Decision.ALLOW, registry.decision("https://a.example", BrowserSitePermission.CAMERA))
-            scope.cancel()
-            registryScope.cancel()
         }
 
     /**
-     * [delegate], except that the writes and reads numbered in [failWrites] / [failReads] (from 1) throw. A failed
+     * A preferences file whose writes and reads numbered in [failWrites] / [failReads] (from 1) throw. A failed
      * write runs DataStore's write block against a scratch copy that is then thrown away, as `FileStorage` does
      * when the rename onto the real file is refused: the store's cache takes the new value, the disk does not.
      */
     private class RefusingStorage(
-        private val delegate: Storage<Preferences>,
+        file: File,
         private val failWrites: Set<Int> = emptySet(),
         private val failReads: Set<Int> = emptySet(),
     ) : Storage<Preferences> {
-        val writes = AtomicInteger()
+        private val delegate = FileStorage(PreferencesFileSerializer) { file }
+        private val writes = AtomicInteger()
         val reads = AtomicInteger()
 
         override fun createConnection(): StorageConnection<Preferences> {
