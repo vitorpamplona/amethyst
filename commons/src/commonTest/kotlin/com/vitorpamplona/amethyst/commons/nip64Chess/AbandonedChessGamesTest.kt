@@ -35,13 +35,13 @@ class AbandonedChessGamesTest {
     }
 
     @Test
-    fun `two moves each, or a draw agreed on the fifth ply, is abandoned`() {
+    fun `two moves each or a draw agreed on the fifth ply is abandoned`() {
         assertTrue(isAbandonedEarlyPgn("1. e4 e5 2. Nc3 Nc6 1-0"))
         assertTrue(isAbandonedEarlyPgn("1. d3 e6 2. e3 d6 3. d4 1/2-1/2"))
     }
 
     @Test
-    fun `a game with no moves, or one left in progress, is abandoned`() {
+    fun `a game with no moves or one left in progress is abandoned`() {
         assertTrue(isAbandonedEarlyPgn(headers + "*"))
         assertTrue(isAbandonedEarlyPgn("1. e4 *"))
     }
@@ -58,7 +58,7 @@ class AbandonedChessGamesTest {
     }
 
     @Test
-    fun `comments, variations, NAGs and glued move numbers are not moves`() {
+    fun `comments and variations and NAGs and glued move numbers are not moves`() {
         assertTrue(isAbandonedEarlyPgn("1.e4 {best by test} e5 \$1 (1... c5 2. Nf3 d6 (2... Nc6) 3. d4) ; a line comment Nf3 Nc6 Bb5\n0-1"))
         assertFalse(isAbandonedEarlyPgn("1.e4 e5 2.Nf3 Nc6 3.Bb5 1...a6 0-1"))
     }
