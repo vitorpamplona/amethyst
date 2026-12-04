@@ -26,8 +26,10 @@ import com.vitorpamplona.amethyst.commons.model.cachedDvmAnnouncements
 import com.vitorpamplona.amethyst.commons.model.dvmHeartbeatOf
 import com.vitorpamplona.amethyst.commons.model.hasFreshDvmHeartbeat
 import com.vitorpamplona.amethyst.commons.model.nip90DVMs.DvmHeartbeatRegistry
+import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip89AppHandlers.definition.AppDefinitionEvent
 import com.vitorpamplona.quartz.nip90Dvms.dvmHeartbeat.DvmHeartbeatEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -52,6 +54,13 @@ class DvmHeartbeatTest {
 
     private val pinned = mutableListOf<Note>()
 
+    /**
+     * An event id no other test in this JVM uses: the cache keeps the first event it holds under
+     * an id, so two different fixtures sharing one (here, or a `"f3".repeat(32)` in another class)
+     * would read as each other.
+     */
+    private fun testId(label: String) = sha256("DvmHeartbeatTest:$label".encodeToByteArray()).toHexKey()
+
     private fun consumePinned(event: Event) {
         pinned.add(LocalCache.getOrCreateNote(event))
         LocalCache.justConsume(event, null, true)
@@ -61,7 +70,7 @@ class DvmHeartbeatTest {
         dTag: String,
         pubKey: String = appDefPubKey,
     ) = AppDefinitionEvent(
-        id = "f2".repeat(32),
+        id = testId("app:$pubKey:$dTag"),
         pubKey = pubKey,
         createdAt = 1_760_000_000L,
         tags = arrayOf(arrayOf("d", dTag), arrayOf("k", "5300")),
@@ -91,7 +100,7 @@ class DvmHeartbeatTest {
     @Test
     fun aConsumedHeartbeatLandsAtTheAnnouncementMirrorAddress() {
         val app = appDef("dvm-one")
-        consumePinned(beat("dvm-one", createdAt = 1_760_000_100L, id = "f3".repeat(32)))
+        consumePinned(beat("dvm-one", createdAt = 1_760_000_100L, id = testId("beat-f3")))
 
         val found = LocalCache.dvmHeartbeatOf(app)
         assertTrue("heartbeat should be found via the announcement's address", found != null)
@@ -108,8 +117,8 @@ class DvmHeartbeatTest {
         val staleApp = appDef("dvm-two-stale")
         assertNull("no beat yet", LocalCache.dvmHeartbeatOf(freshApp))
 
-        consumePinned(beat("dvm-two-fresh", createdAt = now - 900, id = "f4".repeat(32)))
-        consumePinned(beat("dvm-two-stale", createdAt = now - 901, id = "f5".repeat(32)))
+        consumePinned(beat("dvm-two-fresh", createdAt = now - 900, id = testId("beat-f4")))
+        consumePinned(beat("dvm-two-stale", createdAt = now - 901, id = testId("beat-f5")))
 
         assertTrue("exactly 900s old counts as fresh", LocalCache.hasFreshDvmHeartbeat(freshApp, now))
         assertFalse("901s old is stale", LocalCache.hasFreshDvmHeartbeat(staleApp, now))
@@ -119,8 +128,8 @@ class DvmHeartbeatTest {
     fun theNewestBeatPerAddressWins() {
         val now = 1_760_000_000L
         val app = appDef("dvm-three")
-        consumePinned(beat("dvm-three", createdAt = now - 600, id = "f6".repeat(32)))
-        consumePinned(beat("dvm-three", createdAt = now - 60, id = "f7".repeat(32)))
+        consumePinned(beat("dvm-three", createdAt = now - 600, id = testId("beat-f6")))
+        consumePinned(beat("dvm-three", createdAt = now - 60, id = testId("beat-f7")))
 
         assertEquals(now - 60, LocalCache.dvmHeartbeatOf(app)?.createdAt)
     }
@@ -130,7 +139,7 @@ class DvmHeartbeatTest {
         val now = 1_760_000_000L
         val appA = appDef("dvm-a")
         val appB = appDef("dvm-b")
-        consumePinned(beat("dvm-a", createdAt = now - 60, id = "f8".repeat(32)))
+        consumePinned(beat("dvm-a", createdAt = now - 60, id = testId("beat-f8")))
 
         assertTrue(LocalCache.hasFreshDvmHeartbeat(appA, now))
         assertFalse("no beat for dvm-b", LocalCache.hasFreshDvmHeartbeat(appB, now))
@@ -161,7 +170,7 @@ class DvmHeartbeatTest {
         val alive = appDef("scan-dvm")
         val subscriptionApp =
             AppDefinitionEvent(
-                id = "c0".repeat(32),
+                id = testId("app-c0"),
                 pubKey = "ab".repeat(32),
                 createdAt = 1_760_000_500L,
                 tags = arrayOf(arrayOf("d", "subs"), arrayOf("k", "5300")),
@@ -170,7 +179,7 @@ class DvmHeartbeatTest {
             )
         val nonDiscoveryApp =
             AppDefinitionEvent(
-                id = "c1".repeat(32),
+                id = testId("app-c1"),
                 pubKey = "cb".repeat(32),
                 createdAt = 1_760_000_100L,
                 tags = arrayOf(arrayOf("d", "other"), arrayOf("k", "9999")),
@@ -180,7 +189,7 @@ class DvmHeartbeatTest {
 
         val secondSubscriptionApp =
             AppDefinitionEvent(
-                id = "c2".repeat(32),
+                id = testId("app-c2"),
                 pubKey = appDefPubKey,
                 createdAt = 1_760_000_000L,
                 tags = arrayOf(arrayOf("d", "subs2"), arrayOf("k", "5300")),

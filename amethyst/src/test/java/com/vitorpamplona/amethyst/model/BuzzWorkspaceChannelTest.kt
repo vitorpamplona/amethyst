@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzWorkspaceStates
 import com.vitorpamplona.amethyst.commons.model.buzzEffectiveAuthor
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.cache.LocalCacheHost
 import com.vitorpamplona.amethyst.commons.model.isBuzzEditableBy
 import com.vitorpamplona.amethyst.commons.model.latestBuzzEdit
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
@@ -32,8 +33,10 @@ import com.vitorpamplona.quartz.buzz.oaOwnerAttestation.OwnerAttestation
 import com.vitorpamplona.quartz.buzz.stream.BuzzChatMessage
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageEditEvent
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageV2Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
@@ -277,25 +280,36 @@ class BuzzWorkspaceChannelTest {
             val member = NostrSignerInternal(KeyPair())
             val stranger = NostrSignerInternal(KeyPair())
 
-            // The relay-signed 39000 is what tells us the relay's key.
-            LocalCache.checkDeletionAndConsume(relayKey.sign(GroupMetadataEvent.build(channelId, name = "ops")), buzzRelay, false)
-            LocalCache.checkDeletionAndConsume(streamMessage(channelId, "mark the dialect"), buzzRelay, false)
+            // The cache applies a relay-signed 39000 only once the relay's NIP-11 `self` key is
+            // known and matches it; here that key is `relayKey`.
+            val host = LocalCache.appHost
+            LocalCache.appHost =
+                object : LocalCacheHost by host {
+                    override fun relaySelfPubKey(relay: NormalizedRelayUrl): HexKey? = if (relay == buzzRelay) relayKey.pubKey else host.relaySelfPubKey(relay)
+                }
+            try {
+                // The relay-signed 39000 is where buzzEffectiveAuthor reads the relay's key.
+                LocalCache.checkDeletionAndConsume(relayKey.sign(GroupMetadataEvent.build(channelId, name = "ops")), buzzRelay, false)
+                LocalCache.checkDeletionAndConsume(streamMessage(channelId, "mark the dialect"), buzzRelay, false)
 
-            // A workflow posted on the member's behalf: relay-signed, attributed through `actor`.
-            val posted = relayKey.sign(BuzzChatMessage.build(channelId, "deploy done") { add(arrayOf("actor", member.pubKey)) })
-            LocalCache.checkDeletionAndConsume(posted, buzzRelay, false)
-            val target = LocalCache.getNoteIfExists(posted.id)!!
-            assertEquals(member.pubKey, target.buzzEffectiveAuthor())
+                // A workflow posted on the member's behalf: relay-signed, attributed through `actor`.
+                val posted = relayKey.sign(BuzzChatMessage.build(channelId, "deploy done") { add(arrayOf("actor", member.pubKey)) })
+                LocalCache.checkDeletionAndConsume(posted, buzzRelay, false)
+                val target = LocalCache.getNoteIfExists(posted.id)!!
+                assertEquals(member.pubKey, target.buzzEffectiveAuthor())
 
-            LocalCache.checkDeletionAndConsume(stranger.sign(StreamMessageEditEvent.build(channelId, posted.id, "nope", createdAt = posted.createdAt + 1)), buzzRelay, false)
-            assertNull(target.latestBuzzEdit())
-            LocalCache.checkDeletionAndConsume(member.sign(StreamMessageEditEvent.build(channelId, posted.id, "deploy done (v2)", createdAt = posted.createdAt + 2)), buzzRelay, false)
-            assertEquals("deploy done (v2)", target.latestBuzzEdit()?.event?.content)
+                LocalCache.checkDeletionAndConsume(stranger.sign(StreamMessageEditEvent.build(channelId, posted.id, "nope", createdAt = posted.createdAt + 1)), buzzRelay, false)
+                assertNull(target.latestBuzzEdit())
+                LocalCache.checkDeletionAndConsume(member.sign(StreamMessageEditEvent.build(channelId, posted.id, "deploy done (v2)", createdAt = posted.createdAt + 2)), buzzRelay, false)
+                assertEquals("deploy done (v2)", target.latestBuzzEdit()?.event?.content)
 
-            // A user-signed message can't hand its edits to someone else with an `actor` tag.
-            val claimed = stranger.sign(BuzzChatMessage.build(channelId, "mine") { add(arrayOf("actor", member.pubKey)) })
-            LocalCache.checkDeletionAndConsume(claimed, buzzRelay, false)
-            assertEquals(stranger.pubKey, LocalCache.getNoteIfExists(claimed.id)!!.buzzEffectiveAuthor())
+                // A user-signed message can't hand its edits to someone else with an `actor` tag.
+                val claimed = stranger.sign(BuzzChatMessage.build(channelId, "mine") { add(arrayOf("actor", member.pubKey)) })
+                LocalCache.checkDeletionAndConsume(claimed, buzzRelay, false)
+                assertEquals(stranger.pubKey, LocalCache.getNoteIfExists(claimed.id)!!.buzzEffectiveAuthor())
+            } finally {
+                LocalCache.appHost = host
+            }
         }
 
     @Test
