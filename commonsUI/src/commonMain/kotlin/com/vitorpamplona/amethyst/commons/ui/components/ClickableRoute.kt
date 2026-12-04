@@ -167,7 +167,7 @@ fun DisplayEvent(
 }
 
 @Composable
-private fun DisplayNoteLink(
+internal fun DisplayNoteLink(
     it: Note,
     hex: HexKey,
     addedCharts: String?,
