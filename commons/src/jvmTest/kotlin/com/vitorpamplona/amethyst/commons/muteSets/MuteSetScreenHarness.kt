@@ -78,10 +78,6 @@ import kotlin.test.assertTrue
 internal class MuteSetScreenHarness(
     val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
-    init {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-    }
-
     val keyPair = KeyPair()
     val client = RecordingClient(scope = scope)
 
@@ -134,6 +130,11 @@ internal class MuteSetScreenHarness(
     }
 
     private val viewModels = Collections.synchronizedList(mutableListOf<ViewModel>())
+
+    // Last of the initializers: nothing here throws after Main is set and before close can put it back.
+    init {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
 
     /** [viewModel], kept so [close] ends it: every view model a test makes goes through here. */
     fun <T : ViewModel> track(viewModel: T): T = viewModel.also { viewModels.add(it) }
