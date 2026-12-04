@@ -144,6 +144,7 @@ class UiSettingsStore(
         val UI_HIDE_WALLET_BALANCES = booleanPreferencesKey("ui.hide_wallet_balances")
         val UI_NAVIGATION_LAYOUT = stringPreferencesKey("ui.navigation_layout")
         val UI_CHAT_LAYOUT = stringPreferencesKey("ui.chat_layout")
+        val UI_NATIVE_BOTTOM_BAR = booleanPreferencesKey("ui.native_bottom_bar")
 
         /**
          * Every setting's default matches what the old `getBoolean(key, default)`
@@ -206,6 +207,7 @@ class UiSettingsStore(
                 chatLayout =
                     preferences[UI_CHAT_LAYOUT]?.let { name -> ChatLayoutType.entries.firstOrNull { it.name == name } }
                         ?: ChatLayoutType.BUBBLES,
+                nativeBottomBar = preferences[UI_NATIVE_BOTTOM_BAR] ?: false,
             )
         }
 
@@ -255,6 +257,7 @@ class UiSettingsStore(
             preferences[UI_HIDE_WALLET_BALANCES] = sharedSettings.hideWalletBalances
             preferences[UI_NAVIGATION_LAYOUT] = sharedSettings.navigationLayout.name
             preferences[UI_CHAT_LAYOUT] = sharedSettings.chatLayout.name
+            preferences[UI_NATIVE_BOTTOM_BAR] = sharedSettings.nativeBottomBar
         }
 
         /**

@@ -97,12 +97,12 @@ fun MainViewController(): UIViewController {
                 LocalNotePlatform provides IosNotePlatform,
                 LocalPlaybackPlatform provides modules.playbackPlatform,
                 LocalRichTextPlatform provides IosRichTextPlatform,
-                // PROTOTYPE: the phone bottom bar as a native Liquid Glass pill, on iOS 26 and up.
+                // The phone bottom bar as a native Liquid Glass pill, on iOS 26 and up, when the user turns it on.
                 LocalNativeBottomBar provides IosGlassBottomBar.takeIf { it.isSupported() },
             ) {
                 Box(Modifier.fillMaxSize()) {
                     AmethystApp(modules.sessionManager, root)
-                    // PROTOTYPE: the one Liquid Glass tab bar, drawn where the shown screen's bar slot is.
+                    // The one Liquid Glass tab bar, drawn where the shown screen's bar slot is.
                     if (IosGlassBottomBar.isSupported()) IosGlassBottomBar.Host()
                     // Toasts, above the home indicator and the keyboard.
                     SnackbarHost(

@@ -122,7 +122,10 @@ fun AppBottomBar(
 
     val isKeyboardState by keyboardAsState()
     if (isKeyboardState == KeyboardState.Closed) {
-        val native = LocalNativeBottomBar.current
+        // The platform's own bar, where it has one and the user turned it on.
+        val useNative by accountViewModel.settings.uiSettingsFlow.nativeBottomBar
+            .collectAsStateWithLifecycle()
+        val native = LocalNativeBottomBar.current?.takeIf { useNative }
         if (native != null) {
             RenderNativeBottomMenu(native, items, favorites, selectedRoute, accountViewModel, onClick)
         } else {

@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -59,8 +60,13 @@ import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
 import com.vitorpamplona.amethyst.commons.icons.symbols.rememberMaterialSymbolPainter
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.bottom_bar_new_items
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.NativeBarTab
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.NativeBottomBar
+import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.onScreenSlotIndex
+import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.slotVisibleFraction
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.onSurface65
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -75,6 +81,8 @@ import org.jetbrains.skia.Image
 import platform.Foundation.NSData
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.create
+import platform.UIKit.UIAccessibilityTraitButton
+import platform.UIKit.UIAccessibilityTraitSelected
 import platform.UIKit.UIAction
 import platform.UIKit.UIButton
 import platform.UIKit.UIButtonTypeSystem
@@ -90,26 +98,33 @@ import platform.UIKit.UIStackViewDistributionFillEqually
 import platform.UIKit.UIView
 import platform.UIKit.UIVisualEffectView
 import platform.UIKit.setAccessibilityLabel
+import platform.UIKit.setAccessibilityTraits
+import platform.UIKit.setAccessibilityValue
 import kotlin.math.roundToInt
 
 /**
- * PROTOTYPE: the phone bottom bar as a floating Liquid Glass pill drawn by UIKit. The shared
+ * The phone bottom bar as a floating Liquid Glass pill drawn by UIKit, on iOS 26 and up when the
+ * user turns it on (Settings › Bottom bar › System tab bar). The shared
  * [AppBottomBar][com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.AppBottomBar] decides
  * when it shows and which tabs it has; this draws them with the app's own icons (rasterized from
  * the same Compose painters the Compose bar uses) and sends taps back to the shared navigation.
  *
  * One pill for the whole app, drawn by [Host] at the root: each tab is a screen with a scaffold of
  * its own, and a pill per screen vanished and came back on every tab switch. The screens' bar slots
- * only report their tabs and where they are; the pill follows the newest slot (the screen being
- * shown), so the scaffold still reserves its room and slides it away on scroll. It is placed as an
+ * only report their tabs and where they are; the pill follows the one on screen
+ * ([onScreenSlotIndex]), so the scaffold still reserves its room and slides it away on scroll. It is placed as an
  * overlay because the glass has to sample the Compose content under it, and nothing Compose draws
  * can sit above it: hence native buttons.
  */
 object IosGlassBottomBar : NativeBottomBar {
     override val height = 64.dp
 
-    private val PillHeight = 56.dp
+    override val isActive: Boolean get() = slots.isNotEmpty()
+
+    private val PillHeight = PillMetrics.HEIGHT.dp
     private val TabWidth = 60.dp
+    private val PillPadding = 12.dp
+    private val SlotMargin = 16.dp
     private val IconSize = 25.dp
     private val IconSlotSize = 27.dp
 
@@ -121,7 +136,7 @@ object IosGlassBottomBar : NativeBottomBar {
         val bounds: Rect?,
     )
 
-    /** The slots on screen, oldest first: a tab switch briefly has both screens' slots. */
+    /** The slots composed, oldest first: a tab switch briefly has both screens' slots. */
     private var slots by mutableStateOf(listOf<Slot>())
 
     override fun show(
@@ -155,15 +170,23 @@ object IosGlassBottomBar : NativeBottomBar {
     @OptIn(ExperimentalComposeUiApi::class)
     @Composable
     fun Host() {
-        val newest = slots.lastOrNull { it.bounds != null && it.tabs.isNotEmpty() }
-        // A tab switch can drop the old screen's slot a frame before the new one reports: wait a
-        // moment before hiding, so the pill doesn't blink.
-        var shown by remember { mutableStateOf<Slot?>(null) }
-        LaunchedEffect(newest) {
-            if (newest == null) delay(HIDE_GRACE_MS)
-            shown = newest
+        val window = LocalWindowInfo.current.containerSize
+        val drawable = slots.filter { it.tabs.isNotEmpty() }
+        val onScreen = onScreenSlotIndex(drawable.map { it.bounds }, window.width.toFloat())?.let { drawable[it] }
+        // A tab switch can drop the old screen's slot a frame before the new one reports: the last
+        // one stays a moment before the pill hides, so it doesn't blink. Plain memory, not state:
+        // only this composition reads it.
+        val last = remember { arrayOfNulls<Slot>(1) }
+        if (onScreen != null) last[0] = onScreen
+        var hidden by remember { mutableStateOf(false) }
+        LaunchedEffect(onScreen == null) {
+            hidden = false
+            if (onScreen == null) {
+                delay(HIDE_GRACE_MS)
+                hidden = true
+            }
         }
-        val slot = newest ?: shown ?: return
+        val slot = onScreen ?: last[0]?.takeUnless { hidden } ?: return
         val bounds = slot.bounds ?: return
         val tabs = slot.tabs
         val density = LocalDensity.current
@@ -177,12 +200,14 @@ object IosGlassBottomBar : NativeBottomBar {
                     tab.icon?.let { rememberCapturedIcon(it, tab.selected, IconSlotSize, density) } ?: glyph
                 }
             }
-        val accent = MaterialTheme.colorScheme.primary.toUIColor()
-        val idle = MaterialTheme.colorScheme.onSurface65.toUIColor()
-        val wash =
-            MaterialTheme.colorScheme.onSurface
-                .copy(alpha = 0.08f)
-                .toUIColor()
+        // Kept per color, so the pill only restyles when the theme does, not on every scroll frame.
+        val colors = MaterialTheme.colorScheme
+        val accent = remember(colors.primary) { colors.primary.toUIColor() }
+        val idleColor = colors.onSurface65
+        val idle = remember(idleColor) { idleColor.toUIColor() }
+        val wash = remember(colors.onSurface) { colors.onSurface.copy(alpha = 0.08f).toUIColor() }
+        val newItems = stringRes(Res.string.bottom_bar_new_items)
+        val visible = slotVisibleFraction(bounds, window.height.toFloat())
         val latestClick by rememberUpdatedState(slot.onClick)
         val pill = remember { GlassPill() }
 
@@ -195,8 +220,11 @@ object IosGlassBottomBar : NativeBottomBar {
             UIKitView(
                 factory = { pill.view },
                 // As wide as its tabs want, but never wider than the slot (a floating button may share the line).
-                modifier = Modifier.size(width = minOf(TabWidth * tabs.size + 12.dp, with(density) { bounds.width.toDp() } - 16.dp), height = PillHeight),
-                update = { pill.show(tabs, images, accent, idle, wash) { latestClick(it) } },
+                modifier = Modifier.size(width = minOf(TabWidth * tabs.size + PillPadding, with(density) { bounds.width.toDp() } - SlotMargin), height = PillHeight),
+                update = {
+                    pill.show(tabs, images, PillStyle(accent, idle, wash, newItems)) { latestClick(it) }
+                    pill.fade(visible)
+                },
                 properties = UIKitInteropProperties(interactionMode = UIKitInteropInteractionMode.NonCooperative, isNativeAccessibilityEnabled = true, placedAsOverlay = true),
             )
         }
@@ -209,62 +237,100 @@ object IosGlassBottomBar : NativeBottomBar {
     fun isSupported(): Boolean = NSProcessInfo.processInfo.operatingSystemVersion.useContents { majorVersion } >= 26
 }
 
-/** The glass capsule and its buttons, rebuilt when the tabs change and retinted when the selection does. */
+/** The pill's sizes, in points. */
+private object PillMetrics {
+    const val HEIGHT = 56.0
+    const val ROW_INSET_X = 6.0
+    const val ROW_INSET_Y = 4.0
+    const val BUTTON_CORNER = 24.0
+    const val DOT = 8.0
+    const val DOT_OFFSET = 11.0
+}
+
+/** How the pill draws its tabs: the selected and idle tints, the selection wash, and VoiceOver's word for a dot. */
+private data class PillStyle(
+    val accent: UIColor,
+    val idle: UIColor,
+    val wash: UIColor,
+    val newItemsLabel: String,
+)
+
+/**
+ * The glass capsule and its buttons: rebuilt when the tabs change, retinted when the selection or
+ * the theme does, and left alone otherwise. Its slot moves on every scroll frame, and redrawing
+ * then (or animating) made the pill work through a whole scroll and cut its own animations short.
+ */
 private class GlassPill {
     val view = UIVisualEffectView(effect = UIGlassEffect())
     private val row = UIStackView()
     private var shown: List<Route> = emptyList()
     private var shownImages: List<UIImage> = emptyList()
+    private var shownSelection: List<Boolean> = emptyList()
+    private var shownNews: List<Boolean> = emptyList()
+    private var shownStyle: PillStyle? = null
     private var buttons: List<UIButton> = emptyList()
     private var dots: List<UIView> = emptyList()
     private var onClick: (Route) -> Unit = {}
 
     init {
-        view.layer.cornerRadius = 28.0
+        view.layer.cornerRadius = PillMetrics.HEIGHT / 2
         view.clipsToBounds = true
         row.axis = UILayoutConstraintAxisHorizontal
         row.distribution = UIStackViewDistributionFillEqually
         row.translatesAutoresizingMaskIntoConstraints = false
         view.contentView.addSubview(row)
-        row.leadingAnchor.constraintEqualToAnchor(view.contentView.leadingAnchor, constant = 6.0).active = true
-        row.trailingAnchor.constraintEqualToAnchor(view.contentView.trailingAnchor, constant = -6.0).active = true
-        row.topAnchor.constraintEqualToAnchor(view.contentView.topAnchor, constant = 4.0).active = true
-        row.bottomAnchor.constraintEqualToAnchor(view.contentView.bottomAnchor, constant = -4.0).active = true
+        row.leadingAnchor.constraintEqualToAnchor(view.contentView.leadingAnchor, constant = PillMetrics.ROW_INSET_X).active = true
+        row.trailingAnchor.constraintEqualToAnchor(view.contentView.trailingAnchor, constant = -PillMetrics.ROW_INSET_X).active = true
+        row.topAnchor.constraintEqualToAnchor(view.contentView.topAnchor, constant = PillMetrics.ROW_INSET_Y).active = true
+        row.bottomAnchor.constraintEqualToAnchor(view.contentView.bottomAnchor, constant = -PillMetrics.ROW_INSET_Y).active = true
     }
 
     fun show(
         tabs: List<NativeBarTab>,
         images: List<UIImage>,
-        accent: UIColor,
-        idle: UIColor,
-        wash: UIColor,
+        style: PillStyle,
         onClick: (Route) -> Unit,
     ) {
         this.onClick = onClick
         val routes = tabs.map { it.route }
         val rebuilt = routes != shown
         if (rebuilt) {
-            rebuild(tabs, images, accent)
+            rebuild(tabs, images)
         } else if (images != shownImages) {
             // A capture landed (an avatar loaded): swap the image in place, no rebuild.
             images.forEachIndexed { i, image -> if (image !== shownImages.getOrNull(i)) buttons[i].setImage(image, forState = UIControlStateNormal) }
             shownImages = images
         }
+        val selection = tabs.map { it.selected }
+        val news = tabs.map { it.hasNewItems }
+        val moved = selection != shownSelection
+        if (!rebuilt && !moved && news == shownNews && style == shownStyle) return
         val apply = {
             tabs.forEachIndexed { i, tab ->
-                buttons[i].tintColor = if (tab.selected) accent else idle
-                buttons[i].backgroundColor = if (tab.selected) wash else UIColor.clearColor
+                buttons[i].tintColor = if (tab.selected) style.accent else style.idle
+                buttons[i].backgroundColor = if (tab.selected) style.wash else UIColor.clearColor
+                buttons[i].setAccessibilityTraits(if (tab.selected) UIAccessibilityTraitButton or UIAccessibilityTraitSelected else UIAccessibilityTraitButton)
+                buttons[i].setAccessibilityValue(if (tab.hasNewItems) style.newItemsLabel else null)
+                dots[i].backgroundColor = style.accent
                 dots[i].hidden = !tab.hasNewItems
             }
         }
-        // The selection moves in place, as a native tab bar's does; a fresh set of tabs just shows.
-        if (rebuilt) apply() else UIView.animateWithDuration(SELECTION_ANIMATION_S, animations = apply)
+        // The selection moves in place, as a native tab bar's does; anything else just shows.
+        if (moved && !rebuilt) UIView.animateWithDuration(SELECTION_ANIMATION_S, animations = apply) else apply()
+        shownSelection = selection
+        shownNews = news
+        shownStyle = style
+    }
+
+    /** Fades the pill as its slot slides out, as the scaffold fades the floating button. */
+    fun fade(visible: Float) {
+        val alpha = visible.toDouble()
+        if (view.alpha != alpha) view.alpha = alpha
     }
 
     private fun rebuild(
         tabs: List<NativeBarTab>,
         images: List<UIImage>,
-        accent: UIColor,
     ) {
         buttons.forEach { it.removeFromSuperview() }
         val made =
@@ -272,18 +338,17 @@ private class GlassPill {
                 val button = UIButton.buttonWithType(UIButtonTypeSystem)
                 button.setImage(images[i], forState = UIControlStateNormal)
                 button.setAccessibilityLabel(tab.label)
-                button.layer.cornerRadius = 24.0
+                button.layer.cornerRadius = PillMetrics.BUTTON_CORNER
                 val route = tab.route
                 button.addAction(UIAction.actionWithHandler { _ -> onClick(route) }, forControlEvents = UIControlEventTouchUpInside)
                 val dot = UIView()
-                dot.backgroundColor = accent
-                dot.layer.cornerRadius = 4.0
+                dot.layer.cornerRadius = PillMetrics.DOT / 2
                 dot.translatesAutoresizingMaskIntoConstraints = false
                 button.addSubview(dot)
-                dot.widthAnchor.constraintEqualToConstant(8.0).active = true
-                dot.heightAnchor.constraintEqualToConstant(8.0).active = true
-                dot.centerXAnchor.constraintEqualToAnchor(button.centerXAnchor, constant = 11.0).active = true
-                dot.centerYAnchor.constraintEqualToAnchor(button.centerYAnchor, constant = -11.0).active = true
+                dot.widthAnchor.constraintEqualToConstant(PillMetrics.DOT).active = true
+                dot.heightAnchor.constraintEqualToConstant(PillMetrics.DOT).active = true
+                dot.centerXAnchor.constraintEqualToAnchor(button.centerXAnchor, constant = PillMetrics.DOT_OFFSET).active = true
+                dot.centerYAnchor.constraintEqualToAnchor(button.centerYAnchor, constant = -PillMetrics.DOT_OFFSET).active = true
                 row.addArrangedSubview(button)
                 button to dot
             }
@@ -291,6 +356,10 @@ private class GlassPill {
         dots = made.map { it.second }
         shown = tabs.map { it.route }
         shownImages = images
+        // New buttons: their tint, selection and dots are all to set.
+        shownSelection = emptyList()
+        shownNews = emptyList()
+        shownStyle = null
     }
 }
 

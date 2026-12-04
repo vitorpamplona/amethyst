@@ -73,7 +73,7 @@ private val FabEdgePadding = 16.dp
 
 private val FabStackSpacing = 12.dp
 
-/** A floating button's size, to center it on a platform-drawn bar. */
+/** A floating button's size (Material's), to center it on a platform-drawn bar. */
 private val FabSize = 56.dp
 
 /**
@@ -188,7 +188,7 @@ private fun ScaffoldLayout(
     mainContent: @Composable (padding: PaddingValues) -> Unit,
 ) {
     val navBarInsets = WindowInsets.navigationBars
-    // PROTOTYPE: a platform-drawn bar (iOS's glass pill) floats, so the floating button sits beside it.
+    // A platform-drawn bar (iOS's glass pill) floats, so the floating button sits beside it.
     val nativeBar = LocalNativeBottomBar.current
     val outerViewport = LocalZoomViewport.current
     val viewport = remember(state, outerViewport) { UncoveredContentViewport(state, outerViewport) }
@@ -232,7 +232,8 @@ private fun ScaffoldLayout(
 
         // Beside a platform-drawn bar, the floating button takes the bar's trailing end: the bar's
         // slot is that much narrower, so the pill centers in what is left.
-        val beside = nativeBar != null && bottomBar != null && fabPlaceable != null
+        // Only while it draws: with the setting off, the Compose bar keeps the whole width.
+        val beside = nativeBar?.isActive == true && bottomBar != null && fabPlaceable != null
         val bottomConstraints =
             if (beside) {
                 looseConstraints.copy(maxWidth = (layoutWidth - (fabPlaceable?.width ?: 0) - FabEdgePadding.roundToPx() * 2).coerceAtLeast(0))

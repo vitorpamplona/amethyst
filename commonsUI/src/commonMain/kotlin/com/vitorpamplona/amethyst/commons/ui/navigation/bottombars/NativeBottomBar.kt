@@ -54,21 +54,24 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
- * PROTOTYPE. A phone bottom bar the platform draws itself (iOS's Liquid Glass pill), in place of
- * the Compose one. [AppBottomBar] still decides when the bar shows (tab roots, keyboard closed, a
+ * A phone bottom bar the platform draws itself (iOS 26's Liquid Glass pill), in place of the
+ * Compose one, when the user turns it on (`UiSettings.nativeBottomBar`). [AppBottomBar] still decides when the bar shows (tab roots, keyboard closed, a
  * phone-sized window) and resolves the user's tabs, and its slot still takes the bar's room, so
  * the scaffold lays out the content and the floating button around it and slides it away on scroll.
  *
  * The platform draws ONE bar for the whole app, not one per screen: every tab is a screen with a
  * scaffold of its own, and a bar per screen vanished and came back on each tab switch, where a
  * native tab bar stays put and only moves its selection. So each slot only reports to it ([show],
- * [place], [hide]) and the platform draws where the newest slot is.
+ * [place], [hide]) and the platform draws the one on screen.
  */
 interface NativeBottomBar {
     /** The slot's height, above the home indicator: the bar and the room around it. */
     val height: Dp
 
-    /** [owner]'s slot shows [tabs]; the newest slot to show is the one drawn. */
+    /** Whether a screen's slot is drawing it now: the scaffold then lays the floating button beside it. */
+    val isActive: Boolean
+
+    /** [owner]'s slot shows [tabs]. */
     fun show(
         owner: Any,
         tabs: List<NativeBarTab>,
@@ -103,6 +106,40 @@ class NativeBarTab(
     val icon: (@Composable (selected: Boolean) -> Unit)? = null,
 )
 
+/** [entry] as the Compose bar would draw it, or null when it can't open here. */
+@Composable
+private fun rememberNativeBarTab(
+    entry: BottomBarEntry,
+    favoritesById: Map<String, FavoriteApp>,
+    selectedRoute: Route?,
+    accountViewModel: AccountViewModel,
+): NativeBarTab? {
+    val def = (entry as? BottomBarEntry.BuiltIn)?.let { NavBarCatalog[it.item] }
+    if (def != null) {
+        val route = remember(def, accountViewModel) { def.resolveRoute(accountViewModel) }
+        if (!canOpen(route)) return null
+        val hasNewItems by (accountViewModel.hasNewItems[route] ?: NoNewItems).collectAsStateWithLifecycle()
+        return NativeBarTab(
+            route = route,
+            label = stringRes(def.labelRes),
+            symbol = def.icon,
+            imageVector = def.imageVector,
+            selected = route == selectedRoute,
+            hasNewItems = hasNewItems,
+        )
+    }
+    val slot = rememberBottomBarSlot(entry, favoritesById, accountViewModel) ?: return null
+    return NativeBarTab(
+        route = slot.route,
+        label = routeTitle(slot.route, accountViewModel),
+        symbol = MaterialSymbols.Language,
+        imageVector = null,
+        selected = slot.route == selectedRoute,
+        hasNewItems = false,
+        icon = slot.icon,
+    )
+}
+
 /** Null draws the Compose bar; a platform that draws its own provides it. */
 val LocalNativeBottomBar = staticCompositionLocalOf<NativeBottomBar?> { null }
 
@@ -123,36 +160,9 @@ internal fun RenderNativeBottomMenu(
     onClick: (Route) -> Unit,
 ) {
     val favoritesById = remember(favorites) { favorites.associateBy { it.id } }
-    val tabs =
-        items.mapNotNull { entry ->
-            key(entry) {
-                val def = (entry as? BottomBarEntry.BuiltIn)?.let { NavBarCatalog[it.item] }
-                if (def != null) {
-                    val route = remember(def, accountViewModel) { def.resolveRoute(accountViewModel) }
-                    if (!canOpen(route)) return@key null
-                    val hasNewItems by (accountViewModel.hasNewItems[route] ?: NoNewItems).collectAsStateWithLifecycle()
-                    NativeBarTab(
-                        route = route,
-                        label = stringRes(def.labelRes),
-                        symbol = def.icon,
-                        imageVector = def.imageVector,
-                        selected = route == selectedRoute,
-                        hasNewItems = hasNewItems,
-                    )
-                } else {
-                    val slot = rememberBottomBarSlot(entry, favoritesById, accountViewModel) ?: return@key null
-                    NativeBarTab(
-                        route = slot.route,
-                        label = routeTitle(slot.route, accountViewModel),
-                        symbol = MaterialSymbols.Language,
-                        imageVector = null,
-                        selected = slot.route == selectedRoute,
-                        hasNewItems = false,
-                        icon = slot.icon,
-                    )
-                }
-            }
-        }
+    // One composable per tab, with ordinary returns: a `return@key` out of `key { }` here compiled
+    // to a JVM method named "<anonymous>", which the JVM refuses to load (Android, desktop).
+    val tabs = items.mapNotNull { entry -> key(entry) { rememberNativeBarTab(entry, favoritesById, selectedRoute, accountViewModel) } }
     val owner = remember { Any() }
     SideEffect { native.show(owner, tabs, onClick) }
     DisposableEffect(native, owner) { onDispose { native.hide(owner) } }
@@ -167,3 +177,34 @@ internal fun RenderNativeBottomMenu(
             .onGloballyPositioned { native.place(owner, Rect(it.positionInWindow(), it.size.toSize())) },
     )
 }
+
+/**
+ * Which of the slots (their [bounds] in the window, null before one is placed) the platform draws:
+ * the one most on screen, the newest of those on a tie. Two screens' slots are up at once while a
+ * screen slides in or out, and the one being shown is the one inside the window. Null when none is.
+ */
+fun onScreenSlotIndex(
+    bounds: List<Rect?>,
+    windowWidth: Float,
+): Int? {
+    var best: Int? = null
+    var bestWidth = 0f
+    bounds.forEachIndexed { i, r ->
+        if (r == null) return@forEachIndexed
+        val width = (minOf(r.right, windowWidth) - maxOf(r.left, 0f)).coerceAtLeast(0f)
+        if (width > 0f && width >= bestWidth) {
+            best = i
+            bestWidth = width
+        }
+    }
+    return best
+}
+
+/**
+ * How much of a slot at [bounds] is still above the window's bottom, 0 to 1: the scaffold slides
+ * the bar out on scroll, and a platform-drawn bar fades with it as the floating button does.
+ */
+fun slotVisibleFraction(
+    bounds: Rect,
+    windowHeight: Float,
+): Float = if (bounds.height <= 0f) 0f else ((windowHeight - bounds.top) / bounds.height).coerceIn(0f, 1f)

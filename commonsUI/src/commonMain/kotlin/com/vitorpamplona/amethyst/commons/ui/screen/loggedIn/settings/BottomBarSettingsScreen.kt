@@ -81,15 +81,19 @@ import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_add
 import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_added
 import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_available
 import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_expand
+import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_native_description
+import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_native_title
 import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_no_favorites
 import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_no_groups
 import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_pinned
 import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_pinned_empty
 import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_remove
 import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_reorder_hint
+import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_style
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.BottomBarCategories
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.GroupEntryAvatar
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.GroupEntryDisplay
+import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.LocalNativeBottomBar
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.NavBarCatalog
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.NavBarCategory
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.rememberFavoriteIconModel
@@ -188,6 +192,21 @@ fun BottomBarSettingsContent(accountViewModel: AccountViewModel) {
         EditableBarCard(state, pinned, accountViewModel)
 
         RestoreDefaultRow(onClick = { state.restoreDefault() })
+
+        // Only where the platform draws a bar of its own (iOS 26's glass bar).
+        if (LocalNativeBottomBar.current != null) {
+            val ui = accountViewModel.settings.uiSettingsFlow
+            val useNative by ui.nativeBottomBar.collectAsStateWithLifecycle()
+            SettingsSection(Res.string.bottom_bar_settings_style) {
+                SettingsSwitchTile(
+                    icon = MaterialSymbols.PhoneIphone,
+                    title = Res.string.bottom_bar_settings_native_title,
+                    description = Res.string.bottom_bar_settings_native_description,
+                    checked = useNative,
+                    onCheckedChange = { ui.nativeBottomBar.tryEmit(it) },
+                )
+            }
+        }
 
         Spacer(Modifier.height(4.dp))
 
