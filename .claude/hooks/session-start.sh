@@ -225,11 +225,20 @@ KONAN_DIR="/root/.konan"
 KONAN_DEPS_URL="https://download.jetbrains.com/kotlin/native"
 KONAN_DEPS_DIR="$KONAN_DIR/dependencies"
 
+# A dependency directory that isn't listed in $KONAN_DEPS_DIR/.extracted is unpacked again over
+# itself by Kotlin/Native, which fails ("liblto_plugin.so.0"). Register every one this unpacks,
+# including those an earlier version of this script unpacked without registering.
+mark_konan_dep_extracted() {
+  touch "$KONAN_DEPS_DIR/.extracted"
+  grep -qxF "$1" "$KONAN_DEPS_DIR/.extracted" || echo "$1" >> "$KONAN_DEPS_DIR/.extracted"
+}
+
 install_konan_dep() {
   local dep_name="$1"
   local url="$2"  # full download URL
   # Already extracted?
   if [ -d "$KONAN_DEPS_DIR/$dep_name" ]; then
+    mark_konan_dep_extracted "$dep_name"
     return 0
   fi
   local archive="$dep_name.tar.gz"
@@ -243,6 +252,7 @@ install_konan_dep() {
   fi
   echo "Extracting $dep_name..."
   tar -xzf "$cache_dir/$archive" -C "$KONAN_DEPS_DIR"
+  mark_konan_dep_extracted "$dep_name"
 }
 
 # Dependencies for linuxX64 target (from konan.properties for Kotlin 2.3.20)
