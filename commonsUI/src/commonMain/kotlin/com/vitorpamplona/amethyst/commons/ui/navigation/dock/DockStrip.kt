@@ -87,7 +87,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.chats.ui.CHAT_UNREAD_CAP
-import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.model.dock.DockLayout
 import com.vitorpamplona.amethyst.commons.model.dock.DockView
 import com.vitorpamplona.amethyst.commons.model.dock.DropTarget
@@ -103,6 +102,7 @@ import com.vitorpamplona.amethyst.commons.resources.dock_panel_waiting
 import com.vitorpamplona.amethyst.commons.resources.dock_toggle_panel
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.layouts.DockStripWidth
+import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.NavItemIcon
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
@@ -214,8 +214,9 @@ private fun StripIcon(
                         .clickable(interactionSource = interaction, indication = null) { controller.toggle(spec.id) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
+                    NavItemIcon(
                         symbol = spec.icon,
+                        imageVector = spec.imageVector,
                         contentDescription = label,
                         modifier = Modifier.size(18.dp),
                         tint =
@@ -306,7 +307,7 @@ fun DockRailItems(accountViewModel: AccountViewModel) {
                         }
                     },
                 ) {
-                    Icon(symbol = spec.icon, contentDescription = label)
+                    NavItemIcon(symbol = spec.icon, imageVector = spec.imageVector, contentDescription = label)
                 }
             },
         )
@@ -406,7 +407,7 @@ internal fun DockDragOverlay(controller: DockController) {
             shadowElevation = 6.dp,
         ) {
             Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(symbol = spec.icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = colors.primary)
+                NavItemIcon(symbol = spec.icon, imageVector = spec.imageVector, contentDescription = null, modifier = Modifier.size(18.dp), tint = colors.primary)
                 Text(spec.label(controller.accountViewModel), style = MaterialTheme.typography.labelLarge)
                 if (where != null) {
                     Spacer(Modifier.size(2.dp).background(colors.outline, CircleShape))

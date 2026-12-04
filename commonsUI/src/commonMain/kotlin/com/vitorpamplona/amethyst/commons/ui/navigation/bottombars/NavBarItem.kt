@@ -20,10 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.navigation.bottombars
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.vitorpamplona.amethyst.commons.icons.NotificationsBellIcon
 import com.vitorpamplona.amethyst.commons.icons.WalletIcon
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
@@ -121,8 +123,8 @@ fun NavItemIcon(
     symbol: MaterialSymbol,
     imageVector: ImageVector?,
     contentDescription: String?,
-    modifier: Modifier,
-    tint: Color,
+    modifier: Modifier = Modifier,
+    tint: Color = LocalContentColor.current,
 ) {
     if (imageVector != null) {
         Icon(
@@ -180,6 +182,7 @@ val NavBarCatalog: Map<NavBarItem, NavBarItemDef> =
                 label = { Res.string.route_notifications },
                 icon = MaterialSymbols.Notifications,
                 resolveRoute = { Route.Notification() },
+                imageVector = NotificationsBellIcon,
             ),
         NavBarItem.PROFILE to
             NavBarItemDef(
