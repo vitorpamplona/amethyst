@@ -89,7 +89,7 @@ fun AddGraspRelayListDialog(
                         onClose()
                     },
                     onPost = {
-                        postViewModel.create()
+                        postViewModel.createUnlessAlreadyPublished()
                         onClose()
                     },
                 )

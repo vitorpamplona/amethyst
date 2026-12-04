@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.grasp
 
 import androidx.compose.runtime.Stable
 import com.vitorpamplona.amethyst.commons.nip34Git.DEFAULT_GRASP_RELAYS
+import com.vitorpamplona.amethyst.commons.nip34Git.create.myGraspServers
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.BasicRelaySetupInfoModel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.relaySetupInfoBuilder
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -35,6 +36,22 @@ class GraspRelayListViewModel : BasicRelaySetupInfoModel() {
 
     override suspend fun saveRelayList(urlList: List<NormalizedRelayUrl>) {
         account.saveGraspRelayList(urlList)
+    }
+
+    /**
+     * Save from the Git screen's setup card. That card shows while no kind 10317 is known, which on
+     * a fresh login includes the seconds before the relays answer, so the user may already have one
+     * (ngit writes it too). Asks the outbox relays first: if a list turns up it lands in the cache,
+     * the card goes away, and nothing is published over it.
+     */
+    fun createUnlessAlreadyPublished() {
+        if (!hasModified) return
+        val toSave = relays.value.map { it.relay }
+        accountViewModel.launchSigner {
+            if (!account.graspRelayList.hasListFlow.value && account.myGraspServers() != null) return@launchSigner
+            saveRelayList(toSave)
+            clear()
+        }
     }
 
     /** Replaces the list on screen with ngit's defaults, the servers asked while there is no list. */
