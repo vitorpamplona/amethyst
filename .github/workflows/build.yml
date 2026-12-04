@@ -136,11 +136,19 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y xvfb
 
+      # On the 7 GB macOS machine (3 CPUs) the :commonsUI JVM compile alone fills the Kotlin
+      # daemon's 4 GB old generation and that JVM reaches ~6.9 GB, beside a 6g Gradle daemon: the
+      # leg swapped 2.7-3.3 GB and took 79-88 min, against 12 on the 14 GB machine. Compiling in
+      # the Gradle daemon leaves one big JVM instead of two: 45 and 47 min there (this check took
+      # it on a 7 GB draw), heap near its 6g ceiling but never out. Under 12 GiB only, so the 14 GB
+      # machine is left as it is (601-678 s with this check in place, 713 s without).
       - name: Test + Build Desktop (gradle)
         run: |
           CMD="./gradlew ${{ matrix.jvm-tests }} :desktopApp:test :desktopApp:${{ matrix.desktop-task }}"
           if [ "${{ runner.os }}" = "Linux" ]; then
             xvfb-run --auto-servernum $CMD
+          elif [ "${{ runner.os }}" = "macOS" ] && [ "$(sysctl -n hw.memsize)" -lt $((12 * 1024 * 1024 * 1024)) ]; then
+            $CMD -Pkotlin.compiler.execution.strategy=in-process
           else
             $CMD
           fi
