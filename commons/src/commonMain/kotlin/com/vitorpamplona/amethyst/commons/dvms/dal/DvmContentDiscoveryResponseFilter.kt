@@ -38,9 +38,10 @@ open class DvmContentDiscoveryResponseFilter(
 
     override fun feedKey(): String = account.userProfile().pubkeyHex + "-" + request
 
+    // Anyone can answer a request: only the DVM it was sent to may fill this feed.
     fun acceptableEvent(note: Note): Boolean {
         val noteEvent = note.event
-        return noteEvent is DvmContentDiscoveryResponseEvent && noteEvent.isTaggedEvent(request)
+        return noteEvent is DvmContentDiscoveryResponseEvent && noteEvent.pubKey == dvmkey && noteEvent.isTaggedEvent(request)
     }
 
     override fun feed(): List<Note> {
