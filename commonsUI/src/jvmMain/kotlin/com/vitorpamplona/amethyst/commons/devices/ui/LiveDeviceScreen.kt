@@ -275,39 +275,46 @@ fun LiveDeviceScreen(
                         }
                         else -> false
                     }
-                }.pointerInput(current) {
-                    // Keyed on the screen only: a new frame mid-drag must not restart the gesture; it reads the latest frame itself.
-                    val s = current ?: return@pointerInput
-                    awaitPointerEventScope {
-                        var down = false
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull() ?: continue
-                            val f = drawn?.frame ?: continue
-                            val fx = change.position.x / size.width
-                            val fy = change.position.y / size.height
-                            when (event.type) {
-                                PointerEventType.Press -> {
-                                    focus.requestFocus()
-                                    down = true
+                },
+        // On the frame, not the screen: a press on the bezel lands on the nearest edge of the screen,
+        // so dragging in from the bezel is the edge swipe that goes back on Android (or home, from the
+        // bottom), as on a phone. The screen's own edge zone is a few pixels wide at this scale.
+        frameModifier =
+            Modifier.pointerInput(current) {
+                // Keyed on the screen only: a new frame mid-drag must not restart the gesture; it reads the latest frame itself.
+                val s = current ?: return@pointerInput
+                awaitPointerEventScope {
+                    var down = false
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull() ?: continue
+                        val f = drawn?.frame ?: continue
+                        val bezel = BezelWidth.toPx()
+                        val fx = ((change.position.x - bezel) / (size.width - 2 * bezel)).coerceIn(0f, EDGE_MAX)
+                        val fy = ((change.position.y - bezel) / (size.height - 2 * bezel)).coerceIn(0f, EDGE_MAX)
+                        when (event.type) {
+                            PointerEventType.Press -> {
+                                focus.requestFocus()
+                                down = true
+                                touch = Offset(fx, fy)
+                                touching = true
+                                input.trySend { s.pointer(PointerAction.DOWN, fx, fy, f) }
+                            }
+                            PointerEventType.Move ->
+                                if (down) {
                                     touch = Offset(fx, fy)
-                                    touching = true
-                                    input.trySend { s.pointer(PointerAction.DOWN, fx, fy, f) }
+                                    // Only the newest move goes out: a fast mouse reports moves quicker
+                                    // than the device takes them, and a queue of old ones is lag.
+                                    val mine = moves.incrementAndGet()
+                                    input.trySend { if (moves.get() == mine) s.pointer(PointerAction.MOVE, fx, fy, f) }
                                 }
-                                PointerEventType.Move ->
-                                    if (down) {
-                                        touch = Offset(fx, fy)
-                                        // Only the newest move goes out: a fast mouse reports moves quicker
-                                        // than the device takes them, and a queue of old ones is lag.
-                                        val mine = moves.incrementAndGet()
-                                        input.trySend { if (moves.get() == mine) s.pointer(PointerAction.MOVE, fx, fy, f) }
-                                    }
-                                PointerEventType.Release -> {
-                                    if (down) input.trySend { s.pointer(PointerAction.UP, fx, fy, f) }
-                                    down = false
-                                    touching = false
-                                }
-                                PointerEventType.Scroll -> {
+                            PointerEventType.Release -> {
+                                if (down) input.trySend { s.pointer(PointerAction.UP, fx, fy, f) }
+                                down = false
+                                touching = false
+                            }
+                            PointerEventType.Scroll ->
+                                if (change.position.x >= bezel && change.position.y >= bezel) {
                                     // A short drag the wheel's way: what scrolling is on a touch screen.
                                     val dy = change.scrollDelta.y
                                     if (dy != 0f) {
@@ -322,11 +329,11 @@ fun LiveDeviceScreen(
                                         }
                                     }
                                 }
-                            }
-                            change.consume()
                         }
+                        change.consume()
                     }
-                },
+                }
+            },
     ) {
         if (frame != null) {
             Image(frame.image, contentDescription = null, contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.Medium, modifier = Modifier.fillMaxSize())
@@ -483,3 +490,6 @@ private const val TOUCH_FADE_MS = 1_400
 private const val FINGER_FADE_MS = 250
 private const val WHEEL_STEP = 0.12f
 private const val WHEEL_MOVE_MS = 30L
+
+/** The far edge as a fraction of the screen, a hair inside it: the last pixel, not one past it. */
+private const val EDGE_MAX = 0.999f

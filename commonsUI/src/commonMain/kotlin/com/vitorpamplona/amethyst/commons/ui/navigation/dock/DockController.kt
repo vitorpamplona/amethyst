@@ -344,6 +344,7 @@ class DockController internal constructor(
         screenSpecs.remove(id)
         movables.remove(id)
         screenStacks.remove(id)
+        headerSlots.remove(id)
         savedStates.remove(id)
         if (sites[id].isNullOrEmpty()) viewModelStores.remove(id)?.clear()
     }
@@ -383,6 +384,11 @@ class DockController internal constructor(
     fun hasRequest(id: PanelId): Boolean = requests.containsKey(id)
 
     internal fun storeFor(id: PanelId): ViewModelStore = viewModelStores.getOrPut(id) { ViewModelStore() }
+
+    private val headerSlots = mutableMapOf<PanelId, PanelHeaderSlot>()
+
+    /** What panel [id]'s content puts in its header, wherever the panel is drawn. */
+    internal fun headerSlot(id: PanelId): PanelHeaderSlot = headerSlots.getOrPut(id) { PanelHeaderSlot() }
 
     /** Pinned screen [id]'s history, started at [route] the first time it is drawn. */
     internal fun screenStacks(
@@ -497,7 +503,11 @@ private fun PanelState(
         }
     // Kept in memory only, so any value can be saved.
     val registry = remember(spec.id) { SaveableStateRegistry(controller.savedState(spec.id)) { true } }
-    CompositionLocalProvider(LocalViewModelStoreOwner provides owner, LocalSaveableStateRegistry provides registry) {
+    CompositionLocalProvider(
+        LocalViewModelStoreOwner provides owner,
+        LocalSaveableStateRegistry provides registry,
+        LocalPanelHeaderSlot provides controller.headerSlot(spec.id),
+    ) {
         spec.content(scope)
     }
     // After the content, so it is let go of first: the content's saved values are still registered.

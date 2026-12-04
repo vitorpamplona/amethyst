@@ -66,7 +66,7 @@ internal const val PHONE_RATIO = 9f / 19.5f
 private val BezelColor = Color(0xFF0E0E10)
 private val BezelShape = RoundedCornerShape(30.dp)
 private val ScreenShape = RoundedCornerShape(24.dp)
-private val BezelWidth = 6.dp
+internal val BezelWidth = 6.dp
 
 /**
  * A phone-shaped frame, as large as [ratio] fits in the space given, centered: a dark bezel with a
@@ -80,6 +80,8 @@ internal fun DeviceFrame(
     focused: Boolean,
     modifier: Modifier = Modifier,
     screenModifier: Modifier = Modifier,
+    /** On the whole frame, bezel included: where touches start, so a drag off the bezel is an edge swipe. */
+    frameModifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
@@ -94,7 +96,8 @@ internal fun DeviceFrame(
                     width = if (focused) 2.dp else 1.dp,
                     color = if (focused) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.08f),
                     shape = BezelShape,
-                ).padding(BezelWidth),
+                ).then(frameModifier)
+                .padding(BezelWidth),
         ) {
             Box(
                 Modifier
