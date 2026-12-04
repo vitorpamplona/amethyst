@@ -261,7 +261,7 @@ fun DevicePanel(
         } while (++tries < CONNECT_RETRIES)
     }
 
-    // The device log opens from the header, under the phone; closed, it takes no room.
+    // The device log opens from the menu, under the phone; closed, it takes no room.
     var logOpen by remember { mutableStateOf(false) }
     val hasLog = online && !device.isDesktop
     BoxWithConstraints(modifier.fillMaxHeight()) {
@@ -371,10 +371,9 @@ private fun Header(
     val keys = selected?.status == DeviceStatus.ONLINE
     val hasMenu = selected != null || runs.size > 1 || onOpenFull != null || dock != null
     val picker: @Composable (Boolean) -> Unit = { compact -> DevicePicker(state, selected, live, viewModel, owner, compact) }
-    // The header's buttons: a picture for the chat, the device log, and Run.
+    // The header's buttons: a picture for the chat, and Run.
     val buttons: @Composable () -> Unit = {
         onScreenshot?.takeIf { keys }?.let { HeaderButton(MaterialSymbols.CameraAlt, stringRes(Res.string.device_screenshot_to_chat), onClick = it) }
-        log?.let { open -> HeaderButton(MaterialSymbols.Terminal, stringRes(if (ios) Res.string.device_ios_device_log else Res.string.device_logcat), selected = open, onClick = onLog) }
         RunButton(selected, runs, run.isRunning)
     }
     val rows: @Composable ColumnScope.(() -> Unit) -> Unit = { dismiss ->
@@ -408,6 +407,19 @@ private fun Header(
                 MenuItem(stringRes(Res.string.device_open_another_view), leading = { MenuIcon(MaterialSymbols.Add) }) {
                     dismiss()
                     openAnotherDeviceView(controller, viewModel.chatKey)
+                }
+            }
+        }
+        // The device log, under the phone: checked while it shows.
+        log?.let { open ->
+            RoundedMenuSection {
+                MenuItem(
+                    stringRes(if (ios) Res.string.device_ios_device_log else Res.string.device_logcat),
+                    leading = { MenuIcon(MaterialSymbols.Terminal) },
+                    selected = open,
+                ) {
+                    dismiss()
+                    onLog()
                 }
             }
         }
@@ -587,12 +599,11 @@ private fun DevicePicker(
     }
 }
 
-/** One of the device's buttons in the header, tinted while what it opens is [selected]. */
+/** One of the device's buttons in the header. */
 @Composable
 private fun HeaderButton(
     symbol: MaterialSymbol,
     label: String,
-    selected: Boolean = false,
     onClick: () -> Unit,
 ) {
     HoverTooltip(label) {
@@ -600,7 +611,7 @@ private fun HeaderButton(
             Icon(
                 symbol,
                 contentDescription = label,
-                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(19.dp),
             )
         }
@@ -894,7 +905,12 @@ private fun DeviceKeysRow(
     device: DeviceInfo,
     viewModel: DevicePanelViewModel,
 ) {
-    Row(Modifier.padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    // As wide as the menu's other rows, its keys spread across it.
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         ToolbarButton(MaterialSymbols.AutoMirrored.ArrowBack, stringRes(if (device.isIos) Res.string.device_ios_back else Res.string.device_back), size = 34.dp) { viewModel.press(DeviceKey.BACK) }
         if (!device.isDesktop) DeviceKeys(device.isIos, 34.dp, viewModel::press, viewModel::rotate)
     }
@@ -1033,7 +1049,7 @@ private fun CrashBanner(viewModel: DevicePanelViewModel) {
 private const val CRASH_LINES = 5
 
 /**
- * The device's log, under the phone while [open] (the header's log button opens it): the app's own
+ * The device's log, under the phone while [open] (the menu's Device log row opens it): the app's own
  * lines, or everything at warning and up. Its name, the app-only filter and a close button over the lines. Closed, it takes no room and stops asking the
  * device for lines.
  */
