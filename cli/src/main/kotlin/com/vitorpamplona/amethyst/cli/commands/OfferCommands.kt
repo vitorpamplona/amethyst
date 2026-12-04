@@ -44,8 +44,9 @@ import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05Id
  *   kind-21001 round-trip: publishes the request to the pointer's relays and prints the
  *   returned BOLT-11. With `--follow` it chases an "Expired or Moved" (code 3) reply to the
  *   `latest` pointer. `--payer-data` attaches the payer fields some offers require.
- * - `pay <noffer> --with <ndebit> [--amount N]` fetches the invoice and settles it end-to-end
- *   through a CLINK debit pointer (offer round-trip → debit round-trip).
+ * - `pay <noffer> --with <ndebit> [--amount N] [--max-amount N]` fetches the invoice and settles
+ *   it end-to-end through a CLINK debit pointer (offer round-trip → debit round-trip), only if it
+ *   charges the amount asked for (or, for a variable-price offer, at most `--max-amount`).
  *
  * Thin assembly only: pointer decode + the request/response events live in `quartz`
  * (`ClinkPointerParser`, `OfferClient`, `DebitClient`); the relay round-trips use
@@ -66,7 +67,8 @@ object OfferCommands {
         |    [--payer-data k=v[,k=v…]]                  offers; --follow chases an Expired-or-Moved
         |                                              reply; --payer-data attaches required fields)
         |  offer pay NOFFER --with NDEBIT             fetch the invoice and settle it end-to-end
-        |    [--amount SATS] [--timeout SECS]           through a CLINK debit pointer (kind:21002)
+        |    [--amount SATS] [--timeout SECS]           through a CLINK debit pointer (kind:21002);
+        |    [--max-amount SATS]                        a variable-price offer pays up to --max-amount
         """.trimMargin()
 
     suspend fun dispatch(
@@ -153,6 +155,11 @@ object OfferCommands {
     ): Int {
         val args = Args(rest)
         val amount = args.flag("amount")?.toLongOrNull()
+        // A variable-price offer is priced by the service at request time, so its invoice can't be
+        // named in advance: the payer approves a ceiling instead.
+        val maxAmountFlag = args.flag("max-amount")
+        val maxAmount = maxAmountFlag?.toLongOrNull()?.takeIf { it > 0 }
+        if (maxAmountFlag != null && maxAmount == null) return Output.error("bad_args", "--max-amount must be a positive number of sats")
         val timeoutMs = args.timeoutMs(15)
         // Guard ms-era scripts: a value this large is almost certainly milliseconds.
         if (timeoutMs > 3_600_000) return Output.error("bad_args", "--timeout is seconds (max 3600); ${timeoutMs / 1000} looks like milliseconds")
@@ -233,6 +240,11 @@ object OfferCommands {
     ): Int {
         val args = Args(rest)
         val amount = args.flag("amount")?.toLongOrNull()
+        // A variable-price offer is priced by the service at request time, so its invoice can't be
+        // named in advance: the payer approves a ceiling instead.
+        val maxAmountFlag = args.flag("max-amount")
+        val maxAmount = maxAmountFlag?.toLongOrNull()?.takeIf { it > 0 }
+        if (maxAmountFlag != null && maxAmount == null) return Output.error("bad_args", "--max-amount must be a positive number of sats")
         val timeoutMs = args.timeoutMs(15)
         // Guard ms-era scripts: a value this large is almost certainly milliseconds.
         if (timeoutMs > 3_600_000) return Output.error("bad_args", "--timeout is seconds (max 3600); ${timeoutMs / 1000} looks like milliseconds")
@@ -278,15 +290,17 @@ object OfferCommands {
                     ?: return Output.error("bad_response", "offer succeeded but returned no bolt11")
 
             // The service picks the invoice: pay only the amount that was asked for. A variable-price
-            // offer is priced by the service, so its price is approved by passing it as --amount.
+            // offer is priced by the service, so its price is approved with --max-amount.
             when (val checked = OfferInvoiceAmount.check(offer, amount, bolt11)) {
                 is OfferInvoiceAmount.Matches -> {}
                 is OfferInvoiceAmount.NeedsApproval ->
-                    return Output.error(
-                        "needs_approval",
-                        "the service priced this offer at ${checked.sats} sats; pass --amount ${checked.sats} to pay it",
-                        mapOf("invoice_sats" to checked.sats),
-                    )
+                    if (maxAmount == null || checked.sats > maxAmount) {
+                        return Output.error(
+                            "needs_approval",
+                            "the service priced this offer at ${checked.sats} sats; pass --max-amount ${checked.sats} (or more) to pay it",
+                            mapOf("invoice_sats" to checked.sats, "max_sats" to maxAmount),
+                        )
+                    }
                 is OfferInvoiceAmount.WrongAmount ->
                     return Output.error(
                         "wrong_amount",

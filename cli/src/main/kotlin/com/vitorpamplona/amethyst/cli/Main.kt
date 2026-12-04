@@ -899,7 +899,8 @@ private fun printUsage() {
         |  offer info NOFFER                          decode a noffer1… pointer (local, no network)
         |  offer discover USER                        find a user's published offers
         |  offer pay NOFFER --with NDEBIT             request an invoice AND settle it through the
-        |    [--amount SATS] [--timeout SECS]          given debit pointer in one step
+        |    [--amount SATS] [--timeout SECS]          given debit pointer in one step (a variable-
+        |    [--max-amount SATS]                       price offer pays up to --max-amount)
         |  offer request NOFFER [--amount SATS]       kind:21001 round-trip: ask the service for a
         |    [--follow] [--timeout SECS]               fresh BOLT11 (amount required for spontaneous
         |                                              offers, else the pointer's fixed price;

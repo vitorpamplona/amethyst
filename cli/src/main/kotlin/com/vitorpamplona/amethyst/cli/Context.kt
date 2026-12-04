@@ -880,9 +880,9 @@ class Context(
         ) { relay, event -> (if (cache) verifyAndStore(event) else event.verify()).also { if (it) onEvent(relay, event) } }
 
     /**
-     * Publish [request] to [relays], then wait for the FIRST event matching [responseFilter]
+     * Publish [request] to [relays], then wait for the FIRST signed event matching [responseFilter]
      * — a live reply that arrives after our own EOSE, which [drain] would miss (it returns at
-     * EOSE). Verifies and stores the reply. Returns it, or null on timeout; always tears the
+     * EOSE). The match is checked here, not left to the relay. Verifies and stores the reply. Returns it, or null on timeout; always tears the
      * subscription down. Used for request/response round-trips (e.g. a CLINK offer invoice).
      */
     suspend fun requestResponse(
@@ -904,7 +904,11 @@ class Context(
                     relay: NormalizedRelayUrl,
                     forFilters: List<Filter>?,
                 ) {
-                    if (!reply.isCompleted) reply.complete(event)
+                    // A relay can send anything: only a signed event the filter asks for (the
+                    // service's key, our request's id) may answer, or a third party could hand
+                    // us its invoice. Checked before completing, so a forgery can't end the wait.
+                    if (reply.isCompleted || !responseFilter.match(event) || !event.verify()) return
+                    reply.complete(event)
                 }
             }
         client.subscribe(subId, filters, listener)
