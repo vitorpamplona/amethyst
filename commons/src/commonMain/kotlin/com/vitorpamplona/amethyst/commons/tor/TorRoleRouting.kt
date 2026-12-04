@@ -55,7 +55,9 @@ class TorRoleRouting(
         normalizedUrl: String,
         final: Boolean,
     ): Boolean =
-        if (RelayUrlNormalizer.isLocalHost(normalizedUrl) || RelayUrlNormalizer.isOverlayNetwork(normalizedUrl)) {
+        if (hasAmbiguousAuthority(normalizedUrl)) {
+            true
+        } else if (RelayUrlNormalizer.isLocalHost(normalizedUrl) || RelayUrlNormalizer.isOverlayNetwork(normalizedUrl)) {
             // Overlay-mesh hosts (0200::/7) are reachable only through the local mesh
             // interface — Tor cannot route the range, so proxying only breaks the fetch.
             false
@@ -103,7 +105,9 @@ class TorRoleRouting(
         isOnionRelaysActive: Boolean,
         final: Boolean,
     ): Boolean =
-        if (RelayUrlNormalizer.isLocalHost(normalizedUrl) || RelayUrlNormalizer.isOverlayNetwork(normalizedUrl)) {
+        if (hasAmbiguousAuthority(normalizedUrl)) {
+            true
+        } else if (RelayUrlNormalizer.isLocalHost(normalizedUrl) || RelayUrlNormalizer.isOverlayNetwork(normalizedUrl)) {
             false
         } else if (RelayUrlNormalizer.isOnion(normalizedUrl)) {
             isOnionRelaysActive
@@ -131,6 +135,24 @@ class TorRoleRouting(
             TorType.INTERNAL -> checkLocalHostOnionAndThen(url, torSettings.mediaUploadsViaTor.value)
             TorType.EXTERNAL -> checkLocalHostOnionAndThen(url, torSettings.mediaUploadsViaTor.value)
         }
+
+    /**
+     * True when [url]'s host can't be read the way the HTTP client will read it: its authority
+     * holds userinfo (`https://u:p@evil.com/`, where a naive split takes `u` for a local host) or a
+     * backslash (which OkHttp reads as a path separator, so the host ends earlier than it looks).
+     * Such a url is never taken for local or onion: it goes through Tor, failing closed.
+     */
+    private fun hasAmbiguousAuthority(url: String): Boolean {
+        val schemeEnd = url.indexOf("://")
+        val start = if (schemeEnd >= 0) schemeEnd + 3 else 0
+        for (i in start until url.length) {
+            when (url[i]) {
+                '/', '?', '#' -> return false
+                '@', '\\' -> return true
+            }
+        }
+        return false
+    }
 
     /**
      * Relay directories (the georelays CSV that routes geohash chats) list relays the user has

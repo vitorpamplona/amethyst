@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.commons.defaults.Constants
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
+import com.vitorpamplona.amethyst.commons.relays.cappedHintsForKey
 import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -57,7 +58,7 @@ class OutboxRelayLoader(
                             (outboxNote.note.event as? AdvertisedRelayListEvent)?.dialableWriteRelays() ?: emptySet()
                         } else {
                             (outboxNote.note.event as? AdvertisedRelayListEvent)?.dialableWriteRelays()
-                                ?: cache.relayHints.hintsForKey(authorHex).ifEmpty { null }
+                                ?: cache.relayHints.cappedHintsForKey(authorHex).ifEmpty { null }
                                 ?: Constants.eventFinderRelays
                         }
 

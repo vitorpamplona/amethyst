@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.SingleSubEose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
+import com.vitorpamplona.amethyst.commons.relays.cappedHintsForKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -116,7 +117,7 @@ class OnchainZapsFilterSubAssembler(
             user.inboxRelays()?.ifEmpty { null }
                 ?: user.outboxRelays()?.ifEmpty { null }
                 ?: user.allUsedRelaysOrNull()
-                ?: cache.relayHints.hintsForKey(user.pubkeyHex)
+                ?: cache.relayHints.cappedHintsForKey(user.pubkeyHex)
         if (relays.isEmpty()) return emptyList()
 
         // Take the tightest window across all live keys — if any subscriber

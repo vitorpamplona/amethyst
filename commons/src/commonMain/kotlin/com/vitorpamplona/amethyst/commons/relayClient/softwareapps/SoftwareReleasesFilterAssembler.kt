@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursors
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
+import com.vitorpamplona.amethyst.commons.relays.cappedHintsForAddress
 import com.vitorpamplona.amethyst.commons.softwareapps.SoftwareReleases
 import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.application.SoftwareApplicationEvent
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
@@ -83,7 +84,7 @@ class SoftwareReleasesSubAssembler(
         val relays =
             (
                 key.app.relayUrls() +
-                    cache.relayHints.hintsForAddress(key.app.idHex) +
+                    cache.relayHints.cappedHintsForAddress(key.app.idHex) +
                     cache.getUserIfExists(app.pubKey)?.outboxRelays().orEmpty()
             ).toSet()
 

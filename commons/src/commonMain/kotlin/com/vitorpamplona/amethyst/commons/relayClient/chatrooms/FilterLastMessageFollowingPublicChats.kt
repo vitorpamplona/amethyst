@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
+import com.vitorpamplona.amethyst.commons.relays.cappedHintsForEvent
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip28PublicChat.admin.ChannelMetadataEvent
@@ -42,7 +43,7 @@ fun filterLastMessageFollowingPublicChats(
             followingChannels.forEach { channelId ->
                 val relays =
                     LocalCache.getPublicChatChannelIfExists(channelId)?.relays()?.ifEmpty { null }
-                        ?: LocalCache.relayHints.hintsForEvent(channelId).ifEmpty { null }
+                        ?: LocalCache.relayHints.cappedHintsForEvent(channelId).ifEmpty { null }
                         ?: Constants.eventFinderRelays
 
                 relays.forEach { relayUrl ->

@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
+import com.vitorpamplona.amethyst.commons.relays.cappedHintsForKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 
@@ -38,7 +39,7 @@ fun filterUserProfileFollowers(
     val relays =
         user.inboxRelays()?.ifEmpty { null }
             ?: user.allUsedRelaysOrNull()
-            ?: cache.relayHints.hintsForKey(user.pubkeyHex)
+            ?: cache.relayHints.cappedHintsForKey(user.pubkeyHex)
 
     return relays.map {
         RelayBasedFilter(

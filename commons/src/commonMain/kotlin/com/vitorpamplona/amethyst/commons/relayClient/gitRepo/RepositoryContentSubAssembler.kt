@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.SingleSubEoseManager
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
+import com.vitorpamplona.amethyst.commons.relays.cappedHintsForAddress
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -71,7 +72,7 @@ fun repositoryRelays(
     val announcedRelays = event.relays().mapNotNull(RelayUrlNormalizer::normalizeOrNull)
     val hintRelays =
         if (announcedRelays.isEmpty()) {
-            cache.relayHints.hintsForAddress(event.addressTag())
+            cache.relayHints.cappedHintsForAddress(event.addressTag())
         } else {
             emptyList()
         }

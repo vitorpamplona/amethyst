@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
 import com.vitorpamplona.amethyst.commons.relayClient.event.EventFinderQueryState
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
+import com.vitorpamplona.amethyst.commons.relays.cappedHintsForAddress
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
@@ -41,7 +42,7 @@ fun potentialRelaysToFindAddress(
         set.addAll(it)
     }
 
-    set.addAll(cache.relayHints.hintsForAddress(note.idHex))
+    set.addAll(cache.relayHints.cappedHintsForAddress(note.idHex))
 
     cache.getAnyChannel(note)?.relays()?.let { set.addAll(it) }
 
