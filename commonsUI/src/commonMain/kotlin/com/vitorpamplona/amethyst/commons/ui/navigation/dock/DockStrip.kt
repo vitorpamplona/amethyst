@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -80,6 +81,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -103,6 +105,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.layouts.DockStripWidth
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlin.math.roundToInt
 
@@ -243,7 +246,7 @@ private val ButtonInset = 2.dp
 /** The size of a strip button; the strip is this plus a little air. */
 private val StripButtonSize = 30.dp
 
-/** A strip icon's badge, kept small: a dot when something waits, a compact count of what arrived. */
+/** A strip icon's badge: a dot when something waits, a count of what arrived, large enough to read. */
 @Composable
 private fun StripBadge(
     badge: PanelBadge,
@@ -255,16 +258,21 @@ private fun StripBadge(
         PanelBadge.Attention ->
             Box(modifier.padding(4.dp).size(6.dp).background(colors.primary, CircleShape))
         is PanelBadge.Count ->
-            Text(
-                text = if (badge.count > CHAT_UNREAD_CAP) "$CHAT_UNREAD_CAP+" else badge.count.toString(),
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 10.sp),
-                color = colors.onPrimary,
-                modifier =
-                    modifier
-                        .offset(x = 3.dp, y = (-1).dp)
-                        .background(colors.primary.copy(alpha = 0.85f), RoundedCornerShape(50))
-                        .padding(horizontal = 3.dp),
-            )
+            // A circle for one digit, a pill for more; it overhangs the button's corner.
+            Box(
+                modifier
+                    .offset(x = 5.dp, y = (-3).dp)
+                    .defaultMinSize(minWidth = 16.dp, minHeight = 16.dp)
+                    .background(colors.primary, RoundedCornerShape(50))
+                    .padding(horizontal = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = if (badge.count > CHAT_UNREAD_CAP) "$CHAT_UNREAD_CAP+" else badge.count.toString(),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold),
+                    color = colors.onPrimary,
+                )
+            }
     }
 }
 
@@ -350,7 +358,7 @@ internal fun DockOverlayLayer(
         ) {
             Column(Modifier.fillMaxSize()) {
                 PanelHeader(controller, listOf(id), id, scope, DockView.Empty)
-                HorizontalDivider()
+                HorizontalDivider(thickness = DividerThickness)
                 Box(Modifier.weight(1f).fillMaxWidth()) { controller.PanelContent(scope) }
             }
         }

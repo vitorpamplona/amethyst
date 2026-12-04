@@ -69,6 +69,8 @@ import kotlin.coroutines.cancellation.CancellationException
 class UiSettingsStore(
     private val store: DataStore<Preferences>,
     private val loadLegacy: suspend () -> UiSettings? = { null },
+    /** Whether the platform's own tab bar starts on: iOS's glass bar does; elsewhere there is none. */
+    private val nativeBottomBarByDefault: Boolean = false,
 ) {
     /**
      * Reads every setting, falling back to the legacy blob if the store itself
@@ -80,7 +82,7 @@ class UiSettingsStore(
      */
     suspend fun load(): UiSettings? =
         try {
-            read(store.data.first())
+            read(store.data.first(), nativeBottomBarByDefault)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Log.e("UiSettingsStore") { "Error reading DataStore preferences: ${e.message}" }
@@ -144,6 +146,7 @@ class UiSettingsStore(
         val UI_HIDE_WALLET_BALANCES = booleanPreferencesKey("ui.hide_wallet_balances")
         val UI_NAVIGATION_LAYOUT = stringPreferencesKey("ui.navigation_layout")
         val UI_CHAT_LAYOUT = stringPreferencesKey("ui.chat_layout")
+        val UI_NATIVE_BOTTOM_BAR = booleanPreferencesKey("ui.native_bottom_bar")
 
         /**
          * Every setting's default matches what the old `getBoolean(key, default)`
@@ -151,7 +154,10 @@ class UiSettingsStore(
          * a default of `false` here would silently turn features off for every
          * install that never touched them.
          */
-        fun read(preferences: Preferences): UiSettings {
+        fun read(
+            preferences: Preferences,
+            nativeBottomBarByDefault: Boolean = false,
+        ): UiSettings {
             val featureSet = preferences[UI_FEATURE_SET]?.let { FeatureSetType.valueOf(it) } ?: FeatureSetType.SIMPLIFIED
 
             return UiSettings(
@@ -206,6 +212,7 @@ class UiSettingsStore(
                 chatLayout =
                     preferences[UI_CHAT_LAYOUT]?.let { name -> ChatLayoutType.entries.firstOrNull { it.name == name } }
                         ?: ChatLayoutType.BUBBLES,
+                nativeBottomBar = preferences[UI_NATIVE_BOTTOM_BAR] ?: nativeBottomBarByDefault,
             )
         }
 
@@ -255,6 +262,7 @@ class UiSettingsStore(
             preferences[UI_HIDE_WALLET_BALANCES] = sharedSettings.hideWalletBalances
             preferences[UI_NAVIGATION_LAYOUT] = sharedSettings.navigationLayout.name
             preferences[UI_CHAT_LAYOUT] = sharedSettings.chatLayout.name
+            preferences[UI_NATIVE_BOTTOM_BAR] = sharedSettings.nativeBottomBar
         }
 
         /**

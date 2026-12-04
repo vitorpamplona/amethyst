@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.devices.ios
 
+import org.junit.Assume.assumeTrue
 import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
@@ -30,6 +31,11 @@ import kotlin.test.assertTrue
 
 /** A simulator this app booted goes when the app does, however it went, and not before. */
 class SimulatorExitWatchTest {
+    // The watcher is a /bin/sh script: where there is none (Windows), skip before anything starts.
+    init {
+        assumeTrue("no /bin/sh to run the watcher", File("/bin/sh").canExecute())
+    }
+
     private val dir = Files.createTempDirectory("exit-watch").toFile()
     private val log = File(dir, "calls.log")
 

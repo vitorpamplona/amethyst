@@ -63,6 +63,9 @@ internal fun screenPanelSpec(
         title = Res.string.dock_pinned_screen,
         defaultWidth = 400f,
         name = { routeTitle(route, it) },
+        // A second device view works beside the coding chat, as the Devices panel does; on that
+        // full-width screen any other panel opens over it and leaves the dock when dropped there.
+        besideFullWidth = route is Route.Devices,
         content = { scope -> ScreenPanel(route, scope) },
     )
 

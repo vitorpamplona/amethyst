@@ -63,6 +63,7 @@ import com.vitorpamplona.amethyst.commons.ui.feeds.BackToTopButton
 import com.vitorpamplona.amethyst.commons.ui.feeds.BackToTopState
 import com.vitorpamplona.amethyst.commons.ui.feeds.LocalBackToTop
 import com.vitorpamplona.amethyst.commons.ui.insets.rememberSafeImeInsets
+import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.LocalNativeBottomBar
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import kotlinx.coroutines.launch
 
@@ -71,6 +72,9 @@ private enum class DisappearingSlot { Top, Bottom, Content, Fab }
 private val FabEdgePadding = 16.dp
 
 private val FabStackSpacing = 12.dp
+
+/** A floating button's size (Material's), to center it on a platform-drawn bar. */
+private val FabSize = 56.dp
 
 /**
  * A scaffold whose top and bottom bars slide away while the content scrolls and come back on the
@@ -184,6 +188,8 @@ private fun ScaffoldLayout(
     mainContent: @Composable (padding: PaddingValues) -> Unit,
 ) {
     val navBarInsets = WindowInsets.navigationBars
+    // A platform-drawn bar (iOS's glass pill) floats, so the floating button sits beside it.
+    val nativeBar = LocalNativeBottomBar.current
     val outerViewport = LocalZoomViewport.current
     val viewport = remember(state, outerViewport) { UncoveredContentViewport(state, outerViewport) }
     SubcomposeLayout(Modifier.onPlaced { viewport.coordinates = it }) { constraints ->
@@ -207,6 +213,34 @@ private fun ScaffoldLayout(
             }
         val topHeight = topPlaceable?.height ?: 0
 
+        val fabPlaceable =
+            if (floatingButton != null || backToTop != null) {
+                subcompose(DisappearingSlot.Fab) {
+                    FloatingButtonHolder(state = state) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(FabStackSpacing),
+                        ) {
+                            if (backToTop != null) BackToTopButton(backToTop)
+                            floatingButton?.invoke()
+                        }
+                    }
+                }.firstOrNull()?.measure(looseConstraints)
+            } else {
+                null
+            }
+
+        // Beside a platform-drawn bar, the floating button takes the bar's trailing end: the bar's
+        // slot is that much narrower, so the pill centers in what is left.
+        // Only while it draws: with the setting off, the Compose bar keeps the whole width.
+        val beside = nativeBar?.isActive == true && bottomBar != null && fabPlaceable != null
+        val bottomConstraints =
+            if (beside) {
+                looseConstraints.copy(maxWidth = (layoutWidth - (fabPlaceable?.width ?: 0) - FabEdgePadding.roundToPx() * 2).coerceAtLeast(0))
+            } else {
+                looseConstraints
+            }
+
         val bottomPlaceable =
             bottomBar?.let { bar ->
                 subcompose(DisappearingSlot.Bottom) {
@@ -218,7 +252,7 @@ private fun ScaffoldLayout(
                     ) {
                         bar()
                     }
-                }.firstOrNull()?.measure(looseConstraints)
+                }.firstOrNull()?.measure(bottomConstraints)
             }
         // When the bar lambda is provided but its content emits nothing (e.g. AppBottomBar
         // hides itself on in-app pushes, or while the keyboard is up), reserve the
@@ -261,23 +295,6 @@ private fun ScaffoldLayout(
                 Constraints.fixed(layoutWidth, layoutHeight),
             )
 
-        val fabPlaceable =
-            if (floatingButton != null || backToTop != null) {
-                subcompose(DisappearingSlot.Fab) {
-                    FloatingButtonHolder(state = state) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(FabStackSpacing),
-                        ) {
-                            if (backToTop != null) BackToTopButton(backToTop)
-                            floatingButton?.invoke()
-                        }
-                    }
-                }.firstOrNull()?.measure(looseConstraints)
-            } else {
-                null
-            }
-
         val fabEdgePx = FabEdgePadding.roundToPx()
 
         layout(layoutWidth, layoutHeight) {
@@ -286,7 +303,15 @@ private fun ScaffoldLayout(
             bottomPlaceable?.place(0, layoutHeight - bottomHeight)
             if (fabPlaceable != null) {
                 val x = layoutWidth - fabPlaceable.width - fabEdgePx
-                val yBase = layoutHeight - bottomHeight - fabPlaceable.height - fabEdgePx
+                val barShown = beside && (bottomPlaceable?.height ?: 0) > 0
+                val yBase =
+                    if (barShown && nativeBar != null) {
+                        // On the bar's line: the button (the column's last item) centered on the bar.
+                        val barPx = nativeBar.height.roundToPx()
+                        layoutHeight - bottomHeight + barPx - (barPx - FabSize.roundToPx()) / 2 - fabPlaceable.height
+                    } else {
+                        layoutHeight - bottomHeight - fabPlaceable.height - fabEdgePx
+                    }
                 fabPlaceable.place(x, yBase)
             }
         }

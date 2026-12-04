@@ -65,6 +65,7 @@ class UiSettingsFlow(
     val hideWalletBalances: MutableStateFlow<Boolean> = MutableStateFlow(false),
     val navigationLayout: MutableStateFlow<NavigationLayoutType> = MutableStateFlow(NavigationLayoutType.STACK),
     val chatLayout: MutableStateFlow<ChatLayoutType> = MutableStateFlow(ChatLayoutType.BUBBLES),
+    val nativeBottomBar: MutableStateFlow<Boolean> = MutableStateFlow(false),
 ) {
     val listOfFlows: List<Flow<Any?>> =
         listOf<Flow<Any?>>(
@@ -105,6 +106,7 @@ class UiSettingsFlow(
             hideWalletBalances,
             navigationLayout,
             chatLayout,
+            nativeBottomBar,
         )
 
     // emits at every change in any of the propertyes.
@@ -149,6 +151,7 @@ class UiSettingsFlow(
                 flows[34] as Boolean,
                 flows[35] as NavigationLayoutType,
                 flows[36] as ChatLayoutType,
+                flows[37] as Boolean,
             )
         }
 
@@ -191,6 +194,7 @@ class UiSettingsFlow(
             hideWalletBalances.value,
             navigationLayout.value,
             chatLayout.value,
+            nativeBottomBar.value,
         )
 
     fun update(torSettings: UiSettings): Boolean {
@@ -344,6 +348,10 @@ class UiSettingsFlow(
             chatLayout.tryEmit(torSettings.chatLayout)
             any = true
         }
+        if (nativeBottomBar.value != torSettings.nativeBottomBar) {
+            nativeBottomBar.tryEmit(torSettings.nativeBottomBar)
+            any = true
+        }
 
         return any
     }
@@ -406,6 +414,7 @@ class UiSettingsFlow(
                 MutableStateFlow(uiSettings.hideWalletBalances),
                 MutableStateFlow(uiSettings.navigationLayout),
                 MutableStateFlow(uiSettings.chatLayout),
+                MutableStateFlow(uiSettings.nativeBottomBar),
             )
     }
 }

@@ -213,9 +213,12 @@ fun Nip46SignerScreen(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .padding(padding)
+                    // Under the bottom bar, padded by its height at the end: a glass bar (iOS) shows
+                    // the screen through it, and the last card still scrolls clear of it.
+                    .padding(top = padding.calculateTopPadding())
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 16.dp, bottom = 16.dp + padding.calculateBottomPadding()),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             if (!writeable) {

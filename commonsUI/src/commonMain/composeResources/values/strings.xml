@@ -2509,6 +2509,10 @@
     <string name="onchain_zap_pending">Pending confirmation</string>
     <string name="change_reaction">Change Quick Reactions</string>
     <string name="bottom_bar_settings_available">Available</string>
+    <string name="bottom_bar_settings_style">Style</string>
+    <string name="bottom_bar_settings_native_title">System tab bar</string>
+    <string name="bottom_bar_settings_native_description">Uses iOS's own glass tab bar instead of Amethyst's</string>
+    <string name="bottom_bar_new_items">New items</string>
     <string name="bottom_bar_settings_pinned">Your bottom bar</string>
     <string name="bottom_bar_settings_pinned_empty">No items pinned. The bottom bar is hidden until you add at least one.</string>
     <string name="bottom_bar_settings_expand">Show options</string>
@@ -9862,6 +9866,7 @@
     <string name="device_installing">Installing %1$s…</string>
     <string name="device_run_done">%1$s is open on the device</string>
     <string name="device_run_failed">The run failed: %1$s</string>
+    <string name="device_folder_gone">This chat's workstream was cleaned up, so there is no app to run. Send the chat a message to bring its files back.</string>
     <string name="device_open_log">Open the build log</string>
     <string name="device_logcat">Logcat</string>
     <string name="device_logcat_empty">Nothing logged yet</string>

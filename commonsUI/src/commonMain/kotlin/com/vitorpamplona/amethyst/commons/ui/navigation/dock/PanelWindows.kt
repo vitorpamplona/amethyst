@@ -44,6 +44,7 @@ import com.vitorpamplona.amethyst.commons.ui.app.AppRoot
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
 /**
@@ -112,7 +113,7 @@ private fun PanelWindowContent(
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize()) {
                 PanelHeader(controller, listOf(spec.id), spec.id, scope, DockView.Empty, dragModifier = headerDrag)
-                HorizontalDivider()
+                HorizontalDivider(thickness = DividerThickness)
                 Box(Modifier.weight(1f).fillMaxWidth()) { controller.DetachedPanelContent(scope) }
             }
         }
