@@ -29,14 +29,8 @@ import com.vitorpamplona.quartz.nip51Lists.muteList.MuteListEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.WordTag
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -44,19 +38,12 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /** Create and rename on the mute set form, against a real account with a recording client. */
-@OptIn(ExperimentalCoroutinesApi::class)
 class MuteSetMetadataViewModelTest {
     private val harness = MuteSetScreenHarness()
     private val outcomes = mutableListOf<MuteSetFormOutcome>()
 
-    @BeforeTest
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
     @AfterTest
-    fun tearDown() {
-        harness.close()
-        Dispatchers.resetMain()
-    }
+    fun tearDown() = harness.close()
 
     private fun publishedSets() = harness.published(MuteSetEvent.KIND).map { it as MuteSetEvent }
 

@@ -32,16 +32,11 @@ import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -50,18 +45,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The mute set editor's adds, removes, switch and delete, against a real account with a recording client. */
-@OptIn(ExperimentalCoroutinesApi::class)
 class MuteSetEditorViewModelTest {
     private val harness = MuteSetScreenHarness()
 
-    @BeforeTest
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
     @AfterTest
-    fun tearDown() {
-        harness.close()
-        Dispatchers.resetMain()
-    }
+    fun tearDown() = harness.close()
 
     /** A set of the account's own, not subscribed to, and an editor open on it once it is in the account's sets. */
     private suspend fun editorOn(
