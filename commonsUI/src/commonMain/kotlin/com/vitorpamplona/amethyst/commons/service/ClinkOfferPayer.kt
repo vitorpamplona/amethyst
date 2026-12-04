@@ -95,7 +95,9 @@ object ClinkOfferPayer {
                         relay: NormalizedRelayUrl,
                         forFilters: List<Filter>?,
                     ) {
-                        if (event is OfferEvent && event.requestId() == request.id && !reply.isCompleted) {
+                        // Only the offer service's own, validly signed reply: the relay can hand
+                        // us anything that matches the filter.
+                        if (!reply.isCompleted && event is OfferEvent && ClinkOfferChecks.isOfferReply(event, request.id, offer.pubKey)) {
                             reply.complete(event)
                         }
                     }

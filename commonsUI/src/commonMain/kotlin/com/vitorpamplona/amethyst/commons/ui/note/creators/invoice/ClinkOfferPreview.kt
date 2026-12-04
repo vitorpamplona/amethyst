@@ -52,11 +52,14 @@ import com.vitorpamplona.amethyst.commons.resources.clink_lightning_offer
 import com.vitorpamplona.amethyst.commons.resources.clink_offer_amount_range
 import com.vitorpamplona.amethyst.commons.resources.clink_offer_amount_sats
 import com.vitorpamplona.amethyst.commons.resources.clink_offer_invalid_amount
+import com.vitorpamplona.amethyst.commons.resources.clink_offer_label
 import com.vitorpamplona.amethyst.commons.resources.clink_offer_pay_to
 import com.vitorpamplona.amethyst.commons.resources.clink_requesting_invoice
 import com.vitorpamplona.amethyst.commons.resources.error_dialog_pay_invoice_error
+import com.vitorpamplona.amethyst.commons.resources.incorrect_invoice_amount_sats_from_it_should_have_been
 import com.vitorpamplona.amethyst.commons.resources.pay
 import com.vitorpamplona.amethyst.commons.resources.sats
+import com.vitorpamplona.amethyst.commons.service.ClinkOfferChecks
 import com.vitorpamplona.amethyst.commons.service.ClinkOfferPayer
 import com.vitorpamplona.amethyst.commons.ui.components.PaymentCard
 import com.vitorpamplona.amethyst.commons.ui.components.PaymentCardAmount
@@ -191,9 +194,21 @@ fun ClinkOfferPreview(
                 }
 
             when {
-                bolt11 != null -> {
+                // The service picks the invoice: pay it only when it asks for what was requested
+                // (an amountless one never passes). The payment dialog shows the amount.
+                bolt11 != null && ClinkOfferChecks.invoiceMatchesRequest(bolt11, amount) -> {
                     requesting = false
                     payingInvoice = bolt11
+                }
+                bolt11 != null -> {
+                    requesting = false
+                    errorMessage =
+                        loadStringRes(
+                            Res.string.incorrect_invoice_amount_sats_from_it_should_have_been,
+                            ClinkOfferChecks.invoiceAmountSatsOrZero(bolt11).toString(),
+                            loadStringRes(Res.string.clink_offer_label),
+                            amount?.toString() ?: "?",
+                        )
                 }
                 // Follow a relocated offer once, paying the replacement pointer.
                 movedTo != null -> {
