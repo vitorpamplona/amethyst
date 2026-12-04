@@ -1462,9 +1462,15 @@ open class Note(
             }
         }
 
-        // NIP-61 nutzaps are left out: their amounts are only what the sender claims (anyone can
-        // claim any amount, up to Long.MAX) until the recipient's wallet redeems the proofs at the
-        // mint. Like unverified onchain and BOLT12 zaps, they stay listed but never sum.
+        // NIP-61 nutzaps — claimed amounts. Cashu proofs are verifiable
+        // against the mint, but the verification is the recipient's
+        // wallet's job at redeem time, not the cache. Until we have a
+        // wallet-side gate (analogous to OnchainZapStatus), trust the
+        // sender's claim so the reaction-row total reflects what the
+        // sender intended to send.
+        nutzaps.values.forEach { entry ->
+            sumOfAmounts += BigDecimal(entry.claimedSats)
+        }
 
         // NIP-B1 BOLT12 zaps — count only the crypto-verified ones. An unverified
         // (compressed, or offer-unbindable) proof carries a self-chosen preimage,

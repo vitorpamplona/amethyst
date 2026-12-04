@@ -359,7 +359,7 @@ class EventCacheZapReceiptBindingTest {
         }
 
     @Test
-    fun claimedNutzapAmountsStayOutOfTheZapTotal() =
+    fun claimedNutzapAmountsCountInTheZapTotal() =
         runTest {
             val cache = newCache()
             val note = bobsNote().also { cache.justConsume(it, null, true) }
@@ -367,9 +367,9 @@ class EventCacheZapReceiptBindingTest {
 
             val source = cache.getOrCreateNote("ab".repeat(32))
             source.loadEvent(alice.sign<TextNoteEvent>(1_300, TextNoteEvent.KIND, emptyArray(), "nutzap stand-in"), cache.getOrCreateUser(alice.pubKey), listOf(target))
-            target.addNutzap(source, Long.MAX_VALUE)
+            target.addNutzap(source, 21)
 
-            assertEquals(1, target.nutzaps.size, "still listed")
-            assertEquals(0, target.zapsAmount.toInt())
+            assertEquals(1, target.nutzaps.size)
+            assertEquals(21, target.zapsAmount.toInt())
         }
 }
