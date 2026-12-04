@@ -84,6 +84,9 @@ class IosBackend(
     private val copies = ConcurrentHashMap<String, Copy>()
     private val bootedHere = ConcurrentHashMap.newKeySet<String>()
 
+    /** Each booted simulator's [SimulatorExitWatch], destroyed when this app stops it itself. */
+    private val exitWatches = ConcurrentHashMap<String, Process>()
+
     /** Boots in progress, by the udid being booted (or the source while its copy is being made). */
     private val booting = ConcurrentHashMap<String, Pair<String?, String?>>()
     private val companions = ConcurrentHashMap<String, IdbCompanion>()
@@ -296,9 +299,21 @@ class IosBackend(
         booting[udid] = owner to ownerLabel
         try {
             simctl.bootAndWait(udid, timeoutMs)
+            watchExit(udid)
             return udid
         } finally {
             booting.remove(udid)
+        }
+    }
+
+    /** Shuts [udid] down when this app goes, even killed: see [SimulatorExitWatch]. */
+    private fun watchExit(udid: String) {
+        val xcrun = tools.xcrun ?: return
+        exitWatches[udid]?.let { if (it.isAlive) return }
+        try {
+            exitWatches[udid] = SimulatorExitWatch.start(xcrun, udid, delete = copies.containsKey(udid), environment = environment)
+        } catch (e: IOException) {
+            Log.w(TAG, "Could not watch $udid for this app's exit", e)
         }
     }
 
@@ -310,6 +325,7 @@ class IosBackend(
         val simctl = simctl ?: return
         companions.remove(udid)?.close()
         connections.remove(udid)
+        exitWatches.remove(udid)?.destroyForcibly()
         simctl.shutdown(udid)
         bootedHere.remove(udid)
         if (copies.remove(udid) != null) simctl.delete(udid)
@@ -403,6 +419,8 @@ class IosBackend(
                 going.forEach { udid ->
                     runCatching { simctl.shutdown(udid) }
                     if (copies.containsKey(udid)) runCatching { simctl.delete(udid) }
+                    // Done here: its watcher has nothing left to do. One not reached keeps its own.
+                    exitWatches.remove(udid)?.destroyForcibly()
                 }
             }
         }
