@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.service.notifications
 import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.amethyst.LocalPreferences
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.quartz.experimental.notifications.wake.WakeUpEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
@@ -53,6 +54,10 @@ object PushWrapDecryptor {
             try {
                 val account = Amethyst.instance.accountsCache.loadAccount(accountSettings)
                 val inner = outerWrap.unwrapThrowing(account.signer)
+                // The push server's own WakeUps are signed by a throwaway key: being sealed to one
+                // of our accounts inside a push is what vouches for them, so say so before the
+                // dispatcher sees them. A WakeUp from anywhere else is ignored.
+                if (inner is WakeUpEvent) NotificationGuards.wakeUps.markFromPush(inner.id)
                 LocalCache.justConsume(inner, null, false)
                 return
             } catch (e: Exception) {

@@ -3989,6 +3989,11 @@
     <string name="app_notification_mentions_channel_message">%1$s mentioned you</string>
     <string name="app_notification_mentions_channel_name">Mentions</string>
     <string name="app_notification_mentions_summary">New mentions</string>
+    <plurals name="app_notification_held_back_title">
+        <item quantity="one">%1$d notification held back</item>
+        <item quantity="other">%1$d notifications held back</item>
+    </plurals>
+    <string name="app_notification_held_back_body">Too many arrived at once from people you don't follow. Open Amethyst to see them in Notifications.</string>
     <string name="app_notification_new_message">New message</string>
     <string name="app_notification_nutzap_channel_message_from">Nutzap from %1$s</string>
     <string name="app_notification_onchain_channel_message_from">Onchain zap from %1$s</string>

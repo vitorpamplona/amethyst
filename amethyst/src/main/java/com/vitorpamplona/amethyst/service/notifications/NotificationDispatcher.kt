@@ -77,6 +77,7 @@ import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -102,6 +103,9 @@ class NotificationDispatcher(
 ) : MarmotGroupNotifier {
     companion object {
         private const val TAG = "NotificationDispatcher"
+
+        /** Events waiting for the serial collector; far above any real burst. */
+        private const val NOTIFICATION_QUEUE_CAPACITY = 1024
 
         // The dispatcher observes the *final* notification payload kinds.
         // GiftWrap/EphemeralGiftWrap (1059/21059) and Seal (13) are NOT
@@ -183,7 +187,10 @@ class NotificationDispatcher(
          *   still pass through.
          * - WakeUpEvent bypasses recipient matching: its [Event.notifies] is `true`
          *   unconditionally, meaning "wake every signed-in account" (p-tags on a WakeUp name
-         *   referenced-event authors, not recipients).
+         *   referenced-event authors, not recipients). So it must prove where it came from
+         *   instead ([isTrustedWakeUp], by default [NotificationGuards.wakeUps]): unwrapped from a
+         *   push sealed to one of our accounts, or signed by one of [pubkeys]. Any connected relay
+         *   can push an event into a subscription, so one arriving from a relay wakes nothing.
          * - Everything else uses isTaggedUser + tagsAnEventByUser, the same pair the in-app
          *   Notifications feed uses, so push and feed agree on what counts as a mention, reply,
          *   citation, fork, or community moderation. NIP-22 CommentEvents where the user is only
@@ -198,11 +205,12 @@ class NotificationDispatcher(
             event: Event,
             pubkeys: Set<HexKey>,
             dispatcherSince: Long,
+            isTrustedWakeUp: (WakeUpEvent, Set<HexKey>) -> Boolean = NotificationGuards.wakeUps::isTrustedSource,
         ): Boolean {
             if (event.kind !in NOTIFICATION_KINDS) return false
             if (event.createdAt < dispatcherSince) return false
             if (event.createdAt < TimeUtils.fifteenMinutesAgo()) return false
-            if (event is WakeUpEvent) return true
+            if (event is WakeUpEvent) return isTrustedWakeUp(event, pubkeys)
 
             // getNoteIfExists(event), not (event.id), so AddressableEvent kinds (LongFormContent,
             // WikiArticle, LiveChess*, AddressableNormalVideo/AddressableShortVideo) resolve to
@@ -284,7 +292,16 @@ class NotificationDispatcher(
 
                         LocalCache
                             .observeNewEvents<Event>(predicate)
+                            // The cache hands events over with trySend, which drops them when the
+                            // channel is full: the default 64 slots filled up behind one slow
+                            // notification and silently lost the real ones after it.
+                            .buffer(NOTIFICATION_QUEUE_CAPACITY)
                             .collect { event ->
+                                if (event is WakeUpEvent) {
+                                    // Its relay window lasts 30 s; don't hold the queue for it.
+                                    scope.launch { consumeWakeUp(event) }
+                                    return@collect
+                                }
                                 try {
                                     consumer.consumeFromCache(event)
                                 } catch (e: Exception) {
@@ -294,6 +311,15 @@ class NotificationDispatcher(
                             }
                     }
             }
+    }
+
+    private suspend fun consumeWakeUp(event: WakeUpEvent) {
+        try {
+            consumer.consumeWakeUp(event)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.e(TAG, "Failed to handle WakeUp ${event.id}", e)
+        }
     }
 
     private fun npubToHexOrNull(npub: String): String? =

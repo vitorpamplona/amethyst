@@ -712,15 +712,9 @@
             android:name=".service.notifications.AutoRestartReceiver"
             android:exported="false" />
 
-        <receiver
-            android:name=".service.notifications.PokeyReceiver"
-            android:exported="true"
-            tools:ignore="ExportedReceiver"
-            >
-            <intent-filter>
-                <action android:name="com.shared.NOSTR" />
-            </intent-filter>
-        </receiver>
+        <!-- PokeyReceiver is registered at runtime only (AppModules): a manifest entry cannot
+             receive Pokey's implicit broadcast on Android 8+, and would only let any app target
+             it with an explicit intent. -->
 
         <receiver
             android:name=".service.notifications.NotificationReplyReceiver"

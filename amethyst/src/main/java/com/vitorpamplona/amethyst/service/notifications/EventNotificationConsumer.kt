@@ -34,12 +34,16 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.isMutedPublicChatMessage
+import com.vitorpamplona.amethyst.commons.moderation.notifications.sanitizeNotificationTitle
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallManager
 import com.vitorpamplona.amethyst.commons.notifications.NotificationDraft
 import com.vitorpamplona.amethyst.commons.notifications.composers.ChessNotificationComposer
 import com.vitorpamplona.amethyst.commons.notifications.composers.MentionNotificationComposer
 import com.vitorpamplona.amethyst.commons.notifications.composers.StandardNotificationComposer
 import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationFeedFilter
+import com.vitorpamplona.amethyst.commons.notifications.guards.WakeUpGate
+import com.vitorpamplona.amethyst.commons.notifications.guards.isFromHiddenActor
+import com.vitorpamplona.amethyst.commons.notifications.guards.notificationActorOf
 import com.vitorpamplona.amethyst.commons.relayClient.auth.ScreenAuthAccount
 import com.vitorpamplona.amethyst.commons.relayClient.event.EventFinderQueryState
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderQueryState
@@ -53,6 +57,7 @@ import com.vitorpamplona.amethyst.service.call.notification.CallNotifier
 import com.vitorpamplona.amethyst.service.notifications.renderers.BuzzDmNotification
 import com.vitorpamplona.amethyst.service.notifications.renderers.DirectMessageNotification
 import com.vitorpamplona.amethyst.service.notifications.renderers.GroupMessageNotification
+import com.vitorpamplona.amethyst.service.notifications.renderers.HeldBackNotification
 import com.vitorpamplona.amethyst.service.notifications.renderers.ReplyNotification
 import com.vitorpamplona.amethyst.service.notifications.renderers.StandardNotification
 import com.vitorpamplona.amethyst.ui.MainActivity
@@ -60,7 +65,9 @@ import com.vitorpamplona.quartz.buzz.stream.StreamMessageV2Event
 import com.vitorpamplona.quartz.experimental.notifications.wake.WakeUpEvent
 import com.vitorpamplona.quartz.marmot.mip02Welcome.WelcomeEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
+import com.vitorpamplona.quartz.nip01Core.tags.events.ETag
 import com.vitorpamplona.quartz.nip01Core.tags.people.isTaggedUser
 import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
@@ -149,24 +156,20 @@ class EventNotificationConsumer(
 
             if (!applicationContext.notificationManager().areNotificationsEnabled()) return@withWakeLock
 
-            val matchingNote: Note? =
-                if (event is WakeUpEvent) {
-                    null
-                } else {
-                    LocalCache.getNoteIfExists(event) ?: return@withWakeLock
-                }
+            // WakeUps take their own path ([consumeWakeUp]), off the serial collector.
+            if (event is WakeUpEvent) return@withWakeLock
+
+            val matchingNote: Note = LocalCache.getNoteIfExists(event) ?: return@withWakeLock
 
             LocalPreferences.allSavedAccounts().forEach { savedAccount ->
                 if (!savedAccount.hasPrivKey && !savedAccount.loggedInWithExternalSigner) return@forEach
 
                 val accountHex = npubToHexOrNull(savedAccount.npub) ?: return@forEach
-                if (matchingNote != null) {
-                    val taggedOrPublicChatReply =
-                        event.isTaggedUser(accountHex) ||
-                            NotificationFeedFilter.isNotifiablePublicChatReply(matchingNote, accountHex)
-                    if (!taggedOrPublicChatReply) return@forEach
-                    if (!NotificationFeedFilter.tagsAnEventByUser(matchingNote, accountHex)) return@forEach
-                }
+                val taggedOrPublicChatReply =
+                    event.isTaggedUser(accountHex) ||
+                        NotificationFeedFilter.isNotifiablePublicChatReply(matchingNote, accountHex)
+                if (!taggedOrPublicChatReply) return@forEach
+                if (!NotificationFeedFilter.tagsAnEventByUser(matchingNote, accountHex)) return@forEach
 
                 val accountSettings = LocalPreferences.loadAccountConfigFromEncryptedStorage(savedAccount.npub) ?: return@forEach
                 try {
@@ -184,6 +187,32 @@ class EventNotificationConsumer(
             .onFailure { Log.d(TAG) { "Skipping non-decodable npub $npub: ${it.message}" } }
             .getOrNull()
 
+    /**
+     * A WakeUp the dispatcher already vouched for ([NotificationGuards.wakeUps]): opens one relay
+     * window per signed-in account, all at once, instead of one account after the other on the
+     * caller's coroutine. Runs off the dispatcher's serial collector, so the notifications
+     * queued behind it are not held up for the windows' 30 seconds.
+     */
+    suspend fun consumeWakeUp(event: WakeUpEvent) =
+        withWakeLock {
+            if (!applicationContext.notificationManager().areNotificationsEnabled()) return@withWakeLock
+
+            coroutineScope {
+                LocalPreferences.allSavedAccounts().forEach { savedAccount ->
+                    if (!savedAccount.hasPrivKey && !savedAccount.loggedInWithExternalSigner) return@forEach
+                    val accountSettings = LocalPreferences.loadAccountConfigFromEncryptedStorage(savedAccount.npub) ?: return@forEach
+                    launch {
+                        try {
+                            wakeUpFor(event, Amethyst.instance.accountsCache.loadAccount(accountSettings))
+                        } catch (e: Exception) {
+                            if (e is CancellationException) throw e
+                            Log.d(TAG) { "Failed to wake ${savedAccount.npub} for ${event.id}: ${e.message}" }
+                        }
+                    }
+                }
+            }
+        }
+
     // GitReplyEvent (kind 1622) is deprecated in favour of NIP-22 comments, but
     // events already on relays still arrive and still have to be routed.
     @Suppress("DEPRECATION")
@@ -191,17 +220,15 @@ class EventNotificationConsumer(
         event: Event,
         account: Account,
     ) {
-        // Calls and wake-ups are high-priority and always notify, even when MainActivity is visible.
+        // Calls are high-priority and always notify, even when MainActivity is visible.
         when (event) {
             is CallOfferEvent -> {
                 notifyIncomingCall(event, account)
                 return
             }
 
-            is WakeUpEvent -> {
-                wakeUpFor(event, account)
-                return
-            }
+            // Handled by consumeWakeUp, never here.
+            is WakeUpEvent -> return
         }
 
         // Everything else is suppressed while the user is actively on the home screen.
@@ -209,6 +236,10 @@ class EventNotificationConsumer(
 
         // Don't push-notify events this account authored.
         if (event.pubKey == account.signer.pubKey) return
+
+        // Nobody the account hid (muted, blocked, on a followed mute list) notifies: not as the
+        // author of a reply or DM, nor as the reactor, booster or zapper on the account's own note.
+        if (isFromHiddenActor(event) { account.isHidden(it) }) return
 
         // A DM protocol turned off in Settings › Messages doesn't notify.
         if (event is ChatroomKeyable && !account.chatFeedToggles.isEnabled(event)) return
@@ -243,6 +274,10 @@ class EventNotificationConsumer(
             if (account.curatedHidesByTrust(event, inJoinedCommunity = inJoinedCommunity)) return
         }
 
+        // Last, so only what would really post spends a token: a burst from strangers collapses
+        // into one summary instead of filling the tray up to the platform's per-app cap.
+        if (!admitByRate(notificationActorOf(event), account)) return
+
         when (event) {
             is EncryptedDmEvent -> DirectMessageNotification.notify(applicationContext, account, event)
             is ChatMessageEvent -> DirectMessageNotification.notify(applicationContext, account, event)
@@ -270,6 +305,17 @@ class EventNotificationConsumer(
         account: Account,
         draft: NotificationDraft?,
     ) = StandardNotification.post(applicationContext, account, draft)
+
+    /** Spends a [NotificationGuards.rateLimiter] token for [sender], or updates the held-back summary. */
+    private suspend fun admitByRate(
+        sender: HexKey,
+        account: Account,
+    ): Boolean {
+        val limiter = NotificationGuards.rateLimiter
+        if (limiter.admit(sender, followed = account.isFollowing(sender))) return true
+        HeldBackNotification.post(applicationContext, account, limiter.suppressedCount())
+        return false
+    }
 
     // Reply-vs-mention decisions are source-kind-specific, so they stay in the
     // dispatcher; the actual rendering is in ReplyNotification / MentionNotificationComposer.
@@ -345,6 +391,7 @@ class EventNotificationConsumer(
         nostrGroupId: String,
         account: Account,
     ) = withWakeLock {
+        if (!admitByRate(innerEvent.pubKey, account)) return@withWakeLock
         GroupMessageNotification.notifyGroupMessage(applicationContext, account, innerEvent, nostrGroupId)
     }
 
@@ -356,18 +403,34 @@ class EventNotificationConsumer(
         event: WakeUpEvent,
         account: Account,
     ) {
-        val referencedTags = event.events().distinctBy { it.eventId }
+        val referencedTags = WakeUpGate.referencedEvents(event)
         if (referencedTags.isEmpty()) {
             Log.d(TAG) { "WakeUp ${event.id} has no referenced events — skipping" }
             return
         }
 
+        // One window per account at a time: a WakeUp landing while one is open is coalesced into
+        // it, since that window already keeps the account's relays connected.
+        val accountKey = account.signer.pubKey
+        if (!NotificationGuards.wakeUps.tryBeginWindow(accountKey, event.id)) {
+            Log.d(TAG) { "WakeUp ${event.id} coalesced into the open window of ${accountKey.take(8)}" }
+            return
+        }
+
+        try {
+            openWakeUpWindow(event, account, referencedTags)
+        } finally {
+            NotificationGuards.wakeUps.endWindow(accountKey)
+        }
+    }
+
+    private suspend fun openWakeUpWindow(
+        event: WakeUpEvent,
+        account: Account,
+        referencedTags: List<ETag>,
+    ) {
         val referencedNotes = referencedTags.map { LocalCache.getOrCreateNote(it.eventId) }
-        val authorCandidates =
-            (event.authorKeys() + referencedTags.mapNotNull { it.author })
-                .distinct()
-                .ifEmpty { listOf(event.pubKey) }
-                .map { LocalCache.getOrCreateUser(it) }
+        val authorCandidates = WakeUpGate.referencedAuthors(event, referencedTags).map { LocalCache.getOrCreateUser(it) }
 
         coroutineScope {
             launch {
@@ -419,6 +482,7 @@ class EventNotificationConsumer(
         // Calls turned off in Settings (or with NIP-17, which carries them) never ring.
         if (!account.chatFeedToggles.isCallingActive()) return
         if (!account.isFollowing(event.pubKey)) return
+        if (account.isHidden(event.pubKey)) return
         if (TimeUtils.now() - event.createdAt > CallManager.MAX_EVENT_AGE_SECONDS) return
 
         val callerUser = LocalCache.getOrCreateUser(event.pubKey)
@@ -440,7 +504,7 @@ class EventNotificationConsumer(
             }
         }
 
-        val callerName = callerUser.toBestDisplayName()
+        val callerName = sanitizeNotificationTitle(callerUser.toBestDisplayName())
 
         val callerBitmap =
             callerUser.profilePicture()?.let { pictureUrl ->
