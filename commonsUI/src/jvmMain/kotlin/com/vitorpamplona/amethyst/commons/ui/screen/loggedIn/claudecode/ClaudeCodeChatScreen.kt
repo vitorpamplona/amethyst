@@ -211,6 +211,7 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_mode_plan_desc
 import com.vitorpamplona.amethyst.commons.resources.claude_code_new_session
 import com.vitorpamplona.amethyst.commons.resources.claude_code_new_since_jump
 import com.vitorpamplona.amethyst.commons.resources.claude_code_not_installed
+import com.vitorpamplona.amethyst.commons.resources.claude_code_notice_cleared
 import com.vitorpamplona.amethyst.commons.resources.claude_code_notice_interrupted
 import com.vitorpamplona.amethyst.commons.resources.claude_code_notice_process_ended
 import com.vitorpamplona.amethyst.commons.resources.claude_code_notice_turn_failed
@@ -1507,6 +1508,7 @@ private fun NoticeRow(
 ) {
     when (notice.kind) {
         NoticeKind.INTERRUPTED -> CenterNote(stringRes(Res.string.claude_code_notice_interrupted))
+        NoticeKind.CLEARED -> CenterNote(stringRes(Res.string.claude_code_notice_cleared))
         NoticeKind.CLI_NOTE -> CenterNote(notice.detail ?: "")
         // An error is not a stop the user chose: it says so in the error's colors, and offers a retry.
         NoticeKind.TURN_FAILED, NoticeKind.PROCESS_ENDED ->
