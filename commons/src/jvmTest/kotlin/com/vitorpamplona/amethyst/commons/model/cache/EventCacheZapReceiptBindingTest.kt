@@ -28,6 +28,7 @@ import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip01Core.tags.events.ETag
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
@@ -260,6 +261,41 @@ class EventCacheZapReceiptBindingTest {
             assertTrue(cache.getNoteIfExists(note.id)!!.creditedReceipts().isEmpty(), "nothing to judge by before the note loads")
 
             cache.justConsume(note, null, true)
+
+            assertEquals(listOf(genuine.id), cache.getNoteIfExists(note.id)!!.creditedReceipts())
+        }
+
+    @Test
+    fun aHintedAuthorDoesNotLetASelfPaidZapLandBeforeTheNoteLoads() =
+        runTest {
+            val cache = newCache()
+            cache.profile(bob, bobsLud16)
+            cache.profile(mallory, mallorysLud16)
+            val note = bobsNote()
+
+            // Before bob's note loads, an `e` tag Mallory wrote hints that she is its author.
+            cache.getOrCreateNote(ETag(note.id, null, mallory.pubKey))
+            assertEquals(mallory.pubKey, cache.getNoteIfExists(note.id)!!.author?.pubkeyHex)
+
+            val selfPaid = receipt(mallorysProvider, zapRequest(mallory, note.id, mallory.pubKey), note.id, mallory.pubKey)
+            cache.justConsume(selfPaid, null, true)
+            cache.justConsume(note, null, true)
+
+            assertTrue(cache.getNoteIfExists(note.id)!!.creditedReceipts().isEmpty(), "a hint says nothing about who wrote the note")
+        }
+
+    @Test
+    fun aReceiptThatArrivesBeforeTheRecipientsProfileIsCreditedOnceTheProfileLoads() =
+        runTest {
+            val cache = newCache()
+            val note = bobsNote().also { cache.justConsume(it, null, true) }
+
+            val genuine = receipt(bobsProvider, zapRequest(alice, note.id, bob.pubKey), note.id, bob.pubKey)
+            cache.justConsume(genuine, null, true)
+            assertTrue(cache.getNoteIfExists(note.id)!!.creditedReceipts().isEmpty(), "no lightning address to check it against yet")
+
+            // Relays don't send the receipt again once the subscription is past EOSE.
+            cache.profile(bob, bobsLud16)
 
             assertEquals(listOf(genuine.id), cache.getNoteIfExists(note.id)!!.creditedReceipts())
         }

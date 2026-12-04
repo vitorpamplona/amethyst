@@ -67,7 +67,6 @@ import com.vitorpamplona.quartz.marmot.mip02Welcome.WelcomeEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
-import com.vitorpamplona.quartz.nip01Core.tags.events.ETag
 import com.vitorpamplona.quartz.nip01Core.tags.people.isTaggedUser
 import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
@@ -312,7 +311,8 @@ class EventNotificationConsumer(
         account: Account,
     ): Boolean {
         val limiter = NotificationGuards.rateLimiter
-        if (limiter.admit(sender, followed = account.isFollowing(sender))) return true
+        // Keyed per account: a sender who tags two signed-in accounts spends each one's tokens once.
+        if (limiter.admit("${account.signer.pubKey}:$sender", followed = account.isFollowing(sender))) return true
         HeldBackNotification.post(applicationContext, account, limiter.suppressedCount())
         return false
     }
@@ -403,34 +403,41 @@ class EventNotificationConsumer(
         event: WakeUpEvent,
         account: Account,
     ) {
-        val referencedTags = WakeUpGate.referencedEvents(event)
-        if (referencedTags.isEmpty()) {
+        if (WakeUpGate.referencedEvents(event).isEmpty()) {
             Log.d(TAG) { "WakeUp ${event.id} has no referenced events — skipping" }
             return
         }
 
-        // One window per account at a time: a WakeUp landing while one is open is coalesced into
-        // it, since that window already keeps the account's relays connected.
+        // One window per account at a time: a WakeUp landing while one is open waits for it, and
+        // then runs with any others that queued up in one more window, since the open one only
+        // looks up what its own WakeUp named.
+        val gate = NotificationGuards.wakeUps
         val accountKey = account.signer.pubKey
-        if (!NotificationGuards.wakeUps.tryBeginWindow(accountKey, event.id)) {
-            Log.d(TAG) { "WakeUp ${event.id} coalesced into the open window of ${accountKey.take(8)}" }
+        if (!gate.tryBeginWindow(accountKey, event)) {
+            Log.d(TAG) { "WakeUp ${event.id} waits for the open window of ${accountKey.take(8)}" }
             return
         }
 
         try {
-            openWakeUpWindow(event, account, referencedTags)
-        } finally {
-            NotificationGuards.wakeUps.endWindow(accountKey)
+            var batch = listOf(event)
+            while (batch.isNotEmpty()) {
+                openWakeUpWindow(batch, account)
+                batch = gate.finishWindow(accountKey)
+            }
+        } catch (e: Throwable) {
+            gate.endWindow(accountKey)
+            throw e
         }
     }
 
     private suspend fun openWakeUpWindow(
-        event: WakeUpEvent,
+        wakeUps: List<WakeUpEvent>,
         account: Account,
-        referencedTags: List<ETag>,
     ) {
-        val referencedNotes = referencedTags.map { LocalCache.getOrCreateNote(it.eventId) }
-        val authorCandidates = WakeUpGate.referencedAuthors(event, referencedTags).map { LocalCache.getOrCreateUser(it) }
+        val label = wakeUps.joinToString { it.id.take(8) }
+        val referencedNotes = WakeUpGate.referencedEventsOf(wakeUps).map { LocalCache.getOrCreateNote(it.eventId) }
+        val authorCandidates = WakeUpGate.referencedAuthorsOf(wakeUps).map { LocalCache.getOrCreateUser(it) }
+        if (referencedNotes.isEmpty()) return
 
         coroutineScope {
             launch {
@@ -440,7 +447,7 @@ class EventNotificationConsumer(
                             .collect()
                     }
                 } catch (_: TimeoutCancellationException) {
-                    Log.d(TAG) { "WakeUp ${event.id} — ${WAKEUP_WINDOW_MS}ms relay window elapsed" }
+                    Log.d(TAG) { "WakeUp $label — ${WAKEUP_WINDOW_MS}ms relay window elapsed" }
                 }
             }
 

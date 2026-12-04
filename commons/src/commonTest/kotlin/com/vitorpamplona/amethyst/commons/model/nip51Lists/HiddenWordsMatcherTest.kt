@@ -166,6 +166,16 @@ class HiddenWordsMatcherTest {
         assertFalse(matcher.matches("free \u0430irpl\u0430ne"))
     }
 
+    @Test
+    fun wordsWrittenWhollyInAnotherScriptAreNotReadAsLatin() {
+        // Lookalikes only disguise a word that mixes scripts: real Russian or Greek words stay
+        // themselves, in the text and in the list.
+        assertFalse(HiddenWordsMatcher.of(setOf("cop")).matches("\u044d\u0442\u043e \u0441\u043e\u0440"), "\u0441\u043e\u0440 is Russian for litter")
+        assertFalse(HiddenWordsMatcher.of(setOf("tex")).matches("\u0434\u043b\u044f \u0442\u0435\u0445"))
+        assertFalse(HiddenWordsMatcher.of(setOf("\u0441\u043e\u0440")).matches("a cop car"))
+        assertTrue(HiddenWordsMatcher.of(setOf("\u0441\u043e\u0440")).matches("\u0443\u0431\u0440\u0430\u0442\u044c \u0441\u043e\u0440"))
+    }
+
     // --- Words ---
 
     @Test

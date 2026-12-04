@@ -39,9 +39,10 @@ import com.vitorpamplona.quartz.utils.TimeUtils
  * ignored.
  *
  * Accepted ones are then rate limited: at most one wake window per account at a time
- * ([tryBeginWindow]); a WakeUp landing while one is open is coalesced into it, because that
- * window already keeps the account's relays connected. Each window looks up at most
- * [MAX_REFERENCED] events and authors.
+ * ([tryBeginWindow]). A WakeUp landing while one is open waits for it ([finishWindow]) and then
+ * runs, with any others that queued up, in one more window: the open one only looks up the
+ * events its own WakeUp named. Each window looks up at most [MAX_REFERENCED] events and authors
+ * per WakeUp, and at most [MAX_QUEUED] WakeUps wait per account.
  */
 class WakeUpGate(
     private val nowMs: () -> Long = TimeUtils::nowMillis,
@@ -58,6 +59,9 @@ class WakeUpGate(
 
     // Account -> when its open window started.
     private val openWindows = HashMap<HexKey, Long>()
+
+    // Account -> WakeUps that arrived while its window was open, in arrival order.
+    private val queued = HashMap<HexKey, ArrayList<WakeUpEvent>>()
 
     /** Records that the WakeUp [wakeUpId] was unwrapped from a push sealed to one of our accounts. */
     fun markFromPush(wakeUpId: HexKey) =
@@ -80,30 +84,58 @@ class WakeUpGate(
     }
 
     /**
-     * Claims the wake window of [account] for [wakeUpId]. False when this WakeUp was already
-     * handled for the account, or when the account has a window open (the WakeUp is coalesced
-     * into it). A true answer must be paired with [endWindow].
+     * Claims the wake window of [account] for [wakeUp]. False when this WakeUp was already
+     * handled for the account, or when the account has a window open: then it is queued, and the
+     * open window's owner gets it from [finishWindow]. A true answer must be paired with
+     * [finishWindow] until that returns nothing, or with [endWindow] on failure.
      */
     fun tryBeginWindow(
         account: HexKey,
-        wakeUpId: HexKey,
+        wakeUp: WakeUpEvent,
     ): Boolean =
         lock.withLock {
             val now = nowMs()
-            val key = "$account:$wakeUpId"
+            val key = "$account:${wakeUp.id}"
             if (handled.containsKey(key)) return@withLock false
             handled[key] = now
             trim(handled, now, HANDLED_TTL_MS)
 
             val openSince = openWindows[account]
             // A window that never ended (a crashed caller) stops blocking after its timeout.
-            if (openSince != null && now - openSince < WINDOW_LEASE_MS) return@withLock false
+            if (openSince != null && now - openSince < WINDOW_LEASE_MS) {
+                val waiting = queued.getOrPut(account) { ArrayList() }
+                waiting.add(wakeUp)
+                while (waiting.size > MAX_QUEUED) waiting.removeAt(0)
+                return@withLock false
+            }
             openWindows[account] = now
+            queued.remove(account)
             true
         }
 
+    /**
+     * Ends [account]'s window, or hands over the WakeUps that queued up while it was open: then
+     * the window stays claimed (its lease restarts) and the caller runs one more window for them,
+     * calling this again after it.
+     */
+    fun finishWindow(account: HexKey): List<WakeUpEvent> =
+        lock.withLock {
+            val waiting = queued.remove(account)
+            if (waiting.isNullOrEmpty()) {
+                openWindows.remove(account)
+                emptyList()
+            } else {
+                openWindows[account] = nowMs()
+                waiting
+            }
+        }
+
+    /** Ends [account]'s window and drops what queued up for it, when the caller can't go on. */
     fun endWindow(account: HexKey) {
-        lock.withLock { openWindows.remove(account) }
+        lock.withLock {
+            openWindows.remove(account)
+            queued.remove(account)
+        }
     }
 
     private fun trim(
@@ -129,8 +161,17 @@ class WakeUpGate(
         /** Longer than any wake window; only matters if a window is never ended. */
         const val WINDOW_LEASE_MS = 2 * 60 * 1000L
 
+        /** WakeUps that may wait for one account's open window; the oldest gives way. */
+        const val MAX_QUEUED = 16
+
         /** The distinct events [event] asks to look up, at most [MAX_REFERENCED]. */
         fun referencedEvents(event: WakeUpEvent): List<ETag> = event.events().distinctBy { it.eventId }.take(MAX_REFERENCED)
+
+        /** The events a window for [wakeUps] looks up: each one's [referencedEvents], once. */
+        fun referencedEventsOf(wakeUps: List<WakeUpEvent>): List<ETag> = wakeUps.flatMap { referencedEvents(it) }.distinctBy { it.eventId }
+
+        /** The authors a window for [wakeUps] looks up: each one's [referencedAuthors], once. */
+        fun referencedAuthorsOf(wakeUps: List<WakeUpEvent>): List<HexKey> = wakeUps.flatMap { referencedAuthors(it) }.distinct()
 
         /** The distinct authors [event] asks to look up, at most [MAX_REFERENCED]. */
         fun referencedAuthors(

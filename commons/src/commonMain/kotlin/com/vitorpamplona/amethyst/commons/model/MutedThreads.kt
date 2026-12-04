@@ -31,10 +31,14 @@ const val MUTED_THREAD_ANCESTRY_LIMIT = 64
  * has one among the notes it replies to, up the cached reply chain. The root a reply names is
  * the replier's word: one with no `root` marker or a made-up one would otherwise slip into a
  * muted thread. Walks at most [MUTED_THREAD_ANCESTRY_LIMIT] notes.
+ *
+ * Runs for every note on every feed filter pass, so the walk only compares ids: an ancestor's
+ * tags are read (for the root it names) only where the cached chain ends, since anything above it
+ * that is cached is reached by id anyway. A note that replies to nothing allocates nothing.
  */
 fun Note.isInMutedThread(mutedThreads: Set<HexKey>): Boolean {
     if (mutedThreads.isEmpty()) return false
-    if (isMutedHere(mutedThreads)) return true
+    if (idHex in mutedThreads || namesMutedRoot(mutedThreads)) return true
 
     val start = replyTo
     if (start.isNullOrEmpty()) return false
@@ -48,14 +52,19 @@ fun Note.isInMutedThread(mutedThreads: Set<HexKey>): Boolean {
     while (queue.isNotEmpty() && visited < MUTED_THREAD_ANCESTRY_LIMIT) {
         val note = queue.removeFirst()
         visited++
-        if (note.isMutedHere(mutedThreads)) return true
-        note.replyTo?.forEach { if (seen.add(it)) queue.addLast(it) }
+        if (note.idHex in mutedThreads) return true
+        val parents = note.replyTo
+        if (parents.isNullOrEmpty()) {
+            // The top of what is cached: the root it names is all there is to go on.
+            if (note.namesMutedRoot(mutedThreads)) return true
+        } else {
+            parents.forEach { if (seen.add(it)) queue.addLast(it) }
+        }
     }
     return false
 }
 
-private fun Note.isMutedHere(mutedThreads: Set<HexKey>): Boolean {
-    if (idHex in mutedThreads) return true
+private fun Note.namesMutedRoot(mutedThreads: Set<HexKey>): Boolean {
     val root = event?.threadRootIdOrSelf() ?: return false
     return root in mutedThreads
 }

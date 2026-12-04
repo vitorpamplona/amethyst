@@ -851,11 +851,13 @@ open class Note(
     /**
      * Whether a zap that paid [recipient] is a zap of this note: [recipient] is its author, one
      * of its zap-split recipients, or a host of the live stream it is. Null while that can't be
-     * told: the event hasn't arrived and the note's key names no author.
+     * told: the event hasn't arrived and the note is not an address of [recipient]'s.
      */
     fun isZapRecipient(recipient: HexKey): Boolean? {
         if (this is AddressableNote && address.pubKeyHex == recipient) return true
-        val noteEvent = event ?: return if (author?.pubkeyHex == recipient) true else null
+        // Before the event loads, the note's author is only what someone's `e` tag hinted: it
+        // says nothing about who wrote it, so the zap waits for the event.
+        val noteEvent = event ?: return null
         if (noteEvent.pubKey == recipient) return true
         if (noteEvent.zapSplitSetup().any { it is ZapSplitSetup && it.pubKeyHex == recipient }) return true
         if (noteEvent is LiveActivitiesEvent && noteEvent.hosts().any { it.pubKey == recipient }) return true

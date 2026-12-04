@@ -23,6 +23,9 @@ package com.vitorpamplona.amethyst.commons.service.http
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Response
+import okhttp3.ResponseBody.Companion.asResponseBody
+import okio.GzipSource
+import okio.buffer
 import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 
@@ -93,8 +96,12 @@ class MediaBodyLimitInterceptor(
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
-        val sent = if (request.header(ACCEPT_ENCODING) == null) request.newBuilder().header(ACCEPT_ENCODING, IDENTITY).build() else request
-        val response = chain.proceed(sent)
+        val askedForIdentity = request.header(ACCEPT_ENCODING) == null
+        val sent = if (askedForIdentity) request.newBuilder().header(ACCEPT_ENCODING, IDENTITY).build() else request
+        val answer = chain.proceed(sent)
+        // Setting the header turns off OkHttp's own gunzip, so a server that compresses anyway is
+        // decoded here, where the cap below then counts the inflated bytes.
+        val response = if (askedForIdentity && sent.method != "HEAD") answer.gunzipped() else answer
 
         // A HEAD (the size probes) reports the length of a body it doesn't carry.
         val max = maxBytes?.takeIf { sent.method != "HEAD" } ?: return response
@@ -105,7 +112,19 @@ class MediaBodyLimitInterceptor(
         return response.newBuilder().body(response.body.capped(max)).build()
     }
 
+    private fun Response.gunzipped(): Response {
+        if (!header(CONTENT_ENCODING).equals(GZIP, ignoreCase = true)) return this
+        val compressed = body
+        return newBuilder()
+            .removeHeader(CONTENT_ENCODING)
+            .removeHeader("Content-Length")
+            .body(GzipSource(compressed.source()).buffer().asResponseBody(compressed.contentType(), -1L))
+            .build()
+    }
+
     companion object {
+        const val CONTENT_ENCODING = "Content-Encoding"
+        const val GZIP = "gzip"
         const val ACCEPT_ENCODING = "Accept-Encoding"
         const val IDENTITY = "identity"
     }

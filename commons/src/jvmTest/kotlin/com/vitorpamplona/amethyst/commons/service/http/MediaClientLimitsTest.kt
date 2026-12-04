@@ -35,8 +35,10 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.OutputStream
+import java.util.zip.GZIPOutputStream
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -114,6 +116,33 @@ class MediaClientLimitsTest {
 
         assertFailsWith<ResponseTooLargeException> { drain(builder.okHttpClientForImage(url), url) }
         assertEquals("identity", server.requests.single().header("Accept-Encoding"))
+    }
+
+    @Test
+    fun aServerThatGzipsAnywayStillGivesTheImageAndStaysCapped() {
+        val image = ByteArray(200_000) { (it % 251).toByte() }
+        val gzipped = ByteArrayOutputStream().also { bytes -> GZIPOutputStream(bytes).use { it.write(image) } }.toByteArray()
+        val small =
+            server { _, out ->
+                out.head("200 OK", "Content-Type" to "image/png", "Content-Encoding" to "gzip", "Content-Length" to gzipped.size.toString())
+                out.write(gzipped)
+            }
+        val url = small.url("/always-gzip.png")
+        val body =
+            builder
+                .okHttpClientForImage(url)
+                .newCall(Request.Builder().url(url).build())
+                .execute()
+                .use { it.body.bytes() }
+        assertTrue(image.contentEquals(body), "decompressed like any gzip answer")
+
+        val bomb =
+            server { _, out ->
+                out.head("200 OK", "Content-Type" to "image/png", "Content-Encoding" to "gzip")
+                out.endlessGzip(over)
+            }
+        val bombUrl = bomb.url("/bomb.png")
+        assertFailsWith<ResponseTooLargeException> { drain(builder.okHttpClientForImage(bombUrl), bombUrl) }
     }
 
     @Test

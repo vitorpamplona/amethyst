@@ -102,11 +102,10 @@ class EncryptedBlobInterceptor(
             Log.w("EncryptedBlobInterceptor") { "No key opens ${keys.url}; serving it as is" }
             return response.newBuilder().body(bytes.toResponseBody(body.contentType())).build()
         }
-        if (keys.hash == null) {
-            // Can't tell a bogus key from bogus bytes: drop the keys so one bad message doesn't
-            // break this URL for the rest of the session.
-            keys.all.forEach { cache.reject(keys.url, it) }
-        }
+        // Without a hash to check the bytes against, a bogus key and a bogus answer (a captive
+        // portal, a CDN error page, a truncated body) look the same: keep the keys, so the next
+        // load can still open the real blob. A bogus key can't lock the real one out, as every
+        // candidate is tried.
         return failed(response, "Could not decrypt the blob")
     }
 

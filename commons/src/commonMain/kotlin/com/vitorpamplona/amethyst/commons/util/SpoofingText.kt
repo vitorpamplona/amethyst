@@ -123,11 +123,19 @@ private fun latinLookalike(c: Char): Char? =
         else -> null
     }
 
+/** A letter of the Latin script, in either case: ASCII, Latin-1 and Latin Extended. */
+private fun isLatinLetter(c: Char): Boolean = c in 'a'..'z' || c in 'A'..'Z' || (c.code in 0x00C0..0x024F && c.code != 0x00D7 && c.code != 0x00F7)
+
+private fun isLookalike(c: Char): Boolean = latinLookalike(c) != null || latinLookalike(c.lowercaseChar()) != null
+
+/** Letters, and the invisible chars that may hide inside a word, make up a word. */
+private fun isWordChar(c: Char): Boolean = c.isLetter() || isInvisibleFormatChar(c)
+
 /**
- * Whether [c] is a char [matchingSkeleton] may change beyond its case: an invisible one, one that
- * NFKC rewrites (fullwidth and mathematical letters, ligatures, circled and super/subscript forms,
- * odd spaces, the long s and the Kelvin sign), or a lookalike of a Latin letter. A superset is
- * fine; a char missing here only means its text is matched as written.
+ * Whether [c] is a char [matchingSkeleton] may change beyond its case, other than a lookalike: an
+ * invisible one, or one that NFKC rewrites (fullwidth and mathematical letters, ligatures, circled
+ * and super/subscript forms, odd spaces, the long s and the Kelvin sign). A superset is fine; a
+ * char missing here only means its text is matched as written.
  */
 private fun mayChange(
     c: Char,
@@ -136,8 +144,6 @@ private fun mayChange(
     val code = c.code
     if (code < 0xA0) return false
     return isInvisibleFormatChar(c) ||
-        latinLookalike(c) != null ||
-        latinLookalike(c.lowercaseChar()) != null ||
         code == 0x00A0 || code == 0x00AA || code in 0x00B2..0x00B5 || code in 0x00B9..0x00BE ||
         code in 0x0132..0x0133 || code in 0x013F..0x0140 || code == 0x0149 || code == 0x017F ||
         code in 0x01C4..0x01CC || code in 0x01F1..0x01F3 || code in 0x02B0..0x02B8 ||
@@ -148,28 +154,73 @@ private fun mayChange(
         code == 0xD835 || (code == 0xD83C && next.code in 0xDD00..0xDDFF)
 }
 
-/** Whether [text] has any char [matchingSkeleton] may change beyond case. Allocates nothing. */
+/**
+ * Whether [text] has any char [matchingSkeleton] may change beyond case: a [mayChange] one, or a
+ * Cyrillic or Greek lookalike inside a word that also has Latin letters. A word written wholly in
+ * Cyrillic or Greek is real text in that script, not a disguise, so plain Russian or Greek takes
+ * the fast path. Allocates nothing.
+ */
 fun needsMatchingSkeleton(text: String): Boolean {
+    var latin = false
+    var lookalike = false
     for (i in text.indices) {
-        if (mayChange(text[i], if (i + 1 < text.length) text[i + 1] else ' ')) return true
+        val c = text[i]
+        if (mayChange(c, if (i + 1 < text.length) text[i + 1] else ' ')) return true
+        if (isWordChar(c)) {
+            if (isLatinLetter(c)) {
+                latin = true
+            } else if (isLookalike(c)) {
+                lookalike = true
+            }
+            if (latin && lookalike) return true
+        } else {
+            latin = false
+            lookalike = false
+        }
     }
     return false
 }
 
 /**
  * [text] reduced to what it reads as, for matching: invisible chars dropped, NFKC applied (so
- * fullwidth, mathematical and circled letters become plain ones), lowercased, and Cyrillic and
- * Greek lookalikes of Latin letters replaced by those letters.
+ * fullwidth, mathematical and circled letters become plain ones), lowercased, and, inside words
+ * that mix Latin letters with Cyrillic or Greek lookalikes, those lookalikes replaced by the Latin
+ * letters they imitate. A word wholly in Cyrillic or Greek is left as it is: "сор" is a Russian
+ * word, not a disguised "cop".
  */
 fun matchingSkeleton(text: String): String {
     val visible = StringBuilder(text.length)
     for (c in text) if (!isInvisibleFormatChar(c)) visible.append(c)
     val normalized = UnicodeNormalizer().normalizeNFKC(visible.toString()).lowercase()
     val out = StringBuilder(normalized.length)
-    for (c in normalized) {
-        // NFKC can produce new invisible chars (it maps some spaces and fillers), so drop them here too.
-        if (isInvisibleFormatChar(c)) continue
-        out.append(latinLookalike(c) ?: c)
+    var i = 0
+    while (i < normalized.length) {
+        val c = normalized[i]
+        if (!isWordChar(c)) {
+            out.append(c)
+            i++
+            continue
+        }
+        var end = i
+        var latin = false
+        var lookalike = false
+        while (end < normalized.length && isWordChar(normalized[end])) {
+            val w = normalized[end]
+            if (isLatinLetter(w)) {
+                latin = true
+            } else if (latinLookalike(w) != null) {
+                lookalike = true
+            }
+            end++
+        }
+        val fold = latin && lookalike
+        for (k in i until end) {
+            val w = normalized[k]
+            // NFKC can produce new invisible chars (it maps some spaces and fillers), so drop them here too.
+            if (isInvisibleFormatChar(w)) continue
+            out.append(if (fold) latinLookalike(w) ?: w else w)
+        }
+        i = end
     }
     return out.toString()
 }

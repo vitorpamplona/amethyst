@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.commons.notifications.guards
 
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.withLock
-import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
@@ -30,9 +29,10 @@ import com.vitorpamplona.quartz.utils.TimeUtils
  * to the platform's per-app cap (about 50 on Android, after which new ones, DMs and calls
  * included, are dropped).
  *
- * Every sender has its own bucket; senders the account does not follow also share one. People the
- * account follows only spend their own bucket, so a stranger flood never silences them. What is
- * held back is counted ([suppressedCount]) so the front end can show one summary in its place.
+ * Every stranger has their own bucket, and all strangers also share one. People the account
+ * follows are never held back: a conversation with a friend is not a flood, and a stranger flood
+ * never silences them. What is held back is counted ([suppressedCount]) so the front end can show
+ * one summary in its place.
  */
 class NotificationRateLimiter(
     private val bucket: KeyedTokenBucket =
@@ -49,14 +49,17 @@ class NotificationRateLimiter(
     private var lastSuppressedAtMs = 0L
 
     /**
-     * True when a notification from [sender] may be posted now. [followed] senders are exempt
-     * from the strangers' shared bucket. A false answer is counted in [suppressedCount].
+     * True when a notification from [sender] may be posted now; always for a [followed] one. A
+     * false answer is counted in [suppressedCount]. [sender] is the bucket key: a caller serving
+     * several accounts prefixes it with the account, so one account's traffic doesn't spend
+     * another's tokens.
      */
     fun admit(
-        sender: HexKey,
+        sender: String,
         followed: Boolean,
     ): Boolean {
-        if (bucket.tryAcquire(sender, exemptFromGlobal = followed)) return true
+        if (followed) return true
+        if (bucket.tryAcquire(sender)) return true
         lock.withLock {
             val now = nowMs()
             // A quiet hour starts the count over: the summary describes the current burst.

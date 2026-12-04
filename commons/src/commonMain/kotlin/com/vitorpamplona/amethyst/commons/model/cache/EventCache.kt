@@ -1339,6 +1339,7 @@ open class EventCache :
                 if (relay != null) {
                     user.addRelayBeingUsed(relay, event.createdAt)
                 }
+                releaseZapReceiptsAwaiting(event.pubKey)
 
                 return true
             }
@@ -3172,7 +3173,9 @@ open class EventCache :
         // looked at again: by then the recipient's profile or provider may be known.
         val recipientLnurl = recipientLnurl(recipient)
         if (recipientLnurl == null) {
-            Log.d("ZP") { "not crediting zap receipt ${event.id} yet: no lightning address known for its recipient" }
+            // Relays won't send it again past EOSE: wait for the recipient's profile instead.
+            Log.d("ZP") { "holding zap receipt ${event.id}: no lightning address known for its recipient yet" }
+            zapReceiptsAwaitingProfile.hold(recipient, event, relay)
             return false
         }
 
@@ -3221,6 +3224,16 @@ open class EventCache :
 
     /** Ids of zap receipts whose LNURL provider is being looked up right now. */
     private val zapReceiptsInValidation = ConcurrentSet<HexKey>()
+
+    /** Zap receipts that wait for their recipient's profile; see [releaseZapReceiptsAwaiting]. */
+    val zapReceiptsAwaitingProfile = ZapReceiptsAwaitingProfile()
+
+    /** Looks again at the receipts that waited for [recipient]'s lightning address, now that it is known. */
+    private fun releaseZapReceiptsAwaiting(recipient: HexKey) {
+        if (recipientLnurl(recipient) == null) return
+        // Verified when first consumed, so they skip the signature check.
+        zapReceiptsAwaitingProfile.release(recipient).forEach { consume(it.receipt, it.relay, true) }
+    }
 
     /**
      * Whether [event] passes NIP-57 Appendix F against the recipient's LNURL provider [info]. A

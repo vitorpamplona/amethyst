@@ -69,6 +69,14 @@ class NotificationRateLimiterTest {
     }
 
     @Test
+    fun aFollowedSendersConversationIsNeverHeldBack() {
+        val limiter = limiter()
+        // A friend sends a quick run of DMs: every one of them notifies.
+        repeat(30) { assertTrue(limiter.admit(key(7), followed = true), "message ${it + 1}") }
+        assertEquals(0, limiter.suppressedCount())
+    }
+
+    @Test
     fun theSuppressedCountStartsOverAfterAQuietHour() {
         val limiter = limiter()
         (1..20).forEach { limiter.admit(key(it), followed = false) }

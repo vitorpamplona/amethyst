@@ -89,6 +89,22 @@ class EncryptedBlobInterceptorTest {
     }
 
     @Test
+    fun oneBadAnswerDoesNotCostTheMessagesOwnKey() {
+        var served = Random.nextBytes(4096) // a captive portal or broken CDN answering 200 first
+        val server = TinyHttpServer { _, out -> out.ok(served, "application/octet-stream") }.also { servers.add(it) }
+        val url = server.url("/attachment")
+        val keys = EncryptionKeyCache().apply { add(url, realKey, "image/png") }
+        val client = client(keys)
+
+        assertEquals(EncryptedBlobInterceptor.FAILED_CODE, get(client, url).first)
+
+        served = ciphertext
+        val (code, body) = get(client, url)
+        assertEquals(200, code)
+        assertContentEquals(plaintext, body)
+    }
+
+    @Test
     fun anOversizedBlobIsRefusedUnbuffered() {
         val server =
             TinyHttpServer { _, out ->

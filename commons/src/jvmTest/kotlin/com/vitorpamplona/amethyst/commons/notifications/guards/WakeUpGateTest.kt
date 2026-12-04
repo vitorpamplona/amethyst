@@ -76,20 +76,54 @@ class WakeUpGateTest {
         val account = me.pubKey
         val first = wake()
         val second = wake()
-        assertTrue(gate.tryBeginWindow(account, first.id))
-        assertFalse(gate.tryBeginWindow(account, second.id), "coalesced into the open window")
-        assertTrue(gate.tryBeginWindow(stranger.pubKey, second.id), "another account has its own window")
+        assertTrue(gate.tryBeginWindow(account, first))
+        assertFalse(gate.tryBeginWindow(account, second), "waits for the open window")
+        assertTrue(gate.tryBeginWindow(stranger.pubKey, second), "another account has its own window")
+        assertEquals(listOf(second), gate.finishWindow(account), "handed over for one more window")
+        assertEquals(emptyList(), gate.finishWindow(account))
+        assertFalse(gate.tryBeginWindow(account, first), "the same WakeUp never opens a second window")
+        assertTrue(gate.tryBeginWindow(account, wake()))
+    }
+
+    @Test
+    fun aWakeUpThatLandsDuringAWindowIsNotLost() {
+        val account = me.pubKey
+        val first = wake()
+        val second = wake()
+        val third = wake()
+        assertTrue(gate.tryBeginWindow(account, first))
+        assertFalse(gate.tryBeginWindow(account, second))
+        assertFalse(gate.tryBeginWindow(account, third))
+
+        // The queued ones run together in one more window, which looks up what each one named.
+        val next = gate.finishWindow(account)
+        assertEquals(listOf(second, third), next)
+        val looksUp = WakeUpGate.referencedEventsOf(next).map { it.eventId }
+        assertTrue(second.events().all { it.eventId in looksUp })
+        assertTrue(third.events().all { it.eventId in looksUp })
+
+        // That window still holds the account: a fourth waits for it.
+        val fourth = wake()
+        assertFalse(gate.tryBeginWindow(account, fourth))
+        assertEquals(listOf(fourth), gate.finishWindow(account))
+        assertEquals(emptyList(), gate.finishWindow(account))
+    }
+
+    @Test
+    fun aFailedWindowLetsTheNextWakeUpIn() {
+        val account = me.pubKey
+        assertTrue(gate.tryBeginWindow(account, wake()))
+        assertFalse(gate.tryBeginWindow(account, wake()))
         gate.endWindow(account)
-        assertFalse(gate.tryBeginWindow(account, first.id), "the same WakeUp never opens a second window")
-        assertTrue(gate.tryBeginWindow(account, wake().id))
+        assertTrue(gate.tryBeginWindow(account, wake()))
     }
 
     @Test
     fun aWindowThatIsNeverEndedStopsBlockingAfterItsLease() {
         val account = me.pubKey
-        assertTrue(gate.tryBeginWindow(account, wake().id))
+        assertTrue(gate.tryBeginWindow(account, wake()))
         now += WakeUpGate.WINDOW_LEASE_MS + 1
-        assertTrue(gate.tryBeginWindow(account, wake().id))
+        assertTrue(gate.tryBeginWindow(account, wake()))
     }
 
     @Test
