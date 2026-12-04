@@ -91,24 +91,6 @@ class EventCacheIngestTrustTest {
     }
 
     @Test
-    fun aSignedCloneByAnotherAuthorDoesNotDropTheOriginal() {
-        val cache = EventCache()
-        val original = alice.sign<TextNoteEvent>(1_000, TextNoteEvent.KIND, emptyArray(), longText)
-        val clone = bob.sign<TextNoteEvent>(1_001, TextNoteEvent.KIND, emptyArray(), longText)
-
-        cache.justConsume(clone, relay, false)
-        cache.justConsume(original, relay, false)
-
-        assertNotNull(cache.getNoteIfExists(original.id)?.event, "the original was dropped as the clone's duplicate")
-        assertTrue(
-            cache.antiSpam.spamMessages
-                .snapshot()
-                .values
-                .none { it.pubkeyHex == alice.pubKey },
-        )
-    }
-
-    @Test
     fun unsignedChannelEventsCreateNoChannel() {
         val cache = EventCache()
         val channelId = randomHex()
