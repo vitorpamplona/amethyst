@@ -38,6 +38,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -113,6 +114,10 @@ internal fun PanelHeader(
 ) {
     val spec = controller.spec(active) ?: return
     val colors = MaterialTheme.colorScheme
+    val slot = controller.headerSlot(active)
+    val tabbed = tabs.size > 1
+    SideEffect { slot.tabbed = tabbed }
+    val ownTitle = slot.title.takeUnless { tabbed }
     Row(
         modifier
             .fillMaxWidth()
@@ -121,7 +126,10 @@ internal fun PanelHeader(
             .padding(start = 12.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (tabs.size <= 1) {
+        if (ownTitle != null) {
+            // The panel's own bar, in place of its name: it reaches the full screen from its menu.
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) { ownTitle() }
+        } else if (!tabbed) {
             Icon(symbol = spec.icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = colors.onBackground)
             Spacer(Modifier.width(10.dp))
             val onTitle = spec.onTitleClick
@@ -146,6 +154,7 @@ internal fun PanelHeader(
             }
         }
         spec.actions(this, scope)
+        if (!tabbed) slot.actions?.invoke(this)
         PanelMenuButton(controller, active, scope.placement, view)
         PutAwayButton(controller, active, scope.placement)
     }
@@ -320,7 +329,10 @@ internal fun PanelMenu(
     if (!expanded) return
     val actions = remember(id, placement, view, controller.layoutFlow.value, controller.overlay, controller.maximized) { panelActions(controller, id, placement, view) }
     val sections = remember(actions) { actions.sections() }
+    // The panel's own rows first (its content's, see PanelHeaderSlot), then the dock's.
+    val own = controller.headerSlot(id).takeUnless { it.tabbed }?.menu
     val rows: @Composable ColumnScope.() -> Unit = {
+        own?.invoke(this, onDismiss)
         sections.forEach { section ->
             RoundedMenuSection {
                 section.forEach { action ->

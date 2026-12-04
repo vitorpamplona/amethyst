@@ -28,7 +28,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -176,6 +175,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.navigation.dock.ClaimPanelHeader
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.DockController
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.LocalDockController
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -196,9 +196,6 @@ private val CardShape = RoundedCornerShape(16.dp)
 
 private const val CONNECT_RETRY_MS = 3_000L
 private const val CONNECT_RETRIES = 10
-
-/** Under this, the keys pill drops its dividers and shrinks its buttons. */
-private val CompactKeysWidth = 340.dp
 
 /**
  * An Android device beside a coding chat, the way Android Studio's Running Devices window sits
@@ -269,6 +266,10 @@ fun DevicePanel(
             owner = owner,
             onOpenFull = onOpenFull,
             onClose = onClose,
+            onScreenshot =
+                onAttachScreenshot?.let { attach ->
+                    { scope.launch { viewModel.screenshotFile()?.let(attach) } }
+                },
         )
         CrashBanner(viewModel)
         // Every state of a device draws in the same frame, so nothing jumps when it comes up.
@@ -313,17 +314,6 @@ fun DevicePanel(
                     device.isIos && !state.ios.idbFound -> DeviceFrame(PHONE_RATIO, focused = false, modifier = stage) { FrameMessage(stringRes(Res.string.device_ios_no_idb), progress = false) }
                     else -> DeviceFrame(PHONE_RATIO, focused = false, modifier = stage) { FrameMessage("", progress = true) }
                 }
-                KeysBar(
-                    ios = device.isIos,
-                    desktop = device.isDesktop,
-                    onKey = viewModel::press,
-                    onRotate = viewModel::rotate,
-                    onScreenshot =
-                        onAttachScreenshot?.let { attach ->
-                            { scope.launch { viewModel.screenshotFile()?.let(attach) } }
-                        },
-                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
-                )
             }
         }
         // A key that didn't reach the device; an AVD started from the picker while another device
@@ -351,9 +341,8 @@ private fun Header(
     owner: String?,
     onOpenFull: (() -> Unit)?,
     onClose: (() -> Unit)?,
+    onScreenshot: (() -> Unit)?,
 ) {
-    var picking by remember { mutableStateOf(false) }
-    var menu by remember { mutableStateOf(false) }
     val dock = LocalDockController.current
     val targets by viewModel.targets.collectAsStateWithLifecycle()
     val run by viewModel.runState.collectAsStateWithLifecycle()
@@ -363,189 +352,241 @@ private fun Header(
         targets
             .filter { it.platform == selected?.platform }
             .flatMap { t -> t.variants.map { variant -> stringRes(Res.string.device_run_variant, t.label, variant) to { viewModel.run(t, variant) } } }
-    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) {
-            // The device, and how it is: a button that opens the picker.
-            Row(
-                Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable { picking = true }
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TonalIcon(deviceIcon(selected), size = 36.dp)
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f, fill = false)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            selected?.name ?: stringRes(Res.string.device_panel_toggle),
-                            style = MaterialTheme.typography.titleSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                        Icon(MaterialSymbols.KeyboardArrowDown, contentDescription = stringRes(Res.string.device_pick), tint = MaterialTheme.colorScheme.grayText, modifier = Modifier.size(18.dp))
-                    }
-                    // How the screen gets here, in full, on hover.
-                    HoverTooltip(
-                        stringRes(
-                            if (live && ios) {
-                                Res.string.device_ios_live
-                            } else if (live) {
-                                Res.string.device_live
-                            } else {
-                                Res.string.device_polled
-                            },
-                        ),
+    val keys = selected?.status == DeviceStatus.ONLINE
+    val hasMenu = selected != null || runs.size > 1 || onOpenFull != null || dock != null
+    val picker: @Composable (Boolean) -> Unit = { compact -> DevicePicker(state, selected, live, viewModel, owner, compact) }
+    val runButton: @Composable () -> Unit = { RunButton(selected, runs, run.isRunning) }
+    val rows: @Composable ColumnScope.(() -> Unit) -> Unit = { dismiss ->
+        // The phone's keys: a strip that stays open, so a key can be pressed again. Esc on the screen is back.
+        if (keys && selected != null) {
+            RoundedMenuSection { DeviceKeysRow(selected, viewModel) }
+        }
+        onScreenshot?.takeIf { keys }?.let { shoot ->
+            RoundedMenuSection {
+                MenuItem(stringRes(Res.string.device_screenshot_to_chat), leading = { MenuIcon(MaterialSymbols.CameraAlt, MaterialTheme.colorScheme.primary) }) {
+                    dismiss()
+                    shoot()
+                }
+            }
+        }
+        onOpenFull?.let { open ->
+            RoundedMenuSection {
+                MenuItem(stringRes(Res.string.device_open_full), leading = { MenuIcon(MaterialSymbols.AutoMirrored.OpenInNew) }) {
+                    dismiss()
+                    open()
+                }
+            }
+        }
+        // Another view of these devices below this one, with a pick of its own: Android and iOS side by
+        // side. Dragged onto this one's header, it becomes a tab.
+        dock?.let { controller ->
+            RoundedMenuSection {
+                MenuItem(stringRes(Res.string.device_open_another_view), leading = { MenuIcon(MaterialSymbols.Add) }) {
+                    dismiss()
+                    openAnotherDeviceView(controller, viewModel.chatKey)
+                }
+            }
+        }
+        // Every variant (or scheme) of every app here.
+        if (runs.isNotEmpty()) {
+            RoundedMenuSection {
+                runs.forEach { (title, action) ->
+                    MenuItem(
+                        title = title,
+                        leading = { Icon(MaterialSymbols.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)) },
+                        enabled = selected?.isOnline == true && !run.isRunning,
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            StatusDot(statusColor(selected?.status), size = 7.dp)
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                statusLine(selected, live, owner),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.grayText,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-            }
-            RoundedDropdownMenu(expanded = picking, onDismissRequest = { picking = false }) {
-                if (state.devices.isNotEmpty()) {
-                    RoundedMenuSection {
-                        state.devices.forEach { d ->
-                            MenuItem(
-                                title = d.name,
-                                subtitle = deviceDetails(d, owner),
-                                leading = {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        StatusDot(statusColor(d.status))
-                                        Spacer(Modifier.width(8.dp))
-                                        Icon(deviceIcon(d), contentDescription = null, tint = MaterialTheme.colorScheme.grayText, modifier = Modifier.size(16.dp))
-                                    }
-                                },
-                                selected = d.serial == selected?.serial,
-                            ) {
-                                picking = false
-                                viewModel.select(d.serial)
-                            }
-                        }
-                    }
-                }
-                // Every platform's virtual devices: a chat starts its own copy of one it has none of; the
-                // Devices screen, one not running at all.
-                val startable = startableHere(state, viewModel.startsCopies, owner)
-                if (startable.isNotEmpty()) {
-                    MenuLabel(stringRes(Res.string.device_virtual_devices))
-                    RoundedMenuSection {
-                        startable.forEach { v ->
-                            MenuItem(
-                                title = v.name,
-                                subtitle = v.detail,
-                                leading = { Icon(platformIcon(v.platform), contentDescription = null, tint = MaterialTheme.colorScheme.grayText, modifier = Modifier.size(18.dp)) },
-                                action = stringRes(if (viewModel.startsCopies) Res.string.device_start_copy else Res.string.device_start),
-                            ) {
-                                picking = false
-                                viewModel.start(v.id)
-                            }
-                        }
+                        dismiss()
+                        action()
                     }
                 }
             }
         }
-        // Run: the chat's app for the device shown (Gradle's, or Xcode's on a simulator), built and opened there.
-        if (selected?.isOnline == true && runs.isNotEmpty()) {
-            val (title, action) = runs.first()
-            HoverTooltip(title) {
-                FilledIconButton(
-                    onClick = action,
-                    enabled = !run.isRunning,
-                    modifier = Modifier.size(36.dp),
-                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
+        if (selected?.isVirtual == true) {
+            if (selected.canReset || selected.canColdBoot) {
+                RoundedMenuSection {
+                    // Its platform says which of these it can do (an emulator started here
+                    // loads its snapshot; a simulator's copy is made again).
+                    if (selected.canReset) {
+                        MenuItem(stringRes(Res.string.device_reset), leading = { MenuIcon(MaterialSymbols.RestartAlt) }) {
+                            dismiss()
+                            viewModel.reset()
+                        }
+                    }
+                    if (selected.canColdBoot) {
+                        MenuItem(stringRes(Res.string.device_cold_boot), leading = { MenuIcon(MaterialSymbols.Refresh) }) {
+                            dismiss()
+                            viewModel.coldBoot()
+                        }
+                    }
+                }
+            }
+            RoundedMenuSection {
+                MenuItem(
+                    stringRes(if (ios) Res.string.device_ios_stop else Res.string.device_stop),
+                    leading = { MenuIcon(MaterialSymbols.PowerSettingsNew, MaterialTheme.colorScheme.error) },
+                    color = MaterialTheme.colorScheme.error,
                 ) {
-                    if (run.isRunning) {
-                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                    } else {
-                        Icon(MaterialSymbols.PlayArrow, contentDescription = stringRes(Res.string.device_run), modifier = Modifier.size(20.dp))
-                    }
+                    dismiss()
+                    viewModel.stop(selected.serial)
                 }
             }
         }
-        if (selected != null || runs.size > 1 || onOpenFull != null || dock != null) {
+    }
+    // In a dock panel, its header is this one: the picker in place of the panel's name, Run beside the
+    // dock's buttons, and these rows on top of the dock's menu.
+    val claimed =
+        ClaimPanelHeader(
+            title = { picker(true) },
+            actions = { runButton() },
+            menu = if (hasMenu) rows else null,
+        )
+    if (claimed) return
+    var menu by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { picker(false) }
+        runButton()
+        if (hasMenu) {
             Box {
                 IconButton(onClick = { menu = true }, modifier = Modifier.size(36.dp)) {
                     Icon(MaterialSymbols.MoreVert, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                 }
-                RoundedDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    onOpenFull?.let { open ->
-                        RoundedMenuSection {
-                            MenuItem(stringRes(Res.string.device_open_full), leading = { MenuIcon(MaterialSymbols.AutoMirrored.OpenInNew) }) {
-                                menu = false
-                                open()
-                            }
-                        }
-                    }
-                    // Another view of these devices below this one, with a pick of its own: Android and iOS side by
-                    // side. Dragged onto this one's header, it becomes a tab.
-                    dock?.let { controller ->
-                        RoundedMenuSection {
-                            MenuItem(stringRes(Res.string.device_open_another_view), leading = { MenuIcon(MaterialSymbols.Add) }) {
-                                menu = false
-                                openAnotherDeviceView(controller, viewModel.chatKey)
-                            }
-                        }
-                    }
-                    // Every variant (or scheme) of every app here.
-                    if (runs.isNotEmpty()) {
-                        RoundedMenuSection {
-                            runs.forEach { (title, action) ->
-                                MenuItem(
-                                    title = title,
-                                    leading = { Icon(MaterialSymbols.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)) },
-                                    enabled = selected?.isOnline == true && !run.isRunning,
-                                ) {
-                                    menu = false
-                                    action()
-                                }
-                            }
-                        }
-                    }
-                    if (selected?.isVirtual == true) {
-                        RoundedMenuSection {
-                            // Its platform says which of these it can do (an emulator started here
-                            // loads its snapshot; a simulator's copy is made again).
-                            if (selected.canReset) {
-                                MenuItem(stringRes(Res.string.device_reset), leading = { MenuIcon(MaterialSymbols.RestartAlt) }) {
-                                    menu = false
-                                    viewModel.reset()
-                                }
-                            }
-                            if (selected.canColdBoot) {
-                                MenuItem(stringRes(Res.string.device_cold_boot), leading = { MenuIcon(MaterialSymbols.Refresh) }) {
-                                    menu = false
-                                    viewModel.coldBoot()
-                                }
-                            }
-                        }
-                        RoundedMenuSection {
-                            MenuItem(
-                                stringRes(if (ios) Res.string.device_ios_stop else Res.string.device_stop),
-                                leading = { MenuIcon(MaterialSymbols.PowerSettingsNew, MaterialTheme.colorScheme.error) },
-                                color = MaterialTheme.colorScheme.error,
-                            ) {
-                                menu = false
-                                viewModel.stop(selected.serial)
-                            }
-                        }
-                    }
-                }
+                RoundedDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) { rows { menu = false } }
             }
         }
         onClose?.let {
             IconButton(onClick = it, modifier = Modifier.size(36.dp)) {
                 Icon(MaterialSymbols.Close, contentDescription = stringRes(Res.string.close), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+            }
+        }
+    }
+}
+
+/** The device, and how it is: a button that opens the picker. [compact] fits it in the dock's header. */
+@Composable
+private fun DevicePicker(
+    state: DevicesState,
+    selected: DeviceInfo?,
+    live: Boolean,
+    viewModel: DevicePanelViewModel,
+    owner: String?,
+    compact: Boolean,
+) {
+    var picking by remember { mutableStateOf(false) }
+    val ios = selected?.isIos == true
+    Box {
+        Row(
+            Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .clickable { picking = true }
+                .padding(horizontal = if (compact) 4.dp else 6.dp, vertical = if (compact) 2.dp else 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TonalIcon(deviceIcon(selected), size = if (compact) 28.dp else 36.dp)
+            Spacer(Modifier.width(if (compact) 8.dp else 10.dp))
+            Column(Modifier.weight(1f, fill = false)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        selected?.name ?: stringRes(Res.string.device_panel_toggle),
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Icon(MaterialSymbols.KeyboardArrowDown, contentDescription = stringRes(Res.string.device_pick), tint = MaterialTheme.colorScheme.grayText, modifier = Modifier.size(18.dp))
+                }
+                // How the screen gets here, in full, on hover.
+                HoverTooltip(
+                    stringRes(
+                        if (live && ios) {
+                            Res.string.device_ios_live
+                        } else if (live) {
+                            Res.string.device_live
+                        } else {
+                            Res.string.device_polled
+                        },
+                    ),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        StatusDot(statusColor(selected?.status), size = 7.dp)
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            statusLine(selected, live, owner),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.grayText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+        RoundedDropdownMenu(expanded = picking, onDismissRequest = { picking = false }) {
+            if (state.devices.isNotEmpty()) {
+                RoundedMenuSection {
+                    state.devices.forEach { d ->
+                        MenuItem(
+                            title = d.name,
+                            subtitle = deviceDetails(d, owner),
+                            leading = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    StatusDot(statusColor(d.status))
+                                    Spacer(Modifier.width(8.dp))
+                                    Icon(deviceIcon(d), contentDescription = null, tint = MaterialTheme.colorScheme.grayText, modifier = Modifier.size(16.dp))
+                                }
+                            },
+                            selected = d.serial == selected?.serial,
+                        ) {
+                            picking = false
+                            viewModel.select(d.serial)
+                        }
+                    }
+                }
+            }
+            // Every platform's virtual devices: a chat starts its own copy of one it has none of; the
+            // Devices screen, one not running at all.
+            val startable = startableHere(state, viewModel.startsCopies, owner)
+            if (startable.isNotEmpty()) {
+                MenuLabel(stringRes(Res.string.device_virtual_devices))
+                RoundedMenuSection {
+                    startable.forEach { v ->
+                        MenuItem(
+                            title = v.name,
+                            subtitle = v.detail,
+                            leading = { Icon(platformIcon(v.platform), contentDescription = null, tint = MaterialTheme.colorScheme.grayText, modifier = Modifier.size(18.dp)) },
+                            action = stringRes(if (viewModel.startsCopies) Res.string.device_start_copy else Res.string.device_start),
+                        ) {
+                            picking = false
+                            viewModel.start(v.id)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Run: the chat's app for the device shown (Gradle's, or Xcode's on a simulator), built and opened there. */
+@Composable
+private fun RunButton(
+    selected: DeviceInfo?,
+    runs: List<Pair<String, () -> Unit>>,
+    running: Boolean,
+) {
+    if (selected?.isOnline == true && runs.isNotEmpty()) {
+        val (title, action) = runs.first()
+        HoverTooltip(title) {
+            FilledIconButton(
+                onClick = action,
+                enabled = !running,
+                modifier = Modifier.size(36.dp),
+                colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
+            ) {
+                if (running) {
+                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                } else {
+                    Icon(MaterialSymbols.PlayArrow, contentDescription = stringRes(Res.string.device_run), modifier = Modifier.size(20.dp))
+                }
             }
         }
     }
@@ -797,30 +838,18 @@ private fun AgentLeave(
     }
 }
 
-/** The phone's buttons, in a floating pill: navigation, rotation, volume, power, and a picture for the chat. */
+/**
+ * The phone's buttons as a strip in the device's menu: back, then (not on a desktop screen) home,
+ * recents, rotation, volume and power. Esc on the screen is back too.
+ */
 @Composable
-private fun KeysBar(
-    /** An iPhone: back is a swipe, and the power button is the side button. */
-    ios: Boolean,
-    onKey: (DeviceKey) -> Unit,
-    onRotate: () -> Unit,
-    /** A desktop screen: only Escape and the screenshot; a desktop has no home, rotation, volume or power. */
-    desktop: Boolean = false,
-    onScreenshot: (() -> Unit)?,
-    modifier: Modifier = Modifier,
+private fun DeviceKeysRow(
+    device: DeviceInfo,
+    viewModel: DevicePanelViewModel,
 ) {
-    // A narrow panel gets smaller buttons and no dividers, so every button still fits on one line.
-    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val compact = maxWidth < CompactKeysWidth
-        val button = if (compact) 30.dp else 36.dp
-        ToolbarPill {
-            ToolbarButton(MaterialSymbols.AutoMirrored.ArrowBack, stringRes(if (ios) Res.string.device_ios_back else Res.string.device_back), size = button) { onKey(DeviceKey.BACK) }
-            if (!desktop) DeviceKeys(ios, button, compact, onKey, onRotate)
-            onScreenshot?.let {
-                if (!compact) ToolbarDivider()
-                ToolbarButton(MaterialSymbols.CameraAlt, stringRes(Res.string.device_screenshot_to_chat), size = button, tint = MaterialTheme.colorScheme.primary, onClick = it)
-            }
-        }
+    Row(Modifier.padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        ToolbarButton(MaterialSymbols.AutoMirrored.ArrowBack, stringRes(if (device.isIos) Res.string.device_ios_back else Res.string.device_back), size = 34.dp) { viewModel.press(DeviceKey.BACK) }
+        if (!device.isDesktop) DeviceKeys(device.isIos, 34.dp, viewModel::press, viewModel::rotate)
     }
 }
 
@@ -829,13 +858,11 @@ private fun KeysBar(
 private fun DeviceKeys(
     ios: Boolean,
     button: Dp,
-    compact: Boolean,
     onKey: (DeviceKey) -> Unit,
     onRotate: () -> Unit,
 ) {
     ToolbarButton(MaterialSymbols.RadioButtonUnchecked, stringRes(Res.string.device_home), size = button) { onKey(DeviceKey.HOME) }
     ToolbarButton(MaterialSymbols.CropSquare, stringRes(Res.string.device_recents), size = button) { onKey(DeviceKey.RECENTS) }
-    if (!compact) ToolbarDivider()
     ToolbarButton(MaterialSymbols.ScreenRotation, stringRes(Res.string.device_rotate), size = button, onClick = onRotate)
     ToolbarButton(MaterialSymbols.AutoMirrored.VolumeDown, stringRes(Res.string.device_volume_down), size = button) { onKey(DeviceKey.VOLUME_DOWN) }
     ToolbarButton(MaterialSymbols.AutoMirrored.VolumeUp, stringRes(Res.string.device_volume_up), size = button) { onKey(DeviceKey.VOLUME_UP) }

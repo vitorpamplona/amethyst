@@ -57,7 +57,7 @@ val DevicesDockPanel =
         // Docked beside the coding chat it serves, though that screen takes the whole width.
         besideFullWidth = true,
         available = { devicesAvailable() },
-        content = { _ ->
+        content = { scope ->
             val focus = DeviceChatFocus.current
             // A new chat in front is a new panel state: its own device pick and Run target.
             key(focus?.owner, focus?.folder) {
@@ -68,6 +68,8 @@ val DevicesDockPanel =
                     owner = focus?.owner,
                     ownerLabel = focus?.ownerLabel,
                     onAttachScreenshot = focus?.attach,
+                    // The header's title is the device picker now, so the full screen is in its menu.
+                    onOpenFull = { scope.nav.nav(Route.Devices(focus?.chatKey)) },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
