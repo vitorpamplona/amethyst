@@ -86,6 +86,9 @@ class OkHttpClientFactory(
     // val logging = LoggingInterceptor()
     val keyDecryptor = EncryptedBlobInterceptor(keyCache)
 
+    // Carries the decryption keys of the URL the app asked for along the call's redirects.
+    private val keyTagger = EncryptionKeyTagger(keyCache)
+
     // Tor-routed media skips the local cache (the cache would fetch the origin outside Tor, and
     // Tor refuses 127.0.0.1 anyway), but its media marker header must still be stripped: this
     // non-bridging instance takes the redirect's place on Tor clients, and stands in for it when
@@ -147,6 +150,8 @@ class OkHttpClientFactory(
             .addInterceptor(RuntimeToIoExceptionInterceptor())
             .apply { usageInterceptor?.let { addInterceptor(it) } }
             .addInterceptor(DefaultContentTypeInterceptor(userAgent))
+            // Before the local-cache redirect, so the keys are looked up under the origin URL.
+            .addInterceptor(keyTagger)
             // Sits before the local-cache redirect and outside the network interceptors, so it
             // sees the origin host (a token is scoped to it) and its retry re-runs the rest of
             // the stack (blossom cache, key decryptor) for the authenticated response. Only

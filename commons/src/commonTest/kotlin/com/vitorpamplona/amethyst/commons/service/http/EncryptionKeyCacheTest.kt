@@ -22,8 +22,10 @@ package com.vitorpamplona.amethyst.commons.service.http
 
 import com.vitorpamplona.crypto.aes.AESGCM
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /**
  * An encrypted attachment whose link is a `blossom:` URI is never downloaded by that URI: it is
@@ -68,5 +70,39 @@ class EncryptionKeyCacheTest {
         keys.remove("blossom:$sha.png")
 
         assertNull(keys.get("https://cdn.example.com/$sha.png"))
+    }
+
+    @Test
+    fun laterKeysAreCandidatesTooAndAConfirmedOneComesFirst() {
+        val url = "https://cdn.example.com/a"
+        val bogus = DecryptInformation(AESGCM(), "image/png")
+        keys.add(url, bogus)
+        keys.add(url, info)
+
+        assertEquals(listOf(bogus, info), keys.lookup(url)?.all)
+
+        keys.confirm(url, info)
+        assertSame(info, keys.get(url))
+    }
+
+    @Test
+    fun aRejectedKeyIsForgottenUnderTheUrlAndTheHash() {
+        val bogus = DecryptInformation(AESGCM(), "image/png")
+        keys.add("blossom:$sha.png", bogus)
+        keys.reject("https://cdn.example.com/$sha.png", bogus)
+
+        assertNull(keys.lookup("https://cdn.example.com/$sha.png"))
+    }
+
+    @Test
+    fun aFloodOfKeysNeverPushesOutAConfirmedOne() {
+        val url = "https://cdn.example.com/a"
+        keys.add(url, info)
+        keys.confirm(url, info)
+        repeat(EncryptionKeyCache.MAX_CANDIDATES * 3) { keys.add(url, DecryptInformation(AESGCM(), null)) }
+
+        val all = keys.lookup(url)?.all.orEmpty()
+        assertSame(info, all.first())
+        assertTrue(all.size <= EncryptionKeyCache.MAX_CANDIDATES)
     }
 }
