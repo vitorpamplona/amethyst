@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.commons.relayClient.gitDashboard
 
 import androidx.compose.runtime.Stable
 import com.vitorpamplona.amethyst.commons.model.IAccount
-import com.vitorpamplona.amethyst.commons.nip34Git.plusDefaultGraspRelays
 import com.vitorpamplona.amethyst.commons.relayClient.AccountScopedQuery
 import com.vitorpamplona.amethyst.commons.relayClient.composeSubscriptionManagers.ComposeSubscriptionManager
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.KeyHeldCursors
@@ -44,19 +43,21 @@ import kotlinx.coroutines.flow.StateFlow
  * is invited. The legacy `maintainers` list is not indexed, so a repository naming the reader only
  * there shows once its announcement is otherwise in the cache.
  *
- * The announcements are asked of the outbox relays [plusDefaultGraspRelays]. The role tags are
+ * The announcements are asked of the outbox relays and the [graspRelays], where ngit publishes
+ * them: the user's kind 10317 list, or ngit's defaults while they have none. The role tags are
  * asked of those and of the inbox relays too: they name a repository that someone else announces.
  */
 fun filterMyGitRepositories(
     pubkey: HexKey,
     outboxRelays: Set<NormalizedRelayUrl>,
     inboxRelays: Set<NormalizedRelayUrl>,
+    graspRelays: Set<NormalizedRelayUrl>,
     since: SincePerRelayMap?,
 ): List<RelayBasedFilter> {
     if (pubkey.isEmpty()) return emptyList()
     val me = listOf(pubkey)
     val kinds = listOf(GitRepositoryEvent.KIND)
-    val announcementRelays = outboxRelays.plusDefaultGraspRelays()
+    val announcementRelays = outboxRelays + graspRelays
     return announcementRelays.map { relay ->
         RelayBasedFilter(
             relay = relay,
@@ -78,6 +79,8 @@ class GitDashboardQueryState(
     override val account: IAccount,
     val outboxRelays: StateFlow<Set<NormalizedRelayUrl>>,
     val inboxRelays: StateFlow<Set<NormalizedRelayUrl>>,
+    /** The account's GRASP servers, see `GraspRelayListState.flow`. */
+    val graspRelays: StateFlow<Set<NormalizedRelayUrl>>,
 ) : AccountScopedQuery,
     KeyHeldCursors {
     /** Only the screen that made this key holds what it loads, so the cursors live with the key. */
@@ -93,7 +96,7 @@ class GitDashboardSubAssembler(
     override fun updateFilter(
         key: GitDashboardQueryState,
         since: SincePerRelayMap?,
-    ): List<RelayBasedFilter> = filterMyGitRepositories(user(key).pubkeyHex, key.outboxRelays.value, key.inboxRelays.value, since)
+    ): List<RelayBasedFilter> = filterMyGitRepositories(user(key).pubkeyHex, key.outboxRelays.value, key.inboxRelays.value, key.graspRelays.value, since)
 }
 
 /**

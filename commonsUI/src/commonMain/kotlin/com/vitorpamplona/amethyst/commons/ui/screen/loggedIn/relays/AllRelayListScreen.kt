@@ -61,6 +61,8 @@ import com.vitorpamplona.amethyst.commons.resources.export_as_zip
 import com.vitorpamplona.amethyst.commons.resources.export_relay_settings
 import com.vitorpamplona.amethyst.commons.resources.favorite_section
 import com.vitorpamplona.amethyst.commons.resources.favorite_section_explainer
+import com.vitorpamplona.amethyst.commons.resources.grasp_section
+import com.vitorpamplona.amethyst.commons.resources.grasp_section_explainer
 import com.vitorpamplona.amethyst.commons.resources.indexer_section
 import com.vitorpamplona.amethyst.commons.resources.indexer_section_explainer
 import com.vitorpamplona.amethyst.commons.resources.keypackage_section
@@ -106,6 +108,8 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.dm.DMRelayLi
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.dm.renderDMItems
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.feeds.FavoriteRelayListViewModel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.feeds.renderRelayFeedsItems
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.grasp.GraspRelayListViewModel
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.grasp.renderGraspItems
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.indexer.IndexerRelayListViewModel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.indexer.renderIndexerItems
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.keyPackage.KeyPackageRelayListViewModel
@@ -143,6 +147,7 @@ fun AllRelayListScreen(
     val nip65ViewModel: Nip65RelayListViewModel = rememberViewModel { Nip65RelayListViewModel() }
     val privateOutboxViewModel: PrivateOutboxRelayListViewModel = rememberViewModel { PrivateOutboxRelayListViewModel() }
     val searchViewModel: SearchRelayListViewModel = rememberViewModel { SearchRelayListViewModel() }
+    val graspViewModel: GraspRelayListViewModel = rememberViewModel { GraspRelayListViewModel() }
     val blockedViewModel: BlockedRelayListViewModel = rememberViewModel { BlockedRelayListViewModel() }
     val trustedViewModel: TrustedRelayListViewModel = rememberViewModel { TrustedRelayListViewModel() }
     val localViewModel: LocalRelayListViewModel = rememberViewModel { LocalRelayListViewModel() }
@@ -156,6 +161,7 @@ fun AllRelayListScreen(
     keyPackageViewModel.init(accountViewModel, autoSave = true)
     nip65ViewModel.init(accountViewModel, autoSave = true)
     searchViewModel.init(accountViewModel, autoSave = true)
+    graspViewModel.init(accountViewModel, autoSave = true)
     localViewModel.init(accountViewModel, autoSave = true)
     privateOutboxViewModel.init(accountViewModel, autoSave = true)
     connectedViewModel.init(accountViewModel)
@@ -171,6 +177,7 @@ fun AllRelayListScreen(
         keyPackageViewModel.load()
         nip65ViewModel.load()
         searchViewModel.load()
+        graspViewModel.load()
         localViewModel.load()
         privateOutboxViewModel.load()
         connectedViewModel.load()
@@ -189,6 +196,7 @@ fun AllRelayListScreen(
             keyPackageViewModel.flushAutoSave()
             nip65ViewModel.flushAutoSave()
             searchViewModel.flushAutoSave()
+            graspViewModel.flushAutoSave()
             localViewModel.flushAutoSave()
             privateOutboxViewModel.flushAutoSave()
             blockedViewModel.flushAutoSave()
@@ -205,6 +213,7 @@ fun AllRelayListScreen(
         keyPackageViewModel,
         nip65ViewModel,
         searchViewModel,
+        graspViewModel,
         localViewModel,
         privateOutboxViewModel,
         connectedViewModel,
@@ -226,6 +235,7 @@ fun MappedAllRelayListView(
     keyPackageViewModel: KeyPackageRelayListViewModel,
     nip65ViewModel: Nip65RelayListViewModel,
     searchViewModel: SearchRelayListViewModel,
+    graspViewModel: GraspRelayListViewModel,
     localViewModel: LocalRelayListViewModel,
     privateOutboxViewModel: PrivateOutboxRelayListViewModel,
     connectedViewModel: ConnectedRelayListViewModel,
@@ -244,6 +254,7 @@ fun MappedAllRelayListView(
     val notifFeedState by nip65ViewModel.notificationRelays.collectAsStateWithLifecycle()
     val privateOutboxFeedState by privateOutboxViewModel.relays.collectAsStateWithLifecycle()
     val searchFeedState by searchViewModel.relays.collectAsStateWithLifecycle()
+    val graspFeedState by graspViewModel.relays.collectAsStateWithLifecycle()
     val blockedFeedState by blockedViewModel.relays.collectAsStateWithLifecycle()
     val trustedFeedState by trustedViewModel.relays.collectAsStateWithLifecycle()
     val localFeedState by localViewModel.relays.collectAsStateWithLifecycle()
@@ -307,6 +318,11 @@ fun MappedAllRelayListView(
             onMove = { from, to -> searchViewModel.moveRelay(from, to) },
             itemCount = { searchFeedState.size },
         )
+    val graspDragState =
+        rememberRelayDragState(
+            onMove = { from, to -> graspViewModel.moveRelay(from, to) },
+            itemCount = { graspFeedState.size },
+        )
     val localDragState =
         rememberRelayDragState(
             onMove = { from, to -> localViewModel.moveRelay(from, to) },
@@ -358,7 +374,7 @@ fun MappedAllRelayListView(
                 dmDragState.isDragging || keyPackageDragState.isDragging ||
                 privateOutboxDragState.isDragging ||
                 proxyDragState.isDragging || broadcastDragState.isDragging ||
-                indexerDragState.isDragging || searchDragState.isDragging ||
+                indexerDragState.isDragging || searchDragState.isDragging || graspDragState.isDragging ||
                 localDragState.isDragging || trustedDragState.isDragging ||
                 feedsDragState.isDragging || blockedDragState.isDragging
 
@@ -461,6 +477,19 @@ fun MappedAllRelayListView(
                 }
             }
             renderSearchItems(searchFeedState, searchViewModel, accountViewModel, nav, searchCounts, searchDragState)
+
+            item {
+                SettingsCategoryWithButton(
+                    Res.string.grasp_section,
+                    Res.string.grasp_section_explainer,
+                    SettingsCategorySpacingWithHorzBorderModifier,
+                ) {
+                    OutlinedButton(onClick = { graspViewModel.resetToDefaults() }) {
+                        Text(stringRes(Res.string.default_relays))
+                    }
+                }
+            }
+            renderGraspItems(graspFeedState, graspViewModel, accountViewModel, nav, graspDragState)
 
             item {
                 SettingsCategory(

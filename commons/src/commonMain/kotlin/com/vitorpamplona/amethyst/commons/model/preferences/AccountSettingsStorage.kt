@@ -54,6 +54,7 @@ import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.nip28PublicChat.list.PublicChatListEvent
+import com.vitorpamplona.quartz.nip34Git.grasp.UserGraspListEvent
 import com.vitorpamplona.quartz.nip37Drafts.privateOutbox.PrivateOutboxRelayListEvent
 import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
 import com.vitorpamplona.quartz.nip50Search.SearchRelayListEvent
@@ -228,6 +229,7 @@ class AccountSettingsStores(
                 LatestEventSlot.NIP65_RELAY_LIST to settings.backupNIP65RelayList?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.SEARCH_RELAY_LIST to settings.backupSearchRelayList?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.INDEX_RELAY_LIST to settings.backupIndexRelayList?.let { OptimizedJsonMapper.toJson(it) },
+                LatestEventSlot.GRASP_LIST to settings.backupGraspList?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.RELAY_FEEDS_LIST to settings.backupFavoriteRelayList?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.BLOCKED_RELAY_LIST to settings.backupBlockedRelayList?.let { OptimizedJsonMapper.toJson(it) },
                 LatestEventSlot.TRUSTED_RELAY_LIST to settings.backupTrustedRelayList?.let { OptimizedJsonMapper.toJson(it) },
@@ -389,6 +391,7 @@ suspend fun AccountSettingsSource.toAccountSettings(): AccountSettings =
         val latestNip65RelayListStr = stores.latestEvents[LatestEventSlot.NIP65_RELAY_LIST]
         val latestSearchRelayListStr = stores.latestEvents[LatestEventSlot.SEARCH_RELAY_LIST]
         val latestIndexRelayListStr = stores.latestEvents[LatestEventSlot.INDEX_RELAY_LIST]
+        val latestGraspListStr = stores.latestEvents[LatestEventSlot.GRASP_LIST]
         val latestFavoriteRelayListStr = stores.latestEvents[LatestEventSlot.RELAY_FEEDS_LIST]
         val latestBlockedRelayListStr = stores.latestEvents[LatestEventSlot.BLOCKED_RELAY_LIST]
         val latestTrustedRelayListStr = stores.latestEvents[LatestEventSlot.TRUSTED_RELAY_LIST]
@@ -450,6 +453,7 @@ suspend fun AccountSettingsSource.toAccountSettings(): AccountSettings =
         val latestNip65RelayList = async { parseEventOrNull<AdvertisedRelayListEvent>(latestNip65RelayListStr) }
         val latestSearchRelayList = async { parseEventOrNull<SearchRelayListEvent>(latestSearchRelayListStr) }
         val latestIndexRelayList = async { parseEventOrNull<IndexerRelayListEvent>(latestIndexRelayListStr) }
+        val latestGraspList = async { parseEventOrNull<UserGraspListEvent>(latestGraspListStr) }
         val latestFavoriteRelayList = async { parseEventOrNull<FavoriteRelayListEvent>(latestFavoriteRelayListStr) }
         val latestBlockedRelayList = async { parseEventOrNull<BlockedRelayListEvent>(latestBlockedRelayListStr) }
         val latestTrustedRelayList = async { parseEventOrNull<TrustedRelayListEvent>(latestTrustedRelayListStr) }
@@ -508,6 +512,7 @@ suspend fun AccountSettingsSource.toAccountSettings(): AccountSettings =
         val latestNip65RelayListResolved = latestNip65RelayList.await()
         val latestSearchRelayListResolved = latestSearchRelayList.await()
         val latestIndexRelayListResolved = latestIndexRelayList.await()
+        val latestGraspListResolved = latestGraspList.await()
         val latestFavoriteRelayListResolved = latestFavoriteRelayList.await()
         val latestBlockedRelayListResolved = latestBlockedRelayList.await()
         val latestTrustedRelayListResolved = latestTrustedRelayList.await()
@@ -620,6 +625,7 @@ suspend fun AccountSettingsSource.toAccountSettings(): AccountSettings =
             backupDMRelayList = latestDmRelayListResolved,
             backupSearchRelayList = latestSearchRelayListResolved,
             backupIndexRelayList = latestIndexRelayListResolved,
+            backupGraspList = latestGraspListResolved,
             backupFavoriteRelayList = latestFavoriteRelayListResolved,
             backupBlockedRelayList = latestBlockedRelayListResolved,
             backupTrustedRelayList = latestTrustedRelayListResolved,

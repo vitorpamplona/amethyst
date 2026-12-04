@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.resources.attestation
 import com.vitorpamplona.amethyst.commons.resources.attestation_request
 import com.vitorpamplona.amethyst.commons.resources.attestor_proficiency
 import com.vitorpamplona.amethyst.commons.resources.attestor_recommendation
+import com.vitorpamplona.amethyst.commons.resources.grasp_section
 import com.vitorpamplona.amethyst.commons.resources.kc_list_streak_title
 import com.vitorpamplona.amethyst.commons.resources.kc_list_theme_active
 import com.vitorpamplona.amethyst.commons.resources.kc_list_theme_definition
@@ -247,6 +248,7 @@ import com.vitorpamplona.quartz.nip28PublicChat.list.PublicChatListEvent
 import com.vitorpamplona.quartz.nip28PublicChat.message.ChannelMessageEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.selection.EmojiListEvent
+import com.vitorpamplona.quartz.nip34Git.grasp.UserGraspListEvent
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
@@ -452,6 +454,7 @@ fun kindDisplayName(kind: Int): StringResource? =
         GitPullRequestEvent.KIND -> Res.string.kind_git_pr
         GitPullRequestUpdateEvent.KIND -> Res.string.kind_git_pr_update
         GitRepositoryEvent.KIND -> Res.string.kind_git_repo
+        UserGraspListEvent.KIND -> Res.string.grasp_section
         GitReplyEvent.KIND -> Res.string.kind_git_reply
         GitStatusOpenEvent.KIND -> Res.string.kind_git_status_open
         GitStatusAppliedEvent.KIND -> Res.string.kind_git_status_applied

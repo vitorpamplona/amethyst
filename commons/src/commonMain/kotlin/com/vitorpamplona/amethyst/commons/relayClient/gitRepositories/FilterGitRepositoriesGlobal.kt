@@ -21,22 +21,28 @@
 package com.vitorpamplona.amethyst.commons.relayClient.gitRepositories
 
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.global.GlobalTopNavPerRelayFilterSet
-import com.vitorpamplona.amethyst.commons.nip34Git.plusDefaultGraspRelays
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 
+/**
+ * Every repository announced on the global relays, plus [graspRelays]: an announcement lives on its
+ * author's GRASP servers, which need not be among anyone's general relays. The caller passes none
+ * when the user reads through proxy relays, which then answer for every other relay.
+ */
 fun filterGitRepositoriesGlobal(
     relays: GlobalTopNavPerRelayFilterSet,
     since: SincePerRelayMap?,
     defaultSince: Long? = null,
+    graspRelays: Set<NormalizedRelayUrl> = emptySet(),
 ): List<RelayBasedFilter> {
     if (relays.set.isEmpty()) return emptyList()
 
-    return relays.set.keys.plusDefaultGraspRelays().map { relay ->
+    return (relays.set.keys + graspRelays).map { relay ->
         val since = since?.get(relay)?.time ?: defaultSince ?: TimeUtils.oneWeekAgo()
         RelayBasedFilter(
             relay = relay,

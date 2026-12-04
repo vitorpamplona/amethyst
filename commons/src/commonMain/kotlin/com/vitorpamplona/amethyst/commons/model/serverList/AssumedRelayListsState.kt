@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model.serverList
 
+import com.vitorpamplona.amethyst.commons.model.nip34Git.GraspRelayListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.indexerRelays.IndexerRelayListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.searchRelays.SearchRelayListState
 import com.vitorpamplona.amethyst.commons.model.nip65RelayList.Nip65RelayListState
@@ -49,6 +50,7 @@ class AssumedRelayListsState(
     val nip65RelayList: Nip65RelayListState,
     val searchRelayList: SearchRelayListState,
     val indexerRelayList: IndexerRelayListState,
+    val graspRelayList: GraspRelayListState,
     val scope: CoroutineScope,
 ) {
     val flow: StateFlow<Set<NormalizedRelayUrl>> =
@@ -56,14 +58,16 @@ class AssumedRelayListsState(
             nip65RelayList.assumedDefaultsFlow,
             searchRelayList.assumedDefaultsFlow,
             indexerRelayList.assumedDefaultsFlow,
-        ) { nip65, search, indexer ->
-            nip65 + search + indexer
+            graspRelayList.assumedDefaultsFlow,
+        ) { nip65, search, indexer, grasp ->
+            nip65 + search + indexer + grasp
         }.flowOn(Dispatchers.IO)
             .stateIn(
                 scope,
                 kotlinx.coroutines.flow.SharingStarted.Eagerly,
                 nip65RelayList.assumedDefaultsFlow.value +
                     searchRelayList.assumedDefaultsFlow.value +
-                    indexerRelayList.assumedDefaultsFlow.value,
+                    indexerRelayList.assumedDefaultsFlow.value +
+                    graspRelayList.assumedDefaultsFlow.value,
             )
 }

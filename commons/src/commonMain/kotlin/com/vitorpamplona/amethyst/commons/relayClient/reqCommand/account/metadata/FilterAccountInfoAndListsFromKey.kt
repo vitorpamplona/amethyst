@@ -33,6 +33,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
+import com.vitorpamplona.quartz.nip34Git.grasp.UserGraspListEvent
 import com.vitorpamplona.quartz.nip37Drafts.privateOutbox.PrivateOutboxRelayListEvent
 import com.vitorpamplona.quartz.nip38UserStatus.UserStatusEvent
 import com.vitorpamplona.quartz.nip50Search.SearchRelayListEvent
@@ -75,6 +76,8 @@ val AccountInfoAndListsFromKeyKinds =
         BlossomServersEvent.KIND,
         NestsServersEvent.KIND,
         PrivateOutboxRelayListEvent.KIND,
+        // NIP-34 GRASP servers (kind 10317): which servers the Git screens ask for repositories.
+        UserGraspListEvent.KIND,
     )
 
 val AccountInfoAndListsFromKeyKinds2 =

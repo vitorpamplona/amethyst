@@ -6329,6 +6329,11 @@
     </plurals>
     <string name="search_relays_not_found_examples">Good options are:\n%1$s</string>
     <string name="search_relays_title">Search Relays</string>
+    <string name="grasp_section">GRASP Servers</string>
+    <string name="grasp_section_explainer">Git servers that host your repositories (NIP-34, kind 10317). The Git screens ask them, and only them, for repositories. Without a list, ngit's defaults are asked.</string>
+    <string name="grasp_servers_not_found">Choose where your repositories live</string>
+    <string name="grasp_servers_not_found_description">Amethyst is asking ngit's default GRASP servers for repositories. Save your own GRASP server list so the app asks the servers you pick, and only those. Git clients that read the list, such as ngit, use it too.</string>
+    <string name="grasp_servers_not_found_editing">GRASP servers host your repositories and their announcements, in this order of preference. Remove a server to stop asking it. ngit's defaults are:\n%1$s</string>
     <string name="search_section">Search Relays</string>
     <string name="search_section_explainer">List of relays to use when searching content or users. Tagging and search will not work if no options are available. Make sure they implement NIP-50.</string>
     <string name="searchable_events">searchable events</string>

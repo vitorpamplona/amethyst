@@ -22,9 +22,10 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.gitRepositories.da
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.relayClient.gitRepositories.GitRepositoriesFilterAssembler
+import com.vitorpamplona.amethyst.commons.relayClient.gitRepositories.GitRepositoriesQueryState
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.LifecycleAwareKeyDataSourceSubscription
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.topNavFeedQueryState
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
 @Composable
@@ -43,10 +44,14 @@ fun GitRepositoriesFilterAssemblerSubscription(
     val state =
         remember(accountViewModel.account) {
             val account = accountViewModel.account
-            accountViewModel.topNavFeedQueryState(
-                account.settings.defaultGitRepositoriesFollowList,
-                account.liveGitRepositoriesFollowListsPerRelay,
-                accountViewModel.feedStates.gitRepositoriesFeed,
+            GitRepositoriesQueryState(
+                account = account,
+                listName = account.settings.defaultGitRepositoriesFollowList,
+                followsPerRelay = account.liveGitRepositoriesFollowListsPerRelay,
+                scope = accountViewModel.viewModelScope,
+                feeds = listOf(accountViewModel.feedStates.gitRepositoriesFeed),
+                graspRelays = account.graspRelayList.flow,
+                proxyRelays = account.proxyRelayList.flow,
             )
         }
 
