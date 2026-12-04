@@ -38,6 +38,7 @@ import com.vitorpamplona.amethyst.commons.model.observables.CandidateSet
 import com.vitorpamplona.amethyst.commons.model.observables.IFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.noteBased.muted.MutedAuthorsByOutboxTopNavFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.noteBased.muted.MutedAuthorsByProxyTopNavFilter
+import com.vitorpamplona.amethyst.commons.nip64Chess.isAbandonedEarly
 import com.vitorpamplona.quartz.experimental.agora.FundraiserEvent
 import com.vitorpamplona.quartz.experimental.attestations.attestation.AttestationEvent
 import com.vitorpamplona.quartz.experimental.attestations.proficiency.AttestorProficiencyEvent
@@ -158,8 +159,9 @@ class HomeNewThreadFeedFilter(
                 noteEvent is PodcastMetadataEvent ||
                 noteEvent is VoiceEvent ||
                 noteEvent is AudioHeaderEvent ||
-                noteEvent is ChessGameEvent ||
-                noteEvent is LiveChessGameEndEvent ||
+                // A game called off after a move or two is not worth a card.
+                (noteEvent is ChessGameEvent && !noteEvent.isAbandonedEarly()) ||
+                (noteEvent is LiveChessGameEndEvent && !noteEvent.isAbandonedEarly()) ||
                 noteEvent is PictureEvent ||
                 noteEvent is VideoNormalEvent ||
                 noteEvent is VideoShortEvent ||

@@ -2735,13 +2735,19 @@ open class EventCache :
         return new
     }
 
-    /** Buzz/NIP-43 community member-added delta (kind 8000) → adds to the relay's [BuzzCommunityMembership]. */
+    /**
+     * Buzz/NIP-43 community member-added delta (kind 8000) → adds to the relay's [BuzzCommunityMembership].
+     *
+     * Stored WITHOUT marking the relay as Buzz: 8000/8001 are plain NIP-43, served by any relay with
+     * access control (orionis.social, for one). Marking off them flipped every such relay's groups to
+     * the Buzz composer, which writes mentions as plain `@Name` text instead of `nostr:` references.
+     */
     fun consume(
         event: RelayAddMemberEvent,
         relay: NormalizedRelayUrl?,
         wasVerified: Boolean,
     ): Boolean {
-        val new = consumeBuzzRegularEvent(event, relay, wasVerified)
+        val new = consumeRegularEvent(event, relay, wasVerified)
         if (relay != null && BuzzRelayDialect.isBuzz(relay)) {
             if (BuzzCommunityMembership.applyDelta(relay, add = event.memberPubKeys().toSet(), createdAt = event.createdAt)) {
                 refreshRelayGroupMembership(relay)
@@ -2750,13 +2756,16 @@ open class EventCache :
         return new
     }
 
-    /** Buzz/NIP-43 community member-removed delta (kind 8001) → removes from the relay's [BuzzCommunityMembership]. */
+    /**
+     * Buzz/NIP-43 community member-removed delta (kind 8001) → removes from the relay's [BuzzCommunityMembership].
+     * Plain NIP-43 like kind 8000, so it does not mark the relay as Buzz either.
+     */
     fun consume(
         event: RelayRemoveMemberEvent,
         relay: NormalizedRelayUrl?,
         wasVerified: Boolean,
     ): Boolean {
-        val new = consumeBuzzRegularEvent(event, relay, wasVerified)
+        val new = consumeRegularEvent(event, relay, wasVerified)
         if (relay != null && BuzzRelayDialect.isBuzz(relay)) {
             if (BuzzCommunityMembership.applyDelta(relay, remove = event.memberPubKeys().toSet(), createdAt = event.createdAt)) {
                 refreshRelayGroupMembership(relay)
