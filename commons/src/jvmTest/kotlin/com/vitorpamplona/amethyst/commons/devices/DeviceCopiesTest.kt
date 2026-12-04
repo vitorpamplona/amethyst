@@ -188,6 +188,26 @@ class DeviceCopiesTest {
         }
 
     @Test
+    fun aPickDoesNotFollowItsSerialToAnotherEmulator() =
+        runBlocking {
+            val copy = devices.start("Pixel", owner = "ws-a")
+            devices.select("chat-1", copy)
+            assertEquals(copy, devices.selected("chat-1")?.serial)
+            // The copy goes (its workstream was cleaned up), and the next emulator gets its serial.
+            running
+                .remove(copy)
+                ?.first
+                ?.destroyForcibly()
+                ?.waitFor()
+            devices.refresh()
+            nextPort = copy.removePrefix("emulator-").toInt()
+            val shared = devices.start("Pixel")
+            assertEquals(copy, shared)
+            // The chat picked ws-a's copy, not whatever runs under that serial now.
+            assertNull(devices.selected("chat-1"))
+        }
+
+    @Test
     fun aColdBootStopsTheOldInstanceBeforeStartingAgain() =
         runBlocking {
             val copy = devices.start("Pixel", owner = "ws-a")
