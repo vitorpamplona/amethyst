@@ -20,22 +20,28 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
@@ -59,32 +65,41 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.agents.PermissionMode
+import com.vitorpamplona.amethyst.commons.claudecode.AgentWorkspaces
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeSessionsViewModel
 import com.vitorpamplona.amethyst.commons.claudecode.ContainerReadiness
 import com.vitorpamplona.amethyst.commons.claudecode.FirstMessage
 import com.vitorpamplona.amethyst.commons.claudecode.GitWorktrees
 import com.vitorpamplona.amethyst.commons.claudecode.NewChatError
+import com.vitorpamplona.amethyst.commons.claudecode.NostrWorkspaces
+import com.vitorpamplona.amethyst.commons.claudecode.RepoCandidate
 import com.vitorpamplona.amethyst.commons.claudecode.containerModeOf
 import com.vitorpamplona.amethyst.commons.claudecode.containers.AgentEnvironment
 import com.vitorpamplona.amethyst.commons.claudecode.expandHome
 import com.vitorpamplona.amethyst.commons.claudecode.workstreamModeOf
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
-import com.vitorpamplona.amethyst.commons.resources.claude_code_advanced
+import com.vitorpamplona.amethyst.commons.resources.claude_code_add_repository
 import com.vitorpamplona.amethyst.commons.resources.claude_code_browse
+import com.vitorpamplona.amethyst.commons.resources.claude_code_container_chip
 import com.vitorpamplona.amethyst.commons.resources.claude_code_container_login
 import com.vitorpamplona.amethyst.commons.resources.claude_code_container_memory
 import com.vitorpamplona.amethyst.commons.resources.claude_code_container_missing
+import com.vitorpamplona.amethyst.commons.resources.claude_code_container_not_ready
 import com.vitorpamplona.amethyst.commons.resources.claude_code_container_stopped
 import com.vitorpamplona.amethyst.commons.resources.claude_code_container_token
 import com.vitorpamplona.amethyst.commons.resources.claude_code_container_token_save
@@ -95,25 +110,23 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_first_message_hi
 import com.vitorpamplona.amethyst.commons.resources.claude_code_folder
 import com.vitorpamplona.amethyst.commons.resources.claude_code_naming_workstream
 import com.vitorpamplona.amethyst.commons.resources.claude_code_new_workstream
+import com.vitorpamplona.amethyst.commons.resources.claude_code_repos_chip_more
 import com.vitorpamplona.amethyst.commons.resources.claude_code_run_container
-import com.vitorpamplona.amethyst.commons.resources.claude_code_run_container_desc
 import com.vitorpamplona.amethyst.commons.resources.claude_code_run_here
-import com.vitorpamplona.amethyst.commons.resources.claude_code_run_on
 import com.vitorpamplona.amethyst.commons.resources.claude_code_starting
-import com.vitorpamplona.amethyst.commons.resources.claude_code_where
-import com.vitorpamplona.amethyst.commons.resources.claude_code_where_clones
+import com.vitorpamplona.amethyst.commons.resources.claude_code_where_clones_desc
+import com.vitorpamplona.amethyst.commons.resources.claude_code_where_container_desc
 import com.vitorpamplona.amethyst.commons.resources.claude_code_where_folder
+import com.vitorpamplona.amethyst.commons.resources.claude_code_where_folder_desc
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_clone_failed
-import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_repos
-import com.vitorpamplona.amethyst.commons.resources.claude_code_workstream_name
-import com.vitorpamplona.amethyst.commons.resources.claude_code_workstream_name_auto
-import com.vitorpamplona.amethyst.commons.resources.claude_code_workstream_name_desc
 import com.vitorpamplona.amethyst.commons.resources.claude_code_worktree
 import com.vitorpamplona.amethyst.commons.resources.claude_code_worktree_desc
 import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ShorterTopAppBar
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -122,11 +135,10 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /**
- * A new workstream, as a page shaped like the chat it becomes: what it works on in the middle, and
- * the composer at the bottom for its first message. Enter names the workstream after that message
- * (unless the user named it, in Advanced), then makes the clones, opens the chat and sends it.
- * Each workstream gets fresh clones of its own, so the agent runs hands-off ([workstreamModeOf]).
- * The faint button in the bar opens the rest: the name, the agent and the permission mode.
+ * A new workstream, as an empty chat: one question, the chats' own composer, and under it a chip
+ * for each choice (the repositories, where it runs, the permission mode, the agent), each opening
+ * a menu. Enter names the workstream after the message, makes the clones, opens the chat and sends
+ * it. Each workstream gets fresh clones of its own, so the agent runs hands-off ([workstreamModeOf]).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -141,8 +153,7 @@ internal fun NewWorkstreamPage(
     val naming by viewModel.naming.collectAsStateWithLifecycle()
     val loaded by viewModel.loaded.collectAsStateWithLifecycle()
     val installed by viewModel.installed.collectAsStateWithLifecycle()
-    var advanced by remember { mutableStateOf(false) }
-    // The agent the last session started with, until the user picks another (in Advanced).
+    // The agent the last session started with, until the user picks another.
     var agentId by remember { mutableStateOf(viewModel.preferredAgentId()) }
     val agent = installed.firstOrNull { it.id == agentId } ?: installed.firstOrNull()
     val modes = agent?.capabilities?.modes?.filter { it in PICKABLE_MODES } ?: PICKABLE_MODES
@@ -154,8 +165,6 @@ internal fun NewWorkstreamPage(
     var inContainer by remember { mutableStateOf(viewModel.lastInContainer) }
     var readinessCheck by remember { mutableStateOf(0) }
     val readiness by produceState<ContainerReadiness?>(null, readinessCheck) { value = viewModel.containerReadiness() }
-    var token by remember { mutableStateOf("") }
-    val scope = rememberCoroutineScope()
     val environments by viewModel.environments.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.loadEnvironments() }
     var environmentId by remember { mutableStateOf(viewModel.lastEnvironment) }
@@ -173,8 +182,6 @@ internal fun NewWorkstreamPage(
     // The repositories of the last workstream to start with: most workstreams continue where the last left off.
     val repos = remember { mutableStateListOf<String>().apply { addAll((groups.firstOrNull { it.name == ClaudeCodeService.LAST_GROUP } ?: groups.firstOrNull())?.urls.orEmpty()) } }
     var adding by remember { mutableStateOf("") }
-    // Optional, in Advanced: left empty, the first message names the workstream.
-    var name by remember { mutableStateOf("") }
     var folder by remember { mutableStateOf(suggestedFolders.firstOrNull() ?: System.getProperty("user.home")) }
     // A folder in a repository starts on its own branch in a worktree, keeping the user's checkout
     // as it is; the switch is there to work in the folder itself.
@@ -214,8 +221,8 @@ internal fun NewWorkstreamPage(
         viewModel.clearNewChatError()
     }
 
-    // Where is always a choice in the open: working in one's own folder is common, not advanced.
     val folderMode = inFolder
+    val containerProblem = !folderMode && inContainer && readiness != null && !containerReady
     val canStart = !creating && if (folderMode) folder.isNotBlank() else pendingRepos().isNotEmpty() && (!inContainer || containerReady)
 
     fun go(
@@ -229,13 +236,21 @@ internal fun NewWorkstreamPage(
             viewModel.newChat(folder, worktree && inRepository != false, mode, agent?.id, first, onStarted)
         } else {
             addTyped()
-            // Simple: the workstream's own hands-off mode; Advanced: the one the user chose.
             viewModel.lastInContainer = inContainer
-            viewModel.newWorkstream(repos.toList(), name.takeIf { advanced }, agent?.id, mode.takeIf { advanced }, inContainer, environment?.id, first, onStarted)
+            // The mode only when the user picked one: otherwise the workstream's own hands-off mode.
+            viewModel.newWorkstream(repos.toList(), null, agent?.id, pickedMode?.takeIf { it in modes }, inContainer, environment?.id, first, onStarted)
         }
     }
 
     val errorText = error?.let { newChatErrorText(it) }
+    // One line under the chips: what is happening, or what went wrong. A missing repository says so on its own chip.
+    val status: Pair<String, Boolean>? =
+        when {
+            creating -> null
+            errorText != null -> errorText to true
+            containerProblem -> stringRes(Res.string.claude_code_container_not_ready) to true
+            else -> null
+        }
 
     CompositionLocalProvider(LocalAgentName provides (agent?.shortName ?: LocalAgentName.current)) {
         Scaffold(
@@ -247,146 +262,33 @@ internal fun NewWorkstreamPage(
                             IconButton(onClick = onClose) { Icon(MaterialSymbols.Close, contentDescription = stringRes(Res.string.cancel)) }
                         }
                     },
-                    actions = {
-                        AdvancedToggle(advanced) {
-                            advanced = !advanced
-                            viewModel.clearNewChatError()
-                        }
-                    },
                 )
             },
         ) { padding ->
-            Box(
+            BoxWithConstraints(
                 Modifier
                     .padding(padding)
                     .fillMaxSize()
                     .dragAndDropTarget(shouldStartDragAndDrop = { it.hasFiles() }, target = dropTarget),
-                contentAlignment = Alignment.TopCenter,
             ) {
-                Column(Modifier.widthIn(max = ChatColumnMaxWidth).fillMaxSize()) {
-                    // The choices, centered in what the composer leaves; they scroll on a short window.
-                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Column(
-                            Modifier
-                                .verticalScroll(rememberScrollState())
-                                .widthIn(max = NewWorkstreamFormWidth)
-                                .padding(horizontal = Gutter, vertical = 24.dp),
-                            verticalArrangement = Arrangement.spacedBy(FormGap),
-                        ) {
-                            LabeledField(Res.string.claude_code_where) {
-                                SegmentedChoice(
-                                    options = listOf(false, true),
-                                    selected = inFolder,
-                                    label = { stringRes(if (it) Res.string.claude_code_where_folder else Res.string.claude_code_where_clones) },
-                                    onSelect = {
-                                        inFolder = it
-                                        viewModel.clearNewChatError()
-                                    },
-                                )
-                            }
-                            if (folderMode) {
-                                FolderField(viewModel, folder, { folder = it }, suggestedFolders, loaded, errorText)
-                                if (inRepository != false) {
-                                    ToggleRow(
-                                        title = stringRes(Res.string.claude_code_worktree),
-                                        description = stringRes(Res.string.claude_code_worktree_desc),
-                                        checked = worktree,
-                                        onChange = { worktree = it },
-                                    )
-                                }
-                            } else {
-                                LabeledField(Res.string.claude_code_workspace_repos, helper = errorText, isError = errorText != null) {
-                                    RepoPicker(
-                                        repos = repos,
-                                        candidates = candidates,
-                                        groups = groups,
-                                        searchingGitHub = searchingGitHub,
-                                        adding = adding,
-                                        onAddingChange = {
-                                            adding = it
-                                            viewModel.searchRepos(it)
-                                            viewModel.clearNewChatError()
-                                        },
-                                        onAdd = ::addTyped,
-                                        onPick = { url ->
-                                            if (url !in repos) repos.add(url)
-                                            viewModel.clearNewChatError()
-                                        },
-                                        onRemove = { repos.remove(it) },
-                                        onUseGroup = { group ->
-                                            repos.clear()
-                                            repos.addAll(group.urls)
-                                            viewModel.clearNewChatError()
-                                        },
-                                        onForgetGroup = { viewModel.deleteGroup(it.name) },
-                                        onSaveGroup = { groupName ->
-                                            addTyped()
-                                            viewModel.saveGroup(groupName, repos.toList())
-                                        },
-                                    )
-                                }
-                                ContainerChoice(
-                                    inContainer = inContainer,
-                                    readiness = readiness,
-                                    token = token,
-                                    onTokenChange = { token = it },
-                                    onSaveToken = {
-                                        scope.launch {
-                                            viewModel.saveContainerToken(token)
-                                            token = ""
-                                            readinessCheck++
-                                        }
-                                    },
-                                    onSelect = {
-                                        inContainer = it
-                                        readinessCheck++
-                                        viewModel.clearNewChatError()
-                                    },
-                                )
-                                val pressure by produceState<Pair<Int, Int>?>(null, inContainer, environment, readiness) {
-                                    value = if (inContainer && readiness == ContainerReadiness.Ready && environment != null) viewModel.memoryPressure(environment) else null
-                                }
-                                pressure?.let { (running, gb) -> InlineHint(pluralStringRes(Res.plurals.claude_code_container_memory, running, running, gb)) }
-                                if (inContainer && environments.isNotEmpty() && readiness != ContainerReadiness.NotInstalled) {
-                                    EnvironmentPicker(
-                                        environments = environments,
-                                        selected = environment?.id,
-                                        onSelect = { environmentId = it },
-                                        onEdit = { editing = it ?: AgentEnvironment(id = "", name = "") },
-                                    )
-                                }
-                                if (advanced) {
-                                    LabeledField(Res.string.claude_code_workstream_name, helper = stringRes(Res.string.claude_code_workstream_name_desc)) {
-                                        FormTextField(
-                                            value = name,
-                                            onValueChange = { name = it },
-                                            placeholder = stringRes(Res.string.claude_code_workstream_name_auto),
-                                        )
-                                    }
-                                }
-                            }
-                            if (advanced) {
-                                // Which agent works on it, when more than one is installed; remembered for the next workstream.
-                                AgentPicker(installed, agent?.id) { agentId = it }
-                                PermissionField(modes, mode) { pickedMode = it }
-                            }
-                        }
-                    }
-                    if (creating) {
-                        // Naming asks the agent: a few seconds in which nothing else would move.
-                        Row(
-                            Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(InlineGap),
-                        ) {
-                            CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-                            Text(
-                                stringRes(if (naming) Res.string.claude_code_naming_workstream else Res.string.claude_code_starting),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.grayText,
-                            )
-                        }
-                    }
+                // In the upper third, and anchored there: opening a menu or adding a repository never moves it.
+                val top = maxHeight * 0.22f
+                Column(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .widthIn(max = ChatColumnMaxWidth)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(top = top, bottom = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        stringRes(Res.string.claude_code_first_message_hint, LocalAgentName.current),
+                        style = MaterialTheme.typography.headlineSmall,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = Gutter),
+                    )
+                    Spacer(Modifier.height(16.dp))
                     Composer(
                         text = composerText,
                         commands = emptyList(),
@@ -397,9 +299,156 @@ internal fun NewWorkstreamPage(
                         onSend = ::go,
                         onStop = {},
                         enabled = canStart,
-                        placeholder = stringRes(Res.string.claude_code_first_message_hint, LocalAgentName.current),
                     )
-                    Spacer(Modifier.height(12.dp))
+                    FlowRow(
+                        Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (!folderMode) {
+                            RepositoriesChip(
+                                repos = repos,
+                                candidates = candidates,
+                                missing = pendingRepos().isEmpty(),
+                                onClosed = { composerFocus.requestFocus() },
+                            ) {
+                                RepoPicker(
+                                    repos = repos,
+                                    candidates = candidates,
+                                    groups = groups,
+                                    searchingGitHub = searchingGitHub,
+                                    adding = adding,
+                                    onAddingChange = {
+                                        adding = it
+                                        viewModel.searchRepos(it)
+                                        viewModel.clearNewChatError()
+                                    },
+                                    onAdd = ::addTyped,
+                                    onPick = { url ->
+                                        if (url !in repos) repos.add(url)
+                                        viewModel.clearNewChatError()
+                                    },
+                                    onRemove = { repos.remove(it) },
+                                    onUseGroup = { group ->
+                                        repos.clear()
+                                        repos.addAll(group.urls)
+                                        viewModel.clearNewChatError()
+                                    },
+                                    onForgetGroup = { viewModel.deleteGroup(it.name) },
+                                    onSaveGroup = { groupName ->
+                                        addTyped()
+                                        viewModel.saveGroup(groupName, repos.toList())
+                                    },
+                                )
+                            }
+                        }
+                        SetupChip(
+                            icon =
+                                when {
+                                    folderMode -> MaterialSymbols.Folder
+                                    inContainer -> MaterialSymbols.Dns
+                                    else -> MaterialSymbols.DesktopWindows
+                                },
+                            label =
+                                when {
+                                    folderMode -> folderName(expandHome(folder))
+                                    inContainer -> environment?.let { stringRes(Res.string.claude_code_container_chip, it.name) } ?: stringRes(Res.string.claude_code_run_container)
+                                    else -> stringRes(Res.string.claude_code_run_here)
+                                },
+                            warn = containerProblem || (folderMode && errorText != null),
+                            tooltip = if (folderMode) expandHome(folder) else null,
+                            onClosed = { composerFocus.requestFocus() },
+                        ) { close ->
+                            RoundedMenuSection {
+                                MenuRow(stringRes(Res.string.claude_code_run_here), stringRes(Res.string.claude_code_where_clones_desc), descriptionMaxLines = 1, selected = !folderMode && !inContainer) {
+                                    inFolder = false
+                                    inContainer = false
+                                    viewModel.clearNewChatError()
+                                    close()
+                                }
+                                MenuRow(stringRes(Res.string.claude_code_run_container), stringRes(Res.string.claude_code_where_container_desc), descriptionMaxLines = 1, selected = !folderMode && inContainer) {
+                                    inFolder = false
+                                    inContainer = true
+                                    readinessCheck++
+                                    viewModel.clearNewChatError()
+                                }
+                                MenuRow(stringRes(Res.string.claude_code_where_folder), stringRes(Res.string.claude_code_where_folder_desc), descriptionMaxLines = 1, selected = folderMode) {
+                                    inFolder = true
+                                    viewModel.clearNewChatError()
+                                }
+                            }
+                            // The details of the choice, under it: a container's login and environment, or the folder.
+                            if (!folderMode && inContainer) {
+                                RoundedMenuSection {
+                                    ContainerDetails(
+                                        readiness = readiness,
+                                        environments = environments,
+                                        environment = environment,
+                                        memoryPressure = { env -> viewModel.memoryPressure(env) },
+                                        onSaveToken = { token ->
+                                            viewModel.saveContainerToken(token)
+                                            readinessCheck++
+                                        },
+                                        onSelectEnvironment = { environmentId = it },
+                                        onEditEnvironment = {
+                                            close()
+                                            editing = it ?: AgentEnvironment(id = "", name = "")
+                                        },
+                                    )
+                                }
+                            } else if (folderMode) {
+                                RoundedMenuSection {
+                                    Column(Modifier.width(MenuFormWidth).padding(horizontal = 4.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        FolderField(viewModel, folder, { folder = it }, suggestedFolders, loaded, errorText)
+                                        if (inRepository != false) {
+                                            ToggleRow(
+                                                title = stringRes(Res.string.claude_code_worktree),
+                                                description = stringRes(Res.string.claude_code_worktree_desc),
+                                                checked = worktree,
+                                                onChange = { worktree = it },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        ModeChip(mode, { pickedMode = it }, modes)
+                        if (installed.size > 1 && agent != null) {
+                            SetupChip(icon = MaterialSymbols.SmartToy, label = agent.displayName, onClosed = { composerFocus.requestFocus() }) { close ->
+                                RoundedMenuSection {
+                                    installed.forEach { option ->
+                                        MenuRow(option.displayName, selected = option.id == agent.id) {
+                                            agentId = option.id
+                                            close()
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 28.dp).padding(start = Gutter + 4.dp, end = Gutter, top = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(InlineGap),
+                    ) {
+                        if (creating) {
+                            // Naming asks the agent: a few seconds in which nothing else would move.
+                            CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 2.dp)
+                            Text(
+                                stringRes(if (naming) Res.string.claude_code_naming_workstream else Res.string.claude_code_starting),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.grayText,
+                            )
+                        } else {
+                            status?.let { (text, isError) ->
+                                Text(
+                                    text,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.grayText,
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -421,50 +470,136 @@ internal fun NewWorkstreamPage(
     }
 }
 
-/** The choices' column: narrower than the chat's, as a form reads. */
-private val NewWorkstreamFormWidth = 560.dp
+/** How wide a chip's menu is when it holds fields rather than rows. */
+private val MenuFormWidth = 340.dp
 
+/**
+ * A choice under the composer, as the chat's mode and model chips are: an icon and what is chosen,
+ * opening [menu] (given a way to close it). [warn] marks it when the choice keeps the workstream from starting.
+ */
 @Composable
-private fun ContainerChoice(
-    inContainer: Boolean,
-    readiness: ContainerReadiness?,
-    token: String,
-    onTokenChange: (String) -> Unit,
-    onSaveToken: () -> Unit,
-    onSelect: (Boolean) -> Unit,
+private fun SetupChip(
+    icon: MaterialSymbol,
+    label: String,
+    warn: Boolean = false,
+    /** Asks to be filled in: the one choice still missing, not a problem. */
+    accent: Boolean = false,
+    tooltip: String? = null,
+    /** After the menu closes: the page puts the typing back in the composer. */
+    onClosed: () -> Unit = {},
+    menu: @Composable ColumnScope.(close: () -> Unit) -> Unit,
 ) {
-    val helper =
-        if (!inContainer) {
-            null
-        } else {
-            when (readiness) {
-                ContainerReadiness.NotInstalled -> stringRes(Res.string.claude_code_container_missing)
-                ContainerReadiness.NotRunning -> stringRes(Res.string.claude_code_container_stopped)
-                ContainerReadiness.NoLogin -> stringRes(Res.string.claude_code_container_login)
-                ContainerReadiness.Ready -> stringRes(Res.string.claude_code_run_container_desc)
-                null -> null
+    var open by remember { mutableStateOf(false) }
+    val close = {
+        open = false
+        onClosed()
+    }
+    val color =
+        when {
+            warn -> MaterialTheme.colorScheme.error
+            accent -> MaterialTheme.colorScheme.primary
+            else -> MaterialTheme.colorScheme.grayText
+        }
+    Box {
+        val chip =
+            @Composable {
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(if (warn || accent) color.copy(alpha = 0.12f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
+                        .clickable { open = true }
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(if (warn) MaterialSymbols.Warning else icon, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(label, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp))
+                    Icon(MaterialSymbols.ExpandMore, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+                }
+            }
+        if (tooltip != null) HoverTooltip(tooltip) { chip() } else chip()
+        RoundedDropdownMenu(expanded = open, onDismissRequest = close) {
+            menu(close)
+        }
+    }
+}
+
+/** The repositories chip: the first one's name and how many more, or a nudge to pick one; [picker] in its menu. */
+@Composable
+private fun RepositoriesChip(
+    repos: List<String>,
+    candidates: List<RepoCandidate>,
+    missing: Boolean,
+    onClosed: () -> Unit,
+    picker: @Composable () -> Unit,
+) {
+    val first = repos.firstOrNull()
+    val label =
+        when {
+            first == null -> stringRes(Res.string.claude_code_add_repository)
+            else -> {
+                val name = candidates.firstOrNull { NostrWorkspaces.normalize(it.url) == NostrWorkspaces.normalize(first) }?.label ?: AgentWorkspaces.ownerAndName(first)
+                if (repos.size > 1) stringRes(Res.string.claude_code_repos_chip_more, name, repos.size - 1) else name
             }
         }
-    val problem = inContainer && readiness != null && readiness != ContainerReadiness.Ready
-    LabeledField(Res.string.claude_code_run_on, helper = helper, isError = problem) {
-        SegmentedChoice(
-            options = listOf(false, true),
-            selected = inContainer,
-            label = { stringRes(if (it) Res.string.claude_code_run_container else Res.string.claude_code_run_here) },
-            onSelect = onSelect,
-        )
-    }
-    if (inContainer && readiness == ContainerReadiness.NoLogin) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FormTextField(
-                value = token,
-                onValueChange = onTokenChange,
-                placeholder = stringRes(Res.string.claude_code_container_token),
-                modifier = Modifier.weight(1f),
-                visualTransformation = PasswordVisualTransformation(),
-            )
-            TextButton(enabled = token.isNotBlank(), onClick = onSaveToken) { Text(stringRes(Res.string.claude_code_container_token_save)) }
+    SetupChip(icon = if (missing) MaterialSymbols.Add else MaterialSymbols.Code, label = label, accent = missing, tooltip = repos.takeIf { it.isNotEmpty() }?.joinToString("\n"), onClosed = onClosed) {
+        RoundedMenuSection {
+            Box(Modifier.width(MenuFormWidth).padding(horizontal = 4.dp, vertical = 8.dp)) { picker() }
         }
+    }
+}
+
+/** What the agent in a container still needs, said in the Where menu: a runtime, a running one, or a login. */
+@Composable
+private fun containerReadinessText(readiness: ContainerReadiness?): String =
+    when (readiness) {
+        ContainerReadiness.NotInstalled -> stringRes(Res.string.claude_code_container_missing)
+        ContainerReadiness.NotRunning -> stringRes(Res.string.claude_code_container_stopped)
+        ContainerReadiness.NoLogin -> stringRes(Res.string.claude_code_container_login)
+        ContainerReadiness.Ready, null -> stringRes(Res.string.claude_code_where_container_desc)
+    }
+
+/** A container's side of the Where menu: what it still needs (with the token field), its environment, and the memory it would share. */
+@Composable
+private fun ContainerDetails(
+    readiness: ContainerReadiness?,
+    environments: List<AgentEnvironment>,
+    environment: AgentEnvironment?,
+    memoryPressure: suspend (AgentEnvironment) -> Pair<Int, Int>?,
+    onSaveToken: suspend (String) -> Unit,
+    onSelectEnvironment: (String) -> Unit,
+    onEditEnvironment: (AgentEnvironment?) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var token by remember { mutableStateOf("") }
+    Column(Modifier.width(MenuFormWidth).padding(horizontal = 4.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (readiness != null && readiness != ContainerReadiness.Ready) {
+            InlineHint(containerReadinessText(readiness))
+        }
+        if (readiness == ContainerReadiness.NoLogin) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FormTextField(
+                    value = token,
+                    onValueChange = { token = it },
+                    placeholder = stringRes(Res.string.claude_code_container_token),
+                    modifier = Modifier.weight(1f),
+                    visualTransformation = PasswordVisualTransformation(),
+                )
+                TextButton(enabled = token.isNotBlank(), onClick = {
+                    scope.launch {
+                        onSaveToken(token)
+                        token = ""
+                    }
+                }) { Text(stringRes(Res.string.claude_code_container_token_save)) }
+            }
+        }
+        if (environments.isNotEmpty() && readiness != ContainerReadiness.NotInstalled) {
+            EnvironmentPicker(environments = environments, selected = environment?.id, onSelect = onSelectEnvironment, onEdit = onEditEnvironment)
+        }
+        val pressure by produceState<Pair<Int, Int>?>(null, environment, readiness) {
+            value = if (readiness == ContainerReadiness.Ready && environment != null) memoryPressure(environment) else null
+        }
+        pressure?.let { (running, gb) -> InlineHint(pluralStringRes(Res.plurals.claude_code_container_memory, running, running, gb)) }
     }
 }
 
@@ -472,29 +607,6 @@ private fun ContainerChoice(
 @Composable
 private fun InlineHint(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-}
-
-/** The way to the rest of the options: faint until hovered, lit while they show. */
-@Composable
-private fun AdvancedToggle(
-    on: Boolean,
-    onClick: () -> Unit,
-) {
-    val label = stringRes(Res.string.claude_code_advanced)
-    val hover = remember { MutableInteractionSource() }
-    val hovered by hover.collectIsHoveredAsState()
-    HoverTooltip(label) {
-        Dense {
-            IconButton(onClick = onClick, interactionSource = hover, modifier = Modifier.size(32.dp)) {
-                Icon(
-                    MaterialSymbols.Tune,
-                    contentDescription = label,
-                    tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.grayText.copy(alpha = if (hovered) 1f else 0.45f),
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        }
-    }
 }
 
 /** A folder already on this computer: typed, browsed to, or one sessions ran in before. */

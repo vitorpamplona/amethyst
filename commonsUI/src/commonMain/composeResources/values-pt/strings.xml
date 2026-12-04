@@ -9990,11 +9990,6 @@
     <string name="claude_code_loading_history">Carregando o histórico</string>
     <string name="notification_for_account">Para %1$s: %2$s</string>
     <string name="claude_code_new_workstream">Nova frente de trabalho</string>
-    <string name="claude_code_workstream_name">Nome</string>
-    <string name="claude_code_workstream_name_desc">Dá nome à pasta e à branch da frente de trabalho.</string>
-    <string name="claude_code_advanced">Avançado</string>
-    <string name="claude_code_where">Onde</string>
-    <string name="claude_code_where_clones">Clones novos</string>
     <string name="claude_code_where_folder">Uma pasta neste computador</string>
     <string name="claude_code_storage">Armazenamento</string>
     <string name="claude_code_storage_auto">Limpar automaticamente</string>

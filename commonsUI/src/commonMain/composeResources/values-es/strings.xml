@@ -10201,11 +10201,6 @@
     <string name="media_trim_upload_failed">No se pudo acortar este video</string>
     <string name="media_crop_failed">Esta imagen no se puede recortar aquí. Guardar la usa tal cual.</string>
     <string name="claude_code_new_workstream">Nueva línea de trabajo</string>
-    <string name="claude_code_workstream_name">Nombre</string>
-    <string name="claude_code_workstream_name_desc">Da nombre a la carpeta y la rama de la línea de trabajo.</string>
-    <string name="claude_code_advanced">Avanzado</string>
-    <string name="claude_code_where">Dónde</string>
-    <string name="claude_code_where_clones">Clones nuevos</string>
     <string name="claude_code_where_folder">Una carpeta de esta computadora</string>
     <plurals name="claude_code_workstream_cloning">
         <item quantity="one">Clonando %1$d repositorio. Un mensaje enviado ahora sale cuando esté listo.</item>

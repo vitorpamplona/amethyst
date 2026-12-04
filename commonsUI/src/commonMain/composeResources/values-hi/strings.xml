@@ -10121,11 +10121,6 @@
     <string name="media_trim_upload_failed">इस चलचित्र की छँटाई असफल</string>
     <string name="media_crop_failed">इस चित्र का कर्तन यहाँ नहीं हो सकता। अभिलेखन इसे यथावत उपयोग करता है।</string>
     <string name="claude_code_new_workstream">नया कार्यप्रवाह</string>
-    <string name="claude_code_workstream_name">नाम</string>
-    <string name="claude_code_workstream_name_desc">कार्यप्रवाह के अभिलेखकोश तथा शाखा का नामकरण करता है।</string>
-    <string name="claude_code_advanced">उन्नत</string>
-    <string name="claude_code_where">कहाँ</string>
-    <string name="claude_code_where_clones">नवीन अनुकृतियाँ</string>
     <string name="claude_code_where_folder">इस संगणक पर एक अभिलेखकोश</string>
     <plurals name="claude_code_workstream_cloning">
         <item quantity="one">%1$d क्रमलेखकोश की अनुकृति चालू। अभी भेजा गया सन्देश उसके आने पर जाएगा।</item>

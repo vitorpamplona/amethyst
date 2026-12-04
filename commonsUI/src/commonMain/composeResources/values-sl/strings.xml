@@ -10873,11 +10873,6 @@
     <string name="media_trim_upload_failed">Tega videa ni bilo mogoče skrajšati</string>
     <string name="media_crop_failed">Te slike tukaj ni mogoče obrezati. »Shrani« jo uporabi takšno, kot je.</string>
     <string name="claude_code_new_workstream">Nov delovni tok</string>
-    <string name="claude_code_workstream_name">Ime</string>
-    <string name="claude_code_workstream_name_desc">Poimenuje mapo in vejo delovnega toka.</string>
-    <string name="claude_code_advanced">Napredno</string>
-    <string name="claude_code_where">Kje</string>
-    <string name="claude_code_where_clones">Sveži kloni</string>
     <string name="claude_code_where_folder">Mapa na tem računalniku</string>
     <plurals name="claude_code_workstream_cloning">
         <item quantity="one">Kloniram %1$d repozitorij. Sporočilo, poslano zdaj, odide, ko bo kloniran.</item>

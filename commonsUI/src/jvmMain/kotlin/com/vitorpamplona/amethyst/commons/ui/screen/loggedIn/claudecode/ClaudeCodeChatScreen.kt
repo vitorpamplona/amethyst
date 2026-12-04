@@ -1982,7 +1982,7 @@ private fun ContainerChip(
 }
 
 @Composable
-private fun ModeChip(
+internal fun ModeChip(
     mode: PermissionMode,
     onMode: (PermissionMode) -> Unit,
     modes: List<PermissionMode>,

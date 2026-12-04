@@ -10184,11 +10184,6 @@
     <string name="media_trim_upload_failed">Impossible de couper cette vidéo</string>
     <string name="media_crop_failed">Cette image ne peut pas être recadrée ici. Enregistrer l'utilise telle quelle.</string>
     <string name="claude_code_new_workstream">Nouveau chantier</string>
-    <string name="claude_code_workstream_name">Nom</string>
-    <string name="claude_code_workstream_name_desc">Donne son nom au dossier et à la branche du chantier.</string>
-    <string name="claude_code_advanced">Avancé</string>
-    <string name="claude_code_where">Où</string>
-    <string name="claude_code_where_clones">Nouveaux clones</string>
     <string name="claude_code_where_folder">Un dossier sur cet ordinateur</string>
     <plurals name="claude_code_workstream_cloning">
         <item quantity="one">Clonage de %1$d dépôt. Un message envoyé maintenant partira une fois le clonage terminé.</item>
