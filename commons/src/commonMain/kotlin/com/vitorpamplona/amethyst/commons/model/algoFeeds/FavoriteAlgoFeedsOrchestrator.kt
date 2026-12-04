@@ -20,12 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.model.algoFeeds
 
+import com.vitorpamplona.amethyst.commons.dvms.DvmResponseFilters
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip90Dvms.contentDiscoveryResponse.DvmContentDiscoveryResponseEvent
 import com.vitorpamplona.quartz.nip90Dvms.status.DvmStatusEvent
@@ -184,14 +184,13 @@ class FavoriteAlgoFeedsOrchestrator(
 
                     val requestId = seed.value.requestId ?: return@launch
 
+                    // Only the DVM's own answers: anyone can answer the public request.
+                    val dvmPubKey = feedAddress.pubKeyHex
+
                     launch {
                         account.cache
                             .observeLatestEvent<DvmContentDiscoveryResponseEvent>(
-                                Filter(
-                                    kinds = listOf(DvmContentDiscoveryResponseEvent.KIND),
-                                    tags = mapOf("e" to listOf(requestId)),
-                                    limit = 1,
-                                ),
+                                DvmResponseFilters.latestContentDiscoveryResponse(requestId, dvmPubKey),
                             ).collectLatest { response ->
                                 if (response == null) return@collectLatest
                                 val (eventIds, addresses) = splitInnerTags(response.innerTags())
@@ -207,11 +206,7 @@ class FavoriteAlgoFeedsOrchestrator(
                     launch {
                         account.cache
                             .observeLatestEvent<DvmStatusEvent>(
-                                Filter(
-                                    kinds = listOf(DvmStatusEvent.KIND),
-                                    tags = mapOf("e" to listOf(requestId)),
-                                    limit = 1,
-                                ),
+                                DvmResponseFilters.latestStatus(requestId, dvmPubKey),
                             ).collectLatest { status ->
                                 seed.update { it.copy(latestStatus = status) }
                             }

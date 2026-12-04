@@ -34,11 +34,14 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
  * - [requestIds] — the set of currently-active kind-5300 request ids to listen
  *   for. A single feed carries one; the merged "All favorite algo feeds"
  *   filter carries one per favorite algo feed.
+ * - [dvmPubKeys] — the DVMs those requests went to. Anyone can answer a public
+ *   request, so the listen subscription only asks for these authors.
  */
 class FavoriteAlgoFeedTopNavPerRelayFilterSet(
     val contentFetches: Map<NormalizedRelayUrl, FavoriteAlgoFeedTopNavPerRelayFilter>,
     val listenRelays: Set<NormalizedRelayUrl>,
     val requestIds: Set<HexKey>,
+    val dvmPubKeys: Set<HexKey>,
 ) : IFeedTopNavPerRelayFilterSet {
     // Only the content half is per-relay. [listenRelays] is where the DVMs answer, which is a
     // delivery address rather than a scope, so a filter aimed there carries none.

@@ -51,6 +51,7 @@ class AllFavoriteAlgoFeedsFlow(
     ): Set<NormalizedRelayUrl> = if (proxy.isNotEmpty()) proxy else outbox
 
     private fun merge(
+        feeds: Collection<Address>,
         snapshots: List<FavoriteAlgoFeedsSnapshot>,
         contentRelays: Set<NormalizedRelayUrl>,
     ): AllFavoriteAlgoFeedsTopNavFilter {
@@ -70,6 +71,7 @@ class AllFavoriteAlgoFeedsFlow(
             contentRelays = contentRelays,
             listenRelays = listen,
             requestIds = requestIds,
+            dvmPubKeys = feeds.mapTo(mutableSetOf()) { it.pubKeyHex },
         )
     }
 
@@ -80,6 +82,7 @@ class AllFavoriteAlgoFeedsFlow(
             contentRelays = contentRelays,
             listenRelays = emptySet(),
             requestIds = emptySet(),
+            dvmPubKeys = emptySet(),
         )
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -94,7 +97,7 @@ class AllFavoriteAlgoFeedsFlow(
                 combine(snapshotFlows) { it.toList() }
                     .let { merged ->
                         combine(merged, outboxRelays, proxyRelays) { snaps, outbox, proxy ->
-                            merge(snaps, resolveContentRelays(outbox, proxy))
+                            merge(addresses, snaps, resolveContentRelays(outbox, proxy))
                         }
                     }
             }
@@ -106,7 +109,7 @@ class AllFavoriteAlgoFeedsFlow(
         return if (addresses.isEmpty()) {
             emptyFilter(contentRelays)
         } else {
-            merge(addresses.map { orchestrator.observe(it).value }, contentRelays)
+            merge(addresses, addresses.map { orchestrator.observe(it).value }, contentRelays)
         }
     }
 

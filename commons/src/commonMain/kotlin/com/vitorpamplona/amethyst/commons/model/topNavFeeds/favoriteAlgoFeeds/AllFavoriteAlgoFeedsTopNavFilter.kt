@@ -43,6 +43,7 @@ class AllFavoriteAlgoFeedsTopNavFilter(
     val contentRelays: Set<NormalizedRelayUrl>,
     val listenRelays: Set<NormalizedRelayUrl>,
     val requestIds: Set<HexKey>,
+    val dvmPubKeys: Set<HexKey>,
 ) : IFeedTopNavFilter {
     override fun matchAuthor(pubkey: HexKey): Boolean = true
 
@@ -63,5 +64,6 @@ class AllFavoriteAlgoFeedsTopNavFilter(
                 },
             listenRelays = listenRelays,
             requestIds = requestIds,
+            dvmPubKeys = dvmPubKeys,
         )
 }

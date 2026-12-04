@@ -61,6 +61,7 @@ import kotlinx.coroutines.launch
  * confirmation: the wallet app presents its own.
  *
  * Drive it from a nullable `bolt11` state: set it to trigger, [onClear] resets it.
+ * [onConfirmed] runs when the user taps Pay in the dialog, before the payment is sent.
  */
 @Composable
 fun InvoicePaymentDispatcher(
@@ -69,6 +70,7 @@ fun InvoicePaymentDispatcher(
     onClear: () -> Unit,
     onError: (String) -> Unit,
     onSuccess: () -> Unit = {},
+    onConfirmed: () -> Unit = {},
 ) {
     val noWalletFoundStr = stringRes(Res.string.no_wallet_found)
     val clinkDebitNoResponseStr = stringRes(Res.string.clink_debit_no_response)
@@ -111,6 +113,7 @@ fun InvoicePaymentDispatcher(
         amountSats = amountSats,
         sourceName = sourceName,
         onConfirm = {
+            onConfirmed()
             when (source) {
                 is PaymentSource.Nwc ->
                     accountViewModel.sendZapPaymentRequestFor(

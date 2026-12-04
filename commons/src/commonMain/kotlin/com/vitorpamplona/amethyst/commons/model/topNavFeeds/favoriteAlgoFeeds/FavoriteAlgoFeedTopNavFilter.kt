@@ -66,5 +66,6 @@ class FavoriteAlgoFeedTopNavFilter(
                 },
             listenRelays = listenRelays,
             requestIds = setOfNotNull(requestId),
+            dvmPubKeys = setOf(feedAddress.pubKeyHex),
         )
 }
