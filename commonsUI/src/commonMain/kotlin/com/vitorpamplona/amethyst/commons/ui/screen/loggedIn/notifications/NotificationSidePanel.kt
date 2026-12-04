@@ -50,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.chats.ui.CHAT_UNREAD_CAP
 import com.vitorpamplona.amethyst.commons.feeds.Card
 import com.vitorpamplona.amethyst.commons.feeds.CardFeedState
+import com.vitorpamplona.amethyst.commons.icons.NotificationsBellIcon
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -197,7 +198,7 @@ private fun NotificationPanelHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            symbol = MaterialSymbols.Notifications,
+            imageVector = NotificationsBellIcon,
             contentDescription = null,
             modifier = Size22Modifier,
             tint = MaterialTheme.colorScheme.onBackground,

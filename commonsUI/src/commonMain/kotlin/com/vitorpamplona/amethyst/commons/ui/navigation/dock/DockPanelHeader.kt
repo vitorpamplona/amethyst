@@ -90,6 +90,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.RoundedCursorMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuRow
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
+import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.NavItemIcon
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import org.jetbrains.compose.resources.StringResource
@@ -135,7 +136,7 @@ internal fun PanelHeader(
             // The panel's own bar, in place of its name: it reaches the full screen from its menu.
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) { ownTitle() }
         } else if (!tabbed) {
-            Icon(symbol = spec.icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = colors.onBackground)
+            NavItemIcon(symbol = spec.icon, imageVector = spec.imageVector, contentDescription = null, modifier = Modifier.size(20.dp), tint = colors.onBackground)
             Spacer(Modifier.width(10.dp))
             val onTitle = spec.onTitleClick
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
@@ -190,8 +191,9 @@ private fun PanelTab(
             .widthIn(max = 160.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
+        NavItemIcon(
             symbol = spec.icon,
+            imageVector = spec.imageVector,
             contentDescription = null,
             modifier = Modifier.size(18.dp),
             tint = if (selected) colors.primary else colors.onSurfaceVariant,

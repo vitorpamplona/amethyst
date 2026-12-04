@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.ui.graphics.vector.ImageVector
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.model.dock.DockLayout
 import com.vitorpamplona.amethyst.commons.model.dock.PanelId
@@ -57,6 +58,8 @@ class DockPanelSpec(
     val icon: MaterialSymbol,
     val title: StringResource,
     val defaultWidth: Float,
+    /** When set, drawn instead of [icon]: for marks that are not Material Symbols. */
+    val imageVector: ImageVector? = null,
     /** The name shown when it is not just [title]: a pinned screen names itself. */
     val name: (@Composable (AccountViewModel) -> String)? = null,
     val hidesOn: Set<KClass<out Route>> = emptySet(),
