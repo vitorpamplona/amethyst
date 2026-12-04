@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -81,15 +82,19 @@ import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_add
 import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_added
 import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_available
 import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_expand
+import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_native_description
+import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_native_title
 import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_no_favorites
 import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_no_groups
 import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_pinned
 import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_pinned_empty
 import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_remove
 import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_reorder_hint
+import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_style
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.BottomBarCategories
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.GroupEntryAvatar
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.GroupEntryDisplay
+import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.LocalNativeBottomBar
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.NavBarCatalog
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.NavBarCategory
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.rememberFavoriteIconModel
@@ -188,6 +193,28 @@ fun BottomBarSettingsContent(accountViewModel: AccountViewModel) {
         EditableBarCard(state, pinned, accountViewModel)
 
         RestoreDefaultRow(onClick = { state.restoreDefault() })
+
+        // Only where the platform draws a bar of its own (iOS 26's glass bar).
+        if (LocalNativeBottomBar.current != null) {
+            val ui = accountViewModel.settings.uiSettingsFlow
+            val useNative by ui.nativeBottomBar.collectAsStateWithLifecycle()
+            // Drawn like the catalog below: the picker's own header and outlined card.
+            PickerSectionHeader(title = stringRes(Res.string.bottom_bar_settings_style))
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp),
+            ) {
+                SettingsSwitchTile(
+                    icon = MaterialSymbols.PhoneIphone,
+                    title = Res.string.bottom_bar_settings_native_title,
+                    description = Res.string.bottom_bar_settings_native_description,
+                    checked = useNative,
+                    onCheckedChange = { ui.nativeBottomBar.tryEmit(it) },
+                )
+            }
+        }
 
         Spacer(Modifier.height(4.dp))
 

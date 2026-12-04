@@ -79,6 +79,9 @@ data class UiSettings(
     val navigationLayout: NavigationLayoutType = NavigationLayoutType.STACK,
     // How a chat room draws its messages: bubbles, compact IRC-style lines, or open full-width text.
     val chatLayout: ChatLayoutType = ChatLayoutType.BUBBLES,
+    // On a platform that draws its own tab bar (iOS 26's glass bar), use it instead of Amethyst's.
+    // Off by default: the native bar is new, and the Compose bar is what every other platform shows.
+    val nativeBottomBar: Boolean = false,
 )
 
 /**

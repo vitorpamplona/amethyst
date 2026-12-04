@@ -128,9 +128,14 @@ import io.ktor.http.isSuccess
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -190,7 +195,22 @@ class IosAppModules(
 
     /** The UI preferences, read before the first frame so the theme and language do not blink. */
     val uiPrefs: UiSettingsFlow =
-        UiSettingsFlow.build(runBlocking { UiSettingsStore(sharedSettingsStore).load() } ?: UiSettingsFlow().toSettings())
+        // The system's glass tab bar is iOS's own look: on until the user turns it off. Older iOS
+        // has no glass bar, and the setting does nothing there.
+        UiSettingsFlow.build(
+            runBlocking { UiSettingsStore(sharedSettingsStore, nativeBottomBarByDefault = true).load() }
+                ?: UiSettingsFlow().toSettings().copy(nativeBottomBar = true),
+        )
+
+    // Saved as they change, as the desktop app does: without this, every UI setting (theme,
+    // language, the tab bar style) went back to its default when the app restarted.
+    @OptIn(FlowPreview::class)
+    private val uiPrefsSaving =
+        uiPrefs.propertyWatchFlow
+            .debounce(UI_PREFS_SAVE_DEBOUNCE_MS)
+            .distinctUntilChanged()
+            .onEach { UiSettingsStore(sharedSettingsStore).save(it) }
+            .launchIn(applicationIOScope)
 
     // Tor settings, read before anything connects (as Android's blocking load does), so nothing
     // dials before the routing is known. A fresh install gets TorSettings()'s defaults: the built-in
@@ -686,3 +706,6 @@ private fun isDarwinProtocolError(e: Throwable): Boolean {
     val origin = (e as? DarwinHttpRequestException)?.origin ?: return false
     return origin.domain == NSPOSIXErrorDomain && origin.code == EPROTO.toLong()
 }
+
+/** How long UI settings wait for the user to stop changing them before they are written. */
+private const val UI_PREFS_SAVE_DEBOUNCE_MS = 1_000L
