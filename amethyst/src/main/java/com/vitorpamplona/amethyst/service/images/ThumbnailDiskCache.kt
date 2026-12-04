@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.service.images
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
+import com.vitorpamplona.amethyst.commons.service.image.thumbnailSampleSize
 import com.vitorpamplona.amethyst.commons.util.deleteOrWarn
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -113,7 +114,7 @@ class ThumbnailDiskCache(
             if (boundsOptions.outWidth <= 0 || boundsOptions.outHeight <= 0) return false
 
             // Second pass: decode at reduced size
-            val sampleSize = calculateInSampleSize(boundsOptions, targetSize)
+            val sampleSize = thumbnailSampleSize(boundsOptions.outWidth, boundsOptions.outHeight, targetSize)
             val decodeOptions =
                 BitmapFactory.Options().apply {
                     inSampleSize = sampleSize
@@ -166,22 +167,6 @@ class ThumbnailDiskCache(
         } finally {
             inFlight.remove(url)
         }
-    }
-
-    private fun calculateInSampleSize(
-        options: BitmapFactory.Options,
-        targetSize: Int,
-    ): Int {
-        val (height, width) = options.outHeight to options.outWidth
-        var inSampleSize = 1
-        if (height > targetSize || width > targetSize) {
-            val halfHeight = height / 2
-            val halfWidth = width / 2
-            while (halfHeight / inSampleSize >= targetSize && halfWidth / inSampleSize >= targetSize) {
-                inSampleSize *= 2
-            }
-        }
-        return inSampleSize
     }
 
     private fun evictIfNeeded() {
