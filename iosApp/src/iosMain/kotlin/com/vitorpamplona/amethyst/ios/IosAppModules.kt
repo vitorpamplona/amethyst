@@ -544,7 +544,9 @@ class IosAppModules(
         }
     }
 
-    // Scheduled posts are hidden on iOS (B13): the store exists, empty, and nothing publishes from it.
+    // Scheduled posts are hidden on iOS (B13). AppServices needs a store, so it exists and stays empty:
+    // IosAccountViewModelHost does not expose it, which hides scheduling in the composer, and
+    // IosAppRoot withdraws the scheduled-posts screen. Nothing publishes from it.
     val scheduledPostStore = ScheduledPostStore(filesPath / "scheduled_posts.json")
 
     val powPublishQueue by lazy {
@@ -646,6 +648,9 @@ class IosAppModules(
      * store is deleted (also when no app opened this run, since the store is on disk).
      */
     private inner class SessionHooks : AccountSessionHooks {
+        // A fresh login or sign-up gets the same durable NUT-13 counters as a saved account.
+        override fun cashuCountersFor(npub: String) = this@IosAppModules.cashuCountersFor(npub)
+
         override suspend fun onAccountRemoved(pubkey: HexKey) {
             if (nappletHostLazy.isInitialized()) {
                 nappletHost.removeAccount(pubkey)

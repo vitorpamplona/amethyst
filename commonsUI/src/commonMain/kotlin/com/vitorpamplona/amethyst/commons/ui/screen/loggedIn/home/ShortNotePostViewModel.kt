@@ -482,6 +482,12 @@ open class ShortNotePostViewModel :
     // Null = post immediately on Send (existing behavior).
     var scheduledForSec by mutableStateOf<Long?>(null)
 
+    /**
+     * Whether this app can keep a post for later. A front end without a scheduled-post store (iOS,
+     * where nothing could publish at the chosen time) gets no Schedule button.
+     */
+    val canSchedulePosts: Boolean get() = accountViewModel.host.scheduledPostStore != null
+
     // NIP-13 per-post override from the composer chip: null = follow the
     // appropriate default (account settings when identified, off when anonymous),
     // 0 = don't mine this post, >0 = mine at that difficulty.
@@ -1396,8 +1402,10 @@ open class ShortNotePostViewModel :
                 PoWReplay.Schedule(scheduledFor),
                 chosenPow,
             ) { readyTemplate ->
-                storeScheduledPost(readyTemplate, scheduledFor)
-                accountViewModel.account.deleteDraftIgnoreErrors(draftToDelete)
+                // Without a store the post would be lost, so the draft stays.
+                if (storeScheduledPost(readyTemplate, scheduledFor)) {
+                    accountViewModel.account.deleteDraftIgnoreErrors(draftToDelete)
+                }
             }
             return
         }
@@ -1435,15 +1443,20 @@ open class ShortNotePostViewModel :
      * Signs the (possibly mined) re-stamped template and parks it in the
      * scheduled-post store for the worker to publish at its created_at time.
      * Runs on the mining queue's scope when PoW is on, so it must not touch
-     * viewModelScope.
+     * viewModelScope. Returns false, having signed nothing, when this app keeps no
+     * scheduled posts ([canSchedulePosts]).
      */
     @OptIn(ExperimentalUuidApi::class)
     private suspend fun storeScheduledPost(
         template: EventTemplate<out Event>,
         publishAtSec: Long,
-    ) {
+    ): Boolean {
+        val store = accountViewModel.host.scheduledPostStore
+        if (store == null) {
+            Log.e("ShortNotePostViewModel", "A scheduled post reached an app with no scheduled-post store; the draft is kept")
+            return false
+        }
         val (event, relays, extras) = accountViewModel.account.createPostEvent(template)
-        val store = accountViewModel.host.scheduledPostStore ?: return
         store.add(
             ScheduledPost(
                 id = Uuid.random().toString(),
@@ -1455,6 +1468,7 @@ open class ShortNotePostViewModel :
                 createdAtSec = TimeUtils.now(),
             ),
         )
+        return true
     }
 
     /**

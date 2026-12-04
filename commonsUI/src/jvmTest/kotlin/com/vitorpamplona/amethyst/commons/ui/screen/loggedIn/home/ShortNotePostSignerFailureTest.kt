@@ -81,6 +81,7 @@ import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.seals.SealEvent
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
 import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.NostrSignerWithClientTag
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.CoroutineScope
@@ -189,6 +190,24 @@ class ShortNotePostSignerFailureTest {
             assertEquals("", postViewModel.message.text.toString())
             assertFalse(postViewModel.isPosting)
             assertEquals(1, bunker.signedNotes, "only the retry's note was signed")
+        }
+
+    /**
+     * iOS keeps no scheduled posts (its host has no store), so the composer offers no Schedule
+     * button. A scheduled send that reaches such an app anyway must not sign a note it then throws
+     * away, nor delete the draft: the post was lost that way on iOS.
+     */
+    @Test
+    fun withoutAScheduledPostStoreNothingIsSignedForLater() =
+        runTest {
+            assertFalse(postViewModel.canSchedulePosts, "a host with no store offers no Schedule button")
+
+            postViewModel.message.setTextAndPlaceCursorAtEnd("for later")
+            postViewModel.scheduledForSec = TimeUtils.now() + 3600
+            assertTrue(postViewModel.tryStartPosting())
+            postViewModel.sendPostSync()
+
+            assertEquals(0, bunker.signedNotes, "nothing may be signed for a post no store will keep")
         }
 
     @Test

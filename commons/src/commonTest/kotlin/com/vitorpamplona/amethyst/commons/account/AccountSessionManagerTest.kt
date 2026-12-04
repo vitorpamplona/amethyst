@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.account
 
 import com.vitorpamplona.amethyst.commons.cashu.CashuKeysetCounterStore
+import com.vitorpamplona.amethyst.commons.cashu.UnavailableCashuKeysetCounterStore
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.tor.SignerRelayRouting
@@ -91,6 +92,8 @@ class AccountSessionManagerTest {
 
     private val hooks =
         object : AccountSessionHooks {
+            override fun cashuCountersFor(npub: String) = UnavailableCashuKeysetCounterStore
+
             override fun onSessionEnding() {
                 events += "ending"
             }

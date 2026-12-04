@@ -34,6 +34,7 @@ import com.vitorpamplona.amethyst.commons.service.upload.FileHeader
 import com.vitorpamplona.amethyst.commons.service.upload.KtorBlossomClient
 import com.vitorpamplona.amethyst.commons.service.upload.uploadToFirstAccepting
 import com.vitorpamplona.amethyst.commons.service.uploads.CompressorQuality
+import com.vitorpamplona.amethyst.commons.service.uploads.ImageCrop
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaCompressorResult
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
@@ -247,6 +248,24 @@ class IosMediaUploader(
         return MediaCompressorResult(written, image.mimeType, image.bytes.size.toLong())
     }
 
+    /**
+     * The Studio's Crop and the avatar and banner crop. Anything UIKit decodes can be cropped; the
+     * result is re-encoded like [compressIfNeeded]'s, so no metadata goes with it.
+     */
+    override suspend fun cropImage(
+        uri: MediaUri,
+        mimeType: String?,
+        crop: ImageCrop,
+    ): MediaCompressorResult? {
+        val image =
+            withContext(Dispatchers.Default) {
+                val bytes = runCatching { fs.read(pathOf(uri)) { readByteArray() } }.getOrNull() ?: return@withContext null
+                IosImageTranscoder.crop(bytes, mimeType, crop, CROP_JPEG_QUALITY, CROP_MAX_PIXELS)
+            } ?: return null
+        val written = writeTemp(image.bytes, image.mimeType)
+        return MediaCompressorResult(written, image.mimeType, image.bytes.size.toLong())
+    }
+
     override suspend fun stripMetadata(
         uri: MediaUri,
         mimeType: String?,
@@ -343,6 +362,10 @@ class IosMediaUploader(
 
         // The slider's "uncompressed" still has to be re-encoded to drop metadata.
         private const val LOSSLESS_ENOUGH = 95
+
+        // As on Android: a crop keeps its detail up to 16 MP, written as a high-quality JPEG.
+        private const val CROP_MAX_PIXELS = 4096L * 4096L
+        private const val CROP_JPEG_QUALITY = 92
 
         private const val COMPRESSING_CEILING = 0.2
         private const val SENT_CEILING = 0.95

@@ -22,8 +22,10 @@ package com.vitorpamplona.amethyst.ios
 
 import com.vitorpamplona.amethyst.commons.blurhash.PlatformImage
 import com.vitorpamplona.amethyst.commons.blurhash.toBlurhash
+import com.vitorpamplona.amethyst.commons.service.uploads.ImageCrop
 import com.vitorpamplona.amethyst.commons.thumbhash.toThumbhash
 import kotlinx.cinterop.BetaInteropApi
+import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.useContents
@@ -34,6 +36,7 @@ import platform.CoreGraphics.CGColorSpaceRelease
 import platform.CoreGraphics.CGContextDrawImage
 import platform.CoreGraphics.CGContextRelease
 import platform.CoreGraphics.CGImageAlphaInfo
+import platform.CoreGraphics.CGRect
 import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGSizeMake
 import platform.Foundation.NSData
@@ -47,6 +50,7 @@ import platform.posix.memcpy
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /** A picture as it will be sent, with what an `imeta` tag says about it. */
 class IosImage(
@@ -94,6 +98,33 @@ object IosImageTranscoder {
         return IosImage(data.toByteArray(), if (png) "image/png" else "image/jpeg", targetWidth, targetHeight, blurhash(drawn), thumbhash(drawn))
     }
 
+    /**
+     * The [crop] of [bytes], in fractions of the picture as shown (the camera's orientation
+     * applied), written again with no metadata: a PNG stays a PNG (lossless, transparency kept),
+     * anything else becomes a JPEG at [jpegQuality] (0..100). Kept at full resolution unless the
+     * part kept is over [maxPixels]. Null when UIKit can't decode it.
+     */
+    fun crop(
+        bytes: ByteArray,
+        mimeType: String?,
+        crop: ImageCrop,
+        jpegQuality: Int,
+        maxPixels: Long,
+    ): IosImage? {
+        val image = decode(bytes) ?: return null
+        val (width, height) = pixelSize(image)
+        if (width <= 0 || height <= 0) return null
+        val (x, y, w, h) = crop.pixels(width, height)
+        val factor = min(1.0, sqrt(maxPixels.toDouble() / (w.toLong() * h)))
+        val targetWidth = max(1, (w * factor).roundToInt())
+        val targetHeight = max(1, (h * factor).roundToInt())
+        val png = mimeType.equals("image/png", ignoreCase = true)
+        // The whole picture drawn shifted, so only the crop lands on the canvas.
+        val drawn = draw(image, targetWidth, targetHeight, opaque = !png, at = CGRectMake(-x * factor, -y * factor, width * factor, height * factor))
+        val data = (if (png) UIImagePNGRepresentation(drawn) else UIImageJPEGRepresentation(drawn, jpegQuality / 100.0)) ?: return null
+        return IosImage(data.toByteArray(), if (png) "image/png" else "image/jpeg", targetWidth, targetHeight, blurhash(drawn), thumbhash(drawn))
+    }
+
     /** [bytes] as they are, with their size and preview hashes; null when UIKit can't decode them. */
     fun describe(
         bytes: ByteArray,
@@ -109,17 +140,19 @@ object IosImageTranscoder {
     // UIImage.size is in points and already accounts for the orientation.
     private fun pixelSize(image: UIImage): Pair<Int, Int> = image.size.useContents { (width * image.scale).roundToInt() to (height * image.scale).roundToInt() }
 
+    /** [image] drawn into [at] (the whole canvas by default) of a [width] x [height] pixel canvas. */
     private fun draw(
         image: UIImage,
         width: Int,
         height: Int,
         opaque: Boolean,
+        at: CValue<CGRect> = CGRectMake(0.0, 0.0, width.toDouble(), height.toDouble()),
     ): UIImage {
         val format = UIGraphicsImageRendererFormat.preferredFormat()
         format.scale = 1.0
         format.opaque = opaque
         val renderer = UIGraphicsImageRenderer(size = CGSizeMake(width.toDouble(), height.toDouble()), format = format)
-        return renderer.imageWithActions { image.drawInRect(CGRectMake(0.0, 0.0, width.toDouble(), height.toDouble())) }
+        return renderer.imageWithActions { image.drawInRect(at) }
     }
 
     private fun blurhash(image: UIImage): String? = runCatching { smallPixels(image)?.toBlurhash() }.getOrNull()

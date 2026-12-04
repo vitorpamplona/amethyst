@@ -88,6 +88,19 @@ interface AccountSessionHooks {
     /** [pubkey]'s account was deleted: drop what it left in the app's own pipelines. */
     suspend fun onAccountRemoved(pubkey: HexKey) {}
 
-    /** The Cashu keyset counters a brand-new account starts with. */
-    fun cashuCountersFor(npub: String): CashuKeysetCounterStore = UnavailableCashuKeysetCounterStore
+    /**
+     * The durable Cashu keyset counters (NUT-13) a brand-new account starts with: the same store the
+     * app's [AccountSessionStore] hands saved accounts. No default, so an app's hooks cannot compile
+     * without it: iOS once fell back to a store that refuses to mint, and every Cashu receive after a
+     * fresh login or sign-up failed until the app restarted.
+     */
+    fun cashuCountersFor(npub: String): CashuKeysetCounterStore
+
+    companion object {
+        /** Hooks that do nothing, for tests. Its Cashu counters refuse to mint. */
+        val None: AccountSessionHooks =
+            object : AccountSessionHooks {
+                override fun cashuCountersFor(npub: String): CashuKeysetCounterStore = UnavailableCashuKeysetCounterStore
+            }
+    }
 }

@@ -113,6 +113,10 @@ class IosAppRoot(
         // (guideline 3.2.2(i)), so iOS leaves it out; a software app note in a feed still renders,
         // and opening one shows its note (UnavailableScreen).
         destinations.withdraw(listOf(Route.SoftwareApps::class, Route.SoftwareAppDetail::class))
+        // Scheduled posts are hidden on iOS (plans/2026-10-09-ios-app.md, B13): iOS runs background
+        // work when it decides, so nothing could publish a post at its time. The host keeps no store,
+        // which hides the composer's Schedule button; this takes the list and its menu row away.
+        destinations.withdraw(listOf(Route.ScheduledPosts::class))
         // Screens still in jvmAndroid (A4) have ways in from links in notes: the closest screen
         // there is (the note) or a notice, never a crash.
         destinations.unavailable { route -> UnavailableScreen(route, accountViewModel, nav) }

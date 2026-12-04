@@ -861,7 +861,8 @@ private fun BottomRowActions(
         // require wrapping at publish time, so the option is hidden for now. Scheduling also
         // bypasses the host-relay pin, so it's hidden for NIP-29 group threads too.
         // An anonymous post is signed with a throwaway key when sent, so it can't be scheduled.
-        if (!postViewModel.wantsPrivateNote && !postViewModel.wantsAnonymousPost && postViewModel.groupThreadTarget == null) {
+        // An app that keeps no scheduled posts (iOS) offers no scheduling at all.
+        if (postViewModel.canSchedulePosts && !postViewModel.wantsPrivateNote && !postViewModel.wantsAnonymousPost && postViewModel.groupThreadTarget == null) {
             ScheduleAtButton(postViewModel.scheduledForSec != null, onScheduleClicked)
         }
 
