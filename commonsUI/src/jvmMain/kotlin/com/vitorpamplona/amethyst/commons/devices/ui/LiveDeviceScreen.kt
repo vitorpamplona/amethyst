@@ -113,6 +113,7 @@ import org.jetbrains.skia.ImageInfo
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
+import kotlin.math.abs
 import org.jetbrains.skia.Image as SkiaImage
 
 /** A frame ready to draw, with what the pointer needs to know about it. */
@@ -236,7 +237,13 @@ fun LiveDeviceScreen(
     val clipboard = LocalClipboardManager.current
 
     val frame = drawn
-    val ratio = frame?.let { it.frame.width.toFloat() / it.frame.height } ?: PHONE_RATIO
+    // The ratio the view keeps: a stream scaled to the view rounds its width and height apart, so
+    // following each frame's own ratio resized the view by a pixel, asked for a stream at that size,
+    // and rounded the other way, again and again (an iOS simulator's frame flickered).
+    // Plain memory, not state: only this composition reads it, and the frame it settles on drives it.
+    val shownRatio = remember(connection) { arrayOfNulls<Float>(1) }
+    shownRatio[0] = settledRatio(shownRatio[0], frame?.let { it.frame.width.toFloat() / it.frame.height })
+    val ratio = shownRatio[0] ?: PHONE_RATIO
     DeviceFrame(
         ratio = ratio,
         focused = focused,
@@ -451,6 +458,24 @@ private fun keyOf(key: Key): DeviceKey? =
     }
 
 private const val RESIZE_DEBOUNCE_MS = 250L
+
+/** How far a frame's ratio must move from the one shown to resize the view: past a scaled stream's rounding, short of a turn. */
+private const val RATIO_TOLERANCE = 0.01f
+
+/**
+ * The ratio to show for a frame of [frame]'s ratio, while [shown] is: [shown] while the two differ
+ * by rounding alone, [frame] once it really changed (the screen turned, another device).
+ */
+internal fun settledRatio(
+    shown: Float?,
+    frame: Float?,
+): Float? =
+    when {
+        frame == null -> shown
+        shown == null -> frame
+        abs(frame - shown) / shown > RATIO_TOLERANCE -> frame
+        else -> shown
+    }
 
 /** Each device's latest frame, by serial: one picture per device, shown while a new stream starts. */
 private val lastFrames = ConcurrentHashMap<String, DrawnFrame>()
