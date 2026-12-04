@@ -828,6 +828,7 @@
     <string name="award_badge_search_placeholder">Name, npub, or NIP-05</string>
     <string name="award_badge_remove_recipient">Remove</string>
     <string name="badge_untitled">Untitled badge</string>
+    <string name="badge_issued_by">Awarded by</string>
     <string name="badge_awardees_label">Awarded to %1$d</string>
     <string name="profile_badges_header">Badges · %1$d</string>
     <string name="profile_badges_description">Choose which of the badges you've received appear on your profile.</string>
