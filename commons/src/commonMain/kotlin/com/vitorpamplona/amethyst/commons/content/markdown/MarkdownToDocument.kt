@@ -33,6 +33,7 @@ import com.vitorpamplona.amethyst.commons.content.Footnotes
 import com.vitorpamplona.amethyst.commons.content.HardBreak
 import com.vitorpamplona.amethyst.commons.content.Heading
 import com.vitorpamplona.amethyst.commons.content.Highlight
+import com.vitorpamplona.amethyst.commons.content.HostileText
 import com.vitorpamplona.amethyst.commons.content.Image
 import com.vitorpamplona.amethyst.commons.content.Inline
 import com.vitorpamplona.amethyst.commons.content.Link
@@ -76,9 +77,10 @@ class MarkdownToDocument(
     fun parse(markdown: String): Document {
         // CommonMark ends a line at \r\n and \r too; this parser only at \n, so a document written
         // with Windows line endings would be one paragraph.
-        val normalized = if (markdown.contains('\r')) markdown.replace("\r\n", "\n").replace('\r', '\n') else markdown
+        val bounded = HostileText.bounded(markdown, MAX_LENGTH)
+        val normalized = if (bounded.contains('\r')) bounded.replace("\r\n", "\n").replace('\r', '\n') else bounded
         val extracted = MarkdownFootnotes.extract(LooseFences.repair(normalized))
-        val src = capQuoteDepth(extracted.source)
+        val src = HostileText.capContainerDepth(extracted.source)
         val root = parser.buildMarkdownTreeFromString(src)
         val definitions = linkDefinitions(src, root)
         // Definitions inside a quote or a list item are still in the tree, as paragraphs.
@@ -92,7 +94,7 @@ class MarkdownToDocument(
         var i = 0
         while (i < calls.order.size) {
             val key = calls.order[i]
-            val noteSrc = capQuoteDepth(notes[key] ?: "")
+            val noteSrc = HostileText.capContainerDepth(notes[key] ?: "")
             val noteRoot = parser.buildMarkdownTreeFromString(noteSrc)
             drawn.add(Footnote(calls.labels[i], i + 1, Context(noteSrc, definitions, calls, emptySet()).blocks(noteRoot.children)))
             i++
@@ -567,45 +569,6 @@ class MarkdownToDocument(
         val title: String?,
     )
 
-    /**
-     * The parser keeps state per quote level on every line, so 20,000 nested `>` ran it out of
-     * memory. No reader follows quotes [Document.MAX_DEPTH] deep: a line's markers past that are
-     * dropped before parsing.
-     */
-    private fun capQuoteDepth(src: String): String {
-        if (!src.contains(">>") && !src.contains("> >")) return src
-        var changed = false
-        val out = StringBuilder(src.length)
-        var lineStart = 0
-        while (lineStart <= src.length) {
-            val lineEnd = src.indexOf('\n', lineStart).let { if (it < 0) src.length else it }
-            var i = lineStart
-            var markers = 0
-            var cut = -1
-            while (i < lineEnd) {
-                val c = src[i]
-                if (c == '>') {
-                    markers++
-                    if (markers == Document.MAX_DEPTH) cut = i + 1
-                } else if (c != ' ' && c != '\t') {
-                    break
-                }
-                i++
-            }
-            if (markers > Document.MAX_DEPTH && cut >= 0) {
-                changed = true
-                out.append(src, lineStart, cut).append(' ')
-                // The rest of the line after its last marker.
-                out.append(src, i, lineEnd)
-            } else {
-                out.append(src, lineStart, lineEnd)
-            }
-            if (lineEnd < src.length) out.append('\n')
-            lineStart = lineEnd + 1
-        }
-        return if (changed) out.toString() else src
-    }
-
     private class NestedFootnotes(
         /** Each note's Markdown, by normalized label. The first definition of a label wins. */
         val notes: Map<String, String>,
@@ -689,6 +652,9 @@ class MarkdownToDocument(
     }
 
     companion object {
+        /** The longest text parsed; past it, the text is cut (see [HostileText.bounded]). */
+        const val MAX_LENGTH = HostileText.MAX_LENGTH
+
         private val parser = MarkdownParser(GFMFlavourDescriptor())
         private val WHITESPACE = Regex("[ \\t\\r\\n]+")
 

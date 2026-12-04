@@ -26,36 +26,39 @@ class ExpandableTextCutOffCalculator {
         private const val SHORTEN_AFTER_LINES = 10
         private const val TOO_FAR_SEARCH_THE_OTHER_WAY = 450
 
+        /**
+         * The longest word kept whole as an [isAtomicToken]. Real tokens stay well under it (a
+         * cashu token of many proofs is a few KB); past it the "token" is a run of text that only
+         * starts like one, and keeping it whole would show all of it.
+         */
+        const val MAX_ATOMIC_TOKEN_LENGTH = 16_384
+
         fun indexToCutOff(content: String): Int {
-            // Cuts the text in the first space or first new line after SHORT_TEXT_LENGTH characters
-            val firstSpaceAfterCut =
-                content.indexOf(' ', SHORT_TEXT_LENGTH).let { if (it < 0) content.length else it }
-            val firstNewLineAfterCut =
-                content.indexOf('\n', SHORT_TEXT_LENGTH).let { if (it < 0) content.length else it }
+            // Cuts the text at the first break after SHORT_TEXT_LENGTH characters. A break is any
+            // whitespace: tabs, carriage returns and Unicode spaces end a word as a space does, and a
+            // text that only used them was one word, drawn whole.
+            val firstBreakAfterCut = indexOfBreak(content, SHORT_TEXT_LENGTH)
 
             // Cuts the text if too many new lines have passed.
-            val firstLineAfterLineLimits =
-                content.nthIndexOf('\n', SHORTEN_AFTER_LINES).let { if (it < 0) content.length else it }
+            val firstLineAfterLineLimits = nthLineEnd(content, SHORTEN_AFTER_LINES)
 
             // gets the minimum of them all.
-            val min = minOf(firstSpaceAfterCut, firstNewLineAfterCut, firstLineAfterLineLimits)
+            val min = minOf(firstBreakAfterCut, firstLineAfterLineLimits)
 
             val result =
                 if (min > TOO_FAR_SEARCH_THE_OTHER_WAY) {
-                    // if it is still too big, finds the first space or new line BEFORE the cut off.
-                    val newString = content.take(SHORT_TEXT_LENGTH)
-
-                    // The last break of either kind. Each must count as missing (-1) on its own:
-                    // a text with spaces but no new line still cuts at its last space.
-                    val lastBreakBeforeCut = maxOf(newString.lastIndexOf(' '), newString.lastIndexOf('\n'))
-                    val cutBefore = if (lastBreakBeforeCut < 0) newString.length else lastBreakBeforeCut
+                    // if it is still too big, finds the last break BEFORE the cut off.
+                    val lastBreakBeforeCut = lastIndexOfBreak(content, minOf(SHORT_TEXT_LENGTH, content.length))
+                    val cutBefore = if (lastBreakBeforeCut < 0) minOf(SHORT_TEXT_LENGTH, content.length) else lastBreakBeforeCut
 
                     // No break between the cut and TOO_FAR_SEARCH_THE_OTHER_WAY, so one word runs
                     // across SHORT_TEXT_LENGTH, from after the last break before it to `min`. When
                     // that word is a token the parser draws as a single widget (a cashu token, an
                     // invoice, a nostr: link), cutting it leaves an unparseable fragment, and
-                    // cutting before it hides the widget behind "Show More": keep it whole.
-                    if (isAtomicToken(content, lastBreakBeforeCut + 1)) min else cutBefore
+                    // cutting before it hides the widget behind "Show More": keep it whole, up to
+                    // the size of a real one.
+                    val wordStart = lastBreakBeforeCut + 1
+                    if (min - wordStart <= MAX_ATOMIC_TOKEN_LENGTH && isAtomicToken(content, wordStart)) min else cutBefore
                 } else {
                     min
                 }
@@ -66,6 +69,50 @@ class ExpandableTextCutOffCalculator {
             } else {
                 content.length
             }
+        }
+
+        /** The first whitespace at or after [from], or the length of [content] when there is none. */
+        private fun indexOfBreak(
+            content: String,
+            from: Int,
+        ): Int {
+            var i = from
+            while (i < content.length) {
+                if (content[i].isWhitespace()) return i
+                i++
+            }
+            return content.length
+        }
+
+        /** The last whitespace before [end], or -1 when there is none. */
+        private fun lastIndexOfBreak(
+            content: String,
+            end: Int,
+        ): Int {
+            var i = end - 1
+            while (i >= 0) {
+                if (content[i].isWhitespace()) return i
+                i--
+            }
+            return -1
+        }
+
+        /**
+         * Where the [n]th line ends, or the length of [content] when it has fewer lines. A line ends
+         * at `\n`, and at a `\r` not followed by one, as Markdown does.
+         */
+        private fun nthLineEnd(
+            content: String,
+            n: Int,
+        ): Int {
+            var found = 0
+            for (i in content.indices) {
+                val c = content[i]
+                if (c == '\n' || (c == '\r' && (i + 1 == content.length || content[i + 1] != '\n'))) {
+                    if (++found == n) return i
+                }
+            }
+            return content.length
         }
 
         /**

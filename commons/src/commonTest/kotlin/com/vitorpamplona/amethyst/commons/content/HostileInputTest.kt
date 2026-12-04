@@ -123,6 +123,30 @@ class HostileInputTest {
     @Test
     fun longBlankRunsInLists() = check("blank runs", "* a\n" + "\n".repeat(40000) + "* b", "b")
 
+    /**
+     * Quotes and list markers on one line nest as deep as quotes alone, but a cap that counted
+     * only `>` let them through: 32 KB of `> - ` ran the Markdown parser out of a 512 MB heap.
+     */
+    @Test
+    fun deepQuotedLists() = check("quoted lists", "> - ".repeat(8000) + "deep", "deep")
+
+    @Test
+    fun deepBulletLists() = check("bullet lists", "- ".repeat(8000) + "deep", "deep")
+
+    @Test
+    fun deepOrderedLists() = check("ordered lists", "1. ".repeat(6000) + "deep", "deep")
+
+    @Test
+    fun deepMixedMarkers() = check("mixed markers", "* + 2) > ".repeat(3000) + "deep", "deep")
+
+    /** Tabs instead of spaces, after a carriage return, behind a code span that marks the note as Markdown. */
+    @Test
+    fun deepTabbedContainers() = check("tabbed containers", "Hi look npub1`\r" + ">\t-\t".repeat(8000) + "deep", "deep")
+
+    /** Many lines, each as deep as the cap allows: the parser's work per line stays bounded. */
+    @Test
+    fun manyDeepLines() = check("many deep lines", ("> - 1. ".repeat(20) + "line\n").repeat(1500) + "deep", "deep")
+
     private companion object {
         /** How many times ordinary text's cost a hostile input may take; the worst measured, on the JVM and on iOS, is about 4. */
         const val SLOWER_THAN_ORDINARY = 10

@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.content.Footnotes
 import com.vitorpamplona.amethyst.commons.content.HardBreak
 import com.vitorpamplona.amethyst.commons.content.Heading
 import com.vitorpamplona.amethyst.commons.content.Highlight
+import com.vitorpamplona.amethyst.commons.content.HostileText
 import com.vitorpamplona.amethyst.commons.content.Image
 import com.vitorpamplona.amethyst.commons.content.Inline
 import com.vitorpamplona.amethyst.commons.content.Insert
@@ -125,7 +126,7 @@ class DjotToDocument(
     private val resolveWikilink: (String) -> String? = { null },
 ) {
     fun parse(djot: String): Document {
-        val doc = parse(djot, ParseOptions(warn = NO_WARNINGS))
+        val doc = parse(HostileText.capContainerDepth(HostileText.bounded(djot), djot = true), ParseOptions(warn = NO_WARNINGS))
         return Converter(doc).run()
     }
 

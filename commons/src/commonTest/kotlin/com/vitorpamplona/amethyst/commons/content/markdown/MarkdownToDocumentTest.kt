@@ -22,8 +22,10 @@ package com.vitorpamplona.amethyst.commons.content.markdown
 
 import com.vitorpamplona.amethyst.commons.content.DocumentDump
 import com.vitorpamplona.amethyst.commons.content.Heading
+import com.vitorpamplona.amethyst.commons.content.PlainText
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class MarkdownToDocumentTest {
     private fun dump(markdown: String) = DocumentDump.dump(MarkdownToDocument().parse(markdown)).trimEnd()
@@ -250,5 +252,40 @@ class MarkdownToDocumentTest {
     fun emptyAndBlank() {
         assertEquals("", dump(""))
         assertEquals("", dump("   \n\n  "))
+    }
+
+    /** Past [MarkdownToDocument.MAX_LENGTH] the text is cut at a line break and marked as cut. */
+    @Test
+    fun overlongTextIsCut() {
+        val line = "A line of ordinary words that repeats.\n"
+        val text = PlainText.of(MarkdownToDocument().parse(line.repeat(MarkdownToDocument.MAX_LENGTH / line.length + 100)))
+        assertTrue(text.length <= MarkdownToDocument.MAX_LENGTH, "kept ${text.length}")
+        assertTrue(text.length > MarkdownToDocument.MAX_LENGTH / 2, "kept ${text.length}")
+        assertTrue(text.trimEnd().endsWith("\u2026"), "no mark: ${text.takeLast(40)}")
+    }
+
+    /** Nesting a person writes is under the cap and comes out as written. */
+    @Test
+    fun shallowMixedNestingIsKept() {
+        assertEquals(
+            """
+            QUOTE
+              UL
+                - 
+                  OL(1)
+                    - 
+                      P["deep"]
+            """.trimIndent(),
+            dump("> - 1. deep"),
+        )
+    }
+
+    /** Past the cap, the markers of a line go, its words stay, and a rule stays a rule. */
+    @Test
+    fun deepMixedNestingKeepsTheWords() {
+        val doc = MarkdownToDocument().parse("> - ".repeat(100) + "deep\n\n" + "- ".repeat(100) + "\n\nafter")
+        assertTrue(PlainText.of(doc).contains("deep"))
+        assertTrue(PlainText.of(doc).contains("after"))
+        assertEquals("HR", DocumentDump.dump(MarkdownToDocument().parse("- ".repeat(100))).trim())
     }
 }
