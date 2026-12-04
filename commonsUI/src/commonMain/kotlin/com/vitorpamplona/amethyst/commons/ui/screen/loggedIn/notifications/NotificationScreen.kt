@@ -41,6 +41,7 @@ import com.vitorpamplona.amethyst.commons.model.UiSettingsFlow
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.notifications.CardFeedContentState
 import com.vitorpamplona.amethyst.commons.notifications.NotificationSummaryState
+import com.vitorpamplona.amethyst.commons.notifications.NotificationTypeFilter
 import com.vitorpamplona.amethyst.commons.notifications.OpenPollsState
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.notification_tab_following
@@ -65,6 +66,7 @@ fun NotificationScreen(
     scrollToEventId: String? = null,
     accountViewModel: AccountViewModel,
     nav: INav,
+    initialTypeFilter: NotificationTypeFilter = NotificationTypeFilter.ALL,
 ) {
     NotificationScreen(
         notifFeedContentState = accountViewModel.feedStates.notifications,
@@ -76,6 +78,7 @@ fun NotificationScreen(
         scrollToEventId = scrollToEventId,
         accountViewModel = accountViewModel,
         nav = nav,
+        initialTypeFilter = initialTypeFilter,
     )
 }
 
@@ -90,6 +93,7 @@ fun NotificationScreen(
     scrollToEventId: String? = null,
     accountViewModel: AccountViewModel,
     nav: INav,
+    initialTypeFilter: NotificationTypeFilter = NotificationTypeFilter.ALL,
 ) {
     NotificationProviderPrompt(sharedPrefs)
 
@@ -102,6 +106,13 @@ fun NotificationScreen(
     var scrolledTo by rememberSaveable { mutableStateOf<String?>(null) }
     val pendingScrollTo = scrollToEventId?.takeIf { it != scrolledTo }
     val onScrolledToEvent = remember(scrollToEventId) { { scrolledTo = scrollToEventId } }
+
+    var typeFilter by rememberSaveable(initialTypeFilter) { mutableStateOf(initialTypeFilter) }
+    LaunchedEffect(pendingScrollTo) {
+        if (pendingScrollTo != null) {
+            typeFilter = NotificationTypeFilter.ALL
+        }
+    }
 
     val split by accountViewModel.account.settings.splitNotificationsEnabled
         .collectAsStateWithLifecycle()
@@ -116,6 +127,8 @@ fun NotificationScreen(
             notifPolls = notifPolls,
             scrollToEventId = pendingScrollTo,
             onScrolledToEvent = onScrolledToEvent,
+            typeFilter = typeFilter,
+            onTypeFilterChange = { typeFilter = it },
             accountViewModel = accountViewModel,
             nav = nav,
         )
@@ -127,6 +140,8 @@ fun NotificationScreen(
             notifPolls = notifPolls,
             scrollToEventId = pendingScrollTo,
             onScrolledToEvent = onScrolledToEvent,
+            typeFilter = typeFilter,
+            onTypeFilterChange = { typeFilter = it },
             accountViewModel = accountViewModel,
             nav = nav,
         )
@@ -140,6 +155,8 @@ private fun SingleNotificationsScaffold(
     notifPolls: OpenPollsState,
     scrollToEventId: String?,
     onScrolledToEvent: () -> Unit,
+    typeFilter: NotificationTypeFilter,
+    onTypeFilterChange: (NotificationTypeFilter) -> Unit,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
@@ -148,7 +165,11 @@ private fun SingleNotificationsScaffold(
         topBar = {
             Column {
                 NotificationTopBar(accountViewModel, nav, showSpinner = true)
-                SummaryBar(state = notifSummaryState)
+                SummaryBar(
+                    state = notifSummaryState,
+                    typeFilter = typeFilter,
+                    onTypeFilterChange = onTypeFilterChange,
+                )
             }
         },
         bottomBar = {
@@ -169,6 +190,8 @@ private fun SingleNotificationsScaffold(
             onScrolledToEvent = onScrolledToEvent,
             accountViewModel = accountViewModel,
             nav = nav,
+            typeFilter = typeFilter,
+            onClearTypeFilter = { onTypeFilterChange(NotificationTypeFilter.ALL) },
         )
     }
 }
@@ -181,6 +204,8 @@ private fun SplitNotificationsScaffold(
     notifPolls: OpenPollsState,
     scrollToEventId: String?,
     onScrolledToEvent: () -> Unit,
+    typeFilter: NotificationTypeFilter,
+    onTypeFilterChange: (NotificationTypeFilter) -> Unit,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
@@ -192,7 +217,11 @@ private fun SplitNotificationsScaffold(
         topBar = {
             Column {
                 NotificationTopBar(accountViewModel, nav, showSpinner = false)
-                SummaryBar(state = notifSummaryState)
+                SummaryBar(
+                    state = notifSummaryState,
+                    typeFilter = typeFilter,
+                    onTypeFilterChange = onTypeFilterChange,
+                )
                 SecondaryTabRow(
                     containerColor = MaterialTheme.colorScheme.background,
                     contentColor = MaterialTheme.colorScheme.onBackground,
@@ -233,6 +262,8 @@ private fun SplitNotificationsScaffold(
             notifPolls = notifPolls,
             scrollToEventId = scrollToEventId,
             onScrolledToEvent = onScrolledToEvent,
+            typeFilter = typeFilter,
+            onClearTypeFilter = { onTypeFilterChange(NotificationTypeFilter.ALL) },
             accountViewModel = accountViewModel,
             nav = nav,
         )
@@ -254,6 +285,8 @@ fun SingleNotificationsBody(
     accountViewModel: AccountViewModel,
     nav: INav,
     scrollStateKey: String = ScrollStateKeys.NOTIFICATION_SCREEN,
+    typeFilter: NotificationTypeFilter = NotificationTypeFilter.ALL,
+    onClearTypeFilter: (() -> Unit)? = null,
 ) {
     RefresheableBox(notifFeedContentState, true) {
         val listState = rememberForeverLazyListState(scrollStateKey)
@@ -275,6 +308,8 @@ fun SingleNotificationsBody(
             headerContent = {
                 ObserveInboxRelayListAndDisplayIfNotFound(accountViewModel, nav)
             },
+            typeFilter = typeFilter,
+            onClearTypeFilter = onClearTypeFilter,
         )
     }
 }
@@ -287,6 +322,8 @@ private fun SplitNotificationsBody(
     notifPolls: OpenPollsState,
     scrollToEventId: String?,
     onScrolledToEvent: () -> Unit,
+    typeFilter: NotificationTypeFilter,
+    onClearTypeFilter: () -> Unit,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
@@ -303,6 +340,8 @@ private fun SplitNotificationsBody(
                     scrollToEventId = scrollToEventId,
                     onScrolledToEvent = onScrolledToEvent,
                     drivesPaging = drivesPaging,
+                    typeFilter = typeFilter,
+                    onClearTypeFilter = onClearTypeFilter,
                     accountViewModel = accountViewModel,
                     nav = nav,
                 )
@@ -318,6 +357,8 @@ private fun SplitNotificationsBody(
                     scrollToEventId = null,
                     onScrolledToEvent = {},
                     drivesPaging = drivesPaging,
+                    typeFilter = typeFilter,
+                    onClearTypeFilter = onClearTypeFilter,
                     accountViewModel = accountViewModel,
                     nav = nav,
                 )
@@ -336,6 +377,8 @@ private fun NotificationPagerPage(
     accountViewModel: AccountViewModel,
     nav: INav,
     drivesPaging: Boolean = true,
+    typeFilter: NotificationTypeFilter = NotificationTypeFilter.ALL,
+    onClearTypeFilter: (() -> Unit)? = null,
 ) {
     RefresheableBox(state, true) {
         val listState = rememberForeverLazyListState(scrollStateKey)
@@ -353,6 +396,8 @@ private fun NotificationPagerPage(
             onScrolledToEvent = onScrolledToEvent,
             headerContent = { ObserveInboxRelayListAndDisplayIfNotFound(accountViewModel, nav) },
             drivesPaging = drivesPaging,
+            typeFilter = typeFilter,
+            onClearTypeFilter = onClearTypeFilter,
         )
     }
 }

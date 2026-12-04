@@ -21,7 +21,9 @@
 package com.vitorpamplona.amethyst.commons.ui.navigation.dock
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -29,7 +31,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.notifications.NotificationTypeFilter
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.dock_add_column
@@ -62,6 +67,7 @@ import com.vitorpamplona.amethyst.commons.resources.dock_column_search
 import com.vitorpamplona.amethyst.commons.resources.dock_column_settings
 import com.vitorpamplona.amethyst.commons.resources.dock_column_wallet
 import com.vitorpamplona.amethyst.commons.resources.dock_pin_screen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.notifications.notificationTypeFilterLabel
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import org.jetbrains.compose.resources.StringResource
@@ -126,6 +132,7 @@ internal fun DockAddColumnDialog(
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
                 columnChoices(accountViewModel.account.signer.pubKey).forEach { (label, route) ->
                     PickRow(stringRes(label)) { pick(route) }
+                    if (route is Route.Notification) NotificationTypeChoices(pick)
                 }
                 OutlinedTextField(
                     value = hashtag,
@@ -143,6 +150,30 @@ internal fun DockAddColumnDialog(
         },
         dismissButton = { TextButton(onClick = dismiss) { Text(stringRes(Res.string.cancel)) } },
     )
+}
+
+/** A notifications column that starts on one kind: replies, reposts, reactions or zaps. */
+@Composable
+private fun NotificationTypeChoices(pick: (Route) -> Unit) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        NotificationTypeFilter.entries
+            .filter { it != NotificationTypeFilter.ALL }
+            .forEach { filter ->
+                AssistChip(
+                    onClick = { pick(Route.Notification(typeFilter = filter)) },
+                    label = {
+                        Text(
+                            text = stringRes(notificationTypeFilterLabel(filter)),
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                        )
+                    },
+                )
+            }
+    }
 }
 
 @Composable

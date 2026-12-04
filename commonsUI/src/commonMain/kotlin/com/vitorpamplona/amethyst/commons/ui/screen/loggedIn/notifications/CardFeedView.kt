@@ -67,12 +67,16 @@ import com.vitorpamplona.amethyst.commons.notifications.ConcordDirectInviteNotif
 import com.vitorpamplona.amethyst.commons.notifications.MessageSetCard
 import com.vitorpamplona.amethyst.commons.notifications.MultiSetCard
 import com.vitorpamplona.amethyst.commons.notifications.NoteCard
+import com.vitorpamplona.amethyst.commons.notifications.NotificationTypeFilter
 import com.vitorpamplona.amethyst.commons.notifications.NutzapUserSetCard
 import com.vitorpamplona.amethyst.commons.notifications.OpenPollsState
 import com.vitorpamplona.amethyst.commons.notifications.ZapUserSetCard
 import com.vitorpamplona.amethyst.commons.notifications.containsEventId
+import com.vitorpamplona.amethyst.commons.notifications.filterNotificationCards
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.notification_feed_is_empty
+import com.vitorpamplona.amethyst.commons.resources.notification_filter_empty
+import com.vitorpamplona.amethyst.commons.resources.notification_filter_show_all
 import com.vitorpamplona.amethyst.commons.resources.refresh
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedError
@@ -122,6 +126,8 @@ fun RenderCardFeed(
     // Whether THIS feed drives the shared account history pager. False for an off-screen split tab / second
     // pane, so only the feed the user is actually looking at pages the pager (see #2 in the audit).
     drivesPaging: Boolean = true,
+    typeFilter: NotificationTypeFilter = NotificationTypeFilter.ALL,
+    onClearTypeFilter: (() -> Unit)? = null,
 ) {
     // Notifications always use the Indented post layout, whatever the user picked for the other
     // feeds: the activity cards (likes, zaps, boosts, DMs, badges) are built around the author
@@ -140,6 +146,8 @@ fun RenderCardFeed(
             onScrolledToEvent = onScrolledToEvent,
             headerContent = headerContent,
             drivesPaging = drivesPaging,
+            typeFilter = typeFilter,
+            onClearTypeFilter = onClearTypeFilter,
         )
     }
 }
@@ -156,6 +164,8 @@ private fun RenderCardFeedContent(
     onScrolledToEvent: () -> Unit,
     headerContent: (@Composable () -> Unit)?,
     drivesPaging: Boolean,
+    typeFilter: NotificationTypeFilter,
+    onClearTypeFilter: (() -> Unit)?,
 ) {
     val feedState by feedContent.feedContent.collectAsStateWithLifecycle()
 
@@ -208,6 +218,8 @@ private fun RenderCardFeedContent(
                 onHighlight = { highlightedCardId = it },
                 headerContent = headerContent,
                 drivesPaging = drivesPaging,
+                typeFilter = typeFilter,
+                onClearTypeFilter = onClearTypeFilter,
             )
         }
 
@@ -275,9 +287,23 @@ private fun FeedLoaded(
     onHighlight: (String) -> Unit = {},
     headerContent: (@Composable () -> Unit)? = null,
     drivesPaging: Boolean = true,
+    typeFilter: NotificationTypeFilter = NotificationTypeFilter.ALL,
+    onClearTypeFilter: (() -> Unit)? = null,
 ) {
     val items by loaded.feed.collectAsStateWithLifecycle()
     val openPolls by polls.flow.collectAsStateWithLifecycle()
+    val displayedCards = remember(items.list, typeFilter) { filterNotificationCards(items.list, typeFilter) }
+    val showOpenPolls = typeFilter == NotificationTypeFilter.ALL && openPolls.isNotEmpty()
+
+    // Switching the active type filter returns to the top of the filtered slice so the user
+    // isn't stranded at an old offset from a longer list.
+    var lastFilter by remember { mutableStateOf(typeFilter) }
+    LaunchedEffect(typeFilter) {
+        if (lastFilter != typeFilter) {
+            lastFilter = typeFilter
+            listState.scrollToItem(0)
+        }
+    }
 
     // Infinite-scroll backward pagination of the notifications history. All the driving (look-ahead buffer,
     // auto-retry, per-relay sentinels) lives in [rememberNotificationHistoryPaging]; here we just get back
@@ -285,10 +311,10 @@ private fun FeedLoaded(
     val history = remember(accountViewModel) { accountViewModel.dataSources().account.notificationsHistory }
     // Count of items above the notification cards in the LazyColumn (scaffold header + donation card + open
     // polls), so the hoisted sentinel can map a visible LazyColumn index back to a card.
-    val leadingItemCount = (if (headerContent != null) 1 else 0) + 1 + openPolls.size
+    val leadingItemCount = (if (headerContent != null) 1 else 0) + 1 + if (showOpenPolls) openPolls.size else 0
     val limits =
         rememberNotificationHistoryPaging(history, listState, drivesPaging) { index ->
-            items.list.getOrNull(index - leadingItemCount)?.createdAt()
+            displayedCards.getOrNull(index - leadingItemCount)?.createdAt()
         }
 
     // The relays behind a tapped in-stream marker; non-null shows the per-relay breakdown popup.
@@ -298,7 +324,7 @@ private fun FeedLoaded(
         RelayReachDetailDialog(detail, ::formatHistoryReachDate, onRetry = { history.advanceAll() }) { syncDetail = null }
     }
 
-    StickToTopOnPrepend(listState, items.list.firstOrNull()?.id())
+    StickToTopOnPrepend(listState, displayedCards.firstOrNull()?.id())
 
     // Read when the scroll lands, not when the search started: open polls loading meanwhile add rows above.
     val currentLeadingItemCount by rememberUpdatedState(leadingItemCount)
@@ -306,8 +332,8 @@ private fun FeedLoaded(
     // Scroll to the card containing the target event ID, once: the screen stops passing the target
     // after [onScrolledToEvent]. Until the card loads, every new page of items gets another look.
     if (scrollToEventId != null) {
-        LaunchedEffect(scrollToEventId, items) {
-            val cards = items.list
+        LaunchedEffect(scrollToEventId, displayedCards) {
+            val cards = displayedCards
             // Off the main thread: a grouped card checks each of its likes, boosts and zaps, and this
             // runs again for every new page until the card turns up.
             val position = withContext(Dispatchers.Default) { cards.indexOfFirst { it.containsEventId(scrollToEventId) } }
@@ -339,7 +365,7 @@ private fun FeedLoaded(
             ShowDonationCard(accountViewModel, nav)
         }
 
-        if (openPolls.isNotEmpty()) {
+        if (showOpenPolls) {
             itemsIndexed(
                 items = openPolls,
                 key = { _, item -> "open-poll-${item.idHex}" },
@@ -383,45 +409,66 @@ private fun FeedLoaded(
             }
         }
 
-        itemsIndexed(
-            items = items.list,
-            key = { _, item -> item.id() },
-            contentType = { _, item -> item::class },
-        ) { index, item ->
-            val isHighlighted = highlightedCardId == item.id()
-            val highlightColor by animateColorAsState(
-                targetValue = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f) else Color.Transparent,
-                animationSpec = tween(durationMillis = if (isHighlighted) 300 else 1000),
-                label = "highlightAnimation",
-            )
-
-            Row(Modifier.fillMaxWidth().background(highlightColor).animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut)) {
-                logTime(
-                    debugMessage = { "CardFeedView $item" },
+        if (displayedCards.isEmpty() && typeFilter != NotificationTypeFilter.ALL) {
+            item(key = "filtered-empty") {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 48.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
                 ) {
-                    RenderCardItem(
-                        item,
-                        routeForLastRead,
-                        showHidden = items.showHidden,
-                        accountViewModel,
-                        nav,
+                    Text(
+                        text = stringRes(Res.string.notification_filter_empty),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (onClearTypeFilter != null) {
+                        Spacer(modifier = StdVertSpacer)
+                        OutlinedButton(onClick = onClearTypeFilter) {
+                            Text(text = stringRes(Res.string.notification_filter_show_all))
+                        }
+                    }
                 }
             }
-            HorizontalDivider(
-                thickness = DividerThickness,
-            )
+        } else {
+            itemsIndexed(
+                items = displayedCards,
+                key = { _, item -> item.id() },
+                contentType = { _, item -> item::class },
+            ) { index, item ->
+                val isHighlighted = highlightedCardId == item.id()
+                val highlightColor by animateColorAsState(
+                    targetValue = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f) else Color.Transparent,
+                    animationSpec = tween(durationMillis = if (isHighlighted) 300 else 1000),
+                    label = "highlightAnimation",
+                )
 
-            // Per-relay markers in the gap toward the next-older card, at the depth each relay has paged to.
-            // The bulk load is buffer-driven (above); these mark each relay's frontier and drive the
-            // stalled-relay retry when scrolled into view (see the sentinel above). olderCreatedAt is null
-            // past the oldest loaded card, so relays that reached the bottom sit there as "fully loaded".
-            if (limits.isNotEmpty()) {
-                RelayReachMarkers(
-                    limits,
-                    item.createdAt(),
-                    items.list.getOrNull(index + 1)?.createdAt(),
-                ) { syncDetail = it }
+                Row(Modifier.fillMaxWidth().background(highlightColor).animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut)) {
+                    logTime(
+                        debugMessage = { "CardFeedView $item" },
+                    ) {
+                        RenderCardItem(
+                            item,
+                            routeForLastRead,
+                            showHidden = items.showHidden,
+                            accountViewModel,
+                            nav,
+                        )
+                    }
+                }
+                HorizontalDivider(
+                    thickness = DividerThickness,
+                )
+
+                // Per-relay markers in the gap toward the next-older card, at the depth each relay has paged to.
+                // The bulk load is buffer-driven (above); these mark each relay's frontier and drive the
+                // stalled-relay retry when scrolled into view (see the sentinel above). olderCreatedAt is null
+                // past the oldest loaded card, so relays that reached the bottom sit there as "fully loaded".
+                if (limits.isNotEmpty()) {
+                    RelayReachMarkers(
+                        limits,
+                        item.createdAt(),
+                        displayedCards.getOrNull(index + 1)?.createdAt(),
+                    ) { syncDetail = it }
+                }
             }
         }
     }

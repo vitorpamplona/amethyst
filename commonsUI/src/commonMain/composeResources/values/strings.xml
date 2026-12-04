@@ -1690,6 +1690,17 @@
     <string name="active_subs_scope_algo">A favorite algo feed</string>
     <string name="notification_tab_following">Following</string>
     <string name="notification_tab_everyone">Everyone</string>
+    <string name="notification_filter_replies">Replies</string>
+    <string name="notification_filter_reposts">Reposts</string>
+    <string name="notification_filter_reactions">Reactions</string>
+    <string name="notification_filter_zaps">Zaps</string>
+    <string name="notification_filter_empty">No matching notifications</string>
+    <string name="notification_filter_show_all">Show all</string>
+    <string name="notification_summary_toggle_chart">Toggle 7-day activity chart</string>
+    <string name="notification_summary_period_24h">24h</string>
+    <string name="notification_summary_period_7d">7d</string>
+    <string name="notification_summary_period_24h_description">Last 24 hours</string>
+    <string name="notification_summary_period_7d_description">Last 7 days</string>
     <string name="notification_tab_web_of_trust">Web of Trust</string>
     <string name="notification_tab_mode_menu">Choose who shows on this tab</string>
     <string name="notification_tab_mode_trust_description">Your follows and the people your trust provider ranks. Zaps always show.</string>
