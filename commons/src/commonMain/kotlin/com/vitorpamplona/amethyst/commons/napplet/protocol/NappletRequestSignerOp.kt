@@ -46,6 +46,19 @@ fun NappletRequest.toSignerOp(): NostrSignerOp? =
     }
 
 /**
+ * The tags of the event a signing request would sign, or `null` for a request that signs nothing.
+ * The permission ledger reads the `d` tag from them to tell a new address from an existing one.
+ */
+fun NappletRequest.signedTags(): Array<Array<String>>? =
+    when (this) {
+        is NappletRequest.Publish -> tags
+        is NappletRequest.OutboxPublish -> template.tags
+        is NappletRequest.SignEvent -> tags
+        is NappletRequest.PublishEncrypted -> tags
+        else -> null
+    }
+
+/**
  * The NARROWER op a request may alternatively be granted — today only
  * [NostrSignerOp.DecryptFrom], i.e. "always allow, but only for this counterparty". Mirrors the
  * NIP-46 authorizer's `toNarrowSignerOp`.

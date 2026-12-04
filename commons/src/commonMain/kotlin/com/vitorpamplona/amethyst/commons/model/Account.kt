@@ -773,8 +773,15 @@ class Account(
     val nip65RelayList = Nip65RelayListState(signer, cache, scope, settings)
     val localRelayList = LocalRelayListState(signer, cache, scope, settings)
 
-    /** Connected-Apps signer permission ledger, shared by napplets and the NIP-46 bunker. */
-    val signerPermissionLedger = NostrSignerPermissionLedger(signerPermissionStore)
+    /**
+     * Connected-Apps signer permission ledger, shared by napplets and the NIP-46 bunker. An
+     * addressable event the cache already holds for this account counts as existing, so REASONABLE
+     * asks before an app replaces it; one the cache has never seen counts as new.
+     */
+    val signerPermissionLedger =
+        NostrSignerPermissionLedger(signerPermissionStore) { kind, dTag ->
+            cache.getAddressableNoteIfExists(Address(kind, signer.pubKey, dTag))?.event != null
+        }
 
     /**
      * Runs this account as a NIP-46 remote signer for other apps when

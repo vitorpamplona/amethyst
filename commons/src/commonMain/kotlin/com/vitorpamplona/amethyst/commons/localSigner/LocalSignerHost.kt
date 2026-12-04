@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppConnectResult
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppSignerPolicy
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrOpDecision
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerOp
+import com.vitorpamplona.amethyst.commons.connectedApps.signers.SensitiveSignerOps
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -139,8 +140,9 @@ class LocalSignerHost(
                     is AppConnectResult.Connected -> {
                         val ledger = account.signerPermissionLedger
                         ledger.setPolicy(coordinate, answer.policy)
+                        // Sensitive ops are never pre-granted from the declared permissions.
                         if (answer.policy != AppSignerPolicy.PARANOID) {
-                            requestedOps.forEach { ledger.setOpDecision(coordinate, it, NostrOpDecision.ALLOW) }
+                            requestedOps.filterNot(SensitiveSignerOps::isSensitive).forEach { ledger.setOpDecision(coordinate, it, NostrOpDecision.ALLOW) }
                         }
                         ledger.updateLastUsed(coordinate)
                         val info = Nip46ClientInfo(name = hello.client, url = hello.url, image = hello.image)

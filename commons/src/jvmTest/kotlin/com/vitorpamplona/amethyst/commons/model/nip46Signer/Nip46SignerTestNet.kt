@@ -104,6 +104,7 @@ internal class Nip46SignerTestNet(
     fun signerState(
         inbox: Set<NormalizedRelayUrl>,
         settings: AccountSettings = AccountSettings(identity.keyPair),
+        consent: Nip46ConsentPrompter = Nip46ConsentPrompter.Unanswered,
     ) = Nip46SignerState(
         signer = identity,
         client = client,
@@ -112,7 +113,7 @@ internal class Nip46SignerTestNet(
         inboxRelays = MutableStateFlow(inbox),
         scope = scope,
         settings = settings,
-        consent = Nip46ConsentPrompter.Unanswered,
+        consent = consent,
         relayAcceptsSignerTraffic = { acceptsSignerTraffic },
     )
 

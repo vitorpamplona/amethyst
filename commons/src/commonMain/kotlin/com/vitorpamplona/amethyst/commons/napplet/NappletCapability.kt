@@ -130,9 +130,13 @@ enum class NappletCapability {
     val requiresPerUseConsent: Boolean
         get() = this == VALUE
 
-    /** Whether a persistent "always allow" grant may be offered for, and kept for, this capability. */
+    /**
+     * Whether a persistent "always allow" grant may be offered for, and kept for, this capability.
+     * Not for [UPLOAD] either: each upload puts the app's bytes on the user's own Blossom server,
+     * under their key, so it is allowed per upload or for one session, never for good.
+     */
     val canGrantAlways: Boolean
-        get() = !requiresPerUseConsent
+        get() = !requiresPerUseConsent && this != UPLOAD
 
     /** Whether a session-long allow may be kept for this capability. */
     val canGrantSession: Boolean

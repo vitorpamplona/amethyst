@@ -24,6 +24,7 @@ import com.vitorpamplona.quartz.experimental.library.BlossomPieceIndexEvent
 import com.vitorpamplona.quartz.experimental.library.LearningResourceEvent
 import com.vitorpamplona.quartz.experimental.publications.PublicationContentEvent
 import com.vitorpamplona.quartz.experimental.publications.PublicationIndexEvent
+import com.vitorpamplona.quartz.nip01Core.tags.dTag.dTag
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
@@ -53,6 +54,7 @@ import com.vitorpamplona.quartz.nipA0VoiceMessages.VoiceReplyEvent
 import com.vitorpamplona.quartz.nipA4PublicMessages.PublicMessageEvent
 import com.vitorpamplona.quartz.nipC0CodeSnippets.CodeSnippetEvent
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
+import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
@@ -65,9 +67,18 @@ import com.vitorpamplona.quartz.utils.TimeUtils
  *
  * When no policy has been set (`null`), [decide] returns [NostrOpDecision.ASK], which triggers the
  * first-connect dialog in the broker.
+ *
+ * A [SensitiveSignerOps] op never keeps a standing ALLOW: [setOpDecision] and [setTimedOpDecision]
+ * refuse to store one, and one stored before that rule is dropped when [decide] meets it.
+ *
+ * [addressExists] answers whether the account already has an event at an addressable
+ * `(kind, d)` address (`true`), has none as far as it knows (`false`), or cannot tell (`null`).
+ * REASONABLE only auto-signs an addressable kind on `false`: signing at an address that exists
+ * replaces what is there.
  */
 class NostrSignerPermissionLedger(
     val store: NostrSignerPermissionStore,
+    private val addressExists: (suspend (kind: Int, dTag: String) -> Boolean?)? = null,
 ) {
     /**
      * `true` when a trust level has been set for [coordinate] — i.e. the "Connect to Nostr"
@@ -79,15 +90,22 @@ class NostrSignerPermissionLedger(
      * The authorization verdict for ([coordinate], [op]) based on stored policy + per-op overrides.
      * Checks expiry: if a timed override has passed [now], it is cleared and the policy-level decision
      * is returned instead.
+     *
+     * [tags] are the tags of the event a [NostrSignerOp.SignKind] would sign, when the caller has
+     * them: REASONABLE needs the `d` tag to auto-sign an addressable kind, and asks without it.
      */
     suspend fun decide(
         coordinate: String,
         op: NostrSignerOp,
         now: Long = TimeUtils.now(),
+        tags: Array<Array<String>>? = null,
     ): NostrOpDecision {
         store.loadOpDecision(coordinate, op)?.let { decision ->
             val expiresAt = store.loadOpExpiry(coordinate, op)
-            if (expiresAt != null && now > expiresAt) {
+            val expired = expiresAt != null && now > expiresAt
+            // Stored before sensitive ops lost their standing grant: drop it, so it asks again.
+            val forbidden = decision == NostrOpDecision.ALLOW && SensitiveSignerOps.isSensitive(op)
+            if (expired || forbidden) {
                 store.clearOpDecision(coordinate, op)
                 store.clearOpExpiry(coordinate, op)
             } else {
@@ -97,7 +115,7 @@ class NostrSignerPermissionLedger(
         return when (store.loadPolicy(coordinate)) {
             AppSignerPolicy.FULL_TRUST -> NostrOpDecision.ALLOW
             AppSignerPolicy.PARANOID -> NostrOpDecision.ASK
-            AppSignerPolicy.REASONABLE -> reasonableDecision(op)
+            AppSignerPolicy.REASONABLE -> reasonableDecision(op, tags)
             null -> NostrOpDecision.ASK
         }
     }
@@ -108,22 +126,44 @@ class NostrSignerPermissionLedger(
         policy: AppSignerPolicy,
     ) = store.storePolicy(coordinate, policy)
 
-    /** Stores a per-operation override for ([coordinate], [op]). */
+    /**
+     * Stores a per-operation override for ([coordinate], [op]). An ALLOW for a
+     * [SensitiveSignerOps] op is refused (nothing is stored), whoever asks: those are granted once
+     * or per session only. Returns whether the decision was stored.
+     */
     suspend fun setOpDecision(
         coordinate: String,
         op: NostrSignerOp,
         decision: NostrOpDecision,
-    ) = store.storeOpDecision(coordinate, op, decision)
+    ): Boolean {
+        if (refusesStanding(op, decision)) return false
+        store.storeOpDecision(coordinate, op, decision)
+        return true
+    }
 
-    /** Stores a time-bound per-operation override that expires at [expiresAt] (Unix epoch seconds). */
+    /**
+     * Stores a time-bound per-operation override that expires at [expiresAt] (Unix epoch seconds).
+     * Refused, like [setOpDecision], for an ALLOW of a [SensitiveSignerOps] op.
+     */
     suspend fun setTimedOpDecision(
         coordinate: String,
         op: NostrSignerOp,
         decision: NostrOpDecision,
         expiresAt: Long,
-    ) {
+    ): Boolean {
+        if (refusesStanding(op, decision)) return false
         store.storeOpDecision(coordinate, op, decision)
         store.storeOpExpiry(coordinate, op, expiresAt)
+        return true
+    }
+
+    private fun refusesStanding(
+        op: NostrSignerOp,
+        decision: NostrOpDecision,
+    ): Boolean {
+        if (decision != NostrOpDecision.ALLOW || !SensitiveSignerOps.isSensitive(op)) return false
+        Log.w(TAG) { "refusing a standing ALLOW for sensitive op ${op.key}" }
+        return true
     }
 
     /** Records the current time as the last-used timestamp for [coordinate]. */
@@ -167,17 +207,43 @@ class NostrSignerPermissionLedger(
         }
     }
 
-    private fun reasonableDecision(op: NostrSignerOp): NostrOpDecision =
+    private suspend fun reasonableDecision(
+        op: NostrSignerOp,
+        tags: Array<Array<String>>?,
+    ): NostrOpDecision =
         when (op) {
             is NostrSignerOp.SignKind ->
-                if (op.kind in REASONABLE_SIGN_KINDS) NostrOpDecision.ALLOW else NostrOpDecision.ASK
+                when {
+                    op.kind !in REASONABLE_SIGN_KINDS -> NostrOpDecision.ASK
+                    !replacesAnAddress(op.kind) -> NostrOpDecision.ALLOW
+                    isNewAddress(op.kind, tags) -> NostrOpDecision.ALLOW
+                    else -> NostrOpDecision.ASK
+                }
             NostrSignerOp.Encrypt -> NostrOpDecision.ALLOW
             // Decryption always asks under REASONABLE — both the broad grant and the per-counterparty
             // one, which is only ever created by an explicit "always allow for X" in the dialog.
             NostrSignerOp.Decrypt, is NostrSignerOp.DecryptFrom -> NostrOpDecision.ASK
         }
 
+    /** True only when the account is known to have nothing at this kind's address yet. */
+    private suspend fun isNewAddress(
+        kind: Int,
+        tags: Array<Array<String>>?,
+    ): Boolean {
+        val check = addressExists ?: return false
+        if (tags == null) return false
+        return check(kind, tags.dTag()) == false
+    }
+
     companion object {
+        private const val TAG = "NostrSignerPermissionLedger"
+
+        /**
+         * Whether signing [kind] can replace an event the user already has at the same address. A
+         * user status (30315) is built to be replaced, one per `d` slot, so it does not count.
+         */
+        fun replacesAnAddress(kind: Int): Boolean = kind in 30_000..39_999 && kind != UserStatusEvent.KIND
+
         /**
          * Event kinds auto-approved under [AppSignerPolicy.REASONABLE].
          *
@@ -185,9 +251,12 @@ class NostrSignerPermissionLedger(
          * delete afterwards, in the same risk class as the original kind 1/6/7 set (notes, reposts,
          * reactions, pictures, videos, voice, public/live/relay chat, threads, polls, comments,
          * highlights, code snippets, file metadata, torrents, long-form articles, wiki, status).
-         * Some are *addressable* (long-form 30023, wiki 30818, video 34235/34236): re-signing
-         * with the same `d` tag replaces the app's own prior version at that address — an accepted
-         * trade-off, since an app that can already post arbitrary notes could do equal reputational harm.
+         * Some are *addressable* (long-form 30023, wiki 30818, video 34235/34236, publications
+         * 30040/30041, 30142, 32176): the address is the user's pubkey + kind + `d`, not anything
+         * the app owns, so re-signing with an existing `d` replaces whatever the user has there —
+         * an article written in another client included. These auto-sign only when the ledger is
+         * told the address is new for the account ([replacesAnAddress], `addressExists`); an
+         * existing or unknown address asks.
          * The set also includes two harmless non-content signatures:
          *  - **zap request** (9734) — moves nothing; it only fetches a Lightning invoice. The payment
          *    itself is the separately-gated `value.payInvoice` capability that prompts on *every* use

@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrOpDecision
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerConsentPrompt
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerOp
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermissionLedger
+import com.vitorpamplona.amethyst.commons.connectedApps.signers.SignerCreatedAt
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.SignerOpGrant
 import com.vitorpamplona.amethyst.commons.napplet.fs.NappletFsError
 import com.vitorpamplona.amethyst.commons.napplet.fs.NappletFsSession
@@ -36,6 +37,7 @@ import com.vitorpamplona.amethyst.commons.napplet.permissions.PermissionDecision
 import com.vitorpamplona.amethyst.commons.napplet.protocol.NappletRequest
 import com.vitorpamplona.amethyst.commons.napplet.protocol.NappletResponse
 import com.vitorpamplona.amethyst.commons.napplet.protocol.NappletStorageScope
+import com.vitorpamplona.amethyst.commons.napplet.protocol.signedTags
 import com.vitorpamplona.amethyst.commons.napplet.protocol.toNarrowSignerOp
 import com.vitorpamplona.amethyst.commons.napplet.protocol.toSignerOp
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -191,6 +193,12 @@ class NappletBroker(
 
         if (capability !in declared) {
             return NappletResponse.Denied(capability, "This napplet did not declare the '${capability.name.lowercase()}' capability.")
+        }
+
+        // NIP-07 signEvent signs with the app's created_at. A far-future one would win every
+        // replaceable comparison until that date, so it is refused before anyone is asked.
+        if (request is NappletRequest.SignEvent && !SignerCreatedAt.isAcceptable(request.createdAt)) {
+            return NappletResponse.Failed(SignerCreatedAt.TOO_FAR_IN_FUTURE)
         }
 
         // A NAP-COMMON action is the event the shell builds for it: from here on it is that publish,
@@ -763,12 +771,13 @@ class NappletBroker(
                 is AppConnectResult.Connected -> {
                     cancelledUntil.remove(identity.coordinate)
                     sl.setPolicy(signerCoordinateFor(identity), result.policy)
-                    // Bulk-grant non-payment capabilities only for non-paranoid policies.
-                    // PARANOID users chose "ask me for everything" — leave the capability ledger
-                    // empty so each capability prompts on first use.
+                    // Bulk-grant the capabilities that may hold a standing grant, only for non-paranoid
+                    // policies. PARANOID users chose "ask me for everything" — leave the capability
+                    // ledger empty so each capability prompts on first use. Payments and uploads
+                    // ([NappletCapability.canGrantAlways] false) keep asking per use or per session.
                     if (result.policy != AppSignerPolicy.PARANOID) {
                         for (cap in declared) {
-                            if (!cap.requiresPerUseConsent) {
+                            if (cap.canGrantAlways) {
                                 ledger.record(identity, cap, GrantState.ALLOW_ALWAYS)
                             }
                         }
@@ -819,7 +828,7 @@ class NappletBroker(
                 sl.updateLastUsed(coordinate)
                 return@withLock true
             }
-            when (sl.decide(coordinate, op)) {
+            when (sl.decide(coordinate, op, tags = request.signedTags())) {
                 NostrOpDecision.ALLOW -> {
                     sl.updateLastUsed(coordinate)
                     true

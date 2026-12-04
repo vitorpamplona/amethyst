@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppSignerPolicy
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrOpDecision
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerOp
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermissionLedger
+import com.vitorpamplona.amethyst.commons.connectedApps.signers.SignerCreatedAt
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.SignerOpGrant
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.withLock
@@ -200,13 +201,16 @@ class Nip46PermissionAuthorizer(
         // is added that does not, default to allow (the core only gates
         // sign/encrypt/decrypt, so this branch is a safety net).
         val op = request.toSignerOp() ?: return true
+        // The app chose this created_at (NIP-46 and NIP-5F sign the template as received). One far in
+        // the future would win every replaceable comparison until that date: refused, never asked.
+        if (request is BunkerRequestSign && !SignerCreatedAt.isAcceptable(request.event.createdAt)) return false
         val coordinate = coordinateFor(clientPubKey)
         // A decrypt request also carries a narrower op ("decrypt messages from THIS counterparty").
         // A standing narrow grant satisfies the request without widening the broad one.
         val narrowOp = request.toNarrowSignerOp()
 
         val allowed =
-            when (ledger.decide(coordinate, op)) {
+            when (ledger.decide(coordinate, op, tags = (request as? BunkerRequestSign)?.event?.tags)) {
                 NostrOpDecision.ALLOW -> true
                 // An explicit DENY on the broad op is final — a narrow grant never overrides it.
                 NostrOpDecision.DENY -> false

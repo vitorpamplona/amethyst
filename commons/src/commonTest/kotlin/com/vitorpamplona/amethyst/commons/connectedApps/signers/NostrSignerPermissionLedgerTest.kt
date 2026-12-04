@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.connectedApps.signers
 
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,14 +31,15 @@ class NostrSignerPermissionLedgerTest {
     @Test
     fun reasonableAutoApprovesAdditivePublicContentKinds() =
         runTest {
-            val ledger = NostrSignerPermissionLedger(InMemoryNostrSignerPermissionStore())
+            // Nothing exists yet at any address the account could sign.
+            val ledger = NostrSignerPermissionLedger(InMemoryNostrSignerPermissionStore()) { _, _ -> false }
             ledger.setPolicy(coordinate, AppSignerPolicy.REASONABLE)
 
             // Every kind in the curated set auto-allows; encryption too.
             for (kind in NostrSignerPermissionLedger.REASONABLE_SIGN_KINDS) {
                 assertEquals(
                     NostrOpDecision.ALLOW,
-                    ledger.decide(coordinate, NostrSignerOp.SignKind(kind)),
+                    ledger.decide(coordinate, NostrSignerOp.SignKind(kind), tags = arrayOf(arrayOf("d", "new"))),
                     "kind $kind should be auto-approved under REASONABLE",
                 )
             }
@@ -134,5 +136,96 @@ class NostrSignerPermissionLedgerTest {
             ledger.setPolicy(coordinate, AppSignerPolicy.REASONABLE)
 
             assertEquals(NostrOpDecision.ASK, ledger.decide(coordinate, NostrSignerOp.DecryptFrom("1".repeat(64))))
+        }
+
+    // ---------------------------------------------------------------------
+    // Sensitive ops never keep a standing ALLOW (security review 2026-12-04 #12a)
+    // ---------------------------------------------------------------------
+
+    @Test
+    fun aRememberedAllowForASensitiveKindIsNotStored() =
+        runTest {
+            val ledger = NostrSignerPermissionLedger(InMemoryNostrSignerPermissionStore())
+            ledger.setPolicy(coordinate, AppSignerPolicy.REASONABLE)
+
+            for (kind in listOf(0, 3, 5, 10000, 10001, 10002, 10050, 10006, 10007, 10030, 30000, 22242, 27235)) {
+                val op = NostrSignerOp.SignKind(kind)
+                ledger.record(coordinate, SignerOpGrant.AllowForOp(op))
+                assertEquals(NostrOpDecision.ASK, ledger.decide(coordinate, op), "kind $kind must still prompt after 'always allow'")
+                ledger.record(coordinate, SignerOpGrant.AllowUntil(op, TimeUtils.now() + 86_400L))
+                assertEquals(NostrOpDecision.ASK, ledger.decide(coordinate, op), "kind $kind must still prompt after a timed allow")
+            }
+            ledger.setOpDecision(coordinate, NostrSignerOp.Decrypt, NostrOpDecision.ALLOW)
+            assertEquals(NostrOpDecision.ASK, ledger.decide(coordinate, NostrSignerOp.Decrypt))
+        }
+
+    @Test
+    fun aDenyForASensitiveKindIsStillStored() =
+        runTest {
+            val ledger = NostrSignerPermissionLedger(InMemoryNostrSignerPermissionStore())
+            ledger.setPolicy(coordinate, AppSignerPolicy.REASONABLE)
+
+            ledger.record(coordinate, SignerOpGrant.DenyForOp(NostrSignerOp.SignKind(3)))
+
+            assertEquals(NostrOpDecision.DENY, ledger.decide(coordinate, NostrSignerOp.SignKind(3)))
+        }
+
+    @Test
+    fun aStoredAllowForASensitiveKindFromBeforeTheRuleIsIgnoredAndCleared() =
+        runTest {
+            val store = InMemoryNostrSignerPermissionStore()
+            store.storePolicy(coordinate, AppSignerPolicy.REASONABLE)
+            store.storeOpDecision(coordinate, NostrSignerOp.SignKind(3), NostrOpDecision.ALLOW)
+            val ledger = NostrSignerPermissionLedger(store)
+
+            assertEquals(NostrOpDecision.ASK, ledger.decide(coordinate, NostrSignerOp.SignKind(3)))
+            assertEquals(null, store.loadOpDecision(coordinate, NostrSignerOp.SignKind(3)))
+        }
+
+    @Test
+    fun ordinaryKindsAndTheNarrowDecryptStillRemember() =
+        runTest {
+            val ledger = NostrSignerPermissionLedger(InMemoryNostrSignerPermissionStore())
+            ledger.setPolicy(coordinate, AppSignerPolicy.PARANOID)
+            val alice = NostrSignerOp.DecryptFrom("1".repeat(64))
+
+            ledger.record(coordinate, SignerOpGrant.AllowForOp(NostrSignerOp.SignKind(1)))
+            ledger.record(coordinate, SignerOpGrant.AllowForOp(alice))
+
+            assertEquals(NostrOpDecision.ALLOW, ledger.decide(coordinate, NostrSignerOp.SignKind(1)))
+            assertEquals(NostrOpDecision.ALLOW, ledger.decide(coordinate, alice))
+        }
+
+    // ---------------------------------------------------------------------
+    // REASONABLE and addressable kinds (security review 2026-12-04 #12b)
+    // ---------------------------------------------------------------------
+
+    @Test
+    fun reasonableAsksBeforeReplacingAnAddressTheUserAlreadyHas() =
+        runTest {
+            val existing = setOf(30023 to "my-article", 30023 to "")
+            val ledger = NostrSignerPermissionLedger(InMemoryNostrSignerPermissionStore()) { kind, d -> (kind to d) in existing }
+            ledger.setPolicy(coordinate, AppSignerPolicy.REASONABLE)
+            val article = NostrSignerOp.SignKind(30023)
+
+            assertEquals(NostrOpDecision.ASK, ledger.decide(coordinate, article, tags = arrayOf(arrayOf("d", "my-article"))))
+            // No d tag is the empty d tag, which exists too.
+            assertEquals(NostrOpDecision.ASK, ledger.decide(coordinate, article, tags = emptyArray()))
+            assertEquals(NostrOpDecision.ALLOW, ledger.decide(coordinate, article, tags = arrayOf(arrayOf("d", "brand-new"))))
+            // A caller that does not say what it signs is asked.
+            assertEquals(NostrOpDecision.ASK, ledger.decide(coordinate, article))
+            // Plain notes are not addressable and still auto-sign without tags.
+            assertEquals(NostrOpDecision.ALLOW, ledger.decide(coordinate, NostrSignerOp.SignKind(1)))
+        }
+
+    @Test
+    fun reasonableAsksForAnAddressableKindWhenItCannotTellWhetherItExists() =
+        runTest {
+            val unknown = NostrSignerPermissionLedger(InMemoryNostrSignerPermissionStore()) { _, _ -> null }
+            val unwired = NostrSignerPermissionLedger(InMemoryNostrSignerPermissionStore())
+            for (ledger in listOf(unknown, unwired)) {
+                ledger.setPolicy(coordinate, AppSignerPolicy.REASONABLE)
+                assertEquals(NostrOpDecision.ASK, ledger.decide(coordinate, NostrSignerOp.SignKind(30818), tags = arrayOf(arrayOf("d", "x"))))
+            }
         }
 }

@@ -34,6 +34,7 @@ import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequestConnect
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequestNip44Decrypt
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequestSign
 import com.vitorpamplona.quartz.nip46RemoteSigner.server.Nip46ConnectDecision
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -543,5 +544,46 @@ class Nip46PermissionAuthorizerTest {
 
             assertEquals(null, ledger.store.loadPolicy(coordinate))
             assertEquals(null, store.load(coordinate))
+        }
+
+    // ---------------------------------------------------------------------
+    // Security review 2026-12-04 #12: created_at bound, sensitive ops
+    // ---------------------------------------------------------------------
+
+    @Test
+    fun aSignRequestDatedFarInTheFutureIsRefusedEvenUnderFullTrust() =
+        runTest {
+            val ledger = ledger()
+            ledger.setPolicy(coordinate, AppSignerPolicy.FULL_TRUST)
+            var prompts = 0
+            val authorizer =
+                Nip46PermissionAuthorizer(ledger, signerPubKey = signer, validateSecret = { _, _ -> true }, opConsent = { _, _, _, _ ->
+                    prompts++
+                    SignerOpGrant.AllowOnce
+                })
+            val year2100 = BunkerRequestSign("1", EventTemplate<Event>(createdAt = 4_102_444_800L, kind = 1, tags = emptyArray(), content = "x"))
+            val soon = BunkerRequestSign("2", EventTemplate<Event>(createdAt = TimeUtils.now() + 60, kind = 1, tags = emptyArray(), content = "x"))
+
+            assertFalse(authorizer.authorize(client, year2100))
+            assertTrue(authorizer.authorize(client, soon))
+            assertEquals(0, prompts)
+        }
+
+    @Test
+    fun alwaysAllowOnADeletionIsAskedAgainNextTime() =
+        runTest {
+            val ledger = ledger()
+            ledger.setPolicy(coordinate, AppSignerPolicy.REASONABLE)
+            var prompts = 0
+            val authorizer =
+                Nip46PermissionAuthorizer(ledger, signerPubKey = signer, validateSecret = { _, _ -> true }, opConsent = { _, _, op, _ ->
+                    prompts++
+                    SignerOpGrant.AllowForOp(op)
+                })
+
+            assertTrue(authorizer.authorize(client, signRequest(5)))
+            assertTrue(authorizer.authorize(client, signRequest(5)))
+
+            assertEquals(2, prompts)
         }
 }

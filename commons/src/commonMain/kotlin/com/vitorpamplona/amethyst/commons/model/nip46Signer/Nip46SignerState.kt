@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppConnectResult
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppSignerPolicy
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrOpDecision
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermissionLedger
+import com.vitorpamplona.amethyst.commons.connectedApps.signers.SensitiveSignerOps
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ActivityEntry
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ActivityLog
@@ -496,10 +497,12 @@ class Nip46SignerState(
         return try {
             if (grantedPolicy != null) {
                 ledger.setPolicy(coordinate, grantedPolicy)
-                // The user just reviewed and approved these declared perms, so honor them — including
-                // sensitive ones — unless they chose PARANOID (ask every time, pre-grant nothing).
+                // The user just reviewed these declared perms, so pre-grant them unless they chose
+                // PARANOID (ask every time, pre-grant nothing). Never the sensitive ones: the link's
+                // name and icon are the app's own claim, and a follow-list wipe, a deletion, relay
+                // AUTH or a decrypt must still be asked for each time (the connect card says so).
                 if (grantedPolicy != AppSignerPolicy.PARANOID) {
-                    requestedOps.forEach { ledger.setOpDecision(coordinate, it, NostrOpDecision.ALLOW) }
+                    requestedOps.filterNot(SensitiveSignerOps::isSensitive).forEach { ledger.setOpDecision(coordinate, it, NostrOpDecision.ALLOW) }
                 }
             }
             ledger.updateLastUsed(coordinate)

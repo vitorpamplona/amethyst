@@ -76,7 +76,8 @@ class NappletPermissionLedger private constructor(
     ): PermissionDecision {
         val persistent = store.load(identity.coordinate)[capability]
         if (persistent == GrantState.DENY) return PermissionDecision.DENY
-        if (persistent == GrantState.ALLOW_ALWAYS) return PermissionDecision.ALLOW
+        // A standing allow the capability may not hold (stored before it lost that) is not honored.
+        if (persistent == GrantState.ALLOW_ALWAYS && capability.canGrantAlways) return PermissionDecision.ALLOW
 
         val sessionGrant = lock.withLock { session[sessionKey(identity)]?.get(capability) }
         if (sessionGrant == GrantState.ALLOW_SESSION) return PermissionDecision.ALLOW
@@ -94,6 +95,8 @@ class NappletPermissionLedger private constructor(
         capability: NappletCapability,
         grant: GrantState,
     ) {
+        // Never stored for a capability that may not hold a standing grant: it stays one-shot.
+        if (grant == GrantState.ALLOW_ALWAYS && !capability.canGrantAlways) return
         when (grant) {
             GrantState.ALLOW_ALWAYS, GrantState.DENY -> {
                 // A new persistent decision supersedes any lingering session grant.

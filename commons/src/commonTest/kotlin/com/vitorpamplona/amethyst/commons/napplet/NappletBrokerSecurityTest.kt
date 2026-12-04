@@ -120,12 +120,14 @@ class NappletBrokerSecurityTest {
             assertTrue(events.isEmpty(), "a DM must be withheld without a decrypt grant, got $events")
         }
 
+    // The broad decrypt grant can no longer be stored (security review 2026-12-04 #12a), so the
+    // standing grant that releases a DM is the one for its sender.
     @Test
     fun anExplicitDecryptGrantReleasesTheDm() =
         runTest {
             val dm = dmTo(stranger, user.pubKey, "the secret")
             val signerLedger = NostrSignerPermissionLedger(InMemoryNostrSignerPermissionStore())
-            signerLedger.setOpDecision(signerCoordinate, NostrSignerOp.Decrypt, NostrOpDecision.ALLOW)
+            signerLedger.setOpDecision(signerCoordinate, NostrSignerOp.DecryptFrom(stranger.pubKey), NostrOpDecision.ALLOW)
 
             val events = query(broker(listOf(dm), AppSignerPolicy.REASONABLE, signerLedger))
 
@@ -361,7 +363,7 @@ class NappletBrokerSecurityTest {
             val dm = dmTo(stranger, user.pubKey, "the secret")
             val signerLedger = NostrSignerPermissionLedger(InMemoryNostrSignerPermissionStore())
             signerLedger.setPolicy(signerCoordinate, AppSignerPolicy.REASONABLE)
-            signerLedger.setOpDecision(signerCoordinate, NostrSignerOp.Decrypt, NostrOpDecision.ALLOW)
+            signerLedger.setOpDecision(signerCoordinate, NostrSignerOp.DecryptFrom(stranger.pubKey), NostrOpDecision.ALLOW)
             val ledger = NappletPermissionLedger(InMemoryNappletPermissionStore())
             ledger.record(applet, NappletCapability.RELAY, GrantState.ALLOW_ALWAYS)
             val dialogOpen = CompletableDeferred<Unit>()
