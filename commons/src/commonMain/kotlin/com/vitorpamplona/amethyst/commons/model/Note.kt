@@ -100,10 +100,37 @@ class AddressableNote(
 
     override fun address() = address
 
+    /**
+     * The `published_at` the kind carries, which every edit keeps, else `created_at`. Never later
+     * than `created_at`: a date in the future would pin the item at the top of every feed sorted
+     * by it, and nothing can be published after the event that says so was signed.
+     */
     override fun createdAt(): Long? {
         val currentEvent = event ?: return null
-        if (currentEvent is PublishedAtProvider) return currentEvent.publishedAt() ?: currentEvent.createdAt
+        if (currentEvent is PublishedAtProvider) {
+            return currentEvent.publishedAt()?.let { minOf(it, currentEvent.createdAt) } ?: currentEvent.createdAt
+        }
         return currentEvent.createdAt
+    }
+
+    /**
+     * Ids of the versions of this address that were loaded as notes of their own, newest last,
+     * at most [MAX_VERSION_IDS]. An `a` deletion removes them through here rather than by
+     * scanning every note in the cache.
+     */
+    @Volatile
+    var versionIds: List<HexKey> = emptyList()
+        private set
+
+    fun addVersion(id: HexKey) {
+        syncLock.withLock {
+            if (id in versionIds) return
+            versionIds = (versionIds + id).takeLast(MAX_VERSION_IDS)
+        }
+    }
+
+    companion object {
+        const val MAX_VERSION_IDS = 32
     }
 
     fun dTag(): String = address.dTag
@@ -121,7 +148,7 @@ open class Note(
     // Per-instance lock shared by the previously @Synchronized methods (zap /
     // onchain-zap / zap-payment / relay-add / flowSet lifecycle). Replaces the
     // JVM-only @Synchronized annotation so this class compiles on iOS.
-    private val syncLock = KmpLock()
+    protected val syncLock = KmpLock()
 
     // These fields are only available after the Text Note event is received.
     // They are immutable after that.
@@ -1588,6 +1615,8 @@ open class Note(
     fun boostedBy(loggedIn: User): List<Note> = boosts.filter { it.author == loggedIn }
 
     fun moveAllReferencesTo(note: AddressableNote) {
+        note.addVersion(idHex)
+
         // migrates these comments to a new version
         replies.forEach {
             note.addReply(it)
