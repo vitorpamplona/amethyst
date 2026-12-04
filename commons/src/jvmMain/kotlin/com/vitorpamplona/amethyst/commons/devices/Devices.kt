@@ -91,6 +91,13 @@ class Devices(
     /** The device each chat (by key) works on, as the user or its agent picked it. */
     val selection: StateFlow<Map<String, String>> = _selection.asStateFlow()
 
+    /**
+     * Which device each pick meant: what it runs ([DeviceInfo.source]) and whose copy it is. A serial
+     * alone names whatever holds it now, and emulators reuse theirs: the next one to start after a
+     * workstream's copy went would take over every pick of the copy.
+     */
+    private val pickedAs = ConcurrentHashMap<String, PickedDevice>()
+
     /** Phones the user let agents use; virtual devices need no leave. */
     private val allowed = MutableStateFlow<Set<String>>(emptySet())
 
@@ -292,7 +299,26 @@ class Devices(
     }
 
     /** Forgets [chatKey]'s pick: it shows its own copy, or nothing, again. */
-    fun unselect(chatKey: String) = _selection.update { it - chatKey }
+    fun unselect(chatKey: String) {
+        pickedAs.remove(chatKey)
+        _selection.update { it - chatKey }
+    }
+
+    /**
+     * Whether [device] is the one [chatKey] picked, not another that took its serial. What it runs
+     * may not be known yet when it is picked (an emulator before its discovery file): it is taken
+     * then from the first sight of it.
+     */
+    private fun isPicked(
+        chatKey: String,
+        device: DeviceInfo,
+    ): Boolean {
+        val picked = pickedAs[chatKey] ?: return true.also { pickedAs[chatKey] = PickedDevice.of(device) }
+        if (picked.owner != device.owner) return false
+        if (picked.source != null && device.source != null && picked.source != device.source) return false
+        if (picked.source == null && device.source != null) pickedAs[chatKey] = PickedDevice.of(device)
+        return true
+    }
 
     /** Whether this is what starting [id] for [owner] made (or reused): the same source and owner, not on its way out. */
     private fun DeviceInfo.isStartOf(
@@ -366,7 +392,12 @@ class Devices(
     fun select(
         chatKey: String,
         serial: String,
-    ) = _selection.update { it + (chatKey to serial) }
+    ) {
+        _state.value.devices
+            .firstOrNull { it.serial == serial }
+            ?.let { pickedAs[chatKey] = PickedDevice.of(it) } ?: pickedAs.remove(chatKey)
+        _selection.update { it + (chatKey to serial) }
+    }
 
     /**
      * The device [chatKey] works on: the one picked for it if still there, else its own copy. A
@@ -376,7 +407,9 @@ class Devices(
     fun selected(chatKey: String?): DeviceInfo? {
         val devices = _state.value.devices
         if (chatKey == null) return devices.filter { it.isOnline && it.owner == null }.singleOrNull()
-        _selection.value[chatKey]?.let { serial -> devices.firstOrNull { it.serial == serial }?.let { return it } }
+        _selection.value[chatKey]?.let { serial ->
+            devices.firstOrNull { it.serial == serial && isPicked(chatKey, it) }?.let { return it }
+        }
         return devices.firstOrNull { it.owner == chatKey && it.status != DeviceStatus.OFFLINE }
     }
 
@@ -467,5 +500,15 @@ class Devices(
         val supported: Boolean by lazy {
             AndroidSdk.home() != null || XcodeTools().available || ContainerRuntime.find() != null || OffscreenProtocol.dir().isDirectory
         }
+    }
+}
+
+/** What a pick meant beyond its serial: what the device runs, and whose copy it is. */
+private data class PickedDevice(
+    val source: String?,
+    val owner: String?,
+) {
+    companion object {
+        fun of(device: DeviceInfo) = PickedDevice(device.source, device.owner)
     }
 }
