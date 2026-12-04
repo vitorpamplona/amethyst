@@ -40,8 +40,8 @@ internal object IosShareSheet {
 
     /**
      * Shows the sheet for [items] (`NSURL`s of files, links or strings) over whatever is on screen.
-     * [onDone] says whether the user sent them somewhere; it never runs when nothing could present
-     * the sheet, which the false return reports instead.
+     * [onDone] runs once, when the sheet is gone, and says whether the user sent them somewhere; it
+     * never runs when nothing could present the sheet, which the false return reports instead.
      */
     fun present(
         items: List<Any>,
@@ -49,7 +49,11 @@ internal object IosShareSheet {
     ): Boolean {
         val top = topViewController() ?: return false
         val sheet = UIActivityViewController(activityItems = items, applicationActivities = null)
-        sheet.completionWithItemsHandler = { _, completed, _, _ -> onDone(completed) }
+        // The handler also runs when one activity is cancelled and the sheet stays up for another
+        // choice (iOS 13+); the sheet is gone only once an activity completed or none was chosen.
+        sheet.completionWithItemsHandler = { activityType, completed, _, _ ->
+            if (completed || activityType == null) onDone(completed)
+        }
         // On iPad the sheet is a popover and must point at something.
         sheet.popoverPresentationController?.sourceView = top.view
         top.presentViewController(sheet, animated = true, completion = null)

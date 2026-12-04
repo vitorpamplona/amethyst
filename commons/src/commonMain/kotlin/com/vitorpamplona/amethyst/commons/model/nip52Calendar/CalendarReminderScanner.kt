@@ -185,3 +185,85 @@ sealed interface ReminderTime {
 
     data object Never : ReminderTime
 }
+
+/**
+ * Which local notifications a platform that books reminders ahead (iOS) adds and takes away. A
+ * booking's id is `<prefix><eventId>:<start>:<fireAt>`, so the pending list alone says what is booked.
+ */
+object ReminderBookings {
+    const val ID_PREFIX = "calendar-reminder:"
+
+    /** What to book now, and which pending bookings to take away first. */
+    class Plan(
+        val toBook: List<Booking>,
+        val toRemove: List<String>,
+    )
+
+    /** A reminder to book: [id] fires in [inSeconds], saying the appointment is [minutesAway]. */
+    class Booking(
+        val id: String,
+        val appointment: UpcomingAppointment,
+        val inSeconds: Long,
+        val minutesAway: Int,
+    )
+
+    /**
+     * Books each of [appointments] [leadMinutes] before its start, the soonest first and at most
+     * [maxBooked]; one whose lead window has begun is booked to fire at once, unless [notified]
+     * says its reminder was already booked or shown. A pending booking goes when its appointment is
+     * gone or booked again at another time, but one of a [notified] appointment that is not
+     * rebooked stays: taken away, it could never be booked again. So does one firing within
+     * [keepDueSeconds], which would otherwise be lost while it is being shown.
+     */
+    fun plan(
+        appointments: List<UpcomingAppointment>,
+        leadMinutes: Int,
+        now: Long,
+        notified: (UpcomingAppointment) -> Boolean,
+        pending: Set<String>,
+        maxBooked: Int,
+        keepDueSeconds: Long,
+    ): Plan {
+        val wanted = LinkedHashMap<String, Booking>()
+        val settled = mutableSetOf<String>()
+        appointments.sortedBy { it.start }.forEach { appointment ->
+            val wasNotified = notified(appointment)
+            if (wasNotified) settled += keyOf(appointment)
+            if (wanted.size >= maxBooked) return@forEach
+            when (val time = appointment.reminderTime(leadMinutes, now, wasNotified)) {
+                is ReminderTime.At -> {
+                    val id = idFor(appointment, time.epochSeconds)
+                    wanted[id] = Booking(id, appointment, time.epochSeconds - now, ((appointment.start - time.epochSeconds) / 60L).toInt())
+                }
+
+                ReminderTime.Now -> {
+                    val id = idFor(appointment, now)
+                    wanted[id] = Booking(id, appointment, 1L, appointment.dueAt(now).minutesAway)
+                }
+
+                ReminderTime.Never -> {}
+            }
+        }
+
+        val toBook = wanted.values.filter { it.id !in pending }
+        val rebooked = toBook.mapTo(HashSet()) { keyOf(it.appointment) }
+        val toRemove =
+            pending.filter { id ->
+                id !in wanted &&
+                    (keyOf(id) in rebooked || keyOf(id) !in settled) &&
+                    (fireAtOf(id) ?: 0L) > now + keepDueSeconds
+            }
+        return Plan(toBook, toRemove)
+    }
+
+    fun idFor(
+        appointment: UpcomingAppointment,
+        fireAt: Long,
+    ) = "${keyOf(appointment)}:$fireAt"
+
+    private fun keyOf(appointment: UpcomingAppointment) = "$ID_PREFIX${appointment.eventId}:${appointment.start}"
+
+    private fun keyOf(id: String) = id.substringBeforeLast(':')
+
+    private fun fireAtOf(id: String) = id.substringAfterLast(':').toLongOrNull()
+}

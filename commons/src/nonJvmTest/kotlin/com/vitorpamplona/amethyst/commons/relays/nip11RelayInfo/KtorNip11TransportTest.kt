@@ -29,6 +29,7 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.fail
 
 /** [KtorNip11Transport], iOS's NIP-11 transport, against a mock server, through the shared fetcher. */
@@ -81,5 +82,25 @@ class KtorNip11TransportTest {
 
             assertEquals(Nip11ErrorCode.FAIL_WITH_HTTP_STATUS, code)
             assertEquals("503", detail)
+        }
+
+    @Test
+    fun aUrlOkHttpWouldRefuseIsReportedAsInvalid() =
+        runTest {
+            var requests = 0
+            val transport =
+                KtorNip11Transport {
+                    HttpClient(
+                        MockEngine {
+                            requests++
+                            respond("{}", HttpStatusCode.OK)
+                        },
+                    )
+                }
+
+            listOf("relay.example.com", "ftp://relay.example.com/", "https:///nohost", "https://relay example.com/").forEach { url ->
+                assertFailsWith<Nip11InvalidUrlException>(url) { transport.get(relay, url, HttpNip11Fetcher.ACCEPT) }
+            }
+            assertEquals(0, requests, "nothing is sent for an invalid URL")
         }
 }

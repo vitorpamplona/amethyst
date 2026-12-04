@@ -675,7 +675,7 @@ class IosAppModules(
     val accountsTorStateConnector = AccountsTorStateConnector(accountsCache, torRelayState, applicationIOScope)
 
     /** Calendar "starting soon" reminders, booked ahead as local notifications. */
-    val calendarReminders = IosCalendarReminders(appStores, { accountsCache.accounts.value.keys }, applicationIOScope).also { it.start() }
+    val calendarReminders = IosCalendarReminders(appStores, accountsCache.accounts.map { it.keys }, applicationIOScope).also { it.start() }
 
     companion object {
         /** How a NIP-46 bunker shows this app when it asks the user to approve it. */

@@ -142,7 +142,7 @@ class Nip96Client<Body>(
             }
 
         val authorization = httpAuth(server.apiUrl, "POST", null)?.toAuthToken()
-        val response = transport.postMultipart(server.apiUrl, authorization, fields, "$fileName.$extension", contentType, length, body, onUploadProgress)
+        val response = transport.postMultipart(server.apiUrl, authorization, fields, withExtension(fileName, extension), contentType, length, body, onUploadProgress)
 
         if (!response.isSuccessful) throw uploadFailure(server, response)
 
@@ -190,7 +190,7 @@ class Nip96Client<Body>(
     ): Boolean {
         val extension = contentType?.let { extensionFor(it) ?: fallbackExtensionForMimeType(it) } ?: ""
         val authorization = httpAuth(server.apiUrl, "DELETE", null)?.toAuthToken()
-        val response = transport.delete(server.apiUrl.removeSuffix("/") + "/$hash.$extension", authorization)
+        val response = transport.delete(server.apiUrl.removeSuffix("/") + "/" + withExtension(hash, extension), authorization)
         if (response.isSuccessful) return JsonMapper.fromJson<DeleteResult>(response.body).status == "success"
 
         val explanation = HttpStatusMessages.resourceIdFor(response.status)
@@ -254,6 +254,12 @@ class Nip96Client<Body>(
         const val MAX_PROCESSING_POLLS = 1200
 
         fun String.displayUrl() = this.removeSuffix("/").removePrefix("https://")
+
+        /** [name] with its [extension], or [name] alone when there is none: never a trailing dot. */
+        fun withExtension(
+            name: String,
+            extension: String,
+        ) = if (extension.isEmpty()) name else "$name.$extension"
 
         /**
          * The extension for [mimeType] when the platform has none. Without one the server gets

@@ -147,6 +147,20 @@ class Nip96ClientTest {
         }
 
     @Test
+    fun aFileOfUnknownTypeIsNamedWithoutATrailingDot() =
+        runTest {
+            val transport = FakeNip96Transport()
+            transport.postReply = Nip96HttpResponse(200, """{"status":"success","nip94_event":{"tags":[["url","https://files.example.com/a"]]}}""")
+
+            Nip96Client(transport).send(contentType = null)
+            Nip96Client(transport).delete("abc", null, server, { _, _, _ -> null })
+
+            val name = transport.posts.single().fileName
+            assertTrue(name.isNotEmpty() && !name.contains('.'), name)
+            assertEquals(listOf("https://files.example.com/api/v2/abc"), transport.deletes)
+        }
+
+    @Test
     fun deletesByHashAndExtension() =
         runTest {
             val transport = FakeNip96Transport()

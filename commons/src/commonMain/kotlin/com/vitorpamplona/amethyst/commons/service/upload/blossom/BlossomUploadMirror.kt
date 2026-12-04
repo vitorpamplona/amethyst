@@ -25,6 +25,8 @@ import com.vitorpamplona.amethyst.commons.service.upload.BlossomBlobClient
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomServerUrl
 import com.vitorpamplona.quartz.utils.Log
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -80,12 +82,18 @@ object BlossomUploadMirror {
         if (targets.isEmpty()) return
 
         val auth = account.createBlossomUploadAuth(hash, size ?: 0L, "Mirror $hash").toAuthorizationHeader()
-        targets.forEach { target ->
-            try {
-                clientFor(target).mirrorOrUpload(url, hash, contentType ?: OCTET_STREAM, target, auth)
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                Log.w(TAG, "Failed to mirror $hash to $target", e)
+        // All at once: each server takes as long as it needs to fetch the blob, so one at a time
+        // would leave the last server waiting for every other one.
+        coroutineScope {
+            targets.forEach { target ->
+                launch {
+                    try {
+                        clientFor(target).mirrorOrUpload(url, hash, contentType ?: OCTET_STREAM, target, auth)
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
+                        Log.w(TAG, "Failed to mirror $hash to $target", e)
+                    }
+                }
             }
         }
     }

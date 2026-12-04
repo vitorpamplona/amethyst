@@ -49,10 +49,17 @@ class KtorNip11Transport(
             } catch (e: Exception) {
                 throw Nip11InvalidUrlException(e.message, e)
             }
+        // Ktor parses almost anything, so check what OkHttp's builder would refuse: an http(s) URL
+        // with a host. The relay screens then show the same error on every platform.
+        if (parsed.protocol.name !in HTTP_SCHEMES || parsed.host.isBlank() || url.any { it.isWhitespace() }) {
+            throw Nip11InvalidUrlException("Not an http(s) URL with a host: $url")
+        }
         val response = client(relay).get(parsed) { header(HttpHeaders.Accept, accept) }
         return Nip11HttpResponse(response.status.value, response.bodyAsText())
     }
 }
+
+private val HTTP_SCHEMES = setOf("http", "https")
 
 /** A [Nip11CachedRetriever] over Ktor, the client picked per relay. */
 fun Nip11CachedRetriever(client: (NormalizedRelayUrl) -> HttpClient): Nip11CachedRetriever = Nip11CachedRetriever(HttpNip11Fetcher(KtorNip11Transport(client)))

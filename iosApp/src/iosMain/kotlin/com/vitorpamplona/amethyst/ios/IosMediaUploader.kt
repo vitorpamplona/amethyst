@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.service.image.ThumbhashWrapper
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomAuth
 import com.vitorpamplona.amethyst.commons.service.upload.FileHeader
 import com.vitorpamplona.amethyst.commons.service.upload.KtorBlossomClient
+import com.vitorpamplona.amethyst.commons.service.upload.ServedBlob
 import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomUploadMirror
 import com.vitorpamplona.amethyst.commons.service.upload.uploadToFirstAccepting
 import com.vitorpamplona.amethyst.commons.service.uploads.CompressorQuality
@@ -265,17 +266,24 @@ class IosMediaUploader(
         val url = result.url?.ifBlank { null } ?: return progress.error(UploadError.SERVER_DID_NOT_PROVIDE_URL)
 
         progress.updateState(READ_BACK_CEILING, UploadingState.Downloading)
-        val served = downloadServed(url) ?: return progress.error(UploadError.COULD_NOT_DOWNLOAD_FROM_SERVER)
+        val served = hashServed(url) ?: return progress.error(UploadError.COULD_NOT_DOWNLOAD_FROM_SERVER)
         progress.updateState(HASHING_CEILING, UploadingState.Hashing)
-        val servedHash = withContext(Dispatchers.Default) { sha256(served).toHexKey() }
-        // An optimized picture may have another size or format: describe what is served.
+        val servedHash = served.sha256
+        val servedSize = served.size.toInt()
+        // An optimized picture may have another size or format: describe what is served. Only a
+        // changed picture is downloaded whole, for its dimensions and preview hashes.
         val servedType = result.type ?: prepared.mimeType
-        val described = if (servedHash != hash && servedType.startsWith("image")) withContext(Dispatchers.Default) { IosImageTranscoder.describe(served, servedType) } else null
+        val described =
+            if (servedHash != hash && servedType.startsWith("image")) {
+                blossom.download(url)?.let { bytes -> withContext(Dispatchers.Default) { IosImageTranscoder.describe(bytes, servedType) } }
+            } else {
+                null
+            }
         val header =
             if (described != null) {
-                FileHeader(servedType, servedHash, served.size, DimensionTag(described.width, described.height), described.blurhash?.let { BlurhashWrapper(it) }, described.thumbhash?.let { ThumbhashWrapper(it) })
+                FileHeader(servedType, servedHash, servedSize, DimensionTag(described.width, described.height), described.blurhash?.let { BlurhashWrapper(it) }, described.thumbhash?.let { ThumbhashWrapper(it) })
             } else {
-                prepared.header(servedHash, served.size).let { if (servedType == it.mimeType) it else FileHeader(servedType, servedHash, served.size, it.dim, it.blurHash, it.thumbHash) }
+                prepared.header(servedHash, servedSize).let { if (servedType == it.mimeType) it else FileHeader(servedType, servedHash, servedSize, it.dim, it.blurHash, it.thumbHash) }
             }
 
         val finished =
@@ -290,7 +298,7 @@ class IosMediaUploader(
                 ),
             )
         if (finished is UploadingState.Finished && BlossomUploadMirror.wanted(account, buzzWorkspace = false, forcedSigner = null)) {
-            mirrorInBackground(url, servedHash, served.size.toLong(), servedType, server.baseUrl, account)
+            mirrorInBackground(url, servedHash, served.size, servedType, server.baseUrl, account)
         }
         return finished
     }
@@ -365,17 +373,17 @@ class IosMediaUploader(
 
             val url = result.url?.ifBlank { null } ?: return progress.error(UploadError.SERVER_DID_NOT_PROVIDE_URL)
             progress.updateState(READ_BACK_CEILING, UploadingState.Downloading)
-            val served = downloadServed(url) ?: return progress.error(UploadError.COULD_NOT_DOWNLOAD_FROM_SERVER)
+            val served = hashServed(url) ?: return progress.error(UploadError.COULD_NOT_DOWNLOAD_FROM_SERVER)
             progress.updateState(HASHING_CEILING, UploadingState.Hashing)
-            val hash = withContext(Dispatchers.Default) { sha256(served).toHexKey() }
-            val local = prepared.header(hash, served.size)
+            val hash = served.sha256
+            val local = prepared.header(hash, served.size.toInt())
             progress.finish(
                 UploadOrchestrator.OrchestratorResult.ServerResult(
                     fileHeader =
                         FileHeader(
                             mimeType = result.type ?: contentType,
                             hash = hash,
-                            size = served.size,
+                            size = served.size.toInt(),
                             dim = result.dimension ?: local.dim,
                             blurHash = result.blurHash ?: local.blurHash,
                             thumbHash = result.thumbHash ?: local.thumbHash,
@@ -393,10 +401,14 @@ class IosMediaUploader(
             failed(progress, e)
         }
 
-    /** What [url] serves, asked again for a while: a NIP-96 server may not serve a file at once. */
-    private suspend fun downloadServed(url: String): ByteArray? {
+    /**
+     * The hash and size of what [url] serves, asked again for a while: a NIP-96 server may not serve
+     * a file at once. Hashed as it streams, as Android does, so a long video is never held in memory
+     * a second time.
+     */
+    private suspend fun hashServed(url: String): ServedBlob? {
         repeat(SERVED_ATTEMPTS) { attempt ->
-            blossom.download(url)?.let { return it }
+            blossom.hashServed(url)?.let { return it }
             if (attempt < SERVED_ATTEMPTS - 1) delay(SERVED_RETRY_MS)
         }
         return null

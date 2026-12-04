@@ -20,8 +20,9 @@
  */
 package com.vitorpamplona.amethyst.ios.calendar
 
+import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.nip52Calendar.CalendarReminderScanner
-import com.vitorpamplona.amethyst.commons.model.nip52Calendar.ReminderTime
+import com.vitorpamplona.amethyst.commons.model.nip52Calendar.ReminderBookings
 import com.vitorpamplona.amethyst.commons.model.nip52Calendar.UpcomingAppointment
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
 import com.vitorpamplona.amethyst.commons.model.preferences.CALENDAR_REMINDER_LOG_STORE
@@ -34,17 +35,24 @@ import com.vitorpamplona.amethyst.commons.resources.calendar_reminder_default_ti
 import com.vitorpamplona.amethyst.commons.ui.loadPluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip52Calendar.appt.day.CalendarDateSlotEvent
+import com.vitorpamplona.quartz.nip52Calendar.appt.time.CalendarTimeSlotEvent
+import com.vitorpamplona.quartz.nip52Calendar.rsvp.CalendarRSVPEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import platform.Foundation.NSError
 import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionSound
@@ -77,72 +85,64 @@ import kotlin.coroutines.resume
 class IosCalendarReminders(
     appStores: AppPreferenceStores,
     // The accounts loaded on this phone: their RSVPs, not their follows'.
-    private val accounts: () -> Set<HexKey>,
+    private val accounts: Flow<Set<HexKey>>,
     private val scope: CoroutineScope,
 ) {
     private val settings = CalendarReminderSettingsStore(appStores.getDataStore(CALENDAR_REMINDER_SETTINGS_STORE))
     private val log = CalendarReminderLogStore(appStores.getDataStore(CALENDAR_REMINDER_LOG_STORE))
     private val center get() = UNUserNotificationCenter.currentNotificationCenter()
 
-    // The timer and a change of the settings must not book the same reminder twice.
-    private val booking = Mutex()
+    // The bookings are made ahead, so they only change when an RSVP or an appointment does.
+    private val calendarChanged = Channel<Unit>(Channel.CONFLATED)
 
     fun start() {
         IosNotificationClicks.install()
         scope.launch {
-            settings.flow.distinctUntilChanged().collectLatest {
-                while (true) {
-                    rebook()
-                    delay(REBOOK_INTERVAL_MS)
+            merge(LocalCache.live.newEventBundles, LocalCache.live.deletedEventBundles)
+                .filter { notes -> notes.any { it.event?.kind in CALENDAR_KINDS } }
+                .collect { calendarChanged.trySend(Unit) }
+        }
+        scope.launch {
+            combine(settings.flow.distinctUntilChanged(), accounts.distinctUntilChanged()) { _, pubKeys -> pubKeys }
+                .collectLatest { pubKeys ->
+                    while (true) {
+                        rebook(pubKeys)
+                        // A slow fallback still books what lies past the booking limit and prunes the log.
+                        withTimeoutOrNull(FALLBACK_INTERVAL_MS) { calendarChanged.receive() }
+                        // Events arrive in bursts: one booking for the lot.
+                        delay(SETTLE_MS)
+                    }
                 }
-            }
         }
     }
 
-    private suspend fun rebook() {
+    // collectLatest runs one rebook at a time, so two of them can't book the same reminder.
+    private suspend fun rebook(pubKeys: Set<HexKey>) {
         try {
-            booking.withLock {
-                val reminderSettings = settings.load()
-                val now = TimeUtils.now()
+            val reminderSettings = settings.load()
+            val now = TimeUtils.now()
+
+            if (!reminderSettings.enabled) {
                 val pending = pendingIds()
+                if (pending.isNotEmpty()) center.removePendingNotificationRequestsWithIdentifiers(pending.toList())
+                return
+            }
 
-                if (!reminderSettings.enabled) {
-                    if (pending.isNotEmpty()) center.removePendingNotificationRequestsWithIdentifiers(pending.toList())
-                    return
+            val appointments = CalendarReminderScanner.upcoming(pubKeys, now)
+            val notified = appointments.filterTo(HashSet()) { log.wasNotified(it.eventId, it.start) }
+            val plan = ReminderBookings.plan(appointments, reminderSettings.leadMinutes, now, { it in notified }, pendingIds(), MAX_BOOKED, KEEP_DUE_SECONDS)
+
+            if (plan.toRemove.isNotEmpty()) center.removePendingNotificationRequestsWithIdentifiers(plan.toRemove)
+            CalendarReminderScanner.prune(log, now)
+
+            // Asked only when there is a reminder to show, so nobody meets the prompt before they
+            // have an appointment (iOS shows it only the first time).
+            if (plan.toBook.isEmpty() || !authorized()) return
+
+            plan.toBook.forEach { booking ->
+                if (book(booking.id, booking.appointment, booking.inSeconds, booking.minutesAway)) {
+                    log.markNotified(booking.appointment.eventId, booking.appointment.start)
                 }
-                if (!authorized()) return
-
-                val wanted = mutableMapOf<String, Pair<UpcomingAppointment, ReminderTime>>()
-                CalendarReminderScanner
-                    .upcoming(accounts(), now)
-                    .sortedBy { it.start }
-                    .forEach { appointment ->
-                        val time = appointment.reminderTime(reminderSettings.leadMinutes, now, log.wasNotified(appointment.eventId, appointment.start))
-                        val fireAt =
-                            when (time) {
-                                is ReminderTime.At -> time.epochSeconds
-                                ReminderTime.Now -> now
-                                ReminderTime.Never -> return@forEach
-                            }
-                        if (wanted.size < MAX_BOOKED) wanted[idFor(appointment, fireAt)] = appointment to time
-                    }
-
-                // A booking about to fire is left alone: taken away now, it would be lost, since it is marked sent.
-                val stale = pending.filter { it !in wanted && (fireAtOf(it) ?: 0L) > now + KEEP_DUE_SECONDS }
-                if (stale.isNotEmpty()) center.removePendingNotificationRequestsWithIdentifiers(stale)
-
-                wanted.forEach { (id, entry) ->
-                    if (id in pending) return@forEach
-                    val (appointment, time) = entry
-                    val (inSeconds, minutesAway) =
-                        when (time) {
-                            is ReminderTime.At -> (time.epochSeconds - now) to ((appointment.start - time.epochSeconds) / 60L).toInt()
-                            else -> 1L to appointment.dueAt(now).minutesAway
-                        }
-                    if (book(id, appointment, inSeconds, minutesAway)) log.markNotified(appointment.eventId, appointment.start)
-                }
-
-                CalendarReminderScanner.prune(log, now)
             }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
@@ -179,7 +179,7 @@ class IosCalendarReminders(
                     requests
                         .orEmpty()
                         .mapNotNull { (it as? UNNotificationRequest)?.identifier }
-                        .filterTo(HashSet()) { it.startsWith(ID_PREFIX) },
+                        .filterTo(HashSet()) { it.startsWith(ReminderBookings.ID_PREFIX) },
                 )
             }
         }
@@ -190,19 +190,14 @@ class IosCalendarReminders(
             center.requestAuthorizationWithOptions(UNAuthorizationOptionAlert or UNAuthorizationOptionSound) { granted, _ -> cont.resume(granted) }
         }
 
-    private fun idFor(
-        appointment: UpcomingAppointment,
-        fireAt: Long,
-    ) = "$ID_PREFIX${appointment.eventId}:${appointment.start}:$fireAt"
-
-    private fun fireAtOf(id: String) = id.substringAfterLast(':').toLongOrNull()
-
     companion object {
         private const val TAG = "IosCalendarReminders"
         private const val THREAD_ID = "calendar_reminders"
-        private const val ID_PREFIX = "calendar-reminder:"
 
-        private const val REBOOK_INTERVAL_MS = 60_000L
+        private const val FALLBACK_INTERVAL_MS = 15 * 60_000L
+        private const val SETTLE_MS = 2_000L
+
+        private val CALENDAR_KINDS = setOf(CalendarRSVPEvent.KIND, CalendarTimeSlotEvent.KIND, CalendarDateSlotEvent.KIND)
 
         // iOS keeps 64 pending local notifications per app: the soonest, with room for others.
         private const val MAX_BOOKED = 48
