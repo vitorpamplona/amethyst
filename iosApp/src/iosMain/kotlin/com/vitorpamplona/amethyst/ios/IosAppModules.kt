@@ -38,7 +38,9 @@ import com.vitorpamplona.amethyst.commons.keystorage.KeyStoragePrompts
 import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorage
 import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorageVault
 import com.vitorpamplona.amethyst.commons.model.UiSettingsFlow
+import com.vitorpamplona.amethyst.commons.model.cache.AppLocalCacheHost
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.cache.attachShell
 import com.vitorpamplona.amethyst.commons.model.dock.DockLayoutPreferences
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.BitcoinExplorerEndpoint
@@ -62,6 +64,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.RelayRouteLogg
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.relayFrameDecoder
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.RelaySubscriptionsCoordinator
 import com.vitorpamplona.amethyst.commons.relays.health.TorCircuitHealthTracker
+import com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo.Nip11CachedRetriever
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStore
 import com.vitorpamplona.amethyst.commons.service.connectivity.ConnectivityStatus
 import com.vitorpamplona.amethyst.commons.service.connectivity.IosConnectivity
@@ -82,6 +85,7 @@ import com.vitorpamplona.amethyst.commons.service.http.SocketException
 import com.vitorpamplona.amethyst.commons.service.http.SocketTimeoutException
 import com.vitorpamplona.amethyst.commons.service.http.UnknownHostException
 import com.vitorpamplona.amethyst.commons.service.http.darwinHttpClient
+import com.vitorpamplona.amethyst.commons.service.lnurl.HttpLnurlEndpointResolver
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
 import com.vitorpamplona.amethyst.commons.service.pow.platformMinerWorkers
 import com.vitorpamplona.amethyst.commons.service.upload.KtorBlossomClient
@@ -95,6 +99,7 @@ import com.vitorpamplona.amethyst.commons.tor.TorSettings
 import com.vitorpamplona.amethyst.commons.tor.socksReplyMessage
 import com.vitorpamplona.amethyst.commons.tor.supportedOn
 import com.vitorpamplona.amethyst.commons.ui.components.animated.AnimatedImageFetcher
+import com.vitorpamplona.amethyst.commons.util.isDebug
 import com.vitorpamplona.amethyst.commons.viewmodels.NestNetworkChangeBus
 import com.vitorpamplona.amethyst.ios.call.IosCallCoordinator
 import com.vitorpamplona.amethyst.ios.call.IosWebRtc
@@ -382,6 +387,32 @@ class IosAppModules(
     }
 
     val cache: LocalCache = LocalCache
+
+    /**
+     * The relays' NIP-11 documents, each fetched over the relay's own route (Tor when the relay
+     * goes through Tor), as Android and the desktop fetch them: the relay screens, relay-signed
+     * NIP-29 groups and the signer-traffic check all read it through the cache's host.
+     */
+    val nip11Cache by lazy {
+        Nip11CachedRetriever { relay: NormalizedRelayUrl -> httpClients.get(torRelayState.shouldUseTorForRelay(relay)) }
+    }
+
+    // The cache's host and zap-receipt check, installed before any event arrives, as on Android and
+    // the desktop: relay identities from NIP-11, NIP-95 files on disk, relay stats, and NIP-57
+    // Appendix F receipts checked against the recipient's LNURL provider over the money role.
+    init {
+        cache.attachShell(
+            host =
+                AppLocalCacheHost(
+                    scopeOf = { applicationIOScope },
+                    isDebug = isDebug,
+                    nip95Directory = { filesPath / "nip95" },
+                    relayStatsOf = { relayStats },
+                    nip11Of = { nip11Cache },
+                ),
+            lnurlEndpointResolver = HttpLnurlEndpointResolver(lnurlTransport),
+        )
+    }
 
     // The on-chain wallet and on-chain zaps read the chain through the explorer OpenTimestamps uses
     // (OTS settings), as on Android and the desktop: mempool.space when money goes through Tor,

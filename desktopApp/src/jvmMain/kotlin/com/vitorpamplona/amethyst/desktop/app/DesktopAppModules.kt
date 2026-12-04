@@ -51,8 +51,10 @@ import com.vitorpamplona.amethyst.commons.localSigner.LocalSignerServerState
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.UiSettingsFlow
+import com.vitorpamplona.amethyst.commons.model.cache.AppLocalCacheHost
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.MemoryTrimmingService
+import com.vitorpamplona.amethyst.commons.model.cache.attachShell
 import com.vitorpamplona.amethyst.commons.model.dock.DockLayoutPreferences
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
@@ -97,7 +99,8 @@ import com.vitorpamplona.amethyst.commons.service.http.DualHttpClientManagerForR
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.http.OnionLocationCache
 import com.vitorpamplona.amethyst.commons.service.http.RoleBasedHttpClientBuilder
-import com.vitorpamplona.amethyst.commons.service.lnurl.OkHttpLnurlEndpointResolver
+import com.vitorpamplona.amethyst.commons.service.lnurl.HttpLnurlEndpointResolver
+import com.vitorpamplona.amethyst.commons.service.lnurl.OkHttpLnurlTransport
 import com.vitorpamplona.amethyst.commons.service.namecoin.NamecoinServices
 import com.vitorpamplona.amethyst.commons.service.pow.PoWJobStore
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
@@ -375,7 +378,19 @@ class DesktopAppModules(
     val nip11Cache by lazy { Nip11CachedRetriever(::okHttpClientForRelay) }
 
     init {
-        cache.appHost = DesktopLocalCacheHost(this, isDebug)
+        // NIP-57 Appendix F: zap receipts are checked against the recipient's LNURL provider's
+        // advertised `nostrPubkey`, over the money-tier client so the Tor choice applies.
+        cache.attachShell(
+            host =
+                AppLocalCacheHost(
+                    scopeOf = { applicationIOScope },
+                    isDebug = isDebug,
+                    nip95Directory = { filesPath / "nip95" },
+                    relayStatsOf = { relayStats },
+                    nip11Of = { nip11Cache },
+                ),
+            lnurlEndpointResolver = HttpLnurlEndpointResolver(OkHttpLnurlTransport(roleBasedHttpClientBuilder::okHttpClientForMoney)),
+        )
         // The money-tier client for the default explorer, picked once at startup.
         val moneyClient = roleBasedHttpClientBuilder.okHttpClientForMoney(OkHttpBitcoinExplorer.MEMPOOL_API_URL)
         cache.onchainBackend =
@@ -391,7 +406,6 @@ class DesktopAppModules(
                     transport = OkHttpEsploraTransport { moneyClient },
                 ),
             )
-        cache.lnurlEndpointResolver = OkHttpLnurlEndpointResolver(roleBasedHttpClientBuilder::okHttpClientForMoney)
         // Resolve ffmpeg/ffprobe off the UI thread now, so the composer reads availability without probing.
         applicationIOScope.launch {
             FfmpegLocator.default.warmUp()

@@ -586,8 +586,8 @@ open class EventCache :
     /**
      * What this cache needs from the application shell around it: a scope to verify on, the
      * NIP-95 blob directory, the relay identity and stats sinks, and the main-thread assertion.
-     * Defaults to [LocalCacheHost.Default], which supplies none of them; Android installs its
-     * own during app startup.
+     * Defaults to [LocalCacheHost.Default], which supplies none of them; every app installs
+     * [AppLocalCacheHost] through [attachShell] during startup.
      */
     @Volatile
     var appHost: LocalCacheHost = LocalCacheHost
@@ -647,8 +647,9 @@ open class EventCache :
      * Resolver for LNURL provider metadata used by [consume]`(ZapReceiptEvent)` to
      * validate NIP-57 Appendix F. `null` skips the receipt-signer check (the
      * receipt is still accepted on signature verification alone — matches legacy
-     * behavior); set this in app init so receipts can be verified against the
-     * recipient's provider's advertised `nostrPubkey`.
+     * behavior), which only unit tests should rely on. Apps set it with [attachShell]
+     * (a `HttpLnurlEndpointResolver` over their money-role HTTP client) so receipts are
+     * verified against the recipient's provider's advertised `nostrPubkey`.
      */
     @Volatile
     var lnurlEndpointResolver: LnurlEndpointResolver? = null

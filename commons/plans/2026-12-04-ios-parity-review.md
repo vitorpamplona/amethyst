@@ -1,7 +1,7 @@
 ---
 title: "iOS vs Android: parity review"
 type: review
-status: findings (nothing fixed in this change)
+status: findings; #2 and #3 fixed 2026-12-04
 date: 2026-12-04
 owner: commons
 consumers: iosApp, commons, commonsUI
@@ -54,8 +54,8 @@ plan's "nobody has seen the app on a simulator" is out of date.
 | # | Defect | Effect | Evidence | Fix |
 |---|---|---|---|---|
 | 1 | **Scheduled posts are signed and dropped** (verified) | The composer shows Schedule (`CUI/ui/screen/loggedIn/home/ShortNotePostScreen.kt:863-865`). `storeScheduledPost` returns at `host.scheduledPostStore ?: return` (`ShortNotePostViewModel.kt:1446`) because `IosAccountViewModelHost` does not override it (default `null`, `C/viewmodels/AccountViewModelHost.kt:93`). The callback then deletes the draft (`:1399-1400`). The post is lost with no message. | `IOS/IosAppModules.kt:516-517` builds a store that the host never exposes, and nothing on iOS publishes from it | Hide `ScheduleAtButton` when `host.scheduledPostStore == null`, as the B13 decision said (`AppPlatform.supportsScheduledPosts`). Make `storeScheduledPost` fail loudly rather than return. Later, publish due posts on launch, on resume and from a `BGAppRefreshTask` |
-| 2 | **Zap receipts credited without validation** (verified) | `cache.lnurlEndpointResolver` is never set on iOS, so `EventCache` takes its "legacy" branch and credits every receipt on its signature alone (`C/model/cache/EventCache.kt:3214-3221`). Anyone can forge zap totals on iOS. | Android `AND/AppModules.kt:759`, desktop `DesktopAppModules.kt:394`, iOS has no counterpart. There is no Ktor `LnurlEndpointResolver` | A Ktor `LnurlEndpointResolver` in `commons/nonJvmMain` (the Ktor LNURL transport exists), set in `IosAppModules` on the money role |
-| 3 | **No cache host, so no NIP-11 at all** (verified) | `cache.appHost` is never set on iOS. The default host fetches nothing (`OfflineNip11Cache`, `C/model/cache/LocalCacheHost.kt:74,120`), so: `relaySelfPubKey` is always null and **every user-signed NIP-29 39000-series event is accepted as relay-signed** (`EventCache.kt:2597`). Relay info screens and relay limits are empty. NIP-95 blobs stay in RAM. No duplicate-event stats feed the anti-spam filter. | Android `AND/AppModules.kt:721` (`AmethystLocalCacheHost`); nothing on iOS | A shared `LocalCacheHost` in `commons` over a Ktor `Nip11Fetcher`, an okio NIP-95 store and `RelayStats`. Set it in `IosAppModules` |
+| 2 | ~~**Zap receipts credited without validation**~~ **Fixed 2026-12-04** (verified) | `cache.lnurlEndpointResolver` is never set on iOS, so `EventCache` takes its "legacy" branch and credits every receipt on its signature alone (`C/model/cache/EventCache.kt:3214-3221`). Anyone can forge zap totals on iOS. | Android `AND/AppModules.kt:759`, desktop `DesktopAppModules.kt:394`, iOS has no counterpart. There is no Ktor `LnurlEndpointResolver` | A Ktor `LnurlEndpointResolver` in `commons/nonJvmMain` (the Ktor LNURL transport exists), set in `IosAppModules` on the money role. **Done:** the resolver is now shared, `HttpLnurlEndpointResolver` (`C/service/lnurl/`) over the existing `LnurlHttpTransport` (OkHttp on Android and desktop, Ktor on iOS); all three apps pass it to `attachShell`, which will not compile without it |
+| 3 | ~~**No cache host, so no NIP-11 at all**~~ **Fixed 2026-12-04** (verified) | `cache.appHost` is never set on iOS. The default host fetches nothing (`OfflineNip11Cache`, `C/model/cache/LocalCacheHost.kt:74,120`), so: `relaySelfPubKey` is always null and **every user-signed NIP-29 39000-series event is accepted as relay-signed** (`EventCache.kt:2597`). Relay info screens and relay limits are empty. NIP-95 blobs stay in RAM. No duplicate-event stats feed the anti-spam filter. | Android `AND/AppModules.kt:721` (`AmethystLocalCacheHost`); nothing on iOS | A shared `LocalCacheHost` in `commons` over a Ktor `Nip11Fetcher`, an okio NIP-95 store and `RelayStats`. Set it in `IosAppModules`. **Done:** one `AppLocalCacheHost` (`C/model/cache/`) replaces `AmethystLocalCacheHost` and `DesktopLocalCacheHost`. NIP-11 is fetched by the shared `HttpNip11Fetcher` over a per-relay transport (`OkHttpNip11Transport`; `KtorNip11Transport` on iOS, routed through Tor per relay) |
 | 4 | **Cashu fails after a fresh login or sign-up** (verified) | The iOS `SessionHooks` does not override `cashuCountersFor`, so new accounts get `UnavailableCashuKeysetCounterStore`. The KDoc at `C/account/AccountSessionManager.kt:414-418` says what that does: "the default refuses to mint", so every receive fails until the app restarts. The in-app wallets are on by default since `2a1cb94c`. | `IOS/IosAppModules.kt:617-625` vs `AND/AppModules.kt:1116`, `DesktopAppModules.kt:840` | Override the hook with the store `StoreAccountSessionStore` uses for saved accounts |
 | 5 | **Privacy lock missing** (verified) | `IosAppRoot` does not override `privacyLockSettings` (default null), so `PrivacyLockHost` skips the gate (`CUI/ui/privacylock/PrivacyLockGate.kt:70`). The settings row opens "not available". Face ID itself (`DeviceAuthenticator.ios.kt`) is real but unused for the lock. | `CUI/ui/app/AppRoot.kt:153`; Android `AndroidAppRoot.kt:130` | A `DataStorePrivacyLockSettings` (desktop has one, `DesktopAppModules.kt:272`) passed through `IosAppRoot` |
 | 6 | **Secrets visible in screenshots and the app switcher** (verified) | `HideFromScreenshots` is a no-op on skiko (`commonsUI/src/skikoMain/.../ui/components/HideFromScreenshots.skiko.kt:27`). The nsec reveal and DMs show in screenshots, recordings and the app-switcher snapshot. Plan B2 called for the secure-text-field layer. | — | The `UITextField.isSecureTextEntry` layer trick under the Compose view while a `HideFromScreenshots` is composed, and a blur cover on `willResignActive` |
@@ -144,7 +144,7 @@ Status: **done** · **partial** · **missing** · **hidden** (behind a flag on p
 | Encrypted DM video/audio | partial (decrypt whole file first) | `DecryptedMediaFiles.kt:54` | Stream through the existing `AVAssetResourceLoaderDelegate` |
 | Animated avatars | missing | `AnimatedImageAutoPlay.ios.kt` | Reuse `IosAnimatedMedia` |
 | PDF preview and reader | **missing** (opens externally) | `NotePlatform.kt:95-105`; PDF composables in `commonsUI/jvmAndroid` | A4's `PdfRenderer` port on PDFKit; move `PdfViewerContent`/`PdfPreviewCard` to `commonMain` |
-| NIP-95 inline files | missing | No cache host (§1 #3) | Comes with the cache host |
+| NIP-95 inline files | done 2026-12-04 | `AppLocalCacheHost` spills blobs to `filesPath/nip95` | — |
 | `blossom:` URIs (BUD-10), auth-gated Blossom (Buzz) | missing | `blossomServerFinder` None; `IOS/IosImageLoaderSetup.kt:49` | Ktor `BlossomServerFinder` + the read-auth interceptor as a Coil/Ktor plugin |
 | Encrypted CORD-02 community images | missing | `rememberConcordImageModel` default | Reuse `EncryptedBlobFetcher` |
 | LaTeX equations | shows raw LaTeX | `IOS/IosRichTextPlatform.kt:47` | Port `LatexEquation` to `commonMain` (or a skiko renderer) |
@@ -251,6 +251,11 @@ the invariants a shim must set (`lnurlEndpointResolver != null`, `appHost !== Lo
 the session hooks give a working Cashu store, a privacy-lock store exists). An iOS simulator test
 can run the same check against `IosAppModules`.
 
+The fix for #2 and #3 (2026-12-04) took the compile-time route for those two: the logic moved to
+`commonMain` behind thin HTTP transports, the three hosts became one `AppLocalCacheHost`, and the
+apps install both through `EventCache.attachShell(host, lnurlEndpointResolver)`, whose arguments
+are required. A shim that forgets either no longer compiles.
+
 ## 6. Recommended order
 
 **Phase 0: defects (days).** §1 #1–#12. #1, #2, #4 and #9 are a few lines each; #3, #5, #7 and #8
@@ -270,7 +275,7 @@ are a day or two each, and mostly shared code.
 - The video pipeline: compress, strip, thumbnail, dimensions, trim.
 - NIP-96, mirroring and BUD-10.
 - PDFKit viewer.
-- The cache host's NIP-11/NIP-95, relay health and NOTIFY.
+- Relay health and NOTIFY (the cache host's NIP-11/NIP-95 landed 2026-12-04).
 - WoT sync.
 - Translation (NaturalLanguage + a Swift Translation bridge).
 - The voice anonymizer.

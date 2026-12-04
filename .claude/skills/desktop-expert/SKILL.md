@@ -21,7 +21,7 @@ Background: `commons/plans/2026-09-27-one-ui-android-desktop.md`,
 | `app/DesktopAppRoot.kt` | `AppRoot` impl; `desktopOnlyDestinations`. |
 | `app/DesktopAppPlatform.kt` | `AppPlatform` (commonsUI `ui/platform/`); unoverridden members keep the default, which hides the feature. |
 | `app/DesktopNotePlatform.kt`, `DesktopRichTextPlatform.kt` | `NotePlatform`, `RichTextPlatform` (commonsUI). |
-| `app/DesktopAccountViewModelHost.kt`, `DesktopLocalCacheHost.kt`, `DesktopAppServices.kt` | `AccountViewModelHost`, `LocalCacheHost`, `AppServices` (commons). |
+| `app/DesktopAccountViewModelHost.kt`, `DesktopAppServices.kt` | `AccountViewModelHost`, `AppServices` (commons). The cache's host is the shared `AppLocalCacheHost`, installed with `attachShell` in `DesktopAppModules`. |
 | `app/DesktopMenuBar.kt` | `DesktopNavigator`, the `Command` enum, `DesktopMenuBar`, `handleShortcut`. |
 | `app/Legacy*Import.kt` | One-time import of the retired legacy app's accounts, deck, feeds, privacy lock. |
 | `platform/PlatformInfo.kt` | `PlatformInfo.current` / `host`, `isMacOS`, `isWindows`, `isLinux`, `isGnome`, `isKde`. |
