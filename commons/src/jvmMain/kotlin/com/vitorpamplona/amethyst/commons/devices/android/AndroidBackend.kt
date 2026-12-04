@@ -209,6 +209,9 @@ class AndroidBackend(
                 val avd = emulator?.avdName?.let { name -> avds.firstOrNull { it.name == name } }
                 val kind = if (d.isEmulator) DeviceKind.EMULATOR else DeviceKind.PHYSICAL
                 val ours = launched.containsKey(d.serial)
+                // One this app is starting: adb lists it as "offline" for its first seconds, and before its
+                // discovery file names its AVD. It is still that start, so the pick stays on it.
+                val start = starting.values.firstOrNull { it.serial == d.serial }
                 DeviceInfo(
                     serial = d.serial,
                     // An emulator nobody's discovery file names: its serial says more than adb's
@@ -222,16 +225,17 @@ class AndroidBackend(
                             d.state == "device" -> DeviceStatus.BOOTING
                             d.state == "unauthorized" || d.state == "authorizing" -> DeviceStatus.UNAUTHORIZED
                             d.state.startsWith("no permissions") -> DeviceStatus.NO_PERMISSION
+                            start != null -> DeviceStatus.STARTING
                             else -> DeviceStatus.OFFLINE
                         },
-                    source = emulator?.avdName,
+                    source = emulator?.avdName ?: start?.avd,
                     osVersion = avd?.apiLevel?.let { "API $it" },
                     liveStream = emulator != null && (emulator.grpcReachable || ours),
                     startedHere = ours,
                     // Leave for phones is the user's: Devices sets it.
                     agentAllowed = kind == DeviceKind.EMULATOR,
-                    owner = owners[d.serial]?.first,
-                    ownerLabel = owners[d.serial]?.second,
+                    owner = owners[d.serial]?.first ?: start?.owner,
+                    ownerLabel = owners[d.serial]?.second ?: start?.ownerLabel,
                     // Over the emulator's gRPC endpoint, which lets only a token holder load a
                     // snapshot: an emulator this app started, not one Android Studio did.
                     canReset = ours,

@@ -103,6 +103,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.layouts.DockStripWidth
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlin.math.roundToInt
 
@@ -350,7 +351,7 @@ internal fun DockOverlayLayer(
         ) {
             Column(Modifier.fillMaxSize()) {
                 PanelHeader(controller, listOf(id), id, scope, DockView.Empty)
-                HorizontalDivider()
+                HorizontalDivider(thickness = DividerThickness)
                 Box(Modifier.weight(1f).fillMaxWidth()) { controller.PanelContent(scope) }
             }
         }

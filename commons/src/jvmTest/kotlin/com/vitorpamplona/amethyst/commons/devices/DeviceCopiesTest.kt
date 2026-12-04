@@ -57,6 +57,9 @@ class DeviceCopiesTest {
     private val launches = mutableListOf<List<String>>()
     private var nextPort = 5554
 
+    // adb lists a new emulator as "offline" for its first seconds, and it has not booted yet.
+    @Volatile private var adbOffline = false
+
     @AfterTest
     fun stop() {
         running.values.forEach { it.first.destroyForcibly() }
@@ -77,8 +80,8 @@ class DeviceCopiesTest {
 
                 fun ok(text: String = "") = CommandResult(0, text.toByteArray(), "")
                 return when {
-                    line == "devices -l" -> ok("List of devices attached\n" + running.keys.joinToString("") { "$it device model:sdk\n" })
-                    line.endsWith("getprop sys.boot_completed") -> ok("1")
+                    line == "devices -l" -> ok("List of devices attached\n" + running.keys.joinToString("") { "$it ${if (adbOffline) "offline" else "device"} model:sdk\n" })
+                    line.endsWith("getprop sys.boot_completed") -> ok(if (adbOffline) "" else "1")
                     line.endsWith("emu kill") -> {
                         val serial = command[2]
                         running.remove(serial)?.first?.destroyForcibly()
@@ -195,5 +198,32 @@ class DeviceCopiesTest {
             assertTrue("-no-snapshot-load" in launches.last(), launches.last().toString())
             assertEquals("ws-a", devices.device(booted!!)?.owner)
             assertTrue(!running.containsKey(copy))
+        }
+
+    @Test
+    fun aStartStaysPickedWhileAdbListsTheEmulatorOffline() =
+        runBlocking {
+            adbOffline = true
+            val picks = mutableListOf<String>()
+            var booted: String? = null
+            devices.startInBackground("Pixel", owner = "ws-a", onListed = { synchronized(picks) { picks += it } }) { booted = it }
+            waitUntil { running.isNotEmpty() }
+            val serial = running.keys.single()
+            // Once the start knows its serial, adb still calls it offline.
+            val until = System.currentTimeMillis() + 5_000
+            var listed: DeviceInfo?
+            do {
+                devices.refresh()
+                listed = devices.device(serial)
+                if (listed?.status == DeviceStatus.STARTING || System.currentTimeMillis() > until) break
+                delay(50)
+            } while (true)
+            assertEquals(DeviceStatus.STARTING, listed?.status)
+            assertEquals("Pixel", listed?.source)
+            assertEquals("ws-a", listed?.owner)
+            waitUntil { synchronized(picks) { serial in picks } }
+            adbOffline = false
+            waitUntil { booted != null }
+            assertEquals(serial, booted)
         }
 }
