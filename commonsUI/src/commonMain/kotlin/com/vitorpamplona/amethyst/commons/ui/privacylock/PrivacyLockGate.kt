@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -37,6 +38,9 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vitorpamplona.amethyst.commons.privacylock.LocalPrivacyLockState
 import com.vitorpamplona.amethyst.commons.privacylock.LockScope
 import com.vitorpamplona.amethyst.commons.privacylock.LockState
@@ -76,6 +80,18 @@ fun PrivacyLockHost(
     val states = remember(settings) { LockScope.entries.associateWith { PrivacyLockState(it, settings, coroutineScope) } }
     val prompter = rememberPrivacyLockPrompter(settings)
     val onActivity = remember(states) { { states.values.forEach { it.onUserInteraction() } } }
+
+    // Back on screen: the idle timer may not have run while the app was suspended (iOS) or the
+    // device slept, so check the idle time against the wall clock before a frame shows content.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, states) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_START) states.values.forEach { it.onReturnToForeground() }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     CompositionLocalProvider(
         LocalPrivacyLockState provides states,

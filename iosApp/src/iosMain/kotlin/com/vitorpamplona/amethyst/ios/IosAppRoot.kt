@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.browser.BrowserChrome
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.uri.uriToRoute
+import com.vitorpamplona.amethyst.commons.privacylock.PrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.ui.app.AppRoot
 import com.vitorpamplona.amethyst.commons.ui.app.RedialRelaysOnReturn
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.NavDestinations
@@ -53,6 +54,8 @@ class IosAppRoot(
     private val modules: IosAppModules,
 ) : AppRoot {
     private val host by lazy { IosAccountViewModelHost(modules) }
+
+    override val privacyLockSettings: PrivacyLockSettings get() = modules.privacyLockSettings
 
     override fun createAccountViewModel(account: Account): AccountViewModel =
         AccountViewModel(

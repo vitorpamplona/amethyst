@@ -56,6 +56,7 @@ import com.vitorpamplona.amethyst.commons.model.preferences.TorSettingsStore
 import com.vitorpamplona.amethyst.commons.model.preferences.UiSettingsStore
 import com.vitorpamplona.amethyst.commons.napplet.permissions.DataStoreNappletPermissionStore
 import com.vitorpamplona.amethyst.commons.napplet.permissions.NappletPermissionLedger
+import com.vitorpamplona.amethyst.commons.privacylock.DataStorePrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.relayClient.BlockedRelayFilteringClient
 import com.vitorpamplona.amethyst.commons.relayClient.CacheClientConnector
 import com.vitorpamplona.amethyst.commons.relayClient.RelayProxyClientConnector
@@ -198,6 +199,12 @@ class IosAppModules(
     /** The UI preferences, read before the first frame so the theme and language do not blink. */
     val uiPrefs: UiSettingsFlow =
         UiSettingsFlow.build(runBlocking { UiSettingsStore(sharedSettingsStore).load() } ?: UiSettingsFlow().toSettings())
+
+    /** The privacy lock's settings, read before the first frame so a locked app never shows its content. */
+    val privacyLockSettings: DataStorePrivacyLockSettings =
+        runBlocking {
+            DataStorePrivacyLockSettings(DataStorePrivacyLockSettings.load(sharedSettingsStore), sharedSettingsStore, applicationIOScope)
+        }
 
     // Tor settings, read before anything connects (as Android's blocking load does), so nothing
     // dials before the routing is known. A fresh install gets TorSettings()'s defaults: the built-in
