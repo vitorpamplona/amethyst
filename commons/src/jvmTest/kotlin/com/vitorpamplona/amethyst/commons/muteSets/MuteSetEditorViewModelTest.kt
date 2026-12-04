@@ -33,7 +33,6 @@ import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -60,7 +59,7 @@ class MuteSetEditorViewModelTest {
 
     @AfterTest
     fun tearDown() {
-        harness.scope.cancel()
+        harness.close()
         Dispatchers.resetMain()
     }
 
@@ -72,7 +71,7 @@ class MuteSetEditorViewModelTest {
     ): MuteSetEditorViewModel {
         val set = assertIs<MuteSetEditResult.Signed<MuteSetEvent>>(account.createMuteSet("Spam", null, words)).event
         harness.pin(set.address())
-        val viewModel = MuteSetEditorViewModel(account, set.dTag(), launcher)
+        val viewModel = harness.track(MuteSetEditorViewModel(account, set.dTag(), launcher))
         viewModel.set.awaitValue { it != null }
         return viewModel
     }
@@ -81,7 +80,7 @@ class MuteSetEditorViewModelTest {
     private suspend fun subscribedEditorOn(account: Account): MuteSetEditorViewModel {
         val set = assertIs<MuteSetCreation.Created>(account.createMuteSetAndSubscribe("Spam", null)).set
         harness.pin(set.address())
-        val viewModel = MuteSetEditorViewModel(account, set.dTag(), harness.launcher)
+        val viewModel = harness.track(MuteSetEditorViewModel(account, set.dTag(), harness.launcher))
         viewModel.isSubscribed.awaitValue { it }
         return viewModel
     }
@@ -156,7 +155,7 @@ class MuteSetEditorViewModelTest {
             val foreign = signer.sign(MuteSetEvent.build("Foreign", null, listOf("Mixed-Case.example", "xy"), dTag = "foreign"))
             harness.consume(foreign, foreign.address())
             val account = harness.account(signer)
-            val viewModel = MuteSetEditorViewModel(account, "foreign", harness.launcher)
+            val viewModel = harness.track(MuteSetEditorViewModel(account, "foreign", harness.launcher))
             assertEquals(listOf("Mixed-Case.example", "xy"), viewModel.set.awaitValue { it != null }!!.words, "shown as the set holds them")
 
             viewModel.removeWord("Mixed-Case.example")
@@ -244,7 +243,7 @@ class MuteSetEditorViewModelTest {
     @Test
     fun aSetMissingFromTheAccountsSetsIsNotFound() =
         runTest {
-            val viewModel = MuteSetEditorViewModel(harness.account(), "missing", harness.launcher)
+            val viewModel = harness.track(MuteSetEditorViewModel(harness.account(), "missing", harness.launcher))
             assertNull(viewModel.set.value)
             assertFalse(viewModel.isSubscribed.value)
 

@@ -36,7 +36,6 @@ import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -65,7 +64,7 @@ class MuteSetDetailViewModelTest {
 
     @AfterTest
     fun tearDown() {
-        harness.scope.cancel()
+        harness.close()
         Dispatchers.resetMain()
     }
 
@@ -82,7 +81,7 @@ class MuteSetDetailViewModelTest {
         account: Account,
         set: MuteSetEvent,
         launcher: SignerLauncher = harness.launcher,
-    ) = MuteSetDetailViewModel(account, set.pubKey, set.dTag(), launcher)
+    ) = harness.track(MuteSetDetailViewModel(account, set.pubKey, set.dTag(), launcher))
 
     private fun subscriptionsOf(account: Account) = account.subscribedMuteSetsList.flow.value
 
@@ -248,7 +247,7 @@ class MuteSetDetailViewModelTest {
                     .awaitValue { rows -> rows.any { it.address == repeated.address() && it.state.applies } }
                     .single { it.address == repeated.address() }
             val card = OwnedMuteSet.of(repeated)
-            val detail = MuteSetDetailViewModel(account, repeated.pubKey, repeated.dTag(), harness.launcher).detail.awaitValue { it != null }!!
+            val detail = harness.track(MuteSetDetailViewModel(account, repeated.pubKey, repeated.dTag(), harness.launcher)).detail.awaitValue { it != null }!!
 
             assertEquals(2, hubAndEditor.distinctWords.size)
             assertEquals(2, card.distinctWords.size)

@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.muteSets
 
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.InMemoryGeohashIdentityStore
@@ -48,9 +50,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -118,6 +122,31 @@ internal class MuteSetScreenHarness(
     fun pin(address: Address) {
         pins.add(LocalCache.getOrCreateAddressableNote(address))
     }
+
+    // The view models a test made, for close.
+    private val viewModels = Collections.synchronizedList(mutableListOf<ViewModel>())
+
+    /** [viewModel], kept so [close] ends it: every view model a test makes goes through here. */
+    fun <T : ViewModel> track(viewModel: T): T = viewModel.also { viewModels.add(it) }
+
+    /**
+     * Ends the [track]ed view models, then the account, and waits for both: call it before
+     * `Dispatchers.resetMain()`. Cancelling is not enough. An account coroutine on IO that is past
+     * its last suspension point still sets its StateFlow, and that resumes a view model's collector
+     * on Main; with Main unset the resume throws, and the next `runTest` to start, in this class or
+     * another, fails with it. The view models go first, so a late emission finds no collector, and
+     * the account's own coroutines all end while Main is still there.
+     */
+    fun close() =
+        runBlocking {
+            withTimeout(10_000) {
+                viewModels.forEach {
+                    it.viewModelScope.coroutineContext.job
+                        .cancelAndJoin()
+                }
+                scope.coroutineContext.job.cancelAndJoin()
+            }
+        }
 
     fun stored(address: Address) = LocalCache.getAddressableNoteIfExists(address)?.event
 
