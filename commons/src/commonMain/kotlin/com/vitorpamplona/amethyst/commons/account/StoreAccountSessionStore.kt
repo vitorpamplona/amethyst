@@ -188,6 +188,7 @@ class StoreAccountSessionStore(
                 loggedInWithExternalSigner = settings.externalSignerPackageName != null,
                 isTransient = settings.transientAccount,
                 loggedInWithRemoteSigner = settings.usesRemoteSigner(),
+                loggedInWithLocalSigner = settings.usesLocalSigner(),
                 keyRemembered = settings.rememberKey && settings.keyPair.pubKey.toNpub() !in keysNotKept,
             )
         updateCurrentAccount(info)
@@ -434,4 +435,4 @@ class StoreAccountSessionStore(
     }
 }
 
-private fun AccountInfo.holdsOwnKey() = hasPrivKey && !loggedInWithExternalSigner && !loggedInWithRemoteSigner
+private fun AccountInfo.holdsOwnKey() = hasPrivKey && !loggedInWithExternalSigner && !loggedInWithRemoteSigner && !loggedInWithLocalSigner

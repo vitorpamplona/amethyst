@@ -28,6 +28,9 @@ import com.vitorpamplona.amethyst.commons.domain.nip46.NostrConnectLoginUseCase
 import com.vitorpamplona.amethyst.commons.domain.nip46.RemoteSignerAuthPrompts
 import com.vitorpamplona.amethyst.commons.domain.nip46.RemoteSignerLogoutUseCase
 import com.vitorpamplona.amethyst.commons.domain.nip46.stripBunkerSecret
+import com.vitorpamplona.amethyst.commons.localSigner.LocalSignerLogin
+import com.vitorpamplona.amethyst.commons.localSigner.LocalSignerPort
+import com.vitorpamplona.amethyst.commons.localSigner.LocalSignerSession
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -61,6 +64,8 @@ import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerClientMetadata
 import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
 import com.vitorpamplona.quartz.nip49PrivKeyEnc.Nip49
+import com.vitorpamplona.quartz.nip5fSocketSigner.Nip5fSignerHello
+import com.vitorpamplona.quartz.nip5fSocketSigner.client.probe
 import com.vitorpamplona.quartz.utils.Hex
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
@@ -79,6 +84,9 @@ import kotlinx.coroutines.withTimeout
 val EMAIL_PATTERN = Regex(".+@.+\\.[a-z]+")
 
 private const val BUNKER_URI_PREFIX = "bunker://"
+
+/** How long a logout waits for the local signer to confirm. */
+private const val LOCAL_SIGNER_LOGOUT_TIMEOUT_MS = 5_000L
 
 // Comfortably longer than the account Tor connector's debounce (200 ms) plus loading the account.
 private const val SIGNER_RELAY_HANDOVER_MS = 10_000L
@@ -112,6 +120,8 @@ class AccountSessionManager(
     val signerRelayRouting: SignerRelayRouting = SignerRelayRouting.None,
     /** Where a NIP-46 signer's `auth_url` challenges wait for the user, during login and after. */
     val remoteSignerAuthPrompts: RemoteSignerAuthPrompts = RemoteSignerAuthPrompts(),
+    /** The computer's NIP-5F socket, to log in with a local signer; null where there is none. */
+    val localSignerPort: LocalSignerPort? = null,
 ) {
     private val _accountContent = MutableStateFlow<AccountState>(AccountState.Loading)
     val accountContent = _accountContent.asStateFlow()
@@ -341,6 +351,48 @@ class AccountSessionManager(
             val bunkerUri = NostrConnectURI.buildBunker(result.signer.remotePubkey, uriData.relays, secret = null)
             startUI(localPreferences.setDefaultAccount(remoteSignerSettings(result.pubKeyHex, bunkerUri, transport, transientAccount)))
         }
+    }
+
+    /** The local signer answering at the default socket, or null when none does or this platform has none. */
+    suspend fun probeLocalSigner(): Nip5fSignerHello? {
+        val port = localSignerPort ?: return null
+        return port.connector(port.defaultSocketPath()).probe()
+    }
+
+    /**
+     * Logs in through the NIP-5F local signer at [socket] (the computer's default when null): the
+     * signer asks the user to pick an account and hands it over. Throws when there is no local
+     * signer, or the user declines.
+     */
+    suspend fun loginWithLocalSigner(
+        transientAccount: Boolean,
+        socket: String? = null,
+    ) = withContext(Dispatchers.IO) {
+        val port = localSignerPort ?: throw IllegalStateException("This platform has no local signer socket")
+        val login = LocalSignerLogin.execute(port, socket ?: port.defaultSocketPath(), remoteSignerMetadata)
+        val keyPair = KeyPair(pubKey = login.pubKey.hexToByteArray())
+
+        // The signer handed over an account whose key this app already keeps (most often Amethyst
+        // answered its own socket): keep that login. Saving this one over it would drop the key.
+        val existing =
+            try {
+                localPreferences.loadAccountConfigFromEncryptedStorage(keyPair.pubKey.toNpub())
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                null
+            }
+        if (existing != null && existing.keyPair.privKey != null) {
+            return@withContext startUI(localPreferences.setDefaultAccount(existing))
+        }
+        val settings =
+            AccountSettings(
+                keyPair = keyPair,
+                transientAccount = transientAccount,
+                cashuCounters = cashuCountersFor(keyPair.pubKey),
+                localSignerSocket = login.socket,
+                localSignerSecret = login.secret,
+            )
+        startUI(localPreferences.setDefaultAccount(settings))
     }
 
     private fun remoteSignerSettings(
@@ -647,6 +699,41 @@ class AccountSessionManager(
     }
 
     /**
+     * NIP-5F `disconnect` to the local signer of the account being removed, if it has one, so the
+     * signer forgets what this login could do. Launched on its own, like [logOutOfRemoteSigner].
+     */
+    private suspend fun logOutOfLocalSigner(
+        hex: HexKey,
+        npub: String,
+    ) {
+        val port = localSignerPort ?: return
+        val settings =
+            accountsCache.loadedAccount(hex)?.settings
+                ?: try {
+                    localPreferences.loadAccountConfigFromEncryptedStorage(npub)
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Log.w("AccountSessionManager", "Could not read the account's local signer for logout", e)
+                    null
+                }
+        if (settings == null || !settings.usesLocalSigner()) return
+        val socket = settings.localSignerSocket ?: return
+        val secret = settings.localSignerSecret
+
+        scope.launch(Dispatchers.IO) {
+            val client = LocalSignerSession.client(port, socket, remoteSignerMetadata, secret = { secret }, onSecret = {})
+            try {
+                withTimeout(LOCAL_SIGNER_LOGOUT_TIMEOUT_MS) { client.disconnect(hex) }
+            } catch (e: Exception) {
+                if (e is CancellationException && e !is TimeoutCancellationException) throw e
+                Log.w("AccountSessionManager", "Could not log out of the local signer", e)
+            } finally {
+                client.close()
+            }
+        }
+    }
+
+    /**
      * With Marmot device groups on and this device linked: signs it out through its siblings
      * (`device-group.md` "Signing out"), so they remove it from the account's devices and its chats.
      * Bounded, because the account's files go next whatever the relays say.
@@ -679,6 +766,7 @@ class AccountSessionManager(
 
             // Read before the settings are deleted: the logout needs the address and transport key.
             logOutOfRemoteSigner(hex, accountInfo.npub)
+            logOutOfLocalSigner(hex, accountInfo.npub)
 
             // A device linked to the account's other devices asks them to take it out, while it still can.
             signOutOfDeviceGroup(hex)

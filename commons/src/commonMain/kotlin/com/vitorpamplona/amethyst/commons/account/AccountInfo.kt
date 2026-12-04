@@ -33,9 +33,11 @@ data class AccountInfo(
     val isTransient: Boolean = false,
     /** Signs through a NIP-46 remote signer (a `bunker://` login). */
     val loggedInWithRemoteSigner: Boolean = false,
+    /** Signs through a NIP-5F local signer on this computer (a Unix socket). */
+    val loggedInWithLocalSigner: Boolean = false,
     /** False when the private key is not kept on this device and is asked for at each launch. */
     val keyRemembered: Boolean = true,
 ) {
-    /** Whether this login can sign: a key on this device, a signer app, or a remote signer. */
-    fun canSign() = hasPrivKey || loggedInWithExternalSigner || loggedInWithRemoteSigner
+    /** Whether this login can sign: a key on this device, a signer app, a remote or a local signer. */
+    fun canSign() = hasPrivKey || loggedInWithExternalSigner || loggedInWithRemoteSigner || loggedInWithLocalSigner
 }

@@ -295,6 +295,8 @@ fun main(args: Array<String>) {
     // settings go first and Chromium last: its teardown can wait out its 3 s bound.
     Runtime.getRuntime().addShutdownHook(
         Thread {
+            // Removes the NIP-5F socket, so the next signer to start does not find a stale one.
+            runCatching { modules.localSignerServer.stop() }
             runCatching { modules.flushUiPrefs() }
             runCatching { modules.flushAccountSettings() }
             runCatching { modules.flushMarmotReceivedState() }
@@ -320,6 +322,7 @@ fun main(args: Array<String>) {
             concordImageDir = File(filesDir, "concord-images").apply { mkdirs() }.also { it.restrictToOwner("AmethystDesktop") },
             nappletHost = nappletHost,
             composerDialogSizes = DesktopComposerDialogSizes(composerDialogSizes),
+            localSignerServer = modules.localSignerServer,
         )
     val root = DesktopAppRoot(modules, nappletHost)
 
@@ -390,7 +393,7 @@ fun main(args: Array<String>) {
         // An account's NIP-46 signer keeps answering apps once the window is closed, as Android's runs
         // from a background service: the app stays up in the tray (and quits where there is no tray),
         // and the tray's own Quit, the menu's or Cmd+Q end it.
-        val signerRunning by remember { modules.accountsCache.anySignerRunning() }.collectAsState(false)
+        val signerRunning by remember { modules.accountsCache.anySignerRunning(modules.localSignerServer) }.collectAsState(false)
         // The tray icon's files while a tray can show; null when there is none (closing then quits).
         // Windows and Linux draw from these files, not a Painter: a Painter is drawn off-screen
         // first, which can fail (no DirectX 12 on Windows), leaving no icon while the window hides.

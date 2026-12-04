@@ -149,6 +149,8 @@ class AccountSecretsEncryptedStores(
             legacyZapPaymentRequestServer = stored[AccountSecretKeys.legacyZapPaymentRequestServer],
             remoteSignerBunkerUri = stored[AccountSecretKeys.remoteSignerBunkerUri],
             remoteSignerTransportKey = stored[AccountSecretKeys.remoteSignerTransportKey],
+            localSignerSocket = stored[AccountSecretKeys.localSignerSocket],
+            localSignerSecret = stored[AccountSecretKeys.localSignerSecret],
         )
     }
 
@@ -181,6 +183,8 @@ class AccountSecretsEncryptedStores(
             putOrRemove(AccountSecretKeys.legacyZapPaymentRequestServer, value.legacyZapPaymentRequestServer)
             putOrRemove(AccountSecretKeys.remoteSignerBunkerUri, value.remoteSignerBunkerUri)
             putOrRemove(AccountSecretKeys.remoteSignerTransportKey, value.remoteSignerTransportKey)
+            putOrRemove(AccountSecretKeys.localSignerSocket, value.localSignerSocket)
+            putOrRemove(AccountSecretKeys.localSignerSecret, value.localSignerSecret)
 
             put(AccountSecretKeys.migrated, "true")
         }

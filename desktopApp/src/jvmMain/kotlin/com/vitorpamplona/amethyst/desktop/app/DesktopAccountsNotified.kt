@@ -137,10 +137,10 @@ class DesktopAccountsNotified(
         private const val TAG = "DesktopAccountsNotified"
 
         /**
-         * Can sign, and loads without a prompt: a key the vault keeps, or a remote signer. A key the
+         * Can sign, and loads without a prompt: a key the vault keeps, or a remote or local signer. A key the
          * user chose not to keep is asked for each time it loads, so that account waits until the
          * user opens it; an Android signer app does not exist here.
          */
-        internal fun AccountInfo.signsWithoutAsking(): Boolean = !isTransient && ((hasPrivKey && keyRemembered) || loggedInWithRemoteSigner)
+        internal fun AccountInfo.signsWithoutAsking(): Boolean = !isTransient && ((hasPrivKey && keyRemembered) || loggedInWithRemoteSigner || loggedInWithLocalSigner)
     }
 }

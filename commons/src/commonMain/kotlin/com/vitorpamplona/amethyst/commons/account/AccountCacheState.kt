@@ -25,6 +25,8 @@ import androidx.datastore.preferences.core.Preferences
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46ClientStore
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermissionStore
 import com.vitorpamplona.amethyst.commons.domain.nip46.RemoteSignerAuthPrompts
+import com.vitorpamplona.amethyst.commons.localSigner.LocalSignerPort
+import com.vitorpamplona.amethyst.commons.localSigner.LocalSignerSession
 import com.vitorpamplona.amethyst.commons.model.AMETHYST_CLIENT_TAG_NAME
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
@@ -154,6 +156,8 @@ class AccountCacheState(
     val marmotHistoryBlobs: ((Account) -> MarmotHistoryBlobs?)?,
     /** Where the pages NIP-46 signers send with `auth_url` challenges wait for the user. */
     val remoteSignerAuthPrompts: RemoteSignerAuthPrompts? = null,
+    /** The computer's NIP-5F socket, for accounts that log in with a local signer; null where there is none. */
+    val localSignerPort: LocalSignerPort? = null,
     private val fileSystem: FileSystem = platformFileSystem,
 ) : AccountCache {
     val accounts = MutableStateFlow<Map<HexKey, Account>>(emptyMap())
@@ -204,6 +208,7 @@ class AccountCacheState(
             oldValue?.chatDeliveryTracker?.destroy()
             // A remote signer listens on its relays until it is closed.
             remoteSigners.remove(pubkey)?.closeSubscription()
+            localSigners.remove(pubkey)?.close()
             existingAccounts.minus(pubkey)
         }
     }
@@ -241,7 +246,10 @@ class AccountCacheState(
                 toRemove.values.forEach { it.scope.cancel() }
                 // Like removeAccount: a cached signer would keep listening, and a reload would reuse
                 // it with callbacks bound to these settings instead of the reloaded ones.
-                toRemove.keys.forEach { remoteSigners.remove(it)?.closeSubscription() }
+                toRemove.keys.forEach {
+                    remoteSigners.remove(it)?.closeSubscription()
+                    localSigners.remove(it)?.close()
+                }
                 existingAccounts.minus(toRemove.keys)
             }
         }
@@ -329,6 +337,38 @@ class AccountCacheState(
         return built
     }
 
+    /** The NIP-5F signers of the loaded local-signer accounts, each with its own socket, closed with their account. */
+    private val localSigners = ConcurrentMap<HexKey, LocalSignerSession>()
+
+    /**
+     * The account's NIP-5F signer, or null without a [localSignerPort] (an account saved on a
+     * desktop, loaded where there is no local socket: it reads but can't sign).
+     */
+    private fun localSignerFor(settings: AccountSettings): NostrSigner? {
+        val port = localSignerPort ?: return null
+        val socket = settings.localSignerSocket ?: return null
+        val pubKey = settings.keyPair.pubKey.toHexKey()
+        localSigners[pubKey]?.let { return it.signer }
+        val built =
+            LocalSignerSession.open(
+                port = port,
+                socket = socket,
+                pubKey = pubKey,
+                metadata = remoteSignerMetadata,
+                secret = { settings.localSignerSecret },
+                // A signer that did not know our secret (its store was reset) gives a new one: keep it.
+                onSecret = { secret ->
+                    settings.localSignerSecret = secret
+                    settings.saveAccountSettings()
+                },
+            )
+        localSigners.putIfAbsent(pubKey, built)?.let { winner ->
+            built.close()
+            return winner.signer
+        }
+        return built.signer
+    }
+
     override fun loadAccount(accountSettings: AccountSettings): Account {
         val pubKey = accountSettings.keyPair.pubKey.toHexKey()
         // Checked before a signer is built: a remote signer opens a relay subscription.
@@ -345,6 +385,8 @@ class AccountCacheState(
                     NostrSignerInternal(accountSettings.keyPair)
                 } else if (accountSettings.usesRemoteSigner()) {
                     remoteSignerFor(accountSettings)
+                } else if (accountSettings.usesLocalSigner()) {
+                    localSignerFor(accountSettings) ?: NostrSignerInternal(accountSettings.keyPair)
                 } else {
                     when (val packageName = accountSettings.externalSignerPackageName) {
                         null -> {

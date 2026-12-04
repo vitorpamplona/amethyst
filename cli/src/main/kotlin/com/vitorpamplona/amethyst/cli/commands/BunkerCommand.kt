@@ -24,9 +24,6 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
-import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46PermissionAuthorizer
-import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46PermissionAuthorizer.Companion.toSignerOp
-import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerOp
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -34,7 +31,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.single.newSubId
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequest
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequestConnect
-import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequestSign
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerResponse
 import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectEvent
 import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
@@ -42,10 +38,6 @@ import com.vitorpamplona.quartz.nip46RemoteSigner.server.BunkerRequestProcessor
 import com.vitorpamplona.quartz.nip46RemoteSigner.server.Nip46ConnectDecision
 import com.vitorpamplona.quartz.nip46RemoteSigner.server.Nip46RequestAuthorizer
 import com.vitorpamplona.quartz.nip46RemoteSigner.server.NostrConnectSignerService
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 
@@ -77,24 +69,12 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object BunkerCommand {
     /**
-     * A bunker authorizer: validate the connect [secret], then decide each op.
-     *
-     * When [gated] is false (no `--perms`, no `--interactive`) every op is
-     * approved — the headless default for hosting the operator's own key. When
-     * gated, an op is allowed if [allowAllSignKinds] covers it or it is in
-     * [allowedOps]; otherwise it is denied, unless [interactive] is set, in which
-     * case the operator is prompted on the terminal. Prompts are serialized by
-     * [promptLock] because the service dispatches requests concurrently.
+     * A bunker authorizer: validate the connect [secret], then let [gate] decide each op.
      */
     private class CliAuthorizer(
         val secret: String,
-        val allowedOps: List<NostrSignerOp>,
-        val allowAllSignKinds: Boolean,
-        val interactive: Boolean,
-        val gated: Boolean,
+        val gate: SignerGate,
     ) : Nip46RequestAuthorizer {
-        private val promptLock = Mutex()
-
         /**
          * Clients that presented the right secret in this process's lifetime. The CLI bunker keeps no
          * state on disk, so pairing is in-memory: a client must `connect` once per `amy bunker` run
@@ -106,7 +86,7 @@ object BunkerCommand {
          * Ungated (the headless default hosting the operator's own key) everything is open, matching
          * [authorize]. Gated, the identity reads require a `connect` first.
          */
-        override suspend fun isPaired(clientPubKey: HexKey): Boolean = !gated || clientPubKey in paired
+        override suspend fun isPaired(clientPubKey: HexKey): Boolean = !gate.gated || clientPubKey in paired
 
         override suspend fun onConnect(
             clientPubKey: HexKey,
@@ -122,35 +102,7 @@ object BunkerCommand {
         override suspend fun authorize(
             clientPubKey: HexKey,
             request: BunkerRequest,
-        ): Boolean {
-            if (!gated) return true
-            // Metadata ops (ping / get_public_key / get_relays) map to no op and need no grant.
-            val op = request.toSignerOp() ?: return true
-            val statically = (op is NostrSignerOp.SignKind && allowAllSignKinds) || op in allowedOps
-            if (statically) return true
-            return if (interactive) prompt(clientPubKey, request) else false
-        }
-
-        /** Ask the operator on the terminal. Serialized so concurrent requests don't interleave prompts. */
-        private suspend fun prompt(
-            clientPubKey: HexKey,
-            request: BunkerRequest,
-        ): Boolean =
-            promptLock.withLock {
-                withContext(Dispatchers.IO) {
-                    val kindInfo = (request as? BunkerRequestSign)?.let { " (kind:${it.event.kind})" } ?: ""
-                    System.err.println("[bunker] ${clientPubKey.take(8)}… requests ${request.method}$kindInfo")
-                    (request as? BunkerRequestSign)?.event?.content?.take(160)?.trim()?.let {
-                        if (it.isNotEmpty()) System.err.println("         content: ${it.replace('\n', ' ')}")
-                    }
-                    System.err.print("[bunker] approve? [y/N] ")
-                    System.err.flush()
-                    val answer = readlnOrNull()?.trim()?.lowercase()
-                    val approved = answer == "y" || answer == "yes"
-                    System.err.println(if (approved) "[bunker] → approved" else "[bunker] → denied")
-                    approved
-                }
-            }
+        ): Boolean = gate.allows("${clientPubKey.take(8)}…", request)
     }
 
     val USAGE: String =
@@ -188,7 +140,7 @@ object BunkerCommand {
     ): Int {
         val args = Args(rest)
         val timeoutMs = args.timeoutMsOrNull()
-        interactiveTtyError(args)?.let { return it }
+        SignerGate.interactiveTtyError(args)?.let { return it }
         args.rejectUnknown("relay", "secret", "perms")
         val accountError = checkHostable(dataDir)
         if (accountError != null) return accountError
@@ -235,7 +187,7 @@ object BunkerCommand {
     ): Int {
         val args = Args(rest)
         val timeoutMs = args.timeoutMsOrNull()
-        interactiveTtyError(args)?.let { return it }
+        SignerGate.interactiveTtyError(args)?.let { return it }
         args.rejectUnknown("perms")
         val uri = args.positional(0, "nostrconnect-uri")
         val offer = NostrConnect.parseOffer(uri) ?: return Output.error("bad_args", "not a valid nostrconnect:// uri")
@@ -281,49 +233,14 @@ object BunkerCommand {
             null
         }
 
-    /**
-     * `--interactive` prompts the operator on the terminal, so it needs a real TTY; a piped/headless
-     * stdin would make [readlnOrNull] return null and silently deny everything. Fail fast instead.
-     */
-    private fun interactiveTtyError(args: Args): Int? =
-        if (args.bool("interactive") && System.console() == null) {
-            Output.error("no_tty", "--interactive needs a terminal (stdin/stdout is not a TTY); use --perms for headless gating")
-        } else {
-            null
-        }
-
     /** Builds the request gate from `--perms` / `--interactive` (both absent → approve everything). */
     private fun buildAuthorizer(
         args: Args,
         secret: String,
-    ): CliAuthorizer {
-        val perms = args.flag("perms")?.ifBlank { null }
-        val interactive = args.bool("interactive")
-        // parsePerms drops a bare `sign_event` (Amethyst grants per kind), so detect it here for "any kind".
-        val allowAllSignKinds =
-            perms
-                ?.split(',')
-                ?.any { it.trim().lowercase() == "sign_event" || it.trim().lowercase() == "sign" } ?: false
-        return CliAuthorizer(
-            secret = secret,
-            allowedOps = Nip46PermissionAuthorizer.parsePerms(perms),
-            allowAllSignKinds = allowAllSignKinds,
-            interactive = interactive,
-            gated = perms != null || interactive,
-        )
-    }
+    ): CliAuthorizer = CliAuthorizer(secret, SignerGate.fromArgs(args, "bunker"))
 
     /** Tell the operator which gate is active, so an unexpectedly-restrictive run is obvious. */
-    private fun logPolicy(args: Args) {
-        val perms = args.flag("perms")?.ifBlank { null }
-        val interactive = args.bool("interactive")
-        when {
-            perms != null && interactive -> System.err.println("[bunker] gate: auto-allow [$perms], prompt for the rest")
-            perms != null -> System.err.println("[bunker] gate: allow only [$perms], reject the rest")
-            interactive -> System.err.println("[bunker] gate: prompt on the terminal for every op")
-            else -> System.err.println("[bunker] gate: auto-approve every request (secret is the only gate)")
-        }
-    }
+    private fun logPolicy(args: Args) = SignerGate.fromArgs(args, "bunker").logPolicy(SignerGate.permsOf(args))
 
     /** Subscribe for kind:24133 requests addressed to us and service them until timeout/interrupt. */
     private suspend fun serve(

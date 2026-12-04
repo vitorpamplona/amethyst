@@ -338,7 +338,8 @@ contract.
   from the key's URL), `no_quorum` (not more than half of the NIP-65 write
   relays answered a NIP-FA or NIP-FB read, or accepted a NIP-FB write).
 - **Misc:** `no_follows` (fof), `invalid_identifier` (namecoin),
-  `no_tty` (`bunker --interactive` without a terminal).
+  `no_tty` (`bunker`/`signer --interactive` without a terminal),
+  `socket_in_use` (`signer`: another NIP-5F signer holds the socket).
 
 Old spellings are gone — `bad_event`/`bad_template` collapsed into
 `invalid_event`, `fetch_failed` into `http_error`, `not_in_group` into

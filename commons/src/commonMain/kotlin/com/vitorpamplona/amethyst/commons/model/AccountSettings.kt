@@ -131,6 +131,13 @@ class AccountSettings(
     var remoteSignerBunkerUri: String? = null,
     /** NIP-46 login: this client's transport private key (hex) for [remoteSignerBunkerUri]. */
     var remoteSignerTransportKey: String? = null,
+    /**
+     * NIP-5F login: the Unix socket of the local signer that holds this account's key. Desktop only.
+     * The signer named this account when the user picked it at login, and every request names it.
+     */
+    var localSignerSocket: String? = null,
+    /** NIP-5F login: the secret that signer gave this client, sent in every hello. */
+    var localSignerSecret: String? = null,
     var localRelayServers: MutableStateFlow<Set<String>> = MutableStateFlow(setOf()),
     var defaultFileServer: ServerName = DEFAULT_MEDIA_SERVERS[0],
     var stripLocationOnUpload: Boolean = true,
@@ -391,10 +398,13 @@ class AccountSettings(
         slowSyncedChanges.tryEmit(Unit)
     }
 
-    fun isWriteable(): Boolean = keyPair.privKey != null || externalSignerPackageName != null || usesRemoteSigner()
+    fun isWriteable(): Boolean = keyPair.privKey != null || externalSignerPackageName != null || usesRemoteSigner() || usesLocalSigner()
 
     /** Whether this account signs through a NIP-46 remote signer it logged in with. */
     fun usesRemoteSigner(): Boolean = remoteSignerBunkerUri != null && remoteSignerTransportKey != null
+
+    /** Whether this account signs through a NIP-5F local signer (a Unix socket) it logged in with. */
+    fun usesLocalSigner(): Boolean = localSignerSocket != null
 
     fun updateRelayGroupViewMode(mode: RelayGroupViewMode) {
         if (relayGroupViewMode.value != mode) {
