@@ -70,13 +70,11 @@ class CalendarReminderScannerTest {
     private val attendee = "a11ce00000000000000000000000000000000000000000000000000000000002"
     private val follow = "f011000000000000000000000000000000000000000000000000000000000003"
 
-    private var eventSeq = 0
-
     private fun timeSlot(
         dTag: String,
         startSeconds: Long?,
     ) = CalendarTimeSlotEvent(
-        id = "c0ffee%058d".format(++eventSeq),
+        id = "c0ffee%058d".format(nextEventSeq()),
         pubKey = organizer,
         createdAt = now - 1000,
         tags =
@@ -95,7 +93,7 @@ class CalendarReminderScannerTest {
         status: String = "accepted",
         author: String = attendee,
     ) = CalendarRSVPEvent(
-        id = "faced%059d".format(++eventSeq),
+        id = "faced%059d".format(nextEventSeq()),
         pubKey = author,
         createdAt = now - 900,
         tags =
@@ -236,5 +234,13 @@ class CalendarReminderScannerTest {
             scope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
             produceFile = { file.toOkioPath() },
         )
+    }
+
+    companion object {
+        // JUnit builds a new instance per test while LocalCache is one per JVM: a per-instance
+        // counter gave two tests' different events the same id, and an id names one event.
+        private var eventSeq = 0
+
+        private fun nextEventSeq() = ++eventSeq
     }
 }
