@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.relayClient.gitDashboard
 
 import androidx.compose.runtime.Stable
 import com.vitorpamplona.amethyst.commons.model.IAccount
+import com.vitorpamplona.amethyst.commons.nip34Git.plusDefaultGraspRelays
 import com.vitorpamplona.amethyst.commons.relayClient.AccountScopedQuery
 import com.vitorpamplona.amethyst.commons.relayClient.composeSubscriptionManagers.ComposeSubscriptionManager
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.KeyHeldCursors
@@ -38,10 +39,13 @@ import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * The repositories the git dashboard lists as the reader's own: their announcements (from their
- * outbox), and other people's that name them in an indexed role tag (`M`, `m`, `o`), which is how
- * an ngit maintainer is invited. The legacy `maintainers` list is not indexed, so a repository
- * naming the reader only there shows once its announcement is otherwise in the cache.
+ * The repositories the git dashboard lists as the reader's own: their announcements, and other
+ * people's that name them in an indexed role tag (`M`, `m`, `o`), which is how an ngit maintainer
+ * is invited. The legacy `maintainers` list is not indexed, so a repository naming the reader only
+ * there shows once its announcement is otherwise in the cache.
+ *
+ * The announcements are asked of the outbox relays [plusDefaultGraspRelays]. The role tags are
+ * asked of those and of the inbox relays too: they name a repository that someone else announces.
  */
 fun filterMyGitRepositories(
     pubkey: HexKey,
@@ -52,13 +56,14 @@ fun filterMyGitRepositories(
     if (pubkey.isEmpty()) return emptyList()
     val me = listOf(pubkey)
     val kinds = listOf(GitRepositoryEvent.KIND)
-    return outboxRelays.map { relay ->
+    val announcementRelays = outboxRelays.plusDefaultGraspRelays()
+    return announcementRelays.map { relay ->
         RelayBasedFilter(
             relay = relay,
             filter = ExplainedFilter(purpose = SubPurpose.TOPIC_FEED, kinds = kinds, authors = me, since = since?.get(relay)?.time),
         )
     } +
-        (outboxRelays + inboxRelays).flatMap { relay ->
+        (announcementRelays + inboxRelays).flatMap { relay ->
             listOf("M", "m", "o").map { role ->
                 RelayBasedFilter(
                     relay = relay,
