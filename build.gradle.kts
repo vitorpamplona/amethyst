@@ -203,20 +203,25 @@ if (sonarEnabled) {
     }
 }
 
+// Installs .git-hooks/dispatch.sh as the pre-commit and pre-push hooks. The dispatcher runs the
+// checkout's own .git-hooks/<hook>, so every worktree runs its branch's version of the hooks.
 val installGitHook = tasks.register<Copy>("installGitHook") {
     val dotGit = File(rootProject.rootDir, ".git")
     val hooksDir: File = if (dotGit.isFile) {
         // Git worktree: .git is a file with "gitdir: <path>". Git reads hooks from the main
         // repository's .git/hooks, which the worktree's gitdir names in its `commondir` file;
-        // a hook copied into the worktree's own gitdir never runs.
-        val gitDir = File(dotGit.readText().trim().replace("gitdir: ", ""))
+        // a hook copied into the worktree's own gitdir never runs. Both paths may be relative
+        // (`git worktree add --relative-paths`): to the worktree, and to the gitdir. A relative
+        // java.io.File would resolve against the Gradle daemon's working directory instead.
+        val gitDir = rootProject.rootDir.resolve(dotGit.readText().trim().removePrefix("gitdir: ")).normalize()
         val commonDir = File(gitDir, "commondir").takeIf { it.isFile }?.let { gitDir.resolve(it.readText().trim()).normalize() } ?: gitDir
         File(commonDir, "hooks")
     } else {
         File(dotGit, "hooks")
     }
-    from(File(rootProject.rootDir, ".git-hooks/pre-commit"))
-    from(File(rootProject.rootDir, ".git-hooks/pre-push"))
+    val dispatcher = File(rootProject.rootDir, ".git-hooks/dispatch.sh")
+    from(dispatcher) { rename { "pre-commit" } }
+    from(dispatcher) { rename { "pre-push" } }
     into(hooksDir)
     filePermissions { unix("0777") }
 }
