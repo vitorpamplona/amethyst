@@ -64,6 +64,8 @@ import com.vitorpamplona.quartz.nip56Reports.ReportEvent
 import com.vitorpamplona.quartz.nip56Reports.ReportType
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
+import com.vitorpamplona.quartz.nip57Zaps.splits.ZapSplitSetup
+import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplitSetup
 import com.vitorpamplona.quartz.nip59Giftwrap.HostStub
 import com.vitorpamplona.quartz.nip72ModCommunities.approval.CommunityPostApprovalEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefinitionEvent
@@ -278,6 +280,14 @@ open class Note(
         private set
 
     var zapsAmount: BigDecimal = BigDecimal(0)
+
+    /**
+     * Validated zap receipts that wait for this note's event: a receipt only counts for the note
+     * when it paid the note's author or one of its zap-split recipients, and that can't be told
+     * before the event arrives. [loadEvent] settles them.
+     */
+    @Volatile
+    private var pendingZaps: List<PendingZap> = emptyList()
 
     /**
      * NIP-BC onchain zaps targeting this note.
@@ -514,6 +524,8 @@ open class Note(
             this.replyTo = replyTo
 
             flowSet?.metadata?.invalidateData()
+
+            if (pendingZaps.isNotEmpty()) settlePendingZaps()
         }
     }
 
@@ -618,7 +630,8 @@ open class Note(
                 zapPayments.values.filterNotNull() +
                 nutzaps.values.map { it.source } +
                 onchainZaps.values.map { it.source } +
-                bolt12Zaps.values.map { it.source }
+                bolt12Zaps.values.map { it.source } +
+                pendingZaps.flatMap { listOf(it.zapRequest, it.receipt) }
 
         replies = listOf()
         reactions = mapOf()
@@ -628,6 +641,7 @@ open class Note(
         reports = mapOf()
         labels = mapOf()
         zaps = mapOf()
+        pendingZaps = emptyList()
         onchainZaps = mapOf()
         onchainZapResolved = false
         nutzaps = mapOf()
@@ -791,6 +805,58 @@ open class Note(
                 flowSet?.zaps?.invalidateData()
             }
         }
+    }
+
+    /**
+     * Whether a zap that paid [recipient] is a zap of this note: [recipient] is its author, one
+     * of its zap-split recipients, or a host of the live stream it is. Null while that can't be
+     * told: the event hasn't arrived and the note's key names no author.
+     */
+    fun isZapRecipient(recipient: HexKey): Boolean? {
+        if (this is AddressableNote && address.pubKeyHex == recipient) return true
+        val noteEvent = event ?: return if (author?.pubkeyHex == recipient) true else null
+        if (noteEvent.pubKey == recipient) return true
+        if (noteEvent.zapSplitSetup().any { it is ZapSplitSetup && it.pubKeyHex == recipient }) return true
+        if (noteEvent is LiveActivitiesEvent && noteEvent.hosts().any { it.pubKey == recipient }) return true
+        return false
+    }
+
+    /**
+     * Credits [receipt], a zap receipt already validated against [recipient]'s LNURL provider,
+     * when [recipient] is someone a zap of this note pays (see [isZapRecipient]). A receipt
+     * paying anyone else, such as a sender zapping themselves while tagging this note, is not
+     * this note's zap. Before the note's event arrives, the receipt waits for it.
+     */
+    fun addValidatedZap(
+        zapRequest: Note,
+        receipt: Note,
+        recipient: HexKey,
+    ) {
+        when (isZapRecipient(recipient)) {
+            true -> addZap(zapRequest, receipt)
+            false -> {}
+            null -> {
+                val settleNow =
+                    syncLock.withLock {
+                        if (event != null) {
+                            true
+                        } else {
+                            if (pendingZaps.none { it.receipt === receipt }) pendingZaps = pendingZaps + PendingZap(zapRequest, receipt, recipient)
+                            false
+                        }
+                    }
+                // The event arrived while this was deciding.
+                if (settleNow) addValidatedZap(zapRequest, receipt, recipient)
+            }
+        }
+    }
+
+    private fun settlePendingZaps() {
+        val pending =
+            syncLock.withLock {
+                pendingZaps.also { pendingZaps = emptyList() }
+            }
+        pending.forEach { addValidatedZap(it.zapRequest, it.receipt, it.recipient) }
     }
 
     private fun innerAddOnchainZap(
@@ -1353,15 +1419,9 @@ open class Note(
             }
         }
 
-        // NIP-61 nutzaps — claimed amounts. Cashu proofs are verifiable
-        // against the mint, but the verification is the recipient's
-        // wallet's job at redeem time, not the cache. Until we have a
-        // wallet-side gate (analogous to OnchainZapStatus), trust the
-        // sender's claim so the reaction-row total reflects what the
-        // sender intended to send.
-        nutzaps.values.forEach { entry ->
-            sumOfAmounts += BigDecimal(entry.claimedSats)
-        }
+        // NIP-61 nutzaps are left out: their amounts are only what the sender claims (anyone can
+        // claim any amount, up to Long.MAX) until the recipient's wallet redeems the proofs at the
+        // mint. Like unverified onchain and BOLT12 zaps, they stay listed but never sum.
 
         // NIP-B1 BOLT12 zaps — count only the crypto-verified ones. An unverified
         // (compressed, or offer-unbindable) proof carries a self-chosen preimage,
@@ -1614,6 +1674,11 @@ open class Note(
             it.key.replyTo = it.key.replyTo?.replace(this, note)
             it.value?.replyTo = it.value?.replyTo?.replace(this, note)
         }
+        pendingZaps.forEach {
+            note.addValidatedZap(it.zapRequest, it.receipt, it.recipient)
+            it.zapRequest.replyTo = it.zapRequest.replyTo?.replace(this, note)
+            it.receipt.replyTo = it.receipt.replyTo?.replace(this, note)
+        }
         nutzaps.values.forEach {
             note.addNutzap(it.source, it.claimedSats)
             it.source.replyTo = it.source.replyTo?.replace(this, note)
@@ -1644,6 +1709,7 @@ open class Note(
         boosts = emptyList()
         reports = emptyMap()
         zaps = emptyMap()
+        pendingZaps = emptyList()
         nutzaps = emptyMap()
         onchainZaps = emptyMap()
         bolt12Zaps = emptyMap()
@@ -1902,3 +1968,10 @@ inline fun <reified T : Event> List<Note>.latestByAuthor(): Map<User, T> {
 
     return oneResponsePerUser
 }
+
+/** A validated zap receipt waiting for its note's event; see [Note.addValidatedZap]. */
+private class PendingZap(
+    val zapRequest: Note,
+    val receipt: Note,
+    val recipient: HexKey,
+)

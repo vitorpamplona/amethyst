@@ -42,7 +42,8 @@ import com.vitorpamplona.quartz.nip90Dvms.status.DvmStatusEvent
  *
  * - **Response listen** — for each relay the DVM advertised (where it received
  *   the kind-5300 request and will publish its 6300/7000 reply), subscribe to
- *   future kind 6300 / 7000 events tagged with the request id. The DVM almost
+ *   future kind 6300 / 7000 events tagged with the request id and signed by the
+ *   DVMs the requests went to (anyone can answer a public request). The DVM almost
  *   never publishes responses on the user's outbox, so listening anywhere else
  *   would silently miss them.
  */
@@ -57,10 +58,11 @@ fun filterHomePostsByAlgoFeedIds(
         out += contentFetchFilters(relay, filter)
     }
 
-    if (set.requestIds.isNotEmpty()) {
+    if (set.requestIds.isNotEmpty() && set.dvmPubKeys.isNotEmpty()) {
         val requestIds = set.requestIds.toList()
+        val dvmPubKeys = set.dvmPubKeys.toList()
         set.listenRelays.forEach { relay ->
-            out += responseListenFilter(relay, requestIds)
+            out += responseListenFilter(relay, requestIds, dvmPubKeys)
         }
     }
 
@@ -105,6 +107,7 @@ private fun contentFetchFilters(
 private fun responseListenFilter(
     relay: NormalizedRelayUrl,
     requestIds: List<HexKey>,
+    dvmPubKeys: List<HexKey>,
 ) = RelayBasedFilter(
     relay = relay,
     filter =
@@ -115,6 +118,7 @@ private fun responseListenFilter(
                     DvmContentDiscoveryResponseEvent.KIND,
                     DvmStatusEvent.KIND,
                 ),
+            authors = dvmPubKeys,
             tags = mapOf("e" to requestIds),
             limit = 10 * requestIds.size,
         ),

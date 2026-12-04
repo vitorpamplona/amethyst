@@ -33,6 +33,7 @@ import kotlin.test.assertTrue
 class FilterHomePostsByAlgoFeedIdsTest {
     private val userRelay = RelayUrlNormalizer.normalizeOrNull("wss://user.example/")!!
     private val dvmRelay = RelayUrlNormalizer.normalizeOrNull("wss://dvm.example/")!!
+    private val dvmKey = "d".repeat(64)
 
     @Test
     fun emptyFilterSetProducesNoRequests() {
@@ -41,6 +42,7 @@ class FilterHomePostsByAlgoFeedIdsTest {
                 contentFetches = emptyMap(),
                 listenRelays = emptySet(),
                 requestIds = emptySet(),
+                dvmPubKeys = emptySet(),
             )
 
         assertTrue(filterHomePostsByAlgoFeedIds(set, since = null, defaultSince = null).isEmpty())
@@ -55,6 +57,7 @@ class FilterHomePostsByAlgoFeedIdsTest {
                     mapOf(userRelay to FavoriteAlgoFeedTopNavPerRelayFilter(ids = ids, addresses = emptySet())),
                 listenRelays = emptySet(),
                 requestIds = emptySet(),
+                dvmPubKeys = emptySet(),
             )
 
         val filters = filterHomePostsByAlgoFeedIds(set, since = null, defaultSince = null)
@@ -75,6 +78,7 @@ class FilterHomePostsByAlgoFeedIdsTest {
                 contentFetches = emptyMap(),
                 listenRelays = setOf(dvmRelay),
                 requestIds = setOf(requestId),
+                dvmPubKeys = setOf(dvmKey),
             )
 
         val filters = filterHomePostsByAlgoFeedIds(set, since = null, defaultSince = null)
@@ -100,6 +104,7 @@ class FilterHomePostsByAlgoFeedIdsTest {
                 contentFetches = emptyMap(),
                 listenRelays = setOf(dvmRelay),
                 requestIds = setOf(req1, req2),
+                dvmPubKeys = setOf(dvmKey),
             )
 
         val filters = filterHomePostsByAlgoFeedIds(set, since = null, defaultSince = null)
@@ -125,6 +130,7 @@ class FilterHomePostsByAlgoFeedIdsTest {
                     mapOf(userRelay to FavoriteAlgoFeedTopNavPerRelayFilter(ids = ids, addresses = emptySet())),
                 listenRelays = setOf(dvmRelay),
                 requestIds = setOf(requestId),
+                dvmPubKeys = setOf(dvmKey),
             )
 
         val filters = filterHomePostsByAlgoFeedIds(set, since = null, defaultSince = null)
@@ -132,5 +138,22 @@ class FilterHomePostsByAlgoFeedIdsTest {
         assertEquals(2, filters.size)
         assertTrue(filters.any { it.relay == userRelay && it.filter.ids != null })
         assertTrue(filters.any { it.relay == dvmRelay && it.filter.kinds != null })
+    }
+
+    @Test
+    fun listenFilterOnlyAsksForTheDvmsOwnAnswers() {
+        val requestId = "9".repeat(64)
+        val set =
+            FavoriteAlgoFeedTopNavPerRelayFilterSet(
+                contentFetches = emptyMap(),
+                listenRelays = setOf(dvmRelay),
+                requestIds = setOf(requestId),
+                dvmPubKeys = setOf(dvmKey),
+            )
+
+        val listen = filterHomePostsByAlgoFeedIds(set, since = null, defaultSince = null).single()
+
+        // Anyone can answer a public request; a 6300/7000 from another key must not be fetched.
+        assertEquals(listOf(dvmKey), listen.filter.authors)
     }
 }

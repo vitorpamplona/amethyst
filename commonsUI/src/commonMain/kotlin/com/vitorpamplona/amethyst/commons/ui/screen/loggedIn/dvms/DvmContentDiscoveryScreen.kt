@@ -35,7 +35,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.BottomStart
@@ -48,27 +47,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.dvms.DvmResponseFilters
 import com.vitorpamplona.amethyst.commons.dvms.dal.DvmContentDiscoveryFeedViewModel
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
-import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
-import com.vitorpamplona.amethyst.commons.notices.CashuMeltOutcome
-import com.vitorpamplona.amethyst.commons.notices.ui.loadText
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteAndMap
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.event.EventFinderFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.clink_debit_no_response
 import com.vitorpamplona.amethyst.commons.resources.dvm_looking_for_app
 import com.vitorpamplona.amethyst.commons.resources.dvm_pay_amount_to_dvm
 import com.vitorpamplona.amethyst.commons.resources.dvm_pay_invoice_from_dvm
 import com.vitorpamplona.amethyst.commons.resources.dvm_requesting_job
 import com.vitorpamplona.amethyst.commons.resources.dvm_waiting_status
 import com.vitorpamplona.amethyst.commons.resources.dvm_waiting_to_confirm_payment
-import com.vitorpamplona.amethyst.commons.resources.no_wallet_found
 import com.vitorpamplona.amethyst.commons.resources.nwc_payment_request
-import com.vitorpamplona.amethyst.commons.resources.wallet_connect_pay_invoice_error_error
-import com.vitorpamplona.amethyst.commons.service.nwc.nwcFailureDetail
-import com.vitorpamplona.amethyst.commons.service.nwc.nwcTimeoutMessage
 import com.vitorpamplona.amethyst.commons.ui.components.LoadNote
 import com.vitorpamplona.amethyst.commons.ui.components.MyAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.ReusableZapButton
@@ -78,9 +70,9 @@ import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedEmpty
 import com.vitorpamplona.amethyst.commons.ui.feeds.RefresheableBox
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
-import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.WatchNoteEvent
+import com.vitorpamplona.amethyst.commons.ui.note.creators.invoice.InvoicePaymentDispatcher
 import com.vitorpamplona.amethyst.commons.ui.note.elements.BannerImage
 import com.vitorpamplona.amethyst.commons.ui.note.types.feedbackMessage
 import com.vitorpamplona.amethyst.commons.ui.screen.RenderFeedState
@@ -92,17 +84,13 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.SimpleImage75Modifier
 import com.vitorpamplona.amethyst.commons.ui.theme.Size35dp
-import com.vitorpamplona.amethyst.commons.ui.wallet.payInvoice
-import com.vitorpamplona.amethyst.commons.ui.wallet.rememberWalletAppLauncher
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip89AppHandlers.definition.AppDefinitionEvent
 import com.vitorpamplona.quartz.nip89AppHandlers.definition.AppMetadata
 import com.vitorpamplona.quartz.nip90Dvms.contentDiscoveryResponse.DvmContentDiscoveryResponseEvent
 import com.vitorpamplona.quartz.nip90Dvms.status.DvmStatusEvent
 import com.vitorpamplona.quartz.utils.toLongValue
-import kotlinx.coroutines.launch
 
 @Composable
 fun DvmContentDiscoveryScreen(
@@ -196,14 +184,10 @@ fun ObserverContentDiscoveryResponse(
     EventFinderFilterAssemblerSubscription(dvmRequestId, accountViewModel)
 
     val resultFlow =
-        remember(dvmRequestId) {
+        remember(dvmRequestId, noteAuthor) {
             accountViewModel.account.cache
                 .observeLatestEvent<DvmContentDiscoveryResponseEvent>(
-                    Filter(
-                        kinds = listOf(DvmContentDiscoveryResponseEvent.KIND),
-                        tags = mapOf("e" to listOf(dvmRequestId.idHex)),
-                        limit = 1,
-                    ),
+                    DvmResponseFilters.latestContentDiscoveryResponse(dvmRequestId.idHex, noteAuthor.pubkeyHex),
                 )
         }
 
@@ -236,15 +220,13 @@ fun ObserverDvmStatusResponse(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
+    val dvmPubKey = appDefinition.author?.pubkeyHex ?: return
+
     val statusFlow =
-        remember(dvmRequestId) {
+        remember(dvmRequestId, dvmPubKey) {
             accountViewModel.account.cache
                 .observeLatestEvent<DvmStatusEvent>(
-                    Filter(
-                        kinds = listOf(DvmStatusEvent.KIND),
-                        tags = mapOf("e" to listOf(dvmRequestId)),
-                        limit = 1,
-                    ),
+                    DvmResponseFilters.latestStatus(dvmRequestId, dvmPubKey),
                 )
         }
 
@@ -396,11 +378,6 @@ fun DvmPaymentActions(
     nav: INav,
     onStatusUpdate: (String) -> Unit,
 ) {
-    val noWalletFoundStr = stringRes(Res.string.no_wallet_found)
-    val clinkDebitNoResponseStr = stringRes(Res.string.clink_debit_no_response)
-    // The NIP-47 callbacks below are invoked by the relay dispatcher, not by
-    // composition, so their bodies run in this scope to read their messages.
-    val scope = rememberCoroutineScope()
     val status = latestStatus.status() ?: return
 
     if (status.code != "payment-required") return
@@ -413,74 +390,28 @@ fun DvmPaymentActions(
     val nwcPaymentRequest = stringRes(id = Res.string.nwc_payment_request)
 
     if (invoice != null) {
-        val walletApp = rememberWalletAppLauncher()
-        Button(onClick = {
-            when (val source = accountViewModel.account.settings.defaultPaymentSource()) {
-                is PaymentSource.ClinkDebit -> {
-                    onStatusUpdate(nwcPaymentRequest)
-                    accountViewModel.payInvoiceViaClinkDebit(source.wallet.pointer, invoice) { response ->
-                        onStatusUpdate(
-                            if (response?.isOk() == true) {
-                                thankYou
-                            } else {
-                                response?.error?.takeIf { it.isNotBlank() }
-                                    ?: clinkDebitNoResponseStr
-                            },
-                        )
-                    }
-                }
+        // The DVM's invoice is paid like an invoice in a note: in-app sources (NWC, CLINK debit,
+        // Cashu) ask first, naming the amount the invoice itself carries; a wallet app confirms
+        // on its own.
+        var pendingInvoice by remember(invoice) { mutableStateOf<String?>(null) }
 
-                is PaymentSource.Nwc -> {
-                    accountViewModel.sendZapPaymentRequestFor(
-                        bolt11 = invoice,
-                        zappedNote = null,
-                        onSent = {
-                            onStatusUpdate(nwcPaymentRequest)
-                        },
-                        onTimeout = { scope.launch { onStatusUpdate(nwcTimeoutMessage()) } },
-                        onResponse = { response ->
-                            scope.launch {
-                                onStatusUpdate(
-                                    response.nwcFailureDetail()?.let { detail ->
-                                        loadStringRes(Res.string.wallet_connect_pay_invoice_error_error, detail)
-                                    } ?: thankYou,
-                                )
-                            }
-                        },
-                    )
-                }
+        InvoicePaymentDispatcher(
+            bolt11 = pendingInvoice,
+            accountViewModel = accountViewModel,
+            onClear = { pendingInvoice = null },
+            onError = onStatusUpdate,
+            onSuccess = { onStatusUpdate(thankYou) },
+            onConfirmed = { onStatusUpdate(nwcPaymentRequest) },
+        )
 
-                is PaymentSource.Cashu -> {
-                    // Synchronous melt; one that paid but could not be recorded is a
-                    // success too, so the status never invites a double payment.
-                    accountViewModel.payInvoiceViaCashuMelt(invoice) { outcome ->
-                        when (outcome) {
-                            is CashuMeltOutcome.Paid, is CashuMeltOutcome.PaidUnrecorded -> onStatusUpdate(thankYou)
-                            is CashuMeltOutcome.NotPaid -> scope.launch { onStatusUpdate(outcome.failure.loadText()) }
-                            is CashuMeltOutcome.Unconfirmed -> scope.launch { onStatusUpdate(outcome.failure.loadText()) }
-                        }
-                    }
-                }
-
-                null -> {
-                    walletApp.payInvoice(
-                        invoice,
-                        noWalletFoundStr,
-                        onPaid = {
-                            onStatusUpdate(thankYou)
-                        },
-                        onError = {
-                            onStatusUpdate(it)
-                        },
-                    )
-                }
-            }
-        }) {
+        Button(onClick = { pendingInvoice = invoice }) {
             val amountInInvoice =
-                try {
-                    LnInvoiceUtil.getAmountInSats(invoice).toLongValue()
-                } catch (_: Exception) {
-                    null
+                remember(invoice) {
+                    try {
+                        LnInvoiceUtil.getAmountInSats(invoice).toLongValue().takeIf { it > 0 }
+                    } catch (_: Exception) {
+                        null
+                    }
                 }
 
             if (amountInInvoice != null) {

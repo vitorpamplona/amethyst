@@ -62,10 +62,12 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.clink_debit_no_response
 import com.vitorpamplona.amethyst.commons.resources.clink_offer_amount_range
 import com.vitorpamplona.amethyst.commons.resources.clink_offer_invalid_amount
+import com.vitorpamplona.amethyst.commons.resources.clink_offer_label
 import com.vitorpamplona.amethyst.commons.resources.custom_zaps_add_a_message
 import com.vitorpamplona.amethyst.commons.resources.custom_zaps_add_a_message_nonzap
 import com.vitorpamplona.amethyst.commons.resources.custom_zaps_add_a_message_private
 import com.vitorpamplona.amethyst.commons.resources.error_dialog_pay_invoice_error
+import com.vitorpamplona.amethyst.commons.resources.incorrect_invoice_amount_sats_from_it_should_have_been
 import com.vitorpamplona.amethyst.commons.resources.no_wallet_found
 import com.vitorpamplona.amethyst.commons.resources.note_to_receiver
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_fee_tier_label_rate_eta
@@ -99,6 +101,7 @@ import com.vitorpamplona.amethyst.commons.resources.zap_type_private
 import com.vitorpamplona.amethyst.commons.resources.zap_type_private_explainer
 import com.vitorpamplona.amethyst.commons.resources.zap_type_public
 import com.vitorpamplona.amethyst.commons.resources.zap_type_public_explainer
+import com.vitorpamplona.amethyst.commons.service.ClinkOfferChecks
 import com.vitorpamplona.amethyst.commons.service.ClinkOfferPayer
 import com.vitorpamplona.amethyst.commons.service.nwc.nwcFailureDetail
 import com.vitorpamplona.amethyst.commons.service.nwc.nwcTimeoutMessage
@@ -540,7 +543,18 @@ private fun SendPaymentLoaded(
             }
 
         when {
-            bolt11 != null -> payBolt11(bolt11)
+            // The service picks the invoice: pay it only when it asks for what the user agreed to.
+            bolt11 != null && ClinkOfferChecks.invoiceMatchesRequest(bolt11, amount) -> payBolt11(bolt11)
+            bolt11 != null ->
+                stage =
+                    PaymentFlowStage.Failure(
+                        loadStringRes(
+                            Res.string.incorrect_invoice_amount_sats_from_it_should_have_been,
+                            ClinkOfferChecks.invoiceAmountSatsOrZero(bolt11).toString(),
+                            loadStringRes(Res.string.clink_offer_label),
+                            amount?.toString() ?: "?",
+                        ),
+                    )
             // Follow a relocated offer once, paying the replacement pointer.
             movedTo != null -> {
                 activeOffer = movedTo
@@ -565,7 +579,9 @@ private fun SendPaymentLoaded(
     suspend fun sendClink(amount: Long) {
         val offer = activeOffer ?: return
         stage = PaymentFlowStage.InProgress(requestingInvoiceNostrLabel)
-        val requestAmount = if (offer.priceType == OfferPriceType.FIXED) offer.price else amount
+        // A fixed offer that names no price is asked for the amount the user typed, so the
+        // invoice it returns can be checked against something the user agreed to.
+        val requestAmount = if (offer.priceType == OfferPriceType.FIXED) offer.price ?: amount else amount
         scope.launch { runClinkOfferRequest(offer, requestAmount, followMoved = true) }
     }
 

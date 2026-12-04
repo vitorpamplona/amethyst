@@ -31,13 +31,13 @@ import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlEndpointResolver
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
+import kotlin.test.assertNull
 
 /**
  * A zap receipt is credited only after the recipient's LNURL provider vouches for its signer.
- * When the recipient's lightning address is malformed (its host can't be fetched), no provider
- * can vouch, so the receipt is shown but not credited — the same outcome as a failed lookup.
+ * When the recipient's lightning address is malformed (its host can't be fetched) or unknown, no
+ * provider can vouch, so the receipt is neither shown nor credited — the same outcome as a failed
+ * lookup.
  */
 class EventCacheZapLnurlTest {
     private val bob = NostrSignerInternal(KeyPair("0000000000000000000000000000000000000000000000000000000000000002".hexToByteArray()))
@@ -74,7 +74,7 @@ class EventCacheZapLnurlTest {
             )
         cache.justConsume(receipt, null, true)
 
-        assertNotNull(cache.getNoteIfExists(receipt.id)?.event, "the receipt is still shown")
+        assertNull(cache.getNoteIfExists(receipt.id)?.event, "an unvalidated receipt is not shown")
         // The zap request alone adds a pending entry (request -> null); a credited zap has its receipt.
         return cache
             .getNoteIfExists(note.id)!!
@@ -98,11 +98,11 @@ class EventCacheZapLnurlTest {
         }
 
     @Test
-    fun noLightningAddressKeepsTheLegacySignatureOnlyCredit() =
+    fun noLightningAddressIsNotCreditedOnTheSignatureAlone() =
         runTest {
             val cache = EventCache()
             cache.lnurlEndpointResolver = LnurlEndpointResolver { null }
 
-            assertTrue(zapBobsNote(cache, null) == 1)
+            assertEquals(0, zapBobsNote(cache, null))
         }
 }

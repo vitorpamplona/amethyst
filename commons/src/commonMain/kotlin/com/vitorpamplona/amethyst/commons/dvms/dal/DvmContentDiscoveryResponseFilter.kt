@@ -20,13 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.dvms.dal
 
+import com.vitorpamplona.amethyst.commons.dvms.DvmResponseFilters
 import com.vitorpamplona.amethyst.commons.feeds.AdditiveFeedFilter
-import com.vitorpamplona.amethyst.commons.feeds.FilterByListParams
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.observables.CreatedAtComparator
-import com.vitorpamplona.quartz.nip01Core.tags.events.isTaggedEvent
 import com.vitorpamplona.quartz.nip90Dvms.contentDiscoveryResponse.DvmContentDiscoveryResponseEvent
 
 open class DvmContentDiscoveryResponseFilter(
@@ -38,14 +37,25 @@ open class DvmContentDiscoveryResponseFilter(
 
     override fun feedKey(): String = account.userProfile().pubkeyHex + "-" + request
 
+    // Anyone can answer a public request: only the DVM it was sent to counts.
     fun acceptableEvent(note: Note): Boolean {
         val noteEvent = note.event
-        return noteEvent is DvmContentDiscoveryResponseEvent && noteEvent.isTaggedEvent(request)
+        return noteEvent is DvmContentDiscoveryResponseEvent && DvmResponseFilters.isAnswerFrom(noteEvent, request, dvmkey)
     }
 
-    override fun feed(): List<Note> {
-        val params = buildFilterParams(account)
+    // A note the DVM picked whose author the user hid stays hidden here too. A note that hasn't
+    // loaded yet has no author to judge by, so it shows until it does.
+    private fun isNotFromHiddenAuthor(note: Note): Boolean {
+        val author = note.author?.pubkeyHex ?: note.event?.pubKey ?: return true
+        return !account.isHidden(author)
+    }
 
+    private fun resultNotes(response: DvmContentDiscoveryResponseEvent): List<Note> =
+        response.innerTags().mapNotNull {
+            LocalCache.checkGetOrCreateNote(it)?.takeIf(::isNotFromHiddenAuthor)
+        }
+
+    override fun feed(): List<Note> {
         latestNote =
             LocalCache.notes.maxOrNullOf(
                 filter = { _: String, note: Note ->
@@ -56,22 +66,12 @@ open class DvmContentDiscoveryResponseFilter(
 
         val noteEvent = latestNote?.event as? DvmContentDiscoveryResponseEvent ?: return listOf()
 
-        return noteEvent.innerTags().mapNotNull {
-            LocalCache.checkGetOrCreateNote(it)
-        }
+        return resultNotes(noteEvent)
     }
 
     override fun applyFilter(newItems: Set<Note>): Set<Note> = innerApplyFilter(newItems)
 
-    fun buildFilterParams(account: Account): FilterByListParams =
-        FilterByListParams.create(
-            account.liveDiscoveryFollowLists.value,
-            account.hiddenUsers.flow.value,
-        )
-
     protected open fun innerApplyFilter(collection: Collection<Note>): Set<Note> {
-        // val params = buildFilterParams(account)
-
         val maxNote = collection.filter { acceptableEvent(it) }.maxByOrNull { it.createdAt() ?: 0L } ?: return emptySet()
 
         if ((maxNote.createdAt() ?: 0L) > (latestNote?.createdAt() ?: 0L)) {
@@ -80,11 +80,7 @@ open class DvmContentDiscoveryResponseFilter(
 
         val noteEvent = latestNote?.event as? DvmContentDiscoveryResponseEvent ?: return setOf()
 
-        return noteEvent
-            .innerTags()
-            .mapNotNull {
-                LocalCache.checkGetOrCreateNote(it)
-            }.toSet()
+        return resultNotes(noteEvent).toSet()
     }
 
     override fun sort(items: Set<Note>): List<Note> {

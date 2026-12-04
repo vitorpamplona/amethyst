@@ -27,9 +27,11 @@ import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcInfoCache
 import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaymentFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaymentQueryState
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
@@ -230,6 +232,12 @@ class NwcSignerState(
         // to the wallet whose connection secret derives that key.
         val clientPubKey = event.clientPubKey() ?: return
         val wallet = settings.nwcWallets.value.firstOrNull { buildSigner(it.uri)?.pubKey == clientPubKey } ?: return
+
+        // Only the wallet service itself reports payments: anyone, the wallet's relay included,
+        // can publish a notification that p-tags the client key, and the author is also the key
+        // the content is decrypted with.
+        if (!isFromWalletService(event, wallet.uri)) return
+
         val walletSigner = buildSigner(wallet.uri) ?: return
 
         val notification =
@@ -245,6 +253,12 @@ class NwcSignerState(
 
         _incomingNonZapPayments.tryEmit(tx)
     }
+
+    /** True when [event] is signed, validly, by the wallet service of [walletUri]. */
+    fun isFromWalletService(
+        event: Event,
+        walletUri: Nip47WalletConnect.Nip47URINorm,
+    ): Boolean = event.pubKey == walletUri.pubKeyHex && event.verify()
 
     /**
      * Sends a generic NIP-47 request to the default wallet.

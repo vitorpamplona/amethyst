@@ -145,6 +145,29 @@ class LightningInvoiceResolverTest {
             assertEquals(1, transport.requested.size, "the callback must not be called")
         }
 
+    // The BOLT-11 spec's amountless donation invoice.
+    private val amountlessInvoice =
+        "lnbc1pvjluezsp5zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zygspp5qqqsyqcyq5rqwzqfqqqsyqcyq5rqwzqfqqqsyqcyq5rqwzqfqypqdpl2pkx2ctnv5sxxmmwwd5kgetjypeh2ursdae8g6twvus8g6rfwvs8qun0dfjkxaq9qrsgq357wnc5r2ueh7ck6q93dj32dlqnls087fxdwk8qakdyafkq3yap9us6v52vjjsrvywa6rt52cm9r9zqt8r2t7mlcwspyetp5h2tztugp9lfyql"
+
+    @Test
+    fun anAmountlessInvoiceIsAMismatchEvenForARequestThatRoundsToNothing() =
+        runBlocking {
+            val (resolver, _) =
+                resolverFor(
+                    """{"callback":"https://example.com/callback"}""",
+                    invoiceReply = """{"pr":"$amountlessInvoice","routes":[]}""",
+                )
+
+            // A zap split whose share rounded to 0 msat asks for 0, and gets an invoice that names
+            // no amount: the payer's wallet would decide what it costs.
+            val tiny = assertFailsWith<LightningInvoiceResolver.LightningAddressError> { resolver.lnAddressInvoice("alice@example.com", 0L, "", onProgress = {}) }
+            assertIs<InvoiceNotice.WrongAmount>(tiny.notice)
+
+            val normal = assertFailsWith<LightningInvoiceResolver.LightningAddressError> { resolver.lnAddressInvoice("alice@example.com", 21_000L, "", onProgress = {}) }
+            assertIs<InvoiceNotice.WrongAmount>(normal.notice)
+            Unit
+        }
+
     @Test
     fun anAmountInsideTheSendableRangeGoesThrough() =
         runBlocking {
