@@ -33,6 +33,7 @@ import com.vitorpamplona.amethyst.commons.resources.autoplay_videos
 import com.vitorpamplona.amethyst.commons.resources.font_family
 import com.vitorpamplona.amethyst.commons.resources.font_size
 import com.vitorpamplona.amethyst.commons.resources.language
+import com.vitorpamplona.amethyst.commons.resources.media_only_from_follows
 import com.vitorpamplona.amethyst.commons.resources.navigation_layout
 import com.vitorpamplona.amethyst.commons.resources.relays
 import com.vitorpamplona.amethyst.commons.resources.theme
@@ -66,6 +67,7 @@ class UiPreferencesSearchKeywordsTest {
             Res.string.autoplay_videos,
             Res.string.automatically_show_url_preview,
             Res.string.automatically_show_profile_picture,
+            Res.string.media_only_from_follows,
         )
 
     private val catalog =
