@@ -45,8 +45,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 /**
  * Drives the CLINK Offers payer round-trip: publishes a kind-21001 request to the
  * offer's relays and waits for the service's encrypted reply, returning the decrypted
- * [OfferResponse] (an invoice or an error). UI then hands a successful `bolt11` to the
- * existing pay path (e.g. `payViaIntent`).
+ * [OfferResponse] (an invoice or an error). UI checks a successful `bolt11` with
+ * [com.vitorpamplona.amethyst.commons.clink.OfferInvoiceAmount.check] before it hands it to
+ * the existing pay path: the service picks the invoice, so its amount is not trusted.
  *
  * Consume-only: Amethyst never answers offer requests, it only asks.
  */
@@ -95,7 +96,9 @@ object ClinkOfferPayer {
                         relay: NormalizedRelayUrl,
                         forFilters: List<Filter>?,
                     ) {
-                        if (event is OfferEvent && event.requestId() == request.id && !reply.isCompleted) {
+                        // The filter asks for the service's own replies, but a relay can send anything:
+                        // only the offer's key may answer, or a third party could hand us its invoice.
+                        if (event is OfferEvent && event.pubKey == offer.pubKey && event.requestId() == request.id && !reply.isCompleted) {
                             reply.complete(event)
                         }
                     }

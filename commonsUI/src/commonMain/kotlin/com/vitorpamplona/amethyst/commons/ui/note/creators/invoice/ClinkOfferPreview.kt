@@ -42,6 +42,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.clink.OfferInvoiceAmount
+import com.vitorpamplona.amethyst.commons.clink.ui.loadText
 import com.vitorpamplona.amethyst.commons.hashtags.CustomHashTagIcons
 import com.vitorpamplona.amethyst.commons.hashtags.Lightning
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -193,7 +195,12 @@ fun ClinkOfferPreview(
             when {
                 bolt11 != null -> {
                     requesting = false
-                    payingInvoice = bolt11
+                    when (val checked = OfferInvoiceAmount.check(useOffer, amount, bolt11)) {
+                        // A variable price is approved in the dispatcher's confirmation, which shows
+                        // the invoice's amount (an external wallet app shows it too).
+                        is OfferInvoiceAmount.Matches, is OfferInvoiceAmount.NeedsApproval -> payingInvoice = bolt11
+                        is OfferInvoiceAmount.Rejected -> errorMessage = checked.loadText()
+                    }
                 }
                 // Follow a relocated offer once, paying the replacement pointer.
                 movedTo != null -> {

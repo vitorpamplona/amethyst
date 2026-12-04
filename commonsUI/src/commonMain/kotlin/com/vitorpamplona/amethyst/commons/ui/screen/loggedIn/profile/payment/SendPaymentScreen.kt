@@ -43,6 +43,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.clink.OfferInvoiceAmount
+import com.vitorpamplona.amethyst.commons.clink.ui.ClinkVariablePriceDialog
+import com.vitorpamplona.amethyst.commons.clink.ui.loadText
 import com.vitorpamplona.amethyst.commons.model.DEFAULT_ONCHAIN_ZAP_SATS
 import com.vitorpamplona.amethyst.commons.model.MIN_ONCHAIN_ZAP_SATS
 import com.vitorpamplona.amethyst.commons.model.User
@@ -145,7 +148,8 @@ import kotlinx.coroutines.withContext
  *
  * Acting on this screen IS the payment confirmation: the in-app wallet rails
  * (NWC, CLINK debit) are charged directly without an extra "are you sure"
- * dialog. Only the external-wallet fallback hands off to another app (which
+ * dialog. So a CLINK offer's invoice is paid only if it charges the amount
+ * shown here; a variable-price offer, which the service prices, asks first. Only the external-wallet fallback hands off to another app (which
  * confirms on its own).
  */
 @Composable
@@ -293,6 +297,8 @@ private fun SendPaymentLoaded(
     // Moved" with a replacement noffer. Only seeded from the resolved offer
     // while unset, so a kind:0 refresh mid-flow can't discard a redirect.
     var activeOffer by remember { mutableStateOf(clinkOffer) }
+    // A variable-price offer's invoice, held until the user approves the price the service set.
+    var pendingVariablePrice by remember { mutableStateOf<Pair<String, Long>?>(null) }
     LaunchedEffect(clinkOffer) {
         if (activeOffer == null) activeOffer = clinkOffer
     }
@@ -540,7 +546,12 @@ private fun SendPaymentLoaded(
             }
 
         when {
-            bolt11 != null -> payBolt11(bolt11)
+            bolt11 != null ->
+                when (val checked = OfferInvoiceAmount.check(useOffer, amount, bolt11)) {
+                    is OfferInvoiceAmount.Matches -> payBolt11(bolt11)
+                    is OfferInvoiceAmount.NeedsApproval -> pendingVariablePrice = bolt11 to checked.sats
+                    is OfferInvoiceAmount.Rejected -> stage = PaymentFlowStage.Failure(checked.loadText())
+                }
             // Follow a relocated offer once, paying the replacement pointer.
             movedTo != null -> {
                 activeOffer = movedTo
@@ -667,6 +678,20 @@ private fun SendPaymentLoaded(
                 stringRes(Res.string.custom_zaps_add_a_message_nonzap)
             else -> stringRes(Res.string.custom_zaps_add_a_message)
         }
+
+    pendingVariablePrice?.let { (invoice, sats) ->
+        ClinkVariablePriceDialog(
+            sats = sats,
+            onConfirm = {
+                pendingVariablePrice = null
+                scope.launch { payBolt11(invoice) }
+            },
+            onDismiss = {
+                pendingVariablePrice = null
+                stage = PaymentFlowStage.Editing
+            },
+        )
+    }
 
     SendPaymentContent(
         methods = methods,

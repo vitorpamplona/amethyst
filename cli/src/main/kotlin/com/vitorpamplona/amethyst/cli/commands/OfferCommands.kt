@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.clink.OfferInvoiceAmount
 import com.vitorpamplona.quartz.experimental.clink.client.OfferClient
 import com.vitorpamplona.quartz.experimental.clink.offers.OfferErrorCode
 import com.vitorpamplona.quartz.experimental.clink.offers.OfferEvent
@@ -275,6 +276,27 @@ object OfferCommands {
             val bolt11 =
                 offerResp.bolt11
                     ?: return Output.error("bad_response", "offer succeeded but returned no bolt11")
+
+            // The service picks the invoice: pay only the amount that was asked for. A variable-price
+            // offer is priced by the service, so its price is approved by passing it as --amount.
+            when (val checked = OfferInvoiceAmount.check(offer, amount, bolt11)) {
+                is OfferInvoiceAmount.Matches -> {}
+                is OfferInvoiceAmount.NeedsApproval ->
+                    return Output.error(
+                        "needs_approval",
+                        "the service priced this offer at ${checked.sats} sats; pass --amount ${checked.sats} to pay it",
+                        mapOf("invoice_sats" to checked.sats),
+                    )
+                is OfferInvoiceAmount.WrongAmount ->
+                    return Output.error(
+                        "wrong_amount",
+                        "the service sent an invoice for ${checked.invoiceSats} sats instead of ${checked.expectedSats}; nothing was paid",
+                        mapOf("invoice_sats" to checked.invoiceSats, "expected_sats" to checked.expectedSats),
+                    )
+                OfferInvoiceAmount.NoAmount -> return Output.error("wrong_amount", "the service sent an invoice with no amount; nothing was paid")
+                OfferInvoiceAmount.NotWholeSats -> return Output.error("wrong_amount", "the service sent an invoice for a fraction of a sat; nothing was paid")
+                OfferInvoiceAmount.Unreadable -> return Output.error("bad_response", "the service sent an invoice that could not be decoded; nothing was paid")
+            }
 
             // 2. settle the invoice through the debit service (shared with `debit pay`).
             return when (val outcome = DebitCommands.settle(ctx, debit, timeoutMs) { it.payInvoice(bolt11, amount) }) {
