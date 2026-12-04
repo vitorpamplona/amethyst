@@ -184,6 +184,11 @@ class ZapPaymentHandler(
                 }
             }
 
+        // A zap split's weight comes from the note's author: one that is not a positive finite
+        // number ("Infinity", "NaN", negative) has no share to pay, and an infinite one would
+        // turn every other share into 0 msat.
+        val weightedZapsToSend = unverifiedZapsToSend.filter { it.weight.isFinite() && it.weight > 0.0 }
+
         // BOLT12-first: a recipient who publishes a kind:10058 offer is zapped over
         // BOLT12 when our default NWC wallet advertises the nwc#2 `pay` method (needed for
         // the payer proof). Otherwise — no wallet, or a wallet without `pay` — the recipient
@@ -192,7 +197,7 @@ class ZapPaymentHandler(
         val canBolt12 = account.zaps.canZapViaBolt12() && !note.isPrivateRumor()
 
         val bolt12Recipients =
-            unverifiedZapsToSend.mapNotNull {
+            weightedZapsToSend.mapNotNull {
                 val user = it.user
                 if (canBolt12 && it.bolt12Offer != null && user != null) {
                     Bolt12Recipient(user, it.bolt12Offer, it.weight, it.lnAddress, it.relay)
@@ -203,7 +208,7 @@ class ZapPaymentHandler(
         val bolt12Users = bolt12Recipients.mapTo(HashSet()) { it.user }
 
         val zapsToSend =
-            unverifiedZapsToSend.mapNotNull {
+            weightedZapsToSend.mapNotNull {
                 // Never lightning-zap a recipient already routed over BOLT12.
                 if (it.user != null && it.user in bolt12Users) {
                     null
@@ -217,7 +222,7 @@ class ZapPaymentHandler(
         if (showErrorIfNoLnAddress) {
             // Only a recipient with neither a BOLT12 route nor an lnAddress is unpayable.
             val errors =
-                unverifiedZapsToSend.filter {
+                weightedZapsToSend.filter {
                     val routedBolt12 = canBolt12 && it.bolt12Offer != null && it.user != null
                     !routedBolt12 && it.lnAddress.isNullOrBlank()
                 }
@@ -228,7 +233,16 @@ class ZapPaymentHandler(
 
         // Weight is shared across both lanes so splits stay proportional regardless of rail.
         val totalWeight = bolt12Recipients.sumOf { it.weight } + zapsToSend.sumOf { it.weight }
-        if (totalWeight <= 0.0) {
+        if (!totalWeight.isFinite() || totalWeight <= 0.0) {
+            onProgress(0.00f)
+            return@withContext
+        }
+
+        // A split whose share rounds to nothing is dropped before any LNURL call: asking for
+        // 0 msat gets an amountless invoice back, which the payer's wallet would fill in.
+        val payableBolt12Recipients = bolt12Recipients.filter { zapSplitValueMilliSats(amountMilliSats, it.weight, totalWeight) != null }
+        val payableZapsToSend = zapsToSend.filter { zapSplitValueMilliSats(amountMilliSats, it.weight, totalWeight) != null }
+        if (payableBolt12Recipients.isEmpty() && payableZapsToSend.isEmpty()) {
             onProgress(0.00f)
             return@withContext
         }
@@ -236,9 +250,9 @@ class ZapPaymentHandler(
         onProgress(0.02f)
 
         // --- Lightning lane -----------------------------------------------------------
-        if (zapsToSend.isNotEmpty()) {
+        if (payableZapsToSend.isNotEmpty()) {
             zapOverLightning(
-                zapsToSend = zapsToSend,
+                zapsToSend = payableZapsToSend,
                 note = note,
                 pollOption = pollOption,
                 message = message,
@@ -253,9 +267,9 @@ class ZapPaymentHandler(
         }
 
         // --- BOLT12 lane --------------------------------------------------------------
-        if (bolt12Recipients.isNotEmpty()) {
+        if (payableBolt12Recipients.isNotEmpty()) {
             payViaBolt12(
-                recipients = bolt12Recipients,
+                recipients = payableBolt12Recipients,
                 note = note,
                 pollOption = pollOption,
                 totalAmountMilliSats = amountMilliSats,
@@ -341,15 +355,11 @@ class ZapPaymentHandler(
         }
     }
 
-    private suspend fun calculateZapValue(
+    private fun calculateZapValue(
         amountMilliSats: Long,
         weight: Double,
         totalWeight: Double,
-    ): Long {
-        val shareValue = amountMilliSats * (weight / totalWeight)
-        val roundedZapValue = round(shareValue / 1000f).toLong() * 1000
-        return roundedZapValue
-    }
+    ): Long = zapSplitValueMilliSats(amountMilliSats, weight, totalWeight) ?: 0L
 
     class ZapRequestReady(
         val inputSetup: MyZapSplitSetup,
@@ -696,6 +706,23 @@ class ZapPaymentHandler(
             message = message,
         )
     }
+}
+
+/**
+ * The msat a zap split of [weight] out of [totalWeight] gets from [amountMilliSats], rounded to
+ * whole sats, or null when the split has nothing to pay: a weight or total that is not a positive
+ * finite number, or a share that rounds to 0.
+ */
+internal fun zapSplitValueMilliSats(
+    amountMilliSats: Long,
+    weight: Double,
+    totalWeight: Double,
+): Long? {
+    if (!weight.isFinite() || !totalWeight.isFinite() || weight <= 0.0 || totalWeight <= 0.0) return null
+    val shareValue = amountMilliSats * (weight / totalWeight)
+    if (!shareValue.isFinite()) return null
+    val roundedZapValue = round(shareValue / 1000.0).toLong() * 1000
+    return roundedZapValue.takeIf { it > 0 }
 }
 
 /**

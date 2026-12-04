@@ -220,12 +220,13 @@ class LightningInvoiceResolver(
             }
         }
 
-        // Forces LN Invoice amount to be the requested amount.
+        // Forces LN Invoice amount to be the requested amount. An amountless invoice never
+        // matches: the payer's wallet would pick its amount, even when the request rounded to 0.
         val expectedAmountInSats = roundHalfUpToSats(milliSats)
 
         val invoiceAmount = LnInvoiceUtil.getAmountInSats(pr)
 
-        if (invoiceAmount.toLongValue() != expectedAmountInSats) {
+        if (expectedAmountInSats <= 0 || invoiceAmount.signum() <= 0 || invoiceAmount.toLongValue() != expectedAmountInSats) {
             onProgress(0.0f)
             throw LightningAddressError(InvoiceNotice.WrongAmount(invoiceAmount.toLongValue(), lnAddress, expectedAmountInSats))
         }
