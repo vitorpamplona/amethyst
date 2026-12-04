@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -197,7 +198,14 @@ fun BottomBarSettingsContent(accountViewModel: AccountViewModel) {
         if (LocalNativeBottomBar.current != null) {
             val ui = accountViewModel.settings.uiSettingsFlow
             val useNative by ui.nativeBottomBar.collectAsStateWithLifecycle()
-            SettingsSection(Res.string.bottom_bar_settings_style) {
+            // Drawn like the catalog below: the picker's own header and outlined card.
+            PickerSectionHeader(title = stringRes(Res.string.bottom_bar_settings_style))
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp),
+            ) {
                 SettingsSwitchTile(
                     icon = MaterialSymbols.PhoneIphone,
                     title = Res.string.bottom_bar_settings_native_title,

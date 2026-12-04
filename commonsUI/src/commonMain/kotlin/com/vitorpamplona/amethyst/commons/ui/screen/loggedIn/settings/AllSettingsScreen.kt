@@ -175,14 +175,17 @@ fun AllSettingsScreen(
             }
         },
     ) { padding ->
-        Column(modifier = Modifier.padding(padding).fillMaxSize()) {
+        // The list runs under the bottom bar and pads its end by the bar's height instead: a glass
+        // bar (iOS) shows the settings through it, and the last one still scrolls clear of it.
+        val barHeight = padding.calculateBottomPadding()
+        Column(modifier = Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize()) {
             // Filtering happens in place: the list below is the search result. A blank query
             // yields the whole catalog, narrowing as the user types via the top-bar search field.
             if (filtered.isEmpty()) {
                 SettingsSearchEmptyState(
                     query = query,
                     onAskAssistant = if (hasAssistant) ({ askAssistant(query) }) else null,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().padding(bottom = barHeight),
                 )
             } else {
                 Column(
@@ -191,7 +194,7 @@ fun AllSettingsScreen(
                             .verticalScroll(scrollState)
                             .padding(top = 12.dp)
                             .padding(horizontal = 16.dp)
-                            .padding(bottom = 12.dp),
+                            .padding(bottom = 12.dp + barHeight),
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
                     if (hasAssistant && query.isBlank()) SettingsAssistantCard { askAssistant(null) }
