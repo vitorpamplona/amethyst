@@ -43,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.service.upload.ImageSizeTarget
 import com.vitorpamplona.amethyst.commons.service.upload.MediaCompressor
 import com.vitorpamplona.amethyst.commons.service.upload.MediaMetadata
 import com.vitorpamplona.amethyst.commons.service.upload.MediaMetadataReader
+import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomUploadMirror
 import com.vitorpamplona.amethyst.commons.service.upload.video.FfmpegVideoCompressor
 import com.vitorpamplona.amethyst.commons.service.upload.video.VideoCompressionResult
 import com.vitorpamplona.amethyst.commons.service.upload.video.VideoCompressor
@@ -81,6 +82,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.awt.image.BufferedImage
 import java.io.File
@@ -156,6 +158,32 @@ class DesktopMediaUploader(
 
     private suspend fun notSupported(progress: UploadOrchestrator) = progress.error(UploadError.FAILED_TO_UPLOAD_MEDIA, loadStringRes(Res.string.desktop_upload_server_not_supported))
 
+    /**
+     * "Mirror uploads to all servers" (BUD-04), as on Android and iOS: once the upload is finished,
+     * the user's other Blossom servers pull the blob, on the account's scope so it never delays or
+     * fails the post. [primary] is the server that took it.
+     */
+    private fun mirror(
+        url: String,
+        hash: String,
+        size: Long,
+        contentType: String,
+        primary: String,
+        server: ServerName,
+        account: Account,
+        forcedSigner: NostrSigner?,
+    ) {
+        if (!BlossomUploadMirror.wanted(account, server.type == ServerType.BuzzWorkspace, forcedSigner)) return
+        account.scope.launch(Dispatchers.IO) {
+            try {
+                BlossomUploadMirror.mirror(url, hash, size, contentType, primary, account, clientFor)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Log.w(TAG, "Background mirror failed", e)
+            }
+        }
+    }
+
     private fun failed(
         progress: UploadOrchestrator,
         e: Exception,
@@ -196,17 +224,18 @@ class DesktopMediaUploader(
                         onProgress = progress.uploadProgress(BLOSSOM_COMPRESSING_CEILING, BLOSSOM_SENT_CEILING),
                     )
                 val url = result.blossom.url ?: return@withVideoPrepared progress.error(UploadError.SERVER_DID_NOT_PROVIDE_URL)
-                progress.finish(
-                    UploadOrchestrator.OrchestratorResult.ServerResult(
-                        fileHeader = result.metadata.header(),
-                        url = url,
-                        magnet = null,
-                        uploadedHash = result.blossom.sha256 ?: result.metadata.sha256,
-                        mimeTypeBeforeEncryption = null,
-                        hashBeforeEncryption = null,
-                        notices = result.notices,
-                    ),
-                )
+                progress
+                    .finish(
+                        UploadOrchestrator.OrchestratorResult.ServerResult(
+                            fileHeader = result.metadata.header(),
+                            url = url,
+                            magnet = null,
+                            uploadedHash = result.blossom.sha256 ?: result.metadata.sha256,
+                            mimeTypeBeforeEncryption = null,
+                            hashBeforeEncryption = null,
+                            notices = result.notices,
+                        ),
+                    ).also { if (it is UploadingState.Finished) mirror(url, result.blossom.sha256 ?: result.metadata.sha256, result.blossom.size ?: result.metadata.size, result.metadata.mimeType, result.server ?: server.baseUrl, server, account, forcedSigner) }
             }
         } catch (e: Exception) {
             failed(progress, e)
@@ -248,18 +277,19 @@ class DesktopMediaUploader(
                         onProgress = progress.uploadProgress(BLOSSOM_COMPRESSING_CEILING, BLOSSOM_SENT_CEILING),
                     )
                 val url = result.blossom.url ?: return@withVideoPrepared progress.error(UploadError.SERVER_DID_NOT_PROVIDE_URL)
-                progress.finish(
-                    UploadOrchestrator.OrchestratorResult.ServerResult(
-                        // What the server holds is the ciphertext; the original's type and hash ride along.
-                        fileHeader = result.metadata.header(hash = result.encryptedHash, size = result.encryptedSize),
-                        url = url,
-                        magnet = null,
-                        uploadedHash = result.encryptedHash,
-                        mimeTypeBeforeEncryption = result.metadata.mimeType,
-                        hashBeforeEncryption = result.metadata.sha256,
-                        notices = result.notices,
-                    ),
-                )
+                progress
+                    .finish(
+                        UploadOrchestrator.OrchestratorResult.ServerResult(
+                            // What the server holds is the ciphertext; the original's type and hash ride along.
+                            fileHeader = result.metadata.header(hash = result.encryptedHash, size = result.encryptedSize),
+                            url = url,
+                            magnet = null,
+                            uploadedHash = result.encryptedHash,
+                            mimeTypeBeforeEncryption = result.metadata.mimeType,
+                            hashBeforeEncryption = result.metadata.sha256,
+                            notices = result.notices,
+                        ),
+                    ).also { if (it is UploadingState.Finished) mirror(url, result.encryptedHash, result.encryptedSize.toLong(), ENCRYPTED_CONTENT_TYPE, result.server ?: server.baseUrl, server, account, forcedSigner) }
             }
         } catch (e: Exception) {
             failed(progress, e)
