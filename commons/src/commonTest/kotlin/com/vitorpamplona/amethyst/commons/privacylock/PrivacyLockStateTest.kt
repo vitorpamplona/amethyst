@@ -114,6 +114,40 @@ class PrivacyLockStateTest {
         }
 
     @Test
+    fun returning_after_the_idle_time_locks_even_if_the_timer_did_not_run() =
+        runTest {
+            // The wall clock moves while the app is suspended; the coroutine timer does not.
+            var wallClock = 0L
+            val settings = FakeSettings(lockEnabled = true, timer = InactivityTimer.OneMin)
+            val state = PrivacyLockState(LockScope.App, settings, backgroundScope) { wallClock }
+            state.onUnlockSuccess()
+
+            wallClock = InactivityTimer.OneMin.millis!! + 1_000L
+            assertEquals(LockState.Unlocked, state.state.value)
+
+            state.onReturnToForeground()
+            assertEquals(LockState.Locked, state.state.value)
+        }
+
+    @Test
+    fun returning_within_the_idle_time_stays_unlocked() =
+        runTest {
+            var wallClock = 0L
+            val settings = FakeSettings(lockEnabled = true, timer = InactivityTimer.OneMin)
+            val state = PrivacyLockState(LockScope.App, settings, backgroundScope) { wallClock }
+            state.onUnlockSuccess()
+
+            wallClock = 30_000L
+            state.onReturnToForeground()
+            assertEquals(LockState.Unlocked, state.state.value)
+
+            settings.setInactivityTimer(InactivityTimer.Never)
+            wallClock = 10L * InactivityTimer.OneHour.millis!!
+            state.onReturnToForeground()
+            assertEquals(LockState.Unlocked, state.state.value, "Never means never")
+        }
+
+    @Test
     fun leave_route_locks_immediately() =
         runTest {
             val settings = FakeSettings(lockEnabled = true, timer = InactivityTimer.OneHour)

@@ -102,31 +102,168 @@ object CalendarReminderScanner {
     ) {
         val windowEnd = now + leadMinutes * 60L
 
-        acceptedRsvpsInCache(pubKeys).forEach { rsvp ->
-            val targetAddress = rsvp.calendarEventAddress() ?: return@forEach
-            val targetNote = LocalCache.addressables.get(targetAddress) ?: return@forEach
-            val view = targetNote.appointmentView() ?: return@forEach
-            val start = view.startSeconds ?: return@forEach
-            val eventId =
-                (targetNote.event as? CalendarTimeSlotEvent)?.id
-                    ?: (targetNote.event as? CalendarDateSlotEvent)?.id
-                    ?: return@forEach
+        upcoming(pubKeys, now).forEach { appointment ->
+            if (appointment.start > windowEnd) return@forEach
+            if (log.wasNotified(appointment.eventId, appointment.start)) return@forEach
 
-            if (start !in now..windowEnd) return@forEach
-            if (log.wasNotified(eventId, start)) return@forEach
-
-            val delivered =
-                notify(
-                    DueCalendarReminder(
-                        eventId = eventId,
-                        title = view.title,
-                        minutesAway = ((start - now).coerceAtLeast(0L) / 60L).toInt(),
-                        deepLink = targetAddress.toNostrUriOrFallback(null, targetNote.event),
-                    ),
-                )
-            if (delivered) log.markNotified(eventId, start)
+            val delivered = notify(appointment.dueAt(now))
+            if (delivered) log.markNotified(appointment.eventId, appointment.start)
         }
 
         log.forgetBefore(now - PRUNE_AGE_SECONDS)
     }
+
+    /**
+     * Every appointment [pubKeys] accepted that has not started at [now], whatever the lead time:
+     * what a platform that schedules its notifications ahead (iOS) books. From LocalCache, so an
+     * RSVP whose appointment has not loaded yet is left out until it does.
+     */
+    fun upcoming(
+        pubKeys: Collection<HexKey>,
+        now: Long,
+    ): List<UpcomingAppointment> =
+        acceptedRsvpsInCache(pubKeys)
+            .mapNotNull { rsvp ->
+                val targetAddress = rsvp.calendarEventAddress() ?: return@mapNotNull null
+                val targetNote = LocalCache.addressables.get(targetAddress) ?: return@mapNotNull null
+                val view = targetNote.appointmentView() ?: return@mapNotNull null
+                val start = view.startSeconds ?: return@mapNotNull null
+                val eventId =
+                    (targetNote.event as? CalendarTimeSlotEvent)?.id
+                        ?: (targetNote.event as? CalendarDateSlotEvent)?.id
+                        ?: return@mapNotNull null
+                if (start < now) return@mapNotNull null
+                UpcomingAppointment(eventId, start, view.title, targetAddress.toNostrUriOrFallback(null, targetNote.event))
+            }.distinctBy { it.eventId to it.start }
+
+    /** Forgets the reminders of appointments that started more than a day before [now]. */
+    suspend fun prune(
+        log: CalendarReminderLogStore,
+        now: Long,
+    ) = log.forgetBefore(now - PRUNE_AGE_SECONDS)
+}
+
+/** An accepted appointment that has not started yet. */
+class UpcomingAppointment(
+    val eventId: HexKey,
+    /** Its start, in seconds. */
+    val start: Long,
+    val title: String?,
+    /** `nostr:naddr…` of the appointment, for a tap to open it. */
+    val deepLink: String,
+) {
+    /** The reminder for it at [now]. */
+    fun dueAt(now: Long) = DueCalendarReminder(eventId, title, ((start - now).coerceAtLeast(0L) / 60L).toInt(), deepLink)
+
+    /**
+     * When to remind the user, [leadMinutes] before [start], seen at [now]: [ReminderTime.At] that
+     * time when it is still ahead; [ReminderTime.Now] when the lead window has begun and no reminder
+     * went out for this start ([alreadyNotified]); else [ReminderTime.Never].
+     */
+    fun reminderTime(
+        leadMinutes: Int,
+        now: Long,
+        alreadyNotified: Boolean,
+    ): ReminderTime {
+        val fireAt = start - leadMinutes * 60L
+        return when {
+            start < now -> ReminderTime.Never
+            fireAt > now -> ReminderTime.At(fireAt)
+            alreadyNotified -> ReminderTime.Never
+            else -> ReminderTime.Now
+        }
+    }
+}
+
+sealed interface ReminderTime {
+    /** At [epochSeconds], ahead of now. */
+    class At(
+        val epochSeconds: Long,
+    ) : ReminderTime
+
+    data object Now : ReminderTime
+
+    data object Never : ReminderTime
+}
+
+/**
+ * Which local notifications a platform that books reminders ahead (iOS) adds and takes away. A
+ * booking's id is `<prefix><eventId>:<start>:<fireAt>`, so the pending list alone says what is booked.
+ */
+object ReminderBookings {
+    const val ID_PREFIX = "calendar-reminder:"
+
+    /** What to book now, and which pending bookings to take away first. */
+    class Plan(
+        val toBook: List<Booking>,
+        val toRemove: List<String>,
+    )
+
+    /** A reminder to book: [id] fires in [inSeconds], saying the appointment is [minutesAway]. */
+    class Booking(
+        val id: String,
+        val appointment: UpcomingAppointment,
+        val inSeconds: Long,
+        val minutesAway: Int,
+    )
+
+    /**
+     * Books each of [appointments] [leadMinutes] before its start, the soonest first and at most
+     * [maxBooked]; one whose lead window has begun is booked to fire at once, unless [notified]
+     * says its reminder was already booked or shown. A pending booking goes when its appointment is
+     * gone or booked again at another time, but one of a [notified] appointment that is not
+     * rebooked stays: taken away, it could never be booked again. So does one firing within
+     * [keepDueSeconds], which would otherwise be lost while it is being shown.
+     */
+    fun plan(
+        appointments: List<UpcomingAppointment>,
+        leadMinutes: Int,
+        now: Long,
+        notified: (UpcomingAppointment) -> Boolean,
+        pending: Set<String>,
+        maxBooked: Int,
+        keepDueSeconds: Long,
+    ): Plan {
+        val wanted = LinkedHashMap<String, Booking>()
+        val settled = mutableSetOf<String>()
+        appointments.sortedBy { it.start }.forEach { appointment ->
+            val wasNotified = notified(appointment)
+            if (wasNotified) settled += keyOf(appointment)
+            if (wanted.size >= maxBooked) return@forEach
+            when (val time = appointment.reminderTime(leadMinutes, now, wasNotified)) {
+                is ReminderTime.At -> {
+                    val id = idFor(appointment, time.epochSeconds)
+                    wanted[id] = Booking(id, appointment, time.epochSeconds - now, ((appointment.start - time.epochSeconds) / 60L).toInt())
+                }
+
+                ReminderTime.Now -> {
+                    val id = idFor(appointment, now)
+                    wanted[id] = Booking(id, appointment, 1L, appointment.dueAt(now).minutesAway)
+                }
+
+                ReminderTime.Never -> {}
+            }
+        }
+
+        val toBook = wanted.values.filter { it.id !in pending }
+        val rebooked = toBook.mapTo(HashSet()) { keyOf(it.appointment) }
+        val toRemove =
+            pending.filter { id ->
+                id !in wanted &&
+                    (keyOf(id) in rebooked || keyOf(id) !in settled) &&
+                    (fireAtOf(id) ?: 0L) > now + keepDueSeconds
+            }
+        return Plan(toBook, toRemove)
+    }
+
+    fun idFor(
+        appointment: UpcomingAppointment,
+        fireAt: Long,
+    ) = "${keyOf(appointment)}:$fireAt"
+
+    private fun keyOf(appointment: UpcomingAppointment) = "$ID_PREFIX${appointment.eventId}:${appointment.start}"
+
+    private fun keyOf(id: String) = id.substringBeforeLast(':')
+
+    private fun fireAtOf(id: String) = id.substringAfterLast(':').toLongOrNull()
 }

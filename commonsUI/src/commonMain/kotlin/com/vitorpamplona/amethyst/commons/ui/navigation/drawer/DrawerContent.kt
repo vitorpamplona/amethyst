@@ -947,6 +947,8 @@ private fun ScheduledPostsNavigationRow(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
+    // A front end that keeps no scheduled posts (iOS) withdraws the screen; the row goes with it.
+    if (!canOpen(Route.ScheduledPosts)) return
     val accountHex = accountViewModel.account.signer.pubKey
     val allPosts by LocalAppServices.current.scheduledPostStore.flow
         .collectAsStateWithLifecycle()

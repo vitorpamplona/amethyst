@@ -98,6 +98,20 @@ class PrivacyLockState(
         if (idleTimerJob?.isActive != true) restartIdleTimer()
     }
 
+    /**
+     * The app is back on screen: locks at once when the idle time ran out while it was away. The
+     * idle timer alone can be late here: a suspended app, or a phone asleep, does not run it, or
+     * runs it on a clock that stopped with the device.
+     */
+    fun onReturnToForeground() {
+        if (mutableState.value !is LockState.Unlocked) return
+        val millis = settings.inactivityTimer.value.millis ?: return
+        if (nowMs() - lastInteractionMs >= millis) {
+            cancelIdleTimer()
+            mutableState.value = LockState.Locked
+        }
+    }
+
     /** Re-lock immediately on route exit or account switch. Idempotent. */
     fun onLeaveRoute() {
         if (mutableState.value is LockState.Unlocked) {

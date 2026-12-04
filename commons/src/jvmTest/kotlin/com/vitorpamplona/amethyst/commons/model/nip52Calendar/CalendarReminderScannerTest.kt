@@ -230,6 +230,36 @@ class CalendarReminderScannerTest {
             assertEquals(listOf(slot.id), fired.filter { it.eventId == slot.id }.map { it.eventId })
         }
 
+    @Test
+    fun upcomingListsEveryAcceptedAppointmentNotStartedYet() {
+        val soon = timeSlot("up-soon", startSeconds = now + 10 * 60)
+        val tomorrow = timeSlot("up-tomorrow", startSeconds = now + 24 * 3600)
+        val gone = timeSlot("up-gone", startSeconds = now - 60)
+        listOf(soon, tomorrow, gone).forEach { consumePinned(it) }
+        consumePinned(rsvp("up-rsvp-soon", "up-soon"))
+        consumePinned(rsvp("up-rsvp-tomorrow", "up-tomorrow"))
+        consumePinned(rsvp("up-rsvp-gone", "up-gone"))
+
+        val ids = CalendarReminderScanner.upcoming(listOf(attendee), now).map { it.eventId }
+
+        assertTrue(soon.id in ids)
+        assertTrue("an appointment beyond the lead time is booked ahead", tomorrow.id in ids)
+        assertFalse(gone.id in ids)
+    }
+
+    @Test
+    fun aReminderIsBookedAheadOrSentOnceTheWindowOpened() {
+        val appointment = UpcomingAppointment("id", start = now + 3600, title = null, deepLink = "nostr:naddr1x")
+
+        val ahead = appointment.reminderTime(leadMinutes = 15, now = now, alreadyNotified = false)
+        assertEquals(now + 3600 - 15 * 60, (ahead as ReminderTime.At).epochSeconds)
+        assertEquals("a booked reminder is booked again, at the new lead time", ReminderTime.At(now + 3600 - 60 * 60).epochSeconds, (appointment.reminderTime(60, now - 1, alreadyNotified = true) as ReminderTime.At).epochSeconds)
+
+        assertEquals(ReminderTime.Now, appointment.reminderTime(leadMinutes = 120, now = now, alreadyNotified = false))
+        assertEquals("one reminder per start", ReminderTime.Never, appointment.reminderTime(leadMinutes = 120, now = now, alreadyNotified = true))
+        assertEquals(ReminderTime.Never, appointment.reminderTime(leadMinutes = 15, now = now + 3601, alreadyNotified = false))
+    }
+
     private fun dataStore(name: String = "reminder_log"): DataStore<Preferences> {
         val file = File(folder.root, "$name.preferences_pb")
         return PreferenceDataStoreFactory.createWithPath(

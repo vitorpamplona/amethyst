@@ -113,7 +113,8 @@ class AccountSessionManager(
     val clientBuilder: () -> INostrClient,
     val localPreferences: AccountSessionStore,
     val scope: CoroutineScope,
-    val hooks: AccountSessionHooks = object : AccountSessionHooks {},
+    /** The platform around a session change. Every app passes its own; the default is for tests. */
+    val hooks: AccountSessionHooks = AccountSessionHooks.None,
     /** Who this app says it is to a NIP-46 remote signer it logs in with. */
     val remoteSignerMetadata: BunkerClientMetadata? = null,
     /** Routes a NIP-46 login's relays like the user's own before any account lists them. */

@@ -51,8 +51,10 @@ import com.vitorpamplona.amethyst.commons.frontpage.FrontPageScheduleWatcher
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.UiSettings
+import com.vitorpamplona.amethyst.commons.model.cache.AppLocalCacheHost
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.MemoryTrimmingService
+import com.vitorpamplona.amethyst.commons.model.cache.attachShell
 import com.vitorpamplona.amethyst.commons.model.dock.DockLayoutPreferences
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.marmotHistoryBlobsOf
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.BitcoinExplorerEndpoint
@@ -114,7 +116,8 @@ import com.vitorpamplona.amethyst.commons.service.http.LocalBlossomMediaCallFact
 import com.vitorpamplona.amethyst.commons.service.http.OnionLocationCache
 import com.vitorpamplona.amethyst.commons.service.http.RoleBasedHttpClientBuilder
 import com.vitorpamplona.amethyst.commons.service.images.ImageDiskCacheReconciler
-import com.vitorpamplona.amethyst.commons.service.lnurl.OkHttpLnurlEndpointResolver
+import com.vitorpamplona.amethyst.commons.service.lnurl.HttpLnurlEndpointResolver
+import com.vitorpamplona.amethyst.commons.service.lnurl.OkHttpLnurlTransport
 import com.vitorpamplona.amethyst.commons.service.namecoin.NamecoinServices
 import com.vitorpamplona.amethyst.commons.service.pow.PoWJobStore
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
@@ -718,7 +721,23 @@ class AppModules(
     // stats sinks, the debug flag and the main-thread assertion — before anything consumes an
     // event, which is why this sits next to the cache rather than in a later init block.
     init {
-        cache.appHost = AmethystLocalCacheHost(this, isDebug)
+        // The host reads through to this graph on each call: the NIP-95 directory, the relay stats
+        // and the NIP-11 cache are lazy and built long after the cache singleton exists.
+        // NIP-57 Appendix F: zap receipts are checked against the recipient's LNURL provider's
+        // advertised `nostrPubkey`, over the money-tier client so Tor preferences and proxy
+        // settings apply.
+        cache.attachShell(
+            host =
+                AppLocalCacheHost(
+                    scopeOf = { applicationIOScope },
+                    isDebug = isDebug,
+                    nip95Directory = { nip95cache.toOkioPath() },
+                    relayStatsOf = { relayStats },
+                    nip11Of = { nip11Cache },
+                    usageCounter = { key, amount -> resourceUsage.add(key, amount) },
+                ),
+            lnurlEndpointResolver = HttpLnurlEndpointResolver(OkHttpLnurlTransport(roleBasedHttpClientBuilder::okHttpClientForMoney)),
+        )
         // Geohash chats route through the live georelays directory, fetched over this app's clients:
         // through Tor whenever the relays it lists would be dialed through Tor.
         GeohashRelays.liveRelayLoader = { GeoRelayCsvLoader(roleBasedHttpClientBuilder::okHttpClientForRelayDirectory).fetch() }
@@ -752,12 +771,6 @@ class AppModules(
                     transport = OkHttpEsploraTransport { moneyClient },
                 ),
             )
-
-        // NIP-57 Appendix F: validates incoming zap receipts against the
-        // recipient's LNURL provider's advertised `nostrPubkey`. Reuses the
-        // money-tier http client so Tor preferences and proxy settings apply.
-        cache.lnurlEndpointResolver =
-            OkHttpLnurlEndpointResolver(roleBasedHttpClientBuilder::okHttpClientForMoney)
     }
 
     // Provides a relay pool. The caching decoder skips re-parsing EVENT frames

@@ -43,11 +43,12 @@ import kotlin.test.assertTrue
 
 /**
  * Deduplication itself belongs to `LnurlEndpointCache` and is pinned by
- * `LnurlEndpointCacheTest` in quartz. What is left to prove here is that this
- * resolver actually routes through it, so a zap-receipt burst turns into one
- * request on a real OkHttp client rather than one per receipt.
+ * `LnurlEndpointCacheTest` in quartz. What is left to prove here is that the
+ * shared resolver, over the OkHttp transport Android and the desktop use,
+ * routes through it, so a zap-receipt burst turns into one request on a real
+ * OkHttp client rather than one per receipt.
  */
-class OkHttpLnurlEndpointResolverTest {
+class OkHttpLnurlTransportResolverTest {
     /** Counts requests and holds each open long enough for the burst to pile up behind it. */
     private class CountingInterceptor : Interceptor {
         val calls = AtomicInteger(0)
@@ -74,7 +75,7 @@ class OkHttpLnurlEndpointResolverTest {
     private suspend fun burst(n: Int): List<LnurlEndpointInfo?> =
         coroutineScope {
             val client = OkHttpClient.Builder().addInterceptor(interceptor).build()
-            val resolver = OkHttpLnurlEndpointResolver { client }
+            val resolver = HttpLnurlEndpointResolver(OkHttpLnurlTransport { client })
             val gate = CompletableDeferred<Unit>()
             val callers =
                 (0 until n).map {
@@ -101,7 +102,7 @@ class OkHttpLnurlEndpointResolverTest {
             // in flight together, and a straggler arriving after the first response
             // landed would legitimately issue a second request.
             val client = OkHttpClient.Builder().addInterceptor(interceptor).build()
-            val resolver = OkHttpLnurlEndpointResolver { client }
+            val resolver = HttpLnurlEndpointResolver(OkHttpLnurlTransport { client })
             val gate = CompletableDeferred<Unit>()
             val results =
                 coroutineScope {

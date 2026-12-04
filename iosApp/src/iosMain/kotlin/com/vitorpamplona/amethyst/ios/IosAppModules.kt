@@ -38,7 +38,9 @@ import com.vitorpamplona.amethyst.commons.keystorage.KeyStoragePrompts
 import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorage
 import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorageVault
 import com.vitorpamplona.amethyst.commons.model.UiSettingsFlow
+import com.vitorpamplona.amethyst.commons.model.cache.AppLocalCacheHost
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.cache.attachShell
 import com.vitorpamplona.amethyst.commons.model.dock.DockLayoutPreferences
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.BitcoinExplorerEndpoint
@@ -54,6 +56,7 @@ import com.vitorpamplona.amethyst.commons.model.preferences.TorSettingsStore
 import com.vitorpamplona.amethyst.commons.model.preferences.UiSettingsStore
 import com.vitorpamplona.amethyst.commons.napplet.permissions.DataStoreNappletPermissionStore
 import com.vitorpamplona.amethyst.commons.napplet.permissions.NappletPermissionLedger
+import com.vitorpamplona.amethyst.commons.privacylock.DataStorePrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.relayClient.BlockedRelayFilteringClient
 import com.vitorpamplona.amethyst.commons.relayClient.CacheClientConnector
 import com.vitorpamplona.amethyst.commons.relayClient.RelayProxyClientConnector
@@ -62,6 +65,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.RelayRouteLogg
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.relayFrameDecoder
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.RelaySubscriptionsCoordinator
 import com.vitorpamplona.amethyst.commons.relays.health.TorCircuitHealthTracker
+import com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo.Nip11CachedRetriever
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStore
 import com.vitorpamplona.amethyst.commons.service.connectivity.ConnectivityStatus
 import com.vitorpamplona.amethyst.commons.service.connectivity.IosConnectivity
@@ -82,10 +86,12 @@ import com.vitorpamplona.amethyst.commons.service.http.SocketException
 import com.vitorpamplona.amethyst.commons.service.http.SocketTimeoutException
 import com.vitorpamplona.amethyst.commons.service.http.UnknownHostException
 import com.vitorpamplona.amethyst.commons.service.http.darwinHttpClient
+import com.vitorpamplona.amethyst.commons.service.lnurl.HttpLnurlEndpointResolver
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
 import com.vitorpamplona.amethyst.commons.service.pow.platformMinerWorkers
 import com.vitorpamplona.amethyst.commons.service.upload.KtorBlossomClient
 import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomMirrorQueue
+import com.vitorpamplona.amethyst.commons.service.uploads.nip96.Nip96Client
 import com.vitorpamplona.amethyst.commons.state.UiSettingsState
 import com.vitorpamplona.amethyst.commons.tor.AccountsTorStateConnector
 import com.vitorpamplona.amethyst.commons.tor.TorManager
@@ -95,7 +101,9 @@ import com.vitorpamplona.amethyst.commons.tor.TorSettings
 import com.vitorpamplona.amethyst.commons.tor.socksReplyMessage
 import com.vitorpamplona.amethyst.commons.tor.supportedOn
 import com.vitorpamplona.amethyst.commons.ui.components.animated.AnimatedImageFetcher
+import com.vitorpamplona.amethyst.commons.util.isDebug
 import com.vitorpamplona.amethyst.commons.viewmodels.NestNetworkChangeBus
+import com.vitorpamplona.amethyst.ios.calendar.IosCalendarReminders
 import com.vitorpamplona.amethyst.ios.call.IosCallCoordinator
 import com.vitorpamplona.amethyst.ios.call.IosWebRtc
 import com.vitorpamplona.amethyst.ios.napplet.IosNappletHost
@@ -211,6 +219,12 @@ class IosAppModules(
             .distinctUntilChanged()
             .onEach { UiSettingsStore(sharedSettingsStore).save(it) }
             .launchIn(applicationIOScope)
+
+    /** The privacy lock's settings, read before the first frame so a locked app never shows its content. */
+    val privacyLockSettings: DataStorePrivacyLockSettings =
+        runBlocking {
+            DataStorePrivacyLockSettings(DataStorePrivacyLockSettings.load(sharedSettingsStore), sharedSettingsStore, applicationIOScope)
+        }
 
     // Tor settings, read before anything connects (as Android's blocking load does), so nothing
     // dials before the routing is known. A fresh install gets TorSettings()'s defaults: the built-in
@@ -342,6 +356,7 @@ class IosAppModules(
     val mediaUploader by lazy {
         IosMediaUploader(
             blossom = blossom,
+            nip96 = Nip96Client(KtorNip96Transport(roleBasedHttpClientBuilder::ktorClientForUploads)),
             tempDir = (NSTemporaryDirectory().toPath() / "uploads"),
         )
     }
@@ -402,6 +417,32 @@ class IosAppModules(
     }
 
     val cache: LocalCache = LocalCache
+
+    /**
+     * The relays' NIP-11 documents, each fetched over the relay's own route (Tor when the relay
+     * goes through Tor), as Android and the desktop fetch them: the relay screens, relay-signed
+     * NIP-29 groups and the signer-traffic check all read it through the cache's host.
+     */
+    val nip11Cache by lazy {
+        Nip11CachedRetriever { relay: NormalizedRelayUrl -> httpClients.get(torRelayState.shouldUseTorForRelay(relay)) }
+    }
+
+    // The cache's host and zap-receipt check, installed before any event arrives, as on Android and
+    // the desktop: relay identities from NIP-11, NIP-95 files on disk, relay stats, and NIP-57
+    // Appendix F receipts checked against the recipient's LNURL provider over the money role.
+    init {
+        cache.attachShell(
+            host =
+                AppLocalCacheHost(
+                    scopeOf = { applicationIOScope },
+                    isDebug = isDebug,
+                    nip95Directory = { filesPath / "nip95" },
+                    relayStatsOf = { relayStats },
+                    nip11Of = { nip11Cache },
+                ),
+            lnurlEndpointResolver = HttpLnurlEndpointResolver(lnurlTransport),
+        )
+    }
 
     // The on-chain wallet and on-chain zaps read the chain through the explorer OpenTimestamps uses
     // (OTS settings), as on Android and the desktop: mempool.space when money goes through Tor,
@@ -533,7 +574,9 @@ class IosAppModules(
         }
     }
 
-    // Scheduled posts are hidden on iOS (B13): the store exists, empty, and nothing publishes from it.
+    // Scheduled posts are hidden on iOS (B13). AppServices needs a store, so it exists and stays empty:
+    // IosAccountViewModelHost does not expose it, which hides scheduling in the composer, and
+    // IosAppRoot withdraws the scheduled-posts screen. Nothing publishes from it.
     val scheduledPostStore = ScheduledPostStore(filesPath / "scheduled_posts.json")
 
     val powPublishQueue by lazy {
@@ -635,6 +678,9 @@ class IosAppModules(
      * store is deleted (also when no app opened this run, since the store is on disk).
      */
     private inner class SessionHooks : AccountSessionHooks {
+        // A fresh login or sign-up gets the same durable NUT-13 counters as a saved account.
+        override fun cashuCountersFor(npub: String) = this@IosAppModules.cashuCountersFor(npub)
+
         override suspend fun onAccountRemoved(pubkey: HexKey) {
             if (nappletHostLazy.isInitialized()) {
                 nappletHost.removeAccount(pubkey)
@@ -647,6 +693,9 @@ class IosAppModules(
     // As accounts load, feeds their DM, trusted, money and signer relays into torRelayState, which
     // re-evaluates which relays go through Tor and re-dials those that moved.
     val accountsTorStateConnector = AccountsTorStateConnector(accountsCache, torRelayState, applicationIOScope)
+
+    /** Calendar "starting soon" reminders, booked ahead as local notifications. */
+    val calendarReminders = IosCalendarReminders(appStores, accountsCache.accounts.map { it.keys }, applicationIOScope).also { it.start() }
 
     companion object {
         /** How a NIP-46 bunker shows this app when it asks the user to approve it. */

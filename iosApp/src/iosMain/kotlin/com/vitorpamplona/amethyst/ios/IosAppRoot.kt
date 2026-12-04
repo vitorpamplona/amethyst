@@ -21,11 +21,14 @@
 package com.vitorpamplona.amethyst.ios
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
 import com.vitorpamplona.amethyst.commons.browser.BrowserChrome
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.model.navigation.uri.uriToRoute
+import com.vitorpamplona.amethyst.commons.privacylock.PrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.ui.app.AppRoot
 import com.vitorpamplona.amethyst.commons.ui.app.RedialRelaysOnReturn
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.NavDestinations
@@ -37,9 +40,11 @@ import com.vitorpamplona.amethyst.commons.ui.tor.TorConnectionFailureDialog
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.ios.browser.IosWebLinks
 import com.vitorpamplona.amethyst.ios.browser.IosWebPageScreen
+import com.vitorpamplona.amethyst.ios.calendar.IosNotificationClicks
 import com.vitorpamplona.amethyst.ios.call.IosCallLayer
 import com.vitorpamplona.amethyst.ios.napplet.IosNostrAppScreen
 import com.vitorpamplona.amethyst.ios.nests.IosNestRoomLayer
+import kotlinx.coroutines.flow.filterNotNull
 
 /**
  * iOS's answers to the shared app root. The window size picks the shell, as everywhere: the bottom
@@ -49,6 +54,8 @@ class IosAppRoot(
     private val modules: IosAppModules,
 ) : AppRoot {
     private val host by lazy { IosAccountViewModelHost(modules) }
+
+    override val privacyLockSettings: PrivacyLockSettings get() = modules.privacyLockSettings
 
     override fun createAccountViewModel(account: Account): AccountViewModel =
         AccountViewModel(
@@ -89,6 +96,13 @@ class IosAppRoot(
         IosNestRoomLayer(modules.nestRooms, accountViewModel, nav)
         // Web links opened anywhere in the app (a note, a profile, a setting) open in the in-app browser.
         IosWebLinks.Opener(nav) { modules.nappletHost.browser }
+        // A tapped reminder opens its appointment, on a new stack as a link does on Android.
+        LaunchedEffect(nav, accountViewModel) {
+            IosNotificationClicks.pending.filterNotNull().collect { link ->
+                IosNotificationClicks.pending.value = null
+                uriToRoute(link, accountViewModel.account)?.let { nav.newStack(it) }
+            }
+        }
     }
 
     override fun registerDestinations(
@@ -113,6 +127,13 @@ class IosAppRoot(
         // (guideline 3.2.2(i)), so iOS leaves it out; a software app note in a feed still renders,
         // and opening one shows its note (UnavailableScreen).
         destinations.withdraw(listOf(Route.SoftwareApps::class, Route.SoftwareAppDetail::class))
+        // Scheduled posts are hidden on iOS (plans/2026-10-09-ios-app.md, B13): iOS runs background
+        // work when it decides, so nothing could publish a post at its time. The host keeps no store,
+        // which hides the composer's Schedule button; this takes the list and its menu row away.
+        destinations.withdraw(listOf(Route.ScheduledPosts::class))
+        // No on-device translator yet (TranslationPlatform.None; Apple's Translation framework is
+        // Swift-only): the Translations screen only feeds one, so its settings row would do nothing.
+        destinations.withdraw(listOf(Route.UserSettings::class))
         // Screens still in jvmAndroid (A4) have ways in from links in notes: the closest screen
         // there is (the note) or a notice, never a crash.
         destinations.unavailable { route -> UnavailableScreen(route, accountViewModel, nav) }

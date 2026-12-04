@@ -27,7 +27,7 @@ import org.junit.Assert.fail
 import org.junit.Test
 import java.net.ConnectException
 
-class Nip11RetrieverTest {
+class OkHttpNip11TransportTest {
     @Test
     fun unreachableServerReportsFailToReachServer() =
         runBlocking {
@@ -35,9 +35,11 @@ class Nip11RetrieverTest {
             // a real OkHttpClient (which fails in amethyst JVM unit tests because
             // the Android OkHttp variant tries to detect Android via android.util.Log).
             val retriever =
-                Nip11Retriever { _ ->
-                    throw ConnectException("Connection refused")
-                }
+                HttpNip11Fetcher(
+                    OkHttpNip11Transport { _ ->
+                        throw ConnectException("Connection refused")
+                    },
+                )
             val relay = NormalizedRelayUrl("ws://127.0.0.1:14591/")
 
             var errorCode: Nip11ErrorCode? = null

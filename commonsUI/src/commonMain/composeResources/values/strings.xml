@@ -4633,6 +4633,7 @@
     <string name="failed_to_save_the_image">Failed to save the image</string>
     <string name="failed_to_save_the_pdf">Failed to save the PDF</string>
     <string name="failed_to_save_the_video">Failed to save the video</string>
+    <string name="failed_to_save_the_audio">Failed to save the audio</string>
     <string name="failed_to_upload_encrypted_media_message">Many servers do not accept encrypted files on free accounts. You can retry without encryption.</string>
     <string name="failed_to_upload_encrypted_media_title">Encrypted upload failed</string>
     <string name="failed_to_upload_media">Uploading error: %1$s</string>
@@ -6551,6 +6552,7 @@
     <string name="video_player_search_keywords" translatable="false">video, player, playback, autoplay, mute</string>
     <string name="video_player_settings">Video Player Buttons</string>
     <string name="video_saved_to_the_gallery">Video saved to the phone's video gallery</string>
+    <string name="audio_saved_to_files">Audio saved to Files</string>
     <string name="voice_post">Voice Post</string>
     <string name="voice_preset_deep">Deep</string>
     <string name="voice_preset_high">High</string>

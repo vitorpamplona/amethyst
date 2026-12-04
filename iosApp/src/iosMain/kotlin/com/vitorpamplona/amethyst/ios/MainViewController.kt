@@ -54,6 +54,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.AmethystMaterialTheme
 import com.vitorpamplona.amethyst.commons.ui.theme.collectAccentColor
 import com.vitorpamplona.amethyst.commons.ui.theme.isDarkTheme
 import com.vitorpamplona.amethyst.ios.browser.IosUriHandler
+import com.vitorpamplona.amethyst.ios.calendar.IosNotificationClicks
 import com.vitorpamplona.amethyst.ios.glass.IosGlassBottomBar
 import platform.UIKit.UIApplication
 import platform.UIKit.UIUserInterfaceStyle
@@ -66,6 +67,15 @@ import platform.UIKit.UIViewController
 private val modules by lazy {
     IosCrashReports.install(IosBuildInfo.VERSION_NAME)
     IosAppModules(appVersion = IosBuildInfo.VERSION_NAME)
+}
+
+/**
+ * Called by the Swift app delegate from `application(_:didFinishLaunchingWithOptions:)`, before any
+ * window exists. A notification tap that launched the app is delivered only to a delegate set by
+ * then, so a reminder tapped while the app was closed still opens its appointment.
+ */
+fun installLaunchHandlers() {
+    IosNotificationClicks.install()
 }
 
 /**

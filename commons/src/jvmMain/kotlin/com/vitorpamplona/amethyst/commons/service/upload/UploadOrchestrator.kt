@@ -39,6 +39,8 @@ data class UploadResult(
     val metadata: MediaMetadata,
     /** Where the upload went when it was not simply the chosen server taking these bytes. */
     val notices: List<UploadNotice> = emptyList(),
+    /** The server that took it: the chosen one, or a fallback when that one refused. */
+    val server: String? = null,
 )
 
 data class EncryptedUploadResult(
@@ -48,6 +50,8 @@ data class EncryptedUploadResult(
     val encryptedSize: Int,
     /** Where the upload went when it was not the chosen server. */
     val notices: List<UploadNotice> = emptyList(),
+    /** The server that took it: the chosen one, or a fallback when that one refused. */
+    val server: String? = null,
 )
 
 class UploadOrchestrator(
@@ -176,7 +180,7 @@ class UploadOrchestrator(
                     }
                 }
 
-            return UploadResult(blossom = accepted.result, metadata = identicalCopy ?: metadata, notices = listOfNotNull(accepted.notice(serverBaseUrl)))
+            return UploadResult(blossom = accepted.result, metadata = identicalCopy ?: metadata, notices = listOfNotNull(accepted.notice(serverBaseUrl)), server = accepted.server)
         } finally {
             // Eager cleanup of every intermediate. NonCancellable so a
             // user-cancelled upload still cleans up its temps.
@@ -292,6 +296,7 @@ class UploadOrchestrator(
                 encryptedHash = encryptedHash,
                 encryptedSize = encryptedSize,
                 notices = listOfNotNull(accepted.notice(serverBaseUrl)),
+                server = accepted.server,
             )
         } finally {
             withContext(NonCancellable) {

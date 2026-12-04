@@ -38,9 +38,10 @@ import kotlinx.coroutines.SupervisorJob
  *
  * The cache itself is a plain in-memory store and can run without any of them, so every
  * member here has a default that is the honest answer for a host that does not provide it
- * — an own scope, nowhere to spill NIP-95 blobs, no relay identity, no stats sink. A front end
- * installs its own via [EventCache.appHost]; Android's `Amethyst` does so at startup,
- * Desktop and unit tests keep the defaults.
+ * — an own scope, nowhere to spill NIP-95 blobs, no relay identity, no stats sink. Unit tests
+ * keep the defaults. Every app (Android, Desktop, iOS) installs the shared [AppLocalCacheHost]
+ * through [attachShell] at startup, which also takes the LNURL resolver, so no front end can
+ * install one and forget the other.
  *
  * This exists so [LocalCache] can live in `commons` without naming `Amethyst.instance`,
  * `BuildConfig` or `android.os.Looper`.

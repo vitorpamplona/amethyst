@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.service.upload
 
+import com.vitorpamplona.crypto.digest.DigestInstance
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.JsonMapper
@@ -35,14 +36,18 @@ import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.head
 import io.ktor.client.request.header
+import io.ktor.client.request.prepareGet
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsBytes
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import io.ktor.utils.io.readAvailable
 import kotlinx.serialization.Serializable
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -63,8 +68,28 @@ class KtorBlossomClient(
         serverBaseUrl: String,
         authHeader: String?,
         onProgress: ((bytesWritten: Long, totalBytes: Long) -> Unit)?,
+    ): BlossomUploadResult = put(BlossomServerUrl.upload(serverBaseUrl), bytes, contentType, serverBaseUrl, authHeader, onProgress)
+
+    /**
+     * BUD-05 `PUT /media`: the server may optimize [bytes] (re-encode, resize, strip), so the blob
+     * it keeps can differ from the one sent. [authHeader] is a `t=media` token.
+     */
+    suspend fun uploadMedia(
+        bytes: ByteArray,
+        contentType: String,
+        serverBaseUrl: String,
+        authHeader: String?,
+        onProgress: ((bytesWritten: Long, totalBytes: Long) -> Unit)? = null,
+    ): BlossomUploadResult = put(BlossomServerUrl.media(serverBaseUrl), bytes, contentType, serverBaseUrl, authHeader, onProgress)
+
+    private suspend fun put(
+        uploadUrl: String,
+        bytes: ByteArray,
+        contentType: String,
+        serverBaseUrl: String,
+        authHeader: String?,
+        onProgress: ((bytesWritten: Long, totalBytes: Long) -> Unit)?,
     ): BlossomUploadResult {
-        val uploadUrl = BlossomServerUrl.upload(serverBaseUrl)
         val response =
             client(uploadUrl).put(uploadUrl) {
                 authHeader?.let { header("Authorization", it) }
@@ -121,6 +146,35 @@ class KtorBlossomClient(
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Download of $url failed", e)
+            null
+        }
+
+    /**
+     * The SHA-256 and size of what [url] serves, hashed as it arrives so a large file never sits in
+     * memory whole. Null when it can't be fetched; a failure is logged, as [download]'s is.
+     */
+    suspend fun hashServed(url: String): ServedBlob? =
+        try {
+            client(url).prepareGet(url).execute { response ->
+                if (!response.status.isSuccess()) return@execute null
+                val channel = response.bodyAsChannel()
+                val digest = DigestInstance("SHA-256")
+                val buffer = ByteArray(HASH_CHUNK)
+                var size = 0L
+                while (true) {
+                    val read = channel.readAvailable(buffer, 0, buffer.size)
+                    if (read == -1) break
+                    if (read > 0) {
+                        digest.update(if (read == buffer.size) buffer else buffer.copyOf(read))
+                        size += read
+                    }
+                }
+                ServedBlob(digest.digest().toHexKey(), size, response.headers[HttpHeaders.ContentType])
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Hashing what $url serves failed", e)
             null
         }
 
@@ -227,9 +281,17 @@ class KtorBlossomClient(
     )
 
     companion object {
+        private const val HASH_CHUNK = 64 * 1024
         private const val TAG = "KtorBlossomClient"
 
         /** `PUT /mirror` statuses that mean the server has no such endpoint, not a refused mirror. */
         private val MIRROR_UNSUPPORTED_CODES = setOf(404, 405, 501)
     }
 }
+
+/** What a URL serves: its [sha256] (hex), [size] in bytes, and the `Content-Type` it was sent with. */
+class ServedBlob(
+    val sha256: HexKey,
+    val size: Long,
+    val contentType: String?,
+)
