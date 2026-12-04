@@ -25,6 +25,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.vitorpamplona.amethyst.commons.browser.BrowserSitePermission.Decision
+import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * The user's answers to web sites' camera / microphone / location requests, per **origin**
@@ -42,8 +44,11 @@ import kotlin.concurrent.Volatile
  * asks. The same answer holds on Tor and the open web: routing never changes it.
  *
  * In-memory state is authoritative for the session and written through to the store once one is
- * [attach]ed; answers given before the stored ones finished loading win over the disk copy. Android's
- * `WebSitePermissionRegistry` (main process) and iOS's in-app browser keep theirs here.
+ * [attach]ed; answers given before the stored ones finished loading win over the disk copy. A store that
+ * cannot be read or written is logged and otherwise ignored: the session keeps every answer, but one
+ * whose write failed is not on disk, and the next write does not put it there (DataStore writes on top
+ * of the file, not its cache). Android's `WebSitePermissionRegistry` (main process) and iOS's in-app
+ * browser keep theirs here.
  */
 class BrowserSitePermissionRegistry(
     private val scope: CoroutineScope,
@@ -57,7 +62,8 @@ class BrowserSitePermissionRegistry(
     private var store: DataStore<Preferences>? = null
 
     // Writes, in the order the answers were given: one writer, so an answer and its reset (ALLOW, then
-    // ASK) can never reach the disk the other way round, as two separate edits could.
+    // ASK) can never reach the disk the other way round, as two separate edits could. A write that fails
+    // is dropped, not retried, and the writer goes on to the next answer.
     private val writes = Channel<Pair<String, Decision>>(Channel.UNLIMITED)
 
     /** Loads the stored answers from [dataStore] and writes every later answer there. Only the first call counts. */
@@ -66,15 +72,28 @@ class BrowserSitePermissionRegistry(
         store = dataStore
         scope.launch {
             for ((key, decision) in writes) {
-                dataStore.edit { prefs ->
-                    val prefKey = stringPreferencesKey(key)
-                    if (decision == Decision.ASK) prefs.remove(prefKey) else prefs[prefKey] = decision.name
+                try {
+                    dataStore.edit { prefs ->
+                        val prefKey = stringPreferencesKey(key)
+                        if (decision == Decision.ASK) prefs.remove(prefKey) else prefs[prefKey] = decision.name
+                    }
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Log.w(TAG, "Could not store a site permission answer", e)
                 }
             }
         }
         scope.launch {
+            val stored =
+                try {
+                    dataStore.data.first()
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Log.w(TAG, "Could not load the stored site permission answers", e)
+                    return@launch
+                }
             val loaded = mutableMapOf<String, MutableMap<BrowserSitePermission, Decision>>()
-            dataStore.data.first().asMap().forEach { (key, value) ->
+            stored.asMap().forEach { (key, value) ->
                 val origin = key.name.substringBeforeLast('|')
                 val permission = BrowserSitePermission.fromKey(key.name.substringAfterLast('|')) ?: return@forEach
                 val decision = runCatching { Decision.valueOf(value.toString()) }.getOrNull() ?: return@forEach
@@ -107,6 +126,8 @@ class BrowserSitePermissionRegistry(
     }
 
     companion object {
+        private const val TAG = "BrowserSitePermissionRegistry"
+
         /** The store's file name, the same on every front end. */
         const val FILE_NAME = "web_site_permissions"
     }
