@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.pager.PagerState
@@ -63,6 +62,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
 import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.amethyst.commons.model.MediaAspectRatioCache
+import com.vitorpamplona.amethyst.commons.model.mediaRatioOrNull
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.failed_to_save_the_image
 import com.vitorpamplona.amethyst.commons.resources.failed_to_save_the_pdf
@@ -87,6 +87,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.ZoomSourceAnchor
 import com.vitorpamplona.amethyst.commons.ui.components.ZoomTransition
 import com.vitorpamplona.amethyst.commons.ui.components.getActivityWindow
 import com.vitorpamplona.amethyst.commons.ui.components.getDialogWindow
+import com.vitorpamplona.amethyst.commons.ui.components.mediaAspectRatio
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewerControlsVisibility
 import com.vitorpamplona.amethyst.commons.ui.components.rememberZoomTransition
 import com.vitorpamplona.amethyst.commons.ui.components.zoomSourceFor
@@ -381,9 +382,9 @@ internal suspend fun saveMediaToGallery(
 // A video's measured shape beats its `dim` (see MediaAspectRatioCache.videoRatio); images have none.
 private fun BaseMediaContent.aspectRatioOrNull(): Float? =
     when (this) {
-        is MediaUrlContent -> MediaAspectRatioCache.videoRatio(url, dim?.aspectRatioOrNull())
-        is MediaPreloadedContent -> localJavaFile?.let { MediaAspectRatioCache.videoRatio(it.toUri().toString(), dim?.aspectRatioOrNull()) } ?: dim?.aspectRatioOrNull()
-        else -> dim?.aspectRatioOrNull()
+        is MediaUrlContent -> MediaAspectRatioCache.videoRatio(url, dim?.mediaRatioOrNull())
+        is MediaPreloadedContent -> localJavaFile?.let { MediaAspectRatioCache.videoRatio(it.toUri().toString(), dim?.mediaRatioOrNull()) } ?: dim?.mediaRatioOrNull()
+        else -> dim?.mediaRatioOrNull()
     }
 
 @Composable
@@ -452,10 +453,10 @@ private fun RenderImageOrVideo(
                         Modifier.fillMaxWidth()
                     }
 
-                val ratio = MediaAspectRatioCache.videoRatio(content.url, content.dim?.aspectRatioOrNull())
+                val ratio = MediaAspectRatioCache.videoRatio(content.url, content.dim?.mediaRatioOrNull())
                 val modifier =
                     if (ratio != null) {
-                        Modifier.aspectRatio(ratio)
+                        Modifier.mediaAspectRatio(ratio)
                     } else {
                         Modifier
                     }
@@ -513,11 +514,11 @@ private fun RenderImageOrVideo(
                     }
 
                 content.localJavaFile?.let {
-                    val ratio = MediaAspectRatioCache.videoRatio(it.toUri().toString(), content.dim?.aspectRatioOrNull())
+                    val ratio = MediaAspectRatioCache.videoRatio(it.toUri().toString(), content.dim?.mediaRatioOrNull())
 
                     val modifier =
                         if (ratio != null) {
-                            Modifier.aspectRatio(ratio)
+                            Modifier.mediaAspectRatio(ratio)
                         } else {
                             Modifier
                         }

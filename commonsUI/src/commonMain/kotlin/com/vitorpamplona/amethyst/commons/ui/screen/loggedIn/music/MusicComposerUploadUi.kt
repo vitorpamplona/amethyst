@@ -53,6 +53,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.service.uploads.MultiOrchestrator
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.ShowImageUploadGallery
 import com.vitorpamplona.amethyst.commons.ui.components.FormImageTile
+import com.vitorpamplona.amethyst.commons.ui.components.mediaAspectRatio
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import org.jetbrains.compose.resources.StringResource
@@ -186,7 +187,7 @@ fun UploadPlaceholder(
             .padding(24.dp)
 
     val finalModifier =
-        if (aspectRatio != null) baseModifier.aspectRatio(aspectRatio) else baseModifier
+        if (aspectRatio != null) baseModifier.mediaAspectRatio(aspectRatio) else baseModifier
 
     Box(
         modifier = finalModifier,

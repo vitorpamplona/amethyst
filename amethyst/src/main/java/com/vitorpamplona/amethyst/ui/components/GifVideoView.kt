@@ -48,6 +48,7 @@ import coil3.compose.AsyncImagePainter
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
 import com.vitorpamplona.amethyst.commons.model.MediaAspectRatioCache
+import com.vitorpamplona.amethyst.commons.model.mediaRatioOrNull
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.gif
 import com.vitorpamplona.amethyst.commons.ui.components.DisplayBlurHash
@@ -83,7 +84,7 @@ fun GifVideoView(
     // MediaAspectRatioCache.get() is a synchronized LruCache lookup. Wrapping this in
     // remember() to avoid the recompute would cost more (slot read + N equality checks)
     // than the work it saves; that's why this stays as a plain expression.
-    val ratio = dimensions?.aspectRatioOrNull() ?: MediaAspectRatioCache.get(videoUri)
+    val ratio = dimensions?.mediaRatioOrNull() ?: MediaAspectRatioCache.get(videoUri)
 
     // Mirrors [mediaSizingModifier]: Crop gets fillMaxSize() and a known ratio gets
     // aspectRatio(), both of which bound the height. Everything else is a bare

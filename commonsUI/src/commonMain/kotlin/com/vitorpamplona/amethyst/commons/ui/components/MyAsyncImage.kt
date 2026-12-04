@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.commons.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -95,7 +94,7 @@ fun MyAsyncImage(
                         is AsyncImagePainter.State.Loading -> {
                             ReportCaptureLoading()
                             if (ratio != null) {
-                                Box(loadedImageModifier.aspectRatio(ratio), contentAlignment = Alignment.Center) {
+                                Box(loadedImageModifier.mediaAspectRatio(ratio), contentAlignment = Alignment.Center) {
                                     LoadingAnimation(Size40dp, Size6dp)
                                 }
                             } else {
@@ -115,7 +114,7 @@ fun MyAsyncImage(
                         is AsyncImagePainter.State.Error -> {
                             if (onError != null) {
                                 if (ratio != null) {
-                                    Box(loadedImageModifier.aspectRatio(ratio), contentAlignment = Alignment.Center) {
+                                    Box(loadedImageModifier.mediaAspectRatio(ratio), contentAlignment = Alignment.Center) {
                                         onError()
                                     }
                                 } else {
@@ -143,7 +142,7 @@ fun MyAsyncImage(
             } else {
                 // A cover or banner carries no declared size: only a held-back one asks the host.
                 val size = rememberMediaSize(imageUrl, MediaKind.IMAGE, accountViewModel)
-                Box(loadedImageModifier.aspectRatio(ratio ?: (16 / 9.0f)), contentAlignment = Alignment.Center) {
+                Box(loadedImageModifier.mediaAspectRatio(ratio ?: (16 / 9.0f)), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         IconButton(
                             modifier = Modifier.size(Size75dp),

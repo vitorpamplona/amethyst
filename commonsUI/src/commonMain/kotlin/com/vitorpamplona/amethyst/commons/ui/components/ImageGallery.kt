@@ -42,6 +42,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.model.MediaAspectRatioCache
+import com.vitorpamplona.amethyst.commons.model.mediaRatioOrNull
 import com.vitorpamplona.amethyst.commons.richtext.ImageGalleryParagraph
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
 import com.vitorpamplona.amethyst.commons.richtext.RichTextViewerState
@@ -62,7 +63,7 @@ private data class FirstImageOrientation(
     val isLandscape: Boolean,
 )
 
-private fun MediaUrlImage.resolvedAspectRatio(): Float? = dim?.aspectRatioOrNull() ?: MediaAspectRatioCache.get(url)
+private fun MediaUrlImage.resolvedAspectRatio(): Float? = dim?.mediaRatioOrNull() ?: MediaAspectRatioCache.get(url)
 
 private fun MediaUrlImage?.resolveOrientation(
     landscapeDefaultAspectRatio: Float,
@@ -184,7 +185,7 @@ private fun TwoImageGallery(
                 GalleryImage(
                     image = image,
                     allImages = images,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(orientation.aspectRatio),
+                    modifier = Modifier.fillMaxWidth().mediaAspectRatio(orientation.aspectRatio),
                     roundedCorner = roundedCorner,
                     contentScale = ContentScale.Crop,
                     accountViewModel = accountViewModel,
@@ -200,7 +201,7 @@ private fun TwoImageGallery(
                 GalleryImage(
                     image = image,
                     allImages = images,
-                    modifier = Modifier.weight(1f, fill = true).aspectRatio(orientation.aspectRatio),
+                    modifier = Modifier.weight(1f, fill = true).mediaAspectRatio(orientation.aspectRatio),
                     roundedCorner = roundedCorner,
                     contentScale = ContentScale.Crop,
                     accountViewModel = accountViewModel,
@@ -228,7 +229,7 @@ private fun ThreeImageGallery(
             GalleryImage(
                 image = firstImage,
                 allImages = images,
-                modifier = Modifier.fillMaxWidth().aspectRatio(orientation.aspectRatio),
+                modifier = Modifier.fillMaxWidth().mediaAspectRatio(orientation.aspectRatio),
                 roundedCorner = roundedCorner,
                 contentScale = ContentScale.Crop,
                 accountViewModel = accountViewModel,

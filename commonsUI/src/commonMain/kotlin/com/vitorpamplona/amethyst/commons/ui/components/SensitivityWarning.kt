@@ -60,6 +60,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.MediaAspectRatio
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.content_warning
@@ -245,24 +246,28 @@ fun BlurhashGridBackdrop(media: List<MediaUrlImage>) {
 }
 
 /**
- * Sizes a media container from a reported width/height ratio, falling back to width-only when
- * there is no usable one.
+ * Sizes a media container from a reported width/height ratio, falling back to width-only, with the
+ * height capped, when there is no usable one.
  *
- * A ratio that is not finite and positive counts as no ratio: `Modifier.aspectRatio` throws
- * `IllegalArgumentException` on `0f` and on `NaN`, which would take down the composition around
- * the media rather than just mis-sizing it. Callers are expected to hand over a clean value
- * (`DimensionTag.aspectRatioOrNull`, `MediaAspectRatioCache`), so this is the backstop for the one
- * that forgets, not the primary guard.
+ * The ratio goes through [MediaAspectRatio.of]: one that is not finite and positive counts as no
+ * ratio (`Modifier.aspectRatio` throws `IllegalArgumentException` on `0f` and on `NaN`), and an
+ * extreme one is clamped, as a `1x1000` slot in a feed is too tall for a layout constraint and
+ * throws too. Either would take down the composition around the media rather than just mis-size
+ * it. Callers are expected to hand over a clean value (`mediaRatioOrNull`, `MediaAspectRatioCache`),
+ * so this is the backstop for the one that forgets, not the primary guard. With no ratio,
+ * [capMediaHeight] holds a picture that sizes itself to the same bounds.
  */
 fun mediaSizingModifier(
     ratio: Float?,
     contentScale: ContentScale,
-): Modifier =
-    when {
+): Modifier {
+    val safe = MediaAspectRatio.of(ratio)
+    return when {
         contentScale == ContentScale.Crop -> Modifier.fillMaxSize()
-        ratio != null && ratio > 0f && ratio.isFinite() -> Modifier.fillMaxWidth().aspectRatio(ratio)
-        else -> Modifier.fillMaxWidth()
+        safe != null -> Modifier.fillMaxWidth().aspectRatio(safe)
+        else -> Modifier.fillMaxWidth().capMediaHeight()
     }
+}
 
 @Composable
 private fun ContentWarningOverlayBody(

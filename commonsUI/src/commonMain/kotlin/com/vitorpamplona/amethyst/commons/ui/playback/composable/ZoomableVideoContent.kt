@@ -33,6 +33,7 @@ import com.vitorpamplona.amethyst.commons.audio.MediaTracks
 import com.vitorpamplona.amethyst.commons.audio.PlayableLayout
 import com.vitorpamplona.amethyst.commons.audio.playableLayout
 import com.vitorpamplona.amethyst.commons.model.MediaAspectRatioCache
+import com.vitorpamplona.amethyst.commons.model.mediaRatioOrNull
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlVideo
 import com.vitorpamplona.amethyst.commons.richtext.RichTextParser
 import com.vitorpamplona.amethyst.commons.ui.components.BlurhashBackdrop
@@ -132,7 +133,7 @@ fun ZoomableVideoContent(
         // What the player measured beats the event's `dim`, which can be the stored size of
         // an anamorphic video or ignore rotation.
         val ratio =
-            MediaAspectRatioCache.videoRatio(content.url, content.dim?.aspectRatioOrNull())
+            MediaAspectRatioCache.videoRatio(content.url, content.dim?.mediaRatioOrNull())
                 ?: fallbackRatio
         ContentWarningGate(
             isSensitive = content.contentWarning != null,

@@ -469,9 +469,11 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.RenderZapPoll
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderZapReceipt
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderZapRequest
 import com.vitorpamplona.amethyst.commons.ui.note.types.ReplyRenderType
+import com.vitorpamplona.amethyst.commons.ui.note.types.TargetNoteLink
 import com.vitorpamplona.amethyst.commons.ui.note.types.VideoDisplay
 import com.vitorpamplona.amethyst.commons.ui.note.types.dlists.RenderDListHeader
 import com.vitorpamplona.amethyst.commons.ui.note.types.dlists.RenderDListItem
+import com.vitorpamplona.amethyst.commons.ui.note.types.embedsTargetNote
 import com.vitorpamplona.amethyst.commons.ui.note.types.hasTextCard
 import com.vitorpamplona.amethyst.commons.ui.note.types.isTitledTrack
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.RenderAppCurationSet
@@ -3197,16 +3199,21 @@ fun RenderRepost(
     nav: INav,
 ) {
     note.repostedNote()?.let {
-        NoteCompose(
-            it,
-            modifier = Modifier,
-            isBoostedNote = true,
-            unPackReply = ReplyRenderType.NONE,
-            quotesLeft = quotesLeft - 1,
-            parentBackgroundColor = backgroundColor,
-            accountViewModel = accountViewModel,
-            nav = nav,
-        )
+        // A repost of a repost of ...: past the quote cap, a link (see [embedsTargetNote]).
+        if (embedsTargetNote(quotesLeft)) {
+            NoteCompose(
+                it,
+                modifier = Modifier,
+                isBoostedNote = true,
+                unPackReply = ReplyRenderType.NONE,
+                quotesLeft = quotesLeft - 1,
+                parentBackgroundColor = backgroundColor,
+                accountViewModel = accountViewModel,
+                nav = nav,
+            )
+        } else {
+            TargetNoteLink(it, accountViewModel, nav)
+        }
     }
 }
 

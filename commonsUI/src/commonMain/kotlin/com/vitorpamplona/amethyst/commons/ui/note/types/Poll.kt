@@ -84,6 +84,7 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.poll_change_vote
 import com.vitorpamplona.amethyst.commons.resources.poll_results_vote_count_link
+import com.vitorpamplona.amethyst.commons.resources.poll_show_all_options
 import com.vitorpamplona.amethyst.commons.resources.poll_submit
 import com.vitorpamplona.amethyst.commons.resources.poll_unsupported
 import com.vitorpamplona.amethyst.commons.resources.poll_view_results
@@ -438,7 +439,8 @@ private fun ColumnScope.RenderSingleChoiceOptions(
     labelContent: @Composable (ColumnScope.(String, String) -> Unit),
     onRespond: (Set<String>) -> Unit,
 ) {
-    card.options.forEach {
+    var showAll by remember(card) { mutableStateOf(false) }
+    shownPollOptions(card.options, showAll).forEach {
         Box(
             modifier =
                 Modifier
@@ -470,6 +472,7 @@ private fun ColumnScope.RenderSingleChoiceOptions(
             }
         }
     }
+    ShowAllPollOptions(card.options.size, showAll) { showAll = true }
 }
 
 @Composable
@@ -484,7 +487,8 @@ private fun ColumnScope.RenderMultiChoiceOptions(
             mutableStateOf(initial)
         }
 
-    card.options.forEach { option ->
+    var showAll by remember(card) { mutableStateOf(false) }
+    shownPollOptions(card.options, showAll).forEach { option ->
         Box(
             modifier =
                 Modifier
@@ -519,6 +523,8 @@ private fun ColumnScope.RenderMultiChoiceOptions(
         }
     }
 
+    ShowAllPollOptions(card.options.size, showAll) { showAll = true }
+
     Button(
         onClick = {
             onRespond(multichoice)
@@ -546,11 +552,13 @@ private fun RenderResults(
             }
         }
 
-    card.options.forEach { pollItem ->
+    var showAll by remember(card) { mutableStateOf(false) }
+    shownPollOptions(card.options, showAll).forEach { pollItem ->
         RenderClosedItem(pollItem, showGallery, resultContent) {
             labelContent(pollItem.code, pollItem.label)
         }
     }
+    ShowAllPollOptions(card.options.size, showAll) { showAll = true }
 
     if (onVote != null) {
         Text(
@@ -562,6 +570,33 @@ private fun RenderResults(
     }
 
     footerContent()
+}
+
+/** How many of a poll's options a card draws before "Show all": each one collects its own tally. */
+const val POLL_OPTIONS_SHOWN = 10
+
+/**
+ * The options a poll card draws: the first [POLL_OPTIONS_SHOWN] until the reader asks for all. A
+ * poll may list thousands, and each drawn option collects its own tally.
+ */
+fun <T> shownPollOptions(
+    options: List<T>,
+    showAll: Boolean,
+): List<T> = if (showAll || options.size <= POLL_OPTIONS_SHOWN) options else options.subList(0, POLL_OPTIONS_SHOWN)
+
+@Composable
+private fun ShowAllPollOptions(
+    total: Int,
+    showAll: Boolean,
+    onShowAll: () -> Unit,
+) {
+    if (showAll || total <= POLL_OPTIONS_SHOWN) return
+    Text(
+        text = pluralStringRes(Res.plurals.poll_show_all_options, total, total),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.clickable(onClick = onShowAll).padding(vertical = 4.dp),
+    )
 }
 
 @Composable

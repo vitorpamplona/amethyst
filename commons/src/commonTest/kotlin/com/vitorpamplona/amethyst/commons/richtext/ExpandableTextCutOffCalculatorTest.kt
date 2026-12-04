@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.richtext
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class ExpandableTextCutOffCalculatorTest {
     val shortPost: String =
@@ -95,5 +96,47 @@ class ExpandableTextCutOffCalculatorTest {
     @Test
     fun anOpaqueBlobIsStillCut() {
         assertEquals(350, ExpandableTextCutOffCalculator.indexToCutOff("AjL2Kc8m" + "x".repeat(800)))
+    }
+
+    /**
+     * Tabs, carriage returns and Unicode spaces break words too: a note that only used them kept
+     * one "word" from its first token to its end, so the feed drew all of it.
+     */
+    @Test
+    fun tabsAndCarriageReturnsBreakWords() {
+        val post = "Hi look npub1`\r" + ">\t-\t".repeat(8000)
+        val cut = ExpandableTextCutOffCalculator.indexToCutOff(post)
+        assertTrue(cut <= 450, "cut at $cut of ${post.length}")
+    }
+
+    @Test
+    fun unicodeSpacesBreakWords() {
+        val post = "word\u3000".repeat(2000)
+        val cut = ExpandableTextCutOffCalculator.indexToCutOff(post)
+        assertTrue(cut in 350..450, "cut at $cut of ${post.length}")
+    }
+
+    @Test
+    fun aLoneCarriageReturnEndsALine() {
+        val post = "line\r".repeat(40) + "Lorem ipsum dolor sit amet. ".repeat(40)
+        assertEquals(nthLine(post, 10), ExpandableTextCutOffCalculator.indexToCutOff(post))
+    }
+
+    /** A token is kept whole only up to a size no real one reaches. */
+    @Test
+    fun anOverlongTokenIsStillCut() {
+        val post = "Look: npub1" + "q".repeat(100_000)
+        val cut = ExpandableTextCutOffCalculator.indexToCutOff(post)
+        assertTrue(cut < post.length, "cut at $cut of ${post.length}")
+        assertTrue(cut <= ExpandableTextCutOffCalculator.MAX_ATOMIC_TOKEN_LENGTH + 450, "cut at $cut")
+    }
+
+    private fun nthLine(
+        text: String,
+        n: Int,
+    ): Int {
+        var found = 0
+        text.forEachIndexed { i, c -> if (c == '\r' && ++found == n) return i }
+        return -1
     }
 }

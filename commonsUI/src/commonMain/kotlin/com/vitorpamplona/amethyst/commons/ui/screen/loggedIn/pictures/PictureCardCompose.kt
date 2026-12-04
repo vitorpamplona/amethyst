@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.model.MediaAspectRatioCache
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.mediaRatioOrNull
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
 import com.vitorpamplona.amethyst.commons.ui.components.AutoNonlazyGrid
 import com.vitorpamplona.amethyst.commons.ui.components.BlurhashBackdrop
@@ -126,7 +127,7 @@ private fun PictureCardImage(
 
     if (images.size == 1) {
         val single = images.first()
-        val ratio = single.dim?.aspectRatioOrNull() ?: MediaAspectRatioCache.get(single.url)
+        val ratio = single.dim?.mediaRatioOrNull() ?: MediaAspectRatioCache.get(single.url)
         ContentWarningGate(
             isSensitive = isSensitive,
             reasons = reasons,

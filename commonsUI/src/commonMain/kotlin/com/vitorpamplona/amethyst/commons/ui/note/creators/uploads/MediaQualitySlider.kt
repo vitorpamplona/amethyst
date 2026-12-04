@@ -103,6 +103,7 @@ import com.vitorpamplona.amethyst.commons.service.uploads.video.VideoInfo
 import com.vitorpamplona.amethyst.commons.service.uploads.video.VideoStandard
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.edgeToEdgeDialogProperties
+import com.vitorpamplona.amethyst.commons.ui.components.mediaAspectRatio
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.QuoteBorder
 import com.vitorpamplona.amethyst.commons.util.formatFileSize
@@ -368,7 +369,7 @@ private fun CompressionPreview(
             Box(
                 modifier =
                     Modifier
-                        .then(if (ratio != null) Modifier.aspectRatio(ratio, matchHeightConstraintsFirst = true) else Modifier.fillMaxSize())
+                        .then(if (ratio != null) Modifier.mediaAspectRatio(ratio, matchHeightConstraintsFirst = true) else Modifier.fillMaxSize())
                         .clip(QuoteBorder)
                         .clickable(enabled = stats != null, onClickLabel = zoomLabel) { zoomed = true },
                 contentAlignment = Alignment.Center,

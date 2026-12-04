@@ -25,6 +25,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.ui.components.DisplayNoteLink
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -43,16 +44,37 @@ fun RenderTargetNote(
     nav: INav,
 ) {
     note.replyTo?.lastOrNull()?.let {
-        NoteCompose(
-            it,
-            modifier = Modifier,
-            isBoostedNote = true,
-            makeItShort = true,
-            unPackReply = ReplyRenderType.NONE,
-            quotesLeft = quotesLeft - 1,
-            parentBackgroundColor = backgroundColor,
-            accountViewModel = accountViewModel,
-            nav = nav,
-        )
+        if (embedsTargetNote(quotesLeft)) {
+            NoteCompose(
+                it,
+                modifier = Modifier,
+                isBoostedNote = true,
+                makeItShort = true,
+                unPackReply = ReplyRenderType.NONE,
+                quotesLeft = quotesLeft - 1,
+                parentBackgroundColor = backgroundColor,
+                accountViewModel = accountViewModel,
+                nav = nav,
+            )
+        } else {
+            TargetNoteLink(it, accountViewModel, nav)
+        }
     }
+}
+
+/**
+ * Whether a repost or a reaction [quotesLeft] levels below the quote cap draws the note it points
+ * at as a card. That note may be a repost or a reaction too, and a chain of a thousand of them
+ * nested a card in a card a thousand deep: past the cap it gets a link instead.
+ */
+fun embedsTargetNote(quotesLeft: Int): Boolean = quotesLeft > 0
+
+/** The note a repost or reaction points at, past the quote cap: one line that opens it. */
+@Composable
+fun TargetNoteLink(
+    note: Note,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    DisplayNoteLink(note, note.idHex, null, accountViewModel, nav)
 }

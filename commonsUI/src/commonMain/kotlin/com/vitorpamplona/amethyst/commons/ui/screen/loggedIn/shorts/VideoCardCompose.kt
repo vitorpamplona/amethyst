@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.model.MediaAspectRatioCache
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.mediaRatioOrNull
 import com.vitorpamplona.amethyst.commons.model.nip71Video.selectVideoTrack
 import com.vitorpamplona.amethyst.commons.model.toImmutableListOfLists
 import com.vitorpamplona.amethyst.commons.richtext.BaseMediaContent
@@ -150,7 +151,7 @@ private fun VideoCardImage(
         }
 
     // A video's measured shape beats its `dim`, which can be wrong (see MediaAspectRatioCache.videoRatio).
-    val ratio = MediaAspectRatioCache.videoRatio(imeta.url, imeta.dimension?.aspectRatioOrNull())
+    val ratio = MediaAspectRatioCache.videoRatio(imeta.url, imeta.dimension?.mediaRatioOrNull())
 
     ContentWarningGate(
         isSensitive = isSensitive,

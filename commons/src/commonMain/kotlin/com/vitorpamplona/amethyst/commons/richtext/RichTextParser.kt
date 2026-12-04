@@ -460,7 +460,7 @@ class RichTextParser {
 
         if (startsWithNIP19Scheme(word)) return BechSegment(word)
 
-        if (CustomEmoji.fastMightContainEmoji(word, emojis) && emojis.any { word.contains(it.key) }) return EmojiSegment(word)
+        if (CustomEmoji.fastMightContainEmoji(word, emojis) && containsKnownEmoji(word, emojis)) return EmojiSegment(word)
 
         if (word.startsWith("lnbc", true)) return InvoiceSegment(word)
 
@@ -726,6 +726,35 @@ class RichTextParser {
                 MediaUrlImage(fullUrl)
             }
         }
+
+        /**
+         * Whether [word] holds a `:code:` that [emojis] (keyed `:code:`) knows. One pass over the
+         * word's colons, reading codes as [CustomEmoji.assembleAnnotatedList] draws them, and one
+         * map lookup per code: asking each of a note's emoji whether every word contains it cost
+         * words times emoji, and a note may carry thousands of emoji tags.
+         */
+        fun containsKnownEmoji(
+            word: String,
+            emojis: Map<String, String>,
+        ): Boolean {
+            if (emojis.isEmpty()) return false
+            var open = word.indexOf(':')
+            while (open >= 0) {
+                var close = open + 1
+                while (close < word.length && isEmojiCodeChar(word[close])) close++
+                if (close == open + 1 || close >= word.length || word[close] != ':') {
+                    open = word.indexOf(':', close)
+                    continue
+                }
+                if (emojis.containsKey(word.substring(open, close + 1))) return true
+                // Not an emoji, so its closing colon is free to open the next code.
+                open = close
+            }
+            return false
+        }
+
+        /** `[A-Za-z0-9_\-]`, the characters of a custom emoji's code. */
+        private fun isEmojiCodeChar(c: Char): Boolean = c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9' || c == '_' || c == '-'
 
         fun startsWithNIP19Scheme(
             word: String,
