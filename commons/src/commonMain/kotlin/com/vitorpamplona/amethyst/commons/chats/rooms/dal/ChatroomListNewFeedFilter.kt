@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.chats.ChatFeedType
 import com.vitorpamplona.amethyst.commons.model.chats.ConcordServerRoomNote
+import com.vitorpamplona.amethyst.commons.model.chats.MarmotWelcomeInviteNote
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordChannel
 import com.vitorpamplona.amethyst.commons.util.replace
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelId
@@ -65,13 +66,21 @@ class ChatroomListNewFeedFilter(
                 emptyList()
             } else {
                 val archived = account.marmotChatSettings.state.value.archived
-                account.marmotGroupList.rooms.mapNotNull { _, chatroom ->
-                    if (!chatroom.isKnown(followingKeySet) && chatroom.nostrGroupId !in archived) {
-                        chatroom.newestMessage ?: chatroom.placeholderNote()
-                    } else {
-                        null
+                val rooms =
+                    account.marmotGroupList.rooms.mapNotNull { _, chatroom ->
+                        if (!chatroom.isKnown(followingKeySet) && chatroom.nostrGroupId !in archived) {
+                            chatroom.newestMessage ?: chatroom.placeholderNote()
+                        } else {
+                            null
+                        }
                     }
-                }
+                // Invites from people the user does not follow, not joined until accepted. A hidden
+                // sender's never got here (the Welcome is dropped on arrival).
+                val invites =
+                    account.marmotWelcomeInbox.pending.value
+                        .filter { it.inviter == null || !account.isHidden(it.inviter) }
+                        .map { MarmotWelcomeInviteNote(it) }
+                rooms + invites
             }
 
         // NIP-29 groups a relay says somebody added me to, but that I have not answered: not on my

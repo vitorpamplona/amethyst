@@ -33,7 +33,9 @@ import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSetting
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotEmojiMediaPort
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotEmojiUploadCache
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupList
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupRelays
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotPollRumors
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.marmotGroupMessageMayNotify
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.syncMetadataTo
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerType
 import com.vitorpamplona.amethyst.commons.model.rooms.reactionsOfAuthorLike
@@ -72,7 +74,6 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndCollectResults
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
@@ -182,6 +183,35 @@ class AccountMarmotActions(
         welcomeRetriesLock.withLock { welcomeRetries.remove(welcomeId) }
     }
 
+    /** Marmot invites from people the user does not follow, waiting for an answer. */
+    val pendingMarmotInvites get() = account.marmotWelcomeInbox.pending
+
+    /** The user accepts the pending invite [welcomeId]: this device joins the group now. */
+    suspend fun acceptMarmotInvite(welcomeId: HexKey) {
+        val pending = account.marmotWelcomeInbox.take(welcomeId) ?: return
+        processMarmotWelcomeFlow(pending.welcome, account, pending.inviter, acceptedByUser = true)
+    }
+
+    /** The user declines the pending invite [welcomeId]: it is dropped, now and when re-delivered. */
+    suspend fun declineMarmotInvite(welcomeId: HexKey) {
+        account.marmotWelcomeInbox.decline(welcomeId)
+    }
+
+    /**
+     * Joins the pending invites whose sender the user follows now: an invite that landed before
+     * the follow list loaded (or before the user followed its sender) would otherwise wait for an
+     * answer it no longer needs.
+     */
+    suspend fun joinPendingInvitesFromFollows() {
+        val following = account.followingKeySet()
+        account.marmotWelcomeInbox.pending.value
+            .filter { it.inviter != null && it.inviter in following && !account.isHidden(it.inviter) }
+            .forEach { pending ->
+                account.marmotWelcomeInbox.take(pending.welcome.id) ?: return@forEach
+                processMarmotWelcomeFlow(pending.welcome, account, pending.inviter)
+            }
+    }
+
     /**
      * Resolve the relay set for a Marmot group. Prefer the relays carried in
      * the MLS GroupContext metadata so every member converges on the same
@@ -193,15 +223,14 @@ class AccountMarmotActions(
      * relays without spinning up a ViewModel.
      */
     fun marmotGroupRelays(nostrGroupId: HexKey): Set<NormalizedRelayUrl> {
+        val outbox = account.outboxRelays.flow.value
+        // Capped and stripped of private addresses: the list is the group creator's word.
         val groupRelays =
-            account.marmotManager
-                ?.groupView(nostrGroupId)
-                ?.relays
-                ?.mapNotNull {
-                    com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
-                        .normalizeOrNull(it)
-                }?.toSet()
-        return if (!groupRelays.isNullOrEmpty()) groupRelays else account.outboxRelays.flow.value
+            MarmotGroupRelays.select(
+                account.marmotManager?.groupView(nostrGroupId)?.relays,
+                ownRelays = outbox + account.homeRelays.flow.value,
+            )
+        return groupRelays.ifEmpty { outbox }
     }
 
     /**
@@ -1342,6 +1371,8 @@ class AccountMarmotActions(
         innerEvent: Event,
     ) {
         if (!MarmotGroupNotifier.notifies(innerEvent)) return
+        // A group the user never accepted (a stranger's invite) and a sender the user hid stay quiet.
+        if (!marmotGroupMessageMayNotify(account.marmotGroupList.rooms.get(nostrGroupId), innerEvent.pubKey, account.followingKeySet()) { account.isHidden(it) }) return
         if (account.marmotGroupList.isAdminRemoved(nostrGroupId, innerEvent.id)) return
         if (account.marmotChatSettings.state.value
                 .isMuted(nostrGroupId)

@@ -1815,6 +1815,12 @@
     <string name="marmot_invite_device_banner">Marmot invites are going to another device and cannot be opened here.</string>
     <string name="marmot_invite_device_banner_dismiss">Dismiss</string>
     <string name="marmot_invite_device_publish">Publish from this device</string>
+    <string name="marmot_pending_invite_title">Encrypted group invite</string>
+    <string name="marmot_pending_invite_label">Invite</string>
+    <string name="marmot_pending_invite_from">Invited by %1$s. Not joined until you accept.</string>
+    <string name="marmot_pending_invite_unknown_sender">From an unknown sender. Not joined until you accept.</string>
+    <string name="marmot_pending_invite_accept">Accept and join</string>
+    <string name="marmot_pending_invite_decline">Decline</string>
     <string name="reset_marmot_confirm_title">Reset Marmot State?</string>
     <string name="reset_marmot_confirm_body">This will permanently delete every Marmot group chat, message history, and MLS key on this device for the current account. Peers will not be notified and may still see you in groups until their next commit. This cannot be undone. A new KeyPackage will be published the next time the app syncs.</string>
     <string name="reset_marmot_confirm_action">Reset</string>

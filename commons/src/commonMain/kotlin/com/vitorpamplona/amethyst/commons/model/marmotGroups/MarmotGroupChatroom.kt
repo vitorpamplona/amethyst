@@ -195,19 +195,32 @@ class MarmotGroupChatroom(
      */
     var ownerSentMessage: Boolean = false
 
+    /** How this device came into the group (who invited it, whether the user accepted), when recorded. */
+    var joinRecord: MarmotJoinRecord? = null
+
     /**
      * Classifies this group for the Known/New Requests split.
      *
      * Rules:
-     * - If the local user has already participated ([ownerSentMessage]), Known.
-     * - If the group has no known members and no messages yet, New Requests
-     *   (we don't know who invited us, so it's untrusted by default).
-     * - Otherwise, Known iff at least one admin is in the follow set.
+     * - If the local user has already participated ([ownerSentMessage]) or accepted the invite
+     *   by hand, Known.
+     * - If we know who invited us (the key that sealed the Welcome, [joinRecord]), Known iff the
+     *   user follows them.
+     * - Otherwise (a group joined before invites were recorded): with no known members and no
+     *   messages yet, New Requests; else Known iff a followed admin is also an MLS member. The
+     *   admin list is metadata whoever runs the group writes, so naming a followed person there
+     *   proves nothing on its own.
      */
     fun isKnown(followingKeySet: Set<HexKey>): Boolean {
         if (ownerSentMessage) return true
+        val record = joinRecord
+        if (record != null) {
+            if (record.accepted) return true
+            record.inviter?.let { return it in followingKeySet }
+        }
         if (memberCount.value == 0 && messages.isEmpty()) return false
-        return adminPubkeys.value.any { it in followingKeySet }
+        val memberKeys = members.value.mapTo(HashSet()) { it.pubkey }
+        return adminPubkeys.value.any { it in followingKeySet && it in memberKeys }
     }
 
     // Per-instance lock shared by previously @Synchronized methods.

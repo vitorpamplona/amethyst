@@ -74,12 +74,24 @@ class MarmotGroupList(
      */
     var isHidden: (HexKey) -> Boolean = { false }
 
+    /** How the device came into each group ([MarmotWelcomeInbox.joinRecord]), read when a room is made. */
+    var joinRecordOf: (HexKey) -> MarmotJoinRecord? = { null }
+
     fun getOrCreateGroup(nostrGroupId: HexKey): MarmotGroupChatroom =
         if (isHidden(nostrGroupId)) {
             MarmotGroupChatroom(nostrGroupId)
         } else {
-            rooms.getOrCreate(nostrGroupId) { MarmotGroupChatroom(nostrGroupId) }
+            rooms.getOrCreate(nostrGroupId) { MarmotGroupChatroom(nostrGroupId).also { it.joinRecord = joinRecordOf(nostrGroupId) } }
         }
+
+    /** Applies [record] to [nostrGroupId]'s room and re-splits Known / New Requests. */
+    fun applyJoinRecord(
+        nostrGroupId: HexKey,
+        record: MarmotJoinRecord,
+    ) {
+        rooms.get(nostrGroupId)?.joinRecord = record
+        _groupListChanges.tryEmit(nostrGroupId)
+    }
 
     /**
      * Every group, newest activity first, split into Known and New Requests
