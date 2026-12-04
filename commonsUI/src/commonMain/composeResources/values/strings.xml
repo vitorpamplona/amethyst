@@ -3239,6 +3239,10 @@
     <string name="social_proof">Social proof</string>
     <string name="poll_submit">Submit</string>
     <string name="poll_view_results">View results</string>
+    <plurals name="poll_show_all_options">
+        <item quantity="one">Show all %1$d option</item>
+        <item quantity="other">Show all %1$d options</item>
+    </plurals>
     <string name="poll_results_title">Poll results</string>
     <string name="poll_results_loading">Loading poll…</string>
     <string name="poll_results_open">Open</string>
