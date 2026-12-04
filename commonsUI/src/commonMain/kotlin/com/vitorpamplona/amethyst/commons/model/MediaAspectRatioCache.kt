@@ -86,7 +86,7 @@ object MediaAspectRatioCache : MutableMediaAspectRatioCache {
     fun videoRatio(
         url: String,
         declared: Float?,
-    ): Float? = measured(url) ?: declared ?: get(url)
+    ): Float? = measured(url) ?: MediaAspectRatio.of(declared) ?: get(url)
 
     // Both sides are checked, not just the divisor: a zero width divides cleanly to 0f, and 0f is
     // just as unusable downstream as a division by zero — `Modifier.aspectRatio` throws on it. A
@@ -97,7 +97,7 @@ object MediaAspectRatioCache : MutableMediaAspectRatioCache {
         width: Int,
         height: Int,
     ) {
-        if (width > 0 && height > 1) store(url, width.toFloat() / height.toFloat(), measured = false)
+        if (height > 1) MediaAspectRatio.of(width, height)?.let { store(url, it, measured = false) }
     }
 
     override fun addMeasured(
@@ -105,7 +105,7 @@ object MediaAspectRatioCache : MutableMediaAspectRatioCache {
         width: Int,
         height: Int,
     ) {
-        if (width > 0 && height > 1) store(url, width.toFloat() / height.toFloat(), measured = true)
+        if (height > 1) MediaAspectRatio.of(width, height)?.let { store(url, it, measured = true) }
     }
 
     /** Stores a ratio a video player reported directly (it may account for non-square pixels). */
@@ -113,7 +113,7 @@ object MediaAspectRatioCache : MutableMediaAspectRatioCache {
         url: String,
         ratio: Float,
     ) {
-        if (ratio > 0f && ratio.isFinite()) store(url, ratio, measured = true)
+        MediaAspectRatio.of(ratio)?.let { store(url, it, measured = true) }
     }
 
     // A declared or estimated size never replaces a measured one.

@@ -67,6 +67,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.MediaAspectRatioCache
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.mediaRatioOrNull
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.save
 import com.vitorpamplona.amethyst.commons.richtext.BaseMediaContent
@@ -944,4 +945,4 @@ internal fun Modifier.inlineImageSize(
     }
 }
 
-private fun DimensionTag?.ratioOrNull(): Float? = this?.takeIf { it.width > 0 && it.height > 0 }?.let { it.width.toFloat() / it.height }
+private fun DimensionTag?.ratioOrNull(): Float? = this?.mediaRatioOrNull()

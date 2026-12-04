@@ -28,7 +28,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -64,6 +63,7 @@ import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.MediaAspectRatioCache
+import com.vitorpamplona.amethyst.commons.model.mediaRatioOrNull
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.add_media_to_gallery
 import com.vitorpamplona.amethyst.commons.resources.copy_the_note_id_to_the_clipboard
@@ -114,6 +114,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.MediaFailureCard
 import com.vitorpamplona.amethyst.commons.ui.components.MediaKind
 import com.vitorpamplona.amethyst.commons.ui.components.ReportCaptureLoading
 import com.vitorpamplona.amethyst.commons.ui.components.WaitAndDisplay
+import com.vitorpamplona.amethyst.commons.ui.components.mediaAspectRatio
 import com.vitorpamplona.amethyst.commons.ui.components.mediaLoadFailureOf
 import com.vitorpamplona.amethyst.commons.ui.components.mediaSizingModifier
 import com.vitorpamplona.amethyst.commons.ui.components.pdf.PdfPreviewCard
@@ -177,7 +178,7 @@ fun ZoomableContentView(
 
     when (content) {
         is MediaUrlImage -> {
-            val ratio = content.dim?.aspectRatioOrNull() ?: MediaAspectRatioCache.get(content.url)
+            val ratio = content.dim?.mediaRatioOrNull() ?: MediaAspectRatioCache.get(content.url)
             ContentWarningGate(
                 isSensitive = content.contentWarning != null,
                 reasons = setOfNotNull(content.contentWarning),
@@ -352,7 +353,7 @@ fun LocalImageView(
                 )
             }
 
-        val ratio = remember(content) { content.dim?.aspectRatioOrNull() ?: MediaAspectRatioCache.get(content.localJavaFile.toString()) }
+        val ratio = remember(content) { content.dim?.mediaRatioOrNull() ?: MediaAspectRatioCache.get(content.localJavaFile.toString()) }
         val context = LocalContext.current
         val imageModel =
             if (fullResolution) {
@@ -385,7 +386,7 @@ fun LocalImageView(
                                         content.blurhash,
                                         content.description,
                                         contentScale,
-                                        loadedImageModifier.aspectRatio(ratio),
+                                        loadedImageModifier.mediaAspectRatio(ratio),
                                         thumbhash = content.thumbhash,
                                     )
                                 } else {
@@ -399,7 +400,7 @@ fun LocalImageView(
                                 }
                             } else {
                                 if (ratio != null) {
-                                    Box(loadedImageModifier.aspectRatio(ratio), contentAlignment = Alignment.Center) {
+                                    Box(loadedImageModifier.mediaAspectRatio(ratio), contentAlignment = Alignment.Center) {
                                         LoadingAnimation(Size40dp, Size6dp)
                                     }
                                 } else {
@@ -448,7 +449,7 @@ fun LocalImageView(
                         content.description,
                         ContentScale.Crop,
                         loadedImageModifier
-                            .aspectRatio(ratio)
+                            .mediaAspectRatio(ratio)
                             .clickable { showImage.value = true },
                         thumbhash = content.thumbhash,
                     )
@@ -479,7 +480,7 @@ fun UrlImageView(
     alwayShowImage: Boolean = false,
     fullResolution: Boolean = false,
 ) {
-    val ratio = content.dim?.aspectRatioOrNull() ?: MediaAspectRatioCache.get(content.url)
+    val ratio = content.dim?.mediaRatioOrNull() ?: MediaAspectRatioCache.get(content.url)
 
     val capture = LocalMediaCapture.current
     val showImage =
@@ -522,7 +523,7 @@ fun UrlImageView(
                                     if (contentScale == ContentScale.Crop) {
                                         loadedImageModifier.clickable { showImage.value = true }
                                     } else {
-                                        loadedImageModifier.aspectRatio(ratio).clickable { showImage.value = true }
+                                        loadedImageModifier.mediaAspectRatio(ratio).clickable { showImage.value = true }
                                     }
 
                                 DisplayBlurHash(
@@ -543,7 +544,7 @@ fun UrlImageView(
                             }
                         } else {
                             if (ratio != null) {
-                                Box(loadedImageModifier.aspectRatio(ratio), contentAlignment = Alignment.Center) {
+                                Box(loadedImageModifier.mediaAspectRatio(ratio), contentAlignment = Alignment.Center) {
                                     LoadingAnimation(Size40dp, Size6dp)
                                 }
                             } else {
@@ -562,7 +563,7 @@ fun UrlImageView(
                         val slot =
                             when {
                                 contentScale == ContentScale.Crop -> loadedImageModifier.fillMaxSize()
-                                ratio != null -> loadedImageModifier.aspectRatio(ratio)
+                                ratio != null -> loadedImageModifier.mediaAspectRatio(ratio)
                                 else -> Modifier.fillMaxWidth()
                             }
                         MediaFailureCard(
@@ -601,7 +602,7 @@ fun UrlImageView(
                     if (contentScale == ContentScale.Crop) {
                         loadedImageModifier.clickable { showImage.value = true }
                     } else {
-                        loadedImageModifier.aspectRatio(ratio).clickable { showImage.value = true }
+                        loadedImageModifier.mediaAspectRatio(ratio).clickable { showImage.value = true }
                     }
 
                 DisplayBlurHash(

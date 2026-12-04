@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.withTranslation
+import com.vitorpamplona.amethyst.commons.richtext.EquationBounds
 import com.vitorpamplona.amethyst.commons.richtext.MathParser
 import ru.noties.jlatexmath.JLatexMathDrawable
 
@@ -87,8 +88,10 @@ fun LatexEquation(
             }.getOrNull()
         }
 
-    if (drawable == null) {
-        // Couldn't parse — show the raw delimited source so nothing is lost.
+    // Couldn't parse, or drew a shape no line can hold (`\rule{1pt}{99999pt}` is a thousand
+    // screens tall, past what a layout constraint can carry): show the raw delimited source so
+    // nothing is lost.
+    if (drawable == null || !EquationBounds.fits(drawable.intrinsicWidth, drawable.intrinsicHeight, textSizePx)) {
         Text(leading + (if (displayMode) "$$$latex$$" else "$$latex$") + trailing)
         return
     }

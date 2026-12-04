@@ -23,7 +23,6 @@ package com.vitorpamplona.amethyst.commons.ui.components
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -143,7 +142,7 @@ private fun VideoStillFrameBox(
     borderModifier: Modifier,
     frame: @Composable () -> Unit,
 ) {
-    val frameModifier = if (ratio != null) borderModifier.aspectRatio(ratio) else borderModifier.fillMaxWidth()
+    val frameModifier = if (ratio != null) borderModifier.mediaAspectRatio(ratio) else borderModifier.fillMaxWidth()
 
     Box(frameModifier, contentAlignment = Alignment.Center) {
         frame()
@@ -173,7 +172,7 @@ private fun StillFramePlaceholder(
     blurhash: String?,
     thumbhash: String?,
 ) {
-    val modifier = Modifier.fillMaxWidth().aspectRatio(ratio ?: DEFAULT_STILL_FRAME_RATIO)
+    val modifier = Modifier.fillMaxWidth().mediaAspectRatio(ratio ?: DEFAULT_STILL_FRAME_RATIO)
     Box(modifier.background(Color.Black)) {
         DisplayBlurHash(blurhash, null, ContentScale.Crop, Modifier.fillMaxSize(), thumbhash = thumbhash)
     }

@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -35,6 +34,7 @@ import androidx.compose.ui.layout.ContentScale
 import com.vitorpamplona.amethyst.commons.model.EmptyTagList
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.marmotGroupIdFor
+import com.vitorpamplona.amethyst.commons.model.mediaRatioOrNull
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.could_not_decrypt_the_message
 import com.vitorpamplona.amethyst.commons.richtext.BaseMediaContent
@@ -42,6 +42,7 @@ import com.vitorpamplona.amethyst.commons.richtext.EncryptedMediaUrlImage
 import com.vitorpamplona.amethyst.commons.richtext.EncryptedMediaUrlVideo
 import com.vitorpamplona.amethyst.commons.richtext.RichTextParser
 import com.vitorpamplona.amethyst.commons.ui.components.TranslatableRichTextViewer
+import com.vitorpamplona.amethyst.commons.ui.components.mediaAspectRatio
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.platform.RenderAudioWithWaveform
 import com.vitorpamplona.amethyst.commons.ui.note.platform.ZoomableContentView
@@ -374,8 +375,8 @@ private sealed interface MessageMediaSecret {
  */
 @Composable
 private fun MediaKeyLoadingSpace(dimensions: String?) {
-    val ratio = remember(dimensions) { dimensions?.let { DimensionTag.parse(it) }?.aspectRatioOrNull() } ?: return
-    Box(Modifier.fillMaxWidth().aspectRatio(ratio))
+    val ratio = remember(dimensions) { dimensions?.let { DimensionTag.parse(it) }?.mediaRatioOrNull() } ?: return
+    Box(Modifier.fillMaxWidth().mediaAspectRatio(ratio))
 }
 
 /**

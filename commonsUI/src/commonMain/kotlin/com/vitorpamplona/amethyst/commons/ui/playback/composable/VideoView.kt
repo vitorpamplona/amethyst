@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.commons.ui.playback.composable
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.LocalMediaCapture
 import com.vitorpamplona.amethyst.commons.ui.components.MediaDownloadCard
 import com.vitorpamplona.amethyst.commons.ui.components.MediaDownloadRow
 import com.vitorpamplona.amethyst.commons.ui.components.VideoStillFrame
+import com.vitorpamplona.amethyst.commons.ui.components.mediaAspectRatio
 import com.vitorpamplona.amethyst.commons.ui.components.mediaKindOf
 import com.vitorpamplona.amethyst.commons.ui.components.rememberMediaSize
 import com.vitorpamplona.amethyst.commons.ui.note.DownloadForOfflineIcon
@@ -179,7 +179,7 @@ fun VideoView(
     if (blurhash == null && thumbhash == null) {
         val modifier =
             if (ratio != null && automaticallyStartPlayback.value) {
-                Modifier.aspectRatio(ratio)
+                Modifier.mediaAspectRatio(ratio)
             } else {
                 Modifier
             }
@@ -232,7 +232,7 @@ fun VideoView(
     } else {
         val modifier =
             if (ratio != null) {
-                Modifier.aspectRatio(ratio)
+                Modifier.mediaAspectRatio(ratio)
             } else {
                 Modifier
             }
@@ -248,7 +248,7 @@ fun VideoView(
                 // fill it. Without this, FillWidth letterboxes the square placeholder inside the
                 // taller portrait box — the "square blurhash on a twice-as-tall space" bug.
                 if (ratio != null) ContentScale.Crop else contentScale,
-                if (ratio != null) borderModifier.aspectRatio(ratio) else borderModifier,
+                if (ratio != null) borderModifier.mediaAspectRatio(ratio) else borderModifier,
                 thumbhash = thumbhash,
             )
 

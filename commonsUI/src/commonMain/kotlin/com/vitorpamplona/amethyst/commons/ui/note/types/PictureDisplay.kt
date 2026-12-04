@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.vitorpamplona.amethyst.commons.model.EmptyTagList
 import com.vitorpamplona.amethyst.commons.model.MediaAspectRatioCache
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.mediaRatioOrNull
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
 import com.vitorpamplona.amethyst.commons.ui.components.AutoNonlazyGrid
 import com.vitorpamplona.amethyst.commons.ui.components.BleedingMedia
@@ -109,7 +110,7 @@ fun PictureDisplay(
 
             BleedingMedia(roundedCorner = roundedCorner) { rounded ->
                 if (images.size == 1) {
-                    val ratio = first.dim?.aspectRatioOrNull() ?: MediaAspectRatioCache.get(first.url)
+                    val ratio = first.dim?.mediaRatioOrNull() ?: MediaAspectRatioCache.get(first.url)
                     ContentWarningGate(
                         isSensitive = isSensitive,
                         reasons = reasons,
