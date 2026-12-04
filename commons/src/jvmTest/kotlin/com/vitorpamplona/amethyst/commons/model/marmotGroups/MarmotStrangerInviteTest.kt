@@ -105,6 +105,20 @@ class MarmotStrangerInviteTest {
             assertTrue(inbox.followsLoaded().isEmpty(), "decided once")
         }
 
+    @Test
+    fun aDeclineForgetsTheHeldMarkAndTheHeldRecordIsBounded() =
+        runBlocking {
+            val inbox = MarmotWelcomeInbox(null)
+            inbox.hold(welcome("31".repeat(32)), stranger)
+            inbox.decline("31".repeat(32))
+            assertFalse(inbox.wasHeld("31".repeat(32)), "declined, so no longer kept as held")
+
+            val first = "%064x".format(0)
+            repeat(MarmotWelcomeInbox.MAX_DECLINED + 1) { i -> inbox.hold(welcome("%064x".format(i)), stranger) }
+            assertFalse(inbox.wasHeld(first), "the oldest falls off past the cap")
+            assertTrue(inbox.wasHeld("%064x".format(MarmotWelcomeInbox.MAX_DECLINED)))
+        }
+
     private fun room(
         admins: List<String>,
         members: List<String>,

@@ -179,6 +179,9 @@ class AccountMarmotActions(
 
     fun welcomeRetriesExhausted(welcomeId: HexKey): Boolean = welcomeRetriesLock.withLock { welcomeId in welcomeRetriesExhausted }
 
+    /** [welcomeId] failed to join and has a retry scheduled. */
+    fun welcomeRetryPending(welcomeId: HexKey): Boolean = welcomeRetriesLock.withLock { welcomeId in welcomeRetries }
+
     fun releaseWelcomeRetry(welcomeId: HexKey) {
         welcomeRetriesLock.withLock { welcomeRetries.remove(welcomeId) }
     }
@@ -207,8 +210,23 @@ class AccountMarmotActions(
      */
     suspend fun decideInvitesHeldBeforeFollowsLoaded() {
         if (!followListLoaded()) return
-        account.marmotWelcomeInbox.followsLoaded().forEach { pending ->
-            processMarmotWelcomeFlow(pending.welcome, account, pending.inviter)
+        val inbox = account.marmotWelcomeInbox
+        inbox.followsLoaded().forEach { pending ->
+            val id = pending.welcome.id
+            // Each is decided on its own: one that fails to join must not lose the rest.
+            try {
+                processMarmotWelcomeFlow(pending.welcome, account, pending.inviter)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("AccountMarmotActions", "could not decide an invite held before the follow list loaded", e)
+            }
+            // Not joined, not waiting for a retry, not held again and not dropped on purpose (a
+            // hidden sender, a decline): it waits for the user instead of vanishing until its wrap
+            // is delivered again.
+            val droppedOnPurpose = inbox.isDeclined(id) || pending.inviter?.let { account.isHidden(it) } == true
+            val settled = droppedOnPurpose || inbox.pendingFor(id) != null || welcomeRetryPending(id) || account.marmotManager?.isTerminallyIngested(id) == true
+            if (!settled) inbox.hold(pending.welcome, pending.inviter, now = pending.receivedAt)
         }
     }
 

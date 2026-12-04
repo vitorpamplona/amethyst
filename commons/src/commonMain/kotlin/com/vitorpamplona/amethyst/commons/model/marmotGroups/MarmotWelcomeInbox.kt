@@ -183,7 +183,8 @@ class MarmotWelcomeInbox(
             }
         }
         if (followsKnown && welcome.id !in held.value) {
-            held.update { it + welcome.id }
+            // Bounded like the saved copy: the oldest entries are the ones relays stopped sending.
+            held.update { (it + welcome.id).let { all -> if (all.size > MAX_DECLINED) all.drop(all.size - MAX_DECLINED).toSet() else all } }
             save()
         }
     }
@@ -216,6 +217,8 @@ class MarmotWelcomeInbox(
     suspend fun decline(welcomeId: HexKey) {
         take(welcomeId)
         declined.update { it + welcomeId }
+        // The decline answers it for good: no need to remember it as held too.
+        held.update { it - welcomeId }
         save()
     }
 
