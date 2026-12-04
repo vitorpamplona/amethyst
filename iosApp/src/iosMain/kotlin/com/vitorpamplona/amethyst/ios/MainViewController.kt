@@ -43,6 +43,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.vitorpamplona.amethyst.commons.model.ThemeType
 import com.vitorpamplona.amethyst.commons.ui.app.AmethystApp
+import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.LocalNativeBottomBar
 import com.vitorpamplona.amethyst.commons.ui.note.platform.LocalNotePlatform
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
@@ -53,6 +54,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.AmethystMaterialTheme
 import com.vitorpamplona.amethyst.commons.ui.theme.collectAccentColor
 import com.vitorpamplona.amethyst.commons.ui.theme.isDarkTheme
 import com.vitorpamplona.amethyst.ios.browser.IosUriHandler
+import com.vitorpamplona.amethyst.ios.glass.IosGlassBottomBar
 import platform.UIKit.UIApplication
 import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIViewController
@@ -95,9 +97,13 @@ fun MainViewController(): UIViewController {
                 LocalNotePlatform provides IosNotePlatform,
                 LocalPlaybackPlatform provides modules.playbackPlatform,
                 LocalRichTextPlatform provides IosRichTextPlatform,
+                // PROTOTYPE: the phone bottom bar as a native Liquid Glass pill, on iOS 26 and up.
+                LocalNativeBottomBar provides IosGlassBottomBar.takeIf { it.isSupported() },
             ) {
                 Box(Modifier.fillMaxSize()) {
                     AmethystApp(modules.sessionManager, root)
+                    // PROTOTYPE: the one Liquid Glass tab bar, drawn where the shown screen's bar slot is.
+                    if (IosGlassBottomBar.isSupported()) IosGlassBottomBar.Host()
                     // Toasts, above the home indicator and the keyboard.
                     SnackbarHost(
                         platform.snackbarHostState,
