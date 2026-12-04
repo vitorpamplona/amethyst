@@ -75,6 +75,7 @@ import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKey
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
 import com.vitorpamplona.quartz.nip28PublicChat.list.PublicChatListEvent
+import com.vitorpamplona.quartz.nip34Git.grasp.UserGraspListEvent
 import com.vitorpamplona.quartz.nip37Drafts.privateOutbox.PrivateOutboxRelayListEvent
 import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
 import com.vitorpamplona.quartz.nip50Search.SearchRelayListEvent
@@ -246,6 +247,8 @@ class AccountSettings(
     var backupNIP65RelayList: AdvertisedRelayListEvent? = null,
     var backupSearchRelayList: SearchRelayListEvent? = null,
     var backupIndexRelayList: IndexerRelayListEvent? = null,
+    /** The account's last-known kind 10317 GRASP server list, see [updateGraspList]. */
+    var backupGraspList: UserGraspListEvent? = null,
     var backupFavoriteRelayList: FavoriteRelayListEvent? = null,
     var backupBlockedRelayList: BlockedRelayListEvent? = null,
     var backupTrustedRelayList: TrustedRelayListEvent? = null,
@@ -1673,6 +1676,21 @@ class AccountSettings(
             backupSearchRelayList = newSearchRelayList
             saveAccountSettings()
         }
+    }
+
+    /**
+     * Keeps the newest kind 10317 so a cold start asks the user's own GRASP servers, not ngit's
+     * defaults, before the relays answer. Unlike the relay lists above it is not held back by the
+     * backup guard: ngit edits this list too, and a server it drops should stop being asked
+     * rather than raise a conflict.
+     */
+    fun updateGraspList(newGraspList: UserGraspListEvent?) {
+        if (newGraspList == null) return
+        val saved = backupGraspList
+        if (saved != null && (saved.id == newGraspList.id || newGraspList.createdAt < saved.createdAt)) return
+
+        backupGraspList = newGraspList
+        saveAccountSettings()
     }
 
     fun updateIndexRelayList(newIndexRelayList: IndexerRelayListEvent?) {

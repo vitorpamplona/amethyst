@@ -82,6 +82,9 @@ enum class LatestEventSlot(
 
     /** The last-known version of each mute set the account owns, one event JSON per line. */
     OWNED_MUTE_SETS("latestOwnedMuteSets", existedInLegacyPrefs = false),
+
+    /** The account's NIP-34 GRASP server list (kind 10317). */
+    GRASP_LIST("latestGraspList", existedInLegacyPrefs = false),
     ;
 
     val key: Preferences.Key<String> = stringPreferencesKey(prefKey)

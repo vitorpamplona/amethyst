@@ -20,31 +20,16 @@
  */
 package com.vitorpamplona.amethyst.commons.nip34Git
 
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class GraspDefaultsTest {
-    private val relay = RelayUrlNormalizer.normalizeOrNull("wss://relay.example/")!!
-
     @Test
     fun theDefaultGraspRelaysAreNgitsServersAsRelayUrls() {
         assertEquals(
             DEFAULT_GRASP_SERVERS.map { RelayUrlNormalizer.normalizeOrNull("wss://$it") }.toSet(),
             DEFAULT_GRASP_RELAYS,
         )
-    }
-
-    @Test
-    fun theAccountRelaysAreKeptAndEachGraspRelayIsAddedOnce() {
-        val alreadyListed = DEFAULT_GRASP_RELAYS.first()
-
-        assertEquals(setOf(relay, alreadyListed) + DEFAULT_GRASP_RELAYS, setOf(relay, alreadyListed).plusDefaultGraspRelays())
-    }
-
-    @Test
-    fun noAccountRelaysStillAsksTheGraspRelays() {
-        assertEquals(DEFAULT_GRASP_RELAYS, emptySet<NormalizedRelayUrl>().plusDefaultGraspRelays())
     }
 }

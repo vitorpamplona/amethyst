@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.model.serverList
 import com.vitorpamplona.amethyst.commons.model.edits.PrivateStorageRelayListState
 import com.vitorpamplona.amethyst.commons.model.localRelays.LocalRelayListState
 import com.vitorpamplona.amethyst.commons.model.nip17Dms.DmRelayListState
+import com.vitorpamplona.amethyst.commons.model.nip34Git.GraspRelayListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.broadcastRelays.BroadcastRelayListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.favoriteRelays.FavoriteRelayListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.indexerRelays.IndexerRelayListState
@@ -53,6 +54,8 @@ class TrustedRelayListsState(
     val broadcastRelayList: BroadcastRelayListState,
     /** The relays the user favorited to browse as feeds: picked on purpose, so trusted like the rest. */
     val favoriteRelayList: FavoriteRelayListState,
+    /** The user's GRASP servers (kind 10317): where their repositories live, picked on purpose. */
+    val graspRelayList: GraspRelayListState,
     /** The relays of the user's kind 10040 trust providers. */
     val trustProviderRelays: StateFlow<Set<NormalizedRelayUrl>>,
     val scope: CoroutineScope,
@@ -72,6 +75,7 @@ class TrustedRelayListsState(
                 trustedRelayList.flow,
                 broadcastRelayList.flow,
                 favoriteRelayList.flowNoDefaults,
+                graspRelayList.flowNoDefaults,
                 trustProviderRelays,
             ),
             ::mergeLists,
@@ -89,6 +93,7 @@ class TrustedRelayListsState(
                         trustedRelayList.flow.value,
                         broadcastRelayList.flow.value,
                         favoriteRelayList.flowNoDefaults.value,
+                        graspRelayList.flowNoDefaults.value,
                         trustProviderRelays.value,
                     ),
                 ),
@@ -109,6 +114,7 @@ class TrustedRelayListsState(
                         trustedRelayList.flow.value,
                         broadcastRelayList.flow.value,
                         favoriteRelayList.flowNoDefaults.value,
+                        graspRelayList.flowNoDefaults.value,
                         trustProviderRelays.value,
                     ),
                 ),

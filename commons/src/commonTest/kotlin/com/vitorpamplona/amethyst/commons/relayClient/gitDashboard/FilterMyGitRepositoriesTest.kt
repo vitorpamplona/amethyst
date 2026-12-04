@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.relayClient.gitDashboard
 
-import com.vitorpamplona.amethyst.commons.nip34Git.DEFAULT_GRASP_RELAYS
 import com.vitorpamplona.amethyst.commons.relays.MutableTime
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
@@ -32,19 +31,21 @@ import kotlin.test.assertTrue
 /**
  * "Your repositories" must reach the GRASP servers an announcement is hosted on: an account
  * whose outbox relays are only the app's defaults has a repository on relay.ngit.dev that the
- * dashboard otherwise never lists.
+ * dashboard otherwise never lists. Which servers those are is the account's kind 10317 list (or
+ * ngit's defaults without one), passed in as `graspRelays`.
  */
 class FilterMyGitRepositoriesTest {
     private val me = "a".repeat(64)
     private val outbox = RelayUrlNormalizer.normalizeOrNull("wss://outbox.example/")!!
     private val inbox = RelayUrlNormalizer.normalizeOrNull("wss://inbox.example/")!!
+    private val grasp = RelayUrlNormalizer.normalizeOrNull("wss://grasp.example/")!!
 
     @Test
-    fun asksTheDefaultGraspRelaysForTheReadersOwnAnnouncements() {
-        val filters = filterMyGitRepositories(me, setOf(outbox), emptySet(), null)
+    fun asksTheGraspRelaysForTheReadersOwnAnnouncements() {
+        val filters = filterMyGitRepositories(me, setOf(outbox), emptySet(), setOf(grasp), null)
 
         val byAuthor = filters.filter { it.filter.authors == listOf(me) }
-        assertEquals(setOf(outbox) + DEFAULT_GRASP_RELAYS, byAuthor.map { it.relay }.toSet())
+        assertEquals(setOf(outbox, grasp), byAuthor.map { it.relay }.toSet())
         byAuthor.forEach {
             assertEquals(listOf(GitRepositoryEvent.KIND), it.filter.kinds, "kinds")
             assertNull(it.filter.since, "a relay without a cursor is asked for the whole history")
@@ -52,14 +53,21 @@ class FilterMyGitRepositoriesTest {
     }
 
     @Test
+    fun asksNoGraspRelayTheCallerLeftOut() {
+        val filters = filterMyGitRepositories(me, setOf(outbox), setOf(inbox), emptySet(), null)
+
+        assertEquals(setOf(outbox, inbox), filters.map { it.relay }.toSet(), "a server taken out of the list is not asked")
+    }
+
+    @Test
     fun looksForRoleTagsOnTheGraspRelaysOnTopOfTheInboxAndOutboxOnes() {
-        val filters = filterMyGitRepositories(me, setOf(outbox), setOf(inbox), null)
+        val filters = filterMyGitRepositories(me, setOf(outbox), setOf(inbox), setOf(grasp), null)
 
         val roleFilters = filters.filter { it.filter.tags != null }
-        assertEquals(setOf(outbox, inbox) + DEFAULT_GRASP_RELAYS, roleFilters.map { it.relay }.toSet())
+        assertEquals(setOf(outbox, inbox, grasp), roleFilters.map { it.relay }.toSet())
         roleFilters
             .groupBy { it.relay }
-            .forEach { (relay, perRelay) ->
+            .forEach { (_, perRelay) ->
                 assertEquals(
                     listOf("M", "m", "o"),
                     perRelay.map {
@@ -74,24 +82,20 @@ class FilterMyGitRepositoriesTest {
 
     @Test
     fun aGraspRelayAlreadyAmongTheOutboxRelaysIsAskedOnce() {
-        val relay = DEFAULT_GRASP_RELAYS.first()
+        val filters = filterMyGitRepositories(me, setOf(grasp), emptySet(), setOf(grasp), null)
 
-        val filters = filterMyGitRepositories(me, setOf(relay), emptySet(), null)
-
-        assertEquals(4, filters.count { it.relay == relay }, "one announcement filter and one per role tag")
+        assertEquals(4, filters.count { it.relay == grasp }, "one announcement filter and one per role tag")
     }
 
     @Test
     fun aCursorHeldForAGraspRelayBoundsItsRequest() {
-        val relay = DEFAULT_GRASP_RELAYS.first()
+        val filters = filterMyGitRepositories(me, emptySet(), emptySet(), setOf(grasp), mutableMapOf(grasp to MutableTime(456L)))
 
-        val filters = filterMyGitRepositories(me, emptySet(), emptySet(), mutableMapOf(relay to MutableTime(456L)))
-
-        assertEquals(456L, filters.first { it.relay == relay }.filter.since)
+        assertEquals(456L, filters.first { it.relay == grasp }.filter.since)
     }
 
     @Test
     fun anEmptyPubkeyMakesNoFilters() {
-        assertTrue(filterMyGitRepositories("", setOf(outbox), emptySet(), null).isEmpty())
+        assertTrue(filterMyGitRepositories("", setOf(outbox), emptySet(), setOf(grasp), null).isEmpty())
     }
 }

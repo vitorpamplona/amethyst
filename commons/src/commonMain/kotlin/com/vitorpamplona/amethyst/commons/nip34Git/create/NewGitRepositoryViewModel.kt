@@ -30,7 +30,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
-import com.vitorpamplona.amethyst.commons.nip34Git.DEFAULT_GRASP_RELAYS
 import com.vitorpamplona.amethyst.commons.nip34Git.DEFAULT_GRASP_SERVERS
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
@@ -98,7 +97,7 @@ class NewGitRepositoryViewModel : ViewModel() {
         // round trip. GRASP servers serve repositories that already have code.
         ownIdentifiersJob =
             viewModelScope.launch(Dispatchers.IO) {
-                val found = account.myGitRepositoryIdentifiers(DEFAULT_GRASP_RELAYS) ?: return@launch
+                val found = account.myGitRepositoryIdentifiers(account.graspRelayList.flow.value) ?: return@launch
                 withContext(Dispatchers.Main) { ownIdentifiers = ownIdentifiers + found }
             }
 

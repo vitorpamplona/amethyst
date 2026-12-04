@@ -142,6 +142,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.StatusKind
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.timeAgo
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.gitRepositories.grasp.ObserveGraspListAndDisplayIfNotFound
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
@@ -151,6 +152,7 @@ import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.StringResource
 
 /** From this width the dashboard puts the repository panels beside the inbox. */
@@ -225,6 +227,8 @@ fun GitDashboard(
                     .padding(LocalDisappearingScaffoldPadding.current)
                     .padding(horizontal = DashboardHorizontalPadding, vertical = 16.dp),
         ) {
+            // No kind 10317 yet: ngit's defaults are being asked, so offer to save the user's own.
+            ObserveGraspListAndDisplayIfNotFound(accountViewModel, nav, Modifier.padding(bottom = 24.dp))
             if (current == null) {
                 Text(stringRes(Res.string.loading_feed), style = gitMetaStyle(), modifier = Modifier.padding(24.dp))
                 return@Column
@@ -256,9 +260,14 @@ private fun GitDashboardSubscriptions(accountViewModel: AccountViewModel) {
     val state =
         remember(accountViewModel.account) {
             val account = accountViewModel.account
-            GitDashboardQueryState(account, account.outboxRelays.flow, account.notificationRelays.flow)
+            GitDashboardQueryState(account, account.outboxRelays.flow, account.notificationRelays.flow, account.graspRelayList.flow)
         }
-    LifecycleAwareKeyDataSourceSubscription(state, accountViewModel.dataSources().gitDashboard)
+    val dataSource = accountViewModel.dataSources().gitDashboard
+    LifecycleAwareKeyDataSourceSubscription(state, dataSource)
+    // A GRASP list saved from the setup card, or edited elsewhere, re-plans the REQ at once.
+    LaunchedEffect(state) {
+        state.graspRelays.drop(1).collect { dataSource.invalidateFilters() }
+    }
 }
 
 /** Each listed repository's announcements, and its issues and PRs, as its own screen loads them. */

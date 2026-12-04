@@ -20,11 +20,73 @@
  */
 package com.vitorpamplona.amethyst.commons.relayClient.gitRepositories
 
-import com.vitorpamplona.amethyst.commons.relayClient.topNavFeeds.SingleTopNavFeedSubAssembler
+import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
+import com.vitorpamplona.amethyst.commons.model.IAccount
+import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedTopNavPerRelayFilterSet
+import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
+import com.vitorpamplona.amethyst.commons.model.topNavFeeds.global.GlobalTopNavPerRelayFilterSet
+import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.scopedTo
 import com.vitorpamplona.amethyst.commons.relayClient.topNavFeeds.TopNavFeedFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.topNavFeeds.TopNavFeedQueryState
+import com.vitorpamplona.amethyst.commons.relayClient.topNavFeeds.TopNavFeedSubAssembler
+import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+
+/** The Explore list's key: the top-nav selection plus where repositories are announced. */
+class GitRepositoriesQueryState(
+    account: IAccount,
+    listName: StateFlow<TopFilter>,
+    followsPerRelay: StateFlow<IFeedTopNavPerRelayFilterSet>,
+    scope: CoroutineScope,
+    feeds: List<FeedContentState>,
+    /** The account's GRASP servers, see `GraspRelayListState.flow`. */
+    val graspRelays: StateFlow<Set<NormalizedRelayUrl>>,
+    /** The account's proxy relays: while there are any, Global reads only them. */
+    val proxyRelays: StateFlow<Set<NormalizedRelayUrl>>,
+) : TopNavFeedQueryState(account, listName, followsPerRelay, scope, feeds)
+
+/**
+ * The relays to ask for the Explore list. Global also asks the GRASP servers, unless the user reads
+ * through proxy relays: Global then reads only those, and a GRASP server is no exception.
+ */
+fun makeGitRepositoriesExploreFilter(
+    feedSettings: IFeedTopNavPerRelayFilterSet,
+    since: SincePerRelayMap?,
+    defaultSince: Long?,
+    graspRelays: Set<NormalizedRelayUrl>,
+    proxyRelays: Set<NormalizedRelayUrl>,
+): List<RelayBasedFilter> =
+    if (feedSettings is GlobalTopNavPerRelayFilterSet && proxyRelays.isEmpty()) {
+        filterGitRepositoriesGlobal(feedSettings, since, defaultSince, graspRelays).scopedTo(feedSettings)
+    } else {
+        makeGitRepositoriesFilter(feedSettings, since, defaultSince)
+    }
+
+class GitRepositoriesSubAssembler(
+    client: INostrClient,
+    allKeys: () -> Set<GitRepositoriesQueryState>,
+) : TopNavFeedSubAssembler<GitRepositoriesQueryState>(client, allKeys) {
+    override fun updateFilter(
+        key: GitRepositoriesQueryState,
+        since: SincePerRelayMap?,
+    ): List<RelayBasedFilter> =
+        makeGitRepositoriesExploreFilter(
+            feedSettings = key.followsPerRelay.value,
+            since = since,
+            defaultSince = key.feeds.firstOrNull()?.lastNoteCreatedAtIfFilled(),
+            graspRelays = key.graspRelays.value,
+            proxyRelays = key.proxyRelays.value,
+        )
+
+    // A new kind 10317 (saved from the Git screen's card) or proxy list re-plans the REQ at once.
+    override fun extraInvalidators(key: GitRepositoriesQueryState): List<Flow<*>> = listOf(key.graspRelays, key.proxyRelays)
+}
 
 class GitRepositoriesFilterAssembler(
     client: INostrClient,
-) : TopNavFeedFilterAssembler<TopNavFeedQueryState>({ keys -> listOf(SingleTopNavFeedSubAssembler(client, keys, ::makeGitRepositoriesFilter)) })
+) : TopNavFeedFilterAssembler<GitRepositoriesQueryState>({ keys -> listOf(GitRepositoriesSubAssembler(client, keys)) })

@@ -106,6 +106,7 @@ import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupListD
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupListState
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.OwnedEmojiPacksState
+import com.vitorpamplona.amethyst.commons.model.nip34Git.GraspRelayListState
 import com.vitorpamplona.amethyst.commons.model.nip38UserStatuses.UserStatusAction
 import com.vitorpamplona.amethyst.commons.model.nip38UserStatuses.nowPlaying.NowPlaying
 import com.vitorpamplona.amethyst.commons.model.nip38UserStatuses.nowPlaying.NowPlayingSettingsState
@@ -809,6 +810,9 @@ class Account(
     val searchRelayListDecryptionCache = SearchRelayListDecryptionCache(signer)
     val searchRelayList = SearchRelayListState(signer, cache, searchRelayListDecryptionCache, scope, settings)
 
+    /** NIP-34 kind 10317: where the user's repositories are hosted, and where announcements are asked. */
+    val graspRelayList = GraspRelayListState(signer, cache, scope, settings)
+
     val trustedRelayListDecryptionCache = TrustedRelayListDecryptionCache(signer)
     val trustedRelayList = TrustedRelayListState(signer, cache, trustedRelayListDecryptionCache, scope, settings)
 
@@ -1198,10 +1202,10 @@ class Account(
                 },
         )
 
-    val trustedRelays = TrustedRelayListsState(nip65RelayList, privateStorageRelayList, localRelayList, dmRelayList, searchRelayList, indexerRelayList, proxyRelayList, trustedRelayList, broadcastRelayList, favoriteRelayList, trustProviderList.liveRelays, scope)
+    val trustedRelays = TrustedRelayListsState(nip65RelayList, privateStorageRelayList, localRelayList, dmRelayList, searchRelayList, indexerRelayList, proxyRelayList, trustedRelayList, broadcastRelayList, favoriteRelayList, graspRelayList, trustProviderList.liveRelays, scope)
 
     /** Relays guessed on the user's behalf until their own lists arrive. Read only by Tor routing. */
-    val assumedRelays = AssumedRelayListsState(nip65RelayList, searchRelayList, indexerRelayList, scope)
+    val assumedRelays = AssumedRelayListsState(nip65RelayList, searchRelayList, indexerRelayList, graspRelayList, scope)
 
     // Follows Relays
     val followOutboxesOrProxy = FollowListOutboxOrProxyRelays(kind3FollowList, blockedRelayList, proxyRelayList, cache, scope)
@@ -4666,6 +4670,9 @@ class Account(
         }
     }
 
+    /** Publishes the user's GRASP servers (kind 10317); from then on only these are asked for repositories. */
+    suspend fun saveGraspRelayList(relays: List<NormalizedRelayUrl>) = sendMyPublicAndPrivateOutbox(graspRelayList.saveRelayList(relays))
+
     suspend fun saveIndexerRelayList(trustedRelays: List<NormalizedRelayUrl>) {
         val oldRelays = indexerRelayList.flowNoDefaults.value
         val newRelays = trustedRelays.toSet()
@@ -4741,6 +4748,7 @@ class Account(
             keyPackageRelayList.getKeyPackageRelayList(),
             privateStorageRelayList.getPrivateOutboxRelayList(),
             searchRelayList.getSearchRelayList(),
+            graspRelayList.getGraspList(),
             trustedRelayList.getTrustedRelayList(),
             proxyRelayList.getProxyRelayList(),
             broadcastRelayList.getBroadcastRelayList(),

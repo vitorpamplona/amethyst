@@ -25,8 +25,9 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip34Git.grasp.GraspServer
 
 /**
- * ngit's default GRASP servers, used when the user has no kind:10317 list of their own: offered
- * when creating a repository, and asked for repository announcements when reading.
+ * ngit's default GRASP servers, used while the user has no kind 10317 list of their own: offered
+ * when creating a repository, and asked for repository announcements until the user saves a list
+ * (see `GraspRelayListState`). Once they do, only their list is asked.
  */
 val DEFAULT_GRASP_SERVERS: List<String> = listOf("relay.ngit.dev", "gitnostr.com")
 
@@ -35,11 +36,3 @@ val DEFAULT_GRASP_RELAYS: Set<NormalizedRelayUrl> =
     DEFAULT_GRASP_SERVERS.mapNotNullTo(linkedSetOf()) {
         GraspServer.relayUrl(it)?.let(RelayUrlNormalizer::normalizeOrNull)
     }
-
-/**
- * The relays to ask for repository announcements: this set plus [DEFAULT_GRASP_RELAYS]. An
- * announcement is hosted on its owner's GRASP servers (ngit's defaults when they have no kind:10317
- * list), which need not be among their NIP-65 outbox relays, so a reader that asks only the
- * account's own relays misses every repository announced only there.
- */
-fun Set<NormalizedRelayUrl>.plusDefaultGraspRelays(): Set<NormalizedRelayUrl> = this + DEFAULT_GRASP_RELAYS
