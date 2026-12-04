@@ -999,7 +999,7 @@ before publishing).
 | `amy offer info NOFFER` | Decode a `noffer1…` pointer (pubkey, relays, price type/amount). Local, no network. |
 | `amy offer discover NIP05` | Resolve a profile's advertised offer from its NIP-05 `.well-known` (e.g. `bob@example.com`). |
 | `amy offer request NOFFER [--amount SATS] [--timeout SECS] [--follow] [--payer-data K=V,…]` | kind:21001 round-trip: publish the request to the pointer's relays and print the returned BOLT11. `--amount` is required for spontaneous offers; fixed offers default to the pointer's price. `--follow` chases an "Expired or Moved" (code 3) reply to the `latest` pointer. `--payer-data` attaches payer fields (e.g. `email=a@b.c`) for offers that require them — Lightning.Pub answers "Invalid Offer" (code 1) when they are missing. |
-| `amy offer pay NOFFER --with NDEBIT [--amount SATS] [--timeout SECS]` | Fetch the invoice and settle it end-to-end through a CLINK debit pointer (kind:21002). |
+| `amy offer pay NOFFER --with NDEBIT [--amount SATS] [--max-amount SATS] [--timeout SECS]` | Fetch the invoice and settle it end-to-end through a CLINK debit pointer (kind:21002). Pays only an invoice for the amount asked for (`--amount`, or a fixed offer's price), else exits 1 with `wrong_amount`. A variable-price offer, which the service prices at request time, pays an invoice of up to `--max-amount` sats; without it, or above it, it exits 1 with `needs_approval` and the service's price in `invoice_sats`. Only a reply signed by the offer's key is accepted. |
 
 ### CLINK Debits
 

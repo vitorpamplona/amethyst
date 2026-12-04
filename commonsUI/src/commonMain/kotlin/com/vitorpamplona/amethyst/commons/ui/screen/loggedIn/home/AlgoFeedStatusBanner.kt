@@ -51,9 +51,11 @@ import com.vitorpamplona.amethyst.commons.resources.dvm_home_status_processing
 import com.vitorpamplona.amethyst.commons.resources.dvm_home_status_requesting
 import com.vitorpamplona.amethyst.commons.resources.dvm_home_status_requesting_all
 import com.vitorpamplona.amethyst.commons.resources.dvm_offline_banner
+import com.vitorpamplona.amethyst.commons.resources.dvm_waiting_to_confirm_payment
 import com.vitorpamplona.amethyst.commons.ui.components.LoadNote
 import com.vitorpamplona.amethyst.commons.ui.components.LoadingAnimation
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.creators.invoice.InvoicePaymentDispatcher
 import com.vitorpamplona.amethyst.commons.ui.note.types.feedbackMessage
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.dvms.DvmPaymentActions
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.dvms.rememberDvmHeartbeatFresh
@@ -91,6 +93,19 @@ private fun SingleAlgoFeedBanner(
         .collectAsStateWithLifecycle()
 
     val heartbeatFresh by rememberDvmHeartbeatFresh(favFeed.address, accountViewModel)
+
+    // Above the early returns: the DVM's next status (or the feed it sends once paid) replaces the
+    // pay button, and must not take the confirm dialog, or the wallet's answer, with it.
+    var payingInvoice by remember(favFeed.address) { mutableStateOf<String?>(null) }
+    var statusOverride by remember(snapshot.latestStatus) { mutableStateOf<String?>(null) }
+    val thankYou = stringRes(Res.string.dvm_waiting_to_confirm_payment)
+    InvoicePaymentDispatcher(
+        bolt11 = payingInvoice,
+        accountViewModel = accountViewModel,
+        onClear = { payingInvoice = null },
+        onError = { statusOverride = it },
+        onSuccess = { statusOverride = thankYou },
+    )
 
     // The DVM is down (or its beats never reach us): the offline banner supersedes the
     // requesting/error/payment banner, and shows even when last-known content is on screen.
@@ -140,7 +155,6 @@ private fun SingleAlgoFeedBanner(
                         showSpinner = false,
                     )
                     Spacer(modifier = StdVertSpacer)
-                    var statusOverride by remember { mutableStateOf<String?>(null) }
                     val msg = statusOverride
                     if (msg != null) {
                         Text(text = msg, style = MaterialTheme.typography.bodySmall)
@@ -151,7 +165,7 @@ private fun SingleAlgoFeedBanner(
                             latestStatus = it,
                             accountViewModel = accountViewModel,
                             nav = nav,
-                            onStatusUpdate = { statusOverride = it },
+                            onPay = { payingInvoice = it },
                         )
                     }
                 }

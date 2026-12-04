@@ -4339,8 +4339,23 @@
     <string name="clink_budget_weekly">Weekly</string>
     <string name="clink_confirm_pay_amount_via_source">Pay %1$s via %2$s?</string>
     <string name="clink_confirm_pay_via_source">Pay this invoice via %1$s?</string>
+    <plurals name="clink_confirm_amount_sats">
+        <item quantity="one">%1$s sat</item>
+        <item quantity="other">%1$s sats</item>
+    </plurals>
     <string name="clink_debit_no_response">The debit service did not complete the payment.</string>
     <string name="clink_offer_invalid_amount">Enter a valid amount for this offer.</string>
+    <plurals name="clink_offer_invoice_wrong_amount">
+        <item quantity="one">The offer service sent an invoice for %1$s sat instead of the %2$s you asked for. Nothing was paid.</item>
+        <item quantity="other">The offer service sent an invoice for %1$s sats instead of the %2$s you asked for. Nothing was paid.</item>
+    </plurals>
+    <string name="clink_offer_invoice_no_amount">The offer service sent an invoice with no amount. Nothing was paid.</string>
+    <string name="clink_offer_invoice_not_whole_sats">The offer service sent an invoice for an amount that is not a whole number of sats. Nothing was paid.</string>
+    <string name="clink_offer_invoice_unreadable">The offer service sent an invoice that could not be read. Nothing was paid.</string>
+    <plurals name="clink_offer_variable_price_confirm">
+        <item quantity="one">The service priced this offer at %1$s sat. Pay it?</item>
+        <item quantity="other">The service priced this offer at %1$s sats. Pay it?</item>
+    </plurals>
     <string name="clink_requesting_invoice">Requesting invoice…</string>
     <string name="close_all_reactions_to_this_post">Close all reactions to this post</string>
     <string name="closed_polls">Closed</string>

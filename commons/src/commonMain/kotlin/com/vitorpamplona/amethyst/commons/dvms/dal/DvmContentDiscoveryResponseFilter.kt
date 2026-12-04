@@ -24,10 +24,10 @@ import com.vitorpamplona.amethyst.commons.feeds.AdditiveFeedFilter
 import com.vitorpamplona.amethyst.commons.feeds.FilterByListParams
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
-import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.observables.CreatedAtComparator
 import com.vitorpamplona.quartz.nip01Core.tags.events.isTaggedEvent
 import com.vitorpamplona.quartz.nip90Dvms.contentDiscoveryResponse.DvmContentDiscoveryResponseEvent
+import kotlin.concurrent.Volatile
 
 open class DvmContentDiscoveryResponseFilter(
     val account: Account,
@@ -36,28 +36,38 @@ open class DvmContentDiscoveryResponseFilter(
 ) : AdditiveFeedFilter<Note>() {
     var latestNote: Note? = null
 
+    /**
+     * The latest response the screen already found with its own cache query (which names this DVM
+     * as the author). [feed] starts from it: there is no index from a request to its responses, so
+     * finding one otherwise walks every note in the cache, and [feed] runs on every refresh.
+     */
+    @Volatile
+    var knownResponse: Note? = null
+
     override fun feedKey(): String = account.userProfile().pubkeyHex + "-" + request
 
+    // Anyone can answer a request: only the DVM it was sent to may fill this feed.
     fun acceptableEvent(note: Note): Boolean {
         val noteEvent = note.event
-        return noteEvent is DvmContentDiscoveryResponseEvent && noteEvent.isTaggedEvent(request)
+        return noteEvent is DvmContentDiscoveryResponseEvent && noteEvent.pubKey == dvmkey && noteEvent.isTaggedEvent(request)
     }
 
     override fun feed(): List<Note> {
-        val params = buildFilterParams(account)
-
         latestNote =
-            LocalCache.notes.maxOrNullOf(
-                filter = { _: String, note: Note ->
-                    acceptableEvent(note)
-                },
-                comparator = CreatedAtComparator,
-            )
+            listOfNotNull(knownResponse, latestNote)
+                .filter { acceptableEvent(it) }
+                .maxByOrNull { it.createdAt() ?: 0L }
+                ?: account.cache.notes.maxOrNullOf(
+                    filter = { _: String, note: Note ->
+                        acceptableEvent(note)
+                    },
+                    comparator = CreatedAtComparator,
+                )
 
         val noteEvent = latestNote?.event as? DvmContentDiscoveryResponseEvent ?: return listOf()
 
         return noteEvent.innerTags().mapNotNull {
-            LocalCache.checkGetOrCreateNote(it)
+            account.cache.checkGetOrCreateNote(it)
         }
     }
 
@@ -83,7 +93,7 @@ open class DvmContentDiscoveryResponseFilter(
         return noteEvent
             .innerTags()
             .mapNotNull {
-                LocalCache.checkGetOrCreateNote(it)
+                account.cache.checkGetOrCreateNote(it)
             }.toSet()
     }
 

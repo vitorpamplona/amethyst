@@ -20,12 +20,13 @@
  */
 package com.vitorpamplona.amethyst.commons.model.algoFeeds
 
+import com.vitorpamplona.amethyst.commons.dvms.dvmContentDiscoveryResponseFilter
+import com.vitorpamplona.amethyst.commons.dvms.dvmStatusFilter
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip90Dvms.contentDiscoveryResponse.DvmContentDiscoveryResponseEvent
 import com.vitorpamplona.quartz.nip90Dvms.status.DvmStatusEvent
@@ -186,13 +187,8 @@ class FavoriteAlgoFeedsOrchestrator(
 
                     launch {
                         account.cache
-                            .observeLatestEvent<DvmContentDiscoveryResponseEvent>(
-                                Filter(
-                                    kinds = listOf(DvmContentDiscoveryResponseEvent.KIND),
-                                    tags = mapOf("e" to listOf(requestId)),
-                                    limit = 1,
-                                ),
-                            ).collectLatest { response ->
+                            .observeLatestEvent<DvmContentDiscoveryResponseEvent>(dvmContentDiscoveryResponseFilter(user.pubkeyHex, requestId))
+                            .collectLatest { response ->
                                 if (response == null) return@collectLatest
                                 val (eventIds, addresses) = splitInnerTags(response.innerTags())
                                 seed.update {
@@ -206,13 +202,8 @@ class FavoriteAlgoFeedsOrchestrator(
 
                     launch {
                         account.cache
-                            .observeLatestEvent<DvmStatusEvent>(
-                                Filter(
-                                    kinds = listOf(DvmStatusEvent.KIND),
-                                    tags = mapOf("e" to listOf(requestId)),
-                                    limit = 1,
-                                ),
-                            ).collectLatest { status ->
+                            .observeLatestEvent<DvmStatusEvent>(dvmStatusFilter(user.pubkeyHex, requestId))
+                            .collectLatest { status ->
                                 seed.update { it.copy(latestStatus = status) }
                             }
                     }
