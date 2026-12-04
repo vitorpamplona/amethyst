@@ -61,9 +61,11 @@ import com.vitorpamplona.amethyst.commons.content.Inline
 import com.vitorpamplona.amethyst.commons.content.InlineContainer
 import com.vitorpamplona.amethyst.commons.content.Insert
 import com.vitorpamplona.amethyst.commons.content.Link
+import com.vitorpamplona.amethyst.commons.content.MaskedLinks
 import com.vitorpamplona.amethyst.commons.content.Math
 import com.vitorpamplona.amethyst.commons.content.NostrInline
 import com.vitorpamplona.amethyst.commons.content.Paragraph
+import com.vitorpamplona.amethyst.commons.content.PlainText
 import com.vitorpamplona.amethyst.commons.content.SoftBreak
 import com.vitorpamplona.amethyst.commons.content.Strikethrough
 import com.vitorpamplona.amethyst.commons.content.Strong
@@ -322,7 +324,15 @@ private class TextBuilder(
             hashtag != null -> linked("nostr:hashtag?id=$hashtag") { inlines(link.children) }
             // A link whose text is its own address previews like a bare one.
             label == link.destination && context.canPreview && link.destination.startsWith("http") -> linkPreview(link.destination)
-            else -> linked(link.destination) { inlines(link.children) }
+            else -> {
+                // A label that names another site, or hides a scheme that is not the web's (a
+                // `nostrconnect:` pairing): the real destination follows it, inside the link.
+                val reveal = MaskedLinks.revealOf(PlainText.text(link.children), link.destination)
+                linked(link.destination) {
+                    inlines(link.children)
+                    if (reveal != null) append(" ($reveal)")
+                }
+            }
         }
     }
 
