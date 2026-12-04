@@ -227,16 +227,17 @@ fun UrlImageView(
         }
 
     val isVideo = content is MediaUrlVideo
-    val artworkUri = (content as? MediaUrlVideo)?.artworkUri
-    // Coil's VideoFrameDecoder can extract a frame from .mp4/.webm but not from an HLS .m3u8
-    // playlist (it's a text manifest). For an HLS video without a separate artwork URL, sending
-    // the playlist to SubcomposeAsyncImage just produces an Error state and a stand-in icon.
-    // Skip the fetch in that case and render blurhash + play overlay directly.
-    val imageModelUrl = artworkUri ?: content.url
-    val canLoadAsImage = !isVideo || artworkUri != null || !isHlsMedia(content.url, content.mimeType)
+    val imageModelUrl =
+        galleryThumbModel(
+            url = content.url,
+            mimeType = content.mimeType,
+            isVideo = isVideo,
+            artworkUri = (content as? MediaUrlVideo)?.artworkUri,
+            startVideoPlayback = accountViewModel.settings.startVideoPlayback(),
+        )
 
     CrossfadeIfEnabled(targetState = showImage.value, contentAlignment = Alignment.Center) {
-        if (it && canLoadAsImage) {
+        if (it && imageModelUrl != null) {
             SubcomposeAsyncImage(
                 model = imageModelUrl,
                 contentDescription = content.description,
@@ -370,3 +371,26 @@ fun ProfileGalleryEntryEvent.toMediaContents(
         }
     }
 }
+
+/**
+ * What a gallery cell hands the image loader: the picture, a video's artwork, or a frame of the
+ * video itself; null when nothing should be fetched and the cell shows its blurhash and play icon.
+ *
+ * A frame of the video means downloading the video, so it follows the user's video setting, as
+ * the feed's video cards do. Coil can't pull a frame out of an HLS `.m3u8` playlist (a text
+ * manifest) either, so such a video without artwork is never sent.
+ */
+internal fun galleryThumbModel(
+    url: String,
+    mimeType: String?,
+    isVideo: Boolean,
+    artworkUri: String?,
+    startVideoPlayback: Boolean,
+): String? =
+    when {
+        !isVideo -> url
+        artworkUri != null -> artworkUri
+        !startVideoPlayback -> null
+        isHlsMedia(url, mimeType) -> null
+        else -> url
+    }

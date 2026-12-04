@@ -26,11 +26,24 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.coroutines.executeAsync
+import java.time.Duration
 
-/** [UrlPreviewTransport] on OkHttp: [okHttpClient] picks the client for each URL (Tor or not). */
+/**
+ * [UrlPreviewTransport] on OkHttp: [okHttpClient] picks the client for each URL (Tor or not).
+ *
+ * The link is anyone's: a host can answer slowly forever, a byte per read timeout. The whole call,
+ * body included, is bounded by [callTimeout], since a read blocked on the socket doesn't notice
+ * its coroutine being cancelled.
+ */
 class OkHttpUrlPreviewTransport(
+    private val callTimeout: Duration = CALL_TIMEOUT,
+    // Last, so callers can pass it as a trailing lambda.
     private val okHttpClient: (String) -> OkHttpClient,
 ) : UrlPreviewTransport {
+    companion object {
+        val CALL_TIMEOUT: Duration = Duration.ofSeconds(30)
+    }
+
     override suspend fun <T> get(
         url: String,
         read: suspend (UrlPreviewResponse) -> T,
@@ -42,7 +55,8 @@ class OkHttpUrlPreviewTransport(
                 .get()
                 .build()
 
-        return okHttpClient(url).newCall(request).executeAsync().use { response ->
+        val client = okHttpClient(url).newBuilder().callTimeout(callTimeout).build()
+        return client.newCall(request).executeAsync().use { response ->
             response.body.source().use { source ->
                 val body = UrlPreviewBody { buffer, offset, length -> withContext(Dispatchers.IO) { source.read(buffer, offset, length) } }
                 read(UrlPreviewResponse(response.code, response.headers["Content-Type"], body))
@@ -51,4 +65,4 @@ class OkHttpUrlPreviewTransport(
     }
 }
 
-actual fun IRoleBasedHttpClientBuilder.urlPreviewTransport(): UrlPreviewTransport = OkHttpUrlPreviewTransport(::okHttpClientForPreview)
+actual fun IRoleBasedHttpClientBuilder.urlPreviewTransport(): UrlPreviewTransport = OkHttpUrlPreviewTransport(okHttpClient = ::okHttpClientForPreview)

@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.service.lnurl
 
+import com.vitorpamplona.amethyst.commons.service.http.stringAtMost
 import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlEndpointCache
 import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlEndpointInfo
 import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlEndpointResolver
@@ -30,6 +31,7 @@ import kotlinx.serialization.json.JsonObject
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.coroutines.executeAsync
+import java.time.Duration
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -53,11 +55,12 @@ class OkHttpLnurlEndpointResolver(
     private suspend fun fetch(url: String): LnurlEndpointInfo? =
         withContext(Dispatchers.IO) {
             try {
-                val client = okHttpClient(url)
+                // Runs on ingest, for any zap receipt's recipient: bounded in size and time.
+                val client = okHttpClient(url).newBuilder().callTimeout(CALL_TIMEOUT).build()
                 val request = Request.Builder().url(url).build()
                 client.newCall(request).executeAsync().use { response ->
                     if (!response.isSuccessful) return@use null
-                    val body = response.body.string()
+                    val body = response.body.stringAtMost(MAX_BODY_BYTES)
                     val root = Json.parseToJsonElement(body) as? JsonObject ?: return@use null
                     LnurlEndpointInfo(
                         nostrPubkey = root.get("nostrPubkey")?.asText()?.ifBlank { null },
@@ -70,4 +73,11 @@ class OkHttpLnurlEndpointResolver(
                 null
             }
         }
+
+    companion object {
+        /** An LNURL-pay document is a few hundred bytes. */
+        const val MAX_BODY_BYTES = 64L * 1024
+
+        val CALL_TIMEOUT: Duration = Duration.ofSeconds(30)
+    }
 }

@@ -1341,6 +1341,7 @@ class AppModules(
             thumbnailCache = thumbnailDiskCache,
             backgroundScope = applicationIOScope,
             readAuth = blossomReadAuthTokens,
+            isEncrypted = { keyCache.get(it) != null },
         )
     }
 

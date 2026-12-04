@@ -20,6 +20,9 @@
  */
 package com.vitorpamplona.amethyst.commons.service.upload
 
+import com.vitorpamplona.amethyst.commons.service.http.ResponseTooLargeException
+import com.vitorpamplona.amethyst.commons.service.http.bytesAtMost
+import com.vitorpamplona.amethyst.commons.service.http.stringAtMost
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.JsonMapper
@@ -221,7 +224,7 @@ open class BlossomClient(
                     val reason = response.headers[BlossomServerUrl.REASON_HEADER] ?: response.code.toString()
                     throw RuntimeException("List failed ($serverBaseUrl): $reason")
                 }
-                val body = response.body.string().ifBlank { "[]" }
+                val body = response.body.stringAtMost(MAX_LIST_BYTES).ifBlank { "[]" }
                 JsonMapper.fromJson<List<BlossomUploadResult>>(body)
             }
         }
@@ -364,7 +367,8 @@ open class BlossomClient(
      *
      * This does NOT verify the blob's hash — content-addressed verification is
      * the caller's responsibility (see quartz `StaticSiteResolver.verify`), since
-     * a Blossom server is untrusted and may return a substituted blob.
+     * a Blossom server is untrusted and may return a substituted blob. Bodies over
+     * [MAX_DOWNLOAD_BYTES] fail with [ResponseTooLargeException].
      */
     open suspend fun download(url: String): ByteArray? =
         withContext(Dispatchers.IO) {
@@ -375,7 +379,7 @@ open class BlossomClient(
                     .get()
                     .build()
             okHttpClient.newCall(request).executeAsync().use { response ->
-                if (response.isSuccessful) response.body.bytes() else null
+                if (response.isSuccessful) response.body.bytesAtMost(MAX_DOWNLOAD_BYTES) else null
             }
         }
 
@@ -408,7 +412,7 @@ open class BlossomClient(
     private fun parseDescriptor(
         response: Response,
         serverBaseUrl: String,
-    ): BlossomUploadResult = blossomDescriptorOf(response.code, { response.headers[it] }, { response.body.string() }, serverBaseUrl)
+    ): BlossomUploadResult = blossomDescriptorOf(response.code, { response.headers[it] }, { response.body.stringAtMost(MAX_DESCRIPTOR_BYTES) }, serverBaseUrl)
 
     /** Surfaces a BUD-07 `402 Payment Required` as a typed exception the caller can act on. */
     private fun check402(
@@ -426,6 +430,15 @@ open class BlossomClient(
     )
 
     companion object {
+        /** A blob held in memory whole: a large video, never a disk-filling stream. */
+        const val MAX_DOWNLOAD_BYTES = 200L * 1024 * 1024
+
+        /** A BUD-02 list of thousands of blobs. */
+        const val MAX_LIST_BYTES = 16L * 1024 * 1024
+
+        /** One blob descriptor (or an error text). */
+        const val MAX_DESCRIPTOR_BYTES = 1L * 1024 * 1024
+
         /**
          * `PUT /mirror` statuses that mean the endpoint isn't implemented (so the caller
          * should fall back to a direct upload) rather than a mirror the server rejected.

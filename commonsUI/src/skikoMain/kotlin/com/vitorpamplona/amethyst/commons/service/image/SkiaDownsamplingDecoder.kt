@@ -53,6 +53,9 @@ import kotlin.math.roundToInt
  * A JPEG much larger than its slot is first decoded at 1/2, 1/4 or 1/8 of its size, which libjpeg
  * does natively: a 6000 x 4000 phone photo in a feed card decodes in a quarter of the time,
  * through a 1.5 MB bitmap instead of a 96 MB one.
+ *
+ * A picture whose header declares more than [MAX_DECODE_PIXELS] is refused before it is decoded
+ * ([ImageTooLargeException]).
  */
 class SkiaDownsamplingDecoder(
     private val source: ImageSource,
@@ -61,6 +64,8 @@ class SkiaDownsamplingDecoder(
     override suspend fun decode(): DecodeResult {
         val bytes = source.source().use { it.readByteArray() }
         if (isJpeg(bytes)) shrinkJpeg(bytes, options)?.let { return it }
+        // The header first: the full-size decode below allocates whatever it declares.
+        checkEncodedSize(bytes)
         val image = Image.makeFromEncoded(bytes)
         try {
             return downsample(image, options)
@@ -128,6 +133,7 @@ internal fun shrinkJpeg(
             var denominator = 8
             while (denominator > 1 && (ceilDiv(codec.width, denominator) < storedWidth || ceilDiv(codec.height, denominator) < storedHeight)) denominator /= 2
             if (denominator == 1) return@use null
+            checkDecodable(ceilDiv(codec.width, denominator), ceilDiv(codec.height, denominator))
 
             val scaled = Bitmap()
             try {

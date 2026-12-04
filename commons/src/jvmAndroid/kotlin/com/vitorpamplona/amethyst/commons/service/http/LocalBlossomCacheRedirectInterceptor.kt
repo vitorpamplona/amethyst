@@ -90,7 +90,7 @@ class LocalBlossomCacheRedirectInterceptor(
 
         val rewritten = rewriteIfApplicable(request.url) ?: return chain.proceed(request)
 
-        keyCache?.get(request.url.toString())?.let { keyCache.add(rewritten.toString(), it) }
+        keyCache?.lookup(request.url.toString())?.all?.forEach { keyCache.add(rewritten.toString(), it) }
 
         val bridged =
             try {

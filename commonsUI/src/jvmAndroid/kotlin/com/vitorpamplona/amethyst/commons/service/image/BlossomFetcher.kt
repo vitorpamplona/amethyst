@@ -50,6 +50,14 @@ class BlossomFetcher(
     private val imageLoader: ImageLoader,
     private val blossomServerResolver: () -> BlossomServerResolver,
     private val networkFetcher: (url: String, diskCacheKey: String) -> Fetcher,
+    // Encrypted media is decrypted on its way in, so its bytes can't hash to the ciphertext's
+    // name; the decryptor checks that name itself.
+    private val isEncrypted: (uri: String) -> Boolean = { false },
+    // Whether a server's answer is the blob: anyone can name any server in an `xs` hint, and the
+    // answer is filed under the blob's content key, where every later load of the hash finds it.
+    private val verify: (result: FetchResult?, sha256: String, diskCacheKey: String) -> Boolean = { result, sha256, key ->
+        keepIfItHashesTo(result, sha256, imageLoader, key)
+    },
 ) : Fetcher {
     override suspend fun fetch(): FetchResult? {
         val uri = data.toString()
@@ -75,7 +83,12 @@ class BlossomFetcher(
         val server =
             blossomServerResolver().findServers(uri, clientMimeType = IMAGE)?.serverUrl
                 ?: throw IOException("No Blossom server answered for $uri")
-        return networkFetcher(server, key).fetch()
+        val result = networkFetcher(server, key).fetch()
+        val sha256 = BlossomUri.parse(uri)?.sha256
+        if (sha256 != null && !isEncrypted(uri) && !verify(result, sha256, key)) {
+            throw IOException("$server served bytes that don't hash to $sha256")
+        }
+        return result
     }
 
     companion object {
@@ -102,6 +115,7 @@ class BlossomFetcher(
         // all fetchers coordinate through the same instance.
         concurrentRequestStrategy: ConcurrentRequestStrategy,
         private val readAuth: BlossomReadAuthTokenProvider? = null,
+        private val isEncrypted: (uri: String) -> Boolean = { false },
         // A platform's wrapper around each network fetch (Android re-homes the cached file
         // for its ImageDecoder); the identity elsewhere.
         private val wrapFetcher: (fetcher: Fetcher, diskCacheKey: String) -> Fetcher = { fetcher, _ -> fetcher },
@@ -119,8 +133,24 @@ class BlossomFetcher(
             if (!isApplicable(data)) return null
             // Wrapped per resolved url (not per Factory) because the server the
             // blob actually lives on is only known once the resolver has run.
-            return BlossomFetcher(options, data, imageLoader, blossomServerResolver) { url, diskCacheKey ->
-                val keyedOptions = options.copy(diskCacheKey = diskCacheKey)
+            return BlossomFetcher(
+                options = options,
+                data = data,
+                imageLoader = imageLoader,
+                blossomServerResolver = blossomServerResolver,
+                isEncrypted = isEncrypted,
+                networkFetcher = { url, diskCacheKey -> networkFetcher(url, diskCacheKey, options, imageLoader) },
+            )
+        }
+
+        private fun networkFetcher(
+            url: String,
+            diskCacheKey: String,
+            options: Options,
+            imageLoader: ImageLoader,
+        ): Fetcher {
+            val keyedOptions = options.copy(diskCacheKey = diskCacheKey)
+            val fetcher =
                 readAuthAware(url, readAuth) { authHeader ->
                     NetworkFetcher(
                         url = url,
@@ -131,8 +161,8 @@ class BlossomFetcher(
                         connectivityChecker = lazy { connectivityCheckers.get(options.context) },
                         concurrentRequestStrategy = concurrentRequestStrategyLazy,
                     )
-                }.let { wrapFetcher(it, diskCacheKey) }
-            }
+                }
+            return wrapFetcher(fetcher, diskCacheKey)
         }
 
         private fun isApplicable(data: Uri): Boolean = data.scheme?.startsWithIgnoreCase("blossom", "BLOSSOM") == true

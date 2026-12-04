@@ -48,7 +48,10 @@ import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.ImagePainter
 import com.vitorpamplona.amethyst.commons.model.MediaAspectRatioCache
+import com.vitorpamplona.amethyst.commons.service.image.ImageTooLargeException
+import com.vitorpamplona.amethyst.commons.service.image.MAX_ANIMATION_PIXELS
 import com.vitorpamplona.amethyst.commons.service.image.PixelExactImage
+import com.vitorpamplona.amethyst.commons.service.image.checkDecodable
 import com.vitorpamplona.amethyst.commons.service.image.drawAtWholePixels
 import com.vitorpamplona.amethyst.commons.service.image.scaleInto
 import com.vitorpamplona.amethyst.commons.ui.components.ReportCaptureLoading
@@ -404,7 +407,17 @@ internal class GifPlayer(
     bytes: ByteArray,
 ) : AutoCloseable {
     private val data = Data.makeFromBytes(bytes)
-    private val codec = Codec.makeFromData(data)
+    private val codec =
+        Codec.makeFromData(data).also {
+            // Two canvases of the declared size follow: refuse a bomb before allocating them.
+            try {
+                checkDecodable(it.width, it.height, MAX_ANIMATION_PIXELS)
+            } catch (e: ImageTooLargeException) {
+                it.close()
+                data.close()
+                throw e
+            }
+        }
     private val frameInfos = codec.framesInfo
     private val buffers =
         Array(2) {
@@ -552,6 +565,8 @@ private suspend fun loadGif(
             Codec.makeFromData(skData).use { codec ->
                 val frameCount = codec.frameCount
                 if (frameCount <= 0) return null
+                // Refused before the frame is allocated: a tiny file can declare a huge canvas.
+                checkDecodable(codec.width, codec.height, MAX_ANIMATION_PIXELS)
                 // So the card reserves the GIF's shape the next time, before it decodes again.
                 MediaAspectRatioCache.add(url, codec.width, codec.height)
 

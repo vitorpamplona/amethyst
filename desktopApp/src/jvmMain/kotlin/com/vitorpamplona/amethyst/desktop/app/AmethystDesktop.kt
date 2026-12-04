@@ -271,6 +271,7 @@ fun main(args: Array<String>) {
         clientForUrl = { url -> modules.roleBasedHttpClientBuilder.okHttpClientForImage(url) },
         blossomServerResolver = { modules.blossomResolver },
         readAuth = modules.blossomReadAuthTokens,
+        isEncrypted = { modules.keyCache.get(it) != null },
     )
     // So do video thumbnails, saves and encrypted media, which those clients also decrypt, and
     // the videos Android would send over Tor: those whose video client has a proxy port now.

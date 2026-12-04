@@ -20,7 +20,10 @@
  */
 package com.vitorpamplona.amethyst.desktop.service.media
 
+import com.vitorpamplona.amethyst.commons.service.http.MediaClientLimits
+import com.vitorpamplona.amethyst.commons.service.http.bytesAtMost
 import com.vitorpamplona.amethyst.commons.ui.components.animated.AnimatedImageFetcher
+import com.vitorpamplona.quartz.utils.Log
 import okhttp3.Request
 import okhttp3.coroutines.executeAsync
 import java.io.File
@@ -38,9 +41,16 @@ object DesktopAnimatedImageFetcher : AnimatedImageFetcher {
 
     override suspend fun download(url: String): ByteArray? {
         val request = Request.Builder().url(url).build()
-        return MediaHttp.imageClient(url).newCall(request).executeAsync().use { response ->
-            if (!response.isSuccessful) return null
-            response.body.bytes()
+        return try {
+            MediaHttp.imageClient(url).newCall(request).executeAsync().use { response ->
+                if (!response.isSuccessful) return null
+                // Held in memory whole, so bounded: the same ceiling as any other image download.
+                response.body.bytesAtMost(MediaClientLimits.MAX_IMAGE_BYTES)
+            }
+        } catch (e: OutOfMemoryError) {
+            // Never let one hostile file take the app down: the card falls back to the still.
+            Log.w("DesktopAnimatedImageFetcher", "Out of memory downloading $url", e)
+            null
         }
     }
 

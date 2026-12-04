@@ -42,6 +42,8 @@ class RoleBasedHttpClientBuilder(
      */
     val usageMeter: ((role: String, base: OkHttpClient) -> OkHttpClient)? = null,
 ) : IRoleBasedHttpClientBuilder {
+    private val mediaLimits = MediaClientLimits()
+
     private fun metered(
         role: String,
         base: OkHttpClient,
@@ -91,9 +93,9 @@ class RoleBasedHttpClientBuilder(
 
     override fun okHttpClientForUploads(url: String): OkHttpClient = metered(UsageKeys.ROLE_UPLOADS, okHttpClient.getHttpClient(shouldUseTorForUploads(url)))
 
-    override fun okHttpClientForImage(url: String): OkHttpClient = metered(UsageKeys.ROLE_IMAGE, okHttpClient.getHttpClient(shouldUseTorForImageDownload(url)))
+    override fun okHttpClientForImage(url: String): OkHttpClient = mediaLimits.forImages(metered(UsageKeys.ROLE_IMAGE, okHttpClient.getHttpClient(shouldUseTorForImageDownload(url))))
 
-    override fun okHttpClientForVideo(url: String): OkHttpClient = metered(UsageKeys.ROLE_VIDEO, okHttpClient.getHttpClient(shouldUseTorForVideoDownload(url)))
+    override fun okHttpClientForVideo(url: String): OkHttpClient = mediaLimits.forVideos(metered(UsageKeys.ROLE_VIDEO, okHttpClient.getHttpClient(shouldUseTorForVideoDownload(url))))
 
     override fun okHttpClientForMoney(url: String): OkHttpClient = metered(UsageKeys.ROLE_MONEY, okHttpClient.getHttpClient(shouldUseTorForMoneyOperations(url)))
 

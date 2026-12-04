@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.layout.ContentScale
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.preview.urlPreviewTransport
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlPdf
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlVideo
@@ -33,6 +34,9 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.platform.ZoomableContentView
 import com.vitorpamplona.amethyst.commons.ui.theme.RichTextBlockPadding
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.withContext
 
 @Composable
 fun LoadUrlPreview(
@@ -61,7 +65,11 @@ fun rememberUrlPreviewState(
             key1 = url,
         ) {
             if (value == UrlPreviewState.Loading) {
-                accountViewModel.urlPreview(url) { value = it }
+                // In this card's scope, not the view model's: the fetch stops when the card
+                // leaves the screen instead of running on for every link scrolled past.
+                withContext(Dispatchers.IO) {
+                    UrlCachedPreviewer.previewInfo(url, accountViewModel.httpClientBuilder.urlPreviewTransport()) { value = it }
+                }
             }
         }
     return urlPreviewState
