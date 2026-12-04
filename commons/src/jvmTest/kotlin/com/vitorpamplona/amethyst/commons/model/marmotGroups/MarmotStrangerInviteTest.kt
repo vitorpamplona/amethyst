@@ -75,6 +75,36 @@ class MarmotStrangerInviteTest {
             assertTrue(inbox.pending.value.isEmpty())
         }
 
+    @Test
+    fun followingTheSenderLaterDoesNotJoinAHeldInvite() {
+        val heldBefore = decideMarmotWelcome(followed, me, { it in following }, { it == muted }, declined = false, acceptedByUser = false, heldBefore = true)
+        assertEquals(MarmotWelcomeAction.HOLD, heldBefore, "held once, it waits for the user's accept")
+        assertEquals(
+            MarmotWelcomeAction.JOIN,
+            decideMarmotWelcome(followed, me, { it in following }, { it == muted }, declined = false, acceptedByUser = true, heldBefore = true),
+        )
+        assertEquals(
+            MarmotWelcomeAction.IGNORE,
+            decideMarmotWelcome(muted, me, { it in following }, { it == muted }, declined = false, acceptedByUser = false, heldBefore = true),
+        )
+    }
+
+    @Test
+    fun aHeldInviteIsRememberedButAnEarlyOneIsDecidedOnceTheFollowsLoad() =
+        runBlocking {
+            val inbox = MarmotWelcomeInbox(null)
+            inbox.hold(welcome("21".repeat(32)), stranger, followsKnown = true)
+            inbox.hold(welcome("22".repeat(32)), followed, followsKnown = false)
+
+            assertTrue(inbox.wasHeld("21".repeat(32)))
+            assertFalse(inbox.wasHeld("22".repeat(32)), "held only because the follow list had not loaded")
+
+            val early = inbox.followsLoaded()
+            assertEquals(listOf("22".repeat(32)), early.map { it.welcome.id })
+            assertEquals(listOf("21".repeat(32)), inbox.pending.value.map { it.welcome.id })
+            assertTrue(inbox.followsLoaded().isEmpty(), "decided once")
+        }
+
     private fun room(
         admins: List<String>,
         members: List<String>,

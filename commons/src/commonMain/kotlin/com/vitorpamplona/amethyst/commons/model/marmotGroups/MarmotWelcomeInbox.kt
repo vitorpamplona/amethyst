@@ -55,6 +55,9 @@ enum class MarmotWelcomeAction {
  * [inviter] is the key that signed the NIP-59 seal around the Welcome, the only proven sender
  * (the rumor inside is unsigned and the gift wrap's key is a throwaway). Null when the Welcome
  * came without a seal: unknown, so it waits for the user.
+ *
+ * [heldBefore]: this Welcome already waited for the user. Following its sender afterwards does not
+ * answer it: only the user's accept joins it.
  */
 fun decideMarmotWelcome(
     inviter: HexKey?,
@@ -63,6 +66,7 @@ fun decideMarmotWelcome(
     isHidden: (HexKey) -> Boolean,
     declined: Boolean,
     acceptedByUser: Boolean,
+    heldBefore: Boolean = false,
 ): MarmotWelcomeAction =
     when {
         acceptedByUser -> MarmotWelcomeAction.JOIN
@@ -70,6 +74,7 @@ fun decideMarmotWelcome(
         inviter == null -> MarmotWelcomeAction.HOLD
         inviter == ownKey -> MarmotWelcomeAction.JOIN
         isHidden(inviter) -> MarmotWelcomeAction.IGNORE
+        heldBefore -> MarmotWelcomeAction.HOLD
         isFollowing(inviter) -> MarmotWelcomeAction.JOIN
         else -> MarmotWelcomeAction.HOLD
     }
@@ -81,6 +86,11 @@ data class PendingMarmotWelcome(
     /** Who sealed it ([decideMarmotWelcome]); null when unknown. */
     val inviter: HexKey?,
     val receivedAt: Long,
+    /**
+     * The follow list had loaded when this was held. False only for an invite that arrived before
+     * it did: that one is decided again once it loads ([MarmotWelcomeInbox.followsLoaded]).
+     */
+    val followsKnown: Boolean = true,
 )
 
 /** How this device came into a Marmot group, as [MarmotGroupChatroom.isKnown] reads it. */
@@ -111,6 +121,9 @@ class MarmotWelcomeInbox(
     val pending: StateFlow<List<PendingMarmotWelcome>> = _pending.asStateFlow()
 
     private val declined = MutableStateFlow<Set<HexKey>>(emptySet())
+
+    /** Welcomes held for the user's answer, kept so that a re-delivery after a restart still waits. */
+    private val held = MutableStateFlow<Set<HexKey>>(emptySet())
     private val _joins = MutableStateFlow<Map<HexKey, MarmotJoinRecord>>(emptyMap())
     val joins: StateFlow<Map<HexKey, MarmotJoinRecord>> = _joins.asStateFlow()
 
@@ -118,6 +131,7 @@ class MarmotWelcomeInbox(
     private class Stored(
         val declined: List<String> = emptyList(),
         val joins: Map<String, MarmotJoinRecord> = emptyMap(),
+        val held: List<String> = emptyList(),
     )
 
     /** Reads the saved answers once; later calls do nothing. */
@@ -140,15 +154,23 @@ class MarmotWelcomeInbox(
                     return@withLock
                 }
             declined.update { it + stored.declined }
+            held.update { it + stored.held }
             _joins.update { stored.joins + it }
         }
 
     fun isDeclined(welcomeId: HexKey): Boolean = welcomeId in declined.value
 
-    /** Keeps [welcome] as a pending invite; a re-delivery of the same one changes nothing. */
-    fun hold(
+    /** [welcomeId] already waited for the user ([decideMarmotWelcome]'s `heldBefore`). */
+    fun wasHeld(welcomeId: HexKey): Boolean = welcomeId in held.value
+
+    /**
+     * Keeps [welcome] as a pending invite; a re-delivery of the same one changes nothing. Held with
+     * [followsKnown], it is remembered as held, so following its sender later does not join it.
+     */
+    suspend fun hold(
         welcome: WelcomeEvent,
         inviter: HexKey?,
+        followsKnown: Boolean = true,
         now: Long = TimeUtils.now(),
     ) {
         _pending.update { list ->
@@ -157,9 +179,25 @@ class MarmotWelcomeInbox(
             } else {
                 // Newest first; past the cap the oldest unanswered invites fall off (they come
                 // back with the next re-delivery of their wrap, if it is still on the relays).
-                (listOf(PendingMarmotWelcome(welcome, inviter, now)) + list).take(maxPending)
+                (listOf(PendingMarmotWelcome(welcome, inviter, now, followsKnown)) + list).take(maxPending)
             }
         }
+        if (followsKnown && welcome.id !in held.value) {
+            held.update { it + welcome.id }
+            save()
+        }
+    }
+
+    /**
+     * The follow list has loaded: hands back the invites that arrived before it did, to be decided
+     * again, and from now on treats the rest of them as held.
+     */
+    suspend fun followsLoaded(): List<PendingMarmotWelcome> {
+        val early = _pending.value.filter { !it.followsKnown }
+        if (early.isEmpty()) return early
+        val ids = early.mapTo(HashSet()) { it.welcome.id }
+        _pending.update { list -> list.filterNot { it.welcome.id in ids } }
+        return early
     }
 
     fun pendingFor(welcomeId: HexKey): PendingMarmotWelcome? = _pending.value.firstOrNull { it.welcome.id == welcomeId }
@@ -195,7 +233,7 @@ class MarmotWelcomeInbox(
     private suspend fun save() {
         val target = blobs ?: return
         // The newest declines are the ones a relay still re-delivers; keep a bounded record.
-        val stored = Stored(declined.value.toList().takeLast(MAX_DECLINED), _joins.value)
+        val stored = Stored(declined.value.toList().takeLast(MAX_DECLINED), _joins.value, held.value.toList().takeLast(MAX_DECLINED))
         try {
             mutex.withLock { target.save(RECORD, json.encodeToString(Stored.serializer(), stored).encodeToByteArray()) }
         } catch (e: Exception) {

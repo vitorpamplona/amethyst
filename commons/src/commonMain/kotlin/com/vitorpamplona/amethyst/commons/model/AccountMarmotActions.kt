@@ -197,19 +197,19 @@ class AccountMarmotActions(
         account.marmotWelcomeInbox.decline(welcomeId)
     }
 
+    /** Whether the user's follow list (from relays, or the local backup of it) has loaded. */
+    fun followListLoaded(): Boolean = account.kind3FollowList.getFollowListEvent() != null || account.settings.backupContactList != null
+
     /**
-     * Joins the pending invites whose sender the user follows now: an invite that landed before
-     * the follow list loaded (or before the user followed its sender) would otherwise wait for an
-     * answer it no longer needs.
+     * Decides again the invites that arrived before the follow list loaded: one from a follow
+     * joins, the rest wait as held. An invite held once the list was known is not looked at again
+     * here: following its sender later does not join it, only the user's accept does.
      */
-    suspend fun joinPendingInvitesFromFollows() {
-        val following = account.followingKeySet()
-        account.marmotWelcomeInbox.pending.value
-            .filter { it.inviter != null && it.inviter in following && !account.isHidden(it.inviter) }
-            .forEach { pending ->
-                account.marmotWelcomeInbox.take(pending.welcome.id) ?: return@forEach
-                processMarmotWelcomeFlow(pending.welcome, account, pending.inviter)
-            }
+    suspend fun decideInvitesHeldBeforeFollowsLoaded() {
+        if (!followListLoaded()) return
+        account.marmotWelcomeInbox.followsLoaded().forEach { pending ->
+            processMarmotWelcomeFlow(pending.welcome, account, pending.inviter)
+        }
     }
 
     /**

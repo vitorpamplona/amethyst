@@ -4958,12 +4958,12 @@ class Account(
                 marmotWelcomeInbox.load()
                 marmotWelcomeInbox.joins.value.forEach { (id, record) -> marmotGroupList.applyJoinRecord(id, record) }
 
-                // An invite held because its sender was not followed yet (or the follow list had
-                // not loaded) joins as soon as the user follows them.
+                // An invite that arrived before the follow list loaded is decided once it has. An
+                // invite held after that waits for the user, even if they follow its sender later.
                 scope.launch(Dispatchers.IO) {
                     combine(marmotWelcomeInbox.pending, kind3FollowList.flow) { pending, _ -> pending }
-                        .filter { it.isNotEmpty() }
-                        .collect { runCatchingCancellable { marmot.joinPendingInvitesFromFollows() } }
+                        .filter { pending -> pending.any { !it.followsKnown } }
+                        .collect { runCatchingCancellable { marmot.decideInvitesHeldBeforeFollowsLoaded() } }
                 }
                 marmotManager.restoreAll()
 

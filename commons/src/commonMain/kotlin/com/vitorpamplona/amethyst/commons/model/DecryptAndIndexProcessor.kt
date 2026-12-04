@@ -480,6 +480,7 @@ internal suspend fun processMarmotWelcomeFlow(
             isHidden = { account.isHidden(it) },
             declined = inbox.isDeclined(innerEvent.id),
             acceptedByUser = acceptedByUser,
+            heldBefore = inbox.wasHeld(innerEvent.id),
         )
     when (action) {
         MarmotWelcomeAction.IGNORE -> {
@@ -488,7 +489,7 @@ internal suspend fun processMarmotWelcomeFlow(
 
         MarmotWelcomeAction.HOLD -> {
             Log.d("MarmotDbg") { "processMarmotWelcomeFlow: holding ${innerEvent.id.take(8)}… from ${inviter?.take(8)} for the user" }
-            inbox.hold(innerEvent, inviter)
+            inbox.hold(innerEvent, inviter, followsKnown = account.marmot.followListLoaded())
             return
         }
 
