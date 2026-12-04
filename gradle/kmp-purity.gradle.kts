@@ -1,19 +1,22 @@
-// iOS purity gate shared by every KMP library module that targets Apple
-// (`:commons`, `:commonsUI`). Apply it from the module's build
+// iOS purity gate shared by every KMP module that targets Apple
+// (`:commons`, `:commonsUI`, `:iosApp`). Apply it from the module's build
 // script with
 //
 //     apply(from = rootProject.file("gradle/kmp-purity.gradle.kts"))
 //
 // It registers `verifyKmpPurity` (wired into `check`) which fails when an
-// iOS-targeted source set references a JVM-only API. `verifyKmpPurity` is the
-// fast Linux pre-check that runs in the lint job; the macOS iOS compile job is
-// the authoritative one. Keeping the pattern table in one file means a new
+// iOS-targeted source set references a JVM-only API, or declares a back-ticked
+// name with a character Kotlin/Native rejects (a test name with a comma: the
+// JVM compiles it, the iOS test compile does not, and only the macOS jobs
+// compile the iOS tests). `verifyKmpPurity` is the fast Linux pre-check that
+// runs in the lint job and the pre-push hook; the macOS iOS compile job is the
+// authoritative one. Keeping the pattern table in one file means a new
 // forbidden API lands in every module at once instead of drifting per copy.
-// vitorpamplona/quartz keeps a copy for :quartz: add a forbidden API to both.
+// vitorpamplona/quartz keeps a copy for :quartz: make a change in both.
 
 val verifyKmpPurity = tasks.register("verifyKmpPurity") {
     group = "verification"
-    description = "Fails if iOS-targeted source sets import JVM-only deps."
+    description = "Fails if iOS-targeted source sets import JVM-only deps or declare a name Kotlin/Native rejects."
     // Every source set that feeds an Apple target. Modules that don't have a
     // given directory are skipped by the exists() filter, so the list is the
     // union across modules (e.g. only :commonsUI has skikoMain today).
@@ -51,32 +54,56 @@ val verifyKmpPurity = tasks.register("verifyKmpPurity") {
                 "synchronized(" to "`synchronized` is JVM-only — use a KMP lock primitive (KmpLock.withLock {} in commons)",
                 "kotlin.jvm.Volatile" to "use kotlin.concurrent.Volatile",
             )
-        val offenders =
-            checkedDirs.flatMap { dir ->
-                dir
-                    .walkTopDown()
-                    .filter { it.isFile && it.extension == "kt" }
-                    .flatMap { file ->
-                        file.readLines().withIndex().mapNotNull { (idx, line) ->
-                            val trimmed = line.trimStart()
-                            // Skip KDoc / line-comment lines — those legitimately
-                            // mention forbidden names (migration notes, doc refs).
-                            if (trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*")) {
-                                return@mapNotNull null
-                            }
-                            forbidden.firstOrNull { (pattern, _) -> line.contains(pattern) }?.let { (hit, hint) ->
-                                "${file.relativeTo(rootDir)}:${idx + 1}: '$hit' — $hint"
-                            }
+        // Kotlin/Native's "Name contains illegal characters": FirNativeIdentifierChecker.invalidChars,
+        // Kotlin 2.4.21. Only a back-ticked name can hold one.
+        val nativeInvalidNameChars =
+            setOf(
+                '.', ';', ',', '(', ')', '[', ']', '{', '}', '/', '<', '>',
+                ':', '\\', '$', '&', '~', '*', '?', '#', '|', '§', '%', '@',
+            )
+        // Misses on purpose: an extension receiver or type parameters before the name,
+        // a name on the line after its keyword, and back-ticked properties, parameters
+        // and enum entries. A string literal or trailing comment that looks like such a
+        // declaration is flagged too.
+        val backTickedDeclaration = Regex("""\b(?:fun|class|object|interface)\s+`([^`]+)`""")
+        val apiOffenders = mutableListOf<String>()
+        val nameOffenders = mutableListOf<String>()
+        checkedDirs.forEach { dir ->
+            dir
+                .walkTopDown()
+                .filter { it.isFile && it.extension == "kt" }
+                .forEach { file ->
+                    file.readLines().forEachIndexed { idx, line ->
+                        val trimmed = line.trimStart()
+                        // Skip KDoc / line-comment lines — those legitimately
+                        // mention forbidden names (migration notes, doc refs).
+                        if (trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*")) {
+                            return@forEachIndexed
+                        }
+                        // Built only for an offender: relativeTo() on every line doubled the task's time.
+                        fun where() = "${file.relativeTo(rootDir)}:${idx + 1}"
+                        forbidden.firstOrNull { (pattern, _) -> line.contains(pattern) }?.let { (hit, hint) ->
+                            apiOffenders += "${where()}: '$hit' — $hint"
+                        }
+                        // Last rule, as it returns early. Most lines hold no back-tick: skip the regex for them.
+                        if ('`' !in line) return@forEachIndexed
+                        val name = backTickedDeclaration.find(line)?.groupValues?.get(1) ?: return@forEachIndexed
+                        val bad = name.filter { it in nativeInvalidNameChars }.toSet()
+                        if (bad.isNotEmpty()) {
+                            nameOffenders += "${where()}: `$name` holds ${bad.joinToString(" ") { "'$it'" }} — reword the name"
                         }
                     }
-            }
-        if (offenders.isNotEmpty()) {
-            throw GradleException(
-                "iOS-targeted source sets must not reference JVM-only APIs. " +
-                    "Move the offending code to jvmAndroid/ or behind an expect/actual:\n  " +
-                    offenders.joinToString("\n  "),
-            )
+                }
         }
+        val sections =
+            listOf(
+                "iOS-targeted source sets must not reference JVM-only APIs. " +
+                    "Move the offending code to jvmAndroid/ or behind an expect/actual:" to apiOffenders,
+                "Kotlin/Native rejects these characters in a declaration's name, though the JVM " +
+                    "accepts most of them, so the iOS compile fails. Reword the name without them:" to nameOffenders,
+            ).filter { (_, lines) -> lines.isNotEmpty() }
+                .map { (header, lines) -> lines.joinToString("\n  ", prefix = "$header\n  ") }
+        if (sections.isNotEmpty()) throw GradleException(sections.joinToString("\n"))
     }
 }
 
