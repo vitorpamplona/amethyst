@@ -88,6 +88,9 @@ enum class NoticeKind {
 
     /** A note the CLI wrote into the conversation (a user-side text it generated). */
     CLI_NOTE,
+
+    /** The user cleared the conversation (`/clear`): the agent starts over, in a new session. */
+    CLEARED,
 }
 
 /**
@@ -111,6 +114,20 @@ class ChatTranscript(
 
     @Synchronized
     fun snapshot(): List<ChatItem> = cached ?: items.toList().also { cached = it }
+
+    /**
+     * Drops every row, the plan and the subagents': the conversation starts over (`/clear`). Ids
+     * keep counting, so a row after this one never takes the key of one before it.
+     */
+    @Synchronized
+    fun clear() {
+        items.clear()
+        toolRows.clear()
+        subagents.clear()
+        reportedPlan = null
+        cached = null
+        cachedTasks = null
+    }
 
     // Read back from the rows only when they changed, not on every streamed delta.
     private var cachedTasks: Pair<List<ChatItem>, List<AgentTask>>? = null

@@ -9793,6 +9793,7 @@
     <string name="claude_code_notice_interrupted">Stopped</string>
     <string name="claude_code_notice_turn_failed">The turn ended with an error</string>
     <string name="claude_code_notice_process_ended">%1$s exited</string>
+    <string name="claude_code_notice_cleared">Conversation cleared</string>
     <string name="claude_code_error_start_failed">Couldn’t start %1$s: %2$s</string>
     <string name="claude_code_error_exited">%1$s exited with code %2$s</string>
     <string name="claude_code_run_app">Run the app from this folder</string>

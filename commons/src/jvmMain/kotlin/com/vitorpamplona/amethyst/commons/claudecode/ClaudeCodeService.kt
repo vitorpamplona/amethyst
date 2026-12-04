@@ -814,16 +814,23 @@ class ClaudeCodeService(
         scope.launch { refresh() }
     }
 
+    /** The session a row's [key] names: a session a chat cleared away from carries [CLEARED_KEY]. */
+    private fun sessionOf(key: String): String = key.removePrefix(CLEARED_KEY)
+
     /** The chat for [key]: an open one, or a saved session opened from its file. */
     fun chat(key: String): ClaudeChat? {
         chats.value[key]?.let { return it }
         if (key.startsWith(WORKSPACE_KEY)) return workspaceChat(key)
-        chats.value.values
-            .firstOrNull { it.state.value.sessionId == key }
-            ?.let { return it }
+        val sessionId = sessionOf(key)
+        // A session a chat cleared away from opens on its own, never as the chat that left it.
+        if (sessionId == key) {
+            chats.value.values
+                .firstOrNull { it.state.value.sessionId == key }
+                ?.let { return it }
+        }
         val info =
-            saved.value.firstOrNull { it.sessionId == key }
-                ?: allAgents.firstNotNullOfOrNull { agent -> agent.session(key)?.also { owners[it.sessionId] = agent } }
+            saved.value.firstOrNull { it.sessionId == sessionId }
+                ?: allAgents.firstNotNullOfOrNull { agent -> agent.session(sessionId)?.also { owners[it.sessionId] = agent } }
                 ?: return null
         // A folder that is gone stays the chat's folder: the history reads, and the chat refuses
         // to start rather than resume in some other folder. A session that never named one shows
@@ -983,7 +990,7 @@ class ClaudeCodeService(
      */
     fun fork(key: String): ClaudeChat? {
         val source = chats.value[key]?.state?.value
-        val sessionId = source?.sessionId ?: saved.value.firstOrNull { it.sessionId == key }?.sessionId ?: return null
+        val sessionId = source?.sessionId ?: saved.value.firstOrNull { it.sessionId == sessionOf(key) }?.sessionId ?: return null
         val cwd = source?.cwd ?: saved.value.firstOrNull { it.sessionId == sessionId }?.cwd ?: return null
         val agent = chats.value[key]?.backend ?: backendOf(sessionId)
         return open("fork-${UUID.randomUUID()}", sessionId, File(cwd), null, source?.permissionMode ?: savedModeOf(sessionId), null, fork = true, agent = agent)
@@ -1001,7 +1008,7 @@ class ClaudeCodeService(
     ): ClaudeChat? {
         val chat = chats.value[key]
         val source = chat?.state?.value
-        val sessionId = source?.sessionId ?: saved.value.firstOrNull { it.sessionId == key }?.sessionId ?: return null
+        val sessionId = source?.sessionId ?: saved.value.firstOrNull { it.sessionId == sessionOf(key) }?.sessionId ?: return null
         val cwd = source?.cwd ?: saved.value.firstOrNull { it.sessionId == sessionId }?.cwd ?: return null
         val mode = source?.permissionMode ?: savedModeOf(sessionId)
         val model = source?.modelChoice
@@ -1639,7 +1646,7 @@ class ClaudeCodeService(
         chats.value.values
             .firstOrNull { it.state.value.sessionId == key }
             ?.let { return it.state.value.kind == ChatKind.SETTINGS }
-        return saved.value.any { it.sessionId == key && isAssistantFolder(it.cwd) }
+        return saved.value.any { it.sessionId == sessionOf(key) && isAssistantFolder(it.cwd) }
     }
 
     /** Whether [cwd] is the assistant's own folder, where only its sessions run. */
@@ -1739,6 +1746,8 @@ class ClaudeCodeService(
                     chat.state.value.sessionId
                         ?.let { it to chat }
                 }.toMap()
+        // Sessions an open chat left with `/clear`: each a conversation of its own now.
+        val clearedAway = open.values.flatMapTo(HashSet()) { it.clearedSessions }
         val live = elsewhere.value
         val gone = goneFolders
         val appArchived = preferences.value.archivedSessions
@@ -1760,7 +1769,7 @@ class ClaudeCodeService(
                 // Its clones are gone for now: no size to show; the next message brings them back.
                 val freed = workspace?.isFreed == true
                 ClaudeSessionRow(
-                    key = chat?.key ?: info.sessionId,
+                    key = chat?.key ?: if (info.sessionId in clearedAway) CLEARED_KEY + info.sessionId else info.sessionId,
                     sessionId = info.sessionId,
                     title = chat?.state?.value?.title ?: info.title,
                     lastPrompt = info.lastPrompt,
@@ -1885,6 +1894,12 @@ class ClaudeCodeService(
 
         /** The key of a workspace's row when no session works in it yet. */
         const val WORKSPACE_KEY = "workspace:"
+
+        /**
+         * Before a session a live chat left with `/clear`: its row opens that session's history,
+         * while the chat goes on in the new one.
+         */
+        const val CLEARED_KEY = "cleared:"
 
         /** The app's one service. Its processes end with the app. */
         val shared: ClaudeCodeService by lazy {

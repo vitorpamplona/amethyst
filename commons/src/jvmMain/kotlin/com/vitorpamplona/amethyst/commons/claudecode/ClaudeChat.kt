@@ -324,6 +324,16 @@ class ClaudeChat internal constructor(
     private val transcript = ChatTranscript()
     private val lock = Mutex()
 
+    /** The user sent `/clear`, and the session it starts hasn't been reported yet. */
+    @Volatile
+    private var clearRequested = false
+
+    /** Sessions this chat cleared away from: each stays on disk as a conversation of its own. */
+    private val clearedFrom: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /** The sessions this chat left with `/clear`: their rows open their own history, not this chat. */
+    val clearedSessions: Set<String> get() = clearedFrom
+
     /** How many screens show the chat now: a turn that ends while one does is seen. */
     private val viewers = AtomicInteger(0)
 
@@ -566,6 +576,8 @@ class ClaudeChat internal constructor(
     ) {
         val trimmed = text.trim()
         if (trimmed.isEmpty() && images.isEmpty()) return
+        // The CLI answers `/clear` by starting a new session: the next one to start is the cleared one.
+        if (trimmed == CLEAR_COMMAND) clearRequested = true
         val sent = images.mapIndexed { i, image -> SentImage(image.name, imageFiles.getOrNull(i)?.absolutePath) }
         lastSent = SentPrompt(trimmed, images, imageFiles)
         sendsInFlight.incrementAndGet()
@@ -936,6 +948,15 @@ class ClaudeChat internal constructor(
         when (event) {
             is AgentEvent.SessionStarted -> {
                 val isNewSession = _state.value.sessionId != event.sessionId
+                // The conversation the user cleared: its rows go, and the session it was stays on disk.
+                val previous = _state.value.sessionId
+                val cleared = isNewSession && clearRequested && previous != null
+                if (cleared) {
+                    clearRequested = false
+                    clearedFrom += previous
+                    transcript.clear()
+                    transcript.addNotice(NoticeKind.CLEARED)
+                }
                 // The copy has its own session now: later starts resume it, not the source.
                 if (isNewSession) forkOnStart = false
                 // The new session (or the copy) keeps the push scope it started with, for its later starts.
@@ -948,6 +969,7 @@ class ClaudeChat internal constructor(
                         turnStartedAt = if (ownTurn) System.currentTimeMillis() else it.turnStartedAt,
                         forking = it.forking && !isNewSession,
                         sessionId = event.sessionId,
+                        contextTokens = if (cleared) null else it.contextTokens,
                         model = event.model ?: it.model,
                         permissionMode = event.permissionMode ?: it.permissionMode,
                     )
@@ -1093,6 +1115,9 @@ class ClaudeChat internal constructor(
     }
 
     companion object {
+        /** The CLI command that empties the conversation and starts a new session. */
+        const val CLEAR_COMMAND = "/clear"
+
         /** The X display and desktop-run folder of chat [key] inside its container. */
         fun displayOf(key: String): Map<String, String> {
             val display = ":${100 + (key.hashCode() and 0x7fffffff) % 400}"
