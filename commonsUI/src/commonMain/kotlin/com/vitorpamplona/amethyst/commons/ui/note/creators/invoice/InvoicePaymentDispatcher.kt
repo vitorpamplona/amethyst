@@ -72,11 +72,14 @@ fun InvoicePaymentDispatcher(
 ) {
     val noWalletFoundStr = stringRes(Res.string.no_wallet_found)
     val clinkDebitNoResponseStr = stringRes(Res.string.clink_debit_no_response)
-    if (bolt11 == null) return
-    val walletLauncher = rememberWalletAppLauncher()
     // The NIP-47 callbacks below are invoked by the relay dispatcher, not by
     // composition, so their bodies run in this scope to read their messages.
+    // Remembered before the early return: confirming clears [bolt11], and a scope
+    // remembered after the return would leave composition then, cancelled, and drop
+    // the payment's result.
     val scope = rememberCoroutineScope()
+    if (bolt11 == null) return
+    val walletLauncher = rememberWalletAppLauncher()
 
     val source = remember(bolt11) { accountViewModel.account.settings.defaultPaymentSource() }
 
