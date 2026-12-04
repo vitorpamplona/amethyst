@@ -151,6 +151,15 @@ object CachedRichTextParser {
         // italicises part of it and breaks the link.
         var urlEnd = 0
 
+        // Each scan below looks ahead on the line for a closer, and an earlier opener on the line
+        // scanned the same ground: one note of 64 KB of `[` scanned 2 billion characters. A scan
+        // that found nothing records where it stopped, and an opener before that point skips its
+        // own, so the whole check stays linear in the text.
+        var starScanStop = -1
+        var underscoreScanStop = -1
+        var bracketScanStop = -1
+        var parenScanStop = -1
+
         for (i in 0 until len) {
             val c = content[i]
             val cCode = c.code
@@ -189,7 +198,7 @@ object CachedRichTextParser {
                     // false-fire.
                     if (i + 1 < len && content[i + 1] == '*') return true
                     val nextChar = if (i + 1 < len) content[i + 1] else ' '
-                    if (!nextChar.isMdSpaceOrNewline()) {
+                    if (!nextChar.isMdSpaceOrNewline() && i + 1 >= starScanStop) {
                         var j = i + 1
                         while (j < len && content[j] != '\n') {
                             if (content[j] == ':') {
@@ -204,6 +213,7 @@ object CachedRichTextParser {
                             if (content[j] == '*' && !content[j - 1].isMdSpaceOrNewline()) return true
                             j++
                         }
+                        starScanStop = j
                     }
                 }
                 if (c == '_') {
@@ -228,7 +238,7 @@ object CachedRichTextParser {
                             var runEnd = i + 1
                             while (runEnd < len && content[runEnd] == '_') runEnd++
                             if (runEnd < len && !content[runEnd].isMdSpaceOrNewline()) return true
-                        } else {
+                        } else if (i + 1 >= underscoreScanStop) {
                             // Single `_` at a non-word boundary.
                             // Find a matching `_` on the same line
                             // that itself is a valid closer (not
@@ -250,16 +260,22 @@ object CachedRichTextParser {
                                 }
                                 j++
                             }
+                            underscoreScanStop = j
                         }
                     }
                 }
                 if (c == '[') {
-                    var j = i + 1
-                    while (j < len && content[j] != ']') {
-                        if (content[j] == '\n') break
-                        j++
+                    // Every `[` before the first `]` (or line end) after it stops there too.
+                    if (i >= bracketScanStop) {
+                        var j = i + 1
+                        while (j < len && content[j] != ']') {
+                            if (content[j] == '\n') break
+                            j++
+                        }
+                        bracketScanStop = j
                     }
-                    if (j + 1 < len && content[j] == ']' && content[j + 1] == '(') {
+                    val j = bracketScanStop
+                    if (j + 1 < len && content[j] == ']' && content[j + 1] == '(' && j + 2 >= parenScanStop) {
                         // A markdown link's URL portion can't span a
                         // newline — bail if we hit '\n' before ')'.
                         var k = j + 2
@@ -268,6 +284,7 @@ object CachedRichTextParser {
                             k++
                         }
                         if (k < len && content[k] == ')') return true
+                        parenScanStop = k
                     }
                 }
             }
