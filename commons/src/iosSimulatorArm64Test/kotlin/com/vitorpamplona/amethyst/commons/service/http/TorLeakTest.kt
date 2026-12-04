@@ -240,15 +240,33 @@ class TorLeakTest {
     @Test
     fun aProxyClosedWhileItAcceptsDiesQuietlyAndRefusesAtOnce() =
         withScope { scope ->
-            repeat(300) { cycle ->
-                val socks = FakeSocks5.start(scope)
-                val probes = List(4) { scope.launch { LoopbackProbe.isTcpListening(socks.port, timeoutMs = 300) } }
-                delay(cycle % 3L)
-                socks.close()
-                assertFalse(LoopbackProbe.isTcpListening(socks.port), "cycle $cycle: the closed port still accepts")
-                probes.joinAll()
+            assertClosesQuietlyWhileProbed(scope) { FakeSocks5.start(scope).let { proxy -> proxy.port to { proxy.close() } } }
+        }
+
+    /** Guards [FakeHlsServer.close] the same way, for the origin the tests above put behind the proxy. */
+    @Test
+    fun anOriginClosedWhileItAcceptsDiesQuietlyAndRefusesAtOnce() =
+        withScope { scope ->
+            assertClosesQuietlyWhileProbed(scope) {
+                FakeHlsServer.start(scope) { FakeHlsServer.Answer("origin", "text/plain") }.let { origin -> origin.port to { origin.close() } }
             }
         }
+
+    /**
+     * 300 times: [start] a server, race four probes against its close, and check the port refuses once
+     * close returns. A close that throws under the race aborts the process instead.
+     */
+    private suspend fun assertClosesQuietlyWhileProbed(
+        scope: CoroutineScope,
+        start: suspend () -> Pair<Int, suspend () -> Unit>,
+    ) = repeat(300) { cycle ->
+        val (port, close) = start()
+        val probes = List(4) { scope.launch { LoopbackProbe.isTcpListening(port, timeoutMs = 300) } }
+        delay(cycle % 3L)
+        close()
+        assertFalse(LoopbackProbe.isTcpListening(port), "cycle $cycle: the closed port still accepts")
+        probes.joinAll()
+    }
 
     private fun withScope(block: suspend (CoroutineScope) -> Unit) =
         runBlocking {
