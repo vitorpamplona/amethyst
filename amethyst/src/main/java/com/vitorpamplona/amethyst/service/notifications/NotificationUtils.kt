@@ -61,6 +61,7 @@ import com.vitorpamplona.amethyst.commons.resources.app_notification_private_mes
 import com.vitorpamplona.amethyst.commons.resources.app_notification_reply_label
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.ui.MainActivity
+import com.vitorpamplona.amethyst.ui.navigation.InternalIntentToken
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -528,7 +529,8 @@ object NotificationUtils {
         uri: String,
     ): PendingIntent {
         val contentIntent =
-            Intent(applicationContext, MainActivity::class.java).apply { data = uri.toUri() }
+            // Marked as ours, so its `?account=` may switch to the account it was posted for.
+            InternalIntentToken.mark(Intent(applicationContext, MainActivity::class.java).apply { data = uri.toUri() }, applicationContext)
         return PendingIntent.getActivity(
             applicationContext,
             notId,

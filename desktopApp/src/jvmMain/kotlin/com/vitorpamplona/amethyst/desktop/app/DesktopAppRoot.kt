@@ -45,7 +45,7 @@ import com.vitorpamplona.amethyst.commons.devices.ui.DevicesDockPanel
 import com.vitorpamplona.amethyst.commons.keystorage.KeyStorageController
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
-import com.vitorpamplona.amethyst.commons.model.navigation.uri.findQueryParameterValue
+import com.vitorpamplona.amethyst.commons.model.navigation.uri.DeepLinkAccountSwitch
 import com.vitorpamplona.amethyst.commons.model.navigation.uri.uriToRoute
 import com.vitorpamplona.amethyst.commons.privacylock.PrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -327,14 +327,15 @@ class DesktopAppRoot(
 
         // OS-opened nostr:/amethyst: links, queued by DesktopDeepLinks (main()'s argv, the macOS
         // open-URI event, or a second launch forwarded over the instance bus), routed through the
-        // shared parser once a logged-in shell exists. A link for another saved account
-        // (`?account=`, as Android's notification links carry) switches to it first and opens there;
-        // this shell then goes away with its account.
+        // shared parser once a logged-in shell exists. A link the app queued itself for another saved
+        // account (`?account=`) switches to it first and opens there; this shell then goes away with
+        // its account. An OS-opened link never switches accounts.
         LaunchedEffect(nav, accountViewModel) {
             DesktopDeepLinks.pending.filterNotNull().collect { uri ->
                 DesktopDeepLinks.pending.value = null
-                val npub = uri.findQueryParameterValue("account")
-                if (npub != null && npub != sessionManager.currentAccountNPub()) {
+                // `?account=` switches only on a link the app queued itself, never on one the OS handed over.
+                val npub = DeepLinkAccountSwitch.accountToSwitchTo(uri, sessionManager.currentAccountNPub(), DesktopDeepLinks.isOwn(uri))
+                if (npub != null) {
                     sessionManager.checkAndSwitchUserSync(npub) { account -> uriToRoute(uri, account) }
                 } else {
                     // A new stack, as Android opens a link: a push would leave a second Notifications

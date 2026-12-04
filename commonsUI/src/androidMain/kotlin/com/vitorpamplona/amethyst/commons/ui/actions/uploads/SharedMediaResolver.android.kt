@@ -36,6 +36,7 @@ import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
 import androidx.core.util.Consumer
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
+import com.vitorpamplona.amethyst.commons.service.uploads.SharedUriPolicy
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -97,12 +98,16 @@ actual fun OnIncomingShare(
                     }
 
                     // Use the `intent` parameter (the new intent), not activity.intent (the launch intent).
-                    IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let { uri ->
-                        scope.launch(Dispatchers.IO) {
-                            val mediaType = context.contentResolver.getType(uri)
-                            currentOnMedia(SelectedMedia(uri, mediaType))
+                    // Only another app's content:// files: never file:// or one of our own providers.
+                    IntentCompat
+                        .getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                        ?.takeIf { SharedUriPolicy.isAcceptable(it.toString(), context.packageName) }
+                        ?.let { uri ->
+                            scope.launch(Dispatchers.IO) {
+                                val mediaType = context.contentResolver.getType(uri)
+                                currentOnMedia(SelectedMedia(uri, mediaType))
+                            }
                         }
-                    }
                 }
             }
 

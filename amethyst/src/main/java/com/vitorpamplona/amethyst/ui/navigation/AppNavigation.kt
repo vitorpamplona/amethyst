@@ -41,12 +41,13 @@ import com.vitorpamplona.amethyst.commons.model.navigation.MediaFeedRoute
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.isSameRoute
 import com.vitorpamplona.amethyst.commons.model.navigation.limitToRouteTextArg
-import com.vitorpamplona.amethyst.commons.model.navigation.uri.findQueryParameterValue
+import com.vitorpamplona.amethyst.commons.model.navigation.uri.DeepLinkAccountSwitch
 import com.vitorpamplona.amethyst.commons.model.navigation.uri.uriToRoute
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallState
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.invalid_nip19_uri
 import com.vitorpamplona.amethyst.commons.resources.invalid_nip19_uri_description
+import com.vitorpamplona.amethyst.commons.service.uploads.SharedUriPolicy
 import com.vitorpamplona.amethyst.commons.ui.navigation.ShareIntentRouting
 import com.vitorpamplona.amethyst.commons.ui.navigation.ShareTarget
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.ComposerSize
@@ -121,16 +122,22 @@ private fun Intent.sharedText(): String? = getStringExtra(Intent.EXTRA_TEXT)?.if
  * Every content URI the share carries, in the order the sending app listed them. SEND_MULTIPLE
  * puts them in a parcelable ArrayList; plain SEND has at most one. Only the media targets declare
  * SEND_MULTIPLE, so every other caller can just take the first.
+ *
+ * Only another app's `content://` files pass ([SharedUriPolicy]): a `file://` path or a URI of one
+ * of our own providers ([ownPackage]) would have us attach and upload our own private files.
  */
-private fun Intent.sharedStreamUris(): List<String> =
-    if (action == Intent.ACTION_SEND_MULTIPLE) {
-        IntentCompat
-            .getParcelableArrayListExtra(this, Intent.EXTRA_STREAM, Uri::class.java)
-            ?.map { it.toString() }
-            .orEmpty()
-    } else {
-        listOfNotNull(IntentCompat.getParcelableExtra(this, Intent.EXTRA_STREAM, Uri::class.java)?.toString())
-    }
+private fun Intent.sharedStreamUris(ownPackage: String): List<String> {
+    val all =
+        if (action == Intent.ACTION_SEND_MULTIPLE) {
+            IntentCompat
+                .getParcelableArrayListExtra(this, Intent.EXTRA_STREAM, Uri::class.java)
+                ?.map { it.toString() }
+                .orEmpty()
+        } else {
+            listOfNotNull(IntentCompat.getParcelableExtra(this, Intent.EXTRA_STREAM, Uri::class.java)?.toString())
+        }
+    return SharedUriPolicy.filter(all, ownPackage)
+}
 
 /**
  * Opens a media feed on a share. Sharing again while an earlier share is still on screen replaces
@@ -188,7 +195,7 @@ internal fun NavigateIfIntentRequested(
 
         // saves the intent to avoid processing again
         val message = remember { activity.intent.sharedText() }
-        val attachments = remember { activity.intent.sharedStreamUris() }
+        val attachments = remember { activity.intent.sharedStreamUris(activity.packageName) }
 
         when (target) {
             ShareTarget.HIGHLIGHT -> {
@@ -240,8 +247,14 @@ internal fun NavigateIfIntentRequested(
             LaunchedEffect(intentNextPage) {
                 if (actionableNextPage != null) {
                     actionableNextPage?.let { nextRoute ->
-                        val npub = intentNextPage.findQueryParameterValue("account")
-                        if (npub != null && accountSessionManager.currentAccountNPub() != npub) {
+                        // `?account=` switches accounts only on an intent this app built itself.
+                        val npub =
+                            DeepLinkAccountSwitch.accountToSwitchTo(
+                                intentNextPage,
+                                accountSessionManager.currentAccountNPub(),
+                                InternalIntentToken.isInternal(activity.intent, activity),
+                            )
+                        if (npub != null) {
                             accountSessionManager.checkAndSwitchUserSync(npub) { account ->
                                 uriToRoute(intentNextPage, account)
                             }
@@ -280,7 +293,7 @@ internal fun NavigateIfIntentRequested(
                     if (intent.isShareAction()) {
                         val target = ShareIntentRouting.targetOf(intent.component?.className)
                         val message = intent.sharedText()
-                        val attachments = intent.sharedStreamUris()
+                        val attachments = intent.sharedStreamUris(activity.packageName)
                         val attachment = attachments.firstOrNull()
 
                         // avoids restarting the destination screen when the intent is for the screen.
@@ -326,9 +339,11 @@ internal fun NavigateIfIntentRequested(
                             val newPage = uriToRoute(uri, accountViewModel.account)
 
                             if (newPage != null) {
+                                val internal = InternalIntentToken.isInternal(intent, activity)
                                 scope.launch {
-                                    val npub = uri.findQueryParameterValue("account")
-                                    if (npub != null && accountSessionManager.currentAccountNPub() != npub) {
+                                    // `?account=` switches accounts only on an intent this app built itself.
+                                    val npub = DeepLinkAccountSwitch.accountToSwitchTo(uri, accountSessionManager.currentAccountNPub(), internal)
+                                    if (npub != null) {
                                         accountSessionManager.checkAndSwitchUserSync(npub) { newAccount ->
                                             uriToRoute(uri, newAccount)
                                         }

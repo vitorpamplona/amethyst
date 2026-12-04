@@ -44,6 +44,7 @@ import com.vitorpamplona.amethyst.commons.resources.front_page_ready_title
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.frontpage.loadPrintEndSentence
 import com.vitorpamplona.amethyst.ui.MainActivity
+import com.vitorpamplona.amethyst.ui.navigation.InternalIntentToken
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 
 /**
@@ -89,8 +90,11 @@ class AndroidFrontPageNotifier(
         if (!manager.areNotificationsEnabled()) return
         ensureChannel(context)
         val tap =
-            Intent(Intent.ACTION_VIEW, uri.toUri(), context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            InternalIntentToken.mark(
+                Intent(Intent.ACTION_VIEW, uri.toUri(), context, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                context,
+            )
         val pending = PendingIntent.getActivity(context, id, tap, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val builder =
             NotificationCompat

@@ -590,7 +590,7 @@ class DesktopNappletHost(
      * the deep-link queue, which already switches accounts and raises the main window.
      */
     fun openPermissions(session: CefNappletSession) {
-        DesktopDeepLinks.offer(connectedAppUri(session.launch.identity.coordinate, session.accountPubKey.hexToByteArray().toNpub()))
+        DesktopDeepLinks.offerOwn(connectedAppUri(session.launch.identity.coordinate, session.accountPubKey.hexToByteArray().toNpub()))
     }
 
     /**

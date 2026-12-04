@@ -104,6 +104,23 @@ object DesktopDeepLinks {
     /** Whether [uri] is one of this app's own handed-off codes ([markOwnHandoff]). */
     internal fun isOwnHandoff(uri: String): Boolean = synchronized(ownHandoffs) { uri.trim().trim('"') in ownHandoffs }
 
+    /**
+     * The latest URI the app queued itself ([offerOwn]). Only that one may switch accounts through
+     * `?account=`: a link the OS hands over came from a browser or another program, and must not
+     * flip the active account under the user.
+     */
+    @Volatile private var ownPending: String? = null
+
+    /** Queues [uri], built by this app for one of its accounts, for routing; see [isOwn]. */
+    fun offerOwn(uri: String) {
+        val trimmed = uri.trim().trim('"')
+        ownPending = trimmed
+        offer(trimmed)
+    }
+
+    /** Whether [uri], just taken from [pending], is the one this app queued itself ([offerOwn]). */
+    fun isOwn(uri: String): Boolean = ownPending == uri
+
     /** Queues [uri] for routing; anything that is not one of our schemes is refused and logged. */
     fun offer(uri: String) {
         if (isOwnHandoff(uri)) {

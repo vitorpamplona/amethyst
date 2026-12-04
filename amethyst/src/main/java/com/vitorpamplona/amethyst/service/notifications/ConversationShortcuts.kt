@@ -33,6 +33,7 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.app_notification_shortcut_account_removed
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.ui.MainActivity
+import com.vitorpamplona.amethyst.ui.navigation.InternalIntentToken
 import com.vitorpamplona.quartz.utils.Log
 
 /**
@@ -89,11 +90,14 @@ object ConversationShortcuts {
     ): String? =
         try {
             val target =
-                Intent(context, MainActivity::class.java).apply {
-                    // A shortcut intent without an action is rejected outright.
-                    action = Intent.ACTION_VIEW
-                    data = uri.toUri()
-                }
+                InternalIntentToken.mark(
+                    Intent(context, MainActivity::class.java).apply {
+                        // A shortcut intent without an action is rejected outright.
+                        action = Intent.ACTION_VIEW
+                        data = uri.toUri()
+                    },
+                    context,
+                )
 
             val shortcut =
                 ShortcutInfoCompat

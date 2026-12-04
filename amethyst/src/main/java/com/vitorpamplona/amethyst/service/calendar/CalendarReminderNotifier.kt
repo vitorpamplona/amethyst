@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.resources.calendar_reminder_channel_id
 import com.vitorpamplona.amethyst.commons.resources.calendar_reminder_channel_name
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.ui.MainActivity
+import com.vitorpamplona.amethyst.ui.navigation.InternalIntentToken
 
 /**
  * Posts user-visible "starting soon" notifications for NIP-52 appointments the user has RSVP'd
@@ -67,11 +68,14 @@ object CalendarReminderNotifier {
         val notId = idFor(eventId)
         val channelId = loadStringRes(Res.string.calendar_reminder_channel_id)
         val tapIntent =
-            Intent(context, MainActivity::class.java).apply {
-                action = Intent.ACTION_VIEW
-                data = deepLink.toUri()
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            }
+            InternalIntentToken.mark(
+                Intent(context, MainActivity::class.java).apply {
+                    action = Intent.ACTION_VIEW
+                    data = deepLink.toUri()
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                },
+                context,
+            )
         val tapPendingIntent =
             PendingIntent.getActivity(
                 context,
