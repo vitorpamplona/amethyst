@@ -62,11 +62,13 @@ import com.vitorpamplona.amethyst.commons.model.observables.Observable
 import com.vitorpamplona.amethyst.commons.model.observables.RelaySeenObserver
 import com.vitorpamplona.amethyst.commons.model.privateChats.ChatroomList
 import com.vitorpamplona.amethyst.commons.model.redirectStrayRelayGroupContent
+import com.vitorpamplona.amethyst.commons.model.zap.ZapReceiptBinding
 import com.vitorpamplona.amethyst.commons.nip34Git.authority.GitAuthority
 import com.vitorpamplona.amethyst.commons.rendering.unknown.isStorableUnknownKind
 import com.vitorpamplona.amethyst.commons.rendering.unknown.unknownKindAddress
 import com.vitorpamplona.amethyst.commons.service.BundledInsert
 import com.vitorpamplona.amethyst.commons.service.nwc.NwcPaymentTracker
+import com.vitorpamplona.amethyst.commons.util.ConcurrentSet
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.buzz.aeEngrams.EngramEvent
@@ -426,6 +428,7 @@ import com.vitorpamplona.quartz.nip54Wiki.WikiRedirectEvent
 import com.vitorpamplona.quartz.nip56Reports.ReportEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
+import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlEndpointInfo
 import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlEndpointResolver
 import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlForm
 import com.vitorpamplona.quartz.nip57Zaps.validate.ZapReceiptValidator
@@ -645,10 +648,9 @@ open class EventCache :
 
     /**
      * Resolver for LNURL provider metadata used by [consume]`(ZapReceiptEvent)` to
-     * validate NIP-57 Appendix F. `null` skips the receipt-signer check (the
-     * receipt is still accepted on signature verification alone — matches legacy
-     * behavior); set this in app init so receipts can be verified against the
-     * recipient's provider's advertised `nostrPubkey`.
+     * validate NIP-57 Appendix F. Set this in app init: without it, a receipt whose
+     * provider isn't already in [LocalCacheHost.lnurlEndpoint] can't be validated, so
+     * it is neither shown nor credited.
      */
     @Volatile
     var lnurlEndpointResolver: LnurlEndpointResolver? = null
@@ -1724,9 +1726,13 @@ open class EventCache :
             }
 
             is ZapReceiptEvent -> {
-                event.zappedPost().mapNotNull { checkGetOrCreateNote(it) } +
-                    event.zappedAddresses().mapNotNull { checkGetOrCreateAddressableNote(it) } +
-                    (event.zapRequest?.zappedAddresses()?.mapNotNull { checkGetOrCreateAddressableNote(it) } ?: emptyList())
+                // What the zap request zaps: consume() only credits a receipt whose own e/a are
+                // among the request's (ZapReceiptBinding), which also covers a receipt that left
+                // them out.
+                val request = event.zapRequest
+                val eventIds = ((request?.zappedPost() ?: emptyList()) + event.zappedPost()).distinct()
+                val addresses = ((request?.zappedAddresses() ?: emptyList()) + event.zappedAddresses()).distinct()
+                eventIds.mapNotNull { checkGetOrCreateNote(it) } + addresses.mapNotNull { checkGetOrCreateAddressableNote(it) }
             }
 
             is OnchainZapEvent -> {
@@ -3134,131 +3140,145 @@ open class EventCache :
 
         if (!(wasVerified || justVerify(event))) return false
 
-        val existingZapRequest = event.zapRequest?.id?.let { getNoteIfExists(it) }
-        if (existingZapRequest == null || existingZapRequest.event == null) {
-            // tries to add it
-            event.zapRequest?.let {
-                checkDeletionAndConsume(it, relay, false)
-            }
+        val embeddedZapRequest = event.zapRequest
+        if (embeddedZapRequest == null) {
+            Log.d("ZP") { "Zap Request not found. Unable to process Zap {${event.toJson()}}" }
+            return false
         }
 
-        val zapRequest = event.zapRequest?.id?.let { getNoteIfExists(it) }
+        // The receipt must pay whom its zap request names, for what that request zaps.
+        val recipient = ZapReceiptBinding.recipientOf(event, embeddedZapRequest)
+        if (recipient == null) {
+            Log.w("ZP") { "dropping zap receipt ${event.id}: its p/e/a tags don't match its zap request" }
+            return false
+        }
 
+        val existingZapRequest = getNoteIfExists(embeddedZapRequest.id)
+        if (existingZapRequest == null || existingZapRequest.event == null) {
+            // tries to add it
+            checkDeletionAndConsume(embeddedZapRequest, relay, false)
+        }
+
+        val zapRequest = getNoteIfExists(embeddedZapRequest.id)
         if (zapRequest == null || zapRequest.event !is ZapRequestEvent) {
             Log.d("ZP") { "Zap Request not found. Unable to process Zap {${event.toJson()}}" }
             return false
         }
 
-        // NIP-57 Appendix F validation. Resolve the recipient's lnurl from their
-        // profile metadata, look up the LNURL provider's `nostrPubkey`, and check
-        // the receipt against it (signer + invoice amount + lnurl tag).
+        // NIP-57 Appendix F validation. Resolve the recipient's lnurl from their profile
+        // metadata, look up the LNURL provider's `nostrPubkey`, and check the receipt against
+        // it (signer + invoice amount + lnurl tag).
         //
-        // Synchronous path: cache hit, or no resolver wired (fallback to legacy
-        // signature-only behavior). Failed MUST-checks drop the receipt entirely.
-        //
-        // Async path: cache miss + resolver available. Load the event so feeds
-        // and live channels see it, but defer the `addZap` credit until the
-        // resolver returns. On async MUST-fail we never credit; the receipt
-        // stays in cache as a visible artifact but contributes 0 to zap totals.
-        val recipientLnurl = recipientLnurl(event)
-        val recipientLnurlpUrl = recipientLnurl?.let { LnurlForm.toUrl(it) }
-        val cachedInfo = recipientLnurlpUrl?.let { appHost.lnurlEndpoint(it) }
-
-        val author = getOrCreateUser(event.pubKey)
-        val repliesTo = computeReplyTo(event)
-
-        if (cachedInfo != null) {
-            val result =
-                ZapReceiptValidator.validate(
-                    receipt = event,
-                    expectedNostrPubkey = cachedInfo.nostrPubkey,
-                    expectedLnurl = recipientLnurl,
-                )
-            if (result is ZapReceiptValidator.Result.Invalid &&
-                result.reason != ZapReceiptValidator.Result.Reason.MISMATCHED_LNURL
-            ) {
-                Log.w("ZP") { "dropping zap receipt ${event.id}: ${result.reason} ${result.detail ?: ""}" }
-                return false
-            }
-            if (result is ZapReceiptValidator.Result.Invalid) {
-                Log.w("ZP") { "zap receipt ${event.id} has mismatched lnurl tag (accepting per SHOULD)" }
-            }
-
-            note.loadEvent(event, author, repliesTo)
-            repliesTo.forEach { it.addZap(zapRequest, note) }
-            attachZapToLiveActivityChannel(event, note, relay)
-            refreshNewNoteObservers(note)
-            return true
+        // Nothing that can't be validated is credited, shown or notified: the receipt is only
+        // loaded into the cache (which wakes feeds and push notifications) once it passes.
+        // Until then its note stays empty, so the next copy of the receipt from a relay is
+        // looked at again: by then the recipient's profile or provider may be known.
+        val recipientLnurl = recipientLnurl(recipient)
+        if (recipientLnurl == null) {
+            Log.d("ZP") { "not crediting zap receipt ${event.id} yet: no lightning address known for its recipient" }
+            return false
         }
 
-        if (lnurlEndpointResolver != null && recipientLnurl != null && recipientLnurlpUrl == null) {
+        val recipientLnurlpUrl = LnurlForm.toUrl(recipientLnurl)
+        if (recipientLnurlpUrl == null) {
             // The recipient's lud16/lud06 is malformed (LnurlForm rejects its host), so no
-            // provider can vouch for this receipt. Same outcome as a failed lookup below:
-            // show it, but don't credit it.
+            // provider can vouch for this receipt.
             Log.w("ZP") { "recipient lnurl of ${event.id} is malformed; not crediting" }
-            note.loadEvent(event, author, repliesTo)
-            attachZapToLiveActivityChannel(event, note, relay)
-            refreshNewNoteObservers(note)
+            return false
+        }
+
+        val cachedInfo = appHost.lnurlEndpoint(recipientLnurlpUrl)
+        if (cachedInfo != null) {
+            if (!isCreditableZapReceipt(event, cachedInfo, recipientLnurl)) return false
+            creditZapReceipt(event, note, zapRequest, recipient, relay)
             return true
         }
 
         val resolver = lnurlEndpointResolver
-        if (resolver == null || recipientLnurlpUrl == null) {
-            // No resolver configured, or recipient has no lud16/lud06 on file.
-            // Legacy behavior: accept the receipt on signature verification alone.
-            note.loadEvent(event, author, repliesTo)
-            repliesTo.forEach { it.addZap(zapRequest, note) }
-            attachZapToLiveActivityChannel(event, note, relay)
-            refreshNewNoteObservers(note)
-            return true
+        if (resolver == null) {
+            Log.d("ZP") { "not crediting zap receipt ${event.id}: no lnurl resolver to validate it" }
+            return false
         }
 
-        // Async validation. Make the event visible immediately, but only credit
-        // it to repliesTo after the resolver confirms the LNURL provider's pubkey.
-        note.loadEvent(event, author, repliesTo)
-        attachZapToLiveActivityChannel(event, note, relay)
-        refreshNewNoteObservers(note)
+        // One lookup per receipt at a time: copies of it from other relays wait for its outcome.
+        if (!zapReceiptsInValidation.add(event.id)) return false
 
         appHost.scope.launch {
             try {
                 val info = resolver.resolve(recipientLnurlpUrl)
                 if (info == null) {
                     Log.w("ZP") { "could not fetch lnurlp for ${event.id}; not crediting" }
-                    return@launch
+                } else if (isCreditableZapReceipt(event, info, recipientLnurl) && note.event == null) {
+                    creditZapReceipt(event, note, zapRequest, recipient, relay)
                 }
-                val result =
-                    ZapReceiptValidator.validate(
-                        receipt = event,
-                        expectedNostrPubkey = info.nostrPubkey,
-                        expectedLnurl = recipientLnurl,
-                    )
-                if (result is ZapReceiptValidator.Result.Invalid &&
-                    result.reason != ZapReceiptValidator.Result.Reason.MISMATCHED_LNURL
-                ) {
-                    Log.w("ZP") { "dropping zap receipt ${event.id}: ${result.reason} ${result.detail ?: ""}" }
-                    return@launch
-                }
-                if (result is ZapReceiptValidator.Result.Invalid) {
-                    Log.w("ZP") { "zap receipt ${event.id} has mismatched lnurl tag (accepting per SHOULD)" }
-                }
-                repliesTo.forEach { it.addZap(zapRequest, note) }
             } catch (t: Throwable) {
                 currentCoroutineContext().ensureActive()
                 Log.w("ZP", "validation failed for ${event.id}", t)
+            } finally {
+                zapReceiptsInValidation.remove(event.id)
             }
         }
 
+        return false
+    }
+
+    /** Ids of zap receipts whose LNURL provider is being looked up right now. */
+    private val zapReceiptsInValidation = ConcurrentSet<HexKey>()
+
+    /**
+     * Whether [event] passes NIP-57 Appendix F against the recipient's LNURL provider [info]. A
+     * provider that advertises no `nostrPubkey` can't vouch for any receipt, so none of its
+     * receipts is credited. A mismatched `lnurl` tag is a SHOULD and is let through.
+     */
+    private fun isCreditableZapReceipt(
+        event: ZapReceiptEvent,
+        info: LnurlEndpointInfo,
+        recipientLnurl: String,
+    ): Boolean {
+        val providerKey = info.nostrPubkey
+        if (providerKey == null) {
+            Log.w("ZP") { "dropping zap receipt ${event.id}: the recipient's provider has no nostrPubkey" }
+            return false
+        }
+        val result =
+            ZapReceiptValidator.validate(
+                receipt = event,
+                expectedNostrPubkey = providerKey,
+                expectedLnurl = recipientLnurl,
+            )
+        if (result is ZapReceiptValidator.Result.Invalid &&
+            result.reason != ZapReceiptValidator.Result.Reason.MISMATCHED_LNURL
+        ) {
+            Log.w("ZP") { "dropping zap receipt ${event.id}: ${result.reason} ${result.detail ?: ""}" }
+            return false
+        }
+        if (result is ZapReceiptValidator.Result.Invalid) {
+            Log.w("ZP") { "zap receipt ${event.id} has mismatched lnurl tag (accepting per SHOULD)" }
+        }
         return true
     }
 
+    /** Loads a validated receipt, credits it to the notes it zaps, and only then tells observers. */
+    private fun creditZapReceipt(
+        event: ZapReceiptEvent,
+        note: Note,
+        zapRequest: Note,
+        recipient: HexKey,
+        relay: NormalizedRelayUrl?,
+    ) {
+        val author = getOrCreateUser(event.pubKey)
+        val repliesTo = computeReplyTo(event)
+        note.loadEvent(event, author, repliesTo)
+        repliesTo.forEach { it.addValidatedZap(zapRequest, note, recipient) }
+        attachZapToLiveActivityChannel(event, note, relay)
+        refreshNewNoteObservers(note)
+    }
+
     /**
-     * Look up the recipient's lnurl from their kind:0 metadata. The recipient is
-     * the receipt's first `p` tag (which the LNURL provider sets to the original
-     * zap target). Returns null if we have no metadata, or the user has neither
-     * lud16 nor lud06.
+     * The lightning address of the zap's [recipientPubkey] (the zap request's `p`) from their
+     * kind:0 metadata, or null without metadata or a lud16/lud06.
      */
-    private fun recipientLnurl(event: ZapReceiptEvent): String? {
-        val recipientPubkey = event.zappedAuthor().firstOrNull() ?: return null
+    private fun recipientLnurl(recipientPubkey: HexKey): String? {
         val user = getUserIfExists(recipientPubkey) ?: return null
         return user.lnAddress()?.takeIf { it.isNotBlank() }
     }
@@ -3386,7 +3406,9 @@ open class EventCache :
         val repliesTo = computeReplyTo(event)
         note.loadEvent(event, author, repliesTo)
 
-        val claimedSats = event.claimedSatsTotal()
+        // Sender-claimed and unverified: shown per entry, never summed into zap totals (see
+        // Note.updateZapTotal). Clamped so a crafted proof list can't show a negative amount.
+        val claimedSats = event.claimedSatsTotal().coerceAtLeast(0L)
         repliesTo.forEach { it.addNutzap(note, claimedSats) }
 
         refreshNewNoteObservers(note)

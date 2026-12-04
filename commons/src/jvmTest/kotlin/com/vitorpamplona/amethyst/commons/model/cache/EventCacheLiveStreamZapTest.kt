@@ -23,10 +23,12 @@ package com.vitorpamplona.amethyst.commons.model.cache
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip53LiveActivities.streaming.LiveActivitiesEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
+import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlEndpointInfo
 import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlEndpointResolver
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -45,7 +47,22 @@ class EventCacheLiveStreamZapTest {
     private val viewer = NostrSignerInternal(KeyPair("0000000000000000000000000000000000000000000000000000000000000005".hexToByteArray()))
     private val provider = NostrSignerInternal(KeyPair("0000000000000000000000000000000000000000000000000000000000000006".hexToByteArray()))
 
-    private fun newCache() = EventCache().also { it.lnurlEndpointResolver = LnurlEndpointResolver { null } }
+    // Mainnet 100,000 sat invoice, from LnInvoiceUtilTest.
+    private val invoice =
+        "lnbc1m1pjt9u0qsp553q90pj5mafzv20w45eqavned9tgwhl4q99n9s5ppcw24nzw3zeqpp5002kd3ktym67du86kj665fgaev7ka8ys7j5yz5fg686lr5e2gfkshp5dkk27nnuax05az3pk2r6ytxtvwn5j4xzsq9ajprhc7crjkmgvr3qxqyjw5qcqpjrzjqtzxvfsuxe4l92pf97tt4rcgpy2xalkmlwexh899wqxf83l8nwv4xzh0gvqq89qqqqqqqqlgqqqqq0gqvs9qxpqysgqx5mz04wd7kqu5zhhel9enr036hjrp4gga0nz084p2asjl36a0zmrk6mhqa249zsgqref2rlvhffm73u7rxgr47gden6rugup4ksvpzsqvds4pz"
+
+    // Only validated receipts show anywhere: everyone here uses one provider, which the cache knows.
+    private suspend fun newCache() =
+        EventCache().also { cache ->
+            cache.lnurlEndpointResolver = LnurlEndpointResolver { null }
+            cache.appHost =
+                object : LocalCacheHost by LocalCacheHost.Default {
+                    override fun lnurlEndpoint(lnurlpUrl: String) = LnurlEndpointInfo(provider.pubKey, true)
+                }
+            listOf(host, guest).forEach {
+                cache.justConsume(it.sign<MetadataEvent>(900, MetadataEvent.KIND, emptyArray(), "{\"lud16\":\"user@provider.example.com\"}"), null, true)
+            }
+        }
 
     private suspend fun stream(
         signer: NostrSignerInternal,
@@ -69,13 +86,13 @@ class EventCacheLiveStreamZapTest {
             viewer.sign<ZapRequestEvent>(
                 1_100,
                 ZapRequestEvent.KIND,
-                arrayOf(arrayOf("a", a), arrayOf("p", receiver.pubKey), arrayOf("amount", "21000"), arrayOf("relays", "wss://relay.example.com/")),
+                arrayOf(arrayOf("a", a), arrayOf("p", receiver.pubKey), arrayOf("amount", "100000000"), arrayOf("relays", "wss://relay.example.com/")),
                 "",
             )
         return provider.sign(
             1_200,
             ZapReceiptEvent.KIND,
-            arrayOf(arrayOf("a", a), arrayOf("p", receiver.pubKey), arrayOf("description", request.toJson())),
+            arrayOf(arrayOf("a", a), arrayOf("p", receiver.pubKey), arrayOf("bolt11", invoice), arrayOf("description", request.toJson())),
             "",
         )
     }
