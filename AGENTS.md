@@ -495,8 +495,8 @@ main screen on windows of 1,200 dp and up (`DeckArea`).
 - The git pre-push hook (`.git-hooks/pre-push`) runs the tests, then Android lint
   (`:amethyst:lintPlayDebug`). With `PREPUSH_KMP_METADATA=1` it also
   compiles the shared code like CI's `lint` job, catching JVM-only APIs in
-  `commonMain`/`skikoMain` that the JVM and Android builds accept. `.git/hooks/` is a
-  copy: run `./gradlew installGitHook` after a fresh clone or a hook change. Before
+  `commonMain`/`skikoMain` that the JVM and Android builds accept. Run `./gradlew
+  installGitHook` once per clone: each worktree runs its own `.git-hooks/`. Before
   `ngit send` or any merge run `PREPUSH_KMP_METADATA=1 bash .git-hooks/pre-push` by
   hand. Merge only when the PR's CI is green. See the `ngit-pr` skill.
 - Never open a PR (GitHub or nostr proposal) on your own. Open one only when
