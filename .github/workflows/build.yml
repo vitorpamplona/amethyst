@@ -123,6 +123,13 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
+      # macos-latest hands this job one of two machines, and nothing else in the log says which:
+      # an M1 with 3 CPUs and 7 GB, where the leg took 79-88 min (swapping), or an M2 Pro with
+      # 5 CPUs and 14 GB, where it took 12. Diagnostic only, so it cannot fail the job.
+      - name: Runner hardware (macOS)
+        if: runner.os == 'macOS'
+        run: sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize || true
+
       # Compose UI smoke test (DesktopLaunchSmokeTest) uses Skiko which needs
       # a display server on Linux. xvfb provides a virtual framebuffer.
       - name: Install xvfb (Linux)
