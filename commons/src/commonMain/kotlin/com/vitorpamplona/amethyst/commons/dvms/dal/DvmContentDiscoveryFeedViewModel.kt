@@ -25,15 +25,23 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.viewmodels.AndroidFeedViewModel
 import kotlin.reflect.KClass
 
 @Stable
-class DvmContentDiscoveryFeedViewModel(
+class DvmContentDiscoveryFeedViewModel private constructor(
     val account: Account,
-    dvmKey: String,
-    requestId: String,
-) : AndroidFeedViewModel(DvmContentDiscoveryResponseFilter(account, dvmKey, requestId)) {
+    private val responseFilter: DvmContentDiscoveryResponseFilter,
+) : AndroidFeedViewModel(responseFilter) {
+    constructor(account: Account, dvmKey: String, requestId: String) : this(account, DvmContentDiscoveryResponseFilter(account, dvmKey, requestId))
+
+    /** Shows [response], which the caller found in the cache, without searching the cache for it again. */
+    fun showResponse(response: Note) {
+        responseFilter.knownResponse = response
+        invalidateData()
+    }
+
     class Factory(
         val account: Account,
         val dvmKey: String,

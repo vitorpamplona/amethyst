@@ -260,7 +260,10 @@ fun PrepareViewContentDiscoveryModels(
                 )
 
             LaunchedEffect(key1 = dvmRequestId, latestResponse.id) {
-                resultFeedViewModel.invalidateData()
+                // The cache query above already found the response: hand it over rather than have
+                // the feed walk the whole cache to find it again.
+                val responseNote = accountViewModel.account.cache.getNoteIfExists(latestResponse.id)
+                if (responseNote != null) resultFeedViewModel.showResponse(responseNote) else resultFeedViewModel.invalidateData()
             }
 
             RenderNostrDvmContentDiscoveryScreen(resultFeedViewModel, onRefresh, accountViewModel, nav)
@@ -299,13 +302,25 @@ fun FeedDVM(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
-    if (latestStatus.status() == null) return
-
     // NIP-90: the human-readable line is the `status` tag's extra info; the content is a sample of
     // the results (or ciphertext), shown only when it is text.
     var currentStatus by remember(latestStatus) {
         mutableStateOf(latestStatus.feedbackMessage() ?: "")
     }
+
+    // Above the status checks: the DVM's next status (it says "processing" once it sees the
+    // payment) must not take the confirm dialog, or the wallet's answer, with it.
+    var payingInvoice by remember { mutableStateOf<String?>(null) }
+    val thankYou = stringRes(id = Res.string.dvm_waiting_to_confirm_payment)
+    InvoicePaymentDispatcher(
+        bolt11 = payingInvoice,
+        accountViewModel = accountViewModel,
+        onClear = { payingInvoice = null },
+        onError = { currentStatus = it },
+        onSuccess = { currentStatus = thankYou },
+    )
+
+    if (latestStatus.status() == null) return
 
     Column(
         Modifier
@@ -361,17 +376,22 @@ fun FeedDVM(
             latestStatus = latestStatus,
             accountViewModel = accountViewModel,
             nav = nav,
-            onStatusUpdate = { currentStatus = it },
+            onPay = { payingInvoice = it },
         )
     }
 }
 
+/**
+ * The pay button of a DVM's `payment-required` status. [onPay] hands the invoice to the caller's
+ * [InvoicePaymentDispatcher], which the caller keeps above its status checks: the next status
+ * replaces this button, and must not cancel a payment in flight.
+ */
 @Composable
 fun DvmPaymentActions(
     latestStatus: DvmStatusEvent,
     accountViewModel: AccountViewModel,
     nav: INav,
-    onStatusUpdate: (String) -> Unit,
+    onPay: (bolt11: String) -> Unit,
 ) {
     val status = latestStatus.status() ?: return
 
@@ -381,29 +401,17 @@ fun DvmPaymentActions(
     val amount = amountTag?.amount
     val invoice = amountTag?.lnInvoice
 
-    val thankYou = stringRes(id = Res.string.dvm_waiting_to_confirm_payment)
-
     if (invoice != null) {
-        // Through the shared dispatcher, so an in-app wallet (NWC, CLINK debit, Cashu) asks to
-        // confirm the invoice's amount first; a wallet app confirms on its own.
-        var payingInvoice by remember(invoice) { mutableStateOf<String?>(null) }
-
-        InvoicePaymentDispatcher(
-            bolt11 = payingInvoice,
-            accountViewModel = accountViewModel,
-            onClear = { payingInvoice = null },
-            onError = onStatusUpdate,
-            onSuccess = { onStatusUpdate(thankYou) },
-        )
-
-        Button(onClick = { payingInvoice = invoice }) {
-            val amountInInvoice =
+        val amountInInvoice =
+            remember(invoice) {
                 try {
                     LnInvoiceUtil.getAmountInSats(invoice).toLongValue()
                 } catch (_: Exception) {
                     null
                 }
+            }
 
+        Button(onClick = { onPay(invoice) }) {
             if (amountInInvoice != null) {
                 Text(text = stringRes(Res.string.dvm_pay_amount_to_dvm, amountInInvoice.toString()))
             } else {

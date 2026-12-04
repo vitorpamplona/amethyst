@@ -4339,6 +4339,10 @@
     <string name="clink_budget_weekly">Weekly</string>
     <string name="clink_confirm_pay_amount_via_source">Pay %1$s via %2$s?</string>
     <string name="clink_confirm_pay_via_source">Pay this invoice via %1$s?</string>
+    <plurals name="clink_confirm_amount_sats">
+        <item quantity="one">%1$s sat</item>
+        <item quantity="other">%1$s sats</item>
+    </plurals>
     <string name="clink_debit_no_response">The debit service did not complete the payment.</string>
     <string name="clink_offer_invalid_amount">Enter a valid amount for this offer.</string>
     <plurals name="clink_offer_invoice_wrong_amount">

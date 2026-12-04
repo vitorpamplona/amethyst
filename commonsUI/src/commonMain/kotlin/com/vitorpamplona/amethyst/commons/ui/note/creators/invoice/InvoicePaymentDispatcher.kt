@@ -26,26 +26,30 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
 import com.vitorpamplona.amethyst.commons.notices.CashuMeltOutcome
 import com.vitorpamplona.amethyst.commons.notices.ui.loadText
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
+import com.vitorpamplona.amethyst.commons.resources.clink_confirm_amount_sats
 import com.vitorpamplona.amethyst.commons.resources.clink_confirm_pay_amount_via_source
 import com.vitorpamplona.amethyst.commons.resources.clink_confirm_pay_via_source
 import com.vitorpamplona.amethyst.commons.resources.clink_confirm_payment_title
 import com.vitorpamplona.amethyst.commons.resources.clink_debit_no_response
 import com.vitorpamplona.amethyst.commons.resources.no_wallet_found
 import com.vitorpamplona.amethyst.commons.resources.pay
-import com.vitorpamplona.amethyst.commons.resources.sats
 import com.vitorpamplona.amethyst.commons.resources.send_payment_source_cashu_wallet
 import com.vitorpamplona.amethyst.commons.service.nwc.nwcFailureDetail
 import com.vitorpamplona.amethyst.commons.service.nwc.nwcTimeoutMessage
+import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.wallet.payInvoice
 import com.vitorpamplona.amethyst.commons.ui.wallet.rememberWalletAppLauncher
+import com.vitorpamplona.amethyst.commons.util.formatGrouped
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
 import com.vitorpamplona.quartz.utils.toLongValue
@@ -78,6 +82,10 @@ fun InvoicePaymentDispatcher(
     // remembered after the return would leave composition then, cancelled, and drop
     // the payment's result.
     val scope = rememberCoroutineScope()
+    // The wallet answers after composition has moved on; it reaches the caller's latest
+    // callbacks, not the ones captured when the payment was confirmed.
+    val currentOnSuccess by rememberUpdatedState(onSuccess)
+    val currentOnError by rememberUpdatedState(onError)
     if (bolt11 == null) return
     val walletLauncher = rememberWalletAppLauncher()
 
@@ -87,7 +95,7 @@ fun InvoicePaymentDispatcher(
         // No in-app source (none configured, or another wallet app picked) -> hand off to a
         // wallet app, which confirms.
         LaunchedEffect(bolt11) {
-            walletLauncher.payInvoice(bolt11, noWalletFoundStr, onSuccess, onError)
+            walletLauncher.payInvoice(bolt11, noWalletFoundStr, { currentOnSuccess() }, { currentOnError(it) })
             onClear()
         }
         return
@@ -119,11 +127,11 @@ fun InvoicePaymentDispatcher(
                     accountViewModel.sendZapPaymentRequestFor(
                         bolt11 = bolt11,
                         zappedNote = null,
-                        onTimeout = { scope.launch { onError(nwcTimeoutMessage()) } },
+                        onTimeout = { scope.launch { currentOnError(nwcTimeoutMessage()) } },
                         onResponse = { response ->
                             scope.launch {
                                 val failure = response.nwcFailureDetail()
-                                if (failure == null) onSuccess() else onError(failure)
+                                if (failure == null) currentOnSuccess() else currentOnError(failure)
                             }
                         },
                     )
@@ -131,9 +139,9 @@ fun InvoicePaymentDispatcher(
                 is PaymentSource.ClinkDebit ->
                     accountViewModel.payInvoiceViaClinkDebit(source.wallet.pointer, bolt11) { response ->
                         if (response?.isOk() == true) {
-                            onSuccess()
+                            currentOnSuccess()
                         } else {
-                            onError(
+                            currentOnError(
                                 response?.failureDetail()
                                     ?: clinkDebitNoResponseStr,
                             )
@@ -145,9 +153,9 @@ fun InvoicePaymentDispatcher(
                     // success too, so the dialog never invites a double payment.
                     accountViewModel.payInvoiceViaCashuMelt(bolt11) { outcome ->
                         when (outcome) {
-                            is CashuMeltOutcome.Paid, is CashuMeltOutcome.PaidUnrecorded -> onSuccess()
-                            is CashuMeltOutcome.NotPaid -> scope.launch { onError(outcome.failure.loadText()) }
-                            is CashuMeltOutcome.Unconfirmed -> scope.launch { onError(outcome.failure.loadText()) }
+                            is CashuMeltOutcome.Paid, is CashuMeltOutcome.PaidUnrecorded -> currentOnSuccess()
+                            is CashuMeltOutcome.NotPaid -> scope.launch { currentOnError(outcome.failure.loadText()) }
+                            is CashuMeltOutcome.Unconfirmed -> scope.launch { currentOnError(outcome.failure.loadText()) }
                         }
                     }
             }
@@ -166,7 +174,7 @@ private fun ConfirmPaymentDialog(
 ) {
     val message =
         if (amountSats != null) {
-            val amountText = "$amountSats ${stringRes(Res.string.sats)}"
+            val amountText = pluralStringRes(Res.plurals.clink_confirm_amount_sats, amountSats.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), formatGrouped(amountSats))
             stringRes(Res.string.clink_confirm_pay_amount_via_source, amountText, sourceName)
         } else {
             stringRes(Res.string.clink_confirm_pay_via_source, sourceName)

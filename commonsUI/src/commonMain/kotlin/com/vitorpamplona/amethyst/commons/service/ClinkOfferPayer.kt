@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.service
 
+import com.vitorpamplona.amethyst.commons.clink.isReplyFrom
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedWith
@@ -96,9 +97,7 @@ object ClinkOfferPayer {
                         relay: NormalizedRelayUrl,
                         forFilters: List<Filter>?,
                     ) {
-                        // The filter asks for the service's own replies, but a relay can send anything:
-                        // only the offer's key may answer, or a third party could hand us its invoice.
-                        if (event is OfferEvent && event.pubKey == offer.pubKey && event.requestId() == request.id && !reply.isCompleted) {
+                        if (event is OfferEvent && event.isReplyFrom(offer, request.id) && !reply.isCompleted) {
                             reply.complete(event)
                         }
                     }
