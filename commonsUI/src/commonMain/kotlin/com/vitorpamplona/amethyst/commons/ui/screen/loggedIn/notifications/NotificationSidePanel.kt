@@ -40,6 +40,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -51,6 +54,8 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.notifications.CardFeedContentState
+import com.vitorpamplona.amethyst.commons.notifications.NotificationSummaryState
+import com.vitorpamplona.amethyst.commons.notifications.NotificationTypeFilter
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.collapse
 import com.vitorpamplona.amethyst.commons.resources.refresh
@@ -97,6 +102,7 @@ fun NotificationSidePanel(
         } else {
             ScrollStateKeys.NOTIFICATION_SIDE_PANEL
         }
+    var typeFilter by rememberSaveable { mutableStateOf(NotificationTypeFilter.ALL) }
 
     WatchAccountForNotifications(notifFeedContentState, accountViewModel)
 
@@ -118,11 +124,16 @@ fun NotificationSidePanel(
             ),
         ) {
             if (showHeader) {
-                NotificationPanelHeader(nav, notifFeedContentState, onCollapse)
+                NotificationPanelHeader(nav, notifFeedContentState, accountViewModel.feedStates.notificationSummary, onCollapse)
             }
 
-            // Today's counts; tapping them expands the 7-day chart, as on the full screen.
-            SummaryBar(state = accountViewModel.feedStates.notificationSummary)
+            // Activity counts: tapping the chart button on the left toggles the 7-day chart;
+            // tapping an activity pill filters the column by that type.
+            SummaryBar(
+                state = accountViewModel.feedStates.notificationSummary,
+                typeFilter = typeFilter,
+                onTypeFilterChange = { typeFilter = it },
+            )
 
             HorizontalDivider(thickness = DividerThickness)
 
@@ -134,6 +145,8 @@ fun NotificationSidePanel(
                     accountViewModel = accountViewModel,
                     nav = nav,
                     scrollStateKey = scrollStateKey,
+                    typeFilter = typeFilter,
+                    onClearTypeFilter = { typeFilter = NotificationTypeFilter.ALL },
                 )
             }
         }
@@ -172,6 +185,7 @@ fun NotificationPanelRefreshButton(accountViewModel: AccountViewModel) {
 private fun NotificationPanelHeader(
     nav: INav,
     notifFeedContentState: CardFeedContentState,
+    summaryState: NotificationSummaryState,
     onCollapse: (() -> Unit)?,
 ) {
     Row(
@@ -193,6 +207,8 @@ private fun NotificationPanelHeader(
             text = stringRes(Res.string.route_notifications),
             style = MaterialTheme.typography.titleMedium,
         )
+        Spacer(modifier = StdHorzSpacer)
+        NotificationSummaryPeriodToggle(summaryState)
         Spacer(modifier = Modifier.weight(1f))
         // What tapping Notifications in the bottom bar does on a phone that is already
         // there: reload and regroup the cards, back at the top.

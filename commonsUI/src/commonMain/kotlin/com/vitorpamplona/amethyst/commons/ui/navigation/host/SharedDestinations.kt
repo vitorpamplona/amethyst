@@ -331,7 +331,7 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composable<Route.Message> { MessagesScreen(accountViewModel, nav) }
     composableArgs<Route.Video> { VideoScreen(accountViewModel, nav, it.attachments, it.message) }
     composableArgs<Route.Discover> { DiscoverScreen(it.initialTab, accountViewModel, nav) }
-    composableArgs<Route.Notification> { NotificationScreen(it.scrollToEventId, accountViewModel, nav) }
+    composableArgs<Route.Notification> { NotificationScreen(it.scrollToEventId, accountViewModel, nav, initialTypeFilter = it.typeFilter) }
     composableFromEnd<Route.Polls> { PollsScreen(accountViewModel, nav) }
     composableFromEnd<Route.Communities> { CommunitiesScreen(accountViewModel, nav) }
     composer<Route.NewCommunity>(ComposerSize.FORM, NavFamily.END) { NewCommunityScreen(accountViewModel, nav) }

@@ -59,6 +59,8 @@ class DockPanelSpec(
     val hidesOn: Set<KClass<out Route>> = emptySet(),
     val onTitleClick: ((INav) -> Unit)? = null,
     val badge: @Composable (PanelBadgeScope) -> PanelBadge = { PanelBadge.None },
+    /** Optional compact control placed immediately beside the panel's title in its header. */
+    val titleAccessory: @Composable RowScope.(DockPanelScope) -> Unit = {},
     val actions: @Composable RowScope.(DockPanelScope) -> Unit = {},
     val besideFullWidth: Boolean = false,
     /**

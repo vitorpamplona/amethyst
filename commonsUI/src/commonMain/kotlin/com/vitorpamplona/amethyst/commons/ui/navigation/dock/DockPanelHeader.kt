@@ -135,15 +135,19 @@ internal fun PanelHeader(
             Icon(symbol = spec.icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = colors.onBackground)
             Spacer(Modifier.width(10.dp))
             val onTitle = spec.onTitleClick
-            Box(Modifier.weight(1f)) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = spec.label(scope.accountViewModel),
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = if (onTitle != null) Modifier.clickable { onTitle(scope.nav) } else Modifier,
+                    modifier =
+                        Modifier
+                            .weight(1f, fill = false)
+                            .then(if (onTitle != null) Modifier.clickable { onTitle(scope.nav) } else Modifier),
                 )
+                spec.titleAccessory(this, scope)
             }
         } else {
             // The slot's tabs share the room the buttons leave, each shortening its name to fit. Not
@@ -154,6 +158,7 @@ internal fun PanelHeader(
                     Box(Modifier.weight(1f, fill = false)) { PanelTab(controller, tab, selected = id == active, scope.accountViewModel) }
                 }
             }
+            spec.titleAccessory(this, scope)
         }
         spec.actions(this, scope)
         if (!tabbed) slot.actions?.invoke(this)

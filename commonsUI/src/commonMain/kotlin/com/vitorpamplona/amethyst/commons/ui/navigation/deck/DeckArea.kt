@@ -27,8 +27,11 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -40,9 +43,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -68,6 +74,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
@@ -82,6 +89,7 @@ import com.vitorpamplona.amethyst.commons.model.deck.DeckColumn
 import com.vitorpamplona.amethyst.commons.model.deck.DeckLayout
 import com.vitorpamplona.amethyst.commons.model.navigation.NavBackStacks
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.notifications.NotificationTypeFilter
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.deck_add_column
@@ -125,6 +133,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.host.NavigationHost
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.Nav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.RegisterOnScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.notifications.notificationTypeFilterLabel
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.unicodeEmoji.ui.EmojiPanelHost
@@ -458,6 +467,7 @@ internal fun columnHashtag(input: String): String? {
     return tag.takeIf { it.isNotEmpty() && it.none { c -> c.isWhitespace() || c == '#' } }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AddColumnDialog(
     myPubKey: String,
@@ -470,7 +480,7 @@ private fun AddColumnDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringRes(Res.string.deck_add_column)) },
         text = {
-            Column {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 columnChoices(myPubKey).forEach { (label, route) ->
                     Text(
                         stringRes(label),
@@ -480,6 +490,32 @@ private fun AddColumnDialog(
                                 .clickable { onPick(route) }
                                 .padding(vertical = 10.dp),
                     )
+                    if (route is Route.Notification) {
+                        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                NotificationTypeFilter.entries
+                                    .filter { it != NotificationTypeFilter.ALL }
+                                    .forEach { filter ->
+                                        FilterChip(
+                                            selected = false,
+                                            onClick = { onPick(Route.Notification(typeFilter = filter)) },
+                                            label = {
+                                                Text(
+                                                    text = stringRes(notificationTypeFilterLabel(filter)),
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    maxLines = 1,
+                                                )
+                                            },
+                                            modifier = Modifier.height(28.dp),
+                                        )
+                                    }
+                            }
+                        }
+                    }
                 }
                 OutlinedTextField(
                     value = hashtag,
