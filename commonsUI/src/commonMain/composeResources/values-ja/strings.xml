@@ -9807,12 +9807,6 @@
     <string name="media_trim_upload_failed">この動画をトリミングできませんでした</string>
     <string name="media_crop_failed">この画像はここでは切り抜けません。「保存」でそのまま使用します。</string>
     <string name="claude_code_new_workstream">新しいワークストリーム</string>
-    <string name="claude_code_workstream_name">名前</string>
-    <string name="claude_code_workstream_name_hint">用途</string>
-    <string name="claude_code_workstream_name_desc">ワークストリームのフォルダーとブランチの名前になります。</string>
-    <string name="claude_code_advanced">詳細設定</string>
-    <string name="claude_code_where">場所</string>
-    <string name="claude_code_where_clones">新しいクローン</string>
     <string name="claude_code_where_folder">このコンピューター上のフォルダー</string>
     <plurals name="claude_code_workstream_cloning">
         <item quantity="other">%1$d 個のリポジトリをクローン中。今送ったメッセージはクローン完了後に送信されます。</item>

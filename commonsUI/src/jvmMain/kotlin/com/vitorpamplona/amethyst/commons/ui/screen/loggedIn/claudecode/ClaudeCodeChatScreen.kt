@@ -1708,9 +1708,12 @@ private fun PermissionCard(
     }
 }
 
-/** The app's chat composer: a rounded field with the send button inside; Stop while a turn runs. */
+/**
+ * The app's chat composer: a rounded field with the send button inside; Stop while a turn runs.
+ * While not [enabled] the user can still write, but nothing is sent (the text stays).
+ */
 @Composable
-private fun Composer(
+internal fun Composer(
     text: TextFieldState,
     commands: List<SlashCommand>,
     attachments: ComposerAttachments,
@@ -1719,12 +1722,15 @@ private fun Composer(
     busy: Boolean,
     onSend: (String, List<ComposerImage>) -> Unit,
     onStop: () -> Unit,
+    enabled: Boolean = true,
+    /** What the empty field says; by default, a message to the agent. */
+    placeholder: String? = null,
 ) {
     val scope = rememberCoroutineScope()
-    val canSend = text.text.isNotBlank() || attachments.images.isNotEmpty()
+    val canSend = enabled && (text.text.isNotBlank() || attachments.images.isNotEmpty())
     val send = {
         val value = text.text.toString()
-        if (value.isNotBlank() || attachments.images.isNotEmpty()) {
+        if (enabled && (value.isNotBlank() || attachments.images.isNotEmpty())) {
             onSend(value, attachments.take())
             text.clearText()
         }
@@ -1801,7 +1807,7 @@ private fun Composer(
         shape = EditFieldBorder,
         textStyle = ChatTextStyle,
         maxLines = 10,
-        placeholder = { Text(stringRes(Res.string.claude_code_message_hint, LocalAgentName.current), color = MaterialTheme.colorScheme.placeholderText) },
+        placeholder = { Text(placeholder ?: stringRes(Res.string.claude_code_message_hint, LocalAgentName.current), color = MaterialTheme.colorScheme.placeholderText) },
         colors =
             TextFieldDefaults.colors(
                 focusedIndicatorColor = Color.Transparent,
@@ -1976,7 +1982,7 @@ private fun ContainerChip(
 }
 
 @Composable
-private fun ModeChip(
+internal fun ModeChip(
     mode: PermissionMode,
     onMode: (PermissionMode) -> Unit,
     modes: List<PermissionMode>,

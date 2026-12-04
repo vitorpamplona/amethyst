@@ -877,22 +877,29 @@ class ClaudeCodeService(
      * A new workstream called [name]: a chat in a folder of its own, open at once, while fresh clones of
      * [urls] are made into it on a new branch each. The agent starts once they are in, in its
      * most hands-off mode ([workstreamModeOf]): the clones are the workstream's alone, and pushes are the user's.
+     * With no [name], it is named after [firstMessage] ([nameWorkstream]), which goes out once the clones are in.
      * Throws [IOException] only when the folder can't be made; a failed clone shows in the chat.
      */
     suspend fun newWorkstream(
         urls: List<String>,
-        name: String,
+        name: String?,
         agent: AgentBackend = backend,
         /** In a container of its own, its clones in the container's volume, instead of on this computer. */
         inContainer: Boolean = false,
         permissionMode: PermissionMode = if (inContainer) containerModeOf(agent) else workstreamModeOf(agent.capabilities.modes),
         /** The container's environment ([AgentEnvironments]); null for Default. */
         environmentId: String? = null,
+        /** What the chat says first, sent once the clones are in. */
+        firstMessage: FirstMessage? = null,
     ): ClaudeChat {
         val clean = urls.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         if (clean.isEmpty()) throw IOException("No repositories")
-        val dir = agentWorkspaces.claim(name, clean)
-        val chat = newChat(dir, permissionMode, title = name, agent = agent)
+        val given = name?.trim()?.ifEmpty { null }
+        val named = given ?: firstMessage?.let { nameWorkstream(it.text, agent) }
+        val dir = agentWorkspaces.claim(named, clean)
+        // A name the user gave is the chat's too; a made-up one only names the folder and branch,
+        // and the chat shows its first message, as every chat with no name of its own does.
+        val chat = newChat(dir, permissionMode, title = given, agent = agent)
         // On the service's scope: the workstream keeps cloning while the user reads something else.
         val cloning =
             scope.async(Dispatchers.IO) {
@@ -914,7 +921,7 @@ class ClaudeCodeService(
                 if (container != null) boundContainers.add(dir.name)
                 val workspace =
                     try {
-                        agentWorkspaces.create(clean, name, agentId = agent.id, nostrRepos = nostrRepos, claimed = dir, container = container)
+                        agentWorkspaces.create(clean, named, agentId = agent.id, nostrRepos = nostrRepos, claimed = dir, container = container)
                     } catch (e: Throwable) {
                         container?.let { agentContainers.remove(dir, it) }
                         throw e
@@ -927,7 +934,41 @@ class ClaudeCodeService(
                 if (container?.setup == SetupState.PENDING) setUp(workspace, chat)
             }
         chat.waitFor(cloning, clean.size)
+        // After [ClaudeChat.waitFor]: the message shows now and goes out once the clones are in.
+        firstMessage?.let { chat.send(it.text, it.images, it.imageFiles) }
         return chat
+    }
+
+    /**
+     * A name for a workstream that starts with [prompt]: asked of [agent] on its quick model, with no
+     * tools and nothing saved, or the prompt's first words when it can't answer in [timeoutMs].
+     * Null when neither makes a name (a slash command alone): the folder is then named after its repository.
+     */
+    suspend fun nameWorkstream(
+        prompt: String,
+        agent: AgentBackend = backend,
+        timeoutMs: Long = NAMING_TIMEOUT_MS,
+    ): String? {
+        if (prompt.isBlank()) return null
+        // A folder of its own, empty: the agent reads nothing there, and Codex's saved copy is listed under it alone.
+        val dir = File(agentWorkspaces.root, NAMING_FOLDER)
+        val ready = withContext(Dispatchers.IO) { dir.mkdirs() || dir.isDirectory }
+        val reply =
+            if (ready && agent.executable() != null) {
+                val options =
+                    AgentStartOptions(
+                        cwd = dir,
+                        model = agent.capabilities.quickModel,
+                        permissionMode = if (PermissionMode.PLAN in agent.capabilities.modes) PermissionMode.PLAN else PermissionMode.DEFAULT,
+                        onlyHostTools = true,
+                        persist = false,
+                    )
+                askOnce(agent, options, WorkstreamNames.namingPrompt(prompt), timeoutMs, ownSessionId = null)
+            } else {
+                if (!ready) Log.w(TAG) { "Could not create $dir" }
+                null
+            }
+        return WorkstreamNames.fromReply(reply) ?: WorkstreamNames.fromPrompt(prompt)
     }
 
     /**
@@ -1449,6 +1490,21 @@ class ClaudeCodeService(
                 // Claude Code then writes no copy at all; Codex saves it, and it is deleted below.
                 persist = false,
             )
+        return askOnce(agent, options, prompt, timeoutMs, ownSessionId = state.sessionId)
+    }
+
+    /**
+     * Starts [agent] with [options], sends [prompt], and gives the reply's text, or null when it can't start
+     * or says nothing in [timeoutMs]. Every approval is refused; a session it saved other than
+     * [ownSessionId] is deleted afterwards and never listed ([asideCopies]).
+     */
+    private suspend fun askOnce(
+        agent: AgentBackend,
+        options: AgentStartOptions,
+        prompt: String,
+        timeoutMs: Long,
+        ownSessionId: String?,
+    ): String? {
         val connection =
             try {
                 agent.start(options, scope)
@@ -1472,7 +1528,7 @@ class ClaudeCodeService(
                                 }.collect { event ->
                                     when (event) {
                                         is AgentEvent.SessionStarted ->
-                                            if (event.sessionId != state.sessionId) {
+                                            if (event.sessionId != ownSessionId) {
                                                 copyId = event.sessionId
                                                 // Saved while the agent writes: a refresh meanwhile would list it.
                                                 if (asideCopies.add(event.sessionId)) rebuildRows()
@@ -1857,6 +1913,10 @@ class ClaudeCodeService(
 
         /** How long [askAside] waits for an answer. */
         private const val ASIDE_TIMEOUT_MS = 180_000L
+
+        /** How long [nameWorkstream] waits for the agent before naming the workstream from the prompt itself. */
+        private const val NAMING_TIMEOUT_MS = 20_000L
+        private const val NAMING_FOLDER = ".naming"
         private const val ASIDE_NO_TOOLS = "No tools here: answer from the conversation and the message alone."
 
         /** The repositories of the last workspace, offered first next time. */

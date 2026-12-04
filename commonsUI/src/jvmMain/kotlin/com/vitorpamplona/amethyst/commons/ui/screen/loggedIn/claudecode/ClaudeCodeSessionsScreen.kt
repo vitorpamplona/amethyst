@@ -23,7 +23,6 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -44,16 +43,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -65,9 +59,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -86,8 +78,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -101,13 +91,7 @@ import com.vitorpamplona.amethyst.commons.claudecode.ChatStatus
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeSessionsViewModel
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeSessionRow
-import com.vitorpamplona.amethyst.commons.claudecode.ContainerReadiness
-import com.vitorpamplona.amethyst.commons.claudecode.GitWorktrees
-import com.vitorpamplona.amethyst.commons.claudecode.NewChatError
-import com.vitorpamplona.amethyst.commons.claudecode.containerModeOf
-import com.vitorpamplona.amethyst.commons.claudecode.containers.AgentEnvironment
 import com.vitorpamplona.amethyst.commons.claudecode.expandHome
-import com.vitorpamplona.amethyst.commons.claudecode.workstreamModeOf
 import com.vitorpamplona.amethyst.commons.devices.Devices
 import com.vitorpamplona.amethyst.commons.devices.ui.DeviceChatFocus
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -117,23 +101,11 @@ import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.ai_code_title
 import com.vitorpamplona.amethyst.commons.resources.cancel
-import com.vitorpamplona.amethyst.commons.resources.claude_code_advanced
 import com.vitorpamplona.amethyst.commons.resources.claude_code_agent
 import com.vitorpamplona.amethyst.commons.resources.claude_code_archive
-import com.vitorpamplona.amethyst.commons.resources.claude_code_browse
-import com.vitorpamplona.amethyst.commons.resources.claude_code_container_login
-import com.vitorpamplona.amethyst.commons.resources.claude_code_container_memory
-import com.vitorpamplona.amethyst.commons.resources.claude_code_container_missing
-import com.vitorpamplona.amethyst.commons.resources.claude_code_container_stopped
-import com.vitorpamplona.amethyst.commons.resources.claude_code_container_token
-import com.vitorpamplona.amethyst.commons.resources.claude_code_container_token_save
 import com.vitorpamplona.amethyst.commons.resources.claude_code_delete
 import com.vitorpamplona.amethyst.commons.resources.claude_code_delete_body
 import com.vitorpamplona.amethyst.commons.resources.claude_code_delete_title
-import com.vitorpamplona.amethyst.commons.resources.claude_code_error_not_a_folder
-import com.vitorpamplona.amethyst.commons.resources.claude_code_error_not_a_repository
-import com.vitorpamplona.amethyst.commons.resources.claude_code_error_worktree
-import com.vitorpamplona.amethyst.commons.resources.claude_code_folder
 import com.vitorpamplona.amethyst.commons.resources.claude_code_install_body
 import com.vitorpamplona.amethyst.commons.resources.claude_code_install_title
 import com.vitorpamplona.amethyst.commons.resources.claude_code_new_session
@@ -148,14 +120,9 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_pr_badge_request
 import com.vitorpamplona.amethyst.commons.resources.claude_code_pr_state_closed
 import com.vitorpamplona.amethyst.commons.resources.claude_code_pr_state_merged
 import com.vitorpamplona.amethyst.commons.resources.claude_code_rename_title
-import com.vitorpamplona.amethyst.commons.resources.claude_code_run_container
-import com.vitorpamplona.amethyst.commons.resources.claude_code_run_container_desc
-import com.vitorpamplona.amethyst.commons.resources.claude_code_run_here
-import com.vitorpamplona.amethyst.commons.resources.claude_code_run_on
 import com.vitorpamplona.amethyst.commons.resources.claude_code_search_hint
 import com.vitorpamplona.amethyst.commons.resources.claude_code_section_archived
 import com.vitorpamplona.amethyst.commons.resources.claude_code_section_workspaces
-import com.vitorpamplona.amethyst.commons.resources.claude_code_start
 import com.vitorpamplona.amethyst.commons.resources.claude_code_status_asks
 import com.vitorpamplona.amethyst.commons.resources.claude_code_status_background
 import com.vitorpamplona.amethyst.commons.resources.claude_code_status_failed
@@ -171,25 +138,14 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_status_your_turn
 import com.vitorpamplona.amethyst.commons.resources.claude_code_storage
 import com.vitorpamplona.amethyst.commons.resources.claude_code_switch_title
 import com.vitorpamplona.amethyst.commons.resources.claude_code_unarchive
-import com.vitorpamplona.amethyst.commons.resources.claude_code_where
-import com.vitorpamplona.amethyst.commons.resources.claude_code_where_clones
-import com.vitorpamplona.amethyst.commons.resources.claude_code_where_folder
-import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_clone_failed
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_delete
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_delete_body
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_delete_title
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_freed
-import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_repos
-import com.vitorpamplona.amethyst.commons.resources.claude_code_workstream_name
-import com.vitorpamplona.amethyst.commons.resources.claude_code_workstream_name_desc
-import com.vitorpamplona.amethyst.commons.resources.claude_code_workstream_name_hint
-import com.vitorpamplona.amethyst.commons.resources.claude_code_worktree
-import com.vitorpamplona.amethyst.commons.resources.claude_code_worktree_desc
 import com.vitorpamplona.amethyst.commons.resources.devices_title
 import com.vitorpamplona.amethyst.commons.resources.rename
 import com.vitorpamplona.amethyst.commons.resources.save
 import com.vitorpamplona.amethyst.commons.ui.components.FormFieldShape
-import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
@@ -217,7 +173,6 @@ import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.util.formatFileSize
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.claudecode.ClaudeBackend
-import kotlinx.coroutines.launch
 import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
@@ -240,7 +195,15 @@ fun ClaudeCodeSessionsScreen(
         val widthClass = widthClassOf(maxWidth)
         if (widthClass == WidthClass.Compact) {
             CollapseOpenChatToFullScreen(selection, nav)
-            SessionsPane(nav, accountViewModel, selectedKey = null, inPane = false, showNew = showNew)
+            if (showNew.value) {
+                // The whole screen, as the chat it turns into will be.
+                NewWorkstreamHost(onClose = { showNew.value = false }) { key ->
+                    showNew.value = false
+                    nav.nav(Route.ClaudeCodeChat(key))
+                }
+            } else {
+                SessionsPane(nav, accountViewModel, selectedKey = null, inPane = false, showNew = showNew)
+            }
         } else {
             // The sessions beside the open chat, as Messages lays out its chats: a click on a
             // session opens it on the right; Changes, Propose and the rest still take the screen.
@@ -249,10 +212,15 @@ fun ClaudeCodeSessionsScreen(
             val detailNav = remember(twoPaneNav) { DetailPaneNav(twoPaneNav) }
             val split = listDetailSplit(widthClass, maxWidth.value)
             val open = selection.value as? Route.ClaudeCodeChat
+            // Picking a session in the list (or the new one starting) puts the new workstream away.
+            LaunchedEffect(open) { showNew.value = false }
             HorizontalTwoPane(
                 first = { SessionsPane(twoPaneNav, accountViewModel, selectedKey = open?.key, inPane = true, showNew = showNew) },
                 second = {
-                    if (open != null) {
+                    if (showNew.value) {
+                        // Where the chat it starts will open.
+                        NewWorkstreamHost(onClose = { showNew.value = false }) { key -> twoPaneNav.nav(Route.ClaudeCodeChat(key)) }
+                    } else if (open != null) {
                         PaneScopedChat(open) { ClaudeCodeChatScreen(open.key, accountViewModel, detailNav) }
                     } else {
                         // The emulators, phones and simulators the chats test on, where an Android SDK or Xcode is installed.
@@ -266,6 +234,26 @@ fun ClaudeCodeSessionsScreen(
             )
         }
     }
+}
+
+/** The new workstream page on the list's own view model, which knows the folders sessions ran in. */
+@Composable
+private fun NewWorkstreamHost(
+    onClose: () -> Unit,
+    onStarted: (String) -> Unit,
+) {
+    val viewModel = rememberViewModel(key = "ClaudeCodeSessions") { ClaudeCodeSessionsViewModel(ClaudeCodeService.shared) }
+    val projects by viewModel.projects.collectAsStateWithLifecycle()
+    NewWorkstreamPage(
+        viewModel = viewModel,
+        // Removed worktrees stay in the history; only folders that still exist are offered.
+        suggestedFolders = remember(projects) { projects.map { it.cwd }.filter { File(it).isDirectory } },
+        onClose = {
+            viewModel.clearNewChatError()
+            onClose()
+        },
+        onStarted = onStarted,
+    )
 }
 
 /** What the list does now and then, out of the way of the list itself. */
@@ -395,22 +383,6 @@ private fun SessionsPane(
                 }
             }
         }
-    }
-
-    if (showNew) {
-        NewSessionDialog(
-            viewModel = viewModel,
-            // Removed worktrees stay in the history; only folders that still exist are offered.
-            suggestedFolders = remember(projects) { projects.map { it.cwd }.filter { File(it).isDirectory } },
-            onDismiss = {
-                showNew = false
-                viewModel.clearNewChatError()
-            },
-            onStarted = { key ->
-                showNew = false
-                nav.nav(Route.ClaudeCodeChat(key))
-            },
-        )
     }
 
     renaming?.let { row ->
@@ -843,380 +815,6 @@ private fun EmptyState(text: String) {
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.grayText, textAlign = TextAlign.Center)
     }
 }
-
-/**
- * A new workstream: pick the repositories, name it, go. Each workstream gets fresh clones of its own, so the
- * agent runs hands-off ([workstreamModeOf]). A faint button in the corner opens the rest: a folder
- * already on this computer instead of clones, the agent, and the permission mode.
- */
-@Composable
-private fun NewSessionDialog(
-    viewModel: ClaudeCodeSessionsViewModel,
-    suggestedFolders: List<String>,
-    onDismiss: () -> Unit,
-    onStarted: (String) -> Unit,
-) {
-    val error by viewModel.newChatError.collectAsStateWithLifecycle()
-    val creating by viewModel.creating.collectAsStateWithLifecycle()
-    val loaded by viewModel.loaded.collectAsStateWithLifecycle()
-    val installed by viewModel.installed.collectAsStateWithLifecycle()
-    var advanced by remember { mutableStateOf(false) }
-    // The agent the last session started with, until the user picks another (in Advanced).
-    var agentId by remember { mutableStateOf(viewModel.preferredAgentId()) }
-    val agent = installed.firstOrNull { it.id == agentId } ?: installed.firstOrNull()
-    val modes = agent?.capabilities?.modes?.filter { it in PICKABLE_MODES } ?: PICKABLE_MODES
-    // Fresh clones, unless the user picks a folder of their own.
-    var inFolder by remember { mutableStateOf(false) }
-    // Null until the user picks one: then the way a workstream or a folder starts on this agent.
-    var pickedMode by remember { mutableStateOf<PermissionMode?>(null) }
-    // Where a workstream runs: as the last one did. A container needs a runtime and a login for the agent inside.
-    var inContainer by remember { mutableStateOf(viewModel.lastInContainer) }
-    var readinessCheck by remember { mutableStateOf(0) }
-    val readiness by produceState<ContainerReadiness?>(null, readinessCheck) { value = viewModel.containerReadiness() }
-    var token by remember { mutableStateOf("") }
-    val scope = rememberCoroutineScope()
-    val environments by viewModel.environments.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { viewModel.loadEnvironments() }
-    var environmentId by remember { mutableStateOf(viewModel.lastEnvironment) }
-    val environment = environments.firstOrNull { it.id == environmentId } ?: environments.firstOrNull()
-    // The environment being edited: null while none is; a new one is an empty AgentEnvironment.
-    var editing by remember { mutableStateOf<AgentEnvironment?>(null) }
-    val containerReady = readiness == ContainerReadiness.Ready
-    val mode =
-        pickedMode?.takeIf { it in modes } ?: when {
-            inFolder -> defaultModeOf(modes)
-            inContainer && agent != null -> containerModeOf(agent)
-            else -> workstreamModeOf(modes)
-        }
-    val groups by viewModel.repoGroups.collectAsStateWithLifecycle()
-    // The repositories of the last workstream to start with: most workstreams continue where the last left off.
-    val repos = remember { mutableStateListOf<String>().apply { addAll((groups.firstOrNull { it.name == ClaudeCodeService.LAST_GROUP } ?: groups.firstOrNull())?.urls.orEmpty()) } }
-    var adding by remember { mutableStateOf("") }
-    var name by remember { mutableStateOf("") }
-    val nameFocus = remember { FocusRequester() }
-    var folder by remember { mutableStateOf(suggestedFolders.firstOrNull() ?: System.getProperty("user.home")) }
-    // A folder in a repository starts on its own branch in a worktree, keeping the user's checkout
-    // as it is; the switch is there to work in the folder itself.
-    var worktree by remember { mutableStateOf(true) }
-    // Null while git looks. A folder outside any repository has no worktree to offer.
-    val inRepository by produceState<Boolean?>(null, folder) {
-        value = null
-        value = GitWorktrees.repositoryRoot(File(expandHome(folder))) != null
-    }
-
-    val candidates by viewModel.repoCandidates.collectAsStateWithLifecycle()
-    val searchingGitHub by viewModel.searchingGitHub.collectAsStateWithLifecycle()
-    // Lists the mirrors and runs `gh`: once, when the dialog opens.
-    LaunchedEffect(Unit) { viewModel.loadRepoCatalog() }
-    // With the last workstream's repositories already in, the name is all that is left to type.
-    LaunchedEffect(Unit) { if (repos.isNotEmpty()) nameFocus.requestFocus() }
-
-    // What Go clones: the chosen ones, and a URL still in the field (not a search).
-    fun pendingRepos(): List<String> = (repos + if (looksLikeUrl(adding)) splitUrls(adding) else emptyList()).distinct()
-
-    fun addTyped() {
-        if (looksLikeUrl(adding)) splitUrls(adding).forEach { if (it !in repos) repos.add(it) }
-        adding = ""
-        viewModel.searchRepos("")
-        viewModel.clearNewChatError()
-    }
-
-    // Where is always a choice in the open: working in one's own folder is common, not advanced.
-    val folderMode = inFolder
-    val canGo = !creating && if (folderMode) folder.isNotBlank() else pendingRepos().isNotEmpty() && name.isNotBlank() && (!inContainer || containerReady)
-
-    fun go() {
-        if (!canGo) return
-        if (folderMode) {
-            viewModel.newChat(folder, worktree && inRepository != false, mode, agent?.id, onStarted)
-        } else {
-            addTyped()
-            // Simple: the workstream's own hands-off mode; Advanced: the one the user chose.
-            viewModel.lastInContainer = inContainer
-            viewModel.newWorkstream(repos.toList(), name, agent?.id, mode.takeIf { advanced }, inContainer, environment?.id, onStarted)
-        }
-    }
-
-    val errorText = error?.let { newChatErrorText(it) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = formDialogColor(),
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringRes(Res.string.claude_code_new_workstream), modifier = Modifier.weight(1f))
-                AdvancedToggle(advanced) {
-                    advanced = !advanced
-                    viewModel.clearNewChatError()
-                }
-            }
-        },
-        text = {
-            // Scrolls on a short window: the Start button must never be pushed off screen.
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(FormGap)) {
-                LabeledField(Res.string.claude_code_where) {
-                    SegmentedChoice(
-                        options = listOf(false, true),
-                        selected = inFolder,
-                        label = { stringRes(if (it) Res.string.claude_code_where_folder else Res.string.claude_code_where_clones) },
-                        onSelect = {
-                            inFolder = it
-                            viewModel.clearNewChatError()
-                        },
-                    )
-                }
-                if (folderMode) {
-                    FolderField(viewModel, folder, { folder = it }, suggestedFolders, loaded, errorText)
-                    if (inRepository != false) {
-                        ToggleRow(
-                            title = stringRes(Res.string.claude_code_worktree),
-                            description = stringRes(Res.string.claude_code_worktree_desc),
-                            checked = worktree,
-                            onChange = { worktree = it },
-                        )
-                    }
-                } else {
-                    LabeledField(Res.string.claude_code_workspace_repos, helper = errorText, isError = errorText != null) {
-                        RepoPicker(
-                            repos = repos,
-                            candidates = candidates,
-                            groups = groups,
-                            searchingGitHub = searchingGitHub,
-                            adding = adding,
-                            onAddingChange = {
-                                adding = it
-                                viewModel.searchRepos(it)
-                                viewModel.clearNewChatError()
-                            },
-                            onAdd = ::addTyped,
-                            onPick = { url ->
-                                if (url !in repos) repos.add(url)
-                                viewModel.clearNewChatError()
-                            },
-                            onRemove = { repos.remove(it) },
-                            onUseGroup = { group ->
-                                repos.clear()
-                                repos.addAll(group.urls)
-                                viewModel.clearNewChatError()
-                            },
-                            onForgetGroup = { viewModel.deleteGroup(it.name) },
-                            onSaveGroup = { groupName ->
-                                addTyped()
-                                viewModel.saveGroup(groupName, repos.toList())
-                            },
-                        )
-                    }
-                    ContainerChoice(
-                        inContainer = inContainer,
-                        readiness = readiness,
-                        token = token,
-                        onTokenChange = { token = it },
-                        onSaveToken = {
-                            scope.launch {
-                                viewModel.saveContainerToken(token)
-                                token = ""
-                                readinessCheck++
-                            }
-                        },
-                        onSelect = {
-                            inContainer = it
-                            readinessCheck++
-                            viewModel.clearNewChatError()
-                        },
-                    )
-                    val pressure by produceState<Pair<Int, Int>?>(null, inContainer, environment, readiness) {
-                        value = if (inContainer && readiness == ContainerReadiness.Ready && environment != null) viewModel.memoryPressure(environment) else null
-                    }
-                    pressure?.let { (running, gb) -> InlineHint(pluralStringRes(Res.plurals.claude_code_container_memory, running, running, gb)) }
-                    if (inContainer && environments.isNotEmpty() && readiness != ContainerReadiness.NotInstalled) {
-                        EnvironmentPicker(
-                            environments = environments,
-                            selected = environment?.id,
-                            onSelect = { environmentId = it },
-                            onEdit = { editing = it ?: AgentEnvironment(id = "", name = "") },
-                        )
-                    }
-                    LabeledField(Res.string.claude_code_workstream_name, helper = stringRes(Res.string.claude_code_workstream_name_desc)) {
-                        FormTextField(
-                            value = name,
-                            onValueChange = { name = it },
-                            placeholder = stringRes(Res.string.claude_code_workstream_name_hint),
-                            modifier = Modifier.focusRequester(nameFocus),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-                            keyboardActions = KeyboardActions(onGo = { go() }),
-                        )
-                    }
-                }
-                if (advanced) {
-                    // Which agent works on it, when more than one is installed; remembered for the next workstream.
-                    AgentPicker(installed, agent?.id) { agentId = it }
-                    PermissionField(modes, mode) { pickedMode = it }
-                }
-            }
-        },
-        confirmButton = {
-            // One verb for both: the same thing happens, a chat starts.
-            TextButton(enabled = canGo, onClick = ::go) { Text(stringRes(Res.string.claude_code_start)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringRes(Res.string.cancel)) } },
-    )
-    editing?.let { env ->
-        EnvironmentEditorDialog(
-            initial = env.takeIf { it.id.isNotEmpty() },
-            onSave = { changed ->
-                viewModel.saveEnvironment(changed) { saved -> environmentId = saved.id }
-                editing = null
-            },
-            onArchive = { id ->
-                viewModel.archiveEnvironment(id)
-                if (environmentId == id) environmentId = null
-                editing = null
-            },
-            onDismiss = { editing = null },
-        )
-    }
-}
-
-/**
- * Where a new workstream runs: on this computer, or in a container of its own. Picking the
- * container says what it still needs: a runtime, the runtime started, a login for the agent.
- */
-@Composable
-private fun ContainerChoice(
-    inContainer: Boolean,
-    readiness: ContainerReadiness?,
-    token: String,
-    onTokenChange: (String) -> Unit,
-    onSaveToken: () -> Unit,
-    onSelect: (Boolean) -> Unit,
-) {
-    val helper =
-        if (!inContainer) {
-            null
-        } else {
-            when (readiness) {
-                ContainerReadiness.NotInstalled -> stringRes(Res.string.claude_code_container_missing)
-                ContainerReadiness.NotRunning -> stringRes(Res.string.claude_code_container_stopped)
-                ContainerReadiness.NoLogin -> stringRes(Res.string.claude_code_container_login)
-                ContainerReadiness.Ready -> stringRes(Res.string.claude_code_run_container_desc)
-                null -> null
-            }
-        }
-    val problem = inContainer && readiness != null && readiness != ContainerReadiness.Ready
-    LabeledField(Res.string.claude_code_run_on, helper = helper, isError = problem) {
-        SegmentedChoice(
-            options = listOf(false, true),
-            selected = inContainer,
-            label = { stringRes(if (it) Res.string.claude_code_run_container else Res.string.claude_code_run_here) },
-            onSelect = onSelect,
-        )
-    }
-    if (inContainer && readiness == ContainerReadiness.NoLogin) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FormTextField(
-                value = token,
-                onValueChange = onTokenChange,
-                placeholder = stringRes(Res.string.claude_code_container_token),
-                modifier = Modifier.weight(1f),
-                visualTransformation = PasswordVisualTransformation(),
-            )
-            TextButton(enabled = token.isNotBlank(), onClick = onSaveToken) { Text(stringRes(Res.string.claude_code_container_token_save)) }
-        }
-    }
-}
-
-/** A quiet warning under a field. */
-@Composable
-private fun InlineHint(text: String) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-}
-
-/** The way to the rest of the options: faint until hovered, lit while they show. */
-@Composable
-private fun AdvancedToggle(
-    on: Boolean,
-    onClick: () -> Unit,
-) {
-    val label = stringRes(Res.string.claude_code_advanced)
-    val hover = remember { MutableInteractionSource() }
-    val hovered by hover.collectIsHoveredAsState()
-    HoverTooltip(label) {
-        Dense {
-            IconButton(onClick = onClick, interactionSource = hover, modifier = Modifier.size(32.dp)) {
-                Icon(
-                    MaterialSymbols.Tune,
-                    contentDescription = label,
-                    tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.grayText.copy(alpha = if (hovered) 1f else 0.45f),
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        }
-    }
-}
-
-/** A folder already on this computer: typed, browsed to, or one sessions ran in before. */
-@Composable
-private fun FolderField(
-    viewModel: ClaudeCodeSessionsViewModel,
-    folder: String,
-    onFolder: (String) -> Unit,
-    suggestedFolders: List<String>,
-    loaded: Boolean,
-    error: String?,
-) {
-    val scope = rememberCoroutineScope()
-    val browseTitle = stringRes(Res.string.claude_code_browse)
-    LabeledField(Res.string.claude_code_folder, helper = error, isError = error != null) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            FormTextField(
-                value = folder,
-                onValueChange = {
-                    onFolder(it)
-                    viewModel.clearNewChatError()
-                },
-                isError = error != null,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-                trailingIcon = {
-                    HoverTooltip(browseTitle) {
-                        IconButton(onClick = {
-                            scope.launch {
-                                pickFolder(browseTitle, folder)?.let {
-                                    onFolder(it)
-                                    viewModel.clearNewChatError()
-                                }
-                            }
-                        }) { Icon(MaterialSymbols.Folder, contentDescription = browseTitle) }
-                    }
-                },
-            )
-            // The folders sessions ran in, one row that scrolls sideways. Its height is kept
-            // while the list loads, so the dialog doesn't jump under the pointer.
-            if (!loaded) {
-                Spacer(Modifier.height(32.dp))
-            } else if (suggestedFolders.size > 1) {
-                Dense {
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(InlineGap)) {
-                        suggestedFolders.take(12).forEach { cwd ->
-                            HoverTooltip(cwd) {
-                                FilterChip(selected = folder == cwd, onClick = { onFolder(cwd) }, label = { Text(folderName(cwd), maxLines = 1) })
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Why a new session didn't start, in the user's words. */
-@Composable
-private fun newChatErrorText(error: NewChatError): String =
-    when (error) {
-        NewChatError.NotAFolder -> stringRes(Res.string.claude_code_error_not_a_folder)
-        NewChatError.NotARepository -> stringRes(Res.string.claude_code_error_not_a_repository)
-        is NewChatError.WorktreeFailed -> stringRes(Res.string.claude_code_error_worktree, error.message ?: "")
-        is NewChatError.CloneFailed -> stringRes(Res.string.claude_code_workspace_clone_failed, error.message ?: "")
-    }
 
 /** The permission mode, as segments, with what the chosen one does under them. */
 @Composable
