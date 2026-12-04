@@ -21,6 +21,8 @@
 package com.vitorpamplona.amethyst.commons.feeds
 
 import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
+import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.isInMutedThread
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedTopNavFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.global.GlobalTopNavFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.noteBased.muted.MutedAuthorsByOutboxTopNavFilter
@@ -44,9 +46,16 @@ class FilterByListParams(
 ) {
     fun isNotHidden(userHex: String) = !(hiddenLists.hiddenUsers.contains(userHex) || hiddenLists.spammers.contains(userHex))
 
+    /**
+     * Not in a muted thread: neither by the root [noteEvent] names nor, when its note is cached, by
+     * any note up its reply chain, since a reply can name a made-up root or none.
+     */
     fun isNotInMutedThread(noteEvent: Event): Boolean {
-        if (hiddenLists.mutedThreads.isEmpty()) return true
-        return !hiddenLists.mutedThreads.contains(noteEvent.threadRootIdOrSelf())
+        val mutedThreads = hiddenLists.mutedThreads
+        if (mutedThreads.isEmpty()) return true
+        if (mutedThreads.contains(noteEvent.threadRootIdOrSelf())) return false
+        val note = LocalCache.getNoteIfExists(noteEvent.id) ?: return true
+        return !note.isInMutedThread(mutedThreads)
     }
 
     fun isNotInTheFuture(noteEvent: Event) = noteEvent.createdAt <= now

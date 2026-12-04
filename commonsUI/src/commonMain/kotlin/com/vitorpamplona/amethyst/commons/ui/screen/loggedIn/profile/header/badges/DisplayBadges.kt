@@ -55,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.badges.BadgeAwardValidity
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
@@ -69,6 +70,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.event.EventFind
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.badge_award_image
 import com.vitorpamplona.amethyst.commons.resources.badge_award_image_for
+import com.vitorpamplona.amethyst.commons.resources.badge_issued_by
 import com.vitorpamplona.amethyst.commons.resources.badge_untitled
 import com.vitorpamplona.amethyst.commons.resources.profile_badges_header
 import com.vitorpamplona.amethyst.commons.resources.profile_badges_title
@@ -77,10 +79,13 @@ import com.vitorpamplona.amethyst.commons.ui.components.RobohashAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.ClickableUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
+import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.tags.events.ETag
 import com.vitorpamplona.quartz.nip58Badges.accepted.AcceptedBadgeSetEvent
 import com.vitorpamplona.quartz.nip58Badges.award.BadgeAwardEvent
@@ -147,12 +152,13 @@ private fun WatchAndRenderBadgeList(
     if (badgeList.isEmpty()) return
 
     val isMe = baseUser.pubkeyHex == accountViewModel.userProfile().pubkeyHex
-    RenderProfileBadgeStrip(badgeList, isMe, accountViewModel, nav)
+    RenderProfileBadgeStrip(baseUser.pubkeyHex, badgeList, isMe, accountViewModel, nav)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RenderProfileBadgeStrip(
+    profileOwner: HexKey,
     list: ImmutableList<ETag>,
     isMe: Boolean,
     accountViewModel: AccountViewModel,
@@ -195,7 +201,7 @@ private fun RenderProfileBadgeStrip(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             visible.forEach { eTag ->
-                LoadDefinitionForAward(eTag, accountViewModel) { defNote ->
+                LoadDefinitionForAward(eTag, profileOwner, accountViewModel) { defNote, _ ->
                     BadgeThumb(defNote, accountViewModel, nav)
                 }
             }
@@ -207,6 +213,7 @@ private fun RenderProfileBadgeStrip(
 
     if (showAllSheet) {
         AllBadgesSheet(
+            profileOwner = profileOwner,
             awards = list,
             accountViewModel = accountViewModel,
             nav = nav,
@@ -241,6 +248,7 @@ private fun OverflowChip(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AllBadgesSheet(
+    profileOwner: HexKey,
     awards: ImmutableList<ETag>,
     accountViewModel: AccountViewModel,
     nav: INav,
@@ -260,9 +268,10 @@ private fun AllBadgesSheet(
         )
         LazyColumn(modifier = Modifier.fillMaxWidth()) {
             items(items = awards, key = { it.eventId }) { eTag ->
-                LoadDefinitionForAward(eTag, accountViewModel) { defNote ->
+                LoadDefinitionForAward(eTag, profileOwner, accountViewModel) { defNote, issuer ->
                     BadgeSheetRow(
                         defNote = defNote,
+                        issuer = issuer,
                         accountViewModel = accountViewModel,
                         onClick = {
                             val route = routeFor(defNote, accountViewModel.account)
@@ -282,6 +291,7 @@ private fun AllBadgesSheet(
 @Composable
 private fun BadgeSheetRow(
     defNote: Note,
+    issuer: User,
     accountViewModel: AccountViewModel,
     onClick: () -> Unit,
 ) {
@@ -322,15 +332,39 @@ private fun BadgeSheetRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            // Who awarded it: the badge's name and picture are the issuer's own words, so the
+            // issuer is what tells a real badge from a lookalike.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringRes(Res.string.badge_issued_by),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(modifier = Modifier.size(4.dp))
+                ClickableUserPicture(baseUser = issuer, size = 16.dp, accountViewModel = accountViewModel)
+                Spacer(modifier = Modifier.size(4.dp))
+                UsernameDisplay(
+                    baseUser = issuer,
+                    fontWeight = FontWeight.Normal,
+                    textColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    accountViewModel = accountViewModel,
+                )
+            }
         }
     }
 }
 
+/**
+ * The definition [eTag]'s award shows on [profileOwner]'s profile, with the award's issuer. An
+ * award shows nothing unless its signer wrote the definition and [profileOwner] is an awardee:
+ * see [BadgeAwardValidity].
+ */
 @Composable
 private fun LoadDefinitionForAward(
     eTag: ETag,
+    profileOwner: HexKey,
     accountViewModel: AccountViewModel,
-    content: @Composable (Note) -> Unit,
+    content: @Composable (Note, User) -> Unit,
 ) {
     val awardNote =
         produceState(
@@ -345,9 +379,11 @@ private fun LoadDefinitionForAward(
 
     awardNote.value?.let { note ->
         val awardEvent by observeNoteEvent<BadgeAwardEvent>(note, accountViewModel)
-        awardEvent?.awardDefinition()?.firstOrNull()?.let { defAddr ->
+        awardEvent?.let { award ->
+            val defAddr = remember(award, profileOwner) { BadgeAwardValidity.definitionFor(award, profileOwner) } ?: return@let
+            val issuer = remember(award) { LocalCache.getOrCreateUser(award.pubKey) }
             LoadAddressableNote(defAddr) { defNote ->
-                defNote?.let { content(it) }
+                defNote?.let { content(it, issuer) }
             }
         }
     }

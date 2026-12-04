@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
+import com.vitorpamplona.amethyst.commons.relays.cappedHintsForKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.episode.PodcastEpisodeEvent
@@ -53,7 +54,7 @@ fun filterOnePodcast(
     // we've seen the key on plus stored hints when no NIP-65 list is known.
     val relays =
         user.outboxRelays()?.ifEmpty { null }
-            ?: (user.allUsedRelays() + cache.relayHints.hintsForKey(user.pubkeyHex))
+            ?: (user.allUsedRelays() + cache.relayHints.cappedHintsForKey(user.pubkeyHex))
 
     return relays.flatMap { relay ->
         listOf(

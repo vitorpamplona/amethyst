@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursors
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
+import com.vitorpamplona.amethyst.commons.relays.cappedHintsForKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
@@ -79,7 +80,7 @@ fun filterDrssShowEpisodes(
 ): List<RelayBasedFilter> {
     val relays =
         bot.outboxRelays()?.ifEmpty { null }
-            ?: (bot.allUsedRelays() + cache.relayHints.hintsForKey(bot.pubkeyHex))
+            ?: (bot.allUsedRelays() + cache.relayHints.cappedHintsForKey(bot.pubkeyHex))
 
     return relays.map { relay ->
         RelayBasedFilter(

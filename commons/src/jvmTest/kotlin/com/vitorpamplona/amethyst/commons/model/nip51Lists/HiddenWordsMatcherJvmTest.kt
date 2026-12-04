@@ -66,9 +66,10 @@ class HiddenWordsMatcherJvmTest {
     @Test
     fun matchingAllocatesNothing() {
         val threads = ManagementFactory.getThreadMXBean() as? ThreadMXBean ?: return
-        val matcher = HiddenWordsMatcher.of(List(1_000) { "spamword$it" }.toSet(), setOf("straße", "ΟΔΟΣ"))
-        // "ſpamword12" folds to a word and is turned down; "straße" is one of the terms scanned the old way.
-        val text = "An ordinary note about coffee, relays and the weather, with no ſpamword12 in it at all. ".repeat(4)
+        val matcher = HiddenWordsMatcher.of(List(1_000) { "spamword$it" }.toSet() + "airdrop", setOf("straße", "ΟΔΟΣ"))
+        // "aırdrop" (dotless ı) folds to a word and is turned down; "straße" is one of the terms
+        // scanned the old way. No char in it is one the matching skeleton rewrites.
+        val text = "An ordinary note about coffee, relays and the weather, with no aırdrop in it at all. ".repeat(4)
         var found = 0
         repeat(2_000) { if (matcher.matches(text)) found++ }
 

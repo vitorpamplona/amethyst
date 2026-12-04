@@ -33,6 +33,7 @@ import com.vitorpamplona.amethyst.commons.model.textNoteModifications
 import com.vitorpamplona.amethyst.commons.relayClient.user.LocalUserFinderAccount
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderAccount
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.approval.CommunityPostApprovalEvent
@@ -301,6 +302,8 @@ fun observeNoteReactionCount(
     note: Note,
     account: UserFinderAccount = LocalUserFinderAccount.current,
     dataSource: EventFinderFilterAssembler = LocalEventFinder.current,
+    // Users whose reactions the counter leaves out: the ones the account hides.
+    isHidden: (HexKey) -> Boolean = { false },
 ): State<Int> {
     // Subscribe in the relay for changes in this note.
     EventFinderFilterAssemblerSubscription(note, account, dataSource)
@@ -312,13 +315,13 @@ fun observeNoteReactionCount(
                 .flow()
                 .reactions.stateFlow
                 .sample(200)
-                .mapLatest { it.note.countReactions() }
+                .mapLatest { it.note.countReactions(isHidden) }
                 .distinctUntilChanged()
                 .flowOn(Dispatchers.IO)
         }
 
     // Subscribe in the LocalCache for changes that arrive in the device
-    return flow.collectAsStateWithLifecycle(note.countReactions())
+    return flow.collectAsStateWithLifecycle(note.countReactions(isHidden))
 }
 
 @Composable
@@ -380,6 +383,8 @@ fun observeNoteRepostCount(
     note: Note,
     account: UserFinderAccount = LocalUserFinderAccount.current,
     dataSource: EventFinderFilterAssembler = LocalEventFinder.current,
+    // Users whose reposts the counter leaves out: the ones the account hides.
+    isHidden: (HexKey) -> Boolean = { false },
 ): State<Int> {
     // Subscribe in the relay for changes in this note.
     EventFinderFilterAssemblerSubscription(note, account, dataSource)
@@ -391,11 +396,12 @@ fun observeNoteRepostCount(
                 .flow()
                 .boosts.stateFlow
                 .sample(200)
-                .mapLatest { note.boosts.size }
+                .mapLatest { note.countBoosts(isHidden) }
                 .distinctUntilChanged()
+                .flowOn(Dispatchers.IO)
         }
 
-    return flow.collectAsStateWithLifecycle(note.boosts.size)
+    return flow.collectAsStateWithLifecycle(note.countBoosts(isHidden))
 }
 
 @Composable

@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.model.nip51Lists
 
+import com.vitorpamplona.amethyst.commons.util.matchingSkeleton
+import com.vitorpamplona.amethyst.commons.util.needsMatchingSkeleton
 import com.vitorpamplona.quartz.nip01Core.metadata.UserMetadata
 import com.vitorpamplona.quartz.utils.containsAny
 import kotlin.random.Random
@@ -30,14 +32,19 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class HiddenWordsMatcherTest {
-    /** What the old scan finds: `containsAny` over the same terms, and nothing when there are none. */
+    /**
+     * What the old scan finds, `containsAny` over the same terms, and nothing when there are
+     * none; then the same over the text's matching skeleton when it has chars that could
+     * disguise a word.
+     */
     private fun linear(
         ownWords: Set<String>,
         listWords: Set<String>,
         text: String,
     ): Boolean {
         val terms = HiddenWordsMatcher.matcherTerms(ownWords, listWords)
-        return terms.isNotEmpty() && text.containsAny(terms)
+        if (terms.isEmpty()) return false
+        return text.containsAny(terms) || (needsMatchingSkeleton(text) && matchingSkeleton(text).containsAny(terms))
     }
 
     private fun assertSameAsLinear(
@@ -120,9 +127,10 @@ class HiddenWordsMatcherTest {
     }
 
     @Test
-    fun charsThatOnlyFoldToALetterDoNotMatchIt() {
-        assertFalse(HiddenWordsMatcher.of(setOf("sun")).matches("ſun"), "the long s is not s today")
-        assertFalse(HiddenWordsMatcher.of(setOf("kilo")).matches("Kilo"), "nor is the Kelvin sign k")
+    fun charsThatNormalizeToALetterMatchIt() {
+        // NFKC turns the long s into s and the Kelvin sign into K: a word spelled with them is the word.
+        assertTrue(HiddenWordsMatcher.of(setOf("sun")).matches("ſun"), "the long s is s")
+        assertTrue(HiddenWordsMatcher.of(setOf("kilo")).matches("Kilo"), "and the Kelvin sign is k")
         assertSameAsLinear(setOf("sun", "kilo"), emptySet(), "ſun", "SUN", "Kilo", "KILO", "ſK")
         assertSameAsLinear(setOf("ſun", "Kilo"), emptySet(), "ſun", "SUN", "sun", "Kilo", "KILO", "kilo")
     }
@@ -140,6 +148,22 @@ class HiddenWordsMatcherTest {
         assertSameAsLinear(setOf("免费空投", "😀👍x"), emptySet(), "这是免费空投活动", "免费空", "😀👍X", "😀👍", "😀😀👍x")
         // Deseret: a case pair outside the BMP, whose two cases are different surrogate pairs.
         assertSameAsLinear(setOf("𐐀ab"), emptySet(), "𐐀AB", "𐐨ab", "\uD801ab")
+    }
+
+    @Test
+    fun invisibleCharsCompatibilityFormsAndLookalikesDoNotSlipAWordPast() {
+        val matcher = HiddenWordsMatcher.of(setOf("airdrop"))
+        assertTrue(matcher.matches("free air\u200Bdrop"), "zero-width space")
+        assertTrue(matcher.matches("free air\u00ADdrop"), "soft hyphen")
+        assertTrue(matcher.matches("free a\u202Eirdrop"), "bidi override")
+        assertTrue(matcher.matches("free ａｉｒｄｒｏｐ"), "fullwidth")
+        assertTrue(matcher.matches("free \uD835\uDC1A\uD835\uDC22\uD835\uDC2B\uD835\uDC1D\uD835\uDC2B\uD835\uDC28\uD835\uDC29"), "mathematical bold")
+        assertTrue(matcher.matches("free \u0430irdr\u043Ep"), "Cyrillic a and o")
+        assertTrue(matcher.matches("FREE \u0410IRDR\u041EP"), "Cyrillic capitals")
+        assertTrue(HiddenWordsMatcher.of(setOf("ａｉｒｄｒｏｐ")).matches("free airdrop"), "a fullwidth word finds the plain one")
+        assertTrue(HiddenWordsMatcher.of(setOf("air\u200Bdrop")).matches("free airdrop"), "an invisible char in the word")
+        assertFalse(matcher.matches("free air drop"), "a real space still separates")
+        assertFalse(matcher.matches("free \u0430irpl\u0430ne"))
     }
 
     // --- Words ---
@@ -268,7 +292,8 @@ class HiddenWordsMatcherTest {
      * A tiny alphabet, so words share prefixes and the failure and output links are taken, with
      * hits planted from each term's own two cases position by position (the chars the old rule
      * accepts, `S` for `ß` included) and near misses where one position is a char that folds
-     * alike but is not accepted (`ſ` for `s`, `ı` for `i`).
+     * alike but is not accepted as written (`ſ` for `s`, `ı` for `i`; the matching skeleton then
+     * takes `ſ` and the Kelvin sign back, and the old scan here does the same).
      */
     @Test
     fun agreesWithTheOldScanOnTermAwarePlantsOverATinyAlphabet() {
@@ -306,7 +331,8 @@ class HiddenWordsMatcherTest {
                 }
             }
         }
-        assertTrue(hits > 3_000 && misses > 1_000 && nearMisses > 1_000, "$hits hits, $misses misses, $nearMisses near misses")
+        // The NFKC pass turns some near misses (`ſ`, the Kelvin sign) into hits, so fewer cases miss.
+        assertTrue(hits > 3_000 && misses > 500 && nearMisses > 1_000, "$hits hits, $misses misses, $nearMisses near misses")
     }
 
     private fun word(

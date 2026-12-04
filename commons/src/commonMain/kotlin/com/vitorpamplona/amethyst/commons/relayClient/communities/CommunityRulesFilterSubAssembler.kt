@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.SingleSubEose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
+import com.vitorpamplona.amethyst.commons.relays.cappedHintsForAddress
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefinitionEvent
@@ -59,7 +60,7 @@ class CommunityRulesFilterSubAssembler(
             val communityRelays =
                 (
                     commEvent.relayUrls().ifEmpty {
-                        cache.relayHints.hintsForAddress(commEvent.addressTag())
+                        cache.relayHints.cappedHintsForAddress(commEvent.addressTag())
                     } + key.community.relayUrls()
                 ).toSet()
 

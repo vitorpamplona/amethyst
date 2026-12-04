@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursorHolder
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.SingleSubEoseManager
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
+import com.vitorpamplona.amethyst.commons.relays.cappedHintsForKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.utils.mapOfSet
@@ -43,7 +44,7 @@ class UserProfileMetadataFilterSubAssembler(
                     val relays =
                         user.outboxRelays()?.ifEmpty { null }
                             ?: user.allUsedRelaysOrNull()
-                            ?: cache.relayHints.hintsForKey(user.pubkeyHex)
+                            ?: cache.relayHints.cappedHintsForKey(user.pubkeyHex)
 
                     relays.forEach { relay ->
                         add(relay, user.pubkeyHex)

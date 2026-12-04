@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model
 
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
+import com.vitorpamplona.amethyst.commons.relays.cappedHintsForKey
 import com.vitorpamplona.amethyst.commons.relays.dialableRelays
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -124,7 +125,7 @@ class BroadcastRelayPlanner(
             user.inboxRelays()?.ifEmpty { null }?.toSet()
                 ?: (
                     cache.relayHints
-                        .hintsForKey(user.pubkeyHex)
+                        .cappedHintsForKey(user.pubkeyHex)
                         .toSet() + user.allUsedRelays()
                 )
         }
@@ -139,7 +140,7 @@ class BroadcastRelayPlanner(
                 ?.ifEmpty { null }
                 ?.toSet()
                 ?: cache.relayHints
-                    .hintsForKey(pubkey)
+                    .cappedHintsForKey(pubkey)
                     .toSet()
         }
 
@@ -355,12 +356,12 @@ class BroadcastRelayPlanner(
                 val relays =
                     author.outboxRelays()?.ifEmpty { null }
                         ?: author.allUsedRelaysOrNull()
-                        ?: cache.relayHints.hintsForKey(author.pubkeyHex)
+                        ?: cache.relayHints.cappedHintsForKey(author.pubkeyHex)
 
                 relayList.addAll(relays)
             }
         } else {
-            relayList.addAll(cache.relayHints.hintsForKey(event.pubKey))
+            relayList.addAll(cache.relayHints.cappedHintsForKey(event.pubKey))
         }
 
         if (event is PubKeyHintProvider) {
@@ -477,7 +478,7 @@ class BroadcastRelayPlanner(
 
         val inboxRelaysOfTheAuthorOfTheOriginalNote =
             note.author?.inboxRelays() ?: note.author?.pubkeyHex?.let {
-                cache.relayHints.hintsForKey(it)
+                cache.relayHints.cappedHintsForKey(it)
             } ?: emptyList()
 
         val reactionOutBoxRelays = source.outboxRelays()
@@ -494,7 +495,7 @@ class BroadcastRelayPlanner(
                         ?.inboxRelays()
                         ?.ifEmpty { null }
                         ?.toSet()
-                        ?: cache.relayHints.hintsForKey(pubkey).toSet()
+                        ?: cache.relayHints.cappedHintsForKey(pubkey).toSet()
                 }
             }
 
@@ -514,7 +515,7 @@ class BroadcastRelayPlanner(
                             replyToAuthor.inboxRelays()?.ifEmpty { null }?.toSet()
                                 ?: replyToAuthor.allUsedRelaysOrNull()
                                 ?: cache.relayHints
-                                    .hintsForKey(replyToAuthor.pubkeyHex)
+                                    .cappedHintsForKey(replyToAuthor.pubkeyHex)
                                     .ifEmpty { null }
                                     ?.toSet()
                                 ?: emptySet()

@@ -120,7 +120,7 @@ fun observeNoteReactions(
 fun observeNoteReactionCount(
     note: Note,
     accountViewModel: AccountViewModel,
-): State<Int> = sharedObserveNoteReactionCount(note, accountViewModel.account, accountViewModel.dataSources().eventFinder)
+): State<Int> = sharedObserveNoteReactionCount(note, accountViewModel.account, accountViewModel.dataSources().eventFinder, accountViewModel::isHiddenAuthor)
 
 @Composable
 fun observeNoteZaps(
@@ -145,7 +145,7 @@ fun observeNoteRepostsBy(
 fun observeNoteRepostCount(
     note: Note,
     accountViewModel: AccountViewModel,
-): State<Int> = sharedObserveNoteRepostCount(note, accountViewModel.account, accountViewModel.dataSources().eventFinder)
+): State<Int> = sharedObserveNoteRepostCount(note, accountViewModel.account, accountViewModel.dataSources().eventFinder, accountViewModel::isHiddenAuthor)
 
 @Composable
 fun observeNoteReferences(

@@ -45,7 +45,6 @@ import com.vitorpamplona.quartz.nip01Core.tags.hashtags.anyHashTag
 import com.vitorpamplona.quartz.nip01Core.tags.publishedAt.PublishedAtProvider
 import com.vitorpamplona.quartz.nip03Timestamp.VerificationState
 import com.vitorpamplona.quartz.nip10Notes.BaseThreadedEvent
-import com.vitorpamplona.quartz.nip10Notes.threadRootIdOrSelf
 import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
@@ -102,10 +101,37 @@ class AddressableNote(
 
     override fun address() = address
 
+    /**
+     * The `published_at` the kind carries, which every edit keeps, else `created_at`. Never later
+     * than `created_at`: a date in the future would pin the item at the top of every feed sorted
+     * by it, and nothing can be published after the event that says so was signed.
+     */
     override fun createdAt(): Long? {
         val currentEvent = event ?: return null
-        if (currentEvent is PublishedAtProvider) return currentEvent.publishedAt() ?: currentEvent.createdAt
+        if (currentEvent is PublishedAtProvider) {
+            return currentEvent.publishedAt()?.let { minOf(it, currentEvent.createdAt) } ?: currentEvent.createdAt
+        }
         return currentEvent.createdAt
+    }
+
+    /**
+     * Ids of the versions of this address that were loaded as notes of their own, newest last,
+     * at most [MAX_VERSION_IDS]. An `a` deletion removes them through here rather than by
+     * scanning every note in the cache.
+     */
+    @Volatile
+    var versionIds: List<HexKey> = emptyList()
+        private set
+
+    fun addVersion(id: HexKey) {
+        syncLock.withLock {
+            if (id in versionIds) return
+            versionIds = (versionIds + id).takeLast(MAX_VERSION_IDS)
+        }
+    }
+
+    companion object {
+        const val MAX_VERSION_IDS = 32
     }
 
     fun dTag(): String = address.dTag
@@ -123,7 +149,7 @@ open class Note(
     // Per-instance lock shared by the previously @Synchronized methods (zap /
     // onchain-zap / zap-payment / relay-add / flowSet lifecycle). Replaces the
     // JVM-only @Synchronized annotation so this class compiles on iOS.
-    private val syncLock = KmpLock()
+    protected val syncLock = KmpLock()
 
     // These fields are only available after the Text Note event is received.
     // They are immutable after that.
@@ -542,6 +568,21 @@ open class Note(
         reactions.forEach { total += it.value.size }
         return total
     }
+
+    /**
+     * [countReactions] without the ones from users [isHidden] says the account hides, so muted
+     * or spamming accounts cannot pad the count.
+     */
+    fun countReactions(isHidden: (HexKey) -> Boolean): Int {
+        var total = 0
+        reactions.forEach { (_, notes) ->
+            notes.forEach { if (it.author?.pubkeyHex?.let(isHidden) != true) total++ }
+        }
+        return total
+    }
+
+    /** How many reposts, without the ones from users [isHidden] says the account hides. */
+    fun countBoosts(isHidden: (HexKey) -> Boolean): Int = boosts.count { it.author?.pubkeyHex?.let(isHidden) != true }
 
     fun addReply(note: Note) {
         syncLock.withLock {
@@ -1648,6 +1689,8 @@ open class Note(
     fun boostedBy(loggedIn: User): List<Note> = boosts.filter { it.author == loggedIn }
 
     fun moveAllReferencesTo(note: AddressableNote) {
+        note.addVersion(idHex)
+
         // migrates these comments to a new version
         replies.forEach {
             note.addReply(it)
@@ -1729,9 +1772,7 @@ open class Note(
             return true
         }
 
-        if (accountChoices.mutedThreads.isNotEmpty() &&
-            accountChoices.mutedThreads.contains(thisEvent.threadRootIdOrSelf())
-        ) {
+        if (isInMutedThread(accountChoices.mutedThreads)) {
             return true
         }
 

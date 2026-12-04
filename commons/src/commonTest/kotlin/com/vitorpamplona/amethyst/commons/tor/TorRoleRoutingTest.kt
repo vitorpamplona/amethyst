@@ -151,6 +151,29 @@ class TorRoleRoutingTest {
     }
 
     @Test
+    fun aUrlWithUserInfoOrAnAmbiguousHostIsNeverTakenForLocal() {
+        val tricky =
+            listOf(
+                "https://u:p@evil.com/x.jpg",
+                "https://localhost@evil.com/x.jpg",
+                "https://127.0.0.1:80@evil.com/x.jpg",
+                "wss://u:p@evil.com/",
+                "https://evil.com\\.localhost/x.jpg",
+                "https://evil.com\\@localhost/x.jpg",
+            )
+        for (torType in listOf(TorType.INTERNAL, TorType.EXTERNAL)) {
+            for (role in urlRoles) {
+                for (own in listOf(true, false)) {
+                    val routing = TorRoleRouting(settings(torType, onionRelaysViaTor = own, own = role.switch, ownValue = own))
+                    for (url in tricky) {
+                        assertEquals(true, role.decide(routing, url), "${role.name} $torType own=$own $url must go through Tor")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun decisionsReadTheSettingsLive() {
         val settings = TorSettingsFlow(torType = MutableStateFlow(TorType.INTERNAL))
         val routing = TorRoleRouting(settings)

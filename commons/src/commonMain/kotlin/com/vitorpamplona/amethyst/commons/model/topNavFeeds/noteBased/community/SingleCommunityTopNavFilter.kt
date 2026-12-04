@@ -24,6 +24,7 @@ import androidx.compose.runtime.Immutable
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedTopNavFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.OutboxRelayLoader
+import com.vitorpamplona.amethyst.commons.relays.cappedHintsForAddress
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -85,7 +86,7 @@ class SingleCommunityTopNavFilter(
         // go by hints
         return blockedRelays.map { blocked ->
             SingleCommunityTopNavPerRelayFilterSet(
-                cache.relayHints.hintsForAddress(community).minus(blocked).associateWith {
+                cache.relayHints.cappedHintsForAddress(community).minus(blocked).associateWith {
                     SingleCommunityTopNavPerRelayFilter(community, authors)
                 },
             )
@@ -115,7 +116,7 @@ class SingleCommunityTopNavFilter(
 
         // go by hints
         return SingleCommunityTopNavPerRelayFilterSet(
-            cache.relayHints.hintsForAddress(community).minus(blockedRelays.value).associateWith {
+            cache.relayHints.cappedHintsForAddress(community).minus(blockedRelays.value).associateWith {
                 SingleCommunityTopNavPerRelayFilter(community, authors)
             },
         )

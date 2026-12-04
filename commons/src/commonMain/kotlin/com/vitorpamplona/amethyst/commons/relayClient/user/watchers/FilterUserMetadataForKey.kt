@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.relayClient.event.loaders.forEachChunk
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
+import com.vitorpamplona.amethyst.commons.relays.cappedHintsForKey
 import com.vitorpamplona.quartz.buzz.agentProfiles.AgentProfileEvent
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -78,7 +79,7 @@ fun filterUserMetadataForKey(
                 val relays =
                     when {
                         outbox == null ->
-                            key.allUsedRelays() + relayHints.hintsForKey(key.pubkeyHex) + indexRelays
+                            key.allUsedRelays() + relayHints.cappedHintsForKey(key.pubkeyHex) + indexRelays
                         // Outbox is published but exhausted (every relay either EOSE'd
                         // or is known-unreachable) and metadata is still missing —
                         // widen to indexers so a misconfigured outbox doesn't strand

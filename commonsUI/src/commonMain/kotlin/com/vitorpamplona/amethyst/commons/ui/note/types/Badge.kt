@@ -57,8 +57,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.vitorpamplona.amethyst.commons.badges.BadgeAwardValidity
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
@@ -153,7 +155,14 @@ fun RenderBadgeAward(
 
     val noteEvent = note.event as? BadgeAwardEvent ?: return
 
-    val definitionNote = note.replyTo?.firstOrNull()
+    // Only a definition the award's own signer wrote: anyone can sign a kind 8 that names an
+    // official badge, and showing it would hand them that badge's name and picture.
+    val definitionNote =
+        remember(note, noteEvent) {
+            BadgeAwardValidity.issuedDefinition(noteEvent)?.let { address ->
+                note.replyTo?.firstOrNull { (it as? AddressableNote)?.address == address }
+            }
+        }
     val definition by
         if (definitionNote != null) {
             observeNoteEvent<BadgeDefinitionEvent>(definitionNote, accountViewModel)

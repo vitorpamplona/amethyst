@@ -30,6 +30,8 @@ import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursorHo
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
+import com.vitorpamplona.amethyst.commons.relays.cappedHintsForEvent
+import com.vitorpamplona.amethyst.commons.relays.cappedHintsForKey
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
@@ -110,7 +112,7 @@ class ChessGameSubAssembler(
         val relays = mutableSetOf<NormalizedRelayUrl>()
         relays.addAll(account.outboxRelays.flow.value)
         relays.addAll(account.notificationRelays.flow.value)
-        relays.addAll(cache.relayHints.hintsForEvent(key.gameId))
+        relays.addAll(cache.relayHints.cappedHintsForEvent(key.gameId))
 
         val start = cache.getNoteIfExists(key.gameId)
         if (start != null) {
@@ -127,7 +129,7 @@ class ChessGameSubAssembler(
             players.remove(account.userProfile().pubkeyHex)
             players.forEach { player ->
                 val user = cache.getUserIfExists(player) ?: return@forEach
-                relays.addAll(user.outboxRelays() ?: user.allUsedRelaysOrNull() ?: cache.relayHints.hintsForKey(player))
+                relays.addAll(user.outboxRelays() ?: user.allUsedRelaysOrNull() ?: cache.relayHints.cappedHintsForKey(player))
             }
         }
         return relays

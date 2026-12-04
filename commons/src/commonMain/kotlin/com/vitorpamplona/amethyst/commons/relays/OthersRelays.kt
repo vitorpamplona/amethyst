@@ -21,6 +21,8 @@
 package com.vitorpamplona.amethyst.commons.relays
 
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.hints.HintIndexer
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.isDialableFromOthers
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
@@ -35,16 +37,38 @@ import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
  * them). Quartz's parsers return every relay; these accessors are the only way the app reads
  * another user's lists for dialing, and the user's own lists are read with the unfiltered
  * `all*` accessors instead.
+ *
+ * The same lists are also the only way anyone can make this app open sockets in bulk: one kind
+ * 10002 can name hundreds of relays. Each list of someone else's is cut to its first
+ * [MAX_RELAYS_PER_OTHER_USER] dialable relays (NIP-65 asks for a few), and a hint lookup returns
+ * at most [MAX_HINT_RELAYS_PER_LOOKUP].
  */
 
+/** At most this many relays of one other user's list are dialed: NIP-65 asks for 2 to 4 per list. */
+const val MAX_RELAYS_PER_OTHER_USER = 8
+
+/** At most this many relays from hints are dialed per lookup. */
+const val MAX_HINT_RELAYS_PER_LOOKUP = 5
+
+private fun List<NormalizedRelayUrl>.dialable() = asSequence().filter { it.isDialableFromOthers() }.take(MAX_RELAYS_PER_OTHER_USER).toList()
+
 /** Write (outbox) relays of someone else that we may dial, or null when none is left. */
-fun AdvertisedRelayListEvent.dialableWriteRelays(): List<NormalizedRelayUrl>? = allWriteRelaysNorm()?.filter { it.isDialableFromOthers() }?.ifEmpty { null }
+fun AdvertisedRelayListEvent.dialableWriteRelays(): List<NormalizedRelayUrl>? = allWriteRelaysNorm()?.dialable()?.ifEmpty { null }
 
 /** Read (inbox) relays of someone else that we may dial, or null when none is left. */
-fun AdvertisedRelayListEvent.dialableReadRelays(): List<NormalizedRelayUrl>? = allReadRelaysNorm()?.filter { it.isDialableFromOthers() }?.ifEmpty { null }
+fun AdvertisedRelayListEvent.dialableReadRelays(): List<NormalizedRelayUrl>? = allReadRelaysNorm()?.dialable()?.ifEmpty { null }
 
 /** DM inbox relays of someone else that we may dial. */
-fun DmRelayListEvent.dialableRelays(): List<NormalizedRelayUrl> = allRelays().filter { it.isDialableFromOthers() }
+fun DmRelayListEvent.dialableRelays(): List<NormalizedRelayUrl> = allRelays().dialable()
 
 /** KeyPackage relays of someone else that we may dial. */
-fun KeyPackageRelayListEvent.dialableRelays(): List<NormalizedRelayUrl> = allRelays().filter { it.isDialableFromOthers() }
+fun KeyPackageRelayListEvent.dialableRelays(): List<NormalizedRelayUrl> = allRelays().dialable()
+
+/** Hinted relays for [key], at most [MAX_HINT_RELAYS_PER_LOOKUP]. */
+fun HintIndexer.cappedHintsForKey(key: HexKey): List<NormalizedRelayUrl> = hintsForKey(key).take(MAX_HINT_RELAYS_PER_LOOKUP)
+
+/** Hinted relays for the event [id], at most [MAX_HINT_RELAYS_PER_LOOKUP]. */
+fun HintIndexer.cappedHintsForEvent(id: HexKey): List<NormalizedRelayUrl> = hintsForEvent(id).take(MAX_HINT_RELAYS_PER_LOOKUP)
+
+/** Hinted relays for the address [addressId], at most [MAX_HINT_RELAYS_PER_LOOKUP]. */
+fun HintIndexer.cappedHintsForAddress(addressId: String): List<NormalizedRelayUrl> = hintsForAddress(addressId).take(MAX_HINT_RELAYS_PER_LOOKUP)

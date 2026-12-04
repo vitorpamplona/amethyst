@@ -78,6 +78,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.StdHorzSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.lessImportantLink
 import com.vitorpamplona.amethyst.commons.ui.theme.nip05
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
+import com.vitorpamplona.amethyst.commons.util.displaySafeName
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -406,7 +407,7 @@ fun ObserveAndDisplayNIP05(
 
     if (nip05State.nip05.hasLocalPart()) {
         Text(
-            text = remember(nip05State) { AnnotatedString(nip05State.nip05.name) },
+            text = remember(nip05State) { AnnotatedString(displaySafeName(nip05State.nip05.name)) },
             fontSize = Font14SP,
             color = MaterialTheme.colorScheme.nip05,
             maxLines = 1,
@@ -417,7 +418,7 @@ fun ObserveAndDisplayNIP05(
     ObserveAndRenderNIP05VerifiedSymbol(nip05State, 1, NIP05IconSize, accountViewModel)
 
     ClickableTextPrimary(
-        text = nip05State.nip05.domain,
+        text = remember(nip05State) { displaySafeName(nip05State.nip05.domain) },
         onClick = { runCatching { uri.openUri("https://${nip05State.nip05.domain}") } },
         style = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.nip05, fontSize = Font14SP),
         maxLines = 1,
@@ -435,7 +436,7 @@ fun DisplayNIP05(
 
     if (nip05State.nip05.hasLocalPart()) {
         Text(
-            text = remember(nip05State) { AnnotatedString(nip05State.nip05.name) },
+            text = remember(nip05State) { AnnotatedString(displaySafeName(nip05State.nip05.name)) },
             fontSize = Font14SP,
             color = MaterialTheme.colorScheme.nip05,
             maxLines = 1,
@@ -446,7 +447,7 @@ fun DisplayNIP05(
     RenderNIP05VerifiedSymbol(nip05VerifState, 1, NIP05IconSize, accountViewModel)
 
     ClickableTextPrimary(
-        text = nip05State.nip05.domain,
+        text = remember(nip05State) { displaySafeName(nip05State.nip05.domain) },
         onClick = { runCatching { uri.openUri("https://${nip05State.nip05.domain}") } },
         style = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.nip05, fontSize = Font14SP),
         maxLines = 1,

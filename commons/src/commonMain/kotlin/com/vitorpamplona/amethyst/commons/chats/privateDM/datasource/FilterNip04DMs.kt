@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
+import com.vitorpamplona.amethyst.commons.relays.cappedHintsForKey
 import com.vitorpamplona.amethyst.commons.relays.dialableReadRelays
 import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -88,13 +89,13 @@ fun nip04DmRelayRouting(
         val outbox =
             authorHomeRelayEvent?.dialableWriteRelays()
                 ?: LocalCache.getUserIfExists(it)?.allUsedRelaysOrNull()
-                ?: LocalCache.relayHints.hintsForKey(it).ifEmpty { null }
+                ?: LocalCache.relayHints.cappedHintsForKey(it).ifEmpty { null }
                 ?: emptyList()
 
         val inbox =
             authorHomeRelayEvent?.dialableReadRelays()
                 ?: LocalCache.getUserIfExists(it)?.allUsedRelaysOrNull()
-                ?: LocalCache.relayHints.hintsForKey(it).ifEmpty { null }
+                ?: LocalCache.relayHints.cappedHintsForKey(it).ifEmpty { null }
                 ?: emptyList()
 
         addAll(toMe, outbox, listOf(it))

@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.model.topNavFeeds
 
 import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
+import com.vitorpamplona.amethyst.commons.relays.cappedHintsForAddress
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefinitionEvent
@@ -42,7 +43,7 @@ class CommunityRelayLoader {
                         (communityNote.note.event as? CommunityDefinitionEvent)
                             ?.relayUrls()
                             ?.ifEmpty { null }
-                            ?: cache.relayHints.hintsForAddress(communityNote.note.idHex)
+                            ?: cache.relayHints.cappedHintsForAddress(communityNote.note.idHex)
 
                     relays.forEach {
                         add(it, communityNote.note.idHex)

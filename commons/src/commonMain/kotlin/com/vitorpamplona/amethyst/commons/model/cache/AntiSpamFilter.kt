@@ -50,13 +50,25 @@ class AntiSpamFilter(
      */
     private val host: () -> LocalCacheHost = { LocalCacheHost },
 ) {
-    val recentEventIds = LruCache<Int, String>(2000)
+    /** The first event seen for a hash, with its author: see [spamHashCode]. */
+    class SeenEvent(
+        val id: HexKey,
+        val pubKey: HexKey,
+    )
+
+    val recentEventIds = LruCache<Int, SeenEvent>(2000)
     val recentAddressables = LruCache<Int, Address>(2000)
     val spamMessages = LruCache<Int, Spammer>(1000)
 
     var active: Boolean = true
 
-    fun spamHashCode(event: Event): Int = 31 * event.content.hashCode() + event.tags.contentDeepHashCode()
+    /**
+     * Content, tags and author. A duplicate is the same author posting the same text again: anyone
+     * can copy someone else's note, and keying on the text alone made the copier's version "win"
+     * and the copied author the one recorded, and then hidden, as a spammer. Lookups also compare
+     * the stored author, so two authors whose events collide on this [Int] never count as one.
+     */
+    fun spamHashCode(event: Event): Int = 31 * (31 * event.content.hashCode() + event.tags.contentDeepHashCode()) + event.pubKey.hashCode()
 
     fun isSpam(
         event: Event,
@@ -87,8 +99,8 @@ class AntiSpamFilter(
             // normal event
             // existingAddress may be null if the first duplicate was evicted from the LRU cache
             // while the spammer record still matches this hash.
-            val existingAddress = recentAddressables[hash]
-            val knownSpammer = spamMessages[hash]
+            val existingAddress = recentAddressables[hash]?.takeIf { it.pubKeyHex == event.pubKey }
+            val knownSpammer = spamMessages[hash]?.takeIf { it.pubkeyHex == event.pubKey }
             if (
                 (existingAddress != null && existingAddress != address) ||
                 (knownSpammer != null && !knownSpammer.duplicatedEventAddresses.contains(address))
@@ -125,8 +137,8 @@ class AntiSpamFilter(
             recentAddressables.put(hash, address)
         } else {
             // normal event
-            val existingEvent = recentEventIds[hash]
-            val knownSpammer = spamMessages[hash]
+            val existingEvent = recentEventIds[hash]?.takeIf { it.pubKey == event.pubKey }?.id
+            val knownSpammer = spamMessages[hash]?.takeIf { it.pubkeyHex == event.pubKey }
             if (
                 (existingEvent != null && existingEvent != event.id) ||
                 (knownSpammer != null && !knownSpammer.duplicatedEventIds.contains(event.id))
@@ -161,7 +173,7 @@ class AntiSpamFilter(
                 return true
             }
 
-            recentEventIds.put(hash, event.id)
+            recentEventIds.put(hash, SeenEvent(event.id, event.pubKey))
         }
 
         return false
@@ -176,7 +188,8 @@ class AntiSpamFilter(
         event: Event,
     ): Spammer =
         offenderLock.withLock {
-            val spammer = spamMessages.get(hashCode)
+            // Another author's record under a colliding hash is replaced, never added to.
+            val spammer = spamMessages.get(hashCode)?.takeIf { it.pubkeyHex == event.pubKey }
 
             if (spammer == null) {
                 val newSpammer =
@@ -184,12 +197,12 @@ class AntiSpamFilter(
                         Spammer(
                             pubkeyHex = event.pubKey,
                             duplicatedEventIds = setOf(),
-                            duplicatedEventAddresses = setOfNotNull(recentAddressables[hashCode], event.address()),
+                            duplicatedEventAddresses = setOfNotNull(recentAddressables[hashCode]?.takeIf { it.pubKeyHex == event.pubKey }, event.address()),
                         )
                     } else {
                         Spammer(
                             pubkeyHex = event.pubKey,
-                            duplicatedEventIds = setOfNotNull(recentEventIds[hashCode], event.id),
+                            duplicatedEventIds = setOfNotNull(recentEventIds[hashCode]?.takeIf { it.pubKey == event.pubKey }?.id, event.id),
                             duplicatedEventAddresses = setOf(),
                         )
                     }

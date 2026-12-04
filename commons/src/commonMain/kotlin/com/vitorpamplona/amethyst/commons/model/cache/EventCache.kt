@@ -1353,25 +1353,30 @@ open class EventCache :
         wasVerified: Boolean,
     ): Boolean {
         val note = getOrCreateNote(event.id)
+
+        // Already processed this event. The relay is credited from the copy this cache verified,
+        // so a copy carrying the same id is never checked again. A gift wrap re-delivered by
+        // another relay lands here too, so drill into the already unwrapped chain — otherwise
+        // the relay never reaches the rumor note that the chat UI actually renders.
+        if (note.event != null) {
+            creditRedelivery(note, relay, andInners = true)
+            return false
+        }
+
+        // Verify before the spam check: the check records each event it sees, so a forged copy of
+        // a real note would otherwise get the real one dropped as its duplicate. And before the
+        // relay is credited: an unsigned event says nothing about where its author publishes.
+        val verified = wasVerified || justVerify(event)
+        if (!verified) return false
+
         val author = getOrCreateUser(event.pubKey)
 
         if (relay != null) {
             author.addRelayBeingUsed(relay, event.createdAt)
-            // A gift wrap re-delivered by another relay is a duplicate (returns
-            // false below and is never re-processed), so drill into the already
-            // unwrapped chain here — otherwise the relay never reaches the
-            // rumor note that the chat UI actually renders.
             addRelayToNoteAndInners(note, relay)
         }
 
-        // Already processed this event.
-        if (note.event != null) return false
-
-        // Verify before the spam check: the check records each event it sees, so a forged copy of
-        // a real note would otherwise get the real one dropped as its duplicate.
-        val verified = wasVerified || justVerify(event)
-
-        if (verified && event is BaseNoteEvent && antiSpam.isSpam(event, relay)) {
+        if (event is BaseNoteEvent && antiSpam.isSpam(event, relay)) {
             return false
         }
 
@@ -1421,169 +1426,100 @@ open class EventCache :
         event: NipTextEvent,
         relay: NormalizedRelayUrl?,
         wasVerified: Boolean,
-    ): Boolean {
-        val version = getOrCreateNote(event.id)
-        val note = getOrCreateAddressableNote(event.address())
-        val author = getOrCreateUser(event.pubKey)
-
-        val isVerified =
-            if (version.event == null && (wasVerified || justVerify(event))) {
-                version.loadEvent(event, author, emptyList())
-                version.moveAllReferencesTo(note)
-                true
-            } else {
-                wasVerified
-            }
-
-        if (relay != null) {
-            author.addRelayBeingUsed(relay, event.createdAt)
-            seenOn(note, relay)
-        }
-
-        // Already processed this event.
-        if (note.event?.id == event.id) return wasVerified
-
-        if (antiSpam.isSpam(event, relay)) {
-            return false
-        }
-
-        if (isVerified || justVerify(event)) {
-            val replyTo = computeReplyTo(event)
-
-            if (supersedesCurrent(event, note)) {
-                note.loadEvent(event, author, replyTo)
-
-                refreshNewNoteObservers(note)
-
-                return true
-            }
-        }
-
-        return false
-    }
+    ): Boolean = consumeSpamCheckedVersion(event, relay, wasVerified)
 
     fun consume(
         event: LongFormContentEvent,
         relay: NormalizedRelayUrl?,
         wasVerified: Boolean,
-    ): Boolean {
-        val version = getOrCreateNote(event.id)
-        val note = getOrCreateAddressableNote(event.address())
-        val author = getOrCreateUser(event.pubKey)
-
-        val isVerified =
-            if (version.event == null && (wasVerified || justVerify(event))) {
-                version.loadEvent(event, author, emptyList())
-                version.moveAllReferencesTo(note)
-                true
-            } else {
-                wasVerified
-            }
-
-        if (relay != null) {
-            author.addRelayBeingUsed(relay, event.createdAt)
-            seenOn(note, relay)
-        }
-
-        // Already processed this event.
-        if (note.event?.id == event.id) return wasVerified
-
-        if (antiSpam.isSpam(event, relay)) {
-            return false
-        }
-
-        if (isVerified || justVerify(event)) {
-            val replyTo = computeReplyTo(event)
-
-            if (supersedesCurrent(event, note)) {
-                note.loadEvent(event, author, replyTo)
-
-                refreshNewNoteObservers(note)
-
-                return true
-            }
-        }
-
-        return false
-    }
+    ): Boolean = consumeSpamCheckedVersion(event, relay, wasVerified)
 
     fun consume(
         event: PaymentTargetsEvent,
         relay: NormalizedRelayUrl?,
         wasVerified: Boolean,
-    ): Boolean {
-        val version = getOrCreateNote(event.id)
-        val note = getOrCreateAddressableNote(event.address())
-        val author = getOrCreateUser(event.pubKey)
-
-        val isVerified =
-            if (version.event == null && (wasVerified || justVerify(event))) {
-                version.loadEvent(event, author, emptyList())
-                version.moveAllReferencesTo(note)
-                true
-            } else {
-                wasVerified
-            }
-
-        if (relay != null) {
-            author.addRelayBeingUsed(relay, event.createdAt)
-            seenOn(note, relay)
-        }
-
-        // Already processed this event.
-        if (note.event?.id == event.id) return wasVerified
-
-        if (antiSpam.isSpam(event, relay)) {
-            return false
-        }
-
-        if ((isVerified || justVerify(event)) && supersedesCurrent(event, note)) {
-            val replyTo = computeReplyTo(event)
-
-            note.loadEvent(event, author, replyTo)
-
-            refreshNewNoteObservers(note)
-
-            return true
-        }
-
-        return false
-    }
+    ): Boolean = consumeSpamCheckedVersion(event, relay, wasVerified)
 
     fun consume(
         event: WikiArticleEvent,
         relay: NormalizedRelayUrl?,
         wasVerified: Boolean,
+    ): Boolean = consumeSpamCheckedVersion(event, relay, wasVerified)
+
+    /**
+     * The version of [event] this cache trusts: the copy [version] already holds (a redelivery,
+     * never verified twice), or [event] once its signature checks out, then loaded into [version]
+     * and moved under its address. Null for a new event with a bad signature, which must change
+     * nothing: no note, no relay credit, no anti-spam record.
+     */
+    private fun trustedVersion(
+        event: Event,
+        version: Note,
+        wasVerified: Boolean,
+    ): Event? {
+        version.event?.let { return it }
+        if (!(wasVerified || justVerify(event))) return null
+        if (event !is AddressableEvent) return null
+        version.loadEvent(event, getOrCreateUser(event.pubKey), emptyList())
+        version.moveAllReferencesTo(getOrCreateAddressableNote(event.address()))
+        return event
+    }
+
+    /**
+     * Credits [relay] for a redelivered [note], from the event this cache already holds for it
+     * rather than the incoming copy: a relay can say it has an event, not who wrote it.
+     */
+    private fun creditRedelivery(
+        note: Note,
+        relay: NormalizedRelayUrl?,
+        andInners: Boolean = false,
+    ) {
+        if (relay == null) return
+        val stored = note.event ?: return
+        note.author?.addRelayBeingUsed(relay, stored.createdAt)
+        if (andInners) addRelayToNoteAndInners(note, relay) else seenOn(note, relay)
+    }
+
+    /** Credits [relay] to [author] and [note], for an event that was just verified. */
+    private fun creditRelay(
+        note: Note,
+        author: User,
+        createdAt: Long,
+        relay: NormalizedRelayUrl?,
+    ) {
+        if (relay == null) return
+        author.addRelayBeingUsed(relay, createdAt)
+        seenOn(note, relay)
+    }
+
+    /** Articles and the other addressable kinds that go through the anti-spam filter. */
+    private fun consumeSpamCheckedVersion(
+        event: Event,
+        relay: NormalizedRelayUrl?,
+        wasVerified: Boolean,
     ): Boolean {
         val version = getOrCreateNote(event.id)
-        val note = getOrCreateAddressableNote(event.address())
-        val author = getOrCreateUser(event.pubKey)
+        val trusted = trustedVersion(event, version, wasVerified) as? AddressableEvent ?: return false
+        trusted as Event
 
-        val isVerified =
-            if (version.event == null && (wasVerified || justVerify(event))) {
-                version.loadEvent(event, author, emptyList())
-                version.moveAllReferencesTo(note)
-                true
-            } else {
-                wasVerified
-            }
+        val note = getOrCreateAddressableNote(trusted.address())
+        val author = version.author ?: getOrCreateUser(trusted.pubKey)
 
         if (relay != null) {
-            author.addRelayBeingUsed(relay, event.createdAt)
+            author.addRelayBeingUsed(relay, trusted.createdAt)
             seenOn(note, relay)
         }
 
         // Already processed this event.
-        if (note.event?.id == event.id) return wasVerified
+        if (note.event?.id == trusted.id) return wasVerified
 
-        if (antiSpam.isSpam(event, relay)) {
+        // Verified above, so a forged copy is never recorded as the first of its text.
+        if (antiSpam.isSpam(trusted, relay)) {
             return false
         }
 
-        if ((isVerified || justVerify(event)) && supersedesCurrent(event, note)) {
-            val replyTo = computeReplyTo(event)
-
-            note.loadEvent(event, author, replyTo)
+        if (supersedesCurrent(trusted, note)) {
+            note.loadEvent(trusted, author, computeReplyTo(trusted))
 
             refreshNewNoteObservers(note)
 
@@ -1993,33 +1929,45 @@ open class EventCache :
         wasVerified: Boolean,
     ): Boolean {
         val version = getOrCreateNote(event.id)
-        val replaceableNote = getOrCreateAddressableNote(address)
-        val author = getOrCreateUser(event.pubKey)
 
-        val isVerified =
-            if (version.event == null && (wasVerified || justVerify(event))) {
-                version.loadEvent(event, author, emptyList())
-                version.moveAllReferencesTo(replaceableNote)
-                true
-            } else {
-                wasVerified
-            }
+        // The copy this cache trusts: the one the version note holds (a redelivery), or this one
+        // once its signature checks out. A bad one stops here, before any note or relay credit.
+        val stored = version.event
+        val isVerified: Boolean
+        val trusted: Event
+        if (stored != null) {
+            trusted = stored
+            isVerified = wasVerified
+        } else if (wasVerified || justVerify(event)) {
+            trusted = event
+            isVerified = true
+        } else {
+            return false
+        }
+
+        val replaceableNote = getOrCreateAddressableNote(address)
+        val author = version.author ?: getOrCreateUser(trusted.pubKey)
+
+        if (stored == null) {
+            version.loadEvent(trusted, author, emptyList())
+            version.moveAllReferencesTo(replaceableNote)
+        }
 
         if (relay != null) {
-            author.addRelayBeingUsed(relay, event.createdAt)
+            author.addRelayBeingUsed(relay, trusted.createdAt)
             seenOn(replaceableNote, relay)
         }
 
         // Already processed this event.
-        if (replaceableNote.event?.id == event.id) return isVerified
+        if (replaceableNote.event?.id == trusted.id) return isVerified
 
-        return if (supersedesCurrent(event, replaceableNote) && (isVerified || justVerify(event))) {
+        return if (supersedesCurrent(trusted, replaceableNote)) {
             // clear index from previous tags
             replaceableNote.replyTo?.forEach {
                 it.removeNote(replaceableNote)
             }
 
-            replaceableNote.loadEvent(event, author, computeReplyTo(event))
+            replaceableNote.loadEvent(trusted, author, computeReplyTo(trusted))
 
             refreshNewNoteObservers(replaceableNote)
 
@@ -2035,17 +1983,17 @@ open class EventCache :
         wasVerified: Boolean,
     ): Boolean {
         val note = getOrCreateNote(event.id)
-        val author = getOrCreateUser(event.pubKey)
-
-        if (relay != null) {
-            author.addRelayBeingUsed(relay, event.createdAt)
-            seenOn(note, relay)
-        }
 
         // Already processed this event.
-        if (note.event != null) return false
+        if (note.event != null) {
+            creditRedelivery(note, relay)
+            return false
+        }
 
         return if (wasVerified || justVerify(event)) {
+            val author = getOrCreateUser(event.pubKey)
+            creditRelay(note, author, event.createdAt, relay)
+
             note.loadEvent(event, author, emptyList())
 
             // Verified just above: passing the caller's flag on made the index check it again.
@@ -2071,8 +2019,9 @@ open class EventCache :
                             }
                         }
 
-                        // must be the same author
-                        if (deleteNote.author?.pubkeyHex == event.pubKey) {
+                        // Must be the same author: the loaded event's. A note not loaded yet may carry
+                        // an author taken from someone's tag hint, which says nothing about who wrote it.
+                        if (deleteNoteEvent?.pubKey == event.pubKey) {
                             // reverts the add
                             deleteNote(deleteNote)
                         }
@@ -2080,12 +2029,25 @@ open class EventCache :
 
                 deleteCurrentVersionsWhoseNoteWasCollected(event, event.deleteEventIds())
 
-                val addressList = event.deleteAddressIds()
-                val addressSet = addressList.toSet()
-
-                addressList
+                event
+                    .deleteAddressIds()
                     .mapNotNull { getAddressableNoteIfExists(it) }
                     .forEach { deleteNote ->
+                        // The versions of the address loaded by id, found through the address
+                        // itself: anyone can sign a deletion naming an address, so it must not
+                        // cost a pass over the whole cache.
+                        deleteNote.versionIds.forEach { versionId ->
+                            val version = getNoteIfExists(versionId)
+                            val versionEvent = version?.event
+                            if (version != null &&
+                                versionEvent is AddressableEvent &&
+                                versionEvent.pubKey == event.pubKey &&
+                                versionEvent.createdAt <= event.createdAt
+                            ) {
+                                deleteNote(version)
+                            }
+                        }
+
                         // must be the same author, and an `a` deletion only reaches versions up to its
                         // own `created_at` — the stored event's, since `createdAt()` may be the
                         // `published_at` an edit made after the deletion still carries.
@@ -2096,21 +2058,6 @@ open class EventCache :
                             addressables.remove(deleteNote.address)
                         }
                     }
-
-                // A full pass over the cache, so only for deletions that name addresses; most
-                // (un-likes, deleted replies) carry `e` tags alone.
-                if (addressSet.isNotEmpty()) {
-                    notes.forEach { _, note ->
-                        val noteEvent = note.event
-                        if (noteEvent is AddressableEvent &&
-                            noteEvent.addressTag() in addressSet &&
-                            noteEvent.pubKey == event.pubKey &&
-                            noteEvent.createdAt <= event.createdAt
-                        ) {
-                            deleteNote(note)
-                        }
-                    }
-                }
             }
 
             refreshNewNoteObservers(note)
@@ -2226,16 +2173,15 @@ open class EventCache :
     ): Boolean {
         val note = getOrCreateNote(event.id)
 
-        if (relay != null) {
-            getOrCreateUser(event.pubKey).addRelayBeingUsed(relay, event.createdAt)
-            seenOn(note, relay)
-        }
-
         // Already processed this event.
-        if (note.event != null) return false
+        if (note.event != null) {
+            creditRedelivery(note, relay)
+            return false
+        }
 
         if (wasVerified || justVerify(event)) {
             val author = getOrCreateUser(event.pubKey)
+            creditRelay(note, author, event.createdAt, relay)
             val repliesTo = computeReplyTo(event)
 
             note.loadEvent(event, author, repliesTo)
@@ -2261,16 +2207,15 @@ open class EventCache :
     ): Boolean {
         val note = getOrCreateNote(event.id)
 
-        if (relay != null) {
-            getOrCreateUser(event.pubKey).addRelayBeingUsed(relay, event.createdAt)
-            seenOn(note, relay)
-        }
-
         // Already processed this event.
-        if (note.event != null) return false
+        if (note.event != null) {
+            creditRedelivery(note, relay)
+            return false
+        }
 
         if (wasVerified || justVerify(event)) {
             val author = getOrCreateUser(event.pubKey)
+            creditRelay(note, author, event.createdAt, relay)
             val repliesTo = computeReplyTo(event)
 
             note.loadEvent(event, author, repliesTo)
@@ -2300,16 +2245,15 @@ open class EventCache :
         // Approval notes render their own relay list directly in community feeds
         // (there is no repost-style indirection to a replyTo for them), so without
         // this attribution the "accepted by relays" gallery line stays empty forever.
-        if (relay != null) {
-            getOrCreateUser(event.pubKey).addRelayBeingUsed(relay, event.createdAt)
-            seenOn(note, relay)
-        }
-
         // Already processed this event.
-        if (note.event != null) return false
+        if (note.event != null) {
+            creditRedelivery(note, relay)
+            return false
+        }
 
         if (wasVerified || justVerify(event)) {
             val author = getOrCreateUser(event.pubKey)
+            creditRelay(note, author, event.createdAt, relay)
 
             val communities = event.communityAddresses()
             val eventsApproved = computeReplyTo(event)
@@ -2450,20 +2394,27 @@ open class EventCache :
         wasVerified: Boolean,
     ): Boolean {
         // Log.d("MT", "New Event ${event.content} ${event.id.toHex()}")
-        val oldChannel = getOrCreatePublicChatChannel(event.id)
-        val author = getOrCreateUser(event.pubKey)
         val note = getOrCreateNote(event.id)
 
+        // Verified before the channel exists: anyone can name any id, so an unsigned kind 40
+        // would otherwise leave a channel entry behind for free.
         val isVerified =
-            if (note.event == null && (wasVerified || justVerify(event))) {
-                oldChannel.addNote(note, relay)
-                note.loadEvent(event, author, emptyList())
-
-                refreshNewNoteObservers(note)
+            if (note.event == null) {
+                if (!(wasVerified || justVerify(event))) return false
                 true
             } else {
                 wasVerified
             }
+
+        val oldChannel = getOrCreatePublicChatChannel(event.id)
+        val author = getOrCreateUser(event.pubKey)
+
+        if (note.event == null) {
+            oldChannel.addNote(note, relay)
+            note.loadEvent(event, author, emptyList())
+
+            refreshNewNoteObservers(note)
+        }
 
         if (event.createdAt <= oldChannel.updatedMetadataAt) {
             return false // older data, does nothing
@@ -2484,15 +2435,23 @@ open class EventCache :
         val channelId = event.channelId()
         if (channelId.isNullOrBlank()) return false
 
+        val note = getOrCreateNote(event.id)
+
+        // Verified before the channel is created: a kind 41 names any channel id it likes, so an
+        // unsigned one would otherwise leave a permanent channel entry behind for free.
+        // A redelivery was handled on its first arrival (a kind 40 arriving later applies it).
+        if (note.event != null && !wasVerified) return false
+        val verifiedNow = wasVerified || justVerify(event)
+        if (!verifiedNow) return false
+
         // new event
         val oldChannel = checkGetOrCreatePublicChatChannel(channelId) ?: return false
 
         val author = getOrCreateUser(event.pubKey)
-        val note = getOrCreateNote(event.id)
 
         val isVerified =
             if (event.createdAt > oldChannel.updatedMetadataAt) {
-                if (wasVerified || justVerify(event)) {
+                if (verifiedNow || justVerify(event)) {
                     // NIP-28: only the kind-40 author may update the channel. While the 40 is still
                     // unknown, the update waits in the channel's notes and the 40 applies it.
                     if (oldChannel.creator == author) {
@@ -2503,7 +2462,7 @@ open class EventCache :
                     false
                 }
             } else {
-                wasVerified
+                verifiedNow
             }
 
         if (note.event == null && (isVerified || justVerify(event))) {
@@ -3540,17 +3499,17 @@ open class EventCache :
         wasVerified: Boolean,
     ): Boolean {
         val note = getOrCreateNote(event.id)
-        val author = getOrCreateUser(event.pubKey)
-
-        if (relay != null) {
-            author.addRelayBeingUsed(relay, event.createdAt)
-            seenOn(note, relay)
-        }
 
         // Already processed this event.
-        if (note.event != null) return false
+        if (note.event != null) {
+            creditRedelivery(note, relay)
+            return false
+        }
 
         if (wasVerified || justVerify(event)) {
+            val author = getOrCreateUser(event.pubKey)
+            creditRelay(note, author, event.createdAt, relay)
+
             note.loadEvent(event, author, emptyList())
 
             // Anchor the modification to the note it edits, like every other edit kind — the read side
@@ -3574,19 +3533,19 @@ open class EventCache :
         wasVerified: Boolean,
     ): Boolean {
         val note = getOrCreateNote(event.id)
-        val author = getOrCreateUser(event.pubKey)
-
-        if (relay != null) {
-            author.addRelayBeingUsed(relay, event.createdAt)
-            seenOn(note, relay)
-        }
 
         // Already processed this event.
-        if (note.event != null) return false
+        if (note.event != null) {
+            creditRedelivery(note, relay)
+            return false
+        }
 
         // A Concord edit rumor is unsigned (its sig is empty); the envelope open path already
         // established authenticity, so we consume it as pre-verified like any other Concord rumor.
         if (wasVerified || justVerify(event)) {
+            val author = getOrCreateUser(event.pubKey)
+            creditRelay(note, author, event.createdAt, relay)
+
             note.loadEvent(event, author, emptyList())
 
             // Anchor the edit to the message it edits (like a reaction to its target), so it survives
@@ -3651,11 +3610,11 @@ open class EventCache :
         wasVerified: Boolean,
     ): Boolean {
         val note = getOrCreateNote(event.id)
-        val author = getOrCreateUser(event.pubKey)
 
-        if (relay != null) {
-            author.addRelayBeingUsed(relay, event.createdAt)
-            seenOn(note, relay)
+        // Already processed this event.
+        if (note.event != null) {
+            creditRedelivery(note, relay)
+            return false
         }
 
         // A host with nowhere to spill keeps the bytes in memory below instead.
@@ -3686,10 +3645,10 @@ open class EventCache :
                 wasVerified
             }
 
-        // Already processed this event.
-        if (note.event != null) return false
-
         if (isVerified || justVerify(event)) {
+            val author = getOrCreateUser(event.pubKey)
+            creditRelay(note, author, event.createdAt, relay)
+
             // The blob is in the store, so the copy in the note drops its content. If it is
             // not — no store, a refused write, undecodable content — the note is the only
             // thing holding those bytes, so the event stays whole.
@@ -3981,7 +3940,9 @@ open class EventCache :
             if (relay != null && sendBack != null) {
                 deletionIndex.hasBeenDeletedBy(event)?.let { deletionEvent ->
                     getNoteIfExists(deletionEvent.id)?.let { note ->
-                        if (!note.hasRelay(relay)) {
+                        // Only for a copy with a real signature: anyone can send an event with a
+                        // deleted id, and the answer goes out to the relay that sent it.
+                        if (!note.hasRelay(relay) && (wasVerified || justVerify(event))) {
                             if (appHost.isDebug) {
                                 Log.d("LocalCache") { "Updating ${relay.url} with a Deletion Event ${event.id} ${deletionEvent.id} because of ${event.toJson()} with ${deletionEvent.toJson()}" }
                             }
@@ -3998,7 +3959,14 @@ open class EventCache :
             // updates relay with a new event.
             getAddressableNoteIfExists(event.address())?.let { note ->
                 note.event?.let { existingEvent ->
-                    if (existingEvent.createdAt > event.createdAt && !note.hasRelay(relay) && !deletionIndex.hasBeenDeleted(event) && !event.isExpired()) {
+                    if (existingEvent.createdAt > event.createdAt &&
+                        !note.hasRelay(relay) &&
+                        !deletionIndex.hasBeenDeleted(event) &&
+                        !event.isExpired() &&
+                        // Last, as it is the costly one: a forged old version must not make this
+                        // cache publish to whoever sent it.
+                        (wasVerified || justVerify(event))
+                    ) {
                         if (appHost.isDebug) {
                             Log.d("LocalCache") { "Updating ${relay.url} with a new version of ${event.kind} ${event.id} to ${existingEvent.id}" }
                         }
@@ -4046,9 +4014,13 @@ open class EventCache :
             updateInGatherer(event, note)
         }
 
+        // Only when the relay delivered the event this cache holds: a forged or older copy says
+        // nothing about where the current one's references live.
         if (relay != null) {
             note.event?.let { consumedEvent ->
-                addIncomingRelayAsHintToAllRelatedEvents(consumedEvent, relay)
+                if (wasNew || consumedEvent.id == event.id) {
+                    addIncomingRelayAsHintToAllRelatedEvents(consumedEvent, relay)
+                }
             }
         }
 

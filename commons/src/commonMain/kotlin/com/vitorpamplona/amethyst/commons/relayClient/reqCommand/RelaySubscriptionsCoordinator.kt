@@ -103,6 +103,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.video.VideoFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.wallet.OnchainZapsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.wiki.WikiFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.workouts.WorkoutsFilterAssembler
+import com.vitorpamplona.amethyst.commons.relays.cappedHintsForKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.RelayOfflineTracker
 import com.vitorpamplona.quartz.nip01Core.relay.client.auth.IAuthStatus
@@ -137,7 +138,7 @@ class RelaySubscriptionsCoordinator(
                     outboxRelaysFor = { pubkey ->
                         buildSet {
                             cache.getUserIfExists(pubkey)?.outboxRelays()?.let { addAll(it) }
-                            addAll(cache.relayHints.hintsForKey(pubkey))
+                            addAll(cache.relayHints.cappedHintsForKey(pubkey))
                         }
                     },
                     changes =

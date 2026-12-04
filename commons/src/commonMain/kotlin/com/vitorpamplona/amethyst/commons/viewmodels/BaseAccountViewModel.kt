@@ -90,6 +90,7 @@ import com.vitorpamplona.amethyst.commons.notices.UserNoticeSink
 import com.vitorpamplona.amethyst.commons.notices.report
 import com.vitorpamplona.amethyst.commons.notifications.NotificationRoutes
 import com.vitorpamplona.amethyst.commons.relayClient.BlockedRelayFilteringClient
+import com.vitorpamplona.amethyst.commons.relayClient.auth.crawlMayAuthenticate
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.relayFrameDecoder
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.RelaySubscriptionsCoordinator
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync
@@ -362,12 +363,16 @@ open class BaseAccountViewModel(
                 blockedRelays = { account.blockedRelayList.flow.value },
             )
 
-        // Authenticates with relays (registers itself with the client).
+        // Authenticates with relays (registers itself with the client). A crawl reaches relays
+        // other people named, so it signs only where the relay-auth ledger allows without a
+        // prompt (see crawlMayAuthenticate).
         RelayAuthenticator(
             newClient,
             customScope,
-            signWithAllLoggedInUsers = { _, authTemplate, _ ->
-                if (account.signer.isWriteable()) {
+            signWithAllLoggedInUsers = { relayUrl, authTemplate, _ ->
+                if (account.signer.isWriteable() &&
+                    crawlMayAuthenticate(account.relayAuthLedger, relayUrl, account.trustedRelays.flow.value)
+                ) {
                     try {
                         listOf(account.signer.sign(authTemplate))
                     } catch (e: Exception) {
@@ -2309,6 +2314,12 @@ open class BaseAccountViewModel(
     }
 
     fun isThreadMutedFor(note: Note): Boolean = account.isThreadMuted(account.resolveThreadRoot(note))
+
+    /** Whether the account hides what [pubkey] posts: muted, blocked, or caught repeating spam. */
+    fun isHiddenAuthor(pubkey: HexKey): Boolean {
+        val hidden = account.hiddenUsers.flow.value
+        return pubkey in hidden.hiddenUsers || pubkey in hidden.spammers
+    }
 
     fun createStatus(newStatus: String) = launchSigner { account.createStatus(newStatus) }
 
