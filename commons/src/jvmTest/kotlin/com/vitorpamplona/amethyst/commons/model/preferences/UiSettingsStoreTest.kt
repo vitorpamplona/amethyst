@@ -129,6 +129,20 @@ class UiSettingsStoreTest {
             assertEquals(BooleanType.ALWAYS, UiSettingsStore(explicit).load()!!.useTrackedBroadcasts)
         }
 
+    /** iOS starts with its glass tab bar on; a user who turned it off keeps it off. */
+    @Test
+    fun theNativeBottomBarFollowsThePlatformDefaultUntilItIsSet() =
+        runTest {
+            val existing = rawStore("existing")
+            existing.edit { it[UiSettingsStore.UI_THEME] = "DARK" }
+            assertEquals(false, UiSettingsStore(existing).load()!!.nativeBottomBar)
+            assertEquals(true, UiSettingsStore(existing, nativeBottomBarByDefault = true).load()!!.nativeBottomBar)
+
+            val off = rawStore("off")
+            off.edit { it[UiSettingsStore.UI_NATIVE_BOTTOM_BAR] = false }
+            assertEquals(false, UiSettingsStore(off, nativeBottomBarByDefault = true).load()!!.nativeBottomBar)
+        }
+
     /** The deck was a switch of its own before the layout setting: whoever had it on starts in the deck layout. */
     @Test
     fun theOldDeckSwitchBecomesTheDeckLayout() =
