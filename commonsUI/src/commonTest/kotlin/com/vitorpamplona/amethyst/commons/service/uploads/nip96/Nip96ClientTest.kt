@@ -28,56 +28,58 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The NIP-96 steps every platform shares, over a scripted transport. */
-class Nip96ClientTest {
-    private class Sent(
-        val url: String,
-        val authorization: String?,
-        val fields: List<Pair<String, String>>,
-        val fileName: String,
-        val contentType: String?,
-        val body: ByteArray,
-    )
+/** One multipart POST the fake transport received. */
+internal class FakeNip96Post(
+    val url: String,
+    val authorization: String?,
+    val fields: List<Pair<String, String>>,
+    val fileName: String,
+    val contentType: String?,
+    val body: ByteArray,
+)
 
-    private class FakeTransport : Nip96HttpTransport<ByteArray> {
-        val posts = mutableListOf<Sent>()
-        val gets = mutableListOf<String>()
-        val deletes = mutableListOf<String>()
-        var postReply = Nip96HttpResponse(200, "")
-        var getReply: (String) -> Nip96HttpResponse = { Nip96HttpResponse(404, "") }
-        var deleteReply = Nip96HttpResponse(200, """{"status":"success","message":"File deleted."}""")
+/** A NIP-96 server scripted per test: it records what it was sent and answers with the replies set. */
+internal class FakeNip96Transport : Nip96HttpTransport<ByteArray> {
+    val posts = mutableListOf<FakeNip96Post>()
+    val gets = mutableListOf<String>()
+    val deletes = mutableListOf<String>()
+    var postReply = Nip96HttpResponse(200, "")
+    var getReply: (String) -> Nip96HttpResponse = { Nip96HttpResponse(404, "") }
+    var deleteReply = Nip96HttpResponse(200, """{"status":"success","message":"File deleted."}""")
 
-        override suspend fun get(
-            url: String,
-            accept: String?,
-        ): Nip96HttpResponse {
-            gets += url
-            return getReply(url)
-        }
-
-        override suspend fun postMultipart(
-            url: String,
-            authorization: String?,
-            fields: List<Pair<String, String>>,
-            fileName: String,
-            contentType: String?,
-            length: Long,
-            body: ByteArray,
-            onUploadProgress: ((Long, Long) -> Unit)?,
-        ): Nip96HttpResponse {
-            posts += Sent(url, authorization, fields, fileName, contentType, body)
-            return postReply
-        }
-
-        override suspend fun delete(
-            url: String,
-            authorization: String?,
-        ): Nip96HttpResponse {
-            deletes += url
-            return deleteReply
-        }
+    override suspend fun get(
+        url: String,
+        accept: String?,
+    ): Nip96HttpResponse {
+        gets += url
+        return getReply(url)
     }
 
+    override suspend fun postMultipart(
+        url: String,
+        authorization: String?,
+        fields: List<Pair<String, String>>,
+        fileName: String,
+        contentType: String?,
+        length: Long,
+        body: ByteArray,
+        onUploadProgress: ((Long, Long) -> Unit)?,
+    ): Nip96HttpResponse {
+        posts += FakeNip96Post(url, authorization, fields, fileName, contentType, body)
+        return postReply
+    }
+
+    override suspend fun delete(
+        url: String,
+        authorization: String?,
+    ): Nip96HttpResponse {
+        deletes += url
+        return deleteReply
+    }
+}
+
+/** The NIP-96 steps every platform shares, over a scripted transport. */
+class Nip96ClientTest {
     private val server = ServerInfo(apiUrl = "https://files.example.com/api/v2")
 
     private suspend fun Nip96Client<ByteArray>.send(
@@ -91,7 +93,7 @@ class Nip96ClientTest {
     @Test
     fun sendsTheFieldsAndTheFileWithAnExtension() =
         runTest {
-            val transport = FakeTransport()
+            val transport = FakeNip96Transport()
             transport.postReply = Nip96HttpResponse(200, """{"status":"success","nip94_event":{"tags":[["url","https://files.example.com/a.png"],["x","abc"],["m","image/png"],["dim","10x20"]]}}""")
 
             val result = Nip96Client(transport).send(sensitive = "nsfw")
@@ -113,7 +115,7 @@ class Nip96ClientTest {
     @Test
     fun waitsForTheServersProcessing() =
         runTest {
-            val transport = FakeTransport()
+            val transport = FakeNip96Transport()
             transport.postReply = Nip96HttpResponse(202, """{"status":"processing","processing_url":"https://files.example.com/proc/1","percentage":0}""")
             var polls = 0
             transport.getReply = {
@@ -136,7 +138,7 @@ class Nip96ClientTest {
     @Test
     fun givesUpOnAProcessingUrlThatKeepsFailing() =
         runTest {
-            val transport = FakeTransport()
+            val transport = FakeNip96Transport()
             transport.postReply = Nip96HttpResponse(202, """{"status":"processing","processing_url":"https://files.example.com/proc/1","percentage":0}""")
             transport.getReply = { Nip96HttpResponse(500, "") }
 
@@ -145,19 +147,9 @@ class Nip96ClientTest {
         }
 
     @Test
-    fun aRefusedUploadThrows() =
-        runTest {
-            val transport = FakeTransport()
-            transport.postReply = Nip96HttpResponse(413, """{"status":"error","message":"too big"}""")
-
-            val error = assertFailsWith<RuntimeException> { Nip96Client(transport).send() }
-            assertTrue(error.message.orEmpty().contains("too big"), error.message)
-        }
-
-    @Test
     fun deletesByHashAndExtension() =
         runTest {
-            val transport = FakeTransport()
+            val transport = FakeNip96Transport()
 
             val deleted = Nip96Client(transport).delete("abc", "image/jpeg", server, { _, _, _ -> null })
 
@@ -168,7 +160,7 @@ class Nip96ClientTest {
     @Test
     fun readsTheServersInfo() =
         runTest {
-            val transport = FakeTransport()
+            val transport = FakeNip96Transport()
             transport.getReply = { Nip96HttpResponse(200, """{"api_url":"https://files.example.com/api/v2"}""") }
 
             val info = Nip96Client(transport).loadServerInfo("https://files.example.com")
