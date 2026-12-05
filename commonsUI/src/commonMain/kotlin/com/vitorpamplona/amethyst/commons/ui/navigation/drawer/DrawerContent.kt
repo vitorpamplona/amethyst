@@ -20,27 +20,21 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.navigation.drawer
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
@@ -75,6 +69,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.platform.LocalFocusManager
@@ -88,6 +87,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -109,6 +109,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserStatuses
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.account_switch_select_account
 import com.vitorpamplona.amethyst.commons.resources.bookmarks
+import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.drawer_accounts
 import com.vitorpamplona.amethyst.commons.resources.drawer_section_feeds
 import com.vitorpamplona.amethyst.commons.resources.drawer_section_you
@@ -134,6 +135,7 @@ import com.vitorpamplona.amethyst.commons.tor.TorServiceStatus
 import com.vitorpamplona.amethyst.commons.tor.waitingForTor
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LocalIconButtonSize
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
@@ -158,11 +160,13 @@ import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.DrawerSectionHeaderModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.IconRowTextModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.Size10dp
+import com.vitorpamplona.amethyst.commons.ui.theme.Size16Modifier
 import com.vitorpamplona.amethyst.commons.ui.theme.Size20Modifier
 import com.vitorpamplona.amethyst.commons.ui.theme.Size22Modifier
 import com.vitorpamplona.amethyst.commons.ui.theme.Size22ModifierWith4Padding
 import com.vitorpamplona.amethyst.commons.ui.theme.Size24Modifier
 import com.vitorpamplona.amethyst.commons.ui.theme.Size25Modifier
+import com.vitorpamplona.amethyst.commons.ui.theme.Size25dp
 import com.vitorpamplona.amethyst.commons.ui.theme.Size26Modifier
 import com.vitorpamplona.amethyst.commons.ui.theme.StdHorzSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.TextStyleBottomNavBar
@@ -291,7 +295,7 @@ private fun DrawerContentBody(
                     accountMenu,
                 )
 
-                Column(drawerSpacing) {
+                Column(Modifier.padding(top = Size10dp)) {
                     EditStatusBoxes(accountViewModel.account.userProfile(), accountViewModel, nav)
                 }
 
@@ -513,66 +517,52 @@ fun PreviewStatusEditBar(
     var isEditing by remember { mutableStateOf(false) }
 
     if (isEditing) {
-        StatusEditBar(savedStatus, address, onDone = { isEditing = false }, accountViewModel, nav)
+        Box(Modifier.padding(start = Size25dp, end = 15.dp)) {
+            StatusEditBar(savedStatus, address, onDone = { isEditing = false }, accountViewModel, nav)
+        }
     } else {
-        FakeEditBar(savedStatus) { isEditing = true }
+        StatusDisplayRow(savedStatus) { isEditing = true }
     }
 }
 
 @Composable
-fun FakeEditBar(
+fun StatusDisplayRow(
     savedStatus: String? = null,
     onEdit: () -> Unit,
 ) {
-    // ── Static text styled to look like OutlinedTextField ───
-    Box(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onEdit,
-                ).padding(top = 8.dp),
+    val statusText = savedStatus?.ifBlank { null }
+    val iconButtonSize = LocalIconButtonSize.current
+    val trailingButtonWidth = if (iconButtonSize.isSpecified) iconButtonSize else 48.dp
+    // Align the pencil icon center with DrawerSectionHeader's 22.dp caret at end = 15.dp (26.dp from end).
+    val endPadding = (26.dp - trailingButtonWidth / 2).coerceAtLeast(0.dp)
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = Size25dp, end = endPadding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        // Outer border — matches OutlinedTextField's unfocused border
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = 56.dp) // same as OutlinedTextField
-                    .border(
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        shape = RoundedCornerShape(4.dp),
-                    ).padding(horizontal = 16.dp, vertical = 8.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Text(
-                text = savedStatus?.ifEmpty { null } ?: stringRes(Res.string.status_update),
-                style = MaterialTheme.typography.bodyLarge,
-                color =
-                    if (savedStatus?.ifEmpty { null } == null) {
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-            )
-        }
-
-        // Floating label — sits on top of the border like Material does
         Text(
-            text = stringRes(Res.string.status_update),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier =
-                Modifier
-                    .padding(start = 12.dp)
-                    .align(Alignment.TopStart)
-                    .offset(y = (-8).dp) // float above the border
-                    .background(MaterialTheme.colorScheme.surface) // punch through border line
-                    .padding(horizontal = 4.dp),
+            text = statusText ?: stringRes(Res.string.status_update),
+            style = MaterialTheme.typography.bodyMedium,
+            color =
+                if (statusText == null) {
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+            modifier = Modifier.weight(1f),
         )
+        HoverTooltip(stringRes(Res.string.status_update)) {
+            IconButton(
+                onClick = onEdit,
+            ) {
+                Icon(
+                    symbol = MaterialSymbols.Edit,
+                    contentDescription = stringRes(Res.string.status_update),
+                    modifier = Size16Modifier,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 
@@ -607,8 +597,13 @@ fun StatusEditBar(
             accountViewModel.updateStatus(address, currentStatus.value)
         }
         focusManager.clearFocus(true)
-        // Collapse back to the read-only bar: in the docked drawer no drawer-close will ever do
+        // Collapse back to the read-only row: in the docked drawer no drawer-close will ever do
         // it, and in the modal drawer this beats staying in edit mode until the drawer closes.
+        onDone()
+    }
+
+    fun cancel() {
+        focusManager.clearFocus(true)
         onDone()
     }
 
@@ -616,7 +611,18 @@ fun StatusEditBar(
         value = currentStatus.value,
         onValueChange = { currentStatus.value = it },
         label = { Text(text = stringRes(Res.string.status_update)) },
-        modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .focusRequester(focusRequester)
+                .onPreviewKeyEvent { event ->
+                    if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
+                        cancel()
+                        true
+                    } else {
+                        false
+                    }
+                },
         placeholder = {
             Text(
                 text = stringRes(Res.string.status_update),
@@ -632,19 +638,23 @@ fun StatusEditBar(
         singleLine = true,
         trailingIcon = {
             val hasChanged = remember { derivedStateOf { currentStatus.value != (savedStatus ?: "") } }
-            if (hasChanged.value) {
-                SendButton(
-                    tint = MaterialTheme.colorScheme.primary,
-                    onClick = ::send,
-                )
-            } else {
-                if (address != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(end = 4.dp),
+            ) {
+                if (hasChanged.value) {
+                    SendButton(
+                        tint = MaterialTheme.colorScheme.primary,
+                        onClick = ::send,
+                    )
+                } else if (address != null) {
                     UserStatusDeleteButton {
                         accountViewModel.deleteStatus(address)
                         focusManager.clearFocus(true)
                         onDone()
                     }
                 }
+                UserStatusCancelButton(onClick = ::cancel)
             }
         },
     )
@@ -677,6 +687,21 @@ fun UserStatusDeleteButton(onClick: () -> Unit) {
         Icon(
             symbol = MaterialSymbols.Delete,
             null,
+            modifier = Size20Modifier,
+            tint = MaterialTheme.colorScheme.placeholderText,
+        )
+    }
+}
+
+@Composable
+fun UserStatusCancelButton(onClick: () -> Unit) {
+    IconButton(
+        modifier = Size26Modifier,
+        onClick = onClick,
+    ) {
+        Icon(
+            symbol = MaterialSymbols.Close,
+            contentDescription = stringRes(Res.string.cancel),
             modifier = Size20Modifier,
             tint = MaterialTheme.colorScheme.placeholderText,
         )
