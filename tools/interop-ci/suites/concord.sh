@@ -16,7 +16,7 @@
 #         write down what changed in the harness if it did not.
 # latest  Armada's default branch.
 ARMADA_URL="https://relay.ngit.dev/npub10qdp2fc9ta6vraczxrcs8prqnv69fru2k6s2dj48gqjcylulmtjsg9arpj/armada.git"
-ARMADA_PIN="848e12f04f9ca7c0d81750d783f01f862433cfc5"   # 2026-11-20, "Let background notifiers end timed mutes…"
+ARMADA_PIN="b6f698a7a332ceebf5cf199a5663acc1dee8ebb3"   # 2026-12-03, "Release v0.69.17"
 ARMADA_DIR_CI="$SUITE_CACHE/armada"
 
 suite_resolve() {
