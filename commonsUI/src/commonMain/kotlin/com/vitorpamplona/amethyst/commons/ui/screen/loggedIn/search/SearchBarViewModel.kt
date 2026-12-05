@@ -320,17 +320,21 @@ class SearchBarViewModel(
                 when {
                     nip05 != null -> {
                         runCatchingCancellable {
-                            resolvePersonNameOrNull(nip05.toValue(), nip05Client, namecoinResolver, namecoinEnabled)?.let { info ->
-                                val user = account.cache.checkGetOrCreateUser(info.pubkey)
-                                if (user != null) {
-                                    info.relays.forEach {
-                                        it.normalizeRelayUrlOrNull()?.let { relay ->
-                                            account.cache.relayHints.addKey(user.pubkey(), relay)
+                            resolvePersonNameOrNull(nip05.toValue(), nip05Client, namecoinResolver, namecoinEnabled)
+                                // A NonCancellable backend can return after cancellation. Never expose its
+                                // .bit success after the live setting has been disabled.
+                                ?.takeIf { namecoinSettings.value.enabled || !nip05.domain.endsWith(".bit", ignoreCase = true) }
+                                ?.let { info ->
+                                    val user = account.cache.checkGetOrCreateUser(info.pubkey)
+                                    if (user != null) {
+                                        info.relays.forEach {
+                                            it.normalizeRelayUrlOrNull()?.let { relay ->
+                                                account.cache.relayHints.addKey(user.pubkey(), relay)
+                                            }
                                         }
                                     }
+                                    user
                                 }
-                                user
-                            }
                         }.onFailure { if (it is CancellationException) throw it }
                             .getOrNull()
                     }
