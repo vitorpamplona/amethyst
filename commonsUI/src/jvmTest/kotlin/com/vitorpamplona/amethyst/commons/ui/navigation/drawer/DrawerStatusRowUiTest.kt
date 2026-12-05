@@ -24,11 +24,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -36,7 +39,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import com.vitorpamplona.amethyst.commons.ui.components.LocalIconButtonIconSize
 import com.vitorpamplona.amethyst.commons.ui.components.LocalIconButtonSize
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
@@ -48,6 +54,7 @@ import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
 import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class DrawerStatusRowUiTest {
     @get:Rule
@@ -163,5 +170,31 @@ class DrawerStatusRowUiTest {
         val pencilCenter = (pencilBounds.left + pencilBounds.right) / 2
         val caretCenter = (caretBounds.left + caretBounds.right) / 2
         assertEquals(caretCenter, pencilCenter)
+    }
+
+    @Test
+    fun pencilTouchTargetDoesNotPadTheStatusRow() {
+        var edits = 0
+        compose.setContent {
+            AmethystPreviewTheme(dark = true) {
+                Column(Modifier.width(300.dp).padding(vertical = 40.dp)) {
+                    StatusDisplayRow(savedStatus = "Not responsible for lost sats.", modifier = Modifier.testTag("row")) { edits++ }
+                }
+            }
+        }
+
+        val row = compose.onNodeWithTag("row").getUnclippedBoundsInRoot()
+        val text = compose.onNodeWithText("Not responsible for lost sats.", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(text.height, row.height)
+
+        // The target overhangs the row: taps on its top and bottom edges, outside the row, still edit.
+        val pencil = compose.onNodeWithContentDescription("Update your status")
+        assertTrue(pencil.getUnclippedBoundsInRoot().height > row.height)
+        pencil.performTouchInput { click(Offset(centerX, 2f)) }
+        pencil.performTouchInput { click(Offset(centerX, height - 2f)) }
+        assertEquals(2, edits)
+
+        pencil.performMouseInput { click(center) }
+        assertEquals(3, edits)
     }
 }

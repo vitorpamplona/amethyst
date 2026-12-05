@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
@@ -76,6 +77,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LocalPinnableContainer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.LinkAnnotation
@@ -173,7 +175,6 @@ import com.vitorpamplona.amethyst.commons.ui.theme.TextStyleBottomNavBar
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.ui.theme.Width16Space
 import com.vitorpamplona.amethyst.commons.ui.theme.bannerModifier
-import com.vitorpamplona.amethyst.commons.ui.theme.drawerSpacing
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.ui.theme.profileContentHeaderModifier
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -295,7 +296,9 @@ private fun DrawerContentBody(
                     accountMenu,
                 )
 
-                Column(Modifier.padding(top = Size10dp)) {
+                // The status reads as the name's subtitle: close under it, with the wider gap
+                // before the counts.
+                Column(Modifier.padding(top = StatusTopPadding)) {
                     EditStatusBoxes(accountViewModel.account.userProfile(), accountViewModel, nav)
                 }
 
@@ -452,7 +455,9 @@ private fun AccountMenuName(
 ) {
     var expanded by remember { mutableStateOf(false) }
 
-    Box(Modifier.padding(top = 3.dp)) {
+    // Shifted left by the pill's 4 dp padding so the name lines up with the avatar, status and
+    // counts below it; the hover pill overhangs into the margin instead.
+    Box(Modifier.padding(top = 3.dp).offset(x = (-4).dp)) {
         Row(
             modifier =
                 Modifier
@@ -528,6 +533,7 @@ fun PreviewStatusEditBar(
 @Composable
 fun StatusDisplayRow(
     savedStatus: String? = null,
+    modifier: Modifier = Modifier,
     onEdit: () -> Unit,
 ) {
     val statusText = savedStatus?.ifBlank { null }
@@ -536,7 +542,7 @@ fun StatusDisplayRow(
     // Align the pencil icon center with DrawerSectionHeader's 22.dp caret at end = 15.dp (26.dp from end).
     val endPadding = (26.dp - trailingButtonWidth / 2).coerceAtLeast(0.dp)
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = Size25dp, end = endPadding),
+        modifier = modifier.fillMaxWidth().padding(start = Size25dp, end = endPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -551,20 +557,33 @@ fun StatusDisplayRow(
                 },
             modifier = Modifier.weight(1f),
         )
-        HoverTooltip(stringRes(Res.string.status_update)) {
-            IconButton(
-                onClick = onEdit,
-            ) {
-                Icon(
-                    symbol = MaterialSymbols.Edit,
-                    contentDescription = stringRes(Res.string.status_update),
-                    modifier = Size16Modifier,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        Box(OverhangVertically) {
+            HoverTooltip(stringRes(Res.string.status_update)) {
+                IconButton(
+                    onClick = onEdit,
+                ) {
+                    Icon(
+                        symbol = MaterialSymbols.Edit,
+                        contentDescription = stringRes(Res.string.status_update),
+                        modifier = Size16Modifier,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
 }
+
+/**
+ * Lays the pencil out with no height, centred on the status line, so its 32 dp (desktop) or 48 dp
+ * (touch) target overhangs the row instead of padding the header around a 20 dp line of text: the
+ * row is as tall as its text on every platform and the header spacing stays the same.
+ */
+private val OverhangVertically =
+    Modifier.layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints.copy(minHeight = 0))
+        layout(placeable.width, 0) { placeable.place(0, -placeable.height / 2) }
+    }
 
 @Composable
 fun StatusEditBar(
@@ -708,6 +727,9 @@ fun UserStatusCancelButton(onClick: () -> Unit) {
     }
 }
 
+private val StatusTopPadding = 2.dp
+private val CountsModifier = Modifier.padding(top = 14.dp, start = Size25dp, end = Size25dp)
+
 @Composable
 private fun FollowingAndFollowerCounts(
     baseAccountUser: Account,
@@ -718,7 +740,7 @@ private fun FollowingAndFollowerCounts(
     // counts on one line: wrap the second count to the next line as a whole instead of letting
     // its label break letter by letter.
     FlowRow(
-        modifier = drawerSpacing.clickable(onClick = onClick),
+        modifier = CountsModifier.clickable(onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(Size10dp),
     ) {
         Row {
