@@ -48,6 +48,7 @@ class SearchSyntaxHelpUiTest {
         compose.onNodeWithText("Search help").assertIsDisplayed()
         compose.onNodeWithText("from:npub1… text").assertExists()
         compose.onNodeWithText("Direct lookup").assertExists()
+        compose.onNodeWithText("nostr:npub1…  d/name  id/name", substring = true).assertExists()
 
         compose.onNodeWithText("Close").performClick()
         compose.waitForIdle()
