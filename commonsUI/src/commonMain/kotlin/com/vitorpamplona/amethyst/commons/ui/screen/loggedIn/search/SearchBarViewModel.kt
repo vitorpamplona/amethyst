@@ -154,6 +154,9 @@ class SearchBarViewModel(
      */
     val state = SearchState(viewModelScope, initialText = initialQuery.orEmpty())
 
+    /** Only the switch restarts Namecoin work; resolver and certificate edits do not restart other lookups. */
+    internal val namecoinEnabled: Flow<Boolean> = namecoinSettings.map { it.enabled }.distinctUntilChanged()
+
     /**
      * When the results are worth recomputing.
      *
@@ -305,7 +308,7 @@ class SearchBarViewModel(
             .stateIn(viewModelScope, SharingStarted.Eagerly, SearchSource.RELAYS)
 
     val directNip05Resolver: Flow<User?> =
-        combine(searchTerm.debounce(400), namecoinSettings) { term, settings -> term to settings.enabled }
+        combine(searchTerm.debounce(400), namecoinEnabled) { term, enabled -> term to enabled }
             .mapLatest { (term, namecoinEnabled) ->
                 // NIP-02 petname path (`~/erin/charlie`, `~npub1…/erin`, `~name@domain/erin`),
                 // walked over the follow lists already in the cache.
@@ -709,7 +712,7 @@ class SearchBarViewModel(
         // keystroke landing mid-lookup cancels it — the newer text is resolved when it settles
         // in its turn.
         viewModelScope.launch(Dispatchers.IO) {
-            combine(state.debounced, namecoinSettings) { input, settings -> input to settings.enabled }
+            combine(state.debounced, namecoinEnabled) { input, enabled -> input to enabled }
                 .collectLatest { (input, namecoinEnabled) -> rewriteResolvedAuthorNames(input.text, namecoinEnabled) }
         }
     }

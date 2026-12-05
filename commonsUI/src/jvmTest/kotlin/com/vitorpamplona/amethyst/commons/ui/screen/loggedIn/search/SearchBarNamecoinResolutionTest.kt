@@ -20,7 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.search
 
+import androidx.lifecycle.viewModelScope
+import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.nip05DnsIdentifiers.namecoin.NamecoinSettings
 import com.vitorpamplona.amethyst.commons.search.AuthorNameRewrite
+import com.vitorpamplona.amethyst.commons.search.SearchHistoryStorage
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.INip05Client
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.KeyInfoSet
@@ -30,14 +35,27 @@ import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NamecoinNameResolve
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NamecoinNostrResult
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.AfterClass
+import org.junit.BeforeClass
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SearchBarNamecoinResolutionTest {
     private val resolver = mockk<NamecoinNameResolver>()
     private val nip05 = RecordingNip05Client()
@@ -87,6 +105,45 @@ class SearchBarNamecoinResolutionTest {
             coVerify(exactly = 1) { resolver.resolve("d/alice") }
         }
 
+    @Test
+    fun unrelatedNamecoinSettingsDoNotReemitEnabled() =
+        runTest {
+            val settings = MutableStateFlow(NamecoinSettings(enabled = true))
+            val account = mockk<Account>(relaxed = true)
+            every { account.cache } returns LocalCache
+            every { account.searchRelayList.flow } returns MutableStateFlow(emptySet())
+            every { account.indexerRelayList.flow } returns MutableStateFlow(emptySet())
+            every { account.followPlusAllMineWithSearch.flow } returns MutableStateFlow(emptySet())
+            val viewModel =
+                SearchBarViewModel(
+                    account = account,
+                    nip05Client = nip05,
+                    namecoinResolver = resolver,
+                    namecoinSettings = settings,
+                    historyStorage = EmptySearchHistoryStorage,
+                )
+
+            try {
+                val emissions = mutableListOf<Boolean>()
+                backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                    viewModel.namecoinEnabled.collect { emissions += it }
+                }
+
+                settings.value = settings.value.copy(customServers = listOf("one.example:50002"))
+                runCurrent()
+                settings.value = settings.value.copy(customServers = listOf("two.example:50002"))
+                runCurrent()
+                settings.value = settings.value.copy(enabled = false)
+                runCurrent()
+                settings.value = settings.value.copy(customServers = emptyList())
+                runCurrent()
+
+                assertEquals(listOf(true, false), emissions)
+            } finally {
+                viewModel.viewModelScope.cancel()
+            }
+        }
+
     private class RecordingNip05Client : INip05Client {
         val lookups = mutableListOf<Nip05Id>()
         var result: Nip05KeyInfo? = null
@@ -108,5 +165,22 @@ class SearchBarNamecoinResolutionTest {
 
     private companion object {
         const val PUBKEY = "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
+
+        @JvmStatic
+        @BeforeClass
+        fun mainDispatcher() = Dispatchers.setMain(Dispatchers.Unconfined)
+
+        @JvmStatic
+        @AfterClass
+        fun resetMainDispatcher() = Dispatchers.resetMain()
+    }
+
+    private object EmptySearchHistoryStorage : SearchHistoryStorage {
+        override suspend fun read(key: String): String? = null
+
+        override suspend fun write(
+            key: String,
+            value: String?,
+        ) = Unit
     }
 }
