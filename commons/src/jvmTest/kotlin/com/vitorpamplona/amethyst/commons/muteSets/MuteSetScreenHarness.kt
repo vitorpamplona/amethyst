@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.muteSets
 
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.InMemoryGeohashIdentityStore
@@ -47,12 +49,18 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
@@ -63,8 +71,10 @@ import kotlin.test.assertTrue
 /**
  * An [Account] for the mute set screens' view models, on the global [LocalCache] with a fresh key,
  * a client that records what it sends, and a [launcher] that runs each action at once and keeps
- * what it throws, as `launchSigner` would report it.
+ * what it throws, as `launchSigner` would report it. It sets Main for the view models while it
+ * lives: a test that builds one calls [close] when it ends.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class MuteSetScreenHarness(
     val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
@@ -117,6 +127,40 @@ internal class MuteSetScreenHarness(
 
     fun pin(address: Address) {
         pins.add(LocalCache.getOrCreateAddressableNote(address))
+    }
+
+    private val viewModels = Collections.synchronizedList(mutableListOf<ViewModel>())
+
+    // Last of the initializers: nothing here throws after Main is set and before close can put it back.
+    init {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    /** [viewModel], kept so [close] ends it: every view model a test makes goes through here. */
+    fun <T : ViewModel> track(viewModel: T): T = viewModel.also { viewModels.add(it) }
+
+    /**
+     * Ends the [track]ed view models, then the account, waits for both, and only then puts Main
+     * back. Cancelling is not enough. An account coroutine on IO that is past its last suspension
+     * point still sets its StateFlow, and that resumes a view model's collector on Main; with Main
+     * unset the resume throws, and the next `runTest` to start, in this class or another, fails
+     * with it. The view models go first, so a late emission finds no collector, and the account's
+     * own coroutines all end while Main is still there.
+     */
+    fun close() {
+        try {
+            runBlocking {
+                withTimeout(10_000) {
+                    viewModels.forEach {
+                        it.viewModelScope.coroutineContext.job
+                            .cancelAndJoin()
+                    }
+                    scope.coroutineContext.job.cancelAndJoin()
+                }
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
     }
 
     fun stored(address: Address) = LocalCache.getAddressableNoteIfExists(address)?.event

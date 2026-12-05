@@ -29,15 +29,8 @@ import com.vitorpamplona.quartz.nip51Lists.muteList.MuteListEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.WordTag
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -45,26 +38,19 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /** Create and rename on the mute set form, against a real account with a recording client. */
-@OptIn(ExperimentalCoroutinesApi::class)
 class MuteSetMetadataViewModelTest {
     private val harness = MuteSetScreenHarness()
     private val outcomes = mutableListOf<MuteSetFormOutcome>()
 
-    @BeforeTest
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
     @AfterTest
-    fun tearDown() {
-        harness.scope.cancel()
-        Dispatchers.resetMain()
-    }
+    fun tearDown() = harness.close()
 
     private fun publishedSets() = harness.published(MuteSetEvent.KIND).map { it as MuteSetEvent }
 
     @Test
     fun aBlankNameCannotCreate() =
         runTest {
-            val viewModel = MuteSetMetadataViewModel(harness.account(), null, harness.launcher)
+            val viewModel = harness.track(MuteSetMetadataViewModel(harness.account(), null, harness.launcher))
             assertFalse(viewModel.canSave, "an empty name")
 
             viewModel.name = "   "
@@ -82,7 +68,7 @@ class MuteSetMetadataViewModelTest {
             val muteList = MuteListEvent.create(privateMutes = listOf(WordTag("HWL-Own-Word"), WordTag("xy"), WordTag("second-word")), signer = signer)
             harness.consume(muteList, MuteListEvent.createAddress(signer.pubKey))
             val account = harness.account(signer)
-            val viewModel = MuteSetMetadataViewModel(account, null, harness.launcher)
+            val viewModel = harness.track(MuteSetMetadataViewModel(account, null, harness.launcher))
 
             val toCopy = viewModel.wordsToCopy.awaitValue { it.isNotEmpty() }
             assertEquals(setOf("hwl-own-word", "second-word"), toCopy.toSet(), "lowercased, and without the too-short word")
@@ -91,7 +77,7 @@ class MuteSetMetadataViewModelTest {
             viewModel.save { outcomes += it }
             assertEquals(emptyList(), publishedSets().single().words())
 
-            val second = MuteSetMetadataViewModel(account, null, harness.launcher)
+            val second = harness.track(MuteSetMetadataViewModel(account, null, harness.launcher))
             second.name = "Switch on"
             second.startFromHiddenWords = true
             second.save { outcomes += it }
@@ -102,7 +88,7 @@ class MuteSetMetadataViewModelTest {
     @Test
     fun createSubscribesAndReportsTheNewSet() =
         runTest {
-            val viewModel = MuteSetMetadataViewModel(harness.account(), null, harness.launcher)
+            val viewModel = harness.track(MuteSetMetadataViewModel(harness.account(), null, harness.launcher))
             viewModel.name = "  Crypto giveaway spam "
             viewModel.description = "Fake airdrops"
             viewModel.save { outcomes += it }
@@ -121,7 +107,7 @@ class MuteSetMetadataViewModelTest {
     fun aFailedSubscriptionStillOpensTheNewSetAndIsReportedAfter() =
         runTest {
             val refusing = RefusingSigner(NostrSignerInternal(harness.keyPair), refuseSignKinds = setOf(SubscribedMuteSetsListEvent.KIND))
-            val viewModel = MuteSetMetadataViewModel(harness.account(refusing), null, harness.launcher)
+            val viewModel = harness.track(MuteSetMetadataViewModel(harness.account(refusing), null, harness.launcher))
             viewModel.name = "Spam"
             var reportedWhenOpened = -1
             viewModel.save {
@@ -141,7 +127,7 @@ class MuteSetMetadataViewModelTest {
     @Test
     fun renamingAnUnknownSetDoesNotCrash() =
         runTest {
-            val viewModel = MuteSetMetadataViewModel(harness.account(), "missing", harness.launcher)
+            val viewModel = harness.track(MuteSetMetadataViewModel(harness.account(), "missing", harness.launcher))
             viewModel.name = "New name"
             viewModel.save { outcomes += it }
 
@@ -159,7 +145,7 @@ class MuteSetMetadataViewModelTest {
             harness.pin(original.address())
             account.ownedMuteSets.flow.awaitValue { sets -> sets.any { it.identifier == original.dTag() } }
 
-            val viewModel = MuteSetMetadataViewModel(account, original.dTag(), harness.launcher)
+            val viewModel = harness.track(MuteSetMetadataViewModel(account, original.dTag(), harness.launcher))
             assertFalse(viewModel.isNewList)
             assertEquals("Old name", viewModel.name)
             assertEquals("Old description", viewModel.description)
@@ -180,7 +166,7 @@ class MuteSetMetadataViewModelTest {
     @Test
     fun aSecondCreateWhileTheFirstIsSigningMakesNoSecondSet() =
         runTest {
-            val viewModel = MuteSetMetadataViewModel(harness.account(), null, harness.holdingLauncher)
+            val viewModel = harness.track(MuteSetMetadataViewModel(harness.account(), null, harness.holdingLauncher))
             viewModel.name = "Spam"
             viewModel.save { outcomes += it }
             assertFalse(viewModel.canSave, "Create is off while the set is signed")

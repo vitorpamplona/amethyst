@@ -35,16 +35,10 @@ import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -54,20 +48,13 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The detail screen of someone else's mute set: where it reads the set from, and Subscribe. */
-@OptIn(ExperimentalCoroutinesApi::class)
 class MuteSetDetailViewModelTest {
     private val harness = MuteSetScreenHarness()
     private val curator = NostrSignerInternal(KeyPair())
     private val relay = RelayUrlNormalizer.normalizeOrNull("wss://hwl-curator-relay.example")!!
 
-    @BeforeTest
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
     @AfterTest
-    fun tearDown() {
-        harness.scope.cancel()
-        Dispatchers.resetMain()
-    }
+    fun tearDown() = harness.close()
 
     /** A set by the curator, with a fresh `d` tag, signed but not in the cache yet. */
     private suspend fun curatorSet(words: List<String> = listOf("hwl-detail-one.example", "hwl-detail-two.example", "hwl-detail-three.example")): MuteSetEvent = curator.sign(MuteSetEvent.build("Phishing domains", "Domains used in drainer posts.", words))
@@ -82,7 +69,7 @@ class MuteSetDetailViewModelTest {
         account: Account,
         set: MuteSetEvent,
         launcher: SignerLauncher = harness.launcher,
-    ) = MuteSetDetailViewModel(account, set.pubKey, set.dTag(), launcher)
+    ) = harness.track(MuteSetDetailViewModel(account, set.pubKey, set.dTag(), launcher))
 
     private fun subscriptionsOf(account: Account) = account.subscribedMuteSetsList.flow.value
 
@@ -248,7 +235,7 @@ class MuteSetDetailViewModelTest {
                     .awaitValue { rows -> rows.any { it.address == repeated.address() && it.state.applies } }
                     .single { it.address == repeated.address() }
             val card = OwnedMuteSet.of(repeated)
-            val detail = MuteSetDetailViewModel(account, repeated.pubKey, repeated.dTag(), harness.launcher).detail.awaitValue { it != null }!!
+            val detail = detailOf(account, repeated).detail.awaitValue { it != null }!!
 
             assertEquals(2, hubAndEditor.distinctWords.size)
             assertEquals(2, card.distinctWords.size)
