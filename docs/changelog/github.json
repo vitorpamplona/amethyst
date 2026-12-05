@@ -13,7 +13,9 @@
     "dergigi": "npub1dergggklka99wwrs92yz8wdjs952h2ux2ha2ed598ngwu9w7a6fsh9xzpc",
     "carmin777": "npub1y9tpxsfnccnnvg7kanqa8wsyxuu2z72wxr2hd3m29psac3dkucdqmm7p4e",
     "jeremyd": "npub10npj3gydmv40m70ehemmal6vsdyfl7tewgvz043g54p0x23y0s8qzztl5h",
-    "jlopp": "npub17u5dneh8qjp43ecfxr6u5e9sjamsmxyuekrg2nlxrrk6nj9rsyrqywt4tp"
+    "jlopp": "npub17u5dneh8qjp43ecfxr6u5e9sjamsmxyuekrg2nlxrrk6nj9rsyrqywt4tp",
+    "mario7421": "npub1akze7axqmxvz9vk2sc4h505uevt376qehdc3rgyd5ga8kgxt56rs82jenr",
+    "Sjors": "npub1v25jqj332n630klwtqeqxgyrjl4alw4phmluhu2x6lcxzwy9m03suqexw3"
   },
   "aliases": {
     "vitor@vitorpamplona.com": "vitorpamplona",
@@ -31,7 +33,8 @@
     "dergigi@pm.me": "dergigi",
     "alex@alexgleason.me": "alexgleason",
     "jameson.lopp@gmail.com": "jlopp",
-    "4072+jeremyd@users.noreply.github.com": "jeremyd"
+    "4072+jeremyd@users.noreply.github.com": "jeremyd",
+    "sjors@sprovoost.nl": "Sjors"
   },
   "ignore": [
     "Claude",
