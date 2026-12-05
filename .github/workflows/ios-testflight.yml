@@ -102,13 +102,16 @@ jobs:
         if: steps.secrets.outputs.ready == 'true'
         run: tools/webrtc-ios/fetch-webrtc-ios.sh
 
-      # Linked here with the daemon heap capped to what the runner has; the Xcode pre-build step's
-      # embedAndSignAppleFrameworkForXcode then finds it up to date and only copies it.
+      # Linked here with the daemon heap sized to the runner; the Xcode pre-build step's
+      # embedAndSignAppleFrameworkForXcode then finds it up to date and only copies it. The release
+      # link runs Kotlin/Native's whole-program lowering inside the Gradle daemon, which ran out of
+      # a 4 GB heap after 50 minutes (in ChatroomHeaderCompose.kt's file lowering); build.yml's
+      # debug simulator link fits in 4 GB. 6 GB leaves the 7 GB runner about 1 GB for the rest.
       - name: Link AmethystKit for devices (release)
         if: steps.secrets.outputs.ready == 'true'
         run: |
           ./gradlew \
-            -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" \
+            -Dorg.gradle.jvmargs="-Xmx6g -Dfile.encoding=UTF-8" \
             :iosApp:linkReleaseFrameworkIosArm64
 
       - name: Write the App Store Connect key
