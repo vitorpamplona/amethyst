@@ -2847,8 +2847,8 @@
     <string name="theme_description">இருண்ட, வெளிச்சம் அல்லது கணினி தீம்</string>
     <string name="this_message_will_disappear_in">இந்த செய்தி %1$s-ல் மறைந்துவிடும்</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">+%1$d\nபதில்</item>
-        <item quantity="other">+%1$d\nபதில்கள்</item>
+        <item quantity="one">+%1$d பதில்</item>
+        <item quantity="other">+%1$d பதில்கள்</item>
     </plurals>
     <string name="today">இன்று</string>
     <string name="tor_custom">தனிப்பயன்</string>

@@ -3757,7 +3757,7 @@
     <string name="theme_description">暗色、亮色或系统主题</string>
     <string name="this_message_will_disappear_in">此消息将在 %1$s 后消失</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="other">+%1$d\n条回复</item>
+        <item quantity="other">+%1$d 条回复</item>
     </plurals>
     <string name="today">今天</string>
     <string name="tor_custom">自定义</string>

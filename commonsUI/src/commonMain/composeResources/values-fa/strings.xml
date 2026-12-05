@@ -2885,8 +2885,8 @@
     <string name="theme_description">پوسته مطابق سیستم، روشن، یا تاریک</string>
     <string name="this_message_will_disappear_in">این پیام در %1$s ناپدید می‌شود</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">+%1$d\nپاسخ</item>
-        <item quantity="other">+%1$d\nپاسخ</item>
+        <item quantity="one">+%1$d پاسخ</item>
+        <item quantity="other">+%1$d پاسخ</item>
     </plurals>
     <string name="today">امروز</string>
     <string name="tor_custom">سفارشی</string>

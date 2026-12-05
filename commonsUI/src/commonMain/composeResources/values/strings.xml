@@ -6454,8 +6454,8 @@
     <string name="theme_description">Dark, Light or System theme</string>
     <string name="this_message_will_disappear_in">This message will disappear in %1$s</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">+%1$d\nreply</item>
-        <item quantity="other">+%1$d\nreplies</item>
+        <item quantity="one">+%1$d reply</item>
+        <item quantity="other">+%1$d replies</item>
     </plurals>
     <string name="today">Today</string>
     <string name="tor_custom">Custom</string>

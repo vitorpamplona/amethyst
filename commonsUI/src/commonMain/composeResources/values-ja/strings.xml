@@ -2814,7 +2814,7 @@
     <string name="theme_description">ダーク、ライト、またはシステムテーマ</string>
     <string name="this_message_will_disappear_in">このメッセージは %1$s 後に消えます</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="other">+%1$d\n件の返信</item>
+        <item quantity="other">+%1$d 件の返信</item>
     </plurals>
     <string name="today">今日</string>
     <string name="tor_custom">カスタム</string>

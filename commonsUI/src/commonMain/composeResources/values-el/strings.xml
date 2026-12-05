@@ -2819,8 +2819,8 @@
     <string name="theme_description">Σκοτεινό, φωτεινό ή προεπιλογή συστήματος</string>
     <string name="this_message_will_disappear_in">Αυτό το μήνυμα θα εξαφανιστεί σε %1$s</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">+%1$d\nαπάντηση</item>
-        <item quantity="other">+%1$d\nαπαντήσεις</item>
+        <item quantity="one">+%1$d απάντηση</item>
+        <item quantity="other">+%1$d απαντήσεις</item>
     </plurals>
     <string name="today">Σήμερα</string>
     <string name="tor_custom">Προσαρμοσμένο</string>

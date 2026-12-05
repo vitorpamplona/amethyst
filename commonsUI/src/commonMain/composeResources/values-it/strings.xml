@@ -2823,8 +2823,8 @@
     <string name="theme_description">Tema scuro, chiaro o di sistema</string>
     <string name="this_message_will_disappear_in">Questo messaggio scomparirà tra %1$s</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">+%1$d\\nrisposta</item>
-        <item quantity="other">+%1$d\\nrisposte</item>
+        <item quantity="one">+%1$d risposta</item>
+        <item quantity="other">+%1$d risposte</item>
     </plurals>
     <string name="today">Oggi</string>
     <string name="tor_custom">Personalizzato</string>

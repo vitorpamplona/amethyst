@@ -5774,8 +5774,8 @@
     <string name="theme_description">Sötét, világos vagy a rendszer által használt téma</string>
     <string name="this_message_will_disappear_in">Ez az üzenet %1$s után eltűnik</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">+%1$d\nválasz</item>
-        <item quantity="other">+%1$d\nválasz</item>
+        <item quantity="one">+%1$d válasz</item>
+        <item quantity="other">+%1$d válasz</item>
     </plurals>
     <string name="today">Ma</string>
     <string name="tor_custom">Egyéni</string>

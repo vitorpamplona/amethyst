@@ -5774,8 +5774,8 @@
     <string name="theme_description">Donker, licht of systeemthema</string>
     <string name="this_message_will_disappear_in">Dit bericht verdwijnt over %1$s</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">+%1$d\nreactie</item>
-        <item quantity="other">+%1$d\nreacties</item>
+        <item quantity="one">+%1$d reactie</item>
+        <item quantity="other">+%1$d reacties</item>
     </plurals>
     <string name="today">Vandaag</string>
     <string name="tor_custom">Aangepast</string>

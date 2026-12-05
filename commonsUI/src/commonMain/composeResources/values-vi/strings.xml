@@ -2786,7 +2786,7 @@
     <string name="theme_description">Giao diện Tối, Sáng hoặc Theo hệ thống</string>
     <string name="this_message_will_disappear_in">Tin nhắn này sẽ biến mất sau %1$s</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="other">+%1$d\ntrả lời</item>
+        <item quantity="other">+%1$d trả lời</item>
     </plurals>
     <string name="today">Hôm nay</string>
     <string name="tor_custom">Tùy chỉnh</string>

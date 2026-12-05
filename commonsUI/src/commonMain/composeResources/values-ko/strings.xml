@@ -2800,7 +2800,7 @@
     <string name="theme_description">다크, 라이트 또는 시스템 테마</string>
     <string name="this_message_will_disappear_in">이 메시지는 %1$s 후에 사라집니다.</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="other">+%1$d\n개 답글</item>
+        <item quantity="other">+%1$d개 답글</item>
     </plurals>
     <string name="today">오늘</string>
     <string name="tor_custom">사용자 지정</string>

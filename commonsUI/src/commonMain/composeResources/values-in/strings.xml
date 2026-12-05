@@ -2761,7 +2761,7 @@
     <string name="theme_description">Gelap, Terang, atau Tema Sistem</string>
     <string name="this_message_will_disappear_in">Pesan ini akan hilang dalam %1$s</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="other">+%1$d\nbalasan</item>
+        <item quantity="other">+%1$d balasan</item>
     </plurals>
     <string name="today">Hari ini</string>
     <string name="tor_custom">Kustom</string>

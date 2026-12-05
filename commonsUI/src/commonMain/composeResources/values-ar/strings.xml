@@ -3096,12 +3096,12 @@
     <string name="theme_description">مظهر غامق أو فاتح أو اوتوماتيكي</string>
     <string name="this_message_will_disappear_in">ستختفي هذه الرسالة خلال %1$s</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="zero">+%1$d\nردود</item>
-        <item quantity="one">+%1$d\nرد</item>
-        <item quantity="two">+%1$d\nردَّان</item>
-        <item quantity="few">+%1$d\nردود</item>
-        <item quantity="many">+%1$d\nردًّا</item>
-        <item quantity="other">+%1$d\nردود</item>
+        <item quantity="zero">+%1$d ردود</item>
+        <item quantity="one">+%1$d رد</item>
+        <item quantity="two">+%1$d ردَّان</item>
+        <item quantity="few">+%1$d ردود</item>
+        <item quantity="many">+%1$d ردًّا</item>
+        <item quantity="other">+%1$d ردود</item>
     </plurals>
     <string name="today">اليوم</string>
     <string name="tor_custom">مخصص</string>

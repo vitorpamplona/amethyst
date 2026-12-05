@@ -2857,8 +2857,8 @@
     <string name="theme_description">Tumma, vaalea tai järjestelmäteema</string>
     <string name="this_message_will_disappear_in">Tämä viesti katoaa %1$s kuluttua</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">+%1$d\nvastaus</item>
-        <item quantity="other">+%1$d\nvastausta</item>
+        <item quantity="one">+%1$d vastaus</item>
+        <item quantity="other">+%1$d vastausta</item>
     </plurals>
     <string name="today">Tänään</string>
     <string name="tor_custom">Mukautettu</string>
