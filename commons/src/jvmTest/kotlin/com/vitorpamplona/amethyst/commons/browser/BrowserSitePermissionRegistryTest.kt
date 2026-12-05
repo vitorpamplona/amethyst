@@ -21,9 +21,16 @@
 package com.vitorpamplona.amethyst.commons.browser
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.FileStorage
+import androidx.datastore.core.ReadScope
+import androidx.datastore.core.Storage
+import androidx.datastore.core.StorageConnection
+import androidx.datastore.core.WriteScope
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.PreferencesFileSerializer
 import com.vitorpamplona.amethyst.commons.browser.BrowserSitePermission.Decision
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -33,11 +40,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okio.Path.Companion.toOkioPath
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicInteger
 
 class BrowserSitePermissionRegistryTest {
     @get:Rule
@@ -46,6 +57,39 @@ class BrowserSitePermissionRegistryTest {
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     private fun store(): DataStore<Preferences> = PreferenceDataStoreFactory.createWithPath(scope = scope, produceFile = { File(folder.root, "perms.preferences_pb").toOkioPath() })
+
+    // What escapes the registry's scope. Without a handler it would be uncaught on its thread, and
+    // kotlinx-coroutines-test would blame it on whichever runTest starts next.
+    private val escaped = ConcurrentLinkedQueue<Throwable>()
+    private val registryJob = SupervisorJob()
+    private val registryScope = CoroutineScope(Dispatchers.IO + registryJob + CoroutineExceptionHandler { _, e -> escaped += e })
+
+    private val file get() = File(folder.root, "perms.preferences_pb")
+
+    private fun RefusingStorage.store(): DataStore<Preferences> = PreferenceDataStoreFactory.create(storage = this, scope = scope)
+
+    /**
+     * The answers on disk, read past the store's cache. Only once the writes waited for are done: on Windows
+     * a reader holding the file open is enough to make the store's rename onto it fail.
+     */
+    private suspend fun onDisk(): Map<String, Any> =
+        if (file.exists()) {
+            file
+                .inputStream()
+                .use { PreferencesFileSerializer.readFrom(it) }
+                .asMap()
+                .mapKeys { it.key.name }
+        } else {
+            emptyMap()
+        }
+
+    private suspend fun waitFor(condition: suspend () -> Boolean) = withTimeout(5_000) { while (!condition()) delay(20) }
+
+    @After
+    fun cancelScopes() {
+        scope.cancel()
+        registryScope.cancel()
+    }
 
     @Test
     fun answersSurviveARestartAndAskRemovesThem() =
@@ -92,5 +136,113 @@ class BrowserSitePermissionRegistryTest {
         registry.set("https://a.example", BrowserSitePermission.CAMERA, Decision.BLOCK)
         assertEquals(Decision.BLOCK, registry.decision("https://a.example", BrowserSitePermission.CAMERA))
         scope.cancel()
+    }
+
+    @Test
+    fun aFailedWriteDoesNotStopTheAnswersAfterIt() =
+        runBlocking {
+            val storage = RefusingStorage(file, failWrites = setOf(1))
+            val registry = BrowserSitePermissionRegistry(registryScope).also { it.attach(storage.store()) }
+            registry.set("https://a.example", BrowserSitePermission.CAMERA, Decision.ALLOW)
+            registry.set("https://b.example", BrowserSitePermission.MICROPHONE, Decision.BLOCK)
+
+            waitFor { storage.writesDone.get() == 2 }
+            assertEquals(mapOf("https://b.example|microphone" to "BLOCK"), onDisk())
+            // The session keeps the answer whose write failed.
+            assertEquals(Decision.ALLOW, registry.decision("https://a.example", BrowserSitePermission.CAMERA))
+        }
+
+    @Test
+    fun aFailedWriteLetsNothingEscapeTheRegistrysScope() =
+        runBlocking {
+            val storage = RefusingStorage(file, failWrites = setOf(1))
+            val registry = BrowserSitePermissionRegistry(registryScope).also { it.attach(storage.store()) }
+            registry.set("https://a.example", BrowserSitePermission.CAMERA, Decision.ALLOW)
+            registry.set("https://b.example", BrowserSitePermission.MICROPHONE, Decision.BLOCK)
+
+            waitFor { escaped.isNotEmpty() || storage.writesDone.get() == 2 }
+            assertEquals(emptyList<Throwable>(), escaped.toList())
+        }
+
+    @Test
+    fun aResetWhoseWriteFailedIsUndoneByTheNextWrite() =
+        runBlocking {
+            val storage = RefusingStorage(file, failWrites = setOf(2))
+            val dataStore = storage.store()
+            val first = BrowserSitePermissionRegistry(registryScope).also { it.attach(dataStore) }
+            first.set("https://a.example", BrowserSitePermission.CAMERA, Decision.ALLOW)
+            first.set("https://a.example", BrowserSitePermission.CAMERA, Decision.ASK)
+            first.set("https://b.example", BrowserSitePermission.MICROPHONE, Decision.BLOCK)
+
+            waitFor { storage.writesDone.get() == 3 }
+            // The store writes the file it reads, not its cache: the reset never reaches the disk, and the
+            // next write takes it out of the cache as well, so a restart allows the camera again.
+            assertEquals(mapOf("https://a.example|camera" to "ALLOW", "https://b.example|microphone" to "BLOCK"), onDisk())
+            val second = BrowserSitePermissionRegistry(registryScope).also { it.attach(dataStore) }
+            withTimeout(5_000) { second.decisions.first { it.size == 2 } }
+            assertEquals(Decision.ALLOW, second.decision("https://a.example", BrowserSitePermission.CAMERA))
+            assertEquals(emptyList<Throwable>(), escaped.toList())
+        }
+
+    @Test
+    fun anUnreadableStoreLetsNothingEscapeAndKeepsWriting() =
+        runBlocking {
+            val storage = RefusingStorage(file, failReads = setOf(1))
+            val registry = BrowserSitePermissionRegistry(registryScope).also { it.attach(storage.store()) }
+            // The writer reads nothing until it has an answer, so the loader's read is the first one.
+            waitFor { storage.reads.get() >= 1 }
+            registry.set("https://a.example", BrowserSitePermission.CAMERA, Decision.ALLOW)
+
+            // Only the writer is left once the loader has given up.
+            waitFor { escaped.isNotEmpty() || (storage.writesDone.get() == 1 && registryJob.children.count() == 1) }
+            assertEquals(emptyList<Throwable>(), escaped.toList())
+            assertEquals(mapOf("https://a.example|camera" to "ALLOW"), onDisk())
+            assertEquals(Decision.ALLOW, registry.decision("https://a.example", BrowserSitePermission.CAMERA))
+        }
+
+    /**
+     * A preferences file whose writes and reads numbered in [failWrites] / [failReads] (from 1) throw. A failed
+     * write runs DataStore's write block against a scratch copy that is then thrown away, as `FileStorage` does
+     * when the rename onto the real file is refused: the store's cache takes the new value, the disk does not.
+     */
+    private class RefusingStorage(
+        file: File,
+        private val failWrites: Set<Int> = emptySet(),
+        private val failReads: Set<Int> = emptySet(),
+    ) : Storage<Preferences> {
+        private val delegate = FileStorage(PreferencesFileSerializer) { file }
+        private val writes = AtomicInteger()
+        val reads = AtomicInteger()
+
+        /** Writes finished, failed or not. */
+        val writesDone = AtomicInteger()
+
+        override fun createConnection(): StorageConnection<Preferences> {
+            val real = delegate.createConnection()
+            return object : StorageConnection<Preferences> by real {
+                override suspend fun <R> readScope(block: suspend ReadScope<Preferences>.(locked: Boolean) -> R): R {
+                    if (reads.incrementAndGet() in failReads) throw IOException("read refused on purpose")
+                    return real.readScope(block)
+                }
+
+                override suspend fun writeScope(block: suspend WriteScope<Preferences>.() -> Unit) {
+                    try {
+                        if (writes.incrementAndGet() !in failWrites) return real.writeScope(block)
+                        ScratchScope.block()
+                        throw IOException("rename refused on purpose")
+                    } finally {
+                        writesDone.incrementAndGet()
+                    }
+                }
+            }
+        }
+
+        private object ScratchScope : WriteScope<Preferences> {
+            override suspend fun writeData(value: Preferences) = Unit
+
+            override suspend fun readData(): Preferences = error("not read")
+
+            override fun close() = Unit
+        }
     }
 }
