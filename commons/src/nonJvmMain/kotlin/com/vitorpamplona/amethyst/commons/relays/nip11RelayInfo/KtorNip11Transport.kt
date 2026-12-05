@@ -49,9 +49,9 @@ class KtorNip11Transport(
             } catch (e: Exception) {
                 throw Nip11InvalidUrlException(e.message, e)
             }
-        // Ktor parses almost anything, so check what OkHttp's builder would refuse: an http(s) URL
-        // with a host. The relay screens then show the same error on every platform.
-        if (parsed.protocol.name !in HTTP_SCHEMES || parsed.host.isBlank() || url.any { it.isWhitespace() }) {
+        // Refuse what OkHttp's builder would refuse, so the relay screens show the same error on
+        // every platform.
+        if (!hasHttpSchemeAndHost(url) || url.any { it.isWhitespace() }) {
             throw Nip11InvalidUrlException("Not an http(s) URL with a host: $url")
         }
         val response = client(relay).get(parsed) { header(HttpHeaders.Accept, accept) }
@@ -59,7 +59,21 @@ class KtorNip11Transport(
     }
 }
 
-private val HTTP_SCHEMES = setOf("http", "https")
+/**
+ * Whether [url] itself starts with an http(s) scheme and names a host where OkHttp looks for
+ * one: after any extra slashes, past the userinfo, before the port. Only those two are checked.
+ * The parsed [Url] cannot tell, because Ktor fills in what is missing: it reads
+ * `relay.example.com` as a path on `http://localhost`, and gives `https://:443/` the host
+ * `localhost`.
+ */
+private fun hasHttpSchemeAndHost(url: String): Boolean {
+    val scheme = HTTP_SCHEME_PREFIXES.firstOrNull { url.startsWith(it, ignoreCase = true) } ?: return false
+    val authority = url.drop(scheme.length).trimStart('/').takeWhile { it !in "/?#" }
+    val hostAndPort = authority.substringAfterLast('@')
+    return hostAndPort.isNotEmpty() && !hostAndPort.startsWith(':')
+}
+
+private val HTTP_SCHEME_PREFIXES = listOf("http://", "https://")
 
 /** A [Nip11CachedRetriever] over Ktor, the client picked per relay. */
 fun Nip11CachedRetriever(client: (NormalizedRelayUrl) -> HttpClient): Nip11CachedRetriever = Nip11CachedRetriever(HttpNip11Fetcher(KtorNip11Transport(client)))
