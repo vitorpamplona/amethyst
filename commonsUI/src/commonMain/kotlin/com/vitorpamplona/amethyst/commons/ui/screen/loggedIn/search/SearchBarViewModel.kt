@@ -393,7 +393,13 @@ class SearchBarViewModel(
                         Nip05Id
                             .parse(identifier)
                             ?.takeIf { namecoinEnabled || !it.domain.endsWith(".bit", ignoreCase = true) }
-                            ?.let { nip05Client.get(it)?.pubkey }
+                            ?.let { nip05 ->
+                                nip05Client
+                                    .get(nip05)
+                                    // A NonCancellable backend can finish after the setting changes.
+                                    ?.takeIf { namecoinSettings.value.enabled || !nip05.domain.endsWith(".bit", ignoreCase = true) }
+                                    ?.pubkey
+                            }
                     },
                 )?.let { account.cache.getOrCreateUser(it) }
         }.onFailure { if (it is CancellationException) throw it }

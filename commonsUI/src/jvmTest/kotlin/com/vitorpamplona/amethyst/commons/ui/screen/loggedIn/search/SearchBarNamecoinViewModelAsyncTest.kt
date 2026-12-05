@@ -22,12 +22,14 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.search
 
 import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.nip05DnsIdentifiers.namecoin.NamecoinSettings
 import com.vitorpamplona.amethyst.commons.search.SearchHistoryStorage
 import com.vitorpamplona.amethyst.commons.search.SearchSource
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.INip05Client
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.KeyInfoSet
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05Id
@@ -58,6 +60,7 @@ import org.junit.BeforeClass
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -119,6 +122,69 @@ class SearchBarNamecoinViewModelAsyncTest {
                 listOf(Nip05Id("_", "alice.bit"), Nip05Id("_", "alice.bit")),
                 nip05.calls,
             )
+        }
+
+    @Test
+    fun disabledBitPetnameDropsLateSuccessAndReenableResolves() =
+        withViewModel(true, prepare = { retainedNotes.add(loadPetnameFollowList()) }) {
+            val suspended = CompletableDeferred<Nip05KeyInfo?>()
+            val backendFinished = CompletableDeferred<Unit>()
+            pending += suspended
+            nip05.handler = {
+                val result = withContext(NonCancellable) { suspended.await() }
+                backendFinished.complete(Unit)
+                result
+            }
+
+            awaitCondition("initial direct result") { directResults.isNotEmpty() }
+            viewModel.updateSearchValue("~alice@example.bit/erin")
+            awaitCondition("suspended petname lookup") {
+                nip05.calls == listOf(Nip05Id("alice", "example.bit"))
+            }
+
+            settings.value = settings.value.copy(enabled = false)
+            delay(100)
+            suspended.complete(Nip05KeyInfo(PETNAME_ROOT_PUBKEY, emptyList()))
+            awaitCondition("late petname backend completion") { backendFinished.isCompleted }
+            delay(200)
+
+            assertTrue(directResults.none { it?.pubkeyHex == PUBKEY }, "a late .bit petname user leaked while disabled")
+
+            nip05.handler = { Nip05KeyInfo(PETNAME_ROOT_PUBKEY, emptyList()) }
+            settings.value = settings.value.copy(enabled = true)
+            awaitCondition("fresh petname lookup after re-enable") { nip05.calls.size == 2 }
+            awaitCondition("fresh petname result after re-enable") {
+                directResults.lastOrNull()?.pubkeyHex == PUBKEY
+            }
+
+            assertEquals(
+                listOf(Nip05Id("alice", "example.bit"), Nip05Id("alice", "example.bit")),
+                nip05.calls,
+            )
+        }
+
+    @Test
+    fun ordinaryAndCacheOnlyPetnamesWorkWhileDisabled() =
+        withViewModel(false, prepare = { retainedNotes.add(loadPetnameFollowList()) }) {
+            nip05.handler = { Nip05KeyInfo(PETNAME_ROOT_PUBKEY, emptyList()) }
+            awaitCondition("initial direct result") { directResults.isNotEmpty() }
+
+            assertEquals(PETNAME_ROOT_PUBKEY, viewModel.account.userProfile().pubkeyHex)
+            viewModel.updateSearchValue("~/erin")
+            awaitCondition("cache-only petname query") { viewModel.searchTerm.value == "~/erin" }
+            awaitCondition("cache-only petname result while disabled") {
+                directResults.lastOrNull()?.pubkeyHex == PUBKEY
+            }
+            assertTrue(nip05.calls.isEmpty(), "a cache-only petname must not call NIP-05")
+
+            viewModel.updateSearchValue("~alice@example.com/erin")
+            awaitCondition("ordinary petname lookup while disabled") {
+                nip05.calls == listOf(Nip05Id("alice", "example.com"))
+            }
+            awaitCondition("ordinary petname result while disabled") {
+                directResults.lastOrNull()?.pubkeyHex == PUBKEY
+            }
+            assertEquals(listOf(Nip05Id("alice", "example.com")), nip05.calls)
         }
 
     @Test
@@ -205,6 +271,29 @@ class SearchBarNamecoinViewModelAsyncTest {
             assertTrue(resolverCalls.isEmpty())
         }
 
+    private fun loadPetnameFollowList(): AddressableNote {
+        val event =
+            ContactListEvent(
+                id = "11".repeat(32),
+                pubKey = PETNAME_ROOT_PUBKEY,
+                createdAt = 10,
+                tags = arrayOf(arrayOf("p", PUBKEY, "", "erin")),
+                content = "",
+                sig = "22".repeat(64),
+            )
+        val address = ContactListEvent.createAddress(PETNAME_ROOT_PUBKEY)
+        val note = LocalCache.getOrCreateAddressableNote(address)
+        note.loadEvent(event, LocalCache.getOrCreateUser(PETNAME_ROOT_PUBKEY), emptyList())
+        val loaded =
+            assertIs<ContactListEvent>(
+                LocalCache.getAddressableNoteIfExists(address)?.event,
+                "the petname root contact list was not cached",
+            )
+        assertEquals("erin", loaded.tags[0][3])
+        assertEquals(PUBKEY, loaded.tags[0][1])
+        return note
+    }
+
     private class ViewModelFixture(
         enabled: Boolean,
     ) {
@@ -212,6 +301,7 @@ class SearchBarNamecoinViewModelAsyncTest {
         val nip05 = DeferredNip05Client()
         val resolverCalls = CopyOnWriteArrayList<String>()
         val directResults = CopyOnWriteArrayList<User?>()
+        val retainedNotes = mutableListOf<AddressableNote>()
         val pending = mutableListOf<CompletableDeferred<*>>()
         var resolverHandler: suspend (String) -> NamecoinNostrResult? = { null }
 
@@ -226,6 +316,7 @@ class SearchBarNamecoinViewModelAsyncTest {
             }
             val account = mockk<Account>(relaxed = true)
             every { account.cache } returns LocalCache
+            every { account.userProfile() } returns LocalCache.getOrCreateUser(PETNAME_ROOT_PUBKEY)
             every { account.searchRelayList.flow } returns MutableStateFlow(emptySet())
             every { account.indexerRelayList.flow } returns MutableStateFlow(emptySet())
             every { account.followPlusAllMineWithSearch.flow } returns MutableStateFlow(emptySet())
@@ -264,6 +355,7 @@ class SearchBarNamecoinViewModelAsyncTest {
 
     private companion object {
         const val PUBKEY = "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
+        const val PETNAME_ROOT_PUBKEY = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
         fun namecoinResult(name: String) =
             NamecoinNostrResult(
@@ -275,9 +367,11 @@ class SearchBarNamecoinViewModelAsyncTest {
 
         fun withViewModel(
             enabled: Boolean,
+            prepare: ViewModelFixture.() -> Unit = {},
             block: suspend ViewModelFixture.() -> Unit,
         ) = runBlocking {
             val fixture = ViewModelFixture(enabled)
+            fixture.prepare()
             val directCollector =
                 launch(start = CoroutineStart.UNDISPATCHED) {
                     fixture.viewModel.directNip05Resolver.collect { fixture.directResults += it }
