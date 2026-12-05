@@ -152,6 +152,9 @@ Each of these stays off on iOS, and names the plan step that fills it:
   client (`KtorGitHttpTransport`), which reads each response whole instead of streaming it; the
   "Check out locally" IDE links are hidden. They are not yet in the App Store listing.
 - **Namecoin** (`.bit`) lookups: need an ElectrumX client over raw TLS sockets.
+- **In-app wallets** (Cashu, on-chain) are off unless the build turns them on
+  (`-Pamethyst.ios.inAppWallets=true`): App Store guideline 3.1.5(i) allows them only from an
+  organization account, and the app ships from an individual one for now. NWC and wallet apps stay.
 - **The NIP-82 software catalogue** ("App Store" in the menu) is left out on purpose: App Review
   rejects an app that offers a store of other apps (guideline 3.2.2(i)). Software app notes still
   render, and open as notes.

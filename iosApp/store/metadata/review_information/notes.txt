@@ -13,7 +13,7 @@ ACCOUNT DELETION (5.1.1(v))
 Settings > Danger Zone > Request to Vanish asks every relay to delete all data of the account (NIP-62). Searching settings for "delete account" finds it. Logout in the account menu removes the key from the device.
 
 PAYMENTS (3.1.1, 3.1.5)
-Zaps are optional Bitcoin Lightning gifts from one person to another. They are paid by the user's own wallet (a connected Lightning wallet or a wallet app); the app holds no funds, takes no share, and 100% goes to the recipient. A zap unlocks no content or feature. The app also offers two optional self-custodial wallets the user sets up: a Cashu ecash wallet (NIP-60) and a Bitcoin on-chain wallet, whose keys stay on the device and are not held by the developer. The app is distributed by an organization account (3.1.5(i)). Nothing is sold.
+Zaps are optional Bitcoin Lightning gifts from one person to another. They are paid by the user's own wallet (a connected Lightning wallet or a wallet app); the app holds no funds, takes no share, and 100% goes to the recipient. A zap unlocks no content or feature. This build offers no wallet that holds funds, and nothing is sold.
 
 NOSTR APPS AND SITES (4.7)
 Users can open HTML5 web apps and sites published on Nostr (Apps in the menu, which lists them with their names and descriptions). They run in WKWebView with no access to native APIs. Every request to sign or read data with the user's key asks the user first. Notes can also hold small games for a fantasy console, which run in a sandboxed interpreter without device or network access.
