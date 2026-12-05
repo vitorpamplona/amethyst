@@ -180,6 +180,7 @@ fun SearchScreen(
 ) {
     val appStores = LocalAppServices.current.appStores
     val namecoinResolver = LocalAppServices.current.namecoinResolver
+    val namecoinSettings = LocalAppServices.current.namecoinSettings.settings
     val historyStorage = remember { appStores.searchHistoryStorage() }
     val searchBarViewModel: SearchBarViewModel =
         rememberViewModel(
@@ -191,6 +192,7 @@ fun SearchScreen(
                     accountViewModel.account,
                     accountViewModel.nip05ClientBuilder(),
                     namecoinResolver,
+                    namecoinSettings,
                     historyStorage,
                     initialQuery,
                 ),
