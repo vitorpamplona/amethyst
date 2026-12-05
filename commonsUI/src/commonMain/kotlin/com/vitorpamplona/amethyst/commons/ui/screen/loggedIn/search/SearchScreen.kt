@@ -143,6 +143,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.Basic
 import com.vitorpamplona.amethyst.commons.ui.search.GroupCandidate
 import com.vitorpamplona.amethyst.commons.ui.search.SEARCH_PICKER_LIMIT
 import com.vitorpamplona.amethyst.commons.ui.search.SearchFieldState
+import com.vitorpamplona.amethyst.commons.ui.search.SearchSyntaxHelpButton
 import com.vitorpamplona.amethyst.commons.ui.search.TokenizedSearchField
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
@@ -703,8 +704,9 @@ private fun SearchTextField(
                         )
                     },
                     trailingIcon = {
-                        if (searchBarViewModel.hasQuery.value) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            SearchSyntaxHelpButton()
+                            if (searchBarViewModel.hasQuery.value) {
                                 // Android had no way of saying results were still coming, so an
                                 // empty list part-way through a search looked like the answer.
                                 // Beside the clear button rather than in place of it: a search
