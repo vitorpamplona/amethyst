@@ -542,6 +542,19 @@ jobs:
       # Kotlin daemon is trimmed.
       # .git-hooks/pre-push runs :amethyst:lintPlayDebug, the debug twin of these
       # two; change the variant in both places.
+      #
+      # Kotlin first, as in test-and-build-android (see the note there): this job also lost
+      # its runner on Kotlin 2.5.0, with the idle Kotlin daemon still holding its heap while
+      # lintAnalyze ran. The two leaf compiles pull in every upstream module.
+      - name: Compile Android Kotlin (gradle)
+        run: |
+          ./gradlew \
+            -Dkotlin.daemon.jvmargs="-Xmx10g -XX:MaxMetaspaceSize=1g" \
+            --max-workers=3 \
+            :amethyst:compileFdroidBenchmarkKotlin \
+            :amethyst:compilePlayBenchmarkKotlin
+          pkill -f KotlinCompileDaemon || true
+
       - name: Lint Android (gradle)
         run: |
           ./gradlew \
