@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.model.cache
 
-import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -29,6 +28,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import java.lang.ref.WeakReference
@@ -43,9 +43,11 @@ import kotlin.test.assertNull
  * in the back stack filled a 512 MB heap.
  */
 class EventCacheObserveAuthorsTest {
-    private val target = NostrSignerInternal(KeyPair("0000000000000000000000000000000000000000000000000000000000000007".hexToByteArray()))
-    private val bob = NostrSignerInternal(KeyPair("0000000000000000000000000000000000000000000000000000000000000009".hexToByteArray()))
-    private val carol = NostrSignerInternal(KeyPair("000000000000000000000000000000000000000000000000000000000000000b".hexToByteArray()))
+    private fun signer(n: Int) = NostrSignerInternal(KeyPair("%064x".format(n).hexToByteArray()))
+
+    private val target = signer(7)
+    private val bob = signer(9)
+    private val carol = signer(11)
 
     private val followers = Filter(kinds = listOf(ContactListEvent.KIND), tags = mapOf("p" to listOf(target.pubKey)))
 
@@ -65,22 +67,41 @@ class EventCacheObserveAuthorsTest {
         return ref.get()
     }
 
-    /** Consumes [follower]'s follow list, which tags [target], and hands back only a weak handle to it. */
-    private suspend fun consumeFollowList(
+    /** [follower]'s follow list tagging [tagged], padded with [padding] other follows. */
+    private suspend fun followList(
+        follower: NostrSignerInternal,
+        tagged: String = target.pubKey,
+        padding: Int = 500,
+    ): ContactListEvent {
+        val tags = arrayOf(arrayOf("p", tagged)) + Array(padding) { arrayOf("p", "%064x".format(it)) }
+        return follower.sign(1_000, ContactListEvent.KIND, tags, "")
+    }
+
+    /**
+     * Consumes [follower]'s follow list and hands back only a weak handle to it. A function of its
+     * own on purpose: built in the test body, the event outlives the suspending sign() call in that
+     * coroutine's state and stays reachable for the whole test.
+     */
+    private suspend fun consumeFollowListWeakly(
         cache: EventCache,
         follower: NostrSignerInternal,
-    ): WeakReference<Event> {
-        val tags = arrayOf(arrayOf("p", target.pubKey)) + Array(500) { arrayOf("p", "%064x".format(it)) }
-        val event = follower.sign<ContactListEvent>(1_000, ContactListEvent.KIND, tags, "")
-        cache.justConsume(event, null, true)
-        return WeakReference(event)
+    ): WeakReference<ContactListEvent> = WeakReference(followList(follower).also { cache.justConsume(it, null, true) })
+
+    /** Observes the target's followers in [cache]; the returned getter reads the last set emitted. */
+    private fun TestScope.observeFollowers(cache: EventCache): () -> Set<HexKey>? {
+        cache.observerScanContext = UnconfinedTestDispatcher(testScheduler)
+        var last: Set<HexKey>? = null
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            cache.observeAuthors(followers).collect { last = it }
+        }
+        return { last }
     }
 
     @Test
     fun withNoObserverTheCacheLetsAFollowListGo() =
         runTest {
             val cache = EventCache()
-            val list = consumeFollowList(cache, bob)
+            val list = consumeFollowListWeakly(cache, bob)
 
             assertNull(collectedWithin5s(list), "the cache itself must hold follow lists only weakly")
         }
@@ -89,68 +110,51 @@ class EventCacheObserveAuthorsTest {
     fun observingFollowersDoesNotKeepTheirFollowListsAlive() =
         runTest {
             val cache = EventCache()
-            cache.observerScanContext = UnconfinedTestDispatcher(testScheduler)
-            var last: Set<HexKey> = emptySet()
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-                cache.observeAuthors(followers).collect { last = it }
-            }
+            val last = observeFollowers(cache)
 
-            val list = consumeFollowList(cache, bob)
+            val list = consumeFollowListWeakly(cache, bob)
 
             assertNull(collectedWithin5s(list), "the followers observer kept the whole follow list alive")
-            assertEquals(setOf(bob.pubKey), last)
+            assertEquals(setOf(bob.pubKey), last())
         }
 
     @Test
     fun listsFollowersCachedBeforeAndAfterObserving() =
         runTest {
             val cache = EventCache()
-            cache.observerScanContext = UnconfinedTestDispatcher(testScheduler)
-            consumeFollowList(cache, bob)
+            cache.justConsume(followList(bob), null, true)
 
-            var last: Set<HexKey> = emptySet()
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-                cache.observeAuthors(followers).collect { last = it }
-            }
-            assertEquals(setOf(bob.pubKey), last)
+            val last = observeFollowers(cache)
+            assertEquals(setOf(bob.pubKey), last())
 
-            consumeFollowList(cache, carol)
-            assertEquals(setOf(bob.pubKey, carol.pubKey), last)
+            cache.justConsume(followList(carol), null, true)
+            assertEquals(setOf(bob.pubKey, carol.pubKey), last())
         }
 
     @Test
     fun aFollowListThatDoesNotTagTheProfileIsNotAFollower() =
         runTest {
             val cache = EventCache()
-            cache.observerScanContext = UnconfinedTestDispatcher(testScheduler)
-            var last: Set<HexKey>? = null
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-                cache.observeAuthors(followers).collect { last = it }
-            }
+            val last = observeFollowers(cache)
 
-            val elsewhere = carol.sign<ContactListEvent>(1_000, ContactListEvent.KIND, arrayOf(arrayOf("p", bob.pubKey)), "")
-            cache.justConsume(elsewhere, null, true)
+            cache.justConsume(followList(carol, tagged = bob.pubKey, padding = 0), null, true)
 
-            assertEquals(emptySet(), last)
+            assertEquals(emptySet(), last())
         }
 
     @Test
     fun aDeletedFollowListDropsItsAuthor() =
         runTest {
             val cache = EventCache()
-            cache.observerScanContext = UnconfinedTestDispatcher(testScheduler)
-            var last: Set<HexKey> = emptySet()
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-                cache.observeAuthors(followers).collect { last = it }
-            }
+            val last = observeFollowers(cache)
 
-            val list = bob.sign<ContactListEvent>(1_000, ContactListEvent.KIND, arrayOf(arrayOf("p", target.pubKey)), "")
+            val list = followList(bob, padding = 0)
             cache.justConsume(list, null, true)
-            consumeFollowList(cache, carol)
-            assertEquals(setOf(bob.pubKey, carol.pubKey), last)
+            cache.justConsume(followList(carol), null, true)
+            assertEquals(setOf(bob.pubKey, carol.pubKey), last())
 
             cache.justConsume(bob.sign(DeletionRequestEvent.build(listOf(list), createdAt = 2_000)), null, true)
 
-            assertEquals(setOf(carol.pubKey), last)
+            assertEquals(setOf(carol.pubKey), last())
         }
 }

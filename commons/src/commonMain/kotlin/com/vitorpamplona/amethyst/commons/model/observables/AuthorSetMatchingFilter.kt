@@ -34,30 +34,30 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
  * The authors of the events matching [filter], kept current as the cache changes: what
- * [EventListMatchingFilter] lists, reduced to who wrote it.
- *
- * It keeps a note's id and its author's key, never the note: the cache holds notes weakly, and an
- * observer that listed them kept every matching event alive for as long as it was registered. For
- * a profile's followers (every follow list that tags the profile) that was thousands of lists of
- * up to thousands of tags each, per profile in the back stack, and it filled the heap (#5032).
+ * [EventListMatchingFilter] lists, reduced to who wrote it. It keeps each note's id and its
+ * author's key, never the note, so the matches stay as collectable as the cache leaves them.
  *
  * Membership is by note id, as in [EventListMatchingFilter], so a newer version of an addressable
  * keeps its author listed even when that version no longer matches, and removing the note drops
- * the author unless another listed note has the same one. Lock-free by copy-on-write, like
- * [EventListMatchingFilter], whose [start] handshake this follows.
+ * the author unless another listed note has the same one. Lock-free by copy-on-write, with the
+ * same [start] handshake. [update] gets each published map, note id to author: building the set
+ * of authors is left to the consumer, which sees only the maps that survive its conflation.
+ *
+ * The shape to copy, or generalise to any projection of the event, for an observer whose
+ * consumer reads only a small part of each match.
  */
 class AuthorSetMatchingFilter(
     private val filter: Filter,
     private val atOnce: (filter: Filter) -> List<Note>,
-    private val update: (Set<HexKey>) -> Unit,
+    private val update: (Map<HexKey, HexKey>) -> Unit,
 ) : Observable {
-    /** Note id to its author's key. */
+    /** Note id to its author's key. Never mutated once published. */
     private val state = AtomicReference<Map<HexKey, HexKey>>(emptyMap())
 
     // Ids [remove] was given while [start] ran: its scan may have collected them before they went.
     private val removedWhileStarting = AtomicReference<Set<HexKey>>(emptySet())
 
-    // False until [start] has published its first set.
+    // False until [start] has published its first map.
     @Volatile
     private var started = false
 
@@ -68,82 +68,88 @@ class AuthorSetMatchingFilter(
         // The "version" note of an addressable is never stored, the AddressableNote is, and the
         // author of a newer version is the one already listed.
         if (event is AddressableEvent && note !is AddressableNote) return
+        // Before the match: a listed note changes nothing here, and matching a follow list's tags
+        // walks up to thousands of them.
+        if (note.idHex in state.load()) return
         if (!filter.match(event)) return
 
-        while (true) {
-            val current = state.load()
-            if (note.idHex in current) return
-            if (state.compareAndSet(current, current + (note.idHex to event.pubKey))) {
-                send()
-                return
-            }
-        }
+        if (state.publish { if (note.idHex in it) null else it.withEntry(note.idHex, event.pubKey) }) send()
     }
 
     override fun remove(note: Note) {
-        if (!started) {
-            while (true) {
-                val removed = removedWhileStarting.load()
-                if (removedWhileStarting.compareAndSet(removed, removed + note.idHex)) break
-            }
-        }
-        while (true) {
-            val current = state.load()
-            if (note.idHex !in current) return
-            if (state.compareAndSet(current, current - note.idHex)) {
-                send()
-                return
-            }
-        }
+        if (!started) removedWhileStarting.publish { it + note.idHex }
+        if (state.publish { if (note.idHex in it) it.without(listOf(note.idHex)) else null }) send()
     }
 
-    /** [start] for an observer no cache delivers to: a test, or a set built once. */
-    fun init() = start {}
-
     /**
-     * Fills the set from the cache and publishes it. [register] hands this observer to the cache
+     * Fills the map from the cache and publishes it. [register] hands this observer to the cache
      * first, so an event inserted while the scan runs reaches [new] and is merged in, and a note
      * removed meanwhile is left out.
      */
     fun start(register: () -> Unit) {
         register()
-        val scanned = HashMap<HexKey, HexKey>()
-        for (note in atOnce(filter)) {
+        val notes = atOnce(filter)
+        val scanned = HashMap<HexKey, HexKey>(capacityFor(notes.size))
+        for (note in notes) {
             val author = note.event?.pubKey ?: continue
             scanned[note.idHex] = author
         }
-        while (true) {
-            val current = state.load()
-            val next = HashMap(scanned)
-            next.putAll(current)
-            removedWhileStarting.load().forEach { next.remove(it) }
-            if (state.compareAndSet(current, next)) break
+        state.publish { live ->
+            val removed = removedWhileStarting.load()
+            if (live.isEmpty() && removed.isEmpty()) {
+                scanned
+            } else {
+                HashMap<HexKey, HexKey>(capacityFor(scanned.size + live.size)).apply {
+                    putAll(scanned)
+                    putAll(live)
+                    removed.forEach { remove(it) }
+                }
+            }
         }
-        started = true
         // A removal that landed after the merge read the set, but found nothing to remove yet.
-        val late = removedWhileStarting.load()
+        state.publish { live -> removedWhileStarting.load().takeIf { r -> r.any { it in live } }?.let { live.without(it) } }
+        started = true
         removedWhileStarting.store(emptySet())
-        while (late.isNotEmpty()) {
-            val current = state.load()
-            if (late.none { it in current }) break
-            if (state.compareAndSet(current, current - late)) break
-        }
         send()
     }
 
     /**
-     * Sends the current authors, once [start] has published. Like [EventListMatchingFilter], it
-     * sends again until the state stops moving, so the newest set is always the last one sent.
+     * Sends the current map, once [start] has published. Like [EventListMatchingFilter], it sends
+     * again until the state stops moving, so the newest map is always the last one sent.
      */
     private fun send() {
         if (!started) return
-        var sent = state.load()
-        update(sent.values.toSet())
+        var sent: Map<HexKey, HexKey>? = null
         while (true) {
             val now = state.load()
             if (now === sent) return
             sent = now
-            update(now.values.toSet())
+            update(now)
+        }
+    }
+
+    private companion object {
+        fun capacityFor(size: Int) = (size / 0.75f).toInt() + 1
+
+        /** A copy of this map plus one entry, sized for it: `Map.plus` copies into a LinkedHashMap. */
+        fun Map<HexKey, HexKey>.withEntry(
+            key: HexKey,
+            value: HexKey,
+        ): Map<HexKey, HexKey> = HashMap<HexKey, HexKey>(capacityFor(size + 1)).also { it.putAll(this) }.apply { put(key, value) }
+
+        /** A copy of this map without [keys], sized for it. */
+        fun Map<HexKey, HexKey>.without(keys: Collection<HexKey>): Map<HexKey, HexKey> = HashMap(this).apply { keys.forEach { remove(it) } }
+
+        /**
+         * Publishes [next] of the current value with compare-and-set, retrying on a lost race.
+         * A null [next] leaves the value as it is. Returns whether it published.
+         */
+        inline fun <T> AtomicReference<T>.publish(next: (T) -> T?): Boolean {
+            while (true) {
+                val current = load()
+                val value = next(current) ?: return false
+                if (compareAndSet(current, value)) return true
+            }
         }
     }
 }

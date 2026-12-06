@@ -868,7 +868,9 @@ open class EventCache :
     /**
      * The authors of the events matching [filter], kept current: [observeEvents] reduced to who
      * wrote them. Holds no note or event, so the matches stay as collectable as the cache leaves
-     * them; prefer it whenever the authors are all the caller reads (#5032).
+     * them; prefer it whenever the authors are all the caller reads. A profile's followers are
+     * thousands of follow lists of up to thousands of tags each, and listing them filled the heap
+     * (#5032).
      */
     fun observeAuthors(filter: Filter): Flow<Set<HexKey>> =
         callbackFlow {
@@ -882,7 +884,10 @@ open class EventCache :
             awaitClose {
                 observables.unregister(authors)
             }
-        }.buffer(CoroutineChannel.CONFLATED).flowOn(observerScanContext)
+        }.buffer(CoroutineChannel.CONFLATED)
+            .flowOn(observerScanContext)
+            // After the conflation: only the maps a collector takes become sets, not one per insert.
+            .map { it.values.toSet() }
 
     /**
      * Where [observeNotes] and [observeEvents] scan the cache for their first list: off the

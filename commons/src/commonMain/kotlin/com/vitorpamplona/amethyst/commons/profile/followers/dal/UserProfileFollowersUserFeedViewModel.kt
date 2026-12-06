@@ -52,17 +52,9 @@ class UserProfileFollowersUserFeedViewModel(
             tags = mapOf("p" to listOf(user.pubkeyHex)),
         )
 
-    fun Set<HexKey>.toNonHiddenUsers(): List<User> =
-        mapNotNull { pubKey ->
-            if (!account.isHidden(pubKey)) {
-                account.cache.getOrCreateUser(pubKey)
-            } else {
-                null
-            }
-        }
+    fun Set<HexKey>.toNonHiddenUsers(): List<User> = filterNot { account.isHidden(it) }.map { account.cache.getOrCreateUser(it) }
 
-    // Only who follows: a follower's list itself can run to thousands of tags, and keeping every
-    // one of them for as long as the profile screen lives filled the heap (#5032).
+    // Authors only: keeping the follow lists themselves filled the heap (#5032).
     @OptIn(kotlinx.coroutines.FlowPreview::class)
     val followersFlow: StateFlow<List<User>> =
         account.cache
