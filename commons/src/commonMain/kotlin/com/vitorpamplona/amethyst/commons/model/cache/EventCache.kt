@@ -53,6 +53,7 @@ import com.vitorpamplona.amethyst.commons.model.nip53LiveActivities.LiveActiviti
 import com.vitorpamplona.amethyst.commons.model.nip88Polls.PollTallyPolicy
 import com.vitorpamplona.amethyst.commons.model.nip90DVMs.DvmHeartbeatRegistry
 import com.vitorpamplona.amethyst.commons.model.nipBCOnchainZaps.OnchainZapResolver
+import com.vitorpamplona.amethyst.commons.model.observables.AuthorSetMatchingFilter
 import com.vitorpamplona.amethyst.commons.model.observables.CreatedAtIdHexComparator
 import com.vitorpamplona.amethyst.commons.model.observables.EventListMatchingFilter
 import com.vitorpamplona.amethyst.commons.model.observables.NewEventMatchingFilter
@@ -863,6 +864,30 @@ open class EventCache :
                 observables.unregister(cachedFilter)
             }
         }.buffer(CoroutineChannel.CONFLATED).flowOn(observerScanContext)
+
+    /**
+     * The authors of the events matching [filter], kept current: [observeEvents] reduced to who
+     * wrote them. Holds no note or event, so the matches stay as collectable as the cache leaves
+     * them; prefer it whenever the authors are all the caller reads. A profile's followers are
+     * thousands of follow lists of up to thousands of tags each, and listing them filled the heap
+     * (#5032). The [filter] must have no limit.
+     */
+    fun observeAuthors(filter: Filter): Flow<Set<HexKey>> =
+        callbackFlow {
+            val authors =
+                AuthorSetMatchingFilter(filter, this@EventCache::filter) {
+                    trySend(it)
+                }
+
+            startObserving(filter, authors, authors::start)
+
+            awaitClose {
+                observables.unregister(authors)
+            }
+        }.buffer(CoroutineChannel.CONFLATED)
+            .flowOn(observerScanContext)
+            // After the conflation: only the maps a collector takes become sets, not one per insert.
+            .map { it.values.toSet() }
 
     /**
      * Where [observeNotes] and [observeEvents] scan the cache for their first list: off the

@@ -28,7 +28,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.wot.sortedByFollowsThenTrust
-import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import kotlinx.coroutines.Dispatchers
@@ -52,22 +52,16 @@ class UserProfileFollowersUserFeedViewModel(
             tags = mapOf("p" to listOf(user.pubkeyHex)),
         )
 
-    fun List<Event>.toNonHiddenOwners(): Set<User> =
-        mapNotNullTo(mutableSetOf()) { event ->
-            if (!account.isHidden(event.pubKey)) {
-                account.cache.getOrCreateUser(event.pubKey)
-            } else {
-                null
-            }
-        }
+    fun Set<HexKey>.toNonHiddenUsers(): List<User> = filterNot { account.isHidden(it) }.map { account.cache.getOrCreateUser(it) }
 
+    // Authors only: keeping the follow lists themselves filled the heap (#5032).
     @OptIn(kotlinx.coroutines.FlowPreview::class)
     val followersFlow: StateFlow<List<User>> =
         account.cache
-            .observeEvents<Event>(followerFilter)
+            .observeAuthors(followerFilter)
             .sample(500)
-            .map { followerContactLists ->
-                followerContactLists.toNonHiddenOwners().toList().sortedByFollowsThenTrust(account, then = compareBy { it.pubkeyHex })
+            .map { followerKeys ->
+                followerKeys.toNonHiddenUsers().sortedByFollowsThenTrust(account, then = compareBy { it.pubkeyHex })
             }.flowOn(Dispatchers.IO)
             .stateIn(
                 viewModelScope,
