@@ -522,7 +522,9 @@ fun PreviewStatusEditBar(
     var isEditing by remember { mutableStateOf(false) }
 
     if (isEditing) {
-        Box(Modifier.padding(start = Size25dp, end = 15.dp)) {
+        // The resting row sits tight under the name as its subtitle; the field's floating label
+        // needs the room back, or it touches the name.
+        Box(Modifier.padding(start = Size25dp, end = 15.dp, top = 8.dp)) {
             StatusEditBar(savedStatus, address, onDone = { isEditing = false }, accountViewModel, nav)
         }
     } else {
