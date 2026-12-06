@@ -870,7 +870,7 @@ open class EventCache :
      * wrote them. Holds no note or event, so the matches stay as collectable as the cache leaves
      * them; prefer it whenever the authors are all the caller reads. A profile's followers are
      * thousands of follow lists of up to thousands of tags each, and listing them filled the heap
-     * (#5032).
+     * (#5032). The [filter] must have no limit.
      */
     fun observeAuthors(filter: Filter): Flow<Set<HexKey>> =
         callbackFlow {

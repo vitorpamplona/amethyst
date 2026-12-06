@@ -51,6 +51,11 @@ class AuthorSetMatchingFilter(
     private val atOnce: (filter: Filter) -> List<Note>,
     private val update: (Map<HexKey, HexKey>) -> Unit,
 ) : Observable {
+    init {
+        // Authors carry no created_at to keep the newest by, so a limit would have nothing to cut on.
+        require(filter.limit == null) { "AuthorSetMatchingFilter does not support a filter limit" }
+    }
+
     /** Note id to its author's key. Never mutated once published. */
     private val state = AtomicReference<Map<HexKey, HexKey>>(emptyMap())
 

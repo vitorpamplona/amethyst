@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model.cache
 
+import com.vitorpamplona.amethyst.commons.model.observables.AuthorSetMatchingFilter
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -34,6 +35,7 @@ import kotlinx.coroutines.test.runTest
 import java.lang.ref.WeakReference
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 /**
@@ -60,7 +62,7 @@ class EventCacheObserveAuthorsTest {
         val deadline = System.nanoTime() + 5_000_000_000L
         while (System.nanoTime() < deadline) {
             val sentinel = WeakReference(Any())
-            while (sentinel.get() != null) System.gc()
+            while (sentinel.get() != null && System.nanoTime() < deadline) System.gc()
             if (ref.get() == null) return null
             Thread.sleep(50)
         }
@@ -157,4 +159,11 @@ class EventCacheObserveAuthorsTest {
 
             assertEquals(setOf(carol.pubKey), last())
         }
+
+    @Test
+    fun aLimitedFilterIsRefused() {
+        assertFailsWith<IllegalArgumentException> {
+            AuthorSetMatchingFilter(followers.copy(limit = 10), { emptyList() }, {})
+        }
+    }
 }
