@@ -655,22 +655,22 @@ jobs:
           ( cd "$SRC" && tar czf "$OLDPWD/dist/amy-${VER}-jvm.tar.gz" bin lib )
           echo "Collected: dist/amy-${VER}-jvm.tar.gz"
 
-      - name: Enforce CLI size budget (120 MB per asset)
+      - name: Enforce CLI size budget (160 MB per asset)
         run: |
           set -euo pipefail
-          # Measured after the :commons / :commonsUI split (1.15.2, Linux x64):
-          # amy-*-jvm.tar.gz 55 MB, amy-*.tar.gz (jlink image) 80 MB, lib/ 60 MB
-          # on disk. The budget sits 50% above the largest asset so a Compose /
-          # Skiko / Android leak (+25-40 MB compressed) trips it, while the
-          # per-OS JRE variance of the jlink image does not. The "Assert no
+          # Measured at 1.22.0 (Linux x64, bundling JDK 25): amy-*-jvm.tar.gz
+          # 85 MB, .deb/.rpm 115 MB, the jlink image 123 MB. (At 1.15.2, on JDK 21:
+          # 55 MB, 80 MB.) The budget sits ~30% above the largest asset so a
+          # Compose / Skiko / Android leak (+25-40 MB compressed) trips it, while
+          # the per-OS JRE variance of the jlink image does not. The "Assert no
           # Compose UI" step above is the precise check; this is the coarse one.
           fail=0
           for f in dist/*; do
             if [[ -f "$f" ]]; then
               size=$(wc -c < "$f")
               mb=$(( size / 1048576 ))
-              if (( size > 125829120 )); then
-                echo "::error file=$f::asset is ${mb} MB — exceeds 120 MB amy budget"
+              if (( size > 167772160 )); then
+                echo "::error file=$f::asset is ${mb} MB — exceeds 160 MB amy budget"
                 fail=1
               else
                 echo "OK: $f — ${mb} MB"
