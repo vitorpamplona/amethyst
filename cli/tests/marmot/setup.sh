@@ -80,22 +80,25 @@ preflight() {
   # compatible with tip"; testing against this answers "are we compatible with
   # what users are running", which is the question the harness exists to answer.
   #
-  # As of 2026-11-22 this pins the MDK v0.19.0 release (marmotkit-v0.19.0,
-  # `3fce9546`), one release ahead of the apps: whitenoise-android master
-  # (`7a1e558`) names `mdk-sha=34646a57`, MarmotKit 0.18.0. 0.19.0 retires the
-  # agent text stream over QUIC (spec marmot#513): new groups stop including
-  # `0x8006`, the `send`/`fanout` roles stop being advertised, kind 1200 is no
-  # longer sent, and the QUIC broker binary is gone. Amethyst follows the same
-  # retirement, so the harness tests the release the apps move to next rather
-  # than one whose groups we no longer create the same way. Between them 0.18
-  # and 0.19 carry the NIP-22 thread messages (mdk#3581) and device-group
-  # maintenance; v0.15.0 was the last wire change before (account-devices
-  # `0x800d` in KeyPackages, leaves and new groups).
+  # As of 2026-12-05 this pins the MDK v0.21.0 release (marmotkit-v0.21.0,
+  # `abf100f1`), the version both apps ship: whitenoise-android master and
+  # whitenoise-ios master name `mdk-sha=abf100f1`. 0.20 and 0.21 bind a linked
+  # device's leaf key in the Add that links it (spec marmot#521): the new device
+  # makes its own first Commit to tag its leaf, which is when the link counts as
+  # made, and receivers refuse a Commit that changes or drops a bound key. They
+  # also let admins turn account-devices on (marmot#528). Amethyst follows the key
+  # binding from marmot-kmp 3.4.0; against 0.19.0 that amy fails test 46, because
+  # 0.19 skips its first Commit when its key is already bound and writes its
+  # history key late. Before that, 0.19.0 retired the agent text stream over QUIC
+  # (marmot#513: no `0x8006`, no `send`/`fanout` roles, no kind 1200); 0.18 and
+  # 0.19 carry the NIP-22 thread messages (mdk#3581) and device-group
+  # maintenance; v0.15.0 changed the wire before that (account-devices `0x800d`
+  # in KeyPackages, leaves and new groups).
   #
   # Bump it deliberately, by reading those lockfiles again — not by drifting.
   # If they agree, that is the value; if they disagree, take the newer and say
   # so here.
-  MDK_PIN="${MDK_PIN:-3fce95465cdea1edc8456dbd1c6691d1c8dc1f2e}"
+  MDK_PIN="${MDK_PIN:-abf100f10bcea1a1766210cfd85b2af559478682}"
   if [[ "$(git -C "$WN_REPO" rev-parse HEAD 2>/dev/null)" != "$MDK_PIN" ]]; then
     if [[ "$NO_BUILD" -eq 1 ]]; then
       info "mdk is not at the pinned $MDK_PIN and --no-build set — testing whatever is checked out"

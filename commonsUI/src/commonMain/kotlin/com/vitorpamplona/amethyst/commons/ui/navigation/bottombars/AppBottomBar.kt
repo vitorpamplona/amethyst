@@ -156,7 +156,8 @@ internal fun rememberFavoriteIconModel(fav: FavoriteApp): Any? =
         is FavoriteApp.NostrApp -> rememberNappletIconModel(fav.coordinate)
     }
 
-private val GrayscaleFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+// Lazy: a ColorFilter built at class load throws outside Android before a Compose scene exists.
+private val GrayscaleFilter by lazy { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
 
 /** The icon block for a pinned favorite entry, shared by the bottom bar and the rail. */
 @Composable

@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList
 
+import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
@@ -51,13 +53,23 @@ internal class RefusingSigner(
     /** Whether the signer app could show a prompt now, as a NIP-55 app can only from the foreground. */
     var foreground: Boolean = false,
 ) : NostrSigner(inner.pubKey) {
+    // The state decrypts and signs from its own coroutines on Dispatchers.Default while a test
+    // calls it too, so what the fake records is guarded: an unguarded ArrayList.add from two
+    // threads threw ArrayIndexOutOfBoundsException, which reached a test as the failure's cause.
+    private val lock = KmpLock()
+
     var signed = 0
+        get() = lock.withLock { field }
+        private set
 
     /** How many signatures reached [hangSignKinds] and are waiting. */
     var hanging = 0
+        get() = lock.withLock { field }
+        private set
 
     /** The ciphertext of every NIP-44 decryption asked for, refused or not. */
-    val decryptAttempts = mutableListOf<String>()
+    val decryptAttempts: List<String> get() = lock.withLock { attempts.toList() }
+    private val attempts = mutableListOf<String>()
 
     override fun isWriteable() = true
 
@@ -70,10 +82,10 @@ internal class RefusingSigner(
         if (kind in refuseSignKinds) throw SignerExceptions.ManuallyUnauthorizedException("the user refused to sign kind $kind")
         signError(kind, tags, content)?.let { throw it }
         if (kind in hangSignKinds) {
-            hanging++
+            lock.withLock { hanging++ }
             awaitCancellation()
         }
-        signed++
+        lock.withLock { signed++ }
         return inner.sign(createdAt, kind, tags, content)
     }
 
@@ -96,13 +108,19 @@ internal class RefusingSigner(
         ciphertext: String,
         fromPublicKey: HexKey,
     ): String {
-        decryptAttempts.add(ciphertext)
+        lock.withLock { attempts.add(ciphertext) }
         onDecrypt(ciphertext)
         if (refuseDecrypt) throw decryptRefusal()
-        if (decryptRefusals > 0) {
-            decryptRefusals--
-            throw decryptRefusal()
-        }
+        val refused =
+            lock.withLock {
+                if (decryptRefusals > 0) {
+                    decryptRefusals--
+                    true
+                } else {
+                    false
+                }
+            }
+        if (refused) throw decryptRefusal()
         return inner.nip44Decrypt(ciphertext, fromPublicKey)
     }
 

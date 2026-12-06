@@ -265,6 +265,15 @@
 -keep class com.patrykandpatrick.vico.** { *; }
 
 # ============================================================================
+# jsoup: optional RE2J regex engine
+# ============================================================================
+# jsoup 1.24 can use RE2J (com.google.re2j) for selector regexes when it is on
+# the classpath, and falls back to java.util.regex otherwise. RE2J is not on
+# ours. jsoup ships this rule in META-INF/proguard/, which R8 applies but
+# Compose's ProGuard task does not read.
+-dontwarn com.google.re2j.**
+
+# ============================================================================
 # Desktop-only: OkHttp / Conscrypt / BouncyCastle / OpenJSSE / Graal
 # ============================================================================
 # okhttp ships TLS adapters for GraalVM native-image, Conscrypt, BouncyCastle,

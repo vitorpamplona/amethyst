@@ -167,7 +167,7 @@ fun OutlinedThinPaddingTextField(
         } else {
             { getResult ->
                 // Measured now: the text is the one this layout drew.
-                overlay.laidOut = getResult()?.let { LaidOutText(it, state.text) }
+                overlay.publish(getResult()?.let { LaidOutText(it, state.text) })
                 spellOnTextLayout?.invoke(this, getResult)
             }
         }

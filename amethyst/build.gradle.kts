@@ -53,10 +53,12 @@ val committedNativeLibs =
 
 android {
     namespace = "com.vitorpamplona.amethyst"
-    compileSdk =
-        libs.versions.android.compileSdk
-            .get()
-            .toInt()
+    compileSdk {
+        version =
+            release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+    }
 
     // Packaging toolchain: AGP runs the NDK's llvm-strip over everything that
     // lands in jniLibs — our committed libarti_android.so included — so the
