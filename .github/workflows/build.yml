@@ -492,10 +492,25 @@ jobs:
       # Kotlin/Native compiles and links in the Gradle daemon, so its heap is the compiler's. On
       # Kotlin 2.5.0 the framework link ran out of a 4g heap (file lowering of EmojiPicker.kt); 6g
       # is what build-desktop's in-process compile peaks under on the 7 GB runner.
+      #
+      # The link compiles :commons, :commonsUI and :iosApp (the libraries come from ~/.konan's
+      # caches) into one LLVM module in that daemon, outside its heap, then one clang turns it into
+      # one object file while the daemon keeps its memory. On Kotlin 2.5.0 that is as big as on
+      # 2.4.21 (on a laptop: daemon 13 to 15 GB, clang 6.4 to 7 GB): 6g removed the GC, not the
+      # size, and an M1 job without the flag still took 60 min. kotlin.incremental.native compiles
+      # those modules into per-file caches instead (cold every run, ~800 MB). On Kotlin 2.4.21 with
+      # a 4g heap, on the 7 GB M1, in a fork, this step took 111 min without it (daemon 11 GB,
+      # 4,423 s of full GCs, then a 7.6 GB clang) and 27 to 32 min with it (daemon 5.3 GB, no clang
+      # above 1.1 GB); this job with it, upstream on an M1, took 24 min. On 2.5.0 with it, on a
+      # laptop, the daemon's footprint follows the heap (7.3 GB at 6g, 4.9 GB at 4g, which ran
+      # clean there), so the heap is the next thing to look at if an M1 job swaps. The property is
+      # not an input of the link task, so the Xcode step's Gradle call, which does not pass it,
+      # still finds the framework up to date.
       - name: Link AmethystKit for the simulator
         run: |
           ./gradlew \
             -Dorg.gradle.jvmargs="-Xmx6g -Dfile.encoding=UTF-8" \
+            -Pkotlin.incremental.native=true \
             :iosApp:verifyArtiIosArchives \
             :iosApp:linkDebugFrameworkIosSimulatorArm64
 
