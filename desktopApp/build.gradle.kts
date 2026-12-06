@@ -485,6 +485,10 @@ compose.desktop {
 
             linux {
                 iconFile.set(project.file("src/jvmMain/resources/icon.png"))
+                // Asks jpackage for the desktop entry. Compose 1.13 builds the .deb and .rpm from the
+                // app image (--app-image), and JDK 25's jpackage then writes no entry unless told to:
+                // the release .deb came out without one and scripts/fix-deb-desktop-entry.sh failed.
+                shortcut = true
                 menuGroup = "Network"
                 appCategory = "Network"
                 debMaintainer = "vitor@vitorpamplona.com"
@@ -728,9 +732,15 @@ listOf("packageRpm" to "main", "packageReleaseRpm" to "main-release").forEach { 
             // <app name>.desktop from the resource dir in its place and still fills in its fields.
             // StartupWMClass so docks match the window (AmethystDesktop.kt); MimeType + %u so
             // the desktop offers the app for nostr:/amethyst:/nostrconnect: links and passes the URI to the
-            // launcher (DesktopDeepLinks.extractFromArgs).
+            // launcher (DesktopDeepLinks.extractFromArgs). The template's DESKTOP_MIMES line becomes an
+            // empty MimeType= when the app declares no file associations; it goes, so the entry holds
+            // one MimeType key, ours.
             val desktopEntry =
-                desktopTemplate.trimEnd()
+                desktopTemplate
+                    .lines()
+                    .filterNot { it.trim() == "DESKTOP_MIMES" }
+                    .joinToString("\n")
+                    .trimEnd()
                     .replace(Regex("^Exec=(\\S.*)$", RegexOption.MULTILINE)) { "Exec=${it.groupValues[1]} %u" }
                     .plus("\nStartupWMClass=Amethyst\nMimeType=x-scheme-handler/nostr;x-scheme-handler/amethyst;x-scheme-handler/nostrconnect;\n")
             File(resources, "${appName.get()}.desktop").writeText(desktopEntry)
