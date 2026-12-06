@@ -49,7 +49,6 @@ lucene = "10.6.0"
 javaKeyring = "1.0.4"
 kmpTorRuntime = "2.6.0"
 kmpTorResource = "409.5.0"
-kodeinEmoji = "2.5.0"
 junit = "4.13.2"
 kchesslib = "1.0.5"
 kotlin = "2.5.0"
@@ -69,7 +68,7 @@ highlights = "1.2.0"
 okio = "3.18.2"
 # JetBrains material3 must track Compose Multiplatform's foundation: CMP 1.12.0 changed
 # the CustomStyle.applyStyle signature, so the stable 1.9.0 (and the 1.11.0-alpha07 that
-# kodein-emoji pulls in) crash at runtime with AbstractMethodError in OutlinedTextField.
+# kodein-emoji pulled in) crash at runtime with AbstractMethodError in OutlinedTextField.
 # 1.12.0-alpha03 is the first release built against foundation 1.12.x. Android keeps taking
 # androidx material3 from composeBom; this ref only drives desktop/iOS.
 material3 = "1.13.0"
@@ -266,7 +265,6 @@ lucene-analysis-common = { group = "org.apache.lucene", name = "lucene-analysis-
 java-keyring = { group = "com.github.javakeyring", name = "java-keyring", version.ref = "javaKeyring" }
 kmp-tor-runtime = { group = "io.matthewnelson.kmp-tor", name = "runtime", version.ref = "kmpTorRuntime" }
 kmp-tor-resource-exec-tor = { group = "io.matthewnelson.kmp-tor", name = "resource-exec-tor", version.ref = "kmpTorResource" }
-kodein-emoji-compose-m3 = { group = "org.kodein.emoji", name = "emoji-compose-m3", version.ref = "kodeinEmoji" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 kotlinx-collections-immutable = { group = "org.jetbrains.kotlinx", name = "kotlinx-collections-immutable", version.ref = "kotlinxCollectionsImmutable" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutinesCore" }
