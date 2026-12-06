@@ -103,7 +103,7 @@ android {
                 .toInt()
         // Computed once in the root build, so every app shows the same name.
         versionName = rootProject.extra["appVersionName"] as String
-        buildConfigField("String", "RELEASE_NOTES_ID", "\"bcaae03cfea84ac9f8f045202a3b8ee643c9fd51c9c674a87acadd4a03e16046\"")
+        buildConfigField("String", "RELEASE_NOTES_ID", "\"0cdab07a28f9da0d4435d486a9ffadb85b0ecb78bde7cd14e2aee8a11940ede2\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
