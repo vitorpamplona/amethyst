@@ -25,6 +25,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.text.TextLayoutResult
 
 /** A text field's layout and the text it laid out, as typed (before the output transformation): always a pair. */
@@ -42,5 +43,18 @@ class LaidOutText(
 @Stable
 class TextOverlayState {
     var laidOut: LaidOutText? by mutableStateOf(null)
-        internal set
+        private set
+
+    /**
+     * Hands the overlay the layout the field just measured, from inside that measure. The write
+     * is applied at once so the overlay's layout, which reads [laidOut], is invalidated within
+     * this same layout pass and placed against this frame's text. Compose only applies global
+     * writes once per frame (Compose Multiplatform 1.13 dropped the apply it did between layout
+     * and draw, matching Android), so without this a card placed from the text moved a frame
+     * after it. SubcomposeLayout applies from inside a measure the same way.
+     */
+    internal fun publish(layout: LaidOutText?) {
+        laidOut = layout
+        Snapshot.sendApplyNotifications()
+    }
 }
