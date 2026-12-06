@@ -77,7 +77,11 @@ for deb in "$@"; do
 
         # URI schemes: the desktop offers Amethyst for nostr:/amethyst: links (and nostrconnect:
         # offers, which pair an app with its NIP-46 signer) and passes the
-        # URI as the launcher's argument (DesktopDeepLinks.extractFromArgs).
+        # URI as the launcher's argument (DesktopDeepLinks.extractFromArgs). JDK 25's jpackage writes
+        # an empty MimeType= when the app declares no file associations: that one is replaced.
+        if grep -qE '^MimeType=[[:space:]]*$' "$entry"; then
+            sed -i -E '/^MimeType=[[:space:]]*$/d' "$entry"
+        fi
         if ! grep -q '^MimeType=' "$entry"; then
             echo 'MimeType=x-scheme-handler/nostr;x-scheme-handler/amethyst;x-scheme-handler/nostrconnect;' >> "$entry"
             changes+=("MimeType=x-scheme-handler/nostr;x-scheme-handler/amethyst;x-scheme-handler/nostrconnect;")

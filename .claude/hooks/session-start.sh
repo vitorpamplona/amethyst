@@ -174,6 +174,13 @@ install_sdk_package \
   "$ANDROID_SDK_DIR/platforms/android-37" \
   "android-37.0"
 
+# Install Android platform 37.1: Compose 1.13 requires compiling against it
+# (android-compileSdkMinor in gradle/libs.versions.toml)
+install_sdk_package \
+  "$SDK_REPO_BASE/platform-37.1_r01.zip" \
+  "$ANDROID_SDK_DIR/platforms/android-37.1" \
+  "android-37.1"
+
 # Install build-tools 37.0.0 (zip uses "android-37.0" as inner dir name)
 install_sdk_package \
   "$SDK_REPO_BASE/build-tools_r37_linux.zip" \

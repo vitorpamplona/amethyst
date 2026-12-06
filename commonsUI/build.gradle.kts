@@ -1,5 +1,8 @@
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 
 // `:commonsUI` is the Compose half of the shared layer: every composable,
 // icon, theme, Coil fetcher and Compose-resource (strings/fonts/files) that the
@@ -15,6 +18,22 @@ plugins {
     alias(libs.plugins.androidKotlinMultiplatformLibrary)
     alias(libs.plugins.jetbrainsComposeCompiler)
     alias(libs.plugins.composeMultiplatform)
+}
+
+// This module's Kotlin compiles run one at a time. On Kotlin 2.5.0 one cold JVM compile of it holds
+// up to 7.5 GB live in the Kotlin daemon (measured: 10.7 GB used before a full GC, 7.5 GB after),
+// and a cold build compiles it for the JVM and Android at once in that one daemon, which no heap a
+// 16 GB machine can give holds twice. Other modules' tasks still run beside it. The same limiter as
+// :amethyst's, but in every build: local cold builds hit it too, not only CI.
+abstract class CommonsUiKotlinCompileLimiter : BuildService<BuildServiceParameters.None>
+
+val commonsUiKotlinCompileLimiter =
+    gradle.sharedServices.registerIfAbsent("commonsUiKotlinCompileLimiter", CommonsUiKotlinCompileLimiter::class) {
+        maxParallelUsages.set(1)
+    }
+
+tasks.withType<KotlinCompilationTask<*>>().configureEach {
+    usesService(commonsUiKotlinCompileLimiter)
 }
 
 kotlin {
@@ -35,10 +54,12 @@ kotlin {
 
     android {
         namespace = "com.vitorpamplona.amethyst.commons.ui"
-        compileSdk =
-            libs.versions.android.compileSdk
-                .get()
-                .toInt()
+        compileSdk {
+            version =
+                release(libs.versions.android.compileSdk.get().toInt()) {
+                    minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+                }
+        }
         minSdk =
             libs.versions.android.minSdk
                 .get()

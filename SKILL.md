@@ -24,8 +24,8 @@ Build customized Amethyst Nostr clients for Android. Fork, rebrand, customize, a
 
 2. **Android SDK**
    - Command-line tools from https://developer.android.com/studio#command-line-tools-only
-   - Required components: build-tools, platform-tools, platforms;android-37
-   - The exact SDK level is `android-compileSdk` in `gradle/libs.versions.toml` —
+   - Required components: build-tools, platform-tools, platforms;android-37.1
+   - The exact SDK level is `android-compileSdk` (plus `android-compileSdkMinor`) in `gradle/libs.versions.toml` —
      check there if this number has drifted.
 
 3. **Git** for cloning the repository

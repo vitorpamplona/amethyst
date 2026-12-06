@@ -101,7 +101,7 @@ if [ "${PREPUSH_KMP_METADATA:-}" = "1" ]; then
 fi
 
 # --no-parallel: run in parallel, commonsUI's Android and metadata compiles share one Kotlin daemon
-# at once and together pass its 6 GB heap (kotlin.daemon.jvmargs), failing with OutOfMemoryError;
+# at once and together pass its 10 GB heap (kotlin.daemon.jvmargs), failing with OutOfMemoryError;
 # each alone fits. Builds outside the hook stay parallel.
 # Gradle's output is also kept, so a failure below can say what kind it is (a stale cache, a heap).
 GRADLE_LOG=$(mktemp -t amethyst-prepush.XXXXXX)
@@ -149,7 +149,7 @@ else
         printf "Don't run ./gradlew --stop: it stops every daemon on the machine.\n"
     fi
     if grep -q "java.lang.OutOfMemoryError" "$GRADLE_LOG"; then
-        printf "\n${RED}OutOfMemoryError${NO_COLOR}: the heaps in gradle.properties fit a 16 GB machine. On a bigger one,\n"
+        printf "\n${RED}OutOfMemoryError${NO_COLOR}: the heaps in gradle.properties need a 16 GB machine. On a bigger one,\n"
         printf "raise them in ~/.gradle/gradle.properties, which wins over the repo's (e.g. Kotlin -Xmx12g,\n"
         printf "Gradle -Xmx8g; see the kotlin.daemon.jvmargs note in gradle.properties). Don't run ./gradlew --stop.\n"
     fi

@@ -181,8 +181,11 @@ internal val LightOnSurface65 = LightColorPalette.onSurface.copy(alpha = 0.65f).
 internal val DarkPlaceholderText = DarkColorPalette.onSurface.copy(alpha = 0.42f)
 internal val LightPlaceholderText = LightColorPalette.onSurface.copy(alpha = 0.42f)
 
-internal val DarkOnBackgroundColorFilter = ColorFilter.tint(DarkColorPalette.onBackground)
-internal val LightOnBackgroundColorFilter = ColorFilter.tint(LightColorPalette.onBackground)
+// Lazy: since Compose Multiplatform 1.13, creating a ColorFilter outside Android needs the
+// Skiko graphics a Compose scene registers, so building one while this file's class
+// initializes (before any scene, as in tests) throws and breaks every value in the file.
+internal val DarkOnBackgroundColorFilter by lazy { ColorFilter.tint(DarkColorPalette.onBackground) }
+internal val LightOnBackgroundColorFilter by lazy { ColorFilter.tint(LightColorPalette.onBackground) }
 
 internal val DarkSubtleButton = DarkColorPalette.onSurface.copy(alpha = 0.22f)
 internal val LightSubtleButton = LightColorPalette.onSurface.copy(alpha = 0.22f)

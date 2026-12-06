@@ -41,6 +41,8 @@ import { useResumePendingJoins } from "@/concord/hooks/useCommunityActions";
 import { useResumeOutgoing } from "@/concord/hooks/useResumeOutgoing";
 import { useResumeGuestbookJoins } from "@/concord/hooks/usePendingGuestbookJoin";
 import { WireSync } from "@/wire/WireSync";
+import { DirectInviteNotifier } from "@/concord/components/DirectInviteNotifier";
+import { MemoryRouter } from "react-router-dom";
 import { ReadStateProvider } from "@/components/ReadStateProvider";
 import { MutedPubkeysProvider } from "@/components/MutedPubkeysProvider";
 
@@ -50,7 +52,10 @@ type Props = { cid?: string; chid?: string };
  * The account-wide headless services Armada's App mounts for a signed-in user
  * (SignedInServices / SignedInPushServices / SignedInRouterServices), the
  * Concord ones: the live wire, Control sync, the background community duties,
- * history walks and the resume-after-restart hooks. Each sits in its own error
+ * history walks and the resume-after-restart hooks, plus the catch-up adopter
+ * MainLayout mounts on every signed-in screen (DirectInviteNotifier: a private
+ * channel key a role grant vends is applied without a click once the fold
+ * confirms it; it reads the location, hence the router). Each sits in its own error
  * boundary so one that needs a context we don't provide is logged, not fatal.
  */
 function Resume() {
@@ -78,6 +83,7 @@ const SERVICES: Array<[string, () => ReactNode]> = [
   ["ControlPlaneSync", () => createElement(ControlPlaneSync)],
   ["CommunityDuties", () => createElement(CommunityDuties)],
   ["Resume", () => createElement(Resume)],
+  ["DirectInviteNotifier", () => createElement(MemoryRouter, null, createElement(DirectInviteNotifier))],
 ];
 function Services() {
   return createElement(
