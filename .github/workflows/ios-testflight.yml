@@ -107,11 +107,14 @@ jobs:
       # link runs Kotlin/Native's whole-program lowering inside the Gradle daemon, which ran out of
       # a 4 GB heap after 50 minutes (in ChatroomHeaderCompose.kt's file lowering); build.yml's
       # debug simulator link fits in 4 GB. 6 GB leaves the 7 GB runner about 1 GB for the rest.
+      # 6 GB alone still ran out after 50 minutes, so the lowering also runs on one thread here
+      # instead of one per core (gradle.properties), to lower the peak at the cost of time.
       - name: Link AmethystKit for devices (release)
         if: steps.secrets.outputs.ready == 'true'
         run: |
           ./gradlew \
             -Dorg.gradle.jvmargs="-Xmx6g -Dfile.encoding=UTF-8" \
+            -Pkotlin.native.parallelThreads=1 \
             :iosApp:linkReleaseFrameworkIosArm64
 
       - name: Write the App Store Connect key
