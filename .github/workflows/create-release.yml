@@ -79,7 +79,8 @@ jobs:
 
       # jlink/jpackage bundle the JDK Gradle runs on: JDK 25. Linux legs build on the JetBrains
       # Runtime, since only JBR's AWT can draw natively on Wayland (WLToolkit; see
-      # desktopApp/.../platform/WaylandDisplay.kt). macOS and Windows use Temurin. JDK 25 also lets
+      # desktopApp/.../platform/WaylandDisplay.kt). macOS and Windows use
+      # Microsoft's OpenJDK (see the step below). JDK 25 also lets
       # a class-data archive made at build time load wherever the app is installed (JDK 21 checks
       # the jars' absolute paths).
       - name: Set up JDK 25 (JetBrains Runtime)
@@ -90,7 +91,10 @@ jobs:
         if: ${{ !startsWith(matrix.family, 'linux') }}
         uses: actions/setup-java@v6.3.0
         with:
-          distribution: 'temurin'
+          # Microsoft's build of OpenJDK 25, not Temurin: Temurin's JDK 25 ships no jmods/, which
+          # the Compose ProGuard task reads as the JDK's library classes (without them it can't
+          # find java.lang.Object), and it has no JDK 25 for Windows on arm64 at all.
+          distribution: 'microsoft'
           java-version: 25
 
       - name: Resolve tag + version
@@ -494,7 +498,9 @@ jobs:
       - name: Set up JDK 25
         uses: actions/setup-java@v6.3.0
         with:
-          distribution: 'temurin'
+          # macOS and Windows take Microsoft's build of OpenJDK 25, as the desktop legs do:
+          # Temurin has no JDK 25 for Windows on arm64. Linux keeps Temurin.
+          distribution: ${{ startsWith(matrix.family, 'linux') && 'temurin' || 'microsoft' }}
           java-version: 25
 
       - name: Resolve tag + version
@@ -655,22 +661,22 @@ jobs:
           ( cd "$SRC" && tar czf "$OLDPWD/dist/amy-${VER}-jvm.tar.gz" bin lib )
           echo "Collected: dist/amy-${VER}-jvm.tar.gz"
 
-      - name: Enforce CLI size budget (120 MB per asset)
+      - name: Enforce CLI size budget (160 MB per asset)
         run: |
           set -euo pipefail
-          # Measured after the :commons / :commonsUI split (1.15.2, Linux x64):
-          # amy-*-jvm.tar.gz 55 MB, amy-*.tar.gz (jlink image) 80 MB, lib/ 60 MB
-          # on disk. The budget sits 50% above the largest asset so a Compose /
-          # Skiko / Android leak (+25-40 MB compressed) trips it, while the
-          # per-OS JRE variance of the jlink image does not. The "Assert no
+          # Measured at 1.22.0 (Linux x64, bundling JDK 25): amy-*-jvm.tar.gz
+          # 85 MB, .deb/.rpm 115 MB, the jlink image 123 MB. (At 1.15.2, on JDK 21:
+          # 55 MB, 80 MB.) The budget sits ~30% above the largest asset so a
+          # Compose / Skiko / Android leak (+25-40 MB compressed) trips it, while
+          # the per-OS JRE variance of the jlink image does not. The "Assert no
           # Compose UI" step above is the precise check; this is the coarse one.
           fail=0
           for f in dist/*; do
             if [[ -f "$f" ]]; then
               size=$(wc -c < "$f")
               mb=$(( size / 1048576 ))
-              if (( size > 125829120 )); then
-                echo "::error file=$f::asset is ${mb} MB — exceeds 120 MB amy budget"
+              if (( size > 167772160 )); then
+                echo "::error file=$f::asset is ${mb} MB — exceeds 160 MB amy budget"
                 fail=1
               else
                 echo "OK: $f — ${mb} MB"
@@ -751,7 +757,9 @@ jobs:
       - name: Set up JDK 25
         uses: actions/setup-java@v6.3.0
         with:
-          distribution: 'temurin'
+          # macOS and Windows take Microsoft's build of OpenJDK 25, as the desktop legs do:
+          # Temurin has no JDK 25 for Windows on arm64. Linux keeps Temurin.
+          distribution: ${{ startsWith(matrix.family, 'linux') && 'temurin' || 'microsoft' }}
           java-version: 25
 
       - name: Resolve tag + version

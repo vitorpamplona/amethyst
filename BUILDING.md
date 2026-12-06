@@ -29,7 +29,9 @@ secrets it needs, the distribution channels, and one-time bootstrap steps.
 
 All platforms:
 
-- **JDK 25** (Temurin recommended, or the JetBrains Runtime 25 that Android Studio bundles). CI
+- **JDK 25** (the JetBrains Runtime 25 that Android Studio bundles, or Microsoft's OpenJDK 25;
+  Temurin 25 builds and runs the app, but ships no `jmods/`, so the desktop release ProGuard
+  pass fails on it). CI
   and the releases build on it, and the desktop, `amy` and `geode` packages bundle it as their
   runtime (see [Wayland and X11 on Linux](#wayland-and-x11-on-linux)). The code still compiles to
   Java 21 bytecode.
@@ -732,9 +734,9 @@ Caveats that the maintainer must weigh before submitting:
   justify it (sandboxed Gradle can't fetch Maven deps).
 - **Bundle size.** The bundle used to be ~70 MB because `:commons` leaked
   Compose/Skiko jars onto the CLI classpath. Compose UI now lives in
-  `:commonsUI`, which `:cli` does not depend on: the JVM tarball is ~55 MB
-  and the jlink image tarball ~80 MB (1.16.0, Linux x64). The release
-  workflow caps every amy asset at 120 MB.
+  `:commonsUI`, which `:cli` does not depend on: the JVM tarball is ~85 MB
+  and the jlink image tarball ~123 MB (1.22.0, Linux x64, bundling JDK 25).
+  The release workflow caps every amy asset at 160 MB.
 
 After the formula merges, the `livecheck` block lets homebrew-core's BrewTestBot
 auto-open version-bump PRs on each stable release — no token or workflow on our
@@ -799,7 +801,8 @@ on Wayland, with no XWayland, and through X11 on an X11 session. Two pieces
 make that work:
 
 - **The runtime.** The packages bundle the JDK Gradle runs on: JDK 25, the
-  JetBrains Runtime (JBR) on Linux and Temurin on macOS and Windows. On Linux it
+  JetBrains Runtime (JBR) on Linux and Microsoft's OpenJDK on macOS and Windows
+  (Temurin's JDK 25 ships no `jmods/`, which the desktop ProGuard pass needs). On Linux it
   is JBR instead of Temurin: stock OpenJDK's AWT only speaks X11, while JBR's has a Wayland
   toolkit (`WLToolkit`). Release CI builds the Linux legs on it and fails a
   build whose runtime lacks `lib/libawt_wlawt.so`.
