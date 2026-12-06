@@ -28,7 +28,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.wot.sortedByFollowsThenTrust
-import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import kotlinx.coroutines.Dispatchers
@@ -52,22 +52,24 @@ class UserProfileFollowersUserFeedViewModel(
             tags = mapOf("p" to listOf(user.pubkeyHex)),
         )
 
-    fun List<Event>.toNonHiddenOwners(): Set<User> =
-        mapNotNullTo(mutableSetOf()) { event ->
-            if (!account.isHidden(event.pubKey)) {
-                account.cache.getOrCreateUser(event.pubKey)
+    fun Set<HexKey>.toNonHiddenUsers(): List<User> =
+        mapNotNull { pubKey ->
+            if (!account.isHidden(pubKey)) {
+                account.cache.getOrCreateUser(pubKey)
             } else {
                 null
             }
         }
 
+    // Only who follows: a follower's list itself can run to thousands of tags, and keeping every
+    // one of them for as long as the profile screen lives filled the heap (#5032).
     @OptIn(kotlinx.coroutines.FlowPreview::class)
     val followersFlow: StateFlow<List<User>> =
         account.cache
-            .observeEvents<Event>(followerFilter)
+            .observeAuthors(followerFilter)
             .sample(500)
-            .map { followerContactLists ->
-                followerContactLists.toNonHiddenOwners().toList().sortedByFollowsThenTrust(account, then = compareBy { it.pubkeyHex })
+            .map { followerKeys ->
+                followerKeys.toNonHiddenUsers().sortedByFollowsThenTrust(account, then = compareBy { it.pubkeyHex })
             }.flowOn(Dispatchers.IO)
             .stateIn(
                 viewModelScope,

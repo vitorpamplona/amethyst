@@ -53,6 +53,7 @@ import com.vitorpamplona.amethyst.commons.model.nip53LiveActivities.LiveActiviti
 import com.vitorpamplona.amethyst.commons.model.nip88Polls.PollTallyPolicy
 import com.vitorpamplona.amethyst.commons.model.nip90DVMs.DvmHeartbeatRegistry
 import com.vitorpamplona.amethyst.commons.model.nipBCOnchainZaps.OnchainZapResolver
+import com.vitorpamplona.amethyst.commons.model.observables.AuthorSetMatchingFilter
 import com.vitorpamplona.amethyst.commons.model.observables.CreatedAtIdHexComparator
 import com.vitorpamplona.amethyst.commons.model.observables.EventListMatchingFilter
 import com.vitorpamplona.amethyst.commons.model.observables.NewEventMatchingFilter
@@ -861,6 +862,25 @@ open class EventCache :
 
             awaitClose {
                 observables.unregister(cachedFilter)
+            }
+        }.buffer(CoroutineChannel.CONFLATED).flowOn(observerScanContext)
+
+    /**
+     * The authors of the events matching [filter], kept current: [observeEvents] reduced to who
+     * wrote them. Holds no note or event, so the matches stay as collectable as the cache leaves
+     * them; prefer it whenever the authors are all the caller reads (#5032).
+     */
+    fun observeAuthors(filter: Filter): Flow<Set<HexKey>> =
+        callbackFlow {
+            val authors =
+                AuthorSetMatchingFilter(filter, this@EventCache::filter) {
+                    trySend(it)
+                }
+
+            startObserving(filter, authors, authors::start)
+
+            awaitClose {
+                observables.unregister(authors)
             }
         }.buffer(CoroutineChannel.CONFLATED).flowOn(observerScanContext)
 
