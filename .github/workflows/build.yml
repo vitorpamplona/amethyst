@@ -639,6 +639,25 @@ jobs:
       # 3 rather than 2: this job is mostly a chain of single-task module
       # compiles, so the parallelism it loses is small, and halving it risks
       # the timeout on a cold run. The cap goes to 120 for the same reason.
+      #
+      # Kotlin first, then the rest. An idle Kotlin daemon keeps the heap it grew to (up to
+      # 10g) while R8 and the forked test JVMs run beside it, and on Kotlin 2.5.0 a run lost
+      # its runner 54 minutes in. So the Kotlin
+      # compiles run in their own invocation (the leaf tasks below pull in every upstream
+      # module), the Kotlin daemon is stopped, and the tests and R8 find them up to date.
+      - name: Compile Android Kotlin (gradle)
+        run: |
+          ./gradlew \
+            -Dkotlin.daemon.jvmargs="-Xmx10g -XX:MaxMetaspaceSize=1g" \
+            --max-workers=3 \
+            :commonsUI:compileAndroidHostTest \
+            :amethyst:compileFdroidDebugUnitTestKotlin \
+            :amethyst:compilePlayDebugUnitTestKotlin \
+            :amethyst:compileFdroidBenchmarkKotlin \
+            :amethyst:compilePlayBenchmarkKotlin \
+            -PdisableAbiSplits=true
+          pkill -f KotlinCompileDaemon || true
+
       - name: Test + Build Android (gradle)
         run: |
           ./gradlew \
