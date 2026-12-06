@@ -473,10 +473,14 @@ jobs:
       # verifyArtiIosArchives by name, so its failure is the first thing the log shows: it fails
       # when tools/arti-build changed without rebuilt archives (BUILD_INFO's input digest), or
       # when an archive is missing or wrong.
+      #
+      # Kotlin/Native compiles and links in the Gradle daemon, so its heap is the compiler's. On
+      # Kotlin 2.5.0 the framework link ran out of a 4g heap (file lowering of EmojiPicker.kt); 6g
+      # is what build-desktop's in-process compile peaks under on the 7 GB runner.
       - name: Link AmethystKit for the simulator
         run: |
           ./gradlew \
-            -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" \
+            -Dorg.gradle.jvmargs="-Xmx6g -Dfile.encoding=UTF-8" \
             :iosApp:verifyArtiIosArchives \
             :iosApp:linkDebugFrameworkIosSimulatorArm64
 
