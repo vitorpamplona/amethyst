@@ -81,8 +81,10 @@ modules:
       - install -Dm644 LICENSE -t /app/share/licenses/com.vitorpamplona.amethyst.Amethyst/
     sources:
       - type: archive
-        url: https://github.com/vitorpamplona/amethyst/archive/refs/tags/v1.21.0.tar.gz
-        sha256: 5aa686cb45b7ea3ce7b4e57932a8871fec65bef598a536ada20385db9bb1989c
+        # Between releases this pins the commit gradle-sources.json was captured from;
+        # the next release's regenerate run points it back at a tag.
+        url: https://github.com/vitorpamplona/amethyst/archive/4343d75648210137d2c2087bced23f0ac35c1718.tar.gz
+        sha256: 2ae3bac2e9c191c502fdbb56a14ebabfa2659272e674a84979ab1136b0632427
 
       - type: file
         url: https://cache-redirector.jetbrains.com/intellij-jbr/jbrsdk-21.0.11-linux-x64-b1163.116.tar.gz
@@ -98,8 +100,8 @@ modules:
           - aarch64
 
       - type: file
-        url: https://services.gradle.org/distributions/gradle-9.8.2-bin.zip
-        sha256: 21bd5da2de49b642904077f38c0efdc7778e92b3ed0889392dca61b97e389607
+        url: https://services.gradle.org/distributions/gradle-9.9.3-bin.zip
+        sha256: 4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b
         dest: gradle/wrapper
         dest-filename: gradle-bin.zip
 
