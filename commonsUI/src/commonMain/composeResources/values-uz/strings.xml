@@ -2862,8 +2862,8 @@
     <string name="theme_description">Qorong'u, yorug' yoki tizim mavzusi</string>
     <string name="this_message_will_disappear_in">Ushbu xabar %1$s da yo'qoladi</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">+%1$d\njawob</item>
-        <item quantity="other">+%1$d\njawoblar</item>
+        <item quantity="one">+%1$d jawob</item>
+        <item quantity="other">+%1$d jawoblar</item>
     </plurals>
     <string name="today">Bugun</string>
     <string name="tor_custom">Maxsus</string>

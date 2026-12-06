@@ -588,15 +588,16 @@ open class BaseAccountViewModel(
             } else {
                 val minesReactions = account.powDifficultyFor(ReactionEvent.KIND) != null
                 if (!minesReactions && settings.useTrackedBroadcasts() && note.event !is NIP17Group && !note.isPrivateRumor()) {
-                    // Tracked broadcasting with progress feedback
+                    // Consume into local cache before waiting on relay OKs so the UI updates
+                    // immediately instead of stalling until every relay responds or times out.
                     account.createReactionEvent(note, reaction)?.let { (event, relays) ->
+                        account.consumeReactionEvent(event)
+
                         broadcastTracker.trackBroadcast(
                             event = event,
                             relays = relays,
                             client = account.client,
                         )
-
-                        account.consumeReactionEvent(event)
                     }
                 } else {
                     // Fire-and-forget (original behavior). When PoW mining is
@@ -1775,12 +1776,12 @@ open class BaseAccountViewModel(
     ) = launchSigner {
         if (settings.useTrackedBroadcasts()) {
             createTracked()?.let { (event, relays) ->
+                consumeTracked(event)
                 broadcastTracker.trackBroadcast(
                     event = event,
                     relays = relays,
                     client = account.client,
                 )
-                consumeTracked(event)
             }
         } else {
             direct()

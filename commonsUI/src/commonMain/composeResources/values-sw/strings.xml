@@ -2858,8 +2858,8 @@
     <string name="theme_description">Mada ya Giza, Mada ya Mwanga, au Mada ya Mfumo</string>
     <string name="this_message_will_disappear_in">Ujumbe huu utaondoka katika %1$s</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">+%1$d\njibu</item>
-        <item quantity="other">+%1$d\nmajibu</item>
+        <item quantity="one">+%1$d jibu</item>
+        <item quantity="other">+%1$d majibu</item>
     </plurals>
     <string name="today">Leo</string>
     <string name="tor_custom">Maalum</string>

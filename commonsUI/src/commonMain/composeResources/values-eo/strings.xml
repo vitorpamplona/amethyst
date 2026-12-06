@@ -2881,8 +2881,8 @@
     <string name="theme_description">Malhela, Hela aŭ Sistema Temo</string>
     <string name="this_message_will_disappear_in">Ĉi tiu mesaĝo malaperos post %1$s</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">+%1$d\nrespondo</item>
-        <item quantity="other">+%1$d\nrespondoj</item>
+        <item quantity="one">+%1$d respondo</item>
+        <item quantity="other">+%1$d respondoj</item>
     </plurals>
     <string name="today">Hodiaŭ</string>
     <string name="tor_custom">Persona</string>

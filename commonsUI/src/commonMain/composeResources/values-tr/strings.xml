@@ -2855,8 +2855,8 @@
     <string name="theme_description">Koyu, Açık veya Sistem teması</string>
     <string name="this_message_will_disappear_in">Bu mesaj %1$s sonra kaybolacak</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">+%1$d\nyanıt</item>
-        <item quantity="other">+%1$d\nyanıt</item>
+        <item quantity="one">+%1$d yanıt</item>
+        <item quantity="other">+%1$d yanıt</item>
     </plurals>
     <string name="today">Bugün</string>
     <string name="tor_custom">Özel</string>

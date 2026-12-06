@@ -5745,8 +5745,8 @@
     <string name="theme_description">Mörkt, Ljust eller Systemtema</string>
     <string name="this_message_will_disappear_in">Detta meddelande försvinner om %1$s</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">+%1$d\nsvar</item>
-        <item quantity="other">+%1$d\nsvar</item>
+        <item quantity="one">+%1$d svar</item>
+        <item quantity="other">+%1$d svar</item>
     </plurals>
     <string name="today">Idag</string>
     <string name="tor_custom">Anpassad</string>

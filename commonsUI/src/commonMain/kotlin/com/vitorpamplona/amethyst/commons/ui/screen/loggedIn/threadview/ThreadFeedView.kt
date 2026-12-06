@@ -26,6 +26,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -66,7 +67,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -674,9 +674,10 @@ private class VisibleThread(
 
 /**
  * Compact rendering of a thread reply the user has collapsed: avatar, author name, and the
- * first two lines of its content. The right side shows how many replies are hidden underneath it
- * and an ExpandMore indicator. Tapping anywhere on the row expands the note (and reveals its
- * hidden children) again.
+ * first two lines of its content. The author header row carries the single-line hidden-reply
+ * count and ExpandMore indicator on the right so the count never stacks vertically and the
+ * preview body gets the full width underneath. Tapping anywhere on the row expands the note
+ * (and reveals its hidden children) again.
  */
 @Composable
 private fun CollapsedNoteCompose(
@@ -689,23 +690,17 @@ private fun CollapsedNoteCompose(
     nav: INav,
 ) {
     WatchNoteEvent(baseNote, accountViewModel, nav) {
-        Row(
-            modifier =
-                modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onExpand)
-                    // Match NoteComposeLayout: 12dp leading/trailing padding, 10dp top.
-                    .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            NoteAuthorPicture(baseNote = baseNote, size = Size40dp, accountViewModel = accountViewModel, nav = nav)
-
-            // 10dp gap between the avatar and the name, same as NoteComposeLayout's authorContentGap.
-            Spacer(modifier = Modifier.width(10.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
+        CollapsedNoteRowLayout(
+            modifier = modifier,
+            hiddenReplyCount = hiddenReplyCount,
+            onExpand = onExpand,
+            avatar = {
+                NoteAuthorPicture(baseNote = baseNote, size = Size40dp, accountViewModel = accountViewModel, nav = nav)
+            },
+            author = {
                 NoteUsernameDisplay(baseNote, accountViewModel = accountViewModel, nav = nav)
-
+            },
+            preview = {
                 if (outsideNetwork) {
                     // No preview: a reply collapsed for being outside the network is often spam.
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -735,23 +730,61 @@ private fun CollapsedNoteCompose(
                         )
                     }
                 }
+            },
+        )
+    }
+}
+
+@Composable
+internal fun CollapsedNoteRowLayout(
+    modifier: Modifier = Modifier,
+    hiddenReplyCount: Int,
+    onExpand: () -> Unit,
+    avatar: @Composable () -> Unit,
+    author: @Composable () -> Unit,
+    preview: @Composable () -> Unit,
+) {
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clickable(onClick = onExpand)
+                // Match NoteComposeLayout: 12dp leading/trailing padding, 10dp top.
+                .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        avatar()
+
+        // 10dp gap between the avatar and the name, same as NoteComposeLayout's authorContentGap.
+        Spacer(modifier = Modifier.width(10.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    author()
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                // Single-line count aligned with the author row (matching timestamp placement on
+                // expanded notes), always shown — even "+0 replies" — for consistency.
+                Text(
+                    text = pluralStringRes(Res.plurals.thread_collapsed_reply_count, hiddenReplyCount, hiddenReplyCount),
+                    color = MaterialTheme.colorScheme.placeholderText,
+                    maxLines = 1,
+                    softWrap = false,
+                    style = MaterialTheme.typography.labelMedium,
+                )
+
+                Spacer(modifier = Modifier.width(4.dp))
+
+                ExpandMoreIcon(modifier = Modifier.size(Size20dp), contentDescriptor = Res.string.expand)
             }
 
-            Spacer(modifier = StdHorzSpacer)
-
-            // The label carries an explicit '\n' so the count and the word always stack on two
-            // lines (e.g. "+1\nreply"), keeping the horizontal footprint small and consistent.
-            // Always shown — even "+0 replies" — so every collapsed card looks the same.
-            Text(
-                text = pluralStringRes(Res.plurals.thread_collapsed_reply_count, hiddenReplyCount, hiddenReplyCount),
-                color = MaterialTheme.colorScheme.placeholderText,
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.labelMedium,
-            )
-
-            Spacer(modifier = StdHorzSpacer)
-
-            ExpandMoreIcon(modifier = Modifier.size(Size20dp), contentDescriptor = Res.string.expand)
+            preview()
         }
     }
 }

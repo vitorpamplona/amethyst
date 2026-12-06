@@ -6108,10 +6108,10 @@
     <string name="theme_description">Temna, svetla ali sistemska tema</string>
     <string name="this_message_will_disappear_in">To sporočilo bo izginilo čez %1$s</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">+%1$d\nodgovor</item>
-        <item quantity="two">+%1$d\nodgovora</item>
-        <item quantity="few">+%1$d\nodgovorov</item>
-        <item quantity="other">+%1$d\nodgovorov</item>
+        <item quantity="one">+%1$d odgovor</item>
+        <item quantity="two">+%1$d odgovora</item>
+        <item quantity="few">+%1$d odgovorov</item>
+        <item quantity="other">+%1$d odgovorov</item>
     </plurals>
     <string name="today">Danes</string>
     <string name="tor_custom">Lastne nastavitve</string>

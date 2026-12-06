@@ -383,9 +383,10 @@ tasks.withType<KotlinNativeSimulatorTest>().configureEach {
 // Android's "-DEBUG" suffix when Xcode builds the Debug configuration.
 //
 // IN_APP_WALLETS: whether the Cashu and on-chain wallets, whose funds the app holds, are offered.
-// On by default. The App Store allows them only from a developer enrolled as an organization
-// (guideline 3.1.5(i)), so a build for an individual account turns them off:
-// -Pamethyst.ios.inAppWallets=false, or AMETHYST_IOS_IN_APP_WALLETS=false in Xcode's environment.
+// Off by default: the App Store allows them only from a developer enrolled as an organization
+// (guideline 3.1.5(i)), and the app ships from an individual account for now. A build for an
+// organization account turns them on: -Pamethyst.ios.inAppWallets=true, or
+// AMETHYST_IOS_IN_APP_WALLETS=true in Xcode's environment.
 val generateIosBuildInfo =
     tasks.register("generateIosBuildInfo") {
         val versionName = rootProject.extra["appVersionName"] as String
@@ -394,7 +395,7 @@ val generateIosBuildInfo =
             providers
                 .gradleProperty("amethyst.ios.inAppWallets")
                 .orElse(providers.environmentVariable("AMETHYST_IOS_IN_APP_WALLETS"))
-                .orElse("true")
+                .orElse("false")
                 .map { it.toBoolean() }
         val outputDir = layout.buildDirectory.dir("generated/buildInfo/iosMain/kotlin")
         inputs.property("versionName", versionName)

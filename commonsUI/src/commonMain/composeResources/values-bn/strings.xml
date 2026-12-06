@@ -2876,8 +2876,8 @@
     <string name="theme_description">আঁধারি, উজ্জ্বল কিংবা সিস্টেমের থিম</string>
     <string name="this_message_will_disappear_in">এই বার্তাটি %1$s-এ অদৃশ্য হয়ে যাবে</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">+%1$d\nউত্তর</item>
-        <item quantity="other">+%1$d\nউত্তর</item>
+        <item quantity="one">+%1$d উত্তর</item>
+        <item quantity="other">+%1$d উত্তর</item>
     </plurals>
     <string name="today">আজ</string>
     <string name="tor_custom">পছন্দমতন</string>

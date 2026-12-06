@@ -2911,9 +2911,9 @@
     <string name="theme_description">Tamna, svetla ili sistemska tema</string>
     <string name="this_message_will_disappear_in">Ova poruka će nestati za %1$s</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">+%1$d\nodgovor</item>
-        <item quantity="few">+%1$d\nodgovora</item>
-        <item quantity="other">+%1$d\nodgovora</item>
+        <item quantity="one">+%1$d odgovor</item>
+        <item quantity="few">+%1$d odgovora</item>
+        <item quantity="other">+%1$d odgovora</item>
     </plurals>
     <string name="today">Danas</string>
     <string name="tor_custom">Prilagođeno</string>

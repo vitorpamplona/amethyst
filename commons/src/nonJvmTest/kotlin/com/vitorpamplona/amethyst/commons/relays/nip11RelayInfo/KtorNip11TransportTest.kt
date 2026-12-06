@@ -65,6 +65,26 @@ class KtorNip11TransportTest {
         }
 
     @Test
+    fun aUrlOkHttpAcceptsIsAsked() =
+        runTest {
+            val hosts = mutableListOf<String>()
+            val transport =
+                KtorNip11Transport {
+                    HttpClient(
+                        MockEngine { request ->
+                            hosts += request.url.host
+                            respond("{}", HttpStatusCode.OK)
+                        },
+                    )
+                }
+
+            listOf("HTTPS://relay.example.com/", "https:///nohost").forEach { url ->
+                transport.get(relay, url, HttpNip11Fetcher.ACCEPT)
+            }
+            assertEquals(listOf("relay.example.com", "nohost"), hosts)
+        }
+
+    @Test
     fun anErrorStatusIsReportedAsOnTheJvm() =
         runTest {
             val engine = MockEngine { respond("nope", HttpStatusCode.ServiceUnavailable) }
@@ -98,7 +118,7 @@ class KtorNip11TransportTest {
                     )
                 }
 
-            listOf("relay.example.com", "ftp://relay.example.com/", "https:///nohost", "https://relay example.com/").forEach { url ->
+            listOf("relay.example.com", "ftp://relay.example.com/", "https://:443/", "https://relay example.com/", "https://user@/").forEach { url ->
                 assertFailsWith<Nip11InvalidUrlException>(url) { transport.get(relay, url, HttpNip11Fetcher.ACCEPT) }
             }
             assertEquals(0, requests, "nothing is sent for an invalid URL")

@@ -2962,10 +2962,10 @@
     <string name="theme_description">Темна, світла або системна тема</string>
     <string name="this_message_will_disappear_in">Це повідомлення зникне через %1$s</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">+%1$d\\nвідповідь</item>
-        <item quantity="few">+%1$d\\nвідповіді</item>
-        <item quantity="many">+%1$d\\nвідповідей</item>
-        <item quantity="other">+%1$d\\nвідповіді</item>
+        <item quantity="one">+%1$d відповідь</item>
+        <item quantity="few">+%1$d відповіді</item>
+        <item quantity="many">+%1$d відповідей</item>
+        <item quantity="other">+%1$d відповіді</item>
     </plurals>
     <string name="today">Сьогодні</string>
     <string name="tor_custom">Власний</string>

@@ -5772,8 +5772,8 @@
     <string name="theme_description">अन्धकारमय, प्रकाशवान अथवा यन्त्रव्यवस्थित प्रदर्शनशैली</string>
     <string name="this_message_will_disappear_in">यह सन्देश %1$s में अदृश्य हो जाएगा</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">सं॰%1$d\n उत्तर</item>
-        <item quantity="other">सं॰%1$d\n उत्तर</item>
+        <item quantity="one">सं॰%1$d उत्तर</item>
+        <item quantity="other">सं॰%1$d उत्तर</item>
     </plurals>
     <string name="today">आज</string>
     <string name="tor_custom">विशिष्ट</string>
