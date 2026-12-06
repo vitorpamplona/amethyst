@@ -13,9 +13,11 @@ adds the source-set mechanics and the build traps.
 
 ## Modules
 
-`settings.gradle.kts` includes 14: `amethyst`, `nappletHost`, `benchmark`,
-`baselineprofile`, `geode`, `commons`, `commonsUI`, `nestsClient`,
-`desktopApp`, `cli`, `relayBench`, `agentCore`, `claudeCodeClient`, `codexClient`. Quartz is the
+`settings.gradle.kts` includes 20: `amethyst`, `nappletHost`, `benchmark`,
+`baselineprofile`, `geode`, `commons`, `commonsUI`, `codingAgents`, `codingAgentsUI`, `iosApp`,
+`nestsClient`, `desktopApp`, `cli`, `relayBench`, `agentCore`, `claudeCodeClient`, `codexClient`,
+`deviceClientCore`, `androidDeviceClient`, `iosSimulatorClient`. `codingAgents`/`codingAgentsUI`
+are plain JVM modules (desktop only) for the coding-agent and device features. Quartz is the
 external `libs.quartz` (vitorpamplona/quartz) and QUIC the external `libs.quic`
 (vitorpamplona/quic-kmp); `-PquartzDir=../quartz` / `-PquicKmpDir=../quic-kmp` build a
 local checkout instead (an included build, so quic's own quartz dependency follows).

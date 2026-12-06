@@ -61,6 +61,9 @@ TASKS=(
     :commonsUI:verifyKmpPurity
     :commons:jvmTest
     :commonsUI:jvmTest
+    # The desktop's coding agents and devices, moved out of :commons and :commonsUI.
+    :codingAgents:test
+    :codingAgentsUI:test
     # Android-only commonsUI code (e.g. SafeImeInsets) is tested here, not in jvmTest.
     :commonsUI:testAndroidHostTest
     :nestsClient:jvmTest
