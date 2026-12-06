@@ -79,8 +79,8 @@ jobs:
 
       # jlink/jpackage bundle the JDK Gradle runs on: JDK 25. Linux legs build on the JetBrains
       # Runtime, since only JBR's AWT can draw natively on Wayland (WLToolkit; see
-      # desktopApp/.../platform/WaylandDisplay.kt). macOS and Windows use Temurin (Microsoft on
-      # Windows arm64, where Temurin has no JDK 25). JDK 25 also lets
+      # desktopApp/.../platform/WaylandDisplay.kt). macOS uses Temurin, Windows
+      # Microsoft's OpenJDK (see the step below). JDK 25 also lets
       # a class-data archive made at build time load wherever the app is installed (JDK 21 checks
       # the jars' absolute paths).
       - name: Set up JDK 25 (JetBrains Runtime)
@@ -91,9 +91,10 @@ jobs:
         if: ${{ !startsWith(matrix.family, 'linux') }}
         uses: actions/setup-java@v6.3.0
         with:
-          # Temurin publishes no JDK 25 for Windows on arm64 (21 was the last), so that runner
-          # takes Microsoft's build of OpenJDK 25.
-          distribution: ${{ matrix.os == 'windows-11-arm' && 'microsoft' || 'temurin' }}
+          # Windows uses Microsoft's build of OpenJDK 25: Temurin has no JDK 25 for Windows on
+          # arm64, and its x64 JDK 25 ships no jmods/, which the Compose ProGuard task reads as
+          # the JDK's library classes (without them it can't find java.lang.Object).
+          distribution: ${{ startsWith(matrix.os, 'windows') && 'microsoft' || 'temurin' }}
           java-version: 25
 
       - name: Resolve tag + version
@@ -497,9 +498,10 @@ jobs:
       - name: Set up JDK 25
         uses: actions/setup-java@v6.3.0
         with:
-          # Temurin publishes no JDK 25 for Windows on arm64 (21 was the last), so that runner
-          # takes Microsoft's build of OpenJDK 25.
-          distribution: ${{ matrix.os == 'windows-11-arm' && 'microsoft' || 'temurin' }}
+          # Windows uses Microsoft's build of OpenJDK 25: Temurin has no JDK 25 for Windows on
+          # arm64, and its x64 JDK 25 ships no jmods/, which the Compose ProGuard task reads as
+          # the JDK's library classes (without them it can't find java.lang.Object).
+          distribution: ${{ startsWith(matrix.os, 'windows') && 'microsoft' || 'temurin' }}
           java-version: 25
 
       - name: Resolve tag + version
@@ -756,9 +758,10 @@ jobs:
       - name: Set up JDK 25
         uses: actions/setup-java@v6.3.0
         with:
-          # Temurin publishes no JDK 25 for Windows on arm64 (21 was the last), so that runner
-          # takes Microsoft's build of OpenJDK 25.
-          distribution: ${{ matrix.os == 'windows-11-arm' && 'microsoft' || 'temurin' }}
+          # Windows uses Microsoft's build of OpenJDK 25: Temurin has no JDK 25 for Windows on
+          # arm64, and its x64 JDK 25 ships no jmods/, which the Compose ProGuard task reads as
+          # the JDK's library classes (without them it can't find java.lang.Object).
+          distribution: ${{ startsWith(matrix.os, 'windows') && 'microsoft' || 'temurin' }}
           java-version: 25
 
       - name: Resolve tag + version
