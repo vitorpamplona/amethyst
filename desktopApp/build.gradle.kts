@@ -521,6 +521,11 @@ compose.desktop {
         buildTypes.release.proguard {
             version.set("7.9.1") // Kotlin 2.3 metadata support
             configurationFiles.from(project.file("compose-rules.pro"))
+            // Unset, ProGuard's JVM takes a quarter of the machine's memory: about 4 GB on the
+            // 16 GB Linux and Windows runners, which is enough, but 1.75 GB on the 7 GB macOS
+            // runner, where the v1.22.0 DMG ran out of heap reading the input jars. Pin the 4 GB
+            // the passing builds had.
+            maxHeapSize.set("4g")
         }
     }
 }
