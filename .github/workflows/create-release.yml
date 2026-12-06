@@ -212,6 +212,13 @@ jobs:
           AMETHYST_NOTARY_APPLE_ID: ${{ secrets.MAC_NOTARY_APPLE_ID }}
           AMETHYST_NOTARY_PASSWORD: ${{ secrets.MAC_NOTARY_PASSWORD }}
           AMETHYST_NOTARY_TEAM_ID: ${{ secrets.MAC_NOTARY_TEAM_ID }}
+          # ProGuard's JVM gets no -Xmx, so it takes a quarter of the machine: ~4 GB on the 16 GB
+          # Linux and Windows runners, which pass, but ~1.75 GB on the 7 GB macOS runner, where the
+          # v1.22.0 DMG ran out of heap reading its input jars. Compose's own maxHeapSize setting
+          # is broken in 1.13.0 (it passes "-Xmx:4g"), so give every JVM this step starts a 4 GB
+          # default. Gradle's own JVM keeps its org.gradle.jvmargs: a command-line -Xmx wins over
+          # JAVA_TOOL_OPTIONS.
+          JAVA_TOOL_OPTIONS: ${{ matrix.family == 'macos' && '-Xmx4g' || '' }}
         with:
           max_attempts: 2
           # macOS needs far longer: notarizeReleaseDmg blocks on `notarytool
