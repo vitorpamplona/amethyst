@@ -173,23 +173,11 @@ kotlin {
         jvmMain {
             dependsOn(jvmAndroid)
             dependencies {
-                // Drives the user's installed Claude Code CLI (claudecode/): the session list and
-                // chats. Desktop only: Android can't run the CLI.
-                api(project(":claudeCodeClient"))
-                api(project(":codexClient"))
-                // The Android devices beside a coding chat (androiddevices/): adb, the emulator's
-                // gRPC screen and input. Desktop only, like the agents that use them.
-                api(project(":androidDeviceClient"))
-                // The iOS simulators beside it, on a Mac: simctl, and idb's companion over gRPC.
-                api(project(":iosSimulatorClient"))
+                // The coding agents (claudecode/) and the devices beside a chat (devices/) are the
+                // `:codingAgents` module, with their clients; this module no longer carries them.
 
                 // Secure key storage via OS keychain (macOS/Windows/Linux)
                 implementation(libs.java.keyring)
-
-                // The certificate authority the agent containers' proxy signs api.github.com with, so it
-                // can add the user's token to gh's calls (claudecode/containers/AgentCertificates).
-                // Apache-2.0, OkHttp's own; its dependencies (OkHttp, Okio) are already here.
-                implementation(libs.okhttp.tls)
 
                 // EXIF stripping for image uploads (used by service/upload/MediaCompressor).
                 implementation(libs.commons.imaging)

@@ -19,9 +19,9 @@ humans, agents, and interop tests. `geode` is a standalone JVM Nostr relay (Ktor
 relay-server code; smaller modules are `benchmark` (Android macrobenchmarks) and
 `relayBench` (head-to-head relay benchmark — boots geode, strfry and other
 relay binaries, replays a shared deterministic corpus, measures ingest/query/
-NIP-77 sync; `./relayBench/run.sh`, see `relayBench/README.md`), plus `claudeCodeClient` and `codexClient` (unofficial JVM clients for the user's Claude
-Code and Codex CLIs, behind the desktop coding-agent screens; no Amethyst/Nostr deps; see their
-READMEs) on `agentCore`; `androidDeviceClient` (adb + emulator gRPC for a chat's device panel). `nestsClient` runs
+NIP-77 sync; `./relayBench/run.sh`, see `relayBench/README.md`), plus `codingAgents`/`codingAgentsUI` (the desktop's coding-agent and device
+features, JVM only, out of `commons*`) on `claudeCodeClient`, `codexClient` (clients for the user's
+Claude Code and Codex CLIs; no Nostr deps; see READMEs), `agentCore` and `androidDeviceClient`. `nestsClient` runs
 the audio-room protocol on top of quic-kmp for the NIP-53 audio-rooms feature. It implements both IETF `draft-ietf-moq-transport-17` (under
 `moq/`) and **moq-lite Lite-03** (kixelated's variant, under `moq/lite/`); the
 production listener AND speaker paths both run on moq-lite to interop with the

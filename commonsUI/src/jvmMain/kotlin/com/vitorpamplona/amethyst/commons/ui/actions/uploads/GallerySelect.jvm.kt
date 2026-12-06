@@ -63,7 +63,7 @@ private fun mimeTypeOf(file: File): String? =
             else -> null
         }
 
-internal suspend fun pickFiles(
+suspend fun pickFiles(
     title: String,
     multiple: Boolean,
     extensions: Set<String>,
