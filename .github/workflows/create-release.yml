@@ -183,6 +183,15 @@ jobs:
           certificate-p12-base64: ${{ secrets.MAC_CERTIFICATE_P12 }}
           certificate-password: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
 
+      # Kotlin first, then ProGuard and packaging, as in deploy-android: an idle Kotlin daemon
+      # keeps the heap it grew to (up to 10g) beside the ProGuard pass, and the Linux x64 runner
+      # was lost in this step in the first v1.22.0 run. The packaging step finds the compiles
+      # up to date. (Git Bash on Windows may lack pkill; the step then just moves on.)
+      - name: Compile desktop Kotlin
+        run: |
+          ./gradlew --no-daemon :desktopApp:compileKotlin
+          pkill -f KotlinCompileDaemon || true
+
       - name: Build desktop artifacts
         uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60  # v4.0.0
         env:
@@ -1063,8 +1072,17 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-android-gradle-
 
+      # Kotlin first, then R8, as build.yml's Android job does: an idle Kotlin daemon keeps the
+      # heap it grew to (up to 10g) while R8 runs beside it, and on Kotlin 2.5.0 the 16 GB
+      # runner lost this job in R8 (v1.22.0). So the release Kotlin compiles run in their own
+      # invocation, the Kotlin daemon is stopped, and bundleRelease finds them up to date.
+      - name: Compile release Kotlin
+        run: |
+          ./gradlew clean :amethyst:compilePlayReleaseKotlin :amethyst:compileFdroidReleaseKotlin --stacktrace
+          pkill -f KotlinCompileDaemon || true
+
       - name: Build AAB
-        run: ./gradlew clean bundleRelease --stacktrace
+        run: ./gradlew bundleRelease --stacktrace
 
       - name: Sign AAB (Google Play)
         uses: r0adkll/sign-android-release@349ebdef58775b1e0d8099458af0816dc79b6407  # v1
