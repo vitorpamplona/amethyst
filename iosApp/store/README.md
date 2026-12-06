@@ -9,7 +9,9 @@ each review guideline that tends to reject a Nostr client. The build itself come
 | `metadata/` | The listing, in fastlane `deliver`'s layout (`fastlane deliver --metadata_path iosApp/store/metadata` uploads it; pasting each file into App Store Connect works as well) |
 | `metadata/en-US/` | Name, subtitle, description, keywords, promotional text, what's new, URLs |
 | `metadata/review_information/` | The contact and the notes App Review reads |
-| `screenshots.sh` | Takes the iPhone and iPad screenshots on the simulators (macOS) |
+| `screenshots.sh` | Takes the iPhone and iPad screenshots on the simulators and writes one folder per App Store Connect slot (macOS) |
+| `screenshots/` | The screenshots and creative assets as uploaded: `iPhone_6.9/`, `iPhone_6.3/`, `iPhone_6.5/`, `iPad_13/`, `creative/` |
+| `creative.py` | Renders the product page header and search results images from Apple's iPhone bezel and a screenshot |
 | `../xcode/ExportOptions.plist` | How the workflow signs and uploads the archive |
 | `../xcode/Amethyst/PrivacyInfo.xcprivacy` | The privacy manifest |
 
@@ -58,15 +60,71 @@ audio rooms, git repositories and the in-app wallets are not in it.
 
 ## Screenshots
 
-Required: a 6.9-inch iPhone (1320 × 2868 or 1290 × 2796) and a 13-inch iPad (2064 × 2752 or
-2048 × 2732), 1 to 10 each. They must show the app itself, signed in, without placeholder text.
+App Store Connect shows one slot per display size and checks the pixel size of every file. The
+current sets, in `screenshots/`:
+
+| Slot | Folder | Size | Notes |
+|---|---|---|---|
+| iPhone 6.9" | `iPhone_6.9/` | 1320 × 2868 | Taken on the iPhone 17 Pro Max simulator. Also accepts 1290 × 2796 and 1260 × 2736 |
+| iPhone 6.1" / 6.3" | `iPhone_6.3/` | 1206 × 2622 | Scaled from 6.9 (same aspect ratio). Also accepts 1179 × 2556 |
+| iPhone 6.5" | `iPhone_6.5/` | 1284 × 2778 | Scaled to 1284 wide, 12 px cropped off the bottom. Also accepts 1242 × 2688 |
+| iPad 13" | `iPad_13/` | 2064 × 2752 | Taken on the iPad Pro 13-inch (M5) simulator. Also accepts 2048 × 2732 |
+
+1 to 10 per slot, `.jpeg`, `.jpg` or `.png`. **No alpha channel**: the simulator saves PNGs with one,
+and App Store Connect rejects them with "File dimensions are invalid" even at the right size, so
+`screenshots.sh` writes JPEGs. They must show the app itself, signed in, without placeholder text.
 
 ```bash
 iosApp/store/screenshots.sh ~/Library/Developer/Xcode/DerivedData/Amethyst-*/Build/Products/Debug-iphonesimulator/Amethyst.app
 ```
 
-A good set: the home feed, a thread, a profile, direct messages, the Pictures or Shorts feed, the
-around-me feed, and the Tor and Face ID settings.
+Build the app signed for the simulator (Xcode's default), not with `CODE_SIGNING_ALLOWED=NO`: an
+unsigned build cannot read the Keychain and login fails with "Keychain read failed: OSStatus -34018".
+The script uses dark mode (`--light` for light), sets the status bar to 9:41 with a full battery
+that is not charging, and saves a shot each time you press Enter; navigate by hand or with idb.
+
+What is on screen goes on the store page, so log in as a demo account, not a real person's:
+Apple's marketing guidelines ask for fictional account information, and a live feed of real
+follows changes by the minute and is not always all-ages. The current set uses four fictional
+accounts with private DMs, a group chat and photo posts between them. Their pictures are public
+domain or CC0 (NASA, the US National Park Service and Wikimedia Commons), with no faces of real
+people and no brand names (a camera's maker logo and a branded cup were cropped out or replaced).
+Shot list: the home feed, the inbox, a group chat, a profile, the Tor privacy settings and the
+drawer. Leave out anything that shows a debug version string (the iPad drawer's footer) and the
+browser tab's list of other Nostr clients.
+
+## Header and search results (creative assets)
+
+Optional art App Store Connect shows on iOS 27 and iPadOS 27 behind the product page header and in
+search results. One Universal image covers both:
+
+| Placement | Size | Art safe area | Format |
+|---|---|---|---|
+| Universal | 5244 × 2950 (16:9) | 1402 × 962 at (1921, 660) | PNG |
+| Product page header | 3840 × 1646 (21:9) | 1646 × 661 at (1097, 493) | PNG |
+| Search results | 3:2, 1920 × 1280 to 3840 × 2560 | 2168 × 1030 at (836, 765) at the max size | JPEG or PNG |
+
+No alpha channel. Only the safe area is sure to show; everything that matters sits inside it.
+
+The device must be Apple's own product bezel, used as the App Store marketing guidelines require:
+the latest generation, unmodified (only scaled), upright, whole (never cropped, and so inside the
+safe area), with no added shadows or reflections, copy beside it and not on it, and a status bar
+with full signal, Wi-Fi and battery. A drawn or 3D-rendered iPhone is a "simulation of an Apple
+product" and is not allowed. The bezel is not in this repository: the Apple Design Resources license
+does not allow redistributing it, and limits its use to mock-ups of software for Apple platforms,
+which the iOS app's own screens are. Download "iPhone 18" from
+<https://developer.apple.com/design/resources/#product-bezels>, accept its license, then:
+
+```bash
+python3 iosApp/store/creative.py \
+  --bezel "/Volumes/Bezel-iPhone-18/PNG/iPhone 18 Pro Max/iPhone 18 Pro Max - Black - Portrait.png" \
+  --screen iosApp/store/screenshots/creative/screen.jpg --debug
+```
+
+It writes `screenshots/creative/appstore_{universal,header,search}.png` (and `*_debug.png` with the
+safe area outlined, not for upload). `creative/screen.jpg` is the group chat the current images use, retaken
+with a full battery. The layout is measured for that bezel's screen opening
+(1320 × 2868 at 75, 66), so the screen must be a 1320 × 2868 shot; the script refuses other sizes.
 
 ## App Store Connect answers
 

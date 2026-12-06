@@ -923,7 +923,8 @@ private fun printUsage() {
         |                                              list, falls back to Amethyst defaults
         |
         |Direct messages (NIP-17):
-        |  dm send RECIPIENT TEXT                     send a gift-wrapped DM
+        |  dm send RECIPIENT[,RECIPIENT…] TEXT        send a gift-wrapped DM; several recipients
+        |    [--subject S] [--reply-to EVENT_ID]      make a group room (--subject names it)
         |    [--allow-fallback]                       (default: only deliver to recipient's kind:10050)
         |  dm send-file RECIPIENT --file PATH         encrypt + upload to Blossom + publish kind:15
         |    --server URL [--mime-type M]
