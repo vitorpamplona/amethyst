@@ -72,6 +72,8 @@ dependencies {
     // Commons library (headless) + its Compose UI half
     implementation(project(":commons"))
     implementation(project(":commonsUI"))
+    // The coding-agent and device screens (and, through `api`, their headless half and clients).
+    implementation(project(":codingAgentsUI"))
     // quic-kmp's QuicLog, which the app routes into Quartz's Log (QuicLogBridge).
     implementation(libs.quic)
 
