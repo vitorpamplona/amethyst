@@ -57,7 +57,10 @@ val Following = Color(0xFF03DAC5)
 
 val LightRedColor = Color(0xFFC62828)
 
-val RelayIconFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.5f) })
+// Lazy: since Compose Multiplatform 1.13, creating a ColorFilter outside Android needs the
+// Skiko graphics a Compose scene registers, so building one while this file's class
+// initializes (before any scene, as in tests) throws and breaks every value in the file.
+val RelayIconFilter by lazy { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.5f) }) }
 
 val LightWarningColor = Color(0xFFffcc00)
 val DarkWarningColor = Color(0xFFF8DE22)

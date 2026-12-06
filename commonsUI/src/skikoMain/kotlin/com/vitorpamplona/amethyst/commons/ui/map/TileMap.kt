@@ -119,11 +119,14 @@ internal fun longitudeOf(x: Double) = x * 360.0 - 180.0
 
 internal fun latitudeOf(y: Double) = atan(sinh(PI * (1.0 - 2.0 * y))) * 180.0 / PI
 
+// Lazy, like every ColorFilter held at top level: since Compose Multiplatform 1.13 one built at
+// class load throws before a Compose scene has registered Skiko's graphics.
+
 /**
  * Android's tile filters (`LocationPreviewMap.kt` in `amethyst`): dark mode inverts the tiles'
  * lightness keeping their hue, light mode mutes the busy MAPNIK colours.
  */
-private val NightTileFilter =
+private val NightTileFilter by lazy {
     ColorFilter.colorMatrix(
         ColorMatrix(
             floatArrayOf(
@@ -150,8 +153,9 @@ private val NightTileFilter =
             ),
         ),
     )
+}
 
-private val MutedTileFilter =
+private val MutedTileFilter by lazy {
     ColorFilter.colorMatrix(
         ColorMatrix().apply {
             setToSaturation(0.55f)
@@ -183,6 +187,7 @@ private val MutedTileFilter =
             )
         },
     )
+}
 
 /**
  * Where the map looks: its centre as a world fraction, so a zoom keeps the same spot in the middle.
