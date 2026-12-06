@@ -541,7 +541,7 @@ jobs:
       - name: Lint Android (gradle)
         run: |
           ./gradlew \
-            -Dkotlin.daemon.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" \
+            -Dkotlin.daemon.jvmargs="-Xmx10g -XX:MaxMetaspaceSize=1g" \
             --max-workers=3 \
             :amethyst:lintFdroidBenchmark \
             :amethyst:lintPlayBenchmark
@@ -607,8 +607,10 @@ jobs:
       #
       # Memory, CI-only. This job died five times mid-compile with "the runner has
       # received a shutdown signal" (the OOM killer taking the runner agent) when the
-      # Kotlin daemon had 8g + 2g metaspace beside the Gradle daemon's 6g, so it caps
-      # the Kotlin daemon at 4g + 1g. The Gradle daemon keeps 6g: an earlier attempt
+      # Kotlin daemon had 8g + 2g metaspace beside the Gradle daemon's 6g, so it capped
+      # the Kotlin daemon at 4g + 1g. Kotlin 2.5.0 needs 10g: one cold JVM compile of
+      # :commonsUI holds 7.5 GB live (gradle.properties), and :commonsUI's compiles now
+      # run one at a time (its build.gradle.kts) so only one is ever resident. The Gradle daemon keeps 6g: an earlier attempt
       # capped both to 4g, and R8 and lintAnalyze then failed with
       # "java.lang.OutOfMemoryError: Java heap space". gradle.properties asks 6g for
       # local builds, since a cold local build at 4g stalled in full GCs; this job
@@ -636,7 +638,7 @@ jobs:
       - name: Test + Build Android (gradle)
         run: |
           ./gradlew \
-            -Dkotlin.daemon.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" \
+            -Dkotlin.daemon.jvmargs="-Xmx10g -XX:MaxMetaspaceSize=1g" \
             --max-workers=3 \
             :commonsUI:testAndroidHostTest \
             :amethyst:testFdroidDebugUnitTest \
