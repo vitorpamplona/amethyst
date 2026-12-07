@@ -75,7 +75,9 @@ object ReleasesCommands {
         |                                                linux-*.flatpak bundles, header-checked, under
         |                                                com.vitorpamplona.amethyst.Amethyst, for
         |                                                Orchard 0.2+. URLs default to the GitHub
-        |                                                Release of vX.Y.Z; relays to each app's.
+        |                                                Release of vX.Y.Z; relays to the signer's
+        |                                                NIP-65 write relays plus the one each store
+        |                                                reads (--relay replaces both).
         |                                                --dry-run signs and prints, uploading
         |                                                nothing. Refuses a key other than Amethyst's
         |                                                unless --any-key.
@@ -127,12 +129,21 @@ object ReleasesCommands {
                 return Output.error("wrong_key", "releases must be signed by ${DesktopRelease.PUBLISHER}; this account is ${signer.pubKey} (pass --any-key to sign anyway)")
             }
 
+            // The signer's outbox, read fresh from the relays (a stored list may be stale), plus the
+            // relay each app's reader needs. --relay replaces both.
+            val outbox = if (relayOverride == null) ctx.ownWriteRelays(refresh = true).map { it.url } else emptyList()
+            if (relayOverride == null && outbox.isEmpty() && !dryRun) {
+                return Output.error("no_relays", "no NIP-65 relay list (kind:10002) found for ${signer.pubKey}; publish one or pass --relay")
+            }
+
+            fun relaysFor(appRelays: List<String>): List<String> = relayOverride ?: (outbox + appRelays.mapNotNull { RelayUrlNormalizer.normalizeOrNull(it)?.url }).distinct()
+
             val releases = mutableListOf<SignedRelease>()
             try {
                 if (only == null || only == "desktop") {
                     val assets = ReleaseBundles.desktopAssets(dir, version, urlBase)
                     if (assets.isNotEmpty()) {
-                        releases += ReleaseBundles.signDesktop(signer, version, notes, assets, relayOverride ?: DesktopRelease.RELAYS, withListing)
+                        releases += ReleaseBundles.signDesktop(signer, version, notes, assets, relaysFor(DesktopRelease.RELAYS), withListing)
                     }
                 }
                 if (only == null || only == "android") {
@@ -160,13 +171,13 @@ object ReleasesCommands {
                             } else {
                                 null
                             }
-                        releases += ReleaseBundles.signAndroid(signer, version, notes, mirrored, config.supportedNips, relayOverride ?: AndroidRelease.RELAYS, media, config)
+                        releases += ReleaseBundles.signAndroid(signer, version, notes, mirrored, config.supportedNips, relaysFor(AndroidRelease.RELAYS), media, config)
                     }
                 }
                 if (only == null || only == "flatpak") {
                     val bundles = ReleaseBundles.flatpakBundles(dir, version, urlBase)
                     if (bundles.isNotEmpty()) {
-                        releases += ReleaseBundles.signFlatpak(signer, version, notes, bundles, relayOverride ?: FlatpakRelease.RELAYS, withListing)
+                        releases += ReleaseBundles.signFlatpak(signer, version, notes, bundles, relaysFor(FlatpakRelease.RELAYS), withListing)
                     }
                 }
             } catch (e: ReleaseFilesException) {

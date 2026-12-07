@@ -44,7 +44,7 @@ class Nip82UpdateSourceTest {
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
             try {
                 val client = NostrClient(BasicOkHttpWebSocket.Builder { OkHttpClient() }, parentScope = scope)
-                val source = Nip82UpdateSource(client, relays = listOf("ws://127.0.0.1:$closedPort"), idleTimeoutMs = 3_000)
+                val source = Nip82UpdateSource(client, relays = listOf("ws://127.0.0.1:$closedPort"), indexRelays = emptyList(), idleTimeoutMs = 3_000)
                 assertFailsWith<UpdateSourceUnreachableException> {
                     source.findUpdate("1.0.0", UpdateTarget("linux-x86_64", listOf(DesktopPackage.APPIMAGE)))
                 }
