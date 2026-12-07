@@ -68,7 +68,7 @@ import com.vitorpamplona.amethyst.commons.resources.indexer_section_explainer
 import com.vitorpamplona.amethyst.commons.resources.keypackage_section
 import com.vitorpamplona.amethyst.commons.resources.keypackage_section_explainer
 import com.vitorpamplona.amethyst.commons.resources.local_section
-import com.vitorpamplona.amethyst.commons.resources.local_section_explainer
+import com.vitorpamplona.amethyst.commons.resources.local_section_device_or_lan_explainer
 import com.vitorpamplona.amethyst.commons.resources.private_inbox_section
 import com.vitorpamplona.amethyst.commons.resources.private_inbox_section_explainer
 import com.vitorpamplona.amethyst.commons.resources.private_outbox_section
@@ -494,7 +494,7 @@ fun MappedAllRelayListView(
             item {
                 SettingsCategory(
                     Res.string.local_section,
-                    Res.string.local_section_explainer,
+                    Res.string.local_section_device_or_lan_explainer,
                     SettingsCategorySpacingWithHorzBorderModifier,
                 )
             }

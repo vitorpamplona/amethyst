@@ -22,16 +22,14 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.screen
 
 import android.Manifest
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import com.vitorpamplona.amethyst.commons.ui.components.openAppSettings
 
 @Composable
 actual fun rememberNestMicPermission(): NestMicPermission {
@@ -57,14 +55,3 @@ actual fun rememberNestMicPermission(): NestMicPermission {
 }
 
 private fun Context.hasMicPermission(): Boolean = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-
-private fun Context.openAppSettings() {
-    runCatching {
-        startActivity(
-            Intent(
-                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.fromParts("package", packageName, null),
-            ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) },
-        )
-    }
-}

@@ -2440,7 +2440,6 @@
     <string name="light">روشن</string>
     <string name="live_streams">پخش زنده</string>
     <string name="local_section">رله های محلی</string>
-    <string name="local_section_explainer">لیست رله هایی که در این دستگاه کار می کنند.</string>
     <string name="login_with_a_private_key_to_be_able_to_boost_posts">با کلید خصوصی وارد شوید تا بتوانید یادداشت را بازنشر کنید</string>
     <string name="login_with_a_private_key_to_be_able_to_follow">با یک کلید خصوصی وارد شوید تا بتوانید دنبال کنید</string>
     <string name="login_with_a_private_key_to_be_able_to_hide_word">دارید از کلید عمومی استفاده می کنید و با کلید عمومی فقط می توان خواند. با کلید خصوصی وارد شوید تا بتوانید کلمه یا جمله ای را پنهان کنید.</string>

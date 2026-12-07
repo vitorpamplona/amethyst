@@ -275,6 +275,9 @@ private fun LoggedInPage(
 
     WatchLocationPermissions()
 
+    // Android 17 drops connections to the user's LAN relays and media servers until they agree.
+    LocalNetworkPermissionPrompt(accountViewModel.account)
+
     root.LoggedInEffects(accountViewModel)
 
     // One emoji panel per window. It docks in the view that owns the composer: the main content,

@@ -4710,7 +4710,6 @@
     <string name="light">Světlý</string>
     <string name="live_streams">Živé vysílání</string>
     <string name="local_section">Lokální relé</string>
-    <string name="local_section_explainer">Seznam relací, které jsou v tomto zařízení spuštěny.</string>
     <string name="location_change_place">Změnit místo na mapě</string>
     <string name="location_channels">Kanály podle polohy</string>
     <string name="location_pick_on_map">Vyberte místo na mapě</string>

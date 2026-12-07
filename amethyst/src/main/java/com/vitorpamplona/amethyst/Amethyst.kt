@@ -26,6 +26,8 @@ import android.os.Build
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteApp
 import com.vitorpamplona.amethyst.commons.napplet.blobs.NappletBlobHttp
 import com.vitorpamplona.amethyst.commons.service.QuicLogBridge
+import com.vitorpamplona.amethyst.commons.service.connectivity.LocalNetworkAccess
+import com.vitorpamplona.amethyst.commons.service.connectivity.hasLocalNetworkPermission
 import com.vitorpamplona.amethyst.commons.service.http.HttpClientEnvironment
 import com.vitorpamplona.amethyst.commons.service.http.MediaCallEventListener
 import com.vitorpamplona.amethyst.commons.util.AndroidDebugFlag
@@ -148,6 +150,9 @@ class Amethyst : Application() {
         // set afterwards, the emulator-safe limits are never applied.
         MediaCallEventListener.verboseLogging = isDebug
         HttpClientEnvironment.isEmulator = isEmulator()
+        // Android 17 drops connections to the LAN without this permission. Read on each
+        // failed connect, so a grant applies at once.
+        LocalNetworkAccess.isBlockedByPlatform = { !hasLocalNetworkPermission() }
 
         NappletBlobHttp.userAgent = APP_AGENT
         instance = AppModules(this)

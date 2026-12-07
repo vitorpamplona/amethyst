@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.service.http
 
+import com.vitorpamplona.amethyst.commons.service.connectivity.LocalNetworkAccess
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.SurgeDns
 import com.vitorpamplona.quartz.utils.Log
 import okhttp3.Call
@@ -96,6 +97,15 @@ class MediaCallEventListener(
     ) {
         connectElapsedMs = (System.nanoTime() - connectStartNanos) / 1_000_000
     }
+
+    // A user's own media server on the LAN, dropped by Android 17: see [LocalNetworkAccess].
+    override fun connectFailed(
+        call: Call,
+        inetSocketAddress: InetSocketAddress,
+        proxy: Proxy,
+        protocol: Protocol?,
+        ioe: IOException,
+    ) = LocalNetworkAccess.onConnectFailed(call.request().url.host, inetSocketAddress, proxy)
 
     override fun secureConnectStart(call: Call) {
         secureStartNanos = System.nanoTime()

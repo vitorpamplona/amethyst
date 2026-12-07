@@ -4551,7 +4551,6 @@
     <string name="light">Világos</string>
     <string name="live_streams">Élő közvetítések</string>
     <string name="local_section">Helyi átjátszók</string>
-    <string name="local_section_explainer">A készüléken futó átjátszók listája.</string>
     <string name="location_change_place">Helyszín módosítása a térképen</string>
     <string name="location_channels">Helyszíncsatornák</string>
     <string name="location_pick_on_map">Válasszon egy helyet a térképen</string>

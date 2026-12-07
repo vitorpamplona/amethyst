@@ -20,10 +20,14 @@
  */
 package com.vitorpamplona.amethyst.commons.service.http
 
+import com.vitorpamplona.amethyst.commons.service.connectivity.LocalNetworkAccess
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.SurgeDns
 import okhttp3.Call
 import okhttp3.EventListener
+import okhttp3.Protocol
 import java.io.IOException
+import java.net.InetSocketAddress
+import java.net.Proxy
 import java.net.UnknownHostException
 
 /**
@@ -52,6 +56,20 @@ class DnsInvalidatingEventListener(
         if (ioe.causedByUnknownHost()) return
         dns.invalidate(call.request().url.host)
     }
+
+    /**
+     * Unrelated to DNS, but this is the only listener of the relay HTTP clients: a relay's HTTP
+     * endpoint on the user's LAN that Android 17 refuses to connect to is reported to
+     * [LocalNetworkAccess]. The relay's socket is not seen here: OkHttp runs WebSocket calls
+     * without listeners, and [LocalNetworkRelayWatcher] covers those.
+     */
+    override fun connectFailed(
+        call: Call,
+        inetSocketAddress: InetSocketAddress,
+        proxy: Proxy,
+        protocol: Protocol?,
+        ioe: IOException,
+    ) = LocalNetworkAccess.onConnectFailed(call.request().url.host, inetSocketAddress, proxy)
 
     /** Per-client factory. The listener is stateless, so the same instance serves every call. */
     class Factory(
