@@ -37,12 +37,17 @@ export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Damethyst.dataDir=$WORK/profil
 APP_PID=$!
 echo "Started $1 (PID $APP_PID)"
 
-deadline=$((SECONDS + WAIT_SECS))
-while ((SECONDS < deadline)); do
+failOnCrash() {
+  local crash
   if crash="$(grep -E -m 3 -A 12 "$FATAL" "$WORK/app.log")"; then
     printf "FAIL: the app's log shows a crash:\n%s\n" "$crash" >&2
     exit 1
   fi
+}
+
+deadline=$((SECONDS + WAIT_SECS))
+while ((SECONDS < deadline)); do
+  failOnCrash
   if ! kill -0 "$APP_PID" 2>/dev/null; then
     rc=0
     wait "$APP_PID" || rc=$?
@@ -53,4 +58,6 @@ while ((SECONDS < deadline)); do
   fi
   sleep 1
 done
+# What it logged in the last second, too.
+failOnCrash
 echo "PASS: the app ran ${WAIT_SECS}s with no crash in its log"

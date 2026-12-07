@@ -60,14 +60,15 @@ fun missingRuntimeModules(
     // Every jlinked image has a release file: MODULES="java.base java.desktop …", JAVA_VERSION="25.0.1".
     val release = File(runtimeImage, "release").readLines().associate { it.substringBefore('=') to it.substringAfter('=').trim('"') }
     val present = release.getValue("MODULES").split(' ').toSet()
-    val javaFeature = release.getValue("JAVA_VERSION").substringBefore('.')
+    // "25.0.1", or "26-ea" on an early-access JDK: --multi-release wants the feature number alone.
+    val javaFeature = release.getValue("JAVA_VERSION").takeWhile(Char::isDigit)
 
     // jdeps resolves a jar with a module-info (okhttp3, commons-imaging) as a module and fails on
     // the first `requires` it cannot find, and a module path doesn't help because many of the other
     // jars have no valid automatic module name. The apps run everything from the class path anyway,
     // so analyse copies without module-info: then one jdeps run over all of them works, instead of
     // one JVM per jar. Each copy gets a directory: two jars on a class path can share a file name.
-    scratch.deleteRecursively()
+    check(!scratch.exists() || scratch.deleteRecursively()) { "Could not clear $scratch" }
     val analysed = classpath.filter { it.extension == "jar" }.mapIndexed { i, jar -> withoutModuleInfo(jar, File(scratch, "$i")) }
     // Only dependencies on the JDK's own packages: left to resolve every jar against every other,
     // jdeps took 100 s over the desktop app's jars instead of 3. The JDK's packages lie under
