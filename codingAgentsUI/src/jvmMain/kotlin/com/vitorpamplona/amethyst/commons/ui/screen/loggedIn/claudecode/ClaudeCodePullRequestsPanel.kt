@@ -358,9 +358,10 @@ internal fun PanelRow(
                     )
                     val additions = pr.additions
                     val deletions = pr.deletions
-                    if (additions != null && deletions != null) {
+                    // A merged pull request's lines are in the base branch: nothing is left to
+                    // change. A closed one's are still on its branch, unmerged: shown, but quieter.
+                    if (additions != null && deletions != null && !pr.isMerged) {
                         Spacer(Modifier.width(6.dp))
-                        // A merged or closed pull request's size is history: shown, but quieter.
                         Row(Modifier.alpha(if (pr.isOpen) 1f else 0.5f), verticalAlignment = Alignment.CenterVertically) {
                             DiffStat(additions, deletions)
                         }

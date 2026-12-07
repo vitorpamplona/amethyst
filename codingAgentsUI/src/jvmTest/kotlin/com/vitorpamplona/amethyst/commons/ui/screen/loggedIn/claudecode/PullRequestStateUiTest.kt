@@ -44,7 +44,7 @@ import kotlin.test.assertEquals
 
 /**
  * A pull request's row in the Changes panel: an open one keeps GitHub's state dot, a merged or
- * closed one is done and says so in a pill, with no dot.
+ * closed one is done and says so in a pill, with no dot, and a merged one shows no line counts.
  */
 class PullRequestStateUiTest {
     @get:Rule
@@ -84,5 +84,7 @@ class PullRequestStateUiTest {
         // The state icon of each row carries its state as its description; only the open one has a
         // dot too, whose tooltip says the same, so its label shows once and the others' only in text.
         assertEquals(1, compose.onAllNodesWithContentDescription("Pull request open").fetchSemanticsNodes().size)
+        // A merged one has no lines left to change: only the open and the closed rows count theirs.
+        assertEquals(2, compose.onAllNodesWithText("+120").fetchSemanticsNodes().size)
     }
 }
