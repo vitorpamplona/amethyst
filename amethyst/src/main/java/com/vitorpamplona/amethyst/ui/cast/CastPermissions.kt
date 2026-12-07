@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.ui.cast
 
 import android.Manifest
 import android.content.Context
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.AlertDialog
@@ -38,20 +37,15 @@ import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.cast_local_network_permission_message
 import com.vitorpamplona.amethyst.commons.resources.cast_local_network_permission_open_settings
 import com.vitorpamplona.amethyst.commons.resources.cast_local_network_permission_title
+import com.vitorpamplona.amethyst.commons.service.connectivity.hasLocalNetworkPermission
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.ui.call.hasPermission
 import com.vitorpamplona.amethyst.ui.call.openAppSettings
 
 // Android 17 (API 37) Local Network Protection gates the mDNS/multicast device
 // discovery the Cast SDK relies on behind the dangerous ACCESS_LOCAL_NETWORK
 // runtime permission. Without it the picker silently finds zero receivers.
 // Older OSes have no LNP and never define the permission, so the gate is a
-// no-op there.
-private const val LOCAL_NETWORK_PROTECTION_SDK = 37
-
-private fun needsLocalNetworkPermission(): Boolean = Build.VERSION.SDK_INT >= LOCAL_NETWORK_PROTECTION_SDK
-
-fun hasLocalNetworkPermission(context: Context): Boolean = !needsLocalNetworkPermission() || hasPermission(context, Manifest.permission.ACCESS_LOCAL_NETWORK)
+// no-op there (see hasLocalNetworkPermission).
 
 /**
  * Returns a click handler that ensures [Manifest.permission.ACCESS_LOCAL_NETWORK]
@@ -90,7 +84,7 @@ fun rememberCastWithLocalNetworkPermission(
 
     return remember(onGranted) {
         {
-            if (hasLocalNetworkPermission(context)) {
+            if (context.hasLocalNetworkPermission()) {
                 onGranted()
             } else {
                 launcher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)

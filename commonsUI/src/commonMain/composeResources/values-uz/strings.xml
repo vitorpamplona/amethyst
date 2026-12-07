@@ -2417,7 +2417,6 @@
     <string name="light">Yorug'</string>
     <string name="live_streams">Jonli efirlar</string>
     <string name="local_section">Mahalliy Relay lar</string>
-    <string name="local_section_explainer">Ushbu qurilmada ishlaydigan relay lar ro'yxati.</string>
     <string name="login_with_a_private_key_to_be_able_to_boost_posts">Sizda ommaviy kalit faol. Ommaviy kalitlar orqali faqat o‘qish mumkin. Postni targ‘ib qilish uchun, maxfiy kalit bilan avtorizatsiyadan o‘ting</string>
     <string name="login_with_a_private_key_to_be_able_to_follow">Siz ommaviy kalitdan foydalanmoqdasiz va ommaviy kalitlar faqat o‘qish huquqiga ega. Obuna bo‘lish uchun shaxsiy kalit bilan tizimga kiring</string>
     <string name="login_with_a_private_key_to_be_able_to_hide_word">Siz ochiq kalitdan foydalanayapsiz va ochiq kalitlar faqat o'qish uchun. So'z yoki jumlani yashirish uchun shaxsiy kalit bilan kiring</string>

@@ -2369,7 +2369,6 @@
     <string name="light">淺色</string>
     <string name="live_streams">直播</string>
     <string name="local_section">本地中繼器</string>
-    <string name="local_section_explainer">在該設備上運行的中繼器列表。</string>
     <string name="login_with_a_private_key_to_be_able_to_boost_posts">使用私鑰登錄以便提升帖子</string>
     <string name="login_with_a_private_key_to_be_able_to_follow">你正在使用公鑰，公鑰是只讀的。使用私鑰登錄以便關注</string>
     <string name="login_with_a_private_key_to_be_able_to_hide_word">你正在使用公鑰，公鑰是只讀的。使用私鑰登錄以便能夠隱藏單詞或句子</string>

@@ -1,8 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.gradle.internal.os.OperatingSystem
-import java.util.zip.ZipEntry
-import java.util.zip.ZipFile
-import java.util.zip.ZipOutputStream
 
 plugins {
     alias(libs.plugins.jetbrainsKotlinJvm)
@@ -309,27 +306,10 @@ val jlinkRuntime =
         }
     }
 
-/** [jar] itself, or a copy in [dir] without its module-info.class entries when it has any. */
-fun withoutModuleInfo(
-    jar: File,
-    dir: File,
-): File {
-    ZipFile(jar).use { zip ->
-        if (zip.entries().asSequence().none { it.name.endsWith("module-info.class") }) return jar
-        val copy = File(dir, jar.name)
-        ZipOutputStream(copy.outputStream()).use { out ->
-            // Some merged jars hold an entry name twice; a zip stream refuses the second.
-            val written = HashSet<String>()
-            for (entry in zip.entries()) {
-                if (entry.name.endsWith("module-info.class") || !written.add(entry.name)) continue
-                out.putNextEntry(ZipEntry(entry.name))
-                zip.getInputStream(entry).use { it.copyTo(out) }
-                out.closeEntry()
-            }
-        }
-        return copy
-    }
-}
+apply(from = rootProject.file("gradle/jlink-runtime-modules.gradle.kts"))
+
+@Suppress("UNCHECKED_CAST")
+val missingRuntimeModules = extra["missingRuntimeModules"] as (String, File, Iterable<File>, File) -> Map<String, Set<String>>
 
 // jlink cannot tell that a non-modular jar needs a module it was not given, so a
 // gap only shows when a command reaches the missing class: v1.18.0 shipped without
@@ -351,40 +331,10 @@ val verifyAmyRuntimeModules =
         val jdepsBin = javaToolBin("jdeps")
         val libDir = installLibDir
         val runtimeDir = jlinkRuntimeDir
-        val javaExe = if (OperatingSystem.current().isWindows) "java.exe" else "java"
 
         doLast {
-            val runtimeJava = runtimeDir.get().file("bin/$javaExe").asFile.absolutePath
-            val listModules = ProcessBuilder(runtimeJava, "--list-modules").redirectErrorStream(true).start()
-            val listed = listModules.inputStream.bufferedReader().readLines()
-            // A runtime that cannot start lists nothing, and every module would read as missing.
-            if (listModules.waitFor() != 0) throw GradleException("the jlink'd runtime did not start (`java --list-modules`):\n" + listed.joinToString("\n"))
-            val present = listed.map { it.substringBefore('@').trim() }.toSet()
-
-            // jdeps resolves a jar with a module-info (okhttp3, commons-imaging) as a module
-            // and fails on the first `requires` it cannot find, and a module path doesn't help
-            // because many of the other jars have no valid automatic module name. amy runs
-            // everything from the class path anyway, so analyse copies without module-info:
-            // then one jdeps run over all of them works, instead of one JVM per jar.
-            val scratch = temporaryDir.also { it.deleteRecursively(); it.mkdirs() }
-            val jars = libDir.get().asFile.listFiles { f -> f.extension == "jar" }.orEmpty().sortedBy { it.name }
-            val analysed = jars.map { withoutModuleInfo(it, scratch) }
-            val jdeps =
-                ProcessBuilder(listOf(jdepsBin.get(), "-s", "--ignore-missing-deps", "--multi-release", "21") + analysed.map { it.absolutePath })
-                    .redirectErrorStream(true)
-                    .start()
-            val lines = jdeps.inputStream.bufferedReader().readLines()
-            if (jdeps.waitFor() != 0) throw GradleException("jdeps failed:\n" + lines.joinToString("\n"))
-
-            // `-s` prints one `<jar> -> <module>` line per module each jar uses.
-            val missing = sortedMapOf<String, MutableSet<String>>()
-            for (line in lines) {
-                val jar = line.substringBefore("->", "").trim()
-                val module = line.substringAfter("->", "").trim()
-                if ((module.startsWith("java.") || module.startsWith("jdk.")) && module !in present) {
-                    missing.getOrPut(module) { sortedSetOf() }.add(jar)
-                }
-            }
+            val jars = libDir.get().asFile.listFiles().orEmpty().toList()
+            val missing = missingRuntimeModules(jdepsBin.get(), runtimeDir.get().asFile, jars, temporaryDir)
             if (missing.isNotEmpty()) {
                 throw GradleException(
                     "amy's jlink runtime lacks modules its jars use; add them to jlinkModules:\n" +

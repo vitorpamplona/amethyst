@@ -41,10 +41,14 @@ object DesktopRelease {
      */
     const val PUBLISHER = "aa9047325603dacd4f8142093567973566de3b1e20a89557b728c3be4c6a844b"
 
-    /** Relays the release events go to, and the ones the app reads them from. */
+    /**
+     * Relays the release events go to besides [PUBLISHER]'s NIP-65 outbox, and the ones the app
+     * reads besides that outbox. Builds up to 1.22.0 read only a fixed list, so this keeps the
+     * relays of that list that serve them. relay.zapstore.dev is not here: it refuses a release
+     * without an Android platform.
+     */
     val RELAYS =
         listOf(
-            "wss://relay.zapstore.dev",
             "wss://nos.lol",
             "wss://relay.primal.net",
             "wss://relay.damus.io",

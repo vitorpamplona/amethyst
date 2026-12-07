@@ -419,6 +419,9 @@ fun DisplayEntryForUser(
  * (tappable when there is somewhere to go), and a muted byline underneath -- the site, the kind
  * of work, the author. It replaces a row of `Author - medium.com` fragments that wrapped
  * unpredictably and said little about what was highlighted.
+ *
+ * With [inline], the title and the byline share one line instead: for a source whose title is only
+ * its kind ("Note"), which would otherwise sit alone on a line above the author.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -427,11 +430,34 @@ private fun HighlightSourceRow(
     onTitleClick: (() -> Unit)?,
     icon: @Composable () -> Unit,
     byline: (@Composable () -> Unit)?,
+    inline: Boolean = false,
 ) {
     Row(verticalAlignment = Alignment.Top) {
         Box(modifier = SourceIconModifier, contentAlignment = Alignment.Center) { icon() }
 
         Spacer(modifier = Modifier.width(8.dp))
+
+        if (inline) {
+            // A one-word title ("Note") on a line of its own reads as a broken wrap, so a title
+            // that only names the kind shares its line with the byline: "Note · Cincy".
+            FlowRow(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                if (onTitleClick != null) {
+                    ClickableTextPrimary(text = title, maxLines = 1, onClick = onTitleClick)
+                } else {
+                    Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+
+                if (byline != null) {
+                    BylineDot()
+                    byline()
+                }
+            }
+            return@Row
+        }
 
         Column(modifier = Modifier.weight(1f)) {
             if (onTitleClick != null) {
@@ -615,6 +641,8 @@ private fun HighlightSourceFromNote(
                     }
                 }
             },
+        // No title of its own: the kind label stands in, and it is too short to own a line.
+        inline = tagTitle == null && slugTitle == null,
     )
 }
 

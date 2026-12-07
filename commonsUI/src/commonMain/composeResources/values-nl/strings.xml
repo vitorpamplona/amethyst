@@ -4551,7 +4551,6 @@
     <string name="light">Licht</string>
     <string name="live_streams">Livestreams</string>
     <string name="local_section">Lokale relays</string>
-    <string name="local_section_explainer">Relays die op dit apparaat draaien.</string>
     <string name="location_change_place">Plek op de kaart wijzigen</string>
     <string name="location_channels">Locatiekanalen</string>
     <string name="location_pick_on_map">Kies een plek op de kaart</string>

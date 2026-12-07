@@ -4704,7 +4704,6 @@
     <string name="light">Jasny</string>
     <string name="live_streams">Transmisje na żywo</string>
     <string name="local_section">Lokalne Transmitery</string>
-    <string name="local_section_explainer">Lista transmiterów działających na tym urządzeniu.</string>
     <string name="location_change_place">Zmień miejsce na mapie</string>
     <string name="location_channels">Kanały lokalizacji</string>
     <string name="location_pick_on_map">Wybierz miejsce na mapie</string>

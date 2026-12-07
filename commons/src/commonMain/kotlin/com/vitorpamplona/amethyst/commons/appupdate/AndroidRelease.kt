@@ -37,7 +37,11 @@ object AndroidRelease {
     /** Zapstore's Blossom server, where zsp mirrors APKs, icons and screenshots. */
     const val ZAPSTORE_BLOSSOM = "https://cdn.zapstore.dev"
 
-    /** The relay the Zapstore app reads, first, then the ones RELEASE_OPS.md fans out to. */
+    /**
+     * Relays the events go to besides the publisher's NIP-65 outbox (which `amy releases publish`
+     * looks up): relay.zapstore.dev, the one the Zapstore app reads, then the ones the APK went to
+     * before, so it stays there even when the outbox changes.
+     */
     val RELAYS =
         listOf(
             "wss://relay.zapstore.dev",

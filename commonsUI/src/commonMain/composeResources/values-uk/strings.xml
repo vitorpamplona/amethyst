@@ -2485,7 +2485,6 @@
     <string name="light">Світла</string>
     <string name="live_streams">Прямі трансляції</string>
     <string name="local_section">Локальні relay-сервери</string>
-    <string name="local_section_explainer">Список relay-серверів, що працюють на цьому пристрої.</string>
     <string name="login_with_a_private_key_to_be_able_to_boost_posts">Увійдіть з приватним ключем щоб просувати дописи</string>
     <string name="login_with_a_private_key_to_be_able_to_follow">Ви використовуєте відкритий ключ, і відкриті ключі доступні лише для читання. Увійдіть за допомогою закритого ключа, щоб мати можливість стежити</string>
     <string name="login_with_a_private_key_to_be_able_to_hide_word">Ви використовуєте відкритий ключ, і відкриті ключі доступні лише для читання. Увійдіть за допомогою закритого ключа, щоб мати можливість приховати слово або речення</string>

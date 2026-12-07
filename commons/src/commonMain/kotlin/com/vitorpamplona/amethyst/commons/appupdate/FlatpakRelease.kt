@@ -33,7 +33,11 @@ object FlatpakRelease {
     /** The asset type Orchard installs (it skips the AppImages and APKs of other ids' releases). */
     const val MIME_TYPE = "application/vnd.flatpak"
 
-    /** relay.orchard.rocks is the one Orchard reads first. */
+    /**
+     * Relays the events go to besides the publisher's NIP-65 outbox (which `amy releases publish`
+     * looks up): relay.orchard.rocks, the one Orchard reads first, then the ones the bundles went
+     * to before, so they stay there even when the outbox changes.
+     */
     val RELAYS = listOf("wss://relay.orchard.rocks", "wss://nos.lol", "wss://relay.primal.net")
 
     /** The Flatpak architectures, as NIP-82 platforms. */

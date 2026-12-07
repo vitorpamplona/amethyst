@@ -2417,7 +2417,6 @@
     <string name="light">Mwanga</string>
     <string name="live_streams">Mtiririko wa Moja kwa Moja</string>
     <string name="local_section">Relay za Ndani</string>
-    <string name="local_section_explainer">Orodha ya relay zinazoendesha kwenye kifaa hiki.</string>
     <string name="login_with_a_private_key_to_be_able_to_boost_posts">Ingia kwa kutumia ufunguo wa Faragha ili uweze kuboresha machapisho</string>
     <string name="login_with_a_private_key_to_be_able_to_follow">Ingia kwa kutumia Ufunguo wa Faragha ili uweze Kufuata</string>
     <string name="login_with_a_private_key_to_be_able_to_hide_word">Unatumia maneno ya umma na funguo za umma ni za kusoma tu. Ingia kwa kutumia ua Faragha ili kuweza kuficha neno au sentensi</string>

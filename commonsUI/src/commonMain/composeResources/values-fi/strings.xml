@@ -2416,7 +2416,6 @@
     <string name="light">Vaalea</string>
     <string name="live_streams">Suoralähetykset</string>
     <string name="local_section">Paikalliset relait</string>
-    <string name="local_section_explainer">Luettelo tällä laitteella toimivista relaista.</string>
     <string name="login_with_a_private_key_to_be_able_to_boost_posts">Kirjaudu sisään yksityisellä avaimella tehostaaksesi viestejä</string>
     <string name="login_with_a_private_key_to_be_able_to_follow">Kirjaudu sisään yksityisellä avaimella voidaksesi seurata</string>
     <string name="login_with_a_private_key_to_be_able_to_hide_word">Käytät julkista avainta ja julkiset avaimet ovat vain luku -tilassa. Kirjaudu yksityisellä avaimella, jotta voit piilottaa sanan tai lauseen</string>

@@ -31,6 +31,7 @@ import com.vitorpamplona.amethyst.commons.appupdate.ReleaseBundles
 import com.vitorpamplona.amethyst.commons.appupdate.ReleaseFilesException
 import com.vitorpamplona.amethyst.commons.appupdate.SignedRelease
 import com.vitorpamplona.amethyst.commons.appupdate.ZapstoreConfig
+import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import org.yaml.snakeyaml.DumperOptions
 import org.yaml.snakeyaml.LoaderOptions
@@ -75,7 +76,9 @@ object ReleasesCommands {
         |                                                linux-*.flatpak bundles, header-checked, under
         |                                                com.vitorpamplona.amethyst.Amethyst, for
         |                                                Orchard 0.2+. URLs default to the GitHub
-        |                                                Release of vX.Y.Z; relays to each app's.
+        |                                                Release of vX.Y.Z; relays to the signer's
+        |                                                NIP-65 write relays plus the one each store
+        |                                                reads (--relay replaces both).
         |                                                --dry-run signs and prints, uploading
         |                                                nothing. Refuses a key other than Amethyst's
         |                                                unless --any-key.
@@ -127,12 +130,30 @@ object ReleasesCommands {
                 return Output.error("wrong_key", "releases must be signed by ${DesktopRelease.PUBLISHER}; this account is ${signer.pubKey} (pass --any-key to sign anyway)")
             }
 
+            // The signer's outbox plus the relays each app's reader needs; --relay replaces both.
+            // Looked up once, fresh (a stored list may be stale), and only when an app has files
+            // to sign, so a wrong DIR fails at once. Write relays as readers filter them
+            // (dialableWriteRelays), so what is published is what they ask.
+            var outbox: List<String>? = null
+
+            suspend fun relaysFor(appRelays: List<String>): List<String> {
+                relayOverride?.let { return it }
+                val writeRelays =
+                    outbox ?: run {
+                        if (!ctx.refreshOwnRelayList()) throw OutboxUnavailable("no_relay_served", "no relay answered for the kind:10002 of ${signer.pubKey}; retry or pass --relay")
+                        val found = ctx.relaysOf(signer.pubKey)?.dialableWriteRelays()?.map { it.url }
+                        if (found.isNullOrEmpty()) throw OutboxUnavailable("no_relays", "no NIP-65 write relays (kind:10002) for ${signer.pubKey}; publish a relay list or pass --relay")
+                        found.also { outbox = it }
+                    }
+                return (writeRelays + appRelays.mapNotNull { RelayUrlNormalizer.normalizeOrNull(it)?.url }).distinct()
+            }
+
             val releases = mutableListOf<SignedRelease>()
             try {
                 if (only == null || only == "desktop") {
                     val assets = ReleaseBundles.desktopAssets(dir, version, urlBase)
                     if (assets.isNotEmpty()) {
-                        releases += ReleaseBundles.signDesktop(signer, version, notes, assets, relayOverride ?: DesktopRelease.RELAYS, withListing)
+                        releases += ReleaseBundles.signDesktop(signer, version, notes, assets, relaysFor(DesktopRelease.RELAYS), withListing)
                     }
                 }
                 if (only == null || only == "android") {
@@ -150,6 +171,7 @@ object ReleasesCommands {
                             } else {
                                 ZapstoreConfig()
                             }
+                        val androidRelays = relaysFor(AndroidRelease.RELAYS)
                         val mirrored =
                             apks.map { (file, apk) ->
                                 if (blossom == null) apk else apk.copy(urls = apk.urls + ReleaseBundles.mirrorToBlossom(file, AndroidRelease.APK_MIME_TYPE, blossom, signer, ctx.blossom, dryRun = dryRun, sha256 = apk.sha256))
@@ -160,17 +182,19 @@ object ReleasesCommands {
                             } else {
                                 null
                             }
-                        releases += ReleaseBundles.signAndroid(signer, version, notes, mirrored, config.supportedNips, relayOverride ?: AndroidRelease.RELAYS, media, config)
+                        releases += ReleaseBundles.signAndroid(signer, version, notes, mirrored, config.supportedNips, androidRelays, media, config)
                     }
                 }
                 if (only == null || only == "flatpak") {
                     val bundles = ReleaseBundles.flatpakBundles(dir, version, urlBase)
                     if (bundles.isNotEmpty()) {
-                        releases += ReleaseBundles.signFlatpak(signer, version, notes, bundles, relayOverride ?: FlatpakRelease.RELAYS, withListing)
+                        releases += ReleaseBundles.signFlatpak(signer, version, notes, bundles, relaysFor(FlatpakRelease.RELAYS), withListing)
                     }
                 }
             } catch (e: ReleaseFilesException) {
                 return Output.error("bad_release_files", e.message ?: "bad release files")
+            } catch (e: OutboxUnavailable) {
+                return Output.error(e.code, e.message ?: e.code)
             }
             if (releases.isEmpty()) return Output.error("bad_args", "no release files for $version in $dir")
 
@@ -222,6 +246,12 @@ object ReleasesCommands {
     }
 
     private val APPS = listOf("desktop", "android", "flatpak")
+
+    /** The signer's outbox could not be found, so there is nowhere sure to publish. */
+    private class OutboxUnavailable(
+        val code: String,
+        message: String,
+    ) : Exception(message)
 
     @Suppress("UNCHECKED_CAST")
     private fun readYaml(file: File): Map<String, Any?> =

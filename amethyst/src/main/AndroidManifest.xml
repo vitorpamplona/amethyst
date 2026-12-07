@@ -111,6 +111,13 @@
     <!-- To connect with relays -->
     <uses-permission android:name="android.permission.INTERNET"/>
 
+    <!-- Android 17 (API 37) Local Network Protection drops every connection to a
+         LAN address (RFC 1918, link-local, .local) unless this runtime permission
+         is granted: relays and media servers on the user's own network, and the
+         mDNS discovery the Cast SDK uses (play flavor). Older OSes have no LNP
+         and ignore the unknown permission. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
     <!-- To Upload media (old devices) -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 

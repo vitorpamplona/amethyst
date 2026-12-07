@@ -30,7 +30,7 @@ import com.vitorpamplona.amethyst.commons.resources.favorite_section_explainer
 import com.vitorpamplona.amethyst.commons.resources.indexer_section
 import com.vitorpamplona.amethyst.commons.resources.indexer_section_explainer
 import com.vitorpamplona.amethyst.commons.resources.local_section
-import com.vitorpamplona.amethyst.commons.resources.local_section_explainer
+import com.vitorpamplona.amethyst.commons.resources.local_section_device_or_lan_explainer
 import com.vitorpamplona.amethyst.commons.resources.private_inbox_section
 import com.vitorpamplona.amethyst.commons.resources.private_inbox_section_explainer
 import com.vitorpamplona.amethyst.commons.resources.private_outbox_section
@@ -71,7 +71,7 @@ data class RelayListCollection(
             RelaySection("broadcast", Res.string.broadcast_section, Res.string.broadcast_section_explainer, broadcastRelays),
             RelaySection("indexer", Res.string.indexer_section, Res.string.indexer_section_explainer, indexerRelays),
             RelaySection("search", Res.string.search_section, Res.string.search_section_explainer, searchRelays),
-            RelaySection("local", Res.string.local_section, Res.string.local_section_explainer, localRelays),
+            RelaySection("local", Res.string.local_section, Res.string.local_section_device_or_lan_explainer, localRelays),
             RelaySection("trusted", Res.string.trusted_section, Res.string.trusted_section_explainer, trustedRelays),
             RelaySection("favorites", Res.string.favorite_section, Res.string.favorite_section_explainer, favoriteRelays),
             RelaySection("blocked", Res.string.blocked_section, Res.string.blocked_section_explainer, blockedRelays),

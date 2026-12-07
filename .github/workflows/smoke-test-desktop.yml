@@ -9,7 +9,12 @@ on:
       # The keyring self-test exercises these, and the libraries they pin.
       - 'commons/src/jvmMain/kotlin/com/vitorpamplona/amethyst/commons/keystorage/**'
       - 'scripts/keyring-self-test.sh'
+      - 'scripts/desktop-launch-smoke-test.sh'
       - 'gradle/libs.versions.toml'
+      - 'gradle/magpie.lock'
+      - 'gradle/jlink-runtime-modules.gradle.kts'
+      # Not every module the app ships: build.yml's build-desktop launches the non-release .deb on
+      # every PR. This job is for what only the release build breaks (ProGuard, signing).
 
 permissions:
   contents: read
@@ -51,7 +56,7 @@ jobs:
 
   # -------------------------------------------------------------------------
   # 2) Release .deb build + launch — builds the ProGuard'd, jlink'd .deb
-  #    package, installs it, and verifies the process stays alive for 10s.
+  #    package, installs it, and verifies it runs 20s with no crash in its log.
   #    Catches ProGuard stripping (JNI, reflection), missing jlink modules
   #    (java.management, java.prefs), and native lib bundling issues.
   #
@@ -150,7 +155,9 @@ jobs:
             exit 1
           }
 
-      - name: Smoke test — app launches and stays alive
+      # Alive is not enough: when the UI throws, the crash window takes its place and the process
+      # lives on (#5052). The script also fails on a crash in the app's log.
+      - name: Smoke test — app launches and runs without a crash
         run: |
           set -euo pipefail
 
@@ -167,24 +174,7 @@ jobs:
           fi
           echo "Launcher: $LAUNCHER"
 
-          # Launch under xvfb with a timeout safety net
-          xvfb-run --auto-servernum timeout 30 "$LAUNCHER" &
-          APP_PID=$!
-          echo "PID: $APP_PID"
-
-          # Wait 10s — if the process is still alive, the app launched successfully
-          sleep 10
-
-          if kill -0 "$APP_PID" 2>/dev/null; then
-            echo "PASS: Application launched and stayed alive for 10s"
-            kill "$APP_PID" || true
-            wait "$APP_PID" 2>/dev/null || true
-          else
-            wait "$APP_PID" 2>/dev/null
-            EXIT_CODE=$?
-            echo "FAIL: Application exited with code $EXIT_CODE within 10s"
-            exit 1
-          fi
+          xvfb-run --auto-servernum bash scripts/desktop-launch-smoke-test.sh "$LAUNCHER"
 
       # Wayland-only session (sway, Xwayland off): the app must open a native Wayland window,
       # which needs the bundled JetBrains Runtime and the app picking its Wayland toolkit.

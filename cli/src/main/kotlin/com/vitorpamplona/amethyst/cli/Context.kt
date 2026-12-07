@@ -622,6 +622,18 @@ class Context(
     }
 
     /**
+     * Asks [bootstrapRelays] and [indexRelays] for this account's kind:10002 even when one is
+     * stored, for a caller that must not act on a stale list; the newest copy is then what
+     * [relaysOf] returns. False when no relay answered, so "could not check" never reads as the
+     * stored copy. `AMY_BOOTSTRAP_RELAYS` replaces the whole set, as in [bootstrapRelays].
+     */
+    suspend fun refreshOwnRelayList(): Boolean {
+        val filter = Filter(authors = listOf(identity.pubKeyHex), kinds = listOf(AdvertisedRelayListEvent.KIND), limit = 1)
+        val lookup = bootstrapOverride() ?: (bootstrapRelays() + indexRelays())
+        return drainResult(lookup.associateWith { listOf(filter) }).anyRelayServed
+    }
+
+    /**
      * NIP-65 *read* (inbox) relays for this account — "where others reach me".
      * Mirrors the Android app's NIP-65 inbox set (the `notificationRelays`
      * flow). Used as the default `relay` tags advertised in a kind:10019

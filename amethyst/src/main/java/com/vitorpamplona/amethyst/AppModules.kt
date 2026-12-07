@@ -101,6 +101,7 @@ import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStore
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostWorkGate
 import com.vitorpamplona.amethyst.commons.service.call.CallSessionBridge
 import com.vitorpamplona.amethyst.commons.service.connectivity.ConnectivityStatus
+import com.vitorpamplona.amethyst.commons.service.connectivity.hasLocalNetworkProtection
 import com.vitorpamplona.amethyst.commons.service.connectivity.networkIdentityChanges
 import com.vitorpamplona.amethyst.commons.service.crashreports.CrashReportCache
 import com.vitorpamplona.amethyst.commons.service.crashreports.ReportAssembler
@@ -113,6 +114,7 @@ import com.vitorpamplona.amethyst.commons.service.http.DualHttpClientManager
 import com.vitorpamplona.amethyst.commons.service.http.DualHttpClientManagerForRelays
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.http.LocalBlossomMediaCallFactory
+import com.vitorpamplona.amethyst.commons.service.http.LocalNetworkRelayWatcher
 import com.vitorpamplona.amethyst.commons.service.http.OnionLocationCache
 import com.vitorpamplona.amethyst.commons.service.http.RoleBasedHttpClientBuilder
 import com.vitorpamplona.amethyst.commons.service.images.ImageDiskCacheReconciler
@@ -968,6 +970,14 @@ class AppModules(
 
     // Focused timeline for the DM / gift-wrap loading path (tag: DMPagination).
     // val dmDiagnostics = if (isDebug) DmRelayDiagnosticsLogger(client) else null
+
+    // Android 17 drops the socket of a relay on the user's LAN until they allow local network
+    // access; this is what notices, so the shell can ask (LocalNetworkPermissionPrompt).
+    init {
+        if (hasLocalNetworkProtection) {
+            client.addConnectionListener(LocalNetworkRelayWatcher(surgeDns::lookup, torEvaluatorFlow::shouldUseTorForRelay))
+        }
+    }
 
     // Per-relay cold-start census: connection outcome by cause, REQ/EOSE/CLOSED accounting,
     // and which relays actually carried the boot (tag: BootRelayDiag).

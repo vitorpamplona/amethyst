@@ -251,7 +251,12 @@ Read each dry run (`--json` prints the signed events), then run the same command
 `--dry-run`. The desktop download also brings the `.flatpak` bundles; `--only desktop` skips them.
 
 For each app with files in the folder, it signs one kind 3063 asset per file, then the kind 30063
-release that names them, and publishes to that app's relays. `--listing` also (re)publishes the kind 32267 listing: do it when
+release that names them, and publishes them to Amethyst's NIP-65 write relays (its kind 10002,
+read fresh from the relays and indexers on every run) plus that app's `RELAYS`; `--relay` replaces
+both. It refuses to publish when no relay answers for the kind 10002 (`no_relay_served`) or the list
+has no write relays (`no_relays`). The desktop updater reads the same way: `DesktopRelease.RELAYS`
+for the kind 10002 and the releases in one request (the indexers only when those lack the list),
+then the outbox relays it has not asked yet. `--listing` also (re)publishes the kind 32267 listing: do it when
 `zapstore.yaml` (Android), `FlatpakRelease` (Flatpak) or `DesktopReleaseEvents` (desktop)
 changes, and the first time for the desktop.
 
@@ -260,15 +265,18 @@ changes, and the first time for the desktop.
   with apksig (signature, package, version) and tagged with `version_code`, the SDK range, its ABIs,
   `apk_certificate_hash`, the `variant` and the `supported_nips` from `zapstore.yaml`.
   `--blossom https://cdn.zapstore.dev` mirrors the APK there as a second URL, and for `--listing`
-  uploads the icon and screenshots, as `zsp` did. Relays: `relay.zapstore.dev` (the one the
-  Zapstore app reads), `nos.lol`, `nostr.mom` and `vitor.nostr1.com`.
+  uploads the icon and screenshots, as `zsp` did. Extra relays: `AndroidRelease.RELAYS`
+  (`relay.zapstore.dev`, the one the Zapstore app reads, then `nos.lol`, `nostr.mom`,
+  `vitor.nostr1.com`).
 - **Flatpak:** both `amethyst-desktop-X.Y.Z-linux-*.flatpak` bundles, each checked to be this app
   for its arch by the ref in its header, with its GitHub URL, SHA-256, size, arch and
-  `application/vnd.flatpak`, in one release. Relays: `FlatpakRelease.RELAYS` (`relay.orchard.rocks`
-  is the one Orchard reads).
+  `application/vnd.flatpak`, in one release. Extra relays: `FlatpakRelease.RELAYS`
+  (`relay.orchard.rocks`, the one Orchard reads first, then `nos.lol`, `relay.primal.net`).
 - **Desktop:** every `amethyst-desktop-X.Y.Z-*` file the app installs (DMG, MSI, both zips, both
   AppImages, both tarballs, the .debs and .rpms; not the Flatpak bundles or `.zsync` files), with
-  its GitHub URL, SHA-256, size, platform and MIME type. Relays: `DesktopRelease.RELAYS`.
+  its GitHub URL, SHA-256, size, platform and MIME type. Extra relays: `DesktopRelease.RELAYS`
+  (`nos.lol`, `relay.primal.net`, `relay.damus.io`), which builds up to 1.22.0 read instead of the
+  outbox. Not `relay.zapstore.dev`: it refuses a release without an Android platform.
 
 It refuses any key but Amethyst's. A prerelease version (anything but `X.Y.Z`, as the release
 workflow classifies tags) goes out on the `beta` channel, which none of the readers installs from.
