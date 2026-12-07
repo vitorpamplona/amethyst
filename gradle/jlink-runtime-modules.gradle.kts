@@ -3,14 +3,13 @@
 //
 //     apply(from = rootProject.file("gradle/jlink-runtime-modules.gradle.kts"))
 //     @Suppress("UNCHECKED_CAST")
-//     val missingRuntimeModules =
-//         extra["missingRuntimeModules"] as (String, List<File>, Set<String>, Int, File) -> Map<String, Set<String>>
+//     val missingRuntimeModules = extra["missingRuntimeModules"] as (String, File, Iterable<File>, File) -> Map<String, Set<String>>
 //
 // jlink cannot tell that a non-modular jar needs a module it was not given, so a gap only shows
 // when the shipped app reaches the missing class, as a NoClassDefFoundError: amy v1.18.0 without
 // java.management, the desktop app v1.22.0 without java.net.http (#5052). Each module runs this
-// from a task before it packages, against the modules its image holds. jdeps reads bytecode, so a
-// module loaded by name or as a service stays the module's own list to get right.
+// from a task before it packages. jdeps reads bytecode, so a module loaded by name or as a service
+// stays the module's own list to get right.
 
 import java.io.File
 import java.lang.module.ModuleFinder
@@ -18,21 +17,27 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
-/** [jar] itself, or a copy in [dir] without its module-info.class entries when it has any. */
+/**
+ * [jar] itself, or, when it has a module-info.class, a copy in [dir] without it. The copy keeps
+ * only what jdeps reads, the classes and the manifest (which marks a jar multi-release): the
+ * desktop app's Tor jar is 62 MB of native binaries.
+ */
 fun withoutModuleInfo(
     jar: File,
     dir: File,
 ): File {
     ZipFile(jar).use { zip ->
         if (zip.entries().asSequence().none { it.name.endsWith("module-info.class") }) return jar
-        // A directory of its own: two jars on a class path can share a file name.
-        val copy = File(dir.resolve(dir.list().orEmpty().size.toString()).apply { mkdirs() }, jar.name)
+        check(dir.mkdirs()) { "Could not create $dir" }
+        val copy = File(dir, jar.name)
         ZipOutputStream(copy.outputStream()).use { out ->
             // Some merged jars hold an entry name twice; a zip stream refuses the second.
             val written = HashSet<String>()
             for (entry in zip.entries()) {
-                if (entry.name.endsWith("module-info.class") || !written.add(entry.name)) continue
-                out.putNextEntry(ZipEntry(entry.name))
+                val name = entry.name
+                val read = (name.endsWith(".class") && !name.endsWith("module-info.class")) || name == "META-INF/MANIFEST.MF"
+                if (!read || !written.add(name)) continue
+                out.putNextEntry(ZipEntry(name))
                 zip.getInputStream(entry).use { it.copyTo(out) }
                 out.closeEntry()
             }
@@ -42,25 +47,28 @@ fun withoutModuleInfo(
 }
 
 /**
- * The JDK modules (`java.*`, `jdk.*`) that [jars] use and [present] lacks, each with the names of
- * the jars that use it. [jdeps] is that tool's path; [multiRelease] picks the versioned classes of
- * multi-release jars; [scratch] is emptied and holds copies of the jars it has to rewrite.
+ * The JDK modules (`java.*`, `jdk.*`) that the jars among [classpath] use and the jlinked
+ * [runtimeImage] lacks, each with the names of the jars that use it. [jdeps] is that tool's path;
+ * [scratch] is emptied and holds copies of the jars it has to rewrite.
  */
 fun missingRuntimeModules(
     jdeps: String,
-    jars: List<File>,
-    present: Set<String>,
-    multiRelease: Int,
+    runtimeImage: File,
+    classpath: Iterable<File>,
     scratch: File,
 ): Map<String, Set<String>> {
+    // Every jlinked image has a release file: MODULES="java.base java.desktop …", JAVA_VERSION="25.0.1".
+    val release = File(runtimeImage, "release").readLines().associate { it.substringBefore('=') to it.substringAfter('=').trim('"') }
+    val present = release.getValue("MODULES").split(' ').toSet()
+    val javaFeature = release.getValue("JAVA_VERSION").substringBefore('.')
+
     // jdeps resolves a jar with a module-info (okhttp3, commons-imaging) as a module and fails on
     // the first `requires` it cannot find, and a module path doesn't help because many of the other
     // jars have no valid automatic module name. The apps run everything from the class path anyway,
     // so analyse copies without module-info: then one jdeps run over all of them works, instead of
-    // one JVM per jar.
+    // one JVM per jar. Each copy gets a directory: two jars on a class path can share a file name.
     scratch.deleteRecursively()
-    check(scratch.mkdirs()) { "Could not create $scratch" }
-    val analysed = jars.sortedBy { it.name }.map { withoutModuleInfo(it, scratch) }
+    val analysed = classpath.filter { it.extension == "jar" }.mapIndexed { i, jar -> withoutModuleInfo(jar, File(scratch, "$i")) }
     // Only dependencies on the JDK's own packages: left to resolve every jar against every other,
     // jdeps took 100 s over the desktop app's jars instead of 3. The JDK's packages lie under
     // java, javax, jdk, sun, but also org.w3c, org.xml, …: the prefixes come from its modules.
@@ -71,7 +79,7 @@ fun missingRuntimeModules(
             .toSortedSet()
             .joinToString("|", "^(", ")\\..*") { Regex.escape(it) }
     val process =
-        ProcessBuilder(listOf(jdeps, "-s", "--ignore-missing-deps", "--multi-release", multiRelease.toString(), "-e", jdkPackages) + analysed.map { it.absolutePath })
+        ProcessBuilder(listOf(jdeps, "-s", "--ignore-missing-deps", "--multi-release", javaFeature, "-e", jdkPackages) + analysed.map { it.absolutePath })
             .redirectErrorStream(true)
             .start()
     val lines = process.inputStream.bufferedReader().readLines()

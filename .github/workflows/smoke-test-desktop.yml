@@ -13,18 +13,8 @@ on:
       - 'gradle/libs.versions.toml'
       - 'gradle/magpie.lock'
       - 'gradle/jlink-runtime-modules.gradle.kts'
-      # Modules only the desktop app ships. Not the ones Android shares (commons, commonsUI,
-      # nestsClient): this job would run on nearly every PR. build.yml's build-desktop packages on
-      # every PR, and packaging fails on a JDK module the jars use that the runtime lacks
-      # (verifyRuntimeModules); this launch is for what jdeps cannot see.
-      - 'codingAgents/**'
-      - 'codingAgentsUI/**'
-      - 'agentCore/**'
-      - 'claudeCodeClient/**'
-      - 'codexClient/**'
-      - 'deviceClientCore/**'
-      - 'androidDeviceClient/**'
-      - 'iosSimulatorClient/**'
+      # Not every module the app ships: build.yml's build-desktop launches the non-release .deb on
+      # every PR. This job is for what only the release build breaks (ProGuard, signing).
 
 permissions:
   contents: read

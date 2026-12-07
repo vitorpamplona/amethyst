@@ -39,9 +39,8 @@ echo "Started $1 (PID $APP_PID)"
 
 deadline=$((SECONDS + WAIT_SECS))
 while ((SECONDS < deadline)); do
-  if grep -Eq "$FATAL" "$WORK/app.log"; then
-    echo "FAIL: the app's log shows a crash:" >&2
-    grep -E -m 3 -A 12 "$FATAL" "$WORK/app.log" >&2
+  if crash="$(grep -E -m 3 -A 12 "$FATAL" "$WORK/app.log")"; then
+    printf "FAIL: the app's log shows a crash:\n%s\n" "$crash" >&2
     exit 1
   fi
   if ! kill -0 "$APP_PID" 2>/dev/null; then

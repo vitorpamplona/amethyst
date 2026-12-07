@@ -226,6 +226,18 @@ jobs:
           chmod +x scripts/fix-deb-desktop-entry.sh
           scripts/fix-deb-desktop-entry.sh desktopApp/build/compose/binaries/main/deb/*.deb
 
+      # The package runs on a trimmed runtime that :desktopApp:test never sees: start it and fail on
+      # a crash in its log (#5052). Installed with apt, as release-deb-launch in
+      # smoke-test-desktop.yml does, so the .deb's Depends are resolved.
+      - name: Launch the installed .deb
+        if: matrix.desktop-task == 'packageDeb'
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y ./desktopApp/build/compose/binaries/main/deb/*.deb
+          LAUNCHER=$(dpkg -L amethyst | grep -E '/bin/[Aa]methyst$' | head -1)
+          [[ -n "$LAUNCHER" ]] || { echo "FAIL: could not find the Amethyst launcher"; dpkg -L amethyst; exit 1; }
+          xvfb-run --auto-servernum bash scripts/desktop-launch-smoke-test.sh "$LAUNCHER"
+
       - name: Upload Desktop Distribution
         uses: actions/upload-artifact@v7
         with:

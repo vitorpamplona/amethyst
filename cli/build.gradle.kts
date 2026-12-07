@@ -309,8 +309,7 @@ val jlinkRuntime =
 apply(from = rootProject.file("gradle/jlink-runtime-modules.gradle.kts"))
 
 @Suppress("UNCHECKED_CAST")
-val missingRuntimeModules =
-    extra["missingRuntimeModules"] as (String, List<File>, Set<String>, Int, File) -> Map<String, Set<String>>
+val missingRuntimeModules = extra["missingRuntimeModules"] as (String, File, Iterable<File>, File) -> Map<String, Set<String>>
 
 // jlink cannot tell that a non-modular jar needs a module it was not given, so a
 // gap only shows when a command reaches the missing class: v1.18.0 shipped without
@@ -332,18 +331,10 @@ val verifyAmyRuntimeModules =
         val jdepsBin = javaToolBin("jdeps")
         val libDir = installLibDir
         val runtimeDir = jlinkRuntimeDir
-        val javaExe = if (OperatingSystem.current().isWindows) "java.exe" else "java"
 
         doLast {
-            val runtimeJava = runtimeDir.get().file("bin/$javaExe").asFile.absolutePath
-            val listModules = ProcessBuilder(runtimeJava, "--list-modules").redirectErrorStream(true).start()
-            val listed = listModules.inputStream.bufferedReader().readLines()
-            // A runtime that cannot start lists nothing, and every module would read as missing.
-            if (listModules.waitFor() != 0) throw GradleException("the jlink'd runtime did not start (`java --list-modules`):\n" + listed.joinToString("\n"))
-            val present = listed.map { it.substringBefore('@').trim() }.toSet()
-
-            val jars = libDir.get().asFile.listFiles { f -> f.extension == "jar" }.orEmpty().toList()
-            val missing = missingRuntimeModules(jdepsBin.get(), jars, present, 21, temporaryDir)
+            val jars = libDir.get().asFile.listFiles().orEmpty().toList()
+            val missing = missingRuntimeModules(jdepsBin.get(), runtimeDir.get().asFile, jars, temporaryDir)
             if (missing.isNotEmpty()) {
                 throw GradleException(
                     "amy's jlink runtime lacks modules its jars use; add them to jlinkModules:\n" +
