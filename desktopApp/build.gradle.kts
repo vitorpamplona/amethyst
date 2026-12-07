@@ -8,7 +8,9 @@ import java.net.URI
 import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
+import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 
 plugins {
     alias(libs.plugins.jetbrainsKotlinJvm)
@@ -390,7 +392,8 @@ compose.desktop {
         nativeDistributions {
             appResourcesRootDir.set(syncAppResources.map { project.layout.buildDirectory.dir("appResources").get() })
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb, TargetFormat.Rpm)
-            // Output of ./gradlew suggestRuntimeModules (+ java.management already present)
+            // jlink misses nothing on its own: a module left out fails only at run time.
+            // verifyRuntimeModules (below) runs jdeps over the shipped jars and fails the build instead.
             modules(
                 "java.instrument",   // Runtime instrumentation (agent/profiler hooks)
                 "java.management",   // Required by kmp-tor TorRuntime
@@ -401,6 +404,7 @@ compose.desktop {
                 "jdk.unsupported",   // sun.misc.Unsafe (secp256k1-kmp-jni-jvm, JNA)
                 "jdk.localedata",    // CLDR data for the shared app's date and number formatters
                 "jdk.httpserver",    // Loopback relay that streams Tor-routed video through OkHttp
+                "jdk.net",           // dbus-java's unix socket (Linux keyring): peer credentials
             )
 
             packageName = "Amethyst"
@@ -1176,6 +1180,106 @@ listOf(
         dependsOn(verifyJkeychainNativeSurvivesProguard)
         dependsOn(verifyDbusTransportSurvivesProguard)
         dependsOn(verifyJniNativesSurviveProguard)
+    }
+}
+
+// jlink cannot tell that a non-modular jar needs a module it was not given, so a gap only shows
+// when the app reaches the missing class: v1.22.0 shipped without java.net.http and the coding
+// agents' GitHubProxy died with NoClassDefFoundError as the main window opened (#5052). This runs
+// jdeps over every jar the app ships and fails when one needs a module the runtime image lacks.
+// It reads the unshrunk jars, a superset of the release's proguarded ones, so it gates both.
+//
+// Modules jdeps reports that the app does not need in the image; each needs a reason.
+val runtimeModulesNotShipped = setOf(
+    // Only error-prone's @IncompatibleModifiers/@RequiredModifiers name javax.lang.model's
+    // Modifier, as annotation element types; nothing loads them at run time.
+    "java.compiler",
+    // Lucene's PanamaVectorizationProvider. An incubator module resolves only with --add-modules,
+    // which the app does not pass, and Lucene then falls back to DefaultVectorizationProvider.
+    "jdk.incubator.vector",
+)
+val verifyRuntimeModules = tasks.register("verifyRuntimeModules") {
+    description = "Fail if a jar the desktop app ships needs a JDK module its jlink'd runtime lacks"
+    group = "verification"
+
+    val jlink = tasks.named<AbstractJLinkTask>("createRuntimeImage")
+    dependsOn(jlink)
+    val imageDir = jlink.flatMap { it.destinationDir }
+    val jdkHome = jlink.flatMap { it.javaHome }
+    val appJars: FileCollection = files(tasks.named("jar"), configurations.getByName("runtimeClasspath"))
+    inputs.dir(imageDir).withPropertyName("runtimeImage").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(appJars).withPropertyName("appJars").withNormalizer(ClasspathNormalizer::class.java)
+    val marker = layout.buildDirectory.file("verify-runtime-modules.ok")
+    outputs.file(marker)
+
+    doLast {
+        // The image has no bin/java (Compose strips it), but jlink writes its module list here.
+        val release = File(imageDir.get().asFile, "release")
+        val modulesLine = release.readLines().firstOrNull { it.startsWith("MODULES=") }
+            ?: throw GradleException("No MODULES line in $release")
+        val present = modulesLine.substringAfter('=').trim('"').split(' ').filter { it.isNotBlank() }.toSet()
+
+        // jdeps resolves a jar with a module-info as a module and fails on the first `requires`
+        // it cannot find; the app runs everything from the class path, so analyse copies
+        // without module-info and do it in one jdeps run.
+        val scratch = temporaryDir.also { it.deleteRecursively(); it.mkdirs() }
+        val analysed = appJars.files.filter { it.isFile && it.extension == "jar" }.sortedBy { it.name }.map { withoutModuleInfo(it, scratch) }
+        val exe = if (System.getProperty("os.name").startsWith("Windows")) "jdeps.exe" else "jdeps"
+        val jdeps =
+            ProcessBuilder(listOf(File(jdkHome.get(), "bin/$exe").absolutePath, "-s", "--ignore-missing-deps", "--multi-release", "21") + analysed.map { it.absolutePath })
+                .redirectErrorStream(true)
+                .start()
+        val lines = jdeps.inputStream.bufferedReader().readLines()
+        if (jdeps.waitFor() != 0) throw GradleException("jdeps failed:\n" + lines.joinToString("\n"))
+
+        // `-s` prints one `<jar> -> <module>` line per module each jar uses.
+        val missing = sortedMapOf<String, MutableSet<String>>()
+        for (line in lines) {
+            val jar = line.substringBefore("->", "").trim()
+            val module = line.substringAfter("->", "").trim()
+            if ((module.startsWith("java.") || module.startsWith("jdk.")) && module !in present && module !in runtimeModulesNotShipped) {
+                missing.getOrPut(module) { sortedSetOf() }.add(jar)
+            }
+        }
+        if (missing.isNotEmpty()) {
+            throw GradleException(
+                "The desktop runtime image lacks JDK modules its jars use; add them to nativeDistributions.modules(…):\n" +
+                    missing.entries.joinToString("\n") { (module, users) -> "  $module  (used by ${users.joinToString(", ")})" },
+            )
+        }
+        marker.get().asFile.writeText("every JDK module the desktop jars use is in the runtime image\n")
+    }
+}
+
+// Gate every task that ships the runtime image, debug and release alike, on the check.
+listOf(
+    "createDistributable",
+    "createDistributableImpl",
+    "createReleaseDistributable",
+    "createReleaseDistributableImpl",
+).forEach { name ->
+    tasks.matching { it.name == name }.configureEach { dependsOn(verifyRuntimeModules) }
+}
+
+/** [jar] itself, or a copy in [dir] without its module-info classes when it has any. */
+fun withoutModuleInfo(
+    jar: File,
+    dir: File,
+): File {
+    ZipFile(jar).use { zip ->
+        if (zip.entries().asSequence().none { it.name.endsWith("module-info.class") }) return jar
+        val copy = File(dir, jar.name)
+        ZipOutputStream(copy.outputStream()).use { out ->
+            // Some merged jars hold an entry name twice; a zip stream refuses the second.
+            val written = HashSet<String>()
+            for (entry in zip.entries()) {
+                if (entry.name.endsWith("module-info.class") || !written.add(entry.name)) continue
+                out.putNextEntry(ZipEntry(entry.name))
+                zip.getInputStream(entry).use { it.copyTo(out) }
+                out.closeEntry()
+            }
+        }
+        return copy
     }
 }
 
