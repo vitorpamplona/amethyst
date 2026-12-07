@@ -103,6 +103,7 @@ class FullscreenSwipeControlsState {
                 lastVolumeIndex = -1
                 dragStartLevel = currentVolumeFraction(levels, maxVolume)
             }
+
             SwipeAxis.Brightness -> {
                 lastBrightnessStep = -1
                 dragStartLevel = levels?.brightness() ?: 0f
@@ -127,8 +128,12 @@ class FullscreenSwipeControlsState {
                 levels?.let { applyVolumeIfChanged(it) }
                 applyMuteSync(isMuted, setMuted)
             }
-            SwipeAxis.Brightness -> levels?.takeIf { it.canSetBrightness }?.let { applyBrightnessIfChanged(it) }
-            null -> Unit
+
+            SwipeAxis.Brightness -> {
+                levels?.takeIf { it.canSetBrightness }?.let { applyBrightnessIfChanged(it) }
+            }
+
+            null -> {}
         }
         interactionId++
     }
@@ -281,9 +286,13 @@ fun BoxScope.FullscreenSwipeLevelIndicator(
 
         val symbol =
             when (axis) {
-                SwipeAxis.Brightness -> MaterialSymbols.BrightnessMedium
-                SwipeAxis.Volume ->
+                SwipeAxis.Brightness -> {
+                    MaterialSymbols.BrightnessMedium
+                }
+
+                SwipeAxis.Volume -> {
                     if (isMuted() || level <= 0f) MaterialSymbols.AutoMirrored.VolumeOff else MaterialSymbols.AutoMirrored.VolumeUp
+                }
             }
         Icon(
             symbol = symbol,

@@ -278,6 +278,7 @@ fun RoutstrSetupScreen(
                     Text(AgentProviderPresets.maskKey(topUpKey.key), style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     BuyPanel(viewModel, topUp.target, topUpKey, topUp.mints, reserve = null, nav = nav)
                 }
+
                 shown == null -> {
                     Text(stringRes(Res.string.routstr_tagline), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     NodePicker(viewModel) { node ->
@@ -286,7 +287,8 @@ fun RoutstrSetupScreen(
                         viewModel.open(node)
                     }
                 }
-                else ->
+
+                else -> {
                     NodeDetailPanel(
                         viewModel = viewModel,
                         detail = shown,
@@ -299,6 +301,7 @@ fun RoutstrSetupScreen(
                         },
                         nav = nav,
                     )
+                }
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -535,8 +538,14 @@ private fun NodeDetailPanel(
             FilterChip(selected = mode == NodeMode.HAVE_KEY, onClick = { onMode(if (mode == NodeMode.HAVE_KEY) NodeMode.NONE else NodeMode.HAVE_KEY) }, label = { Text(stringRes(Res.string.routstr_have_key)) }, leadingIcon = { Icon(MaterialSymbols.Key, contentDescription = null, modifier = Modifier.size(18.dp)) })
         }
         when (mode) {
-            NodeMode.BUY -> BuyPanel(viewModel, target, null, node.mints, reserve = chosenModel?.let { (it.name ?: it.id) to RoutstrPricing.maxCostSats(it.sats) }, nav = nav)
-            NodeMode.HAVE_KEY -> HaveKeyPanel(viewModel, target, nav) { onMode(NodeMode.BUY) }
+            NodeMode.BUY -> {
+                BuyPanel(viewModel, target, null, node.mints, reserve = chosenModel?.let { (it.name ?: it.id) to RoutstrPricing.maxCostSats(it.sats) }, nav = nav)
+            }
+
+            NodeMode.HAVE_KEY -> {
+                HaveKeyPanel(viewModel, target, nav) { onMode(NodeMode.BUY) }
+            }
+
             NodeMode.NONE -> {}
         }
     }
@@ -607,13 +616,23 @@ private fun BuyPanel(
     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when (val state = buy) {
-                is RoutstrBuyUi.Invoice -> InvoiceView(viewModel, state)
-                is RoutstrBuyUi.Finished -> FinishedView(viewModel, state, nav)
+                is RoutstrBuyUi.Invoice -> {
+                    InvoiceView(viewModel, state)
+                }
+
+                is RoutstrBuyUi.Finished -> {
+                    FinishedView(viewModel, state, nav)
+                }
+
                 is RoutstrBuyUi.Error -> {
                     ProblemLine(routstrErrorText(state.error, state.notKept))
                     OutlinedButton(onClick = viewModel::resetBuy) { Text(stringRes(Res.string.retry)) }
                 }
-                RoutstrBuyUi.Working -> LoadingLine(stringRes(Res.string.routstr_waiting_payment))
+
+                RoutstrBuyUi.Working -> {
+                    LoadingLine(stringRes(Res.string.routstr_waiting_payment))
+                }
+
                 RoutstrBuyUi.Idle -> {
                     Text(stringRes(Res.string.routstr_amount_title), style = MaterialTheme.typography.titleMedium)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -746,11 +765,16 @@ private fun InvoiceView(
     val waiting =
         when {
             state.outcome == RoutstrPurchaseOutcome.PaidNoKeyYet -> stringRes(Res.string.routstr_paid_no_key)
+
             state.paidByWallet -> stringRes(Res.string.routstr_paid_by_wallet)
+
             // Not final: a late payment still settles for a day, and it is still checked.
             state.outcome == RoutstrPurchaseOutcome.Expired -> stringRes(Res.string.routstr_expired)
+
             state.outcome is RoutstrPurchaseOutcome.Failed -> routstrErrorText((state.outcome as RoutstrPurchaseOutcome.Failed).error)
+
             state.payRequested -> stringRes(Res.string.routstr_pay_requested)
+
             else -> stringRes(Res.string.routstr_waiting_payment)
         }
     LoadingLine(waiting)
@@ -768,16 +792,24 @@ private fun FinishedView(
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     when (val outcome = state.outcome) {
-        is RoutstrPurchaseOutcome.KeySaved -> DoneLine(stringRes(Res.string.routstr_key_saved), nav)
-        RoutstrPurchaseOutcome.ToppedUp -> DoneLine(stringRes(Res.string.routstr_topped_up), nav)
+        is RoutstrPurchaseOutcome.KeySaved -> {
+            DoneLine(stringRes(Res.string.routstr_key_saved), nav)
+        }
+
+        RoutstrPurchaseOutcome.ToppedUp -> {
+            DoneLine(stringRes(Res.string.routstr_topped_up), nav)
+        }
+
         RoutstrPurchaseOutcome.Expired -> {
             Text(stringRes(Res.string.routstr_expired))
             OutlinedButton(onClick = viewModel::resetBuy) { Text(stringRes(Res.string.retry)) }
         }
+
         RoutstrPurchaseOutcome.KeyNotSaved -> {
             ProblemLine(stringRes(Res.string.routstr_key_not_saved))
             state.purchaseId?.let { id -> Row { OutlinedButton(onClick = { viewModel.retry(id) }) { Text(stringRes(Res.string.retry)) } } }
         }
+
         is RoutstrPurchaseOutcome.TokenNotTaken -> {
             val token = outcome.token
             ProblemLine(stringRes(if (token != null) Res.string.routstr_token_not_taken else Res.string.routstr_token_returned) + " " + routstrErrorText(outcome.error))
@@ -790,11 +822,15 @@ private fun FinishedView(
                 OutlinedButton(onClick = viewModel::resetBuy) { Text(stringRes(Res.string.retry)) }
             }
         }
+
         is RoutstrPurchaseOutcome.Failed -> {
             ProblemLine(routstrErrorText(outcome.error))
             OutlinedButton(onClick = viewModel::resetBuy) { Text(stringRes(Res.string.retry)) }
         }
-        else -> OutlinedButton(onClick = viewModel::resetBuy) { Text(stringRes(Res.string.retry)) }
+
+        else -> {
+            OutlinedButton(onClick = viewModel::resetBuy) { Text(stringRes(Res.string.retry)) }
+        }
     }
 }
 
@@ -863,7 +899,10 @@ private fun HaveKeyPanel(
                 }
             }
             when (val c = check) {
-                RoutstrKeyCheck.Checking -> LoadingLine(stringRes(Res.string.routstr_checking_key))
+                RoutstrKeyCheck.Checking -> {
+                    LoadingLine(stringRes(Res.string.routstr_checking_key))
+                }
+
                 RoutstrKeyCheck.IsCashuToken -> {
                     // A token is money: it is never saved as a key. It can buy one.
                     ProblemLine(stringRes(Res.string.routstr_key_is_cashu))
@@ -873,6 +912,7 @@ private fun HaveKeyPanel(
                         onBuyInstead()
                     }) { Text(stringRes(Res.string.routstr_turn_token_into_key)) }
                 }
+
                 is RoutstrKeyCheck.Works -> {
                     Text(
                         pluralStringRes(
@@ -899,7 +939,11 @@ private fun HaveKeyPanel(
                         }
                     }
                 }
-                is RoutstrKeyCheck.Failed -> ProblemLine(routstrErrorText(c.error))
+
+                is RoutstrKeyCheck.Failed -> {
+                    ProblemLine(routstrErrorText(c.error))
+                }
+
                 RoutstrKeyCheck.Idle -> {}
             }
         }
@@ -935,18 +979,28 @@ private fun PendingPurchases(viewModel: RoutstrSetupViewModel) {
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         when (p.stage) {
-                            RoutstrStage.AWAITING_PAYMENT -> TextButton(onClick = { viewModel.showInvoice(p.id) }) { Text(stringRes(Res.string.routstr_show_invoice)) }
-                            RoutstrStage.PAID -> TextButton(onClick = { viewModel.retry(p.id) }) { Text(stringRes(Res.string.retry)) }
+                            RoutstrStage.AWAITING_PAYMENT -> {
+                                TextButton(onClick = { viewModel.showInvoice(p.id) }) { Text(stringRes(Res.string.routstr_show_invoice)) }
+                            }
+
+                            RoutstrStage.PAID -> {
+                                TextButton(onClick = { viewModel.retry(p.id) }) { Text(stringRes(Res.string.retry)) }
+                            }
+
                             RoutstrStage.KEY_UNSAVED -> {
                                 TextButton(onClick = { viewModel.retry(p.id) }) { Text(stringRes(Res.string.retry)) }
                                 TextButton(onClick = { revealing = p }) { Text(stringRes(Res.string.routstr_show_key)) }
                             }
+
                             RoutstrStage.CHANGE_UNCLAIMED -> {
                                 TextButton(onClick = { p.token?.let { scope.launch { clipboard.setText(it) } } }) { Text(stringRes(Res.string.routstr_copy_token)) }
                                 TextButton(onClick = { viewModel.retry(p.id) }) { Text(stringRes(Res.string.retry)) }
                                 TextButton(onClick = { viewModel.forgetChange(p.id) }) { Text(stringRes(Res.string.routstr_forget_change)) }
                             }
-                            RoutstrStage.CASHU_SENT -> TextButton(onClick = { viewModel.retry(p.id) }) { Text(stringRes(Res.string.retry)) }
+
+                            RoutstrStage.CASHU_SENT -> {
+                                TextButton(onClick = { viewModel.retry(p.id) }) { Text(stringRes(Res.string.retry)) }
+                            }
                         }
                     }
                 }

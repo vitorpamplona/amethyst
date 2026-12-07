@@ -145,7 +145,9 @@ class TorProgressNotifier(
                     .setTimeoutAfter(READY_VISIBLE_MS)
             }
 
-            TorProgressNotice.Hidden -> return
+            TorProgressNotice.Hidden -> {
+                return
+            }
         }
 
         try {

@@ -86,28 +86,37 @@ class CashuWalletReader(
 
         for (event in events) {
             when (event) {
-                is CashuWalletEvent ->
+                is CashuWalletEvent -> {
                     if (walletEvent == null || event.createdAt > walletEvent.createdAt) walletEvent = event
-                is NutzapInfoEvent ->
+                }
+
+                is NutzapInfoEvent -> {
                     if (nutzapInfoEvent == null || event.createdAt > nutzapInfoEvent.createdAt) nutzapInfoEvent = event
+                }
+
                 is CashuTokenEvent -> {
                     val _ = tokenEvents.getOrPut(event.id) { event }
                 }
+
                 is CashuSpendingHistoryEvent -> {
                     val _ = historyEvents.getOrPut(event.id) { event }
                 }
+
                 is CashuMintQuoteEvent -> {
                     val _ = quoteEvents.getOrPut(event.id) { event }
                 }
+
                 is NutzapEvent -> {
                     val _ = nutzapEvents.getOrPut(event.id) { event }
                 }
+
                 is MintRecommendationEvent -> {
                     val key = event.dTag().ifEmpty { event.id }
                     val current = recommendationEvents[key]
                     if (current == null || event.createdAt > current.createdAt) recommendationEvents[key] = event
                 }
-                else -> Unit
+
+                else -> {}
             }
         }
 

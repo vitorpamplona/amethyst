@@ -364,11 +364,14 @@ class DesktopAppRoot(
                         // A new stack, like a deep link above and a tapped Android notification.
                         NotificationClickRules.routeFor(plan.target, account)?.let { nav.newStack(it) }
                     }
-                    is NotificationClickPlan.SwitchAndOpen ->
+
+                    is NotificationClickPlan.SwitchAndOpen -> {
                         sessionManager.checkAndSwitchUserSync(plan.account.hexToByteArray().toNpub()) { switched ->
                             plan.target?.let { NotificationClickRules.routeFor(it, switched) }
                         }
-                    NotificationClickPlan.ShowOnly -> Unit
+                    }
+
+                    NotificationClickPlan.ShowOnly -> {}
                 }
             }
         }

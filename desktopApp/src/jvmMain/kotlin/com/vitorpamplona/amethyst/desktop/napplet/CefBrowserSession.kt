@@ -334,13 +334,19 @@ class CefBrowserSession(
                     isRedirect: Boolean,
                 ): Boolean =
                     when (navigationOf(request.url, frame.isMain)) {
-                        BrowserNavigation.Kind.LOAD -> false
+                        BrowserNavigation.Kind.LOAD -> {
+                            false
+                        }
+
                         BrowserNavigation.Kind.SYSTEM -> {
                             // Another app's link, on a click only: a page can't bounce the user out on load.
                             if (userGesture) DesktopBrowser.open(request.url)
                             true
                         }
-                        BrowserNavigation.Kind.REFUSE -> true
+
+                        BrowserNavigation.Kind.REFUSE -> {
+                            true
+                        }
                     }
 
                 override fun getResourceRequestHandler(
@@ -623,22 +629,30 @@ class CefBrowserSession(
         scope.launch {
             try {
                 when (val outcome = NappletRequestRouter.route(broker, identity, DECLARED, payload, null)) {
-                    is NappletRequestRouter.Outcome.Reply -> answer(withReplyId(outcome.payload, id))
+                    is NappletRequestRouter.Outcome.Reply -> {
+                        answer(withReplyId(outcome.payload, id))
+                    }
+
                     is NappletRequestRouter.Outcome.Push -> {
                         answer("")
                         outcome.payloads.forEach(doc::push)
                     }
+
                     is NappletRequestRouter.Outcome.OpenSubscription -> {
                         answer("")
                         if (!doc.closed) {
                             subscriptions.open(doc, outcome.subId, outcome.filters, account, arrivedAt, outcome.relays, outcome.outbox, outcome.mayDecrypt, doc::push)
                         }
                     }
+
                     is NappletRequestRouter.Outcome.CloseSubscription -> {
                         answer("")
                         subscriptions.close(doc, outcome.subId, arrivedAt)
                     }
-                    else -> answer("")
+
+                    else -> {
+                        answer("")
+                    }
                 }
             } catch (e: Throwable) {
                 if (e is CancellationException) throw e

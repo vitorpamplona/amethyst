@@ -219,8 +219,14 @@ private fun ContainersSection() {
         Text(stringRes(Res.string.claude_code_containers), style = MaterialTheme.typography.labelLarge)
         val info = current.runtime
         when {
-            !current.installed -> Text(stringRes(Res.string.claude_code_containers_none), style = hint, color = MaterialTheme.colorScheme.grayText)
-            info == null -> Text(stringRes(Res.string.claude_code_containers_stopped), style = hint, color = MaterialTheme.colorScheme.grayText)
+            !current.installed -> {
+                Text(stringRes(Res.string.claude_code_containers_none), style = hint, color = MaterialTheme.colorScheme.grayText)
+            }
+
+            info == null -> {
+                Text(stringRes(Res.string.claude_code_containers_stopped), style = hint, color = MaterialTheme.colorScheme.grayText)
+            }
+
             else -> {
                 Text(stringRes(Res.string.claude_code_containers_runtime, info.operatingSystem, info.serverVersion, info.cpus, formatFileSize(info.memoryBytes)), style = hint)
                 Text(pluralStringRes(Res.plurals.claude_code_containers_workstreams, current.workstreams, current.workstreams, current.running), style = hint)

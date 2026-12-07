@@ -128,8 +128,14 @@ object EmojiPackActions {
 
         for (emoji in emojis) {
             when {
-                !EmojiUrlTag.isValidShortcode(emoji.code) || emoji.url.isBlank() -> invalid.add(emoji.code)
-                !seen.add(emoji.code) -> skipped.add(emoji.code)
+                !EmojiUrlTag.isValidShortcode(emoji.code) || emoji.url.isBlank() -> {
+                    invalid.add(emoji.code)
+                }
+
+                !seen.add(emoji.code) -> {
+                    skipped.add(emoji.code)
+                }
+
                 else -> {
                     val existing = indexByCode[emoji.code]
                     if (existing == null) {

@@ -185,25 +185,29 @@ fun BlossomBlobManagerScreen(
     selectedHash?.let { hash ->
         val selected = blobs.firstOrNull { it.hash == hash }
         when {
-            selected == null -> selectedHash = null
+            selected == null -> {
+                selectedHash = null
+            }
 
             // Images and videos open in the full-screen zoomable viewer, which carries
             // the actions in its own bottom drawer. Everything else (PDFs, arbitrary
             // blobs) has nothing to zoom, so it goes straight to the actions sheet.
-            selected.url != null && selected.isViewable ->
+            selected.url != null && selected.isViewable -> {
                 BlossomBlobViewer(
                     row = selected,
                     vm = vm,
                     accountViewModel = accountViewModel,
                     onDismiss = { selectedHash = null },
                 )
+            }
 
-            else ->
+            else -> {
                 BlobDetailSheet(
                     row = selected,
                     vm = vm,
                     onDismiss = { selectedHash = null },
                 )
+            }
         }
     }
 
@@ -242,9 +246,11 @@ fun BlossomBlobManagerScreen(
                     ),
         ) {
             when {
-                loading && blobs.isEmpty() -> CenteredState { CircularProgressIndicator() }
+                loading && blobs.isEmpty() -> {
+                    CenteredState { CircularProgressIndicator() }
+                }
 
-                error != null && blobs.isEmpty() ->
+                error != null && blobs.isEmpty() -> {
                     CenteredState {
                         StatusGlyph(MaterialSymbols.Warning, MaterialTheme.colorScheme.error)
                         Spacer(Modifier.height(12.dp))
@@ -252,8 +258,9 @@ fun BlossomBlobManagerScreen(
                         Spacer(Modifier.height(8.dp))
                         OutlinedButton(onClick = { vm.refresh() }) { Text(stringRes(Res.string.retry)) }
                     }
+                }
 
-                blobs.isEmpty() ->
+                blobs.isEmpty() -> {
                     CenteredState {
                         StatusGlyph(MaterialSymbols.Storage, MaterialTheme.colorScheme.grayText)
                         Spacer(Modifier.height(12.dp))
@@ -262,8 +269,9 @@ fun BlossomBlobManagerScreen(
                             color = MaterialTheme.colorScheme.grayText,
                         )
                     }
+                }
 
-                else ->
+                else -> {
                     LazyVerticalGrid(
                         columns = GridCells.Adaptive(minSize = 104.dp),
                         modifier = Modifier.fillMaxSize(),
@@ -280,6 +288,7 @@ fun BlossomBlobManagerScreen(
                             GalleryTile(row, onClick = { selectedHash = row.hash })
                         }
                     }
+                }
             }
         }
     }
@@ -451,7 +460,9 @@ private fun BlobPreview(
                         }
                     }
 
-                    is AsyncImagePainter.State.Error -> BlobGlyph(row, glyphSize)
+                    is AsyncImagePainter.State.Error -> {
+                        BlobGlyph(row, glyphSize)
+                    }
 
                     else -> {}
                 }

@@ -70,20 +70,42 @@ fun marmotGroupPreviewText(
     val shownText = editedContent ?: previewEvent?.content.orEmpty()
     val previewBody =
         when {
-            newestMessage == null -> stringRes(Res.string.marmot_no_messages_yet)
-            newestMessage is MarmotDeletedMessageNote -> stringRes(Res.string.marmot_message_deleted)
-            previewEvent == null -> stringRes(Res.string.marmot_preview_no_text)
-            previewEvent.kind == MarmotAppEvent.KIND_SYSTEM -> stringRes(Res.string.marmot_preview_group_updated)
+            newestMessage == null -> {
+                stringRes(Res.string.marmot_no_messages_yet)
+            }
+
+            newestMessage is MarmotDeletedMessageNote -> {
+                stringRes(Res.string.marmot_message_deleted)
+            }
+
+            previewEvent == null -> {
+                stringRes(Res.string.marmot_preview_no_text)
+            }
+
+            previewEvent.kind == MarmotAppEvent.KIND_SYSTEM -> {
+                stringRes(Res.string.marmot_preview_group_updated)
+            }
+
             // A poll's question alone reads like a plain message; MDK shows a poll label.
-            previewEvent.kind == MarmotPolls.KIND_POLL ->
+            previewEvent.kind == MarmotPolls.KIND_POLL -> {
                 MarmotPolls.parsePoll(previewEvent)?.let { stringRes(Res.string.marmot_poll_preview, it.question) }
                     ?: stringRes(Res.string.marmot_poll_label)
+            }
+
             // Text first: an attachment usually carries a caption, and showing
             // "Attachment" over the words the sender actually wrote would be a
             // step back from the raw `content` this replaced.
-            shownText.isNotBlank() -> shownText
-            hasMip04Media(previewEvent) || hasEncryptedMediaV2(previewEvent) -> stringRes(Res.string.marmot_preview_media)
-            else -> stringRes(Res.string.marmot_preview_no_text)
+            shownText.isNotBlank() -> {
+                shownText
+            }
+
+            hasMip04Media(previewEvent) || hasEncryptedMediaV2(previewEvent) -> {
+                stringRes(Res.string.marmot_preview_media)
+            }
+
+            else -> {
+                stringRes(Res.string.marmot_preview_no_text)
+            }
         }
     // Only a genuinely known name earns the prefix: `bestName` returns null
     // without metadata, and "a1b2c3d4: hi" is noise, not attribution.

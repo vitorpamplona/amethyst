@@ -723,17 +723,24 @@ private fun jvmNamedFailure(
     val code = origin.code
     val host = Url(url.url).host
     return when (origin.domain) {
-        NSURLErrorDomain ->
+        NSURLErrorDomain -> {
             when {
                 code == NSURLErrorCannotFindHost || code == NSURLErrorDNSLookupFailed -> UnknownHostException("Unable to resolve host \"$host\"")
+
                 code == NSURLErrorTimedOut -> SocketTimeoutException("timeout")
+
                 code == NSURLErrorCannotConnectToHost -> ConnectException("Failed to connect to $host")
+
                 code == NSURLErrorNetworkConnectionLost -> EOFException()
+
                 // -1200 secure connection failed, -1201..-1206 certificate problems.
                 code in NSURLErrorClientCertificateRequired..NSURLErrorSecureConnectionFailed -> SSLHandshakeException(origin.localizedDescription)
+
                 else -> null
             }
-        NSPOSIXErrorDomain ->
+        }
+
+        NSPOSIXErrorDomain -> {
             when (code) {
                 ENOTCONN.toLong(), EPIPE.toLong() -> EOFException()
                 ECONNRESET.toLong() -> SocketException("Connection reset")
@@ -741,9 +748,16 @@ private fun jvmNamedFailure(
                 ETIMEDOUT.toLong() -> SocketTimeoutException("timeout")
                 else -> null
             }
+        }
+
         // Secure Transport's errSSL* codes (-9800 to -9899).
-        NSOSStatusErrorDomain -> if (code in -9899L..-9800L) SSLHandshakeException(origin.localizedDescription) else null
-        else -> null
+        NSOSStatusErrorDomain -> {
+            if (code in -9899L..-9800L) SSLHandshakeException(origin.localizedDescription) else null
+        }
+
+        else -> {
+            null
+        }
     }
 }
 

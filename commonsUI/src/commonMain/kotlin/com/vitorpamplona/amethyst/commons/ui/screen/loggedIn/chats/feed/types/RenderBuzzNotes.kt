@@ -197,19 +197,50 @@ fun buzzActivityLabel(
         )
 
     return when (event) {
-        is JobRequestEvent -> stringRes(Res.string.buzz_job_requested, signer) + remember(event) { event.request().snippet() }
-        is JobAcceptedEvent -> stringRes(Res.string.buzz_job_accepted, signer)
-        is JobProgressEvent ->
+        is JobRequestEvent -> {
+            stringRes(Res.string.buzz_job_requested, signer) + remember(event) { event.request().snippet() }
+        }
+
+        is JobAcceptedEvent -> {
+            stringRes(Res.string.buzz_job_accepted, signer)
+        }
+
+        is JobProgressEvent -> {
             stringRes(Res.string.buzz_job_progress) +
                 remember(event) { (event.status()?.let { ": $it" } ?: "") + event.content.snippet() }
-        is JobResultEvent -> stringRes(Res.string.buzz_job_result) + remember(event) { event.result().snippet() }
-        is JobCancelEvent -> stringRes(Res.string.buzz_job_cancelled)
-        is JobErrorEvent -> stringRes(Res.string.buzz_job_error) + remember(event) { event.error().snippet() }
-        is HuddleStartedEvent -> stringRes(Res.string.buzz_huddle_started, signer)
-        is HuddleParticipantJoinedEvent -> stringRes(Res.string.buzz_huddle_joined, participant)
-        is HuddleParticipantLeftEvent -> stringRes(Res.string.buzz_huddle_left, participant)
-        is HuddleEndedEvent -> stringRes(Res.string.buzz_huddle_ended)
-        else -> null
+        }
+
+        is JobResultEvent -> {
+            stringRes(Res.string.buzz_job_result) + remember(event) { event.result().snippet() }
+        }
+
+        is JobCancelEvent -> {
+            stringRes(Res.string.buzz_job_cancelled)
+        }
+
+        is JobErrorEvent -> {
+            stringRes(Res.string.buzz_job_error) + remember(event) { event.error().snippet() }
+        }
+
+        is HuddleStartedEvent -> {
+            stringRes(Res.string.buzz_huddle_started, signer)
+        }
+
+        is HuddleParticipantJoinedEvent -> {
+            stringRes(Res.string.buzz_huddle_joined, participant)
+        }
+
+        is HuddleParticipantLeftEvent -> {
+            stringRes(Res.string.buzz_huddle_left, participant)
+        }
+
+        is HuddleEndedEvent -> {
+            stringRes(Res.string.buzz_huddle_ended)
+        }
+
+        else -> {
+            null
+        }
     }
 }
 

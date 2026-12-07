@@ -224,9 +224,19 @@ class ChromiumMediaSession(
                             if (mutableState.value != State.Playing) Log.i(TAG) { "Chromium plays $url" }
                             mutableState.value = State.Playing
                         }
-                        message.startsWith(REFUSED) -> Log.i(TAG) { "Chromium did not start $url: ${message.removePrefix(REFUSED).trim()}" }
-                        message.startsWith(MUTED_FALLBACK) -> Log.w(TAG) { "Chromium would not play $url with sound; playing it muted" }
-                        message.startsWith(CLOCK) -> parseClock(message.removePrefix(CLOCK))?.let { mutableClock.value = it }
+
+                        message.startsWith(REFUSED) -> {
+                            Log.i(TAG) { "Chromium did not start $url: ${message.removePrefix(REFUSED).trim()}" }
+                        }
+
+                        message.startsWith(MUTED_FALLBACK) -> {
+                            Log.w(TAG) { "Chromium would not play $url with sound; playing it muted" }
+                        }
+
+                        message.startsWith(CLOCK) -> {
+                            parseClock(message.removePrefix(CLOCK))?.let { mutableClock.value = it }
+                        }
+
                         message.startsWith(SIZE) -> {
                             val (w, h) =
                                 message
@@ -236,6 +246,7 @@ class ChromiumMediaSession(
                                     .map { it.toIntOrNull() ?: 0 } + listOf(0, 0)
                             if (w > 0 && h > 0) mutableRatio.value = w.toFloat() / h
                         }
+
                         message.startsWith(FAILED) -> {
                             val reason = message.removePrefix(FAILED).trim()
                             Log.w(TAG) { "Chromium can't play $url either: $reason" }

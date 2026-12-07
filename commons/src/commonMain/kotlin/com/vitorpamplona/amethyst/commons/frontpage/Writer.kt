@@ -298,10 +298,13 @@ fun chatRequestBody(
         if (limit != null) put(if (isOpenAI(url)) "max_completion_tokens" else "max_tokens", limit)
         if (effort == WritingEffort.DEEP) {
             when {
-                isOpenRouter(url) -> put("reasoning", buildJsonObject { put("effort", "high") })
+                isOpenRouter(url) -> {
+                    put("reasoning", buildJsonObject { put("effort", "high") })
+                }
+
                 // Documented on Anthropic's OpenAI SDK compatibility page; on models that reject a
                 // budget the layer turns it into adaptive thinking. Its `reasoning_effort` is ignored.
-                isAnthropic(url) ->
+                isAnthropic(url) -> {
                     put(
                         "thinking",
                         buildJsonObject {
@@ -309,7 +312,11 @@ fun chatRequestBody(
                             put("budget_tokens", anthropicThinkingBudget(limit ?: DEFAULT_OUTPUT_TOKENS))
                         },
                     )
-                else -> put("reasoning_effort", "high")
+                }
+
+                else -> {
+                    put("reasoning_effort", "high")
+                }
             }
         }
     }.toString()
@@ -540,13 +547,15 @@ fun readModels(body: String): List<AgentModel> {
     val list = (json["data"] as? JsonArray) ?: (json["models"] as? JsonArray) ?: return emptyList()
     return list.mapNotNull { entry ->
         when (entry) {
-            is JsonPrimitive ->
+            is JsonPrimitive -> {
                 entry
                     .takeIf { it.isString }
                     ?.content
                     ?.removePrefix("models/")
                     ?.ifEmpty { null }
                     ?.let { AgentModel(it) }
+            }
+
             is JsonObject -> {
                 val id = ((entry["id"] as? JsonPrimitive)?.content ?: (entry["name"] as? JsonPrimitive)?.content)?.removePrefix("models/")?.ifEmpty { null }
                 val pricing = entry["pricing"] as? JsonObject
@@ -572,7 +581,10 @@ fun readModels(body: String): List<AgentModel> {
                     )
                 }
             }
-            else -> null
+
+            else -> {
+                null
+            }
         }
     }
 }

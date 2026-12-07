@@ -115,6 +115,7 @@ internal fun FollowChatEnd(
             val position = now.index to now.offset
             when {
                 !now.canScrollForward -> follow.following = true
+
                 // Only a scroll moves the view up: rows leaving above it (a loading note) shift
                 // its index without one, and a row growing at the end never moves it back.
                 now.scrolling && position.isBefore(previous) -> follow.following = false

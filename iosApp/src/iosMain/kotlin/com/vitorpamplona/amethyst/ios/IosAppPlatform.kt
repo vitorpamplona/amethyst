@@ -338,7 +338,10 @@ private class IosAppLauncher(
         nav: INav?,
     ) {
         when (app) {
-            is FavoriteApp.WebApp -> launchUrl(app.url, preferTor = false, nav = nav)
+            is FavoriteApp.WebApp -> {
+                launchUrl(app.url, preferTor = false, nav = nav)
+            }
+
             is FavoriteApp.NostrApp -> {
                 when (val event = LocalCache.getAddressableNoteIfExists(app.coordinate)?.event) {
                     null -> toaster.show(stillLoading, false)

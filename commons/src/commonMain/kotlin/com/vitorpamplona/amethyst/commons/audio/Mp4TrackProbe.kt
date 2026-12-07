@@ -164,8 +164,14 @@ private class BlockReader(
                 val size = large.uint64(0)
                 if (size < 16) null else BoxHeader(offset, 16, size, type)
             }
-            0L -> BoxHeader(offset, 8, 0, type)
-            else -> if (size32 < 8) null else BoxHeader(offset, 8, size32, type)
+
+            0L -> {
+                BoxHeader(offset, 8, 0, type)
+            }
+
+            else -> {
+                if (size32 < 8) null else BoxHeader(offset, 8, size32, type)
+            }
         }
     }
 

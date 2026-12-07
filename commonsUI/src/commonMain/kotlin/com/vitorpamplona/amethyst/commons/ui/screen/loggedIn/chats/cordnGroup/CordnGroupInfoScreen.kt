@@ -703,7 +703,7 @@ private suspend fun adminFailureText(
 ): String {
     val name = who ?: loadStringRes(Res.string.cordn_admin_someone)
     return when (e) {
-        is CordnGroupException ->
+        is CordnGroupException -> {
             when (e.reason) {
                 CordnGroupException.Reason.NO_KEY_PACKAGE -> loadStringRes(Res.string.cordn_admin_no_key_package, name)
                 CordnGroupException.Reason.WRONG_KEY_PACKAGE_OWNER -> loadStringRes(Res.string.cordn_admin_wrong_key_package, name)
@@ -714,21 +714,27 @@ private suspend fun adminFailureText(
                 CordnGroupException.Reason.BEHIND -> loadStringRes(Res.string.cordn_admin_behind)
                 CordnGroupException.Reason.OTHER -> e.message ?: fallback
             }
+        }
 
         // The UI hides Remove against yourself, so reaching this means the
         // roster and the button disagreed rather than that anyone tried.
-        is IllegalArgumentException ->
+        is IllegalArgumentException -> {
             if (e.message?.contains("self-removal") == true) {
                 loadStringRes(Res.string.cordn_admin_no_self_remove)
             } else {
                 e.message ?: fallback
             }
+        }
 
         // A coordinator that does not answer is the single commonest failure
         // here and says nothing useful in its own words.
-        is TimeoutCancellationException -> loadStringRes(Res.string.cordn_admin_coordinator_silent)
+        is TimeoutCancellationException -> {
+            loadStringRes(Res.string.cordn_admin_coordinator_silent)
+        }
 
-        else -> e.message ?: fallback
+        else -> {
+            e.message ?: fallback
+        }
     }
 }
 

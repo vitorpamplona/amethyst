@@ -272,12 +272,30 @@ private fun ParticipantChip(
 @Composable
 private fun problemText(problem: BuzzNewDmViewModel.Problem): String =
     when (problem) {
-        BuzzNewDmViewModel.Problem.NotAKey -> stringRes(Res.string.buzz_dm_not_a_key)
-        BuzzNewDmViewModel.Problem.ThatsYou -> stringRes(Res.string.buzz_dm_thats_you)
-        BuzzNewDmViewModel.Problem.AlreadyAdded -> stringRes(Res.string.buzz_dm_already_added)
-        is BuzzNewDmViewModel.Problem.TooManyPeople -> pluralStringRes(Res.plurals.buzz_dm_too_many_people, problem.maxOthers, problem.maxOthers)
-        BuzzNewDmViewModel.Problem.NoRelay -> stringRes(Res.string.buzz_dm_pick_workspace)
-        BuzzNewDmViewModel.Problem.NoParticipants -> stringRes(Res.string.buzz_dm_add_someone)
+        BuzzNewDmViewModel.Problem.NotAKey -> {
+            stringRes(Res.string.buzz_dm_not_a_key)
+        }
+
+        BuzzNewDmViewModel.Problem.ThatsYou -> {
+            stringRes(Res.string.buzz_dm_thats_you)
+        }
+
+        BuzzNewDmViewModel.Problem.AlreadyAdded -> {
+            stringRes(Res.string.buzz_dm_already_added)
+        }
+
+        is BuzzNewDmViewModel.Problem.TooManyPeople -> {
+            pluralStringRes(Res.plurals.buzz_dm_too_many_people, problem.maxOthers, problem.maxOthers)
+        }
+
+        BuzzNewDmViewModel.Problem.NoRelay -> {
+            stringRes(Res.string.buzz_dm_pick_workspace)
+        }
+
+        BuzzNewDmViewModel.Problem.NoParticipants -> {
+            stringRes(Res.string.buzz_dm_add_someone)
+        }
+
         is BuzzNewDmViewModel.Problem.OpenFailed -> {
             // The cause comes from the signer or the relay, untranslated: shown under our own words.
             val base = stringRes(Res.string.buzz_dm_open_failed)

@@ -265,12 +265,17 @@ fun RelayAuthSettingsScreen(
                                 if (index > 0) SettingsDivider()
                                 val (titleRes, descRes) =
                                     when (policy) {
-                                        RelayAuthPolicy.ALWAYS ->
+                                        RelayAuthPolicy.ALWAYS -> {
                                             Res.string.relay_auth_policy_always to Res.string.relay_auth_policy_always_desc
-                                        RelayAuthPolicy.NEVER ->
+                                        }
+
+                                        RelayAuthPolicy.NEVER -> {
                                             Res.string.relay_auth_policy_never to Res.string.relay_auth_policy_never_desc
-                                        RelayAuthPolicy.CUSTOM ->
+                                        }
+
+                                        RelayAuthPolicy.CUSTOM -> {
                                             Res.string.relay_auth_policy_custom to Res.string.relay_auth_policy_custom_desc
+                                        }
                                     }
                                 PolicyRow(
                                     selected = globalPolicy == policy,

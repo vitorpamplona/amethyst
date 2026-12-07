@@ -119,7 +119,9 @@ class PollResponsesCache : UserDependencies {
                             drawn = false
                         }
 
-                        voters.size == bestCount -> drawn = true
+                        voters.size == bestCount -> {
+                            drawn = true
+                        }
                     }
                 }
 
@@ -153,9 +155,11 @@ class PollResponsesCache : UserDependencies {
                     newTally =
                         when {
                             remaining == null -> newTally
+
                             // Drop the key rather than leave an empty set: winning() and
                             // totalSelections() both read every entry.
                             remaining.isEmpty() -> newTally.removing(code)
+
                             else -> newTally.putting(code, remaining)
                         }
                 }

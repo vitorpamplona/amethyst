@@ -174,7 +174,7 @@ class PublishToolServer(
         kind: String,
     ): HostToolResult =
         when (outcome) {
-            is PublishOutcome.Opened ->
+            is PublishOutcome.Opened -> {
                 HostToolResult(
                     buildString {
                         if (outcome.updated) {
@@ -190,7 +190,9 @@ class PublishToolServer(
                         }
                     },
                 )
-            is PublishOutcome.Blocked ->
+            }
+
+            is PublishOutcome.Blocked -> {
                 HostToolResult(
                     if (outcome.forUser) {
                         "Did not publish: ${outcome.step} stopped it.\n\n${outcome.reason}\n\n" +
@@ -205,6 +207,7 @@ class PublishToolServer(
                     },
                     isError = true,
                 )
+            }
         }
 
     override fun card(

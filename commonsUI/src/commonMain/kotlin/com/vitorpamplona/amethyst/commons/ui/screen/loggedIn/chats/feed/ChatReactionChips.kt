@@ -448,8 +448,14 @@ internal fun ChipReactionGlyph(reactionType: String) {
         )
     } else {
         when (reactionType) {
-            "+" -> LikedIcon(Size14Modifier)
-            "-" -> Text(text = "👎", fontSize = ChipGlyphFontSize, maxLines = 1)
+            "+" -> {
+                LikedIcon(Size14Modifier)
+            }
+
+            "-" -> {
+                Text(text = "👎", fontSize = ChipGlyphFontSize, maxLines = 1)
+            }
+
             else -> {
                 if (EmojiCoder.isCoded(reactionType)) {
                     AnimatedBorderTextCornerRadius(reactionType, fontSize = ChipGlyphFontSize)

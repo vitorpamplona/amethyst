@@ -424,11 +424,15 @@ class DesktopMediaUploader(
         val result =
             when {
                 isGif && convertGifToMp4 -> videoCompressor.convertGif(source, onProgress)
+
                 isVideo && quality != CompressorQuality.UNCOMPRESSED -> videoCompressor.compress(source, quality, useH265, onProgress)
+
                 // The dialog promised a strip; without an encode only the remux can keep it.
                 isVideo && stripMetadata -> VideoCompressionResult.Original(videoCompressor.strip(source))
+
                 // Sound keeps its tags (artist, title, a phone's location) unless ffmpeg drops them.
                 isAudio(mime) && stripMetadata -> VideoCompressionResult.Original(videoCompressor.stripAudio(source))
+
                 else -> return null
             }
         when (result) {
@@ -474,7 +478,10 @@ class DesktopMediaUploader(
             prepareVideo(source, mime, quality, useH265, stripMetadata, convertGifToMp4, compressingProgress(progress, progressCeiling))
                 ?: return block(source, false)
         return when (result) {
-            is VideoCompressionResult.Compressed -> usingTemp(result.file) { block(it, true) }
+            is VideoCompressionResult.Compressed -> {
+                usingTemp(result.file) { block(it, true) }
+            }
+
             is VideoCompressionResult.Original -> {
                 val stripped = result.stripped
                 if (stripped == null) {

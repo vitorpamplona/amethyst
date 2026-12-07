@@ -100,12 +100,18 @@ object SyncBenchmark {
         for (e in events) {
             val key =
                 when {
-                    e.kind == 0 || e.kind == 3 || e.kind in 10000..19999 -> "${e.kind}:${e.pubKey}"
+                    e.kind == 0 || e.kind == 3 || e.kind in 10000..19999 -> {
+                        "${e.kind}:${e.pubKey}"
+                    }
+
                     e.kind in 30000..39999 -> {
                         val d = e.tags.firstOrNull { it.size >= 2 && it[0] == "d" }?.get(1) ?: ""
                         "${e.kind}:${e.pubKey}:$d"
                     }
-                    else -> e.id
+
+                    else -> {
+                        e.id
+                    }
                 }
             val prev = byKey[key]
             if (prev == null || e.createdAt > prev.createdAt || (e.createdAt == prev.createdAt && e.id < prev.id)) {
@@ -152,8 +158,14 @@ object SyncBenchmark {
                 bytes += raw.length
                 rounds++
                 when (val msg = OptimizedJsonMapper.fromJsonToMessage(raw)) {
-                    is NegErrMessage -> return NegotiationResult(haveIds, needIds, rounds, bytes, elapsedMs(), "NEG-ERR: ${msg.reason}")
-                    is NoticeMessage -> return NegotiationResult(haveIds, needIds, rounds, bytes, elapsedMs(), "NOTICE: ${msg.message}")
+                    is NegErrMessage -> {
+                        return NegotiationResult(haveIds, needIds, rounds, bytes, elapsedMs(), "NEG-ERR: ${msg.reason}")
+                    }
+
+                    is NoticeMessage -> {
+                        return NegotiationResult(haveIds, needIds, rounds, bytes, elapsedMs(), "NOTICE: ${msg.message}")
+                    }
+
                     is NegMsgMessage -> {
                         val r = session.processMessage(msg.message)
                         haveIds += r.haveIds
@@ -166,6 +178,7 @@ object SyncBenchmark {
                         bytes += next.length
                         check(socket.send(next)) { "send NEG-MSG failed" }
                     }
+
                     else -> {} // stray frame from another subsystem; ignore
                 }
             }
@@ -193,10 +206,12 @@ object SyncBenchmark {
                         val node = runCatching { BenchJson.parse(raw) }.getOrNull() ?: continue
                         if (node[1]?.asText() != subId) continue
                         when (node[0]?.asText()) {
-                            "EVENT" ->
+                            "EVENT" -> {
                                 runCatching { OptimizedJsonMapper.fromJson(node[2].toString()) }
                                     .getOrNull()
                                     ?.let { fetched.add(it) }
+                            }
+
                             "EOSE", "CLOSED" -> {
                                 socket.close(subId)
                                 return@withTimeout

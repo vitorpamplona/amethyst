@@ -189,10 +189,14 @@ fun CashuWalletSettingsScreen(
                 val restoreState by viewModel.restoreState.collectAsState()
                 val restoreSubtitle =
                     when (val s = restoreState) {
-                        is CashuWalletViewModel.RestoreFlowState.Idle ->
+                        is CashuWalletViewModel.RestoreFlowState.Idle -> {
                             stringRes(Res.string.cashu_settings_restore_subtitle)
-                        is CashuWalletViewModel.RestoreFlowState.Running ->
+                        }
+
+                        is CashuWalletViewModel.RestoreFlowState.Running -> {
                             stringRes(Res.string.cashu_settings_restore_running)
+                        }
+
                         is CashuWalletViewModel.RestoreFlowState.Completed -> {
                             val lines = mutableListOf<String>()
                             if (s.totalSatsRecovered == 0L && s.failures.isEmpty()) {
@@ -211,21 +215,27 @@ fun CashuWalletSettingsScreen(
                             s.failures.forEach { (mint, failure) ->
                                 val reason =
                                     when (failure) {
-                                        is CashuWalletViewModel.RestoreFailure.NoSeed ->
+                                        is CashuWalletViewModel.RestoreFailure.NoSeed -> {
                                             stringRes(Res.string.cashu_settings_restore_no_seed)
+                                        }
+
                                         // Offline, the exception's message can be a bare host name.
-                                        is CashuWalletViewModel.RestoreFailure.Failed ->
+                                        is CashuWalletViewModel.RestoreFailure.Failed -> {
                                             if (failure.error is IOException) {
                                                 stringRes(Res.string.cashu_settings_restore_unreachable)
                                             } else {
                                                 describeMintError(failure.error)
                                             }
+                                        }
                                     }
                                 lines += stringRes(Res.string.cashu_settings_restore_failed, mint, reason)
                             }
                             lines.joinToString("\n")
                         }
-                        is CashuWalletViewModel.RestoreFlowState.Error -> s.message
+
+                        is CashuWalletViewModel.RestoreFlowState.Error -> {
+                            s.message
+                        }
                     }
                 SettingsRow(
                     icon = MaterialSymbols.CloudDownload,

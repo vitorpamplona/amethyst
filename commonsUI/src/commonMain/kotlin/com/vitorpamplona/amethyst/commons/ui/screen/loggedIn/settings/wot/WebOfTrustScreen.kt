@@ -812,8 +812,11 @@ private fun ProviderSection(
                     when {
                         // With no network yet, the hero already shows the download's progress.
                         syncing && network == null -> stringRes(Res.string.wot_syncing)
+
                         syncing -> syncProgressText(state.status)
+
                         network != null -> stringRes(Res.string.wot_last_updated, timeAgoNoDot(network.header.lastUpdate).trim())
+
                         else -> stringRes(Res.string.wot_not_downloaded_title)
                     },
                     style = MaterialTheme.typography.labelMedium,

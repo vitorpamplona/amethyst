@@ -198,9 +198,18 @@ data class DockLayout(
             val cols = layout.columns.toMutableList()
             val slot = DockSlot(listOf(id), id)
             when {
-                cols.isEmpty() -> cols.add(DockColumn(listOf(slot)))
-                id in ownColumn && cols.size < MAX_COLUMNS -> cols.add(DockColumn(listOf(slot)))
-                cols[0].slots.size < MAX_SLOTS -> cols[0] = cols[0].copy(slots = cols[0].slots + slot)
+                cols.isEmpty() -> {
+                    cols.add(DockColumn(listOf(slot)))
+                }
+
+                id in ownColumn && cols.size < MAX_COLUMNS -> {
+                    cols.add(DockColumn(listOf(slot)))
+                }
+
+                cols[0].slots.size < MAX_SLOTS -> {
+                    cols[0] = cols[0].copy(slots = cols[0].slots + slot)
+                }
+
                 else -> {
                     val last = cols[0].slots.last()
                     cols[0] = cols[0].copy(slots = cols[0].slots.dropLast(1) + last.copy(panels = last.panels + id))
@@ -224,9 +233,18 @@ data class DockLayout(
         val cols = columns.toMutableList()
         val slot = DockSlot(listOf(id), id)
         when {
-            cols.isEmpty() -> cols.add(DockColumn(listOf(slot)))
-            cols[0].slots.size < MAX_SLOTS -> cols[0] = cols[0].copy(slots = cols[0].slots + slot)
-            cols.size < MAX_COLUMNS -> cols.add(DockColumn(listOf(slot)))
+            cols.isEmpty() -> {
+                cols.add(DockColumn(listOf(slot)))
+            }
+
+            cols[0].slots.size < MAX_SLOTS -> {
+                cols[0] = cols[0].copy(slots = cols[0].slots + slot)
+            }
+
+            cols.size < MAX_COLUMNS -> {
+                cols.add(DockColumn(listOf(slot)))
+            }
+
             else -> {
                 val last = cols[0].slots.last()
                 cols[0] = cols[0].copy(slots = cols[0].slots.dropLast(1) + last.copy(panels = last.panels + id, active = id))
@@ -326,9 +344,18 @@ data class DockLayout(
     ): DockLayout? {
         val from = locate(id) ?: return null
         when (target) {
-            DropTarget.Strip -> return fold(id)
-            DropTarget.Window -> return popOut(id)
-            is DropTarget.Tab -> if (target.column == from.column && target.slot == from.slot) return open(id)
+            DropTarget.Strip -> {
+                return fold(id)
+            }
+
+            DropTarget.Window -> {
+                return popOut(id)
+            }
+
+            is DropTarget.Tab -> {
+                if (target.column == from.column && target.slot == from.slot) return open(id)
+            }
+
             else -> {}
         }
 
@@ -341,12 +368,14 @@ data class DockLayout(
                 slot.panels.add(moved)
                 slot.active = id
             }
+
             is DropTarget.Split -> {
                 val column = cols.getOrNull(target.column) ?: return null
                 val near = column.slots.getOrNull(target.slot) ?: return null
                 val at = if (target.below) target.slot + 1 else target.slot
                 column.slots.add(at, MutableSlot(mutableListOf(moved), id, near.weight))
             }
+
             is DropTarget.NewColumn -> {
                 if (target.index !in 0..cols.size) return null
                 cols.add(target.index, MutableColumn(mutableListOf(MutableSlot(mutableListOf(moved), id, 1f)), null))

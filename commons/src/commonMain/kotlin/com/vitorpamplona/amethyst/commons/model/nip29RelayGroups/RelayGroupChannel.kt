@@ -410,6 +410,7 @@ class RelayGroupChannel(
         if (admin != null) {
             return when {
                 admin.roles.any { role -> RelayGroupMembership.ADMIN_ROLES.any { role.equals(it, true) } } -> RelayGroupMembership.ADMIN
+
                 // Presence in the kind-39001 admins list IS the moderation signal;
                 // the role labels (moderator, ceo, owner, …) are relay-defined. So
                 // anyone in that list who isn't the top-level admin is at least a

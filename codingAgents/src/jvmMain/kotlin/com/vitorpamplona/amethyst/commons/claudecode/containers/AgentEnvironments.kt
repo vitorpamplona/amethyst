@@ -76,7 +76,7 @@ data class AgentEnvironment(
             .associate { line ->
                 val key = line.substringBefore('=').trim()
                 var value = line.substringAfter('=').trim()
-                if (value.length >= 2 && (value.first() == '"' && value.last() == '"' || value.first() == '\'' && value.last() == '\'')) value = value.substring(1, value.length - 1)
+                if (value.length >= 2 && ((value.first() == '"' && value.last() == '"') || (value.first() == '\'' && value.last() == '\''))) value = value.substring(1, value.length - 1)
                 key to value
             }.filterKeys { it.matches(VARIABLE_NAME) }
 
@@ -84,12 +84,19 @@ data class AgentEnvironment(
     fun allows(host: String): Boolean {
         val h = host.lowercase().trimEnd('.')
         return when (network) {
-            NetworkLevel.FULL -> true
-            NetworkLevel.NONE -> PackageManagers.AGENTS.any { matches(it, h) }
-            NetworkLevel.LIMITED ->
+            NetworkLevel.FULL -> {
+                true
+            }
+
+            NetworkLevel.NONE -> {
+                PackageManagers.AGENTS.any { matches(it, h) }
+            }
+
+            NetworkLevel.LIMITED -> {
                 PackageManagers.AGENTS.any { matches(it, h) } ||
                     (packageManagers && PackageManagers.hosts.any { matches(it, h) }) ||
                     allowedDomains.any { matches(it.trim().lowercase(), h) }
+            }
         }
     }
 

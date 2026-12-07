@@ -97,8 +97,9 @@ fun Nip19ToolScreen(
             when (inspection) {
                 Nip19Inspection.Empty -> {}
 
-                Nip19Inspection.Invalid ->
+                Nip19Inspection.Invalid -> {
                     DevToolsCheckRow(MaterialSymbols.ErrorOutline, stringRes(Res.string.devtools_nip19_invalid), MaterialTheme.colorScheme.error)
+                }
 
                 is Nip19Inspection.RawHex -> {
                     Text(

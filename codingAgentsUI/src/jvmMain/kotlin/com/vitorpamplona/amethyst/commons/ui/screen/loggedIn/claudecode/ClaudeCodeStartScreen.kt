@@ -270,9 +270,15 @@ private fun CheckoutSection(
     Column(verticalArrangement = Arrangement.spacedBy(InlineGap)) {
         Text(stringRes(Res.string.claude_code_checkout), style = MaterialTheme.typography.labelLarge)
         when (state) {
-            CheckoutState.Looking -> Note(stringRes(Res.string.claude_code_checkout_looking))
-            CheckoutState.Cloning -> Note(stringRes(Res.string.claude_code_cloning))
-            is CheckoutState.Found ->
+            CheckoutState.Looking -> {
+                Note(stringRes(Res.string.claude_code_checkout_looking))
+            }
+
+            CheckoutState.Cloning -> {
+                Note(stringRes(Res.string.claude_code_cloning))
+            }
+
+            is CheckoutState.Found -> {
                 if (!editing) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(MaterialSymbols.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.grayText, modifier = Modifier.size(18.dp))
@@ -284,7 +290,11 @@ private fun CheckoutSection(
                         }) { Text(stringRes(Res.string.claude_code_change_folder)) }
                     }
                 }
-            CheckoutState.Missing -> Note(stringRes(Res.string.claude_code_checkout_missing, repoName))
+            }
+
+            CheckoutState.Missing -> {
+                Note(stringRes(Res.string.claude_code_checkout_missing, repoName))
+            }
         }
         if (state is CheckoutState.Missing || editing) {
             LabeledField(Res.string.claude_code_folder) {

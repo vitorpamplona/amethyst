@@ -865,7 +865,7 @@ private fun GrantOption(
 @Composable
 private fun NostrSignerOp.opLabel(): String =
     when (this) {
-        is NostrSignerOp.SignKind ->
+        is NostrSignerOp.SignKind -> {
             if (kind == RelayAuthEvent.KIND) {
                 stringRes(Res.string.napplet_op_sign_in)
             } else if (kind == BlossomAuthorizationEvent.KIND) {
@@ -874,9 +874,19 @@ private fun NostrSignerOp.opLabel(): String =
             } else {
                 stringRes(Res.string.napplet_op_sign_kind, kind)
             }
-        NostrSignerOp.Encrypt -> stringRes(Res.string.napplet_op_encrypt)
-        NostrSignerOp.Decrypt -> stringRes(Res.string.napplet_op_decrypt)
-        is NostrSignerOp.DecryptFrom -> stringRes(Res.string.napplet_op_decrypt_from, counterpartyLabel(counterparty))
+        }
+
+        NostrSignerOp.Encrypt -> {
+            stringRes(Res.string.napplet_op_encrypt)
+        }
+
+        NostrSignerOp.Decrypt -> {
+            stringRes(Res.string.napplet_op_decrypt)
+        }
+
+        is NostrSignerOp.DecryptFrom -> {
+            stringRes(Res.string.napplet_op_decrypt_from, counterpartyLabel(counterparty))
+        }
     }
 
 @Composable

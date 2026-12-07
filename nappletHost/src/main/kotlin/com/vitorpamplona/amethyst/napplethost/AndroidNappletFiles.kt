@@ -52,8 +52,11 @@ internal fun androidNappletFiles(
     val webxdc = launch.webxdc
     val files: NappletFiles =
         when {
-            paper != null -> PaperFiles(paper)
-            webxdc != null ->
+            paper != null -> {
+                PaperFiles(paper)
+            }
+
+            webxdc != null -> {
                 WebxdcFiles(
                     WebxdcBundles(WebxdcBundles.dirFor(cacheDir)),
                     WebxdcFiles.downloadClient(client),
@@ -62,6 +65,8 @@ internal fun androidNappletFiles(
                     launch.servers,
                     WebxdcRuntime.script(webxdc.selfAddr, webxdc.selfName, webxdc.isAppSender),
                 )
+            }
+
             else -> {
                 // This site's cache partition: files cached for other sites or accounts are fetched again, so
                 // the site can't tell what else this device opened.

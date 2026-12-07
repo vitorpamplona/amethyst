@@ -77,16 +77,22 @@ fun filterUserMetadataForKey(
                 val outbox = key.outboxRelays()
                 val relays =
                     when {
-                        outbox == null ->
+                        outbox == null -> {
                             key.allUsedRelays() + relayHints.hintsForKey(key.pubkeyHex) + indexRelays
+                        }
+
                         // Outbox is published but exhausted (every relay either EOSE'd
                         // or is known-unreachable) and metadata is still missing —
                         // widen to indexers so a misconfigured outbox doesn't strand
                         // the user's profile.
                         key.metadataOrNull()?.flow?.value == null &&
-                            outbox.all { it in cannotConnectRelays || since(key, it) != null } ->
+                            outbox.all { it in cannotConnectRelays || since(key, it) != null } -> {
                             outbox + indexRelays
-                        else -> outbox
+                        }
+
+                        else -> {
+                            outbox
+                        }
                     }
 
                 (relays - cannotConnectRelays).forEach {

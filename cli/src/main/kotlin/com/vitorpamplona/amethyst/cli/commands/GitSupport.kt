@@ -279,6 +279,7 @@ object GitSupport {
                 base["subject"] = event.subject()
                 base["labels"] = event.topics()
             }
+
             is GitPatchEvent -> {
                 base["type"] = "patch"
                 base["subject"] = event.subject()
@@ -286,6 +287,7 @@ object GitSupport {
                 base["parent_commit"] = event.parentCommit()
                 base["root"] = event.isRoot()
             }
+
             is GitPullRequestEvent -> {
                 base["type"] = "pull-request"
                 base["subject"] = event.subject()
@@ -294,6 +296,7 @@ object GitSupport {
                 base["branch_name"] = event.branchName()
                 base["labels"] = event.labels()
             }
+
             is GitPullRequestUpdateEvent -> {
                 base["type"] = "pull-request-update"
                 base["current_commit"] = event.currentCommit()

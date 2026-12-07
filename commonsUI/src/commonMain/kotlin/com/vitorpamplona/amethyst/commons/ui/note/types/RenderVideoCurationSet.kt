@@ -168,15 +168,17 @@ private fun VideoListMemberPoster(
     nav: INav,
 ) {
     when (item) {
-        is AddressBookmark ->
+        is AddressBookmark -> {
             LoadAddressableNote(item.address) { note ->
                 note?.let { VideoPoster(it, accountViewModel) { nav.nav(Route.Note(addressTag(item.address))) } }
             }
+        }
 
-        is EventBookmark ->
+        is EventBookmark -> {
             LoadNote(item.eventId) { note ->
                 note?.let { VideoPoster(it, accountViewModel) { nav.nav(Route.Note(item.eventId)) } }
             }
+        }
     }
 }
 

@@ -305,7 +305,9 @@ object GrapeRankOperator {
                 0
             }
 
-            else -> Output.error("bad_args", "unknown operator subcommand '${rest.first()}' (status | relay | keys)")
+            else -> {
+                Output.error("bad_args", "unknown operator subcommand '${rest.first()}' (status | relay | keys)")
+            }
         }
     }
 

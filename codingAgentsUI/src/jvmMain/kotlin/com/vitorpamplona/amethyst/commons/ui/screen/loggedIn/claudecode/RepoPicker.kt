@@ -189,10 +189,14 @@ internal fun RepoPicker(
                     searchingGitHub -> {
                         { CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) }
                     }
+
                     looksLikeUrl(adding) -> {
                         { TextButton(onClick = onAdd) { Text(stringRes(Res.string.claude_code_workspace_add)) } }
                     }
-                    else -> null
+
+                    else -> {
+                        null
+                    }
                 },
             modifier =
                 Modifier.onPreviewKeyEvent { event ->
@@ -269,15 +273,22 @@ internal fun looksLikeUrl(text: String): Boolean = splitUrls(text).let { parts -
 private fun repoDetail(candidate: RepoCandidate): String {
     val source =
         when (candidate.source) {
-            RepoCandidate.Source.LOCAL ->
+            RepoCandidate.Source.LOCAL -> {
                 if (candidate.uses > 0) {
                     pluralStringRes(Res.plurals.claude_code_repo_uses, candidate.uses, candidate.uses)
                 } else {
                     stringRes(Res.string.claude_code_repo_source_local)
                 }
-            RepoCandidate.Source.GITHUB -> stringRes(Res.string.claude_code_repo_source_github)
+            }
+
+            RepoCandidate.Source.GITHUB -> {
+                stringRes(Res.string.claude_code_repo_source_github)
+            }
+
             // Its tag already says Nostr: the server it clones from says more.
-            RepoCandidate.Source.NOSTR -> candidate.url.substringAfter("://").substringBefore('/')
+            RepoCandidate.Source.NOSTR -> {
+                candidate.url.substringAfter("://").substringBefore('/')
+            }
         }
     return listOfNotNull(source, candidate.description).joinToString(" · ")
 }

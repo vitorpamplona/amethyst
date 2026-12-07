@@ -289,9 +289,12 @@ class EmbeddedNostrAppController(
                 adapterDelivered = true
                 view.setAdapter(adapter)
             }
+
             // No adapter in hand and one was already spent on a previous (now disposed) view: the session
             // behind it is gone, so this view would stay blank forever. Re-create it.
-            adapterDelivered -> rearmSession()
+            adapterDelivered -> {
+                rearmSession()
+            }
             // else: the first session is still in flight; MSG_SESSION_READY will arm this view.
         }
     }
@@ -477,19 +480,23 @@ class EmbeddedNostrAppController(
                     pendingAdapter = adapter
                 }
             }
+
             NappletEmbedContract.MSG_STATE -> {
                 val canGoBack = msg.data?.getBoolean(NappletEmbedContract.KEY_CAN_GO_BACK, false) ?: false
                 lastCanGoBack = canGoBack
                 onStateChanged?.invoke(canGoBack)
             }
+
             NappletEmbedContract.MSG_NOTICE -> {
                 val notice = msg.data?.getString(NappletEmbedContract.KEY_NOTICE) ?: return true
                 showNotice(notice)
             }
+
             NappletEmbedContract.MSG_IME_EVENT -> {
                 val payload = msg.data?.getString(NappletEmbedContract.KEY_IME_PAYLOAD) ?: return true
                 parseImeEvent(payload)?.let { event -> onImeEvent?.invoke(event) }
             }
+
             NappletEmbedContract.MSG_LOAD_STATE -> {
                 val isLoading = msg.data?.getBoolean(NappletEmbedContract.KEY_IS_LOADING, false) ?: false
                 val failed = msg.data?.getBoolean(NappletEmbedContract.KEY_LOAD_FAILED, false) ?: false
@@ -499,6 +506,7 @@ class EmbeddedNostrAppController(
                     onLoadState(isLoading, failed)
                 }
             }
+
             NappletEmbedContract.MSG_FILE_CHOOSER_REQUEST -> {
                 val data = msg.data ?: return true
                 val requestId = data.getLong(NappletEmbedContract.KEY_FILE_CHOOSER_ID)
@@ -522,11 +530,16 @@ class EmbeddedNostrAppController(
                     }
                 }
             }
+
             NappletEmbedContract.MSG_SESSION_STATE -> {
                 val state = NappletEmbedContract.sessionStateOf(msg.data) ?: return true
                 publishLoadStatus(loadStatus.copy(session = state))
             }
-            NappletEmbedContract.MSG_ROUTE -> routedOverTor.value = msg.data?.getBoolean(NappletEmbedContract.KEY_ROUTE_TOR, false) ?: false
+
+            NappletEmbedContract.MSG_ROUTE -> {
+                routedOverTor.value = msg.data?.getBoolean(NappletEmbedContract.KEY_ROUTE_TOR, false) ?: false
+            }
+
             NappletEmbedContract.MSG_DOWNLOAD -> {
                 val data = msg.data
                 val download =
@@ -540,10 +553,12 @@ class EmbeddedNostrAppController(
                     }
                 onDownloadChanged?.invoke(download)
             }
+
             NappletEmbedContract.MSG_FIND_RESULT -> {
                 val data = msg.data ?: return true
                 _findResult.value = FindResult(data.getInt(NappletEmbedContract.KEY_FIND_ACTIVE), data.getInt(NappletEmbedContract.KEY_FIND_TOTAL))
             }
+
             NappletEmbedContract.MSG_CONSOLE_LOG -> {
                 val data = msg.data ?: return true
                 console.add(
@@ -555,6 +570,7 @@ class EmbeddedNostrAppController(
                     ),
                 )
             }
+
             NappletEmbedContract.MSG_MAGNIFIER_FRAME -> {
                 val data = msg.data ?: return true
                 val bytes = data.getByteArray(NappletEmbedContract.KEY_MAG_BYTES) ?: return true
@@ -568,7 +584,10 @@ class EmbeddedNostrAppController(
                     ),
                 )
             }
-            else -> return false
+
+            else -> {
+                return false
+            }
         }
         return true
     }

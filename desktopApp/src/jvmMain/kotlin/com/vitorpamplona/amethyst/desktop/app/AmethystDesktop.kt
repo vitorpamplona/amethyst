@@ -427,7 +427,10 @@ fun main(args: Array<String>) {
         var explainTray by remember { mutableStateOf(false) }
         val keepRunningInBackground: () -> Boolean = {
             when (BackgroundCloseRules.onClose(signerRunning, trayIcon != null)) {
-                BackgroundClose.QUIT -> false
+                BackgroundClose.QUIT -> {
+                    false
+                }
+
                 BackgroundClose.TRAY -> {
                     quitScope.launch {
                         if (withContext(Dispatchers.IO) { SystemTrayHost.showing() }) {

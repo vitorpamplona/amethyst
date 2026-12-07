@@ -2492,18 +2492,28 @@ private fun Throwable.isMeltDeclined(): Boolean =
         // A 4xx is a refusal, except for the answers that say a payment is under way or done
         // (11002 proofs pending, 11004 outputs pending, 20005 quote pending, 20006 invoice
         // already paid) and for a proxy giving up on a mint that may still be paying (408, 499).
-        is MintHttpException ->
+        is MintHttpException -> {
             httpStatus in 400..499 &&
                 httpStatus != 408 &&
                 httpStatus != 499 &&
                 code !in MELT_IN_FLIGHT_CODES &&
                 detail?.lowercase()?.let { "pending" in it || "already paid" in it } != true
+        }
+
         // CashuMintOperations.meltProofs: "Melt not completed (state=...)".
-        is MintProtocolException -> message?.contains("state=UNPAID") == true
+        is MintProtocolException -> {
+            message?.contains("state=UNPAID") == true
+        }
+
         // meltProofs' own check that the inputs cover the quote ("Inputs total X < required
         // Y"), made before anything is sent.
-        is IllegalArgumentException -> true
-        else -> false
+        is IllegalArgumentException -> {
+            true
+        }
+
+        else -> {
+            false
+        }
     }
 
 /** NUT-00 codes a melt can be answered with while its payment is under way or already done. */
@@ -2547,18 +2557,35 @@ private fun salvageLog(recoverableFromSeedSats: Long): String =
 /** English text of a melt failure, for logs and for callers that have no screen; `UserNoticeText` words the notice instead. */
 fun CashuMeltNotice.describe(): String =
     when (this) {
-        is CashuMeltNotice.CannotFund ->
+        is CashuMeltNotice.CannotFund -> {
             if (heldSats == null) {
                 "The cashu wallet can't cover this invoice with fee head-room"
             } else {
                 "Insufficient unspent proofs: the wallet holds $heldSats sat, the payment needs $neededSats sat"
             }
-        is CashuMeltNotice.NoQuote -> "The mint would not quote the invoice ($detail)"
-        is CashuMeltNotice.WrongQuote -> "The mint quoted $quotedSats sats for an $invoiceSats-sat invoice; refusing to melt"
-        is CashuMeltNotice.FeeTooHigh -> "The mint wants $feeSats sats of fees for an $invoiceSats-sat invoice; allowing at most $maxFeeSats"
-        is CashuMeltNotice.Refused -> "The mint did not pay the invoice ($detail)"
-        is CashuMeltNotice.Refunded -> "The mint did not pay the invoice and $returnedSats sats were returned to the wallet ($detail)"
-        is CashuMeltNotice.Aborted ->
+        }
+
+        is CashuMeltNotice.NoQuote -> {
+            "The mint would not quote the invoice ($detail)"
+        }
+
+        is CashuMeltNotice.WrongQuote -> {
+            "The mint quoted $quotedSats sats for an $invoiceSats-sat invoice; refusing to melt"
+        }
+
+        is CashuMeltNotice.FeeTooHigh -> {
+            "The mint wants $feeSats sats of fees for an $invoiceSats-sat invoice; allowing at most $maxFeeSats"
+        }
+
+        is CashuMeltNotice.Refused -> {
+            "The mint did not pay the invoice ($detail)"
+        }
+
+        is CashuMeltNotice.Refunded -> {
+            "The mint did not pay the invoice and $returnedSats sats were returned to the wallet ($detail)"
+        }
+
+        is CashuMeltNotice.Aborted -> {
             if (recoverableFromSeedSats == 0L) {
                 "The Lightning invoice was NOT paid: signing or publishing was denied, and the swap's " +
                     "$returnedSats sats were rolled back into the wallet."
@@ -2566,9 +2593,18 @@ fun CashuMeltNotice.describe(): String =
                 "The Lightning invoice was NOT paid: signing or publishing was denied and the wallet's recovery " +
                     "events were denied too" + salvageLog(recoverableFromSeedSats)
             }
-        is CashuMeltNotice.Unconfirmed ->
+        }
+
+        is CashuMeltNotice.Unconfirmed -> {
             "The mint has not confirmed whether the invoice was paid ($detail); do not pay it again until it does" +
                 salvageLog(unrecordedSats)
-        is CashuMeltNotice.PaidUnrecorded -> "The Lightning invoice was paid ($paidSats sats), but recording it in the wallet failed" + salvageLog(recoverableFromSeedSats)
-        is CashuMeltNotice.Failed -> detail
+        }
+
+        is CashuMeltNotice.PaidUnrecorded -> {
+            "The Lightning invoice was paid ($paidSats sats), but recording it in the wallet failed" + salvageLog(recoverableFromSeedSats)
+        }
+
+        is CashuMeltNotice.Failed -> {
+            detail
+        }
     }

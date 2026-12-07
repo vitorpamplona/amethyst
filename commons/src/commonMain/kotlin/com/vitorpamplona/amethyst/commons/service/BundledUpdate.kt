@@ -92,11 +92,15 @@ class BasicBundledUpdate(
                         return
                     }
                 }
+
                 RUNNING -> {
                     if (ignoreIfDoing || state.compareAndSet(RUNNING, DIRTY)) return
                 }
+
                 // DIRTY: a repeat run is already owed.
-                else -> return
+                else -> {
+                    return
+                }
             }
         }
     }

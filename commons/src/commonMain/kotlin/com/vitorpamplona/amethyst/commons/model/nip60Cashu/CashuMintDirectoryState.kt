@@ -189,6 +189,7 @@ class CashuMintDirectoryState(
                                         announcements[e.id] = e
                                         true
                                     }
+
                                     is MintRecommendationEvent -> {
                                         if (e.isCashuRecommendation()) {
                                             recommendations[e.id] = e
@@ -197,7 +198,10 @@ class CashuMintDirectoryState(
                                             false
                                         }
                                     }
-                                    else -> false
+
+                                    else -> {
+                                        false
+                                    }
                                 }
                             }
                         if (touched.isNotEmpty()) rebuildEntries()

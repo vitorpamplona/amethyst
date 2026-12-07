@@ -198,19 +198,47 @@ private class PageErrorCopy(
 
 private fun PageLoadFailure.errorCopy(viaTor: Boolean): PageErrorCopy =
     when (this) {
-        PageLoadFailure.NOT_FOUND -> PageErrorCopy(MaterialSymbols.PublicOff, Res.string.page_error_not_found_title, Res.string.page_error_not_found_body)
-        PageLoadFailure.UNREACHABLE ->
+        PageLoadFailure.NOT_FOUND -> {
+            PageErrorCopy(MaterialSymbols.PublicOff, Res.string.page_error_not_found_title, Res.string.page_error_not_found_body)
+        }
+
+        PageLoadFailure.UNREACHABLE -> {
             PageErrorCopy(
                 MaterialSymbols.PublicOff,
                 Res.string.page_error_unreachable_title,
                 if (viaTor) Res.string.page_error_unreachable_tor_body else Res.string.page_error_unreachable_body,
             )
-        PageLoadFailure.PROXY_DOWN -> PageErrorCopy(MaterialSymbols.SyncProblem, Res.string.page_error_proxy_down_title, Res.string.page_error_proxy_down_body)
-        PageLoadFailure.TIMED_OUT -> PageErrorCopy(MaterialSymbols.Timer, Res.string.page_error_timed_out_title, Res.string.page_error_timed_out_body)
-        PageLoadFailure.OFFLINE -> PageErrorCopy(MaterialSymbols.PublicOff, Res.string.page_error_offline_title, Res.string.page_error_offline_body)
-        PageLoadFailure.INSECURE -> PageErrorCopy(MaterialSymbols.NoEncryption, Res.string.page_error_insecure_title, Res.string.page_error_insecure_body)
-        PageLoadFailure.REDIRECT_LOOP -> PageErrorCopy(MaterialSymbols.Warning, Res.string.page_error_redirect_loop_title, Res.string.page_error_redirect_loop_body)
-        PageLoadFailure.ONION_NEEDS_TOR -> PageErrorCopy(MaterialSymbols.Lock, Res.string.page_error_onion_title, Res.string.page_error_onion_body)
-        PageLoadFailure.CLEARTEXT_BLOCKED -> PageErrorCopy(MaterialSymbols.NoEncryption, Res.string.page_error_cleartext_title, Res.string.page_error_cleartext_body)
-        PageLoadFailure.OTHER -> PageErrorCopy(MaterialSymbols.PublicOff, Res.string.page_error_other_title, Res.string.page_error_other_body)
+        }
+
+        PageLoadFailure.PROXY_DOWN -> {
+            PageErrorCopy(MaterialSymbols.SyncProblem, Res.string.page_error_proxy_down_title, Res.string.page_error_proxy_down_body)
+        }
+
+        PageLoadFailure.TIMED_OUT -> {
+            PageErrorCopy(MaterialSymbols.Timer, Res.string.page_error_timed_out_title, Res.string.page_error_timed_out_body)
+        }
+
+        PageLoadFailure.OFFLINE -> {
+            PageErrorCopy(MaterialSymbols.PublicOff, Res.string.page_error_offline_title, Res.string.page_error_offline_body)
+        }
+
+        PageLoadFailure.INSECURE -> {
+            PageErrorCopy(MaterialSymbols.NoEncryption, Res.string.page_error_insecure_title, Res.string.page_error_insecure_body)
+        }
+
+        PageLoadFailure.REDIRECT_LOOP -> {
+            PageErrorCopy(MaterialSymbols.Warning, Res.string.page_error_redirect_loop_title, Res.string.page_error_redirect_loop_body)
+        }
+
+        PageLoadFailure.ONION_NEEDS_TOR -> {
+            PageErrorCopy(MaterialSymbols.Lock, Res.string.page_error_onion_title, Res.string.page_error_onion_body)
+        }
+
+        PageLoadFailure.CLEARTEXT_BLOCKED -> {
+            PageErrorCopy(MaterialSymbols.NoEncryption, Res.string.page_error_cleartext_title, Res.string.page_error_cleartext_body)
+        }
+
+        PageLoadFailure.OTHER -> {
+            PageErrorCopy(MaterialSymbols.PublicOff, Res.string.page_error_other_title, Res.string.page_error_other_body)
+        }
     }

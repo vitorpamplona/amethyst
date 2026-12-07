@@ -284,8 +284,14 @@ fun scheduleForThisDevice(
             val task = synced.task
             FrontPageSchedule(task.enabled && optedIn.enabled && canPrintHere && hasWriteRelays && devicesPrint(task), task.cron.orEmpty(), task.tz)
         }
-        SyncedSchedule.Unknown -> null
-        else -> FrontPageSchedule()
+
+        SyncedSchedule.Unknown -> {
+            null
+        }
+
+        else -> {
+            FrontPageSchedule()
+        }
     }
 
 /** [seconds] rounded down to what "… ago" says: minutes under an hour, hours under a day, else days. */
@@ -422,10 +428,22 @@ fun viewOf(
 ): MorningScheduleView {
     val base = MorningScheduleView(printsHere = optedIn.enabled, canPrintHere = canPrintHere, hasWriteRelays = hasWriteRelays)
     return when (synced) {
-        SyncedSchedule.Unknown -> base.copy(state = ScheduleState.NOT_SET_UP)
-        is SyncedSchedule.Locked -> base.copy(state = ScheduleState.CANT_DECRYPT, retryable = true)
-        is SyncedSchedule.CantDecrypt -> base.copy(state = ScheduleState.CANT_DECRYPT, retryable = synced.retryable)
-        is SyncedSchedule.Unreadable -> base.copy(state = ScheduleState.UNREADABLE)
+        SyncedSchedule.Unknown -> {
+            base.copy(state = ScheduleState.NOT_SET_UP)
+        }
+
+        is SyncedSchedule.Locked -> {
+            base.copy(state = ScheduleState.CANT_DECRYPT, retryable = true)
+        }
+
+        is SyncedSchedule.CantDecrypt -> {
+            base.copy(state = ScheduleState.CANT_DECRYPT, retryable = synced.retryable)
+        }
+
+        is SyncedSchedule.Unreadable -> {
+            base.copy(state = ScheduleState.UNREADABLE)
+        }
+
         is SyncedSchedule.Readable -> {
             val task = synced.task
             val zone = FrontPageClock.cronZone(task.tz)
@@ -460,8 +478,10 @@ fun viewOf(
                 val missed =
                     when {
                         !task.namesRunner -> task.missedRun(zone, now)
+
                         // Not read yet: say nothing rather than warn about a paper that may be there.
                         !sites.runnerRead -> null
+
                         else -> ObserverSite.missedRun(task, sites.reader, sites.runner, zone, now)
                     }
                 shown.copy(
@@ -832,12 +852,24 @@ class FrontPageMorning(
             if (first != null && first != occurrence) return ScheduledOutcome.NOT_DUE
             first = occurrence
             when (ScheduledTaskClaims.decide(task, ObserverSchedule.TASK, occurrence, at, id, ownRun(id, occurrence))) {
-                Decision.NOT_RUNNABLE -> return ScheduledOutcome.NOT_RUNNER
+                Decision.NOT_RUNNABLE -> {
+                    return ScheduledOutcome.NOT_RUNNER
+                }
+
                 // NIP-FB, Runner: the reader named a runner (their Assistant) to print on schedule;
                 // no device of theirs claims or prints it. Printing by hand still works here.
-                Decision.RUNNER_NAMED -> return ScheduledOutcome.NOT_RUNNER
-                Decision.ALREADY_CLAIMED -> return ScheduledOutcome.ALREADY_CLAIMED
-                Decision.ATTEMPTED_HERE -> return ScheduledOutcome.ALREADY_ATTEMPTED
+                Decision.RUNNER_NAMED -> {
+                    return ScheduledOutcome.NOT_RUNNER
+                }
+
+                Decision.ALREADY_CLAIMED -> {
+                    return ScheduledOutcome.ALREADY_CLAIMED
+                }
+
+                Decision.ATTEMPTED_HERE -> {
+                    return ScheduledOutcome.ALREADY_ATTEMPTED
+                }
+
                 Decision.CLAIM -> {}
             }
             claimAndRun(state, read.relays, read.floor ?: event, task, occurrence, zone, id, by, alreadyDone, deadline, print)?.let { return it }
@@ -885,8 +917,14 @@ class FrontPageMorning(
 
                 val newest = ScheduledTaskClaims.winner(seen.value)?.let { state.taskOf(it) } ?: return@coroutineScope ScheduledOutcome.LOST_CLAIM
                 when (ScheduledTaskClaims.settle(newest, occurrence, id)) {
-                    ScheduledTaskClaims.Settled.LOST -> return@coroutineScope ScheduledOutcome.LOST_CLAIM
-                    ScheduledTaskClaims.Settled.AGAIN -> return@coroutineScope null
+                    ScheduledTaskClaims.Settled.LOST -> {
+                        return@coroutineScope ScheduledOutcome.LOST_CLAIM
+                    }
+
+                    ScheduledTaskClaims.Settled.AGAIN -> {
+                        return@coroutineScope null
+                    }
+
                     ScheduledTaskClaims.Settled.OURS -> {}
                 }
                 // From here the occurrence is this install's to run, and running may cost money.

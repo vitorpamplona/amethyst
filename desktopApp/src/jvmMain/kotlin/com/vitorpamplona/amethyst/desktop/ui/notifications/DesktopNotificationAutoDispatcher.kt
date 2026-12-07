@@ -237,16 +237,23 @@ class DesktopNotificationAutoDispatcher(
     private fun notifKindFor(event: Event): NotifKind? =
         when (event) {
             is ReactionEvent -> NotifKind.REACTION
+
             is RepostEvent, is GenericRepostEvent -> NotifKind.REPOST
+
             is ZapReceiptEvent, is NutzapEvent, is OnchainZapEvent -> NotifKind.ZAP
+
             is TextNoteEvent -> if (event.isNewThread()) NotifKind.MENTION else NotifKind.REPLY
+
             is CommentEvent -> NotifKind.REPLY
+
             is ChannelMessageEvent -> NotifKind.MENTION
+
             is EncryptedDmEvent,
             is ChatMessageEvent,
             is GiftWrapEvent,
             is ChatMessageEncryptedFileHeaderEvent,
             -> NotifKind.DM
+
             else -> null
         }
 
@@ -281,18 +288,44 @@ class DesktopNotificationAutoDispatcher(
                     }
                 }
 
-                NotifKind.DM -> loadStringRes(Res.string.desktop_notification_dm)
-                NotifKind.REPLY -> loadStringRes(Res.string.desktop_notification_reply, displayName)
-                NotifKind.MENTION -> loadStringRes(Res.string.desktop_notification_mention, displayName)
-                NotifKind.REPOST -> loadStringRes(Res.string.desktop_notification_repost, displayName)
-                NotifKind.REACTION -> loadStringRes(Res.string.desktop_notification_reaction, displayName)
-                NotifKind.FOLLOW -> loadStringRes(Res.string.desktop_notification_follow, displayName)
+                NotifKind.DM -> {
+                    loadStringRes(Res.string.desktop_notification_dm)
+                }
+
+                NotifKind.REPLY -> {
+                    loadStringRes(Res.string.desktop_notification_reply, displayName)
+                }
+
+                NotifKind.MENTION -> {
+                    loadStringRes(Res.string.desktop_notification_mention, displayName)
+                }
+
+                NotifKind.REPOST -> {
+                    loadStringRes(Res.string.desktop_notification_repost, displayName)
+                }
+
+                NotifKind.REACTION -> {
+                    loadStringRes(Res.string.desktop_notification_reaction, displayName)
+                }
+
+                NotifKind.FOLLOW -> {
+                    loadStringRes(Res.string.desktop_notification_follow, displayName)
+                }
+
                 // Posted by DesktopCalendarReminders, never classified from an event here.
-                NotifKind.CALENDAR -> loadStringRes(Res.string.calendar_reminder_default_title)
+                NotifKind.CALENDAR -> {
+                    loadStringRes(Res.string.calendar_reminder_default_title)
+                }
+
                 // Posted by DesktopNotifications.watchClaudeCode, never classified from an event.
-                NotifKind.AGENT -> loadStringRes(Res.string.claude_code_notify_finished, "Claude")
+                NotifKind.AGENT -> {
+                    loadStringRes(Res.string.claude_code_notify_finished, "Claude")
+                }
+
                 // Posted by the front page printer, never classified from an event here.
-                NotifKind.FRONT_PAGE -> loadStringRes(Res.string.front_page_ready_title)
+                NotifKind.FRONT_PAGE -> {
+                    loadStringRes(Res.string.front_page_ready_title)
+                }
             }
 
         // Never leak DM ciphertext into the body — decryption pipeline

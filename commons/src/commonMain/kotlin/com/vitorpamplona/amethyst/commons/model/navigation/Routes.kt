@@ -1556,12 +1556,12 @@ sealed class Route {
     ) : Route()
 }
 
-@Serializable
 /**
  * The tabs of [Route.Geocaches]. Views over one shared feed state rather than separate
  * destinations, so the map costs no additional relay subscription and Back always returns to
  * whichever list the user arrived from.
  */
+@Serializable
 enum class GeocacheTab {
     NEARBY,
     MAP,

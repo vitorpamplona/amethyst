@@ -536,7 +536,10 @@ private fun RepositoriesChip(
     val first = repos.firstOrNull()
     val label =
         when {
-            first == null -> stringRes(Res.string.claude_code_add_repository)
+            first == null -> {
+                stringRes(Res.string.claude_code_add_repository)
+            }
+
             else -> {
                 val name = candidates.firstOrNull { NostrWorkspaces.normalize(it.url) == NostrWorkspaces.normalize(first) }?.label ?: AgentWorkspaces.ownerAndName(first)
                 if (repos.size > 1) stringRes(Res.string.claude_code_repos_chip_more, name, repos.size - 1) else name

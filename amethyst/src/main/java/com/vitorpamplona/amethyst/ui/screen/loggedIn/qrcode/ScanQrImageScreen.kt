@@ -135,16 +135,26 @@ fun ScanQrImageScreen(
         val outcome = withContext(Dispatchers.IO) { QrImageImport.outcome(context, uri.toUri(), decoder) }
 
         when (outcome) {
-            ImageCodesOutcome.NothingFound -> state = ImageScanState.Failed(noCodeFound)
-            is ImageCodesOutcome.OnlyPartial -> state = ImageScanState.Failed(QrImageImport.partialProgressText(outcome.captured, outcome.total))
+            ImageCodesOutcome.NothingFound -> {
+                state = ImageScanState.Failed(noCodeFound)
+            }
+
+            is ImageCodesOutcome.OnlyPartial -> {
+                state = ImageScanState.Failed(QrImageImport.partialProgressText(outcome.captured, outcome.total))
+            }
+
             // One code alone is unambiguous, so asking would only add a tap.
-            is ImageCodesOutcome.Open -> resolve(classifyScannedPayload(outcome.text))
-            is ImageCodesOutcome.Choose ->
+            is ImageCodesOutcome.Open -> {
+                resolve(classifyScannedPayload(outcome.text))
+            }
+
+            is ImageCodesOutcome.Choose -> {
                 state =
                     ImageScanState.Choosing(
                         codes = outcome.texts.map(::classifyScannedPayload),
                         note = QrImageImport.partialNote(outcome.partial),
                     )
+            }
         }
     }
 
@@ -155,7 +165,9 @@ fun ScanQrImageScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             when (val current = state) {
-                is ImageScanState.Working -> CircularProgressIndicator()
+                is ImageScanState.Working -> {
+                    CircularProgressIndicator()
+                }
 
                 is ImageScanState.Failed -> {
                     Text(
@@ -173,7 +185,7 @@ fun ScanQrImageScreen(
                     }
                 }
 
-                is ImageScanState.Unsupported, is ImageScanState.Choosing -> Unit
+                is ImageScanState.Unsupported, is ImageScanState.Choosing -> {}
             }
         }
     }

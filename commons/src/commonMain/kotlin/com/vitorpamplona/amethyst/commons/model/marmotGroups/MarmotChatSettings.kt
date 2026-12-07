@@ -92,8 +92,14 @@ data class MarmotChatSettingsSnapshot(
     ): MarmotChatSettingsSnapshot {
         val on = value == "true"
         return when (setting) {
-            MarmotChatSetting.PIN -> copy(pinned = if (on) pinned + nostrGroupId else pinned - nostrGroupId)
-            MarmotChatSetting.ARCHIVE -> copy(archived = if (on) archived + nostrGroupId else archived - nostrGroupId)
+            MarmotChatSetting.PIN -> {
+                copy(pinned = if (on) pinned + nostrGroupId else pinned - nostrGroupId)
+            }
+
+            MarmotChatSetting.ARCHIVE -> {
+                copy(archived = if (on) archived + nostrGroupId else archived - nostrGroupId)
+            }
+
             MarmotChatSetting.MUTE -> {
                 val until = if (on) MUTED_FOREVER else value.toLongOrNull()
                 copy(muted = if (until == null) muted - nostrGroupId else muted + (nostrGroupId to until))
@@ -299,11 +305,16 @@ class MarmotChatSettings(
             val nostrId = byMlsId[item.chat] ?: continue
             if (skip(nostrId)) continue
             when (item) {
-                is SmallStateItem.Read -> onRead(nostrId, item)
-                is SmallStateItem.Versioned ->
+                is SmallStateItem.Read -> {
+                    onRead(nostrId, item)
+                }
+
+                is SmallStateItem.Versioned -> {
                     MarmotChatSetting.of(item.name)?.let { setting ->
                         applyRemote(nostrId, setting, item.value).forEach { (other, value) -> onLocalChange(nostrId, other, value) }
                     }
+                }
+
                 is SmallStateItem.Invite -> {}
             }
         }

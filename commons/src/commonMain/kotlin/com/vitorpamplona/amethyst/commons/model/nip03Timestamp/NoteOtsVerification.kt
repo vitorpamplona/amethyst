@@ -49,12 +49,22 @@ fun Note.justOtsVerification(): VerificationState? = otsVerification
 suspend fun Note.cacheVerifyOts(resolver: OtsResolver): VerificationState {
     val event = event as? OtsEvent ?: return VerificationState.Error("Not an OTS event")
     return when (val current = otsVerification) {
-        is VerificationState.Verified -> current
-        is VerificationState.Error -> current
-        is VerificationState.NetworkError ->
+        is VerificationState.Verified -> {
+            current
+        }
+
+        is VerificationState.Error -> {
+            current
+        }
+
+        is VerificationState.NetworkError -> {
             if (current.time < TimeUtils.fiveMinutesAgo()) verifyOts(event, resolver) else current
+        }
+
         // null, or a leftover non-terminal state from an interrupted run: (re)verify.
-        else -> verifyOts(event, resolver)
+        else -> {
+            verifyOts(event, resolver)
+        }
     }
 }
 

@@ -247,16 +247,26 @@ private fun unknownKindLabel(digest: UnknownEventDigest): String = if (digest.ki
 private fun UnknownContentLine(content: ContentShape) {
     val text =
         when (content) {
-            is ContentShape.Encrypted -> stringRes(Res.string.unknown_kind_encrypted, content.scheme.name.let { it.substring(0, 3) + "-" + it.substring(3) })
-            is ContentShape.Encoded ->
+            is ContentShape.Encrypted -> {
+                stringRes(Res.string.unknown_kind_encrypted, content.scheme.name.let { it.substring(0, 3) + "-" + it.substring(3) })
+            }
+
+            is ContentShape.Encoded -> {
                 when (content.encoding) {
                     BlobEncoding.HEX -> pluralStringRes(Res.plurals.unknown_kind_encoded_hex, content.length, content.length)
                     BlobEncoding.BASE64 -> pluralStringRes(Res.plurals.unknown_kind_encoded_base64, content.length, content.length)
                     BlobEncoding.JSON -> pluralStringRes(Res.plurals.unknown_kind_encoded_json, content.length, content.length)
                     BlobEncoding.OPAQUE -> pluralStringRes(Res.plurals.unknown_kind_encoded_opaque, content.length, content.length)
                 }
-            is ContentShape.Json -> if (content.isArray) pluralStringRes(Res.plurals.unknown_kind_json_items, content.size, content.size) else null
-            else -> null
+            }
+
+            is ContentShape.Json -> {
+                if (content.isArray) pluralStringRes(Res.plurals.unknown_kind_json_items, content.size, content.size) else null
+            }
+
+            else -> {
+                null
+            }
         } ?: return
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Icon(
@@ -394,7 +404,9 @@ private fun RawTagRow(
                     TagExtras(tag.values.drop(1))
                 }
 
-                else -> tag.values.filter { it.isNotEmpty() }.forEach { TagValue(it) }
+                else -> {
+                    tag.values.filter { it.isNotEmpty() }.forEach { TagValue(it) }
+                }
             }
         }
     }

@@ -119,8 +119,11 @@ class DesktopNappletFilePort(
         withContext(Dispatchers.IO) {
             guard {
                 when (mode) {
-                    NappletFsWriteMode.Replace -> replace(File(handle), data)
-                    NappletFsWriteMode.Append ->
+                    NappletFsWriteMode.Replace -> {
+                        replace(File(handle), data)
+                    }
+
+                    NappletFsWriteMode.Append -> {
                         RandomAccessFile(handle, "rw").use { file ->
                             val start = file.length()
                             try {
@@ -132,12 +135,15 @@ class DesktopNappletFilePort(
                             }
                             file.length()
                         }
-                    is NappletFsWriteMode.Patch ->
+                    }
+
+                    is NappletFsWriteMode.Patch -> {
                         RandomAccessFile(handle, "rw").use { file ->
                             file.seek(mode.offset)
                             file.write(data)
                             file.length()
                         }
+                    }
                 }
             }
         }

@@ -155,7 +155,10 @@ internal class PasswordKeyFile(
         if (declined) throw KeyNotKeptException("Keys are not kept on this device")
         val asker = prompts ?: throw SecureStorageException("No OS keyring, and nothing can ask for a password")
         return when (val answer = asker.createPassword()) {
-            is NewPasswordAnswer.Password -> answer.password.also { password = it }
+            is NewPasswordAnswer.Password -> {
+                answer.password.also { password = it }
+            }
+
             NewPasswordAnswer.DontRemember -> {
                 declined = true
                 throw KeyNotKeptException("Keys are not kept on this device")

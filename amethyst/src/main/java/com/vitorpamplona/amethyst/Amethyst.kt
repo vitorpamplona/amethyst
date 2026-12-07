@@ -101,7 +101,9 @@ class Amethyst : Application() {
                 // made of (account load timings, Tor status transitions, the relay census), so the
                 // one variant whose numbers are trustworthy was also the one we could not read.
                 VERBOSE_LOGS && isDebug -> LogLevel.DEBUG
+
                 isDebug -> LogLevel.INFO
+
                 else -> LogLevel.WARN
             }
 

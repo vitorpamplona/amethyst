@@ -191,7 +191,10 @@ private fun GeohashChatRoom(
                     val prefix = minOf(device.length, geohash.length)
                     device.take(prefix) != geohash.take(prefix)
                 }
-                else -> teleported
+
+                else -> {
+                    teleported
+                }
             }
         }
     LaunchedEffect(isTeleported) { newMessageModel.geohashTeleported = isTeleported }

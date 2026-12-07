@@ -133,8 +133,10 @@ class BuildGate(
         val finished = snapshot.state is GateState.Passed || snapshot.state is GateState.Failed
         return when {
             !scriptExists() -> GateState.None
+
             // A finished run counts only for the work it checked.
             finished && (snapshot.currentWork == null || snapshot.checkedWork != snapshot.currentWork) -> GateState.Outdated
+
             else -> snapshot.state
         }
     }

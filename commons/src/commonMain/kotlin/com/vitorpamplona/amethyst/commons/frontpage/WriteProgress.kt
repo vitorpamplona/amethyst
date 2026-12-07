@@ -150,6 +150,7 @@ class WriteTracker(
                 log.add(PrintLogKind.REQUEST_SENT, numbers = listOf(round))
                 null
             }
+
             WriterEvent.FirstByte, WriterEvent.KeepAlive -> {
                 if (!heard) {
                     heard = true
@@ -157,13 +158,16 @@ class WriteTracker(
                 }
                 null
             }
-            WriterEvent.AllAtOnce ->
+
+            WriterEvent.AllAtOnce -> {
                 if (step.phase == WritePhase.ALL_AT_ONCE) {
                     null
                 } else {
                     log.add(PrintLogKind.ALL_AT_ONCE)
                     next(step.copy(phase = WritePhase.ALL_AT_ONCE))
                 }
+            }
+
             is WriterEvent.Reasoning -> {
                 log.reasoning(event.delta)
                 if (step.phase == WritePhase.WAITING) {
@@ -173,7 +177,10 @@ class WriteTracker(
                     null
                 }
             }
-            is WriterEvent.Text -> text(event)
+
+            is WriterEvent.Text -> {
+                text(event)
+            }
         }
 
     private fun text(event: WriterEvent.Text): PrintStep.Write? {

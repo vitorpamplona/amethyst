@@ -160,12 +160,19 @@ private data class RsvpStatusLook(
 @Composable
 private fun rsvpStatusLook(status: RSVPStatusTag.STATUS?): RsvpStatusLook =
     when (status) {
-        RSVPStatusTag.STATUS.ACCEPTED ->
+        RSVPStatusTag.STATUS.ACCEPTED -> {
             RsvpStatusLook(stringResource(Res.string.calendar_rsvp_going), MaterialTheme.colorScheme.primary, MaterialSymbols.CheckCircle)
-        RSVPStatusTag.STATUS.TENTATIVE ->
+        }
+
+        RSVPStatusTag.STATUS.TENTATIVE -> {
             RsvpStatusLook(stringResource(Res.string.calendar_rsvp_maybe), MaterialTheme.colorScheme.tertiary, MaterialSymbols.Schedule)
-        RSVPStatusTag.STATUS.DECLINED ->
+        }
+
+        RSVPStatusTag.STATUS.DECLINED -> {
             RsvpStatusLook(stringResource(Res.string.calendar_rsvp_not_going), MaterialTheme.colorScheme.error, MaterialSymbols.Cancel)
-        null ->
+        }
+
+        null -> {
             RsvpStatusLook("—", Color.Gray, MaterialSymbols.CalendarMonth)
+        }
     }

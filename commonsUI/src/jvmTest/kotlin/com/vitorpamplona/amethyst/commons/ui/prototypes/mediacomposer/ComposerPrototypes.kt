@@ -179,9 +179,18 @@ private fun PostButton(composer: PrototypeComposer) {
                 Spacer(Modifier.width(8.dp))
                 Text(if (ordered.isEmpty()) "Posting" else "Uploading $done/${ordered.size}")
             }
-            ComposerPhase.NEEDS_ATTENTION -> Text("Try again")
-            ComposerPhase.PUBLISHED -> Text("Posted")
-            ComposerPhase.EDITING -> Text("Post")
+
+            ComposerPhase.NEEDS_ATTENTION -> {
+                Text("Try again")
+            }
+
+            ComposerPhase.PUBLISHED -> {
+                Text("Posted")
+            }
+
+            ComposerPhase.EDITING -> {
+                Text("Post")
+            }
         }
     }
 }

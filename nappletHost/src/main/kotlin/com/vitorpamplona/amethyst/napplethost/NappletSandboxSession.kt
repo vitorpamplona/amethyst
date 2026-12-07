@@ -315,9 +315,15 @@ internal class NappletIpcBridge(
                 onReply(result)
                 deliver(result.toString())
             }
+
             // A subscription push (relay.event/relay.eose), keyed by subId, not a request id: as it is.
-            NappletIpc.MSG_PUSH -> deliver(data.getString(NappletIpc.KEY_PAYLOAD) ?: return true)
-            else -> return false
+            NappletIpc.MSG_PUSH -> {
+                deliver(data.getString(NappletIpc.KEY_PAYLOAD) ?: return true)
+            }
+
+            else -> {
+                return false
+            }
         }
         return true
     }

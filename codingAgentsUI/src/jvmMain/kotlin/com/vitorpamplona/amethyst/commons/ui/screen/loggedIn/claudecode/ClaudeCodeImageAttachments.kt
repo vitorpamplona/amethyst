@@ -131,14 +131,20 @@ class ComposerAttachments {
                 try {
                     val clipboard = Toolkit.getDefaultToolkit().systemClipboard
                     when {
-                        clipboard.isDataFlavorAvailable(DataFlavor.javaFileListFlavor) ->
+                        clipboard.isDataFlavorAvailable(DataFlavor.javaFileListFlavor) -> {
                             (clipboard.getData(DataFlavor.javaFileListFlavor) as? List<*>)
                                 ?.filterIsInstance<File>()
                                 ?.filter { it.extension.lowercase() in ImageInput.EXTENSIONS }
                                 .orEmpty()
-                        clipboard.isDataFlavorAvailable(DataFlavor.imageFlavor) ->
+                        }
+
+                        clipboard.isDataFlavorAvailable(DataFlavor.imageFlavor) -> {
                             (clipboard.getData(DataFlavor.imageFlavor) as? AwtImage)?.let { listOf(savePasted(it)) }.orEmpty()
-                        else -> emptyList()
+                        }
+
+                        else -> {
+                            emptyList()
+                        }
                     }
                 } catch (e: Exception) {
                     // The clipboard can be busy, or hold something it then fails to hand over.

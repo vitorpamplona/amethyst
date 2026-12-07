@@ -124,7 +124,10 @@ fun DesktopQrScannerDialog(
                 handled = true
                 currentOnDismiss()
             }
-            ScanOutcome.NotSupported -> rejected = classifyScannedPayload(text)
+
+            ScanOutcome.NotSupported -> {
+                rejected = classifyScannedPayload(text)
+            }
         }
     }
 
@@ -166,12 +169,18 @@ fun DesktopQrScannerDialog(
                         scope.launch {
                             try {
                                 when (val clip = withContext(Dispatchers.IO) { readClipboardForQr() }) {
-                                    is QrClip.Text -> submit(clip.text)
+                                    is QrClip.Text -> {
+                                        submit(clip.text)
+                                    }
+
                                     is QrClip.Picture -> {
                                         val code = withContext(Dispatchers.IO) { decodeQrCode(clip.image) }
                                         if (code == null) notice = noCodeInImage else submit(code)
                                     }
-                                    null -> notice = clipboardEmpty
+
+                                    null -> {
+                                        notice = clipboardEmpty
+                                    }
                                 }
                             } finally {
                                 busy = false
@@ -249,11 +258,17 @@ private fun readClipboardForQr(): QrClip? =
     try {
         val clipboard = Toolkit.getDefaultToolkit().systemClipboard
         when {
-            clipboard.isDataFlavorAvailable(DataFlavor.imageFlavor) ->
+            clipboard.isDataFlavorAvailable(DataFlavor.imageFlavor) -> {
                 (clipboard.getData(DataFlavor.imageFlavor) as? Image)?.let { QrClip.Picture(it.toBufferedImage()) }
-            clipboard.isDataFlavorAvailable(DataFlavor.stringFlavor) ->
+            }
+
+            clipboard.isDataFlavorAvailable(DataFlavor.stringFlavor) -> {
                 (clipboard.getData(DataFlavor.stringFlavor) as? String)?.takeIf { it.isNotBlank() }?.let { QrClip.Text(it) }
-            else -> null
+            }
+
+            else -> {
+                null
+            }
         }
     } catch (e: Exception) {
         if (e is CancellationException) throw e

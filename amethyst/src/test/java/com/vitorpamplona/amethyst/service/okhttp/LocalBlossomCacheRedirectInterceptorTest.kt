@@ -218,7 +218,10 @@ class LocalBlossomCacheRedirectInterceptorTest {
             arrayOf(Interceptor.Chain::class.java),
         ) { _, method, args ->
             when (method.name) {
-                "request" -> request
+                "request" -> {
+                    request
+                }
+
                 "proceed" -> {
                     val proceeded = args[0] as Request
                     captured.add(proceeded.url.toString())
@@ -231,7 +234,10 @@ class LocalBlossomCacheRedirectInterceptorTest {
                         .body("".toResponseBody(null))
                         .build()
                 }
-                else -> throw UnsupportedOperationException(method.name)
+
+                else -> {
+                    throw UnsupportedOperationException(method.name)
+                }
             }
         } as Interceptor.Chain
     }

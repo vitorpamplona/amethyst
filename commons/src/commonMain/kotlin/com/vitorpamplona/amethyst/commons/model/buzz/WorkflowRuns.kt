@@ -193,8 +193,11 @@ object WorkflowRunAggregator {
                 ?: when {
                     // An approval that hasn't been granted yet holds the run at the gate.
                     approval != null && (grantAt == null || approval.createdAt > grantAt) -> WorkflowRunState.AWAITING_APPROVAL
+
                     grantAt != null -> WorkflowRunState.APPROVED
+
                     steps.isNotEmpty() || triggered != null -> WorkflowRunState.RUNNING
+
                     else -> WorkflowRunState.TRIGGERED
                 }
 

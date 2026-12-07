@@ -85,11 +85,16 @@ class NotifyCoordinator(
                 msg: Message,
             ) {
                 when (msg) {
-                    is OkMessage ->
+                    is OkMessage -> {
                         if (!msg.success) {
                             signerOfAuthEvent.get(msg.eventId)?.let { billedPubkeyAt[relay.url] = it }
                         }
-                    is NotifyMessage -> route(relay.url, msg.message)
+                    }
+
+                    is NotifyMessage -> {
+                        route(relay.url, msg.message)
+                    }
+
                     else -> {}
                 }
             }

@@ -115,8 +115,9 @@ object Bolt12SendCommands {
             val zap = Bolt12ZapActions.buildZap(ctx.signer, intent, proof, anonymous = false)
 
             when (val result = Bolt12ZapActions.validate(zap)) {
-                is Bolt12ZapValidation.Invalid ->
+                is Bolt12ZapValidation.Invalid -> {
                     return Output.error("invalid_zap", "assembled zap failed validation: ${result.reason.name}; nothing published")
+                }
 
                 is Bolt12ZapValidation.Valid -> {
                     val recipientInbox: Set<NormalizedRelayUrl> =

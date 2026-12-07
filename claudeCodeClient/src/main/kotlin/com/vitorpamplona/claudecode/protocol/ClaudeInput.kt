@@ -140,7 +140,7 @@ object ClaudeInput {
         controlSuccess(
             request.requestId,
             when (decision) {
-                is PermissionDecision.Allow ->
+                is PermissionDecision.Allow -> {
                     buildJsonObject {
                         put("behavior", "allow")
                         // Sent even when unchanged: older CLIs read the input to run from here.
@@ -148,20 +148,25 @@ object ClaudeInput {
                         decision.updatedPermissions?.takeIf { it.isNotEmpty() }?.let { put("updatedPermissions", it) }
                         request.toolUseId?.let { put("toolUseID", it) }
                     }
-                is PermissionDecision.Answer ->
+                }
+
+                is PermissionDecision.Answer -> {
                     buildJsonObject {
                         put("behavior", "allow")
                         val questions = request.questions
                         put("updatedInput", if (questions != null) ClaudeQuestions.answeredInput(request.input, questions, decision, unansweredNotes) else request.input)
                         request.toolUseId?.let { put("toolUseID", it) }
                     }
-                is PermissionDecision.Deny ->
+                }
+
+                is PermissionDecision.Deny -> {
                     buildJsonObject {
                         put("behavior", "deny")
                         put("message", decision.message)
                         if (decision.interrupt) put("interrupt", true)
                         request.toolUseId?.let { put("toolUseID", it) }
                     }
+                }
             },
         )
 }

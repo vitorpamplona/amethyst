@@ -131,6 +131,7 @@ class VideoHeadPrefetcher(
                     when {
                         // Cancelled because the feed left: let a later visit retry it.
                         job.isCancelled -> attempted.remove(url)
+
                         failed -> remember(url, now() + RETRY_FAILED_MS)
                     }
                 }

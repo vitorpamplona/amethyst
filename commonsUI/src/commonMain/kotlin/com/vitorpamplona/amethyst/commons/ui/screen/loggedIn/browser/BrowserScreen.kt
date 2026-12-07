@@ -376,7 +376,7 @@ private fun BrowserLauncher(
                 .fillMaxSize()
                 .padding(padding)
         when {
-            typed.isNotBlank() ->
+            typed.isNotBlank() -> {
                 SuggestionGrid(
                     entered = field.text,
                     searchEngine = searchEngine,
@@ -390,6 +390,8 @@ private fun BrowserLauncher(
                     onRemoveFromHistory = { appServices.browserHistory.remove(it) },
                     modifier = contentModifier,
                 )
+            }
+
             else -> {
                 val favoriteUrls = remember(apps) { apps.filterIsInstance<FavoriteApp.WebApp>().mapTo(HashSet()) { it.url } }
                 // Hardcoded starter web apps, minus any the user already pinned (those show under Favorites).
@@ -517,18 +519,23 @@ private fun OmniBar(
                                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                                 when (event.key) {
                                     // Tab takes the ghost completion instead of moving focus away.
-                                    Key.Tab ->
+                                    Key.Tab -> {
                                         if (hasCompletion) {
                                             onAcceptCompletion()
                                             true
                                         } else {
                                             false
                                         }
+                                    }
+
                                     Key.Escape -> {
                                         focusManager.clearFocus()
                                         true
                                     }
-                                    else -> false
+
+                                    else -> {
+                                        false
+                                    }
                                 }
                             },
                 )
@@ -909,22 +916,28 @@ private fun Note.toDiscoverNostrApp(): DiscoverNostrApp? {
             fallback = Res.string.browser_nsite_default_label
             description = event.description()
         }
+
         is NamedSiteEvent -> {
             label = event.title()?.ifBlank { null } ?: event.identifier()
             fallback = Res.string.browser_nsite_default_label
             description = event.description()
         }
+
         is RootNappletEvent -> {
             label = event.title()?.ifBlank { null } ?: ""
             fallback = Res.string.browser_napplet_default_label
             description = event.content
         }
+
         is NamedNappletEvent -> {
             label = event.title()?.ifBlank { null } ?: event.identifier()
             fallback = Res.string.browser_napplet_default_label
             description = event.content
         }
-        else -> return null
+
+        else -> {
+            return null
+        }
     }
     return DiscoverNostrApp(FavoriteApp.NostrApp(coordinate, label, 0L), description, fallback)
 }

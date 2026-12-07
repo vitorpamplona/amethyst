@@ -149,25 +149,46 @@ fun ConcordInviteScreen(
                 }
             state =
                 when (result) {
-                    null -> RedeemState.Failed(Res.string.concord_invite_failed, canRetry = true)
-                    is ConcordInviteResult.Joined -> RedeemState.Done(result.communityId)
-                    is ConcordInviteResult.InvalidLink ->
+                    null -> {
+                        RedeemState.Failed(Res.string.concord_invite_failed, canRetry = true)
+                    }
+
+                    is ConcordInviteResult.Joined -> {
+                        RedeemState.Done(result.communityId)
+                    }
+
+                    is ConcordInviteResult.InvalidLink -> {
                         RedeemState.Failed(Res.string.concord_invite_failed_invalid, canRetry = false)
-                    is ConcordInviteResult.Incompatible ->
+                    }
+
+                    is ConcordInviteResult.Incompatible -> {
                         RedeemState.Failed(Res.string.concord_invite_failed_incompatible, canRetry = false)
-                    is ConcordInviteResult.Revoked ->
+                    }
+
+                    is ConcordInviteResult.Revoked -> {
                         RedeemState.Failed(Res.string.concord_invite_failed_revoked, canRetry = false)
-                    is ConcordInviteResult.Banned ->
+                    }
+
+                    is ConcordInviteResult.Banned -> {
                         RedeemState.Failed(Res.string.concord_invite_failed_banned, canRetry = false)
-                    is ConcordInviteResult.Expired ->
+                    }
+
+                    is ConcordInviteResult.Expired -> {
                         RedeemState.Failed(Res.string.concord_invite_failed_expired, canRetry = false)
-                    is ConcordInviteResult.NotReachable ->
+                    }
+
+                    is ConcordInviteResult.NotReachable -> {
                         RedeemState.Failed(Res.string.concord_invite_failed, canRetry = true)
-                    is ConcordInviteResult.NotSaved ->
+                    }
+
+                    is ConcordInviteResult.NotSaved -> {
                         RedeemState.Failed(Res.string.concord_invite_failed_not_saved, canRetry = true)
+                    }
+
                     // Only a Direct Invite accept reports this; a link redeem never does.
-                    is ConcordInviteResult.InProgress ->
+                    is ConcordInviteResult.InProgress -> {
                         RedeemState.Failed(Res.string.concord_invite_failed, canRetry = true)
+                    }
                 }
         }
     }
@@ -187,7 +208,7 @@ fun ConcordInviteScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         when (state) {
-            is RedeemState.AwaitingConsent ->
+            is RedeemState.AwaitingConsent -> {
                 parsed?.let {
                     ConcordInviteConsent(
                         parsed = it,
@@ -195,6 +216,7 @@ fun ConcordInviteScreen(
                         onJoin = { state = RedeemState.Working },
                     )
                 }
+            }
 
             is RedeemState.Working -> {
                 CircularProgressIndicator()
@@ -227,7 +249,7 @@ fun ConcordInviteScreen(
                 }
             }
 
-            is RedeemState.Done -> Unit
+            is RedeemState.Done -> {}
         }
     }
 }

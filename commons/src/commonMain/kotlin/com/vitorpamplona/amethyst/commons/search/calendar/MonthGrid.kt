@@ -107,21 +107,23 @@ object SearchCalendar {
         today: SearchDate,
     ): ImmutableList<QuickPick> =
         when (field) {
-            DateField.SINCE ->
+            DateField.SINCE -> {
                 listOf(
                     "Today" to 0,
                     "Last 7 days" to -6,
                     "Last 30 days" to -29,
                     "Last 90 days" to -89,
                 )
+            }
 
-            DateField.UNTIL ->
+            DateField.UNTIL -> {
                 listOf(
                     "Today" to 0,
                     "Yesterday" to -1,
                     "A week ago" to -7,
                     "A month ago" to -30,
                 )
+            }
         }.map { (label, offset) -> QuickPick(label, today.plusDays(offset).ymd()) }
             .toImmutableList()
 }

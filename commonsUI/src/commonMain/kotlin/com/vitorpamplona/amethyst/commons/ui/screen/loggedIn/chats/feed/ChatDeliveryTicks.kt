@@ -219,12 +219,13 @@ private fun ChatDeliveryDetailDialog(
 
                 val recipients = delivery?.recipients
                 when {
-                    !recipients.isNullOrEmpty() ->
+                    !recipients.isNullOrEmpty() -> {
                         recipients.forEach { recipient ->
                             RecipientDeliveryRow(recipient, accountViewModel, nav)
                         }
+                    }
 
-                    delivery != null && delivery.targetRelays.isNotEmpty() ->
+                    delivery != null && delivery.targetRelays.isNotEmpty() -> {
                         delivery.targetRelays.sortedBy { it.url }.forEach { relay ->
                             RelayDeliveryRow(
                                 relay = relay,
@@ -232,19 +233,22 @@ private fun ChatDeliveryDetailDialog(
                                 rejection = delivery.rejectedRelays[relay],
                             )
                         }
+                    }
 
-                    seenOnRelays.isNotEmpty() ->
+                    seenOnRelays.isNotEmpty() -> {
                         // Untracked (sent before a restart): only the seen-on set is known.
                         seenOnRelays.sortedBy { it.url }.forEach { relay ->
                             RelayDeliveryRow(relay = relay, accepted = true)
                         }
+                    }
 
-                    channelRelays.isNotEmpty() ->
+                    channelRelays.isNotEmpty() -> {
                         channelRelays.sortedBy { it.url }.forEach { relay ->
                             RelayDeliveryRow(relay = relay, accepted = true)
                         }
+                    }
 
-                    else ->
+                    else -> {
                         // Nothing to list: our own just-sent message no relay has acknowledged
                         // yet (pending), or a received/old message with no recorded relays.
                         Text(
@@ -258,6 +262,7 @@ private fun ChatDeliveryDetailDialog(
                                 ),
                             color = MaterialTheme.colorScheme.placeholderText,
                         )
+                    }
                 }
             }
         },
@@ -373,7 +378,7 @@ private fun RenderDeliveryTicks(
             return
         }
 
-        else -> Unit
+        else -> {}
     }
 
     // Every targeted relay refused it: it will never arrive. Not "pending" — the detail dialog
@@ -433,17 +438,20 @@ private fun DeliveryLadderTick(
     fullyAccepted: Boolean,
 ) {
     when {
-        pending ->
+        pending -> {
             TickIcon(MaterialSymbols.Schedule, Res.string.chat_delivery_pending, MaterialTheme.colorScheme.placeholderText)
+        }
 
         // Same caption gray as the time beside it: the single vs double check already says
         // how far it got, and a green glyph on every bubble was a third accent on the screen.
         // Color is kept for the states that need the reader: rejected and failed.
-        fullyAccepted ->
+        fullyAccepted -> {
             TickIcon(MaterialSymbols.DoneAll, Res.string.chat_delivery_delivered_all, MaterialTheme.colorScheme.placeholderText)
+        }
 
-        else ->
+        else -> {
             TickIcon(MaterialSymbols.Done, Res.string.chat_delivery_accepted, MaterialTheme.colorScheme.placeholderText)
+        }
     }
 }
 

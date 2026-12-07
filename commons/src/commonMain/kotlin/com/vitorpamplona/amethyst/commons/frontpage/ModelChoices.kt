@@ -150,11 +150,16 @@ object ModelChoices {
             joined.joinToString(" ") { word ->
                 when {
                     word.lowercase() in UPPER -> word.uppercase()
+
                     word.lowercase() in CASED -> CASED.getValue(word.lowercase())
+
                     // OpenAI's reasoning models are written lower case: o3, o4-mini.
                     O_SERIES.matches(word) -> word.lowercase()
+
                     SIZE.matches(word) -> word.uppercase()
+
                     word.first().isLetter() -> word.replaceFirstChar { it.uppercaseChar() }
+
                     else -> word
                 }
             }

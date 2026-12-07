@@ -66,9 +66,16 @@ object AndroidSdk {
         os: String,
     ): List<String> =
         when {
-            os.startsWith("Mac", ignoreCase = true) -> listOf("$home/Library/Android/sdk")
-            os.startsWith("Windows", ignoreCase = true) ->
+            os.startsWith("Mac", ignoreCase = true) -> {
+                listOf("$home/Library/Android/sdk")
+            }
+
+            os.startsWith("Windows", ignoreCase = true) -> {
                 listOfNotNull(parent["LOCALAPPDATA"]?.let { "$it\\Android\\Sdk" }, "$home\\AppData\\Local\\Android\\Sdk")
-            else -> listOf("$home/Android/Sdk", "$home/Android/sdk")
+            }
+
+            else -> {
+                listOf("$home/Android/Sdk", "$home/Android/sdk")
+            }
         }
 }

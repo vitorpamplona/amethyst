@@ -288,10 +288,16 @@ fun DevicePanel(
             // Every state of a device draws in the same frame, so nothing jumps when it comes up.
             val stage = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp)
             when {
-                !state.loaded -> EmptyState(MaterialSymbols.PhoneAndroid, stringRes(Res.string.device_looking), progress = true)
+                !state.loaded -> {
+                    EmptyState(MaterialSymbols.PhoneAndroid, stringRes(Res.string.device_looking), progress = true)
+                }
+
                 // No Android SDK says so only where there are no simulators either: a Mac with Xcode alone still has devices.
-                !state.anyPlatform -> EmptyState(MaterialSymbols.PhoneAndroid, stringRes(Res.string.devices_none_installed))
-                !state.android.adbFound && !state.ios.xcodeFound ->
+                !state.anyPlatform -> {
+                    EmptyState(MaterialSymbols.PhoneAndroid, stringRes(Res.string.devices_none_installed))
+                }
+
+                !state.android.adbFound && !state.ios.xcodeFound -> {
                     EmptyState(
                         MaterialSymbols.PhoneAndroid,
                         stringRes(
@@ -301,14 +307,18 @@ fun DevicePanel(
                                 .orEmpty(),
                         ),
                     )
-                device == null ->
+                }
+
+                device == null -> {
                     NoDevice(
                         state,
                         startsCopies = viewModel.startsCopies,
                         modifier = Modifier.weight(1f),
                         onStart = { viewModel.start(it.id) },
                     )
-                !online ->
+                }
+
+                !online -> {
                     DeviceFrame(PHONE_RATIO, focused = false, modifier = stage) {
                         when (device.status) {
                             DeviceStatus.STARTING -> FrameMessage(stringRes(Res.string.device_starting, device.name), progress = true)
@@ -318,13 +328,17 @@ fun DevicePanel(
                             else -> FrameMessage(stringRes(Res.string.device_offline, device.name), progress = false)
                         }
                     }
+                }
+
                 else -> {
                     if (device.kind == DeviceKind.PHYSICAL) AgentLeave(device) { viewModel.allowAgent(device.serial, it) }
                     val c = connection
                     when {
                         c != null -> LiveDeviceScreen(connection = c, activity = viewModel.activity, agentName = agentName, modifier = stage)
+
                         // Without idb's companion a simulator has no screen to show here: say how to get it.
                         device.isIos && !state.ios.idbFound -> DeviceFrame(PHONE_RATIO, focused = false, modifier = stage) { FrameMessage(stringRes(Res.string.device_ios_no_idb), progress = false) }
+
                         else -> DeviceFrame(PHONE_RATIO, focused = false, modifier = stage) { FrameMessage("", progress = true) }
                     }
                 }
@@ -656,14 +670,18 @@ private fun statusLine(
     val how =
         when (device.status) {
             // A desktop screen says what it is (its details); the adb wording is Android's.
-            DeviceStatus.ONLINE ->
+            DeviceStatus.ONLINE -> {
                 when {
                     device.isDesktop -> null
                     live -> stringRes(Res.string.device_status_live)
                     device.isIos -> stringRes(Res.string.device_ios_status_polled)
                     else -> stringRes(Res.string.device_status_polled)
                 }
-            else -> null
+            }
+
+            else -> {
+                null
+            }
         }
     return listOfNotNull(how, deviceDetails(device, owner)).joinToString(" · ")
 }
@@ -792,11 +810,16 @@ private fun NoDevice(
             stringRes(
                 when {
                     startable.isEmpty() && state.ios.xcodeFound && !state.android.adbFound -> Res.string.device_ios_no_simulators
+
                     startable.isEmpty() && state.android.adbFound && !state.android.emulatorFound -> Res.string.device_no_emulator
+
                     startable.isEmpty() -> Res.string.device_no_avds
+
                     // How a copy starts differs: an emulator's from its saved state, a simulator's from what it holds.
                     startsCopies && androidOnes -> Res.string.device_copy_hint
+
                     startsCopies && iosOnes -> Res.string.device_ios_copy_hint
+
                     else -> Res.string.device_none_hint
                 },
             ),
@@ -964,10 +987,19 @@ private fun RunStatus(viewModel: DevicePanelViewModel) {
     // Run has nothing to build: say why, rather than a missing gradlew's path.
     if (folderGone) StatusCard(MaterialSymbols.Info, stringRes(Res.string.device_folder_gone))
     when (val r = run) {
-        is AppRunState.Building -> StatusCard(null, stringRes(Res.string.device_building, r.label, r.variant), progress = true)
-        is AppRunState.Installing -> StatusCard(null, stringRes(Res.string.device_installing, r.packageName), progress = true)
-        is AppRunState.Done -> StatusCard(MaterialSymbols.CheckCircle, stringRes(Res.string.device_run_done, r.packageName), tint = MaterialTheme.colorScheme.allGoodColor)
-        is AppRunState.Failed ->
+        is AppRunState.Building -> {
+            StatusCard(null, stringRes(Res.string.device_building, r.label, r.variant), progress = true)
+        }
+
+        is AppRunState.Installing -> {
+            StatusCard(null, stringRes(Res.string.device_installing, r.packageName), progress = true)
+        }
+
+        is AppRunState.Done -> {
+            StatusCard(MaterialSymbols.CheckCircle, stringRes(Res.string.device_run_done, r.packageName), tint = MaterialTheme.colorScheme.allGoodColor)
+        }
+
+        is AppRunState.Failed -> {
             StatusCard(
                 MaterialSymbols.Error,
                 stringRes(Res.string.device_run_failed, r.message),
@@ -977,7 +1009,9 @@ private fun RunStatus(viewModel: DevicePanelViewModel) {
                         { TextButton(onClick = { uriHandler.openUri(log.toURI().toString()) }) { Text(stringRes(Res.string.device_open_log)) } }
                     },
             )
-        AppRunState.Idle -> Unit
+        }
+
+        AppRunState.Idle -> {}
     }
 }
 

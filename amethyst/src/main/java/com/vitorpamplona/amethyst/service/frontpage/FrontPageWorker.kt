@@ -76,7 +76,11 @@ class AndroidFrontPageScheduler(
             }
         when (jobAction(jobs.map { it.state to it.tags }, next)) {
             JobAction.LEAVE -> {}
-            JobAction.CANCEL -> manager.cancelUniqueWork(name)
+
+            JobAction.CANCEL -> {
+                manager.cancelUniqueWork(name)
+            }
+
             JobAction.REPLACE -> {
                 val at = next ?: return
                 manager.enqueueUniqueWork(name, ExistingWorkPolicy.REPLACE, request(account, at - now, dueTag(at), schedule = schedule))

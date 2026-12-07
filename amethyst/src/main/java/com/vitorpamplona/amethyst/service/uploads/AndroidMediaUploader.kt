@@ -291,6 +291,7 @@ class AndroidMediaUploader(
                             )
                         return withNotice(result, notice)
                     }
+
                     is UploadingState.Error -> {
                         if (firstError == null) firstError = result
                         if (shared.signerFailed) return result.also { updateState(0.0, it) }
@@ -408,9 +409,18 @@ class AndroidMediaUploader(
                                                     expiration = now + BUZZ_UPLOAD_TOKEN_SECS,
                                                 )
                                             }
-                                            forcedSigner != null -> BlossomAuthorizationEvent.createUploadAuth(hash, size, alt, forcedSigner)
-                                            useMedia -> account.createBlossomMediaAuth(hash, size, alt)
-                                            else -> account.createBlossomUploadAuth(hash, size, alt)
+
+                                            forcedSigner != null -> {
+                                                BlossomAuthorizationEvent.createUploadAuth(hash, size, alt, forcedSigner)
+                                            }
+
+                                            useMedia -> {
+                                                account.createBlossomMediaAuth(hash, size, alt)
+                                            }
+
+                                            else -> {
+                                                account.createBlossomUploadAuth(hash, size, alt)
+                                            }
                                         }
                                     }
                                 },
@@ -707,11 +717,16 @@ class AndroidMediaUploader(
 
             try {
                 return when (server.type) {
-                    ServerType.NIP96 -> uploadNIP96(finalUri, compressed.contentType, compressed.size, alt, contentWarningReason, server.baseUrl, null, null, account, forcedSigner, context)
-                    ServerType.Blossom ->
+                    ServerType.NIP96 -> {
+                        uploadNIP96(finalUri, compressed.contentType, compressed.size, alt, contentWarningReason, server.baseUrl, null, null, account, forcedSigner, context)
+                    }
+
+                    ServerType.Blossom -> {
                         uploadBlossomWithFallback(server, account) { baseUrl, shared ->
                             uploadBlossom(finalUri, compressed.contentType, compressed.size, alt, contentWarningReason, baseUrl, null, null, account, forcedSigner, context, shared)
                         }
+                    }
+
                     // Private to the workspace: never retried on, or mirrored to, a public server.
                     ServerType.BuzzWorkspace -> {
                         val clean = sanitizeForBuzzWorkspace(finalUri, compressed.contentType, context)
@@ -779,17 +794,22 @@ class AndroidMediaUploader(
 
             try {
                 return when (server.type) {
-                    ServerType.NIP96 -> uploadNIP96(encrypted.uri, encrypted.contentType, encrypted.size, alt, contentWarningReason, server.baseUrl, compressed.contentType, encrypted.originalHash, account, forcedSigner, context)
+                    ServerType.NIP96 -> {
+                        uploadNIP96(encrypted.uri, encrypted.contentType, encrypted.size, alt, contentWarningReason, server.baseUrl, compressed.contentType, encrypted.originalHash, account, forcedSigner, context)
+                    }
+
                     // The same encrypted file goes to every server tried, so its key, nonce and
                     // hash stay valid whichever one ends up holding it.
-                    ServerType.Blossom ->
+                    ServerType.Blossom -> {
                         uploadBlossomWithFallback(server, account) { baseUrl, shared ->
                             uploadBlossom(encrypted.uri, encrypted.contentType, encrypted.size, alt, contentWarningReason, baseUrl, compressed.contentType, encrypted.originalHash, account, forcedSigner, context, shared)
                         }
+                    }
 
-                    ServerType.BuzzWorkspace ->
+                    ServerType.BuzzWorkspace -> {
                         uploadBlossom(encrypted.uri, encrypted.contentType, encrypted.size, alt, contentWarningReason, server.baseUrl, compressed.contentType, encrypted.originalHash, account, forcedSigner, context, SharedUpload(), buzzWorkspace = true)
                             .also { if (it is UploadingState.Error) updateState(0.0, it) }
+                    }
                 }
             } finally {
                 deleteTempUri(encrypted.uri, uri)
@@ -1006,20 +1026,39 @@ class AndroidMediaUploader(
     ): Bitmap {
         val matrix = Matrix()
         when (orientation) {
-            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.setScale(-1f, 1f)
-            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.setRotate(180f)
-            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.setScale(1f, -1f)
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> {
+                matrix.setScale(-1f, 1f)
+            }
+
+            ExifInterface.ORIENTATION_ROTATE_180 -> {
+                matrix.setRotate(180f)
+            }
+
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> {
+                matrix.setScale(1f, -1f)
+            }
+
             ExifInterface.ORIENTATION_TRANSPOSE -> {
                 matrix.setRotate(90f)
                 matrix.postScale(-1f, 1f)
             }
-            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.setRotate(90f)
+
+            ExifInterface.ORIENTATION_ROTATE_90 -> {
+                matrix.setRotate(90f)
+            }
+
             ExifInterface.ORIENTATION_TRANSVERSE -> {
                 matrix.setRotate(-90f)
                 matrix.postScale(-1f, 1f)
             }
-            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.setRotate(-90f)
-            else -> return bitmap
+
+            ExifInterface.ORIENTATION_ROTATE_270 -> {
+                matrix.setRotate(-90f)
+            }
+
+            else -> {
+                return bitmap
+            }
         }
         return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
     }

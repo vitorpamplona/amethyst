@@ -96,7 +96,7 @@ allprojects {
         // `spotless { predeclareDeps() }` switch is deprecated and did nothing more.
         configure<SpotlessExtensionPredeclare> {
             kotlin {
-                ktlint("1.7.1")
+                ktlint("1.8.0")
             }
         }
     } else {
@@ -109,7 +109,7 @@ allprojects {
                 // re-vendor a merge conflict instead of a copy.
                 targetExclude("src/main/java/zxingcpp/**/*.kt")
 
-                ktlint("1.7.1")
+                ktlint("1.8.0")
                 licenseHeaderFile(
                     rootProject.file(".spotless/copyright.kt"),
                     "@file:|package|import|class|object|sealed|open|interface|abstract ",

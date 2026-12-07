@@ -597,7 +597,10 @@ internal fun hiddenThreadReplies(
     val placeholders = HashSet<String>()
     thread.forEachIndexed { i, note ->
         when {
-            i == 0 || note !in hidden -> kept.add(note)
+            i == 0 || note !in hidden -> {
+                kept.add(note)
+            }
+
             answered[i] || note.idHex == focusedNoteId -> {
                 kept.add(note)
                 placeholders.add(note.idHex)
@@ -992,10 +995,22 @@ private fun FullBleedNoteCompose(
             // Keep in sync with hasThreadHeader(): these kinds get a thread-only header here and a
             // plain text body below instead of their feed card.
             when (noteEvent) {
-                is BadgeDefinitionEvent -> BadgeDisplay(baseNote = baseNote, accountViewModel)
-                is LongFormContentEvent -> RenderLongFormHeaderForThread(noteEvent, baseNote, accountViewModel, nav)
-                is ThreadEvent -> RenderThreadHeaderForThread(noteEvent)
-                is WikiArticleEvent -> RenderWikiHeaderForThread(noteEvent, accountViewModel, nav)
+                is BadgeDefinitionEvent -> {
+                    BadgeDisplay(baseNote = baseNote, accountViewModel)
+                }
+
+                is LongFormContentEvent -> {
+                    RenderLongFormHeaderForThread(noteEvent, baseNote, accountViewModel, nav)
+                }
+
+                is ThreadEvent -> {
+                    RenderThreadHeaderForThread(noteEvent)
+                }
+
+                is WikiArticleEvent -> {
+                    RenderWikiHeaderForThread(noteEvent, accountViewModel, nav)
+                }
+
                 is NipTextEvent -> {
                     // A NIP is opened to be read: its body starts expanded, not cut at "Show More".
                     remember(baseNote.idHex) { ShowFullTextCache.cache.put(baseNote.idHex, true) }
@@ -1003,8 +1018,14 @@ private fun FullBleedNoteCompose(
                     if (baseNote is AddressableNote) WatchNipSubscription(baseNote, accountViewModel)
                     RenderNipHeaderForThread(noteEvent, nav, LocalThreadReaderAnchors.current)
                 }
-                is ClassifiedsEvent -> RenderClassifiedsReaderForThread(noteEvent, baseNote, accountViewModel, nav)
-                is CodeSnippetEvent -> RenderCodeSnippetHeaderForThread(noteEvent)
+
+                is ClassifiedsEvent -> {
+                    RenderClassifiedsReaderForThread(noteEvent, baseNote, accountViewModel, nav)
+                }
+
+                is CodeSnippetEvent -> {
+                    RenderCodeSnippetHeaderForThread(noteEvent)
+                }
             }
 
             Row(

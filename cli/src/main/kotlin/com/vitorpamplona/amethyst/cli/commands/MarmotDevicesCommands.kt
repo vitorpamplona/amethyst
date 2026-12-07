@@ -382,15 +382,22 @@ object MarmotDevicesCommands {
                         while (lines?.tryReceive()?.isSuccess == true) {}
                     }
                     return when (confirm) {
-                        "yes" -> true
-                        "no" -> false
-                        else ->
+                        "yes" -> {
+                            true
+                        }
+
+                        "no" -> {
+                            false
+                        }
+
+                        else -> {
                             lines
                                 ?.tryReceive()
                                 ?.getOrNull()
                                 ?.trim()
                                 ?.lowercase()
                                 ?.let { it == "yes" || it == "y" }
+                        }
                     }
                 }
 
@@ -402,30 +409,46 @@ object MarmotDevicesCommands {
                     val s = devices.state.value
                     if (asNew) {
                         when (val st = s.newDevice) {
-                            is NewDeviceLinkState.Comparing ->
+                            is NewDeviceLinkState.Comparing -> {
                                 if (!decided) {
                                     decision(st.code)?.let { ok ->
                                         decided = true
                                         if (ok) devices.confirmMatch() else devices.rejectMatch()
                                     }
                                 }
-                            is NewDeviceLinkState.Ended -> return@coroutineScope Output.error("link_ended", st.reason.name.lowercase())
+                            }
+
+                            is NewDeviceLinkState.Ended -> {
+                                return@coroutineScope Output.error("link_ended", st.reason.name.lowercase())
+                            }
+
                             // A move is done once it is made: the destination's roster holds this device's first Commit.
-                            NewDeviceLinkState.Linked -> if (linkedAt == null && !s.moving) linkedAt = System.currentTimeMillis()
+                            NewDeviceLinkState.Linked -> {
+                                if (linkedAt == null && !s.moving) linkedAt = System.currentTimeMillis()
+                            }
+
                             else -> {}
                         }
                     } else {
                         val prompt = s.prompts.lastOrNull { it.state !is DeviceLinkPrompt.State.Ended } ?: s.prompts.lastOrNull()
                         when (val st = prompt?.state) {
-                            is DeviceLinkPrompt.State.Comparing ->
+                            is DeviceLinkPrompt.State.Comparing -> {
                                 if (!decided && st.canLink) {
                                     decision(st.code)?.let { ok ->
                                         decided = true
                                         if (ok) devices.approveLink(prompt.sessionId, label) else devices.rejectLink(prompt.sessionId)
                                     }
                                 }
-                            is DeviceLinkPrompt.State.Ended -> if (decided) return@coroutineScope Output.error("link_ended", st.reason.name.lowercase())
-                            DeviceLinkPrompt.State.Linked -> if (linkedAt == null && s.devices.count { it.status.name == "ACTIVE" } >= 2) linkedAt = System.currentTimeMillis()
+                            }
+
+                            is DeviceLinkPrompt.State.Ended -> {
+                                if (decided) return@coroutineScope Output.error("link_ended", st.reason.name.lowercase())
+                            }
+
+                            DeviceLinkPrompt.State.Linked -> {
+                                if (linkedAt == null && s.devices.count { it.status.name == "ACTIVE" } >= 2) linkedAt = System.currentTimeMillis()
+                            }
+
                             else -> {}
                         }
                     }

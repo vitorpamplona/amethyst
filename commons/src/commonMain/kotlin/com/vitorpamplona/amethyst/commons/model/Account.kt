@@ -2999,9 +2999,13 @@ class Account(
             // whichever one the reader saw first.
             val template =
                 when (event.pollType()) {
-                    PollType.SINGLE_CHOICE ->
+                    PollType.SINGLE_CHOICE -> {
                         responses.firstOrNull()?.let { PollResponseEvent.buildSingleChoice(poll, it) } ?: return
-                    PollType.MULTI_CHOICE -> PollResponseEvent.buildMultipleChoice(poll, responses)
+                    }
+
+                    PollType.MULTI_CHOICE -> {
+                        PollResponseEvent.buildMultipleChoice(poll, responses)
+                    }
                 }
 
             val signedEvent = signer.sign(template)
@@ -4422,7 +4426,9 @@ class Account(
             // Encrypted kinds that reached here did so because this account is not writeable
             // (every branch above is gated on isWriteable). Their `content` is ciphertext —
             // hand back null rather than let the blob render. See cachedDecryptContent.
-            event != null && event.hasEncryptedContent() -> null
+            event != null && event.hasEncryptedContent() -> {
+                null
+            }
 
             else -> {
                 event?.content

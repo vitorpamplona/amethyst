@@ -167,7 +167,7 @@ internal fun ResolveDListConcept(
 ) {
     val parent = remember(event) { event.tags.parentLists().firstOrNull() }
     when (parent) {
-        is ParentList.Coordinate ->
+        is ParentList.Coordinate -> {
             LoadAddressableNote(parent.address) { listedNote ->
                 if (listedNote == null) {
                     content(null, null, null)
@@ -175,8 +175,9 @@ internal fun ResolveDListConcept(
                     ResolveFromListed(listedNote, parent.address.toValue(), accountViewModel, content)
                 }
             }
+        }
 
-        is ParentList.EventId ->
+        is ParentList.EventId -> {
             LoadNote(parent.eventId) { listedNote ->
                 if (listedNote == null) {
                     content(null, null, null)
@@ -184,10 +185,15 @@ internal fun ResolveDListConcept(
                     ResolveFromListed(listedNote, null, accountViewModel, content)
                 }
             }
+        }
 
-        is ParentList.Name -> content(null, null, parent.name)
+        is ParentList.Name -> {
+            content(null, null, parent.name)
+        }
 
-        null -> content(null, null, null)
+        null -> {
+            content(null, null, null)
+        }
     }
 }
 

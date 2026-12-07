@@ -222,9 +222,11 @@ private fun GifFrameImage(
             Image(painter = painter, contentDescription = contentDescription, modifier = modifier, contentScale = contentScale)
         }
 
-        is GifFrame.Native -> Image(bitmap = frame.bitmap, contentDescription = contentDescription, modifier = modifier, contentScale = contentScale)
+        is GifFrame.Native -> {
+            Image(bitmap = frame.bitmap, contentDescription = contentDescription, modifier = modifier, contentScale = contentScale)
+        }
 
-        GifFrame.First ->
+        GifFrame.First -> {
             if (scaleToDrawnSize) {
                 // A still GIF, or one whose player has not handed over a frame yet (it restarts each
                 // time the card scrolls back in): scaled once and drawn 1:1 in software
@@ -234,6 +236,7 @@ private fun GifFrameImage(
             } else {
                 Image(bitmap = data.firstFrame, contentDescription = contentDescription, modifier = modifier, contentScale = contentScale)
             }
+        }
     }
 }
 

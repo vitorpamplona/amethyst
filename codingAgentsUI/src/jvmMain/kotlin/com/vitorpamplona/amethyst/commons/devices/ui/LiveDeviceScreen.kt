@@ -124,8 +124,14 @@ private class DrawnFrame(
 
 private fun ScreenFrame.toBitmap(): ImageBitmap =
     when (format) {
-        PixelFormat.PNG, PixelFormat.JPEG -> SkiaImage.makeFromEncoded(pixels).toComposeImageBitmap()
-        PixelFormat.RGBA8888 -> SkiaImage.makeRaster(ImageInfo(width, height, ColorType.RGBA_8888, ColorAlphaType.OPAQUE), pixels, width * 4).toComposeImageBitmap()
+        PixelFormat.PNG, PixelFormat.JPEG -> {
+            SkiaImage.makeFromEncoded(pixels).toComposeImageBitmap()
+        }
+
+        PixelFormat.RGBA8888 -> {
+            SkiaImage.makeRaster(ImageInfo(width, height, ColorType.RGBA_8888, ColorAlphaType.OPAQUE), pixels, width * 4).toComposeImageBitmap()
+        }
+
         PixelFormat.RGB888 -> {
             val rgba = ByteArray(width * height * 4)
             var s = 0
@@ -266,17 +272,25 @@ fun LiveDeviceScreen(
                             if (!text.isNullOrEmpty()) input.trySend { s.type(text) }
                             true
                         }
-                        event.isCtrlPressed || event.isMetaPressed -> false
+
+                        event.isCtrlPressed || event.isMetaPressed -> {
+                            false
+                        }
+
                         key != null -> {
                             input.trySend { s.key(key) }
                             true
                         }
+
                         event.utf16CodePoint in 0x20 until 0xFFFF && event.utf16CodePoint != 0x7F -> {
                             val text = String(Character.toChars(event.utf16CodePoint))
                             input.trySend { s.type(text) }
                             true
                         }
-                        else -> false
+
+                        else -> {
+                            false
+                        }
                     }
                 },
         // On the frame, not the screen: a press on the bezel lands on the nearest edge of the screen,
@@ -303,7 +317,8 @@ fun LiveDeviceScreen(
                                 touching = true
                                 input.trySend { s.pointer(PointerAction.DOWN, fx, fy, f) }
                             }
-                            PointerEventType.Move ->
+
+                            PointerEventType.Move -> {
                                 if (down) {
                                     touch = Offset(fx, fy)
                                     // Only the newest move goes out: a fast mouse reports moves quicker
@@ -311,12 +326,15 @@ fun LiveDeviceScreen(
                                     val mine = moves.incrementAndGet()
                                     input.trySend { if (moves.get() == mine) s.pointer(PointerAction.MOVE, fx, fy, f) }
                                 }
+                            }
+
                             PointerEventType.Release -> {
                                 if (down) input.trySend { s.pointer(PointerAction.UP, fx, fy, f) }
                                 down = false
                                 touching = false
                             }
-                            PointerEventType.Scroll ->
+
+                            PointerEventType.Scroll -> {
                                 if (change.position.x >= bezel && change.position.y >= bezel) {
                                     // A short drag the wheel's way: what scrolling is on a touch screen.
                                     val dy = change.scrollDelta.y
@@ -332,6 +350,7 @@ fun LiveDeviceScreen(
                                         }
                                     }
                                 }
+                            }
                         }
                         change.consume()
                     }
@@ -451,19 +470,32 @@ private fun activityLine(
 private fun keyOf(key: Key): DeviceKey? =
     when (key) {
         Key.Enter, Key.NumPadEnter -> DeviceKey.ENTER
+
         Key.Backspace -> DeviceKey.BACKSPACE
+
         Key.Delete -> DeviceKey.DELETE
+
         Key.Tab -> DeviceKey.TAB
+
         // Esc is Back, as in Android Studio's emulator.
         Key.Escape -> DeviceKey.BACK
+
         Key.DirectionUp -> DeviceKey.UP
+
         Key.DirectionDown -> DeviceKey.DOWN
+
         Key.DirectionLeft -> DeviceKey.LEFT
+
         Key.DirectionRight -> DeviceKey.RIGHT
+
         Key.MoveHome -> DeviceKey.MOVE_HOME
+
         Key.MoveEnd -> DeviceKey.MOVE_END
+
         Key.PageUp -> DeviceKey.PAGE_UP
+
         Key.PageDown -> DeviceKey.PAGE_DOWN
+
         else -> null
     }
 

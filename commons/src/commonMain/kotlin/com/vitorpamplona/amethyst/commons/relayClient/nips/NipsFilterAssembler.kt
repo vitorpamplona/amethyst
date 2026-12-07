@@ -148,12 +148,16 @@ class NipsSubAssembler(
         val relays = NipsOnNostr.accountDiscoveryRelays(key.account) + outboxes
         val all =
             when (key) {
-                is NipsQueryState.Watch ->
+                is NipsQueryState.Watch -> {
                     relays + key.note.relays +
                         key.note.author
                             ?.outboxRelays()
                             .orEmpty()
-                else -> relays
+                }
+
+                else -> {
+                    relays
+                }
             }
         return nipsRelayFilters(NipsQuerySpec.of(key), all, since)
     }
@@ -183,10 +187,19 @@ class NipsQuerySpec(
 
         fun of(key: NipsQueryState): NipsQuerySpec =
             when (key) {
-                is NipsQueryState.All -> NipsQuerySpec(SubPurpose.TOPIC_FEED, listOf(NipTextEvent.KIND), limit = ALL_LIMIT)
-                is NipsQueryState.DefiningKind -> NipsQuerySpec(SubPurpose.TOPIC_FEED, listOf(NipTextEvent.KIND), tags = mapOf("k" to listOf(key.kind.toString())), limit = DEFINING_LIMIT)
-                is NipsQueryState.KindEvents -> NipsQuerySpec(SubPurpose.TOPIC_FEED, listOf(key.kind), limit = KIND_EVENTS_LIMIT)
-                is NipsQueryState.Watch ->
+                is NipsQueryState.All -> {
+                    NipsQuerySpec(SubPurpose.TOPIC_FEED, listOf(NipTextEvent.KIND), limit = ALL_LIMIT)
+                }
+
+                is NipsQueryState.DefiningKind -> {
+                    NipsQuerySpec(SubPurpose.TOPIC_FEED, listOf(NipTextEvent.KIND), tags = mapOf("k" to listOf(key.kind.toString())), limit = DEFINING_LIMIT)
+                }
+
+                is NipsQueryState.KindEvents -> {
+                    NipsQuerySpec(SubPurpose.TOPIC_FEED, listOf(key.kind), limit = KIND_EVENTS_LIMIT)
+                }
+
+                is NipsQueryState.Watch -> {
                     NipsQuerySpec(
                         SubPurpose.THREAD,
                         listOf(key.address.kind),
@@ -194,6 +207,7 @@ class NipsQuerySpec(
                         tags = mapOf("d" to listOf(key.address.dTag)),
                         limit = 1,
                     )
+                }
             }
     }
 }

@@ -183,8 +183,14 @@ object GitBrowseCommands {
             ctx.prepare()
             val cloneUrls =
                 when {
-                    cloneOverride != null -> listOf(cloneOverride)
-                    directUrl != null -> listOf(directUrl)
+                    cloneOverride != null -> {
+                        listOf(cloneOverride)
+                    }
+
+                    directUrl != null -> {
+                        listOf(directUrl)
+                    }
+
                     else -> {
                         val repo =
                             GitSupport.fetchRepo(ctx, addr!!, args)

@@ -127,8 +127,14 @@ class FakeSocks5 private constructor(
             val input = socket.openReadChannel()
             val output = socket.openWriteChannel(autoFlush = true)
             when (behavior) {
-                SocksBehavior.HangUp -> return
-                SocksBehavior.Silent -> awaitCancellation()
+                SocksBehavior.HangUp -> {
+                    return
+                }
+
+                SocksBehavior.Silent -> {
+                    awaitCancellation()
+                }
+
                 else -> {}
             }
             // Greeting: VER, NMETHODS, METHODS. Answer "no authentication".

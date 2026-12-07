@@ -163,9 +163,18 @@ fun DeckArea(
             // Closing and moving act on the column the user is in, never on a guess.
             val focused = currentColumns.firstOrNull { it.id == DeckFocus.columnId }
             when (command) {
-                DeckCommand.AddColumn -> picking = true
-                DeckCommand.CloseColumn -> focused?.let { col -> settings.updateDeck { it.removeColumn(col.id) } }
-                is DeckCommand.MoveColumn -> focused?.let { col -> settings.updateDeck { it.moveColumn(col.id, command.delta) } }
+                DeckCommand.AddColumn -> {
+                    picking = true
+                }
+
+                DeckCommand.CloseColumn -> {
+                    focused?.let { col -> settings.updateDeck { it.removeColumn(col.id) } }
+                }
+
+                is DeckCommand.MoveColumn -> {
+                    focused?.let { col -> settings.updateDeck { it.moveColumn(col.id, command.delta) } }
+                }
+
                 is DeckCommand.FocusColumn -> {
                     currentColumns.getOrNull(command.index)?.let { col ->
                         DeckFocus.columnId = col.id
@@ -174,7 +183,10 @@ fun DeckArea(
                         scroll.animateScrollTo(with(density) { before.dp.roundToPx() })
                     }
                 }
-                DeckCommand.SaveWorkspace -> naming = true
+
+                DeckCommand.SaveWorkspace -> {
+                    naming = true
+                }
             }
         }
     }

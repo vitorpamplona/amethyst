@@ -201,6 +201,7 @@ object GitInitCommand {
                 val path = rest.substringAfter(':')
                 "https://$host/$path"
             }
+
             url.startsWith("ssh://git@") -> {
                 // ssh://git@host[:port]/owner/repo.git → https://host/owner/repo.git
                 // (drop the SSH port; carrying it into the https URL makes it unreachable).
@@ -210,6 +211,9 @@ object GitInitCommand {
                 val path = if (slash >= 0) rest.substring(slash) else ""
                 "https://${hostPort.substringBefore(':')}$path"
             }
-            else -> url
+
+            else -> {
+                url
+            }
         }
 }

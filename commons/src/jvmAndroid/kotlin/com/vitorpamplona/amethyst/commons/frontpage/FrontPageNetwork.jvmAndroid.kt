@@ -111,14 +111,20 @@ actual suspend fun IRoleBasedHttpClientBuilder.chatComplete(
             client.newCall(call(stream = true)).executeAsync().use { response ->
                 val isStream = (response.body.contentType()?.toString() ?: response.header("Content-Type").orEmpty()).contains("text/event-stream")
                 when {
-                    response.isSuccessful && isStream -> return@withContext readStream(response, onEvent)
+                    response.isSuccessful && isStream -> {
+                        return@withContext readStream(response, onEvent)
+                    }
+
                     response.isSuccessful -> {
                         // Asked for a stream, answered whole: the page comes all at once, at the end.
                         onEvent(WriterEvent.AllAtOnce)
                         return@withContext readCompletion(response.body.string()).also { onEvent(WriterEvent.Text(it.text, it.text.length)) }
                     }
+
                     // A provider that refuses streaming says so with one of these; try once without.
-                    response.code !in setOf(400, 415, 422) -> throw failure(response)
+                    response.code !in setOf(400, 415, 422) -> {
+                        throw failure(response)
+                    }
                 }
             }
             onEvent(WriterEvent.Sent(streaming = false))

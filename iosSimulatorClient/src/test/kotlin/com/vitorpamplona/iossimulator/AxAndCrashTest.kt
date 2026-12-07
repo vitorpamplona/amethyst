@@ -306,7 +306,10 @@ class XcodeAppTargetsTest {
             val runner =
                 FakeRunner { command ->
                     when {
-                        command.first().endsWith("xcodegen") -> target.container.mkdirs()
+                        command.first().endsWith("xcodegen") -> {
+                            target.container.mkdirs()
+                        }
+
                         "xcodebuild" in command -> {
                             app.mkdirs()
                             File(app, "Info.plist").writeText("<plist><dict><key>CFBundleIdentifier</key><string>com.example.amethyst</string></dict></plist>")

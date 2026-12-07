@@ -164,6 +164,7 @@ private fun RecommendersLine(
                 }
             }
         }
+
         entry.recommendationCount > 0 -> {
             Text(
                 text =
@@ -176,6 +177,7 @@ private fun RecommendersLine(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+
         else -> {
             Text(
                 text = stringRes(Res.string.cashu_mint_no_recs),

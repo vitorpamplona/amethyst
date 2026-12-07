@@ -392,8 +392,10 @@ private fun CompressionPreview(
             hint =
                 when {
                     !compresses -> stringRes(Res.string.media_compression_preview_uncompressed)
+
                     // The first level is still compressing: keep the line so the layout doesn't grow when it lands.
                     stats == null -> ""
+
                     else -> zoomLabel
                 },
             original = stats?.original,

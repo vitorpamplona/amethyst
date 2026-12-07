@@ -154,8 +154,14 @@ class NappletSessionRouting<K : Any>(
         // the same account.
         NappletRequestRouter.routeInc(declared, payload, type)?.let { outcome ->
             when (outcome) {
-                is NappletRequestRouter.Outcome.Inc -> services.incBus.handle(owner, accountPubKey, push, outcome.request)?.let { reply(requestId, it) }
-                is NappletRequestRouter.Outcome.Reply -> reply(requestId, outcome.payload)
+                is NappletRequestRouter.Outcome.Inc -> {
+                    services.incBus.handle(owner, accountPubKey, push, outcome.request)?.let { reply(requestId, it) }
+                }
+
+                is NappletRequestRouter.Outcome.Reply -> {
+                    reply(requestId, outcome.payload)
+                }
+
                 else -> {}
             }
             // Closed meanwhile: close() may have left the bus before this put the launch back on it.
@@ -173,7 +179,11 @@ class NappletSessionRouting<K : Any>(
                         scope.launch { intents.handle(intentKey, identity, push, outcome.request)?.let { reply(requestId, it) } }
                     }
                 }
-                is NappletRequestRouter.Outcome.Reply -> reply(requestId, outcome.payload)
+
+                is NappletRequestRouter.Outcome.Reply -> {
+                    reply(requestId, outcome.payload)
+                }
+
                 else -> {}
             }
             return
@@ -218,10 +228,19 @@ class NappletSessionRouting<K : Any>(
                     identityWatch?.start(identityWatchId, accountPubKey, push)
                 }
             }
-            is NappletRequestRouter.Outcome.Push -> outcome.payloads.forEach(push)
-            is NappletRequestRouter.Outcome.OpenSubscription ->
+
+            is NappletRequestRouter.Outcome.Push -> {
+                outcome.payloads.forEach(push)
+            }
+
+            is NappletRequestRouter.Outcome.OpenSubscription -> {
                 services.liveSubscriptions.open(owner, outcome.subId, outcome.filters, account(), arrivedAt, outcome.relays, outcome.outbox, outcome.mayDecrypt, push)
-            is NappletRequestRouter.Outcome.CloseSubscription -> services.liveSubscriptions.close(owner, outcome.subId, arrivedAt)
+            }
+
+            is NappletRequestRouter.Outcome.CloseSubscription -> {
+                services.liveSubscriptions.close(owner, outcome.subId, arrivedAt)
+            }
+
             // NAP-INC and NAP-INTENT were routed above, before this coroutine started.
             else -> {}
         }

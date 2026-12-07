@@ -78,10 +78,11 @@ fun PodcastChaptersSection(
     }
 
     when (val current = state) {
-        is ChaptersUiState.Loading ->
+        is ChaptersUiState.Loading -> {
             Box(modifier = Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
             }
+        }
 
         is ChaptersUiState.Failed -> {}
 

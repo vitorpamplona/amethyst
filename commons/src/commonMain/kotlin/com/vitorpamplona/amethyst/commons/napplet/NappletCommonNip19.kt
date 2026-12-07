@@ -50,21 +50,38 @@ object NappletCommonNip19 {
         val relays = input.relays.mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }
         val value =
             when (input.type) {
-                "npub" -> input.hex?.takeIf(::isHexKey)?.let { NPub.create(it) }
-                "note" -> input.hex?.takeIf(::isHexKey)?.let { NNote.create(it) }
-                "nprofile" -> input.pubkey?.takeIf(::isHexKey)?.let { NProfile.create(it, relays) }
-                "nevent" ->
+                "npub" -> {
+                    input.hex?.takeIf(::isHexKey)?.let { NPub.create(it) }
+                }
+
+                "note" -> {
+                    input.hex?.takeIf(::isHexKey)?.let { NNote.create(it) }
+                }
+
+                "nprofile" -> {
+                    input.pubkey?.takeIf(::isHexKey)?.let { NProfile.create(it, relays) }
+                }
+
+                "nevent" -> {
                     input.eventId?.takeIf(::isHexKey)?.let { id ->
                         if (input.author != null && !isHexKey(input.author)) return NappletResponse.CommonFailure("invalid-pubkey")
                         NEvent.create(id, input.author, input.kind, relays)
                     }
+                }
+
                 "naddr" -> {
                     val pubkey = input.pubkey?.takeIf(::isHexKey)
                     val kind = input.kind
                     if (pubkey != null && kind != null && kind >= 0 && input.identifier != null) NAddress.createOrNull(kind, pubkey, input.identifier, relays) else null
                 }
-                "nrelay" -> input.relay?.let(RelayUrlNormalizer::normalizeOrNull)?.let(::nrelay)
-                else -> return NappletResponse.CommonFailure("unsupported-nip19-type")
+
+                "nrelay" -> {
+                    input.relay?.let(RelayUrlNormalizer::normalizeOrNull)?.let(::nrelay)
+                }
+
+                else -> {
+                    return NappletResponse.CommonFailure("unsupported-nip19-type")
+                }
             } ?: return NappletResponse.CommonFailure("invalid-nip19")
         return NappletResponse.CommonEncoded(value, input.type)
     }
@@ -77,10 +94,19 @@ object NappletCommonNip19 {
         // The whole value must be one identifier, not one somewhere inside other text.
         if (parsed == null || parsed.additionalChars != null || !bare.equals(parsed.nip19raw, ignoreCase = true)) return NappletResponse.CommonFailure("invalid-nip19")
         return when (val entity = parsed.entity) {
-            is NPub -> NappletResponse.CommonDecoded("npub", mapOf("hex" to entity.hex, "pubkey" to entity.hex))
-            is NNote -> NappletResponse.CommonDecoded("note", mapOf("hex" to entity.hex, "eventId" to entity.hex))
-            is NProfile -> NappletResponse.CommonDecoded("nprofile", mapOf("pubkey" to entity.hex), relays = entity.relay.map { it.url })
-            is NEvent ->
+            is NPub -> {
+                NappletResponse.CommonDecoded("npub", mapOf("hex" to entity.hex, "pubkey" to entity.hex))
+            }
+
+            is NNote -> {
+                NappletResponse.CommonDecoded("note", mapOf("hex" to entity.hex, "eventId" to entity.hex))
+            }
+
+            is NProfile -> {
+                NappletResponse.CommonDecoded("nprofile", mapOf("pubkey" to entity.hex), relays = entity.relay.map { it.url })
+            }
+
+            is NEvent -> {
                 NappletResponse.CommonDecoded(
                     "nevent",
                     buildMap {
@@ -90,15 +116,24 @@ object NappletCommonNip19 {
                     kind = entity.kind,
                     relays = entity.relay.map { it.url },
                 )
-            is NAddress ->
+            }
+
+            is NAddress -> {
                 NappletResponse.CommonDecoded(
                     "naddr",
                     mapOf("pubkey" to entity.author, "identifier" to entity.dTag),
                     kind = entity.kind,
                     relays = entity.relay.map { it.url },
                 )
-            is NRelay -> entity.relay.firstOrNull()?.let { NappletResponse.CommonDecoded("nrelay", mapOf("relay" to it)) } ?: NappletResponse.CommonFailure("invalid-nip19")
-            else -> NappletResponse.CommonFailure("unsupported-nip19-type")
+            }
+
+            is NRelay -> {
+                entity.relay.firstOrNull()?.let { NappletResponse.CommonDecoded("nrelay", mapOf("relay" to it)) } ?: NappletResponse.CommonFailure("invalid-nip19")
+            }
+
+            else -> {
+                NappletResponse.CommonFailure("unsupported-nip19-type")
+            }
         }
     }
 

@@ -676,8 +676,11 @@ private fun ChromiumRoutedVideo(
             contentAlignment = Alignment.Center,
         ) {
             when {
-                failed -> PlaybackErrorMessage(url = url, reason = stringRes(Res.string.error_video_playback_failed))
-                prepared ->
+                failed -> {
+                    PlaybackErrorMessage(url = url, reason = stringRes(Res.string.error_video_playback_failed))
+                }
+
+                prepared -> {
                     ChromiumVideoPane(
                         engine,
                         url,
@@ -687,6 +690,8 @@ private fun ChromiumRoutedVideo(
                         playing = playing,
                         onRatio = { measured = it },
                     )
+                }
+
                 else -> {
                     if (blurhash != null || thumbhash != null) {
                         DisplayBlurHash(blurhash, null, ContentScale.Crop, Modifier.fillMaxSize(), thumbhash = thumbhash)

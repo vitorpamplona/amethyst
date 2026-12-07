@@ -172,7 +172,11 @@ fun DrssEpisodeAudio(
                             control.pause()
                             clipWatch.value = null
                         }
-                        DrssClipWatch.Step.DONE -> clipWatch.value = null
+
+                        DrssClipWatch.Step.DONE -> {
+                            clipWatch.value = null
+                        }
+
                         DrssClipWatch.Step.KEEP -> {}
                     }
                 }

@@ -191,7 +191,9 @@ private fun Modifier.anchorHover(state: UserHoverCardState) =
                 if (event.changes.firstOrNull()?.type != PointerType.Mouse) continue
                 when (event.type) {
                     PointerEventType.Enter -> state.onAnchorEnter()
+
                     PointerEventType.Exit -> state.onPointerExit()
+
                     // Clicking the face opens the profile; the card would only be in the way.
                     PointerEventType.Press -> state.dismiss()
                 }

@@ -103,8 +103,14 @@ class UrlUserTagOutputTransformation(
             val adjustedStart = replacement.rawStart + cumulativeShift
             val adjustedEnd = adjustedStart + replacement.visual.length
             when {
-                !replacement.isMediaMarker -> addStyle(style, adjustedStart, adjustedEnd)
-                chipStyle != null -> addStyle(chipStyle, adjustedStart, adjustedEnd)
+                !replacement.isMediaMarker -> {
+                    addStyle(style, adjustedStart, adjustedEnd)
+                }
+
+                chipStyle != null -> {
+                    addStyle(chipStyle, adjustedStart, adjustedEnd)
+                }
+
                 blocks != null -> {
                     val id = MediaMarkers.idAt(rawText, replacement.rawStart)
                     if (id != null) addStyle(ParagraphStyle(lineHeight = blocks.lineHeight(id), lineHeightStyle = BlockLineHeightStyle), adjustedStart, adjustedEnd)
@@ -146,6 +152,7 @@ class UrlUserTagOutputTransformation(
                     when (rendering) {
                         // Non-breaking spaces pad the chip's background on both sides.
                         is MediaMarkerChips -> "\u00A0${rendering.label(match.groupValues[1].toInt(), index + 1)}\u00A0"
+
                         is MediaMarkerBlocks -> "\u00A0"
                     }
                 TextReplacement(match.range.first, match.range.last + 1, visual, isMediaMarker = true)

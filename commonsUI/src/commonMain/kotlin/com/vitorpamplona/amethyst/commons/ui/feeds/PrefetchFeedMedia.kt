@@ -418,7 +418,10 @@ private class WarmTargets {
     fun harvest(state: RichTextViewerState) {
         state.mediaList.forEach { media ->
             when (media) {
-                is MediaUrlImage -> image(media.url)
+                is MediaUrlImage -> {
+                    image(media.url)
+                }
+
                 is MediaUrlVideo -> {
                     video(media.url, media.mimeType)
                     media.artworkUri?.let { poster ->
@@ -545,6 +548,7 @@ private fun renderedTextBody(ev: Event): String? =
     when (ev) {
         // displayedNoteText adds a subject line, as RenderTextEvent does.
         is TextNoteEvent, is CommentEvent -> ev.content
+
         else -> null
     }
 

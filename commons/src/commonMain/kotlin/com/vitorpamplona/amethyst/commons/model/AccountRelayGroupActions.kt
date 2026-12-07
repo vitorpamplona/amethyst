@@ -270,8 +270,14 @@ class AccountRelayGroupActions(
             account.signer.sign(
                 DmAddMemberEvent.build(channel.groupId.id, member) {
                     when (history) {
-                        BuzzDmHistory.ASK -> dmHistory(DmHistoryTag.ASK)
-                        BuzzDmHistory.SHARE -> dmHistory(DmHistoryTag.INCLUDE)
+                        BuzzDmHistory.ASK -> {
+                            dmHistory(DmHistoryTag.ASK)
+                        }
+
+                        BuzzDmHistory.SHARE -> {
+                            dmHistory(DmHistoryTag.INCLUDE)
+                        }
+
                         BuzzDmHistory.DONT_SHARE -> {}
                     }
                 },

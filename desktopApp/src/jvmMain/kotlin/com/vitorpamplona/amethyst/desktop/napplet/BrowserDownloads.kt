@@ -185,45 +185,67 @@ class PageDownloads(
                         if (ended) refused -= id
                         Stage.REFUSED
                     }
-                    id in saved -> Stage.SAVED
+
+                    id in saved -> {
+                        Stage.SAVED
+                    }
+
                     id in asking -> {
                         if (item.isComplete) completeWhileAsking += id
                         if (ended && !item.isComplete) asking -= id
                         Stage.ASKING
                     }
-                    else -> Stage.UNKNOWN
+
+                    else -> {
+                        Stage.UNKNOWN
+                    }
                 }
             }
         when (stage) {
             Stage.UNKNOWN -> {}
-            Stage.REFUSED -> if (ended) discard(id) else callback.cancel()
-            Stage.ASKING ->
+
+            Stage.REFUSED -> {
+                if (ended) discard(id) else callback.cancel()
+            }
+
+            Stage.ASKING -> {
                 when {
                     // Held until the user answers (a no-op until it has its place, and once paused).
                     !ended -> {
                         callback.pause()
                         setSize(id, item)
                     }
-                    item.isComplete -> setSize(id, item)
+
+                    item.isComplete -> {
+                        setSize(id, item)
+                    }
+
                     // Dropped while the user was deciding: there is nothing left to save.
                     else -> {
                         setState(id, BrowserDownload.State.STOPPED)
                         discard(id)
                     }
                 }
-            Stage.SAVED ->
+            }
+
+            Stage.SAVED -> {
                 when {
-                    item.isComplete -> deliver(id)
+                    item.isComplete -> {
+                        deliver(id)
+                    }
+
                     ended -> {
                         setState(id, BrowserDownload.State.STOPPED)
                         discard(id)
                     }
+
                     else -> {
                         val total = item.totalBytes.takeIf { it > 0 } ?: -1
                         val percent = item.percentComplete.coerceIn(0, 100)
                         mutableList.update { list -> list.map { if (it.id == id) it.copy(percent = percent, totalBytes = total) else it } }
                     }
                 }
+            }
         }
     }
 

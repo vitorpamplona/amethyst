@@ -497,13 +497,19 @@ class SearchBarViewModel(
 
             val raw =
                 when {
-                    parsed.isEmpty -> emptyList()
+                    parsed.isEmpty -> {
+                        emptyList()
+                    }
+
                     // An id, whole or half-typed, is a lookup rather than a search: it matches on
                     // `idHex`, which is not content and so nothing a filter's `search` can reach.
                     // Routed to the scan that knows how to resolve it — and only for text that
                     // could actually be one, so an ordinary query never pays for two scans.
-                    looksLikeAnEventId(input.text) -> LocalCache.findNotesStartingWith(input.text, account.hiddenUsers.flow.value)
-                    else ->
+                    looksLikeAnEventId(input.text) -> {
+                        LocalCache.findNotesStartingWith(input.text, account.hiddenUsers.flow.value)
+                    }
+
+                    else -> {
                         // The same filters the REQ carries, over the same kind window. Built by
                         // the pipeline rather than here, so the cache is asked exactly what the
                         // relays are asked — the window was the last thing the two disagreed on,
@@ -514,6 +520,7 @@ class SearchBarViewModel(
                             SearchPipeline.filters(parsed, RenderableKinds.ALL, limit = 200),
                             account.hiddenUsers.flow.value,
                         )
+                    }
                 }
             val withDirect = (listOfNotNull(direct) + raw).distinctBy { it.idHex }
             val followed = if (follows != null) withDirect.filter { it.author?.pubkeyHex in follows } else withDirect
@@ -840,13 +847,22 @@ internal suspend fun resolvePersonNameOrNull(
 ): Nip05KeyInfo? =
     runCatching {
         when {
-            name.contains('@') -> Nip05Id.parse(name)?.let { nip05Client.get(it) }
-            name.endsWith(".bit", ignoreCase = true) -> nip05Client.get(Nip05Id("_", name.lowercase()))
-            // The Namecoin-only shapes the NIP-05 grammar rejects: `d/<name>`, `id/<name>`.
-            NamecoinNameResolver.isNamecoinIdentifier(name) ->
-                namecoinResolver.resolve(name)?.let { Nip05KeyInfo(it.pubkey, it.relays) }
+            name.contains('@') -> {
+                Nip05Id.parse(name)?.let { nip05Client.get(it) }
+            }
 
-            else -> null
+            name.endsWith(".bit", ignoreCase = true) -> {
+                nip05Client.get(Nip05Id("_", name.lowercase()))
+            }
+
+            // The Namecoin-only shapes the NIP-05 grammar rejects: `d/<name>`, `id/<name>`.
+            NamecoinNameResolver.isNamecoinIdentifier(name) -> {
+                namecoinResolver.resolve(name)?.let { Nip05KeyInfo(it.pubkey, it.relays) }
+            }
+
+            else -> {
+                null
+            }
         }
     }.onFailure { if (it is CancellationException) throw it }
         .getOrNull()

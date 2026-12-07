@@ -76,10 +76,22 @@ object FofCommand {
                 System.err.println(USAGE)
                 0
             }
-            "get" -> get(dataDir, tail)
-            "list" -> list(dataDir, tail)
-            "sync" -> sync(dataDir, tail)
-            else -> usage()
+
+            "get" -> {
+                get(dataDir, tail)
+            }
+
+            "list" -> {
+                list(dataDir, tail)
+            }
+
+            "sync" -> {
+                sync(dataDir, tail)
+            }
+
+            else -> {
+                usage()
+            }
         }
     }
 

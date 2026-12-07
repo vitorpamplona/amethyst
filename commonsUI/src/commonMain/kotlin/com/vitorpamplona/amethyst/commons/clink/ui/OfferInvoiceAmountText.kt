@@ -44,16 +44,26 @@ import com.vitorpamplona.amethyst.commons.util.formatGrouped
 /** Why an offer's invoice was not paid, in words. */
 suspend fun OfferInvoiceAmount.Rejected.loadText(): String =
     when (this) {
-        is OfferInvoiceAmount.WrongAmount ->
+        is OfferInvoiceAmount.WrongAmount -> {
             loadPluralStringRes(
                 Res.plurals.clink_offer_invoice_wrong_amount,
                 invoiceSats.toPluralCount(),
                 formatGrouped(invoiceSats),
                 formatGrouped(expectedSats),
             )
-        OfferInvoiceAmount.NoAmount -> loadStringRes(Res.string.clink_offer_invoice_no_amount)
-        OfferInvoiceAmount.NotWholeSats -> loadStringRes(Res.string.clink_offer_invoice_not_whole_sats)
-        OfferInvoiceAmount.Unreadable -> loadStringRes(Res.string.clink_offer_invoice_unreadable)
+        }
+
+        OfferInvoiceAmount.NoAmount -> {
+            loadStringRes(Res.string.clink_offer_invoice_no_amount)
+        }
+
+        OfferInvoiceAmount.NotWholeSats -> {
+            loadStringRes(Res.string.clink_offer_invoice_not_whole_sats)
+        }
+
+        OfferInvoiceAmount.Unreadable -> {
+            loadStringRes(Res.string.clink_offer_invoice_unreadable)
+        }
     }
 
 /**

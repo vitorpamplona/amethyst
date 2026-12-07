@@ -828,14 +828,21 @@ private fun ConcordChannelPreviewLine(
     if (typingAuthors.isNotEmpty()) {
         val label =
             when (typingAuthors.size) {
-                1 -> stringRes(Res.string.concord_typing_one, rememberConcordDisplayName(typingAuthors[0], accountViewModel))
-                2 ->
+                1 -> {
+                    stringRes(Res.string.concord_typing_one, rememberConcordDisplayName(typingAuthors[0], accountViewModel))
+                }
+
+                2 -> {
                     stringRes(
                         Res.string.concord_typing_two,
                         rememberConcordDisplayName(typingAuthors[0], accountViewModel),
                         rememberConcordDisplayName(typingAuthors[1], accountViewModel),
                     )
-                else -> stringRes(Res.string.concord_typing_many)
+                }
+
+                else -> {
+                    stringRes(Res.string.concord_typing_many)
+                }
             }
         Text(
             label,

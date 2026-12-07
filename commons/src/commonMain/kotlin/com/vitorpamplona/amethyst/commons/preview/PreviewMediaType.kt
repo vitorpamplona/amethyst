@@ -61,8 +61,10 @@ internal class PreviewMediaType private constructor(
                 val value =
                     when {
                         token == null -> parameter.groups[3]?.value ?: ""
+
                         // Single quotes are not part of the spec, but servers send them.
                         token.startsWith("'") && token.endsWith("'") && token.length > 2 -> token.substring(1, token.length - 1)
+
                         else -> token
                     }
                 if (charset == null && name.equals("charset", ignoreCase = true)) charset = value

@@ -269,23 +269,27 @@ fun CalendarEventDetailScreen(
             when (event) {
                 is CalendarTimeSlotEvent,
                 is CalendarDateSlotEvent,
-                ->
+                -> {
                     EventBody(
                         note = targetNote,
                         accountViewModel = accountViewModel,
                         nav = nav,
                         targetAddress = targetAddress,
                     )
+                }
 
-                is CalendarCollectionEvent ->
+                is CalendarCollectionEvent -> {
                     CollectionBody(
                         note = targetNote,
                         accountViewModel = accountViewModel,
                         nav = nav,
                         targetAddress = targetAddress,
                     )
+                }
 
-                else -> LoadingPlaceholder()
+                else -> {
+                    LoadingPlaceholder()
+                }
             }
         }
     }
@@ -806,13 +810,21 @@ private fun UserRow(
 private fun RsvpStatusBadge(status: RSVPStatusTag.STATUS?) {
     val (label, color) =
         when (status) {
-            RSVPStatusTag.STATUS.ACCEPTED ->
+            RSVPStatusTag.STATUS.ACCEPTED -> {
                 stringRes(Res.string.calendar_rsvp_going_prefixed) to MaterialTheme.colorScheme.primary
-            RSVPStatusTag.STATUS.TENTATIVE ->
+            }
+
+            RSVPStatusTag.STATUS.TENTATIVE -> {
                 stringRes(Res.string.calendar_rsvp_maybe_prefixed) to MaterialTheme.colorScheme.tertiary
-            RSVPStatusTag.STATUS.DECLINED ->
+            }
+
+            RSVPStatusTag.STATUS.DECLINED -> {
                 stringRes(Res.string.calendar_rsvp_not_going_prefixed) to MaterialTheme.colorScheme.error
-            null -> "—" to MaterialTheme.colorScheme.onSurfaceVariant
+            }
+
+            null -> {
+                "—" to MaterialTheme.colorScheme.onSurfaceVariant
+            }
         }
     Text(
         text = label,

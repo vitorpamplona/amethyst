@@ -156,11 +156,15 @@ object GitDashboard {
                 val involvement =
                     when {
                         event.pubKey == me -> GitInvolvement.AUTHOR
+
                         item.replies.any { it.author?.pubkeyHex == me } -> GitInvolvement.PARTICIPANT
+
                         // Before the tag: an item p-tags its repository's maintainers, so in a watched
                         // repository the tag says only that it was filed there.
                         isFiledUnder(event, coordinates) -> GitInvolvement.WATCHING
+
                         event.isTaggedUser(me) -> GitInvolvement.MENTIONED
+
                         else -> null
                     } ?: return@forEach
 

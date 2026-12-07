@@ -166,11 +166,16 @@ object PublishedArtifacts {
                     version = version,
                 )
             }
-            "open" ->
+
+            "open" -> {
                 existing?.let {
                     PublishedArtifact(PublishedArtifact.Kind.UNKNOWN, PublishedArtifact.Change.OPENED, null, null, it, null, null)
                 }
-            else -> null
+            }
+
+            else -> {
+                null
+            }
         }
     }
 

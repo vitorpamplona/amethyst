@@ -90,9 +90,11 @@ fun BookmarkMemberRow(
     if (quotesLeft <= 0) return
 
     when (item) {
-        is AddressBookmark -> AddressMemberRow(item.address, quotesLeft, backgroundColor, accountViewModel, nav)
+        is AddressBookmark -> {
+            AddressMemberRow(item.address, quotesLeft, backgroundColor, accountViewModel, nav)
+        }
 
-        is EventBookmark ->
+        is EventBookmark -> {
             LoadNote(item.eventId) { note ->
                 note?.let {
                     NoteCompose(
@@ -105,6 +107,7 @@ fun BookmarkMemberRow(
                     )
                 }
             }
+        }
     }
 }
 

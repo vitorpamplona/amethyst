@@ -122,10 +122,19 @@ fun GitCommitLog(
         LogHeader(title = title ?: stringRes(Res.string.git_repo_commits), onBack = onBack)
         HorizontalDivider(thickness = 0.5.dp)
         when {
-            history == null -> GitLoadingBox(stringRes(Res.string.git_repo_code_loading))
-            history!!.isFailure -> GitMessageBox(MaterialSymbols.ErrorOutline, stringRes(Res.string.git_repo_code_error))
-            commits.isNullOrEmpty() -> GitMessageBox(MaterialSymbols.History, stringRes(Res.string.git_repo_no_commits))
-            else ->
+            history == null -> {
+                GitLoadingBox(stringRes(Res.string.git_repo_code_loading))
+            }
+
+            history!!.isFailure -> {
+                GitMessageBox(MaterialSymbols.ErrorOutline, stringRes(Res.string.git_repo_code_error))
+            }
+
+            commits.isNullOrEmpty() -> {
+                GitMessageBox(MaterialSymbols.History, stringRes(Res.string.git_repo_no_commits))
+            }
+
+            else -> {
                 LazyColumn(Modifier.fillMaxSize()) {
                     items(commits, key = { it.oid }) { commit ->
                         CommitRow(commit) { openCommit = commit.oid }
@@ -135,6 +144,7 @@ fun GitCommitLog(
                         )
                     }
                 }
+            }
         }
     }
 }
@@ -158,8 +168,11 @@ private fun CommitDiff(
         }
 
     when (val r = result) {
-        null -> GitLoadingBox(stringRes(Res.string.git_repo_code_loading))
-        else ->
+        null -> {
+            GitLoadingBox(stringRes(Res.string.git_repo_code_loading))
+        }
+
+        else -> {
             if (r.isFailure || r.getOrThrow().files.isEmpty()) {
                 GitMessageBox(MaterialSymbols.Code, stringRes(Res.string.git_pr_no_changes))
             } else {
@@ -180,6 +193,7 @@ private fun CommitDiff(
                     GitDiffView(r.getOrThrow(), Modifier.fillMaxWidth())
                 }
             }
+        }
     }
 }
 

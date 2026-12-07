@@ -122,7 +122,10 @@ class TabsModel(
             val from = openers[overlay.id]
             when (request.kind) {
                 // A link while writing: its tab opens behind the composer, which stays in front.
-                NavRequest.Kind.Push -> open(request.copy(origin = from, background = true))
+                NavRequest.Kind.Push -> {
+                    open(request.copy(origin = from, background = true))
+                }
+
                 // A place of its own: the composer's work is done.
                 else -> {
                     // Unless its post is still waiting for the signer: then it stays, behind the place.

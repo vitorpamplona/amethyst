@@ -90,7 +90,7 @@ fun FileMetadataEvent.toMediaContent(
     val uri = note.toNostrUri()
 
     return when (RichTextParser.classifyMedia(url, mimeType)) {
-        MediaContentKind.IMAGE ->
+        MediaContentKind.IMAGE -> {
             MediaUrlImage(
                 url = url,
                 description = description,
@@ -101,8 +101,9 @@ fun FileMetadataEvent.toMediaContent(
                 mimeType = mimeType,
                 thumbhash = thumbHash,
             )
+        }
 
-        MediaContentKind.VIDEO ->
+        MediaContentKind.VIDEO -> {
             MediaUrlVideo(
                 url = url,
                 description = description,
@@ -114,8 +115,9 @@ fun FileMetadataEvent.toMediaContent(
                 mimeType = mimeType,
                 thumbhash = thumbHash,
             )
+        }
 
-        MediaContentKind.PDF ->
+        MediaContentKind.PDF -> {
             MediaUrlPdf(
                 url = url,
                 description = description,
@@ -126,8 +128,11 @@ fun FileMetadataEvent.toMediaContent(
                 mimeType = mimeType,
                 thumbhash = thumbHash,
             )
+        }
 
-        null -> null
+        null -> {
+            null
+        }
     }
 }
 

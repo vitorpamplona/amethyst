@@ -485,20 +485,23 @@ private fun GeocacheActionBar(
             // bar says one thing at a time: either this cache is yours to go and get, or here is
             // why it is not.
             when {
-                listing.isArchived() ->
+                listing.isArchived() -> {
                     GeocacheAccentPanel(palette.over) {
                         StatusStrip(stringRes(Res.string.geocache_archived_notice))
                     }
+                }
 
-                winner != null && winner != me ->
+                winner != null && winner != me -> {
                     GeocacheAccentPanel(palette.over) {
                         GeocacheWinnerStrip(winner, accountViewModel)
                     }
+                }
 
-                listing.isFirstToFind() ->
+                listing.isFirstToFind() -> {
                     GeocacheAccentPanel(palette.prize) {
                         StatusStrip("🥇  " + stringRes(Res.string.geocache_ftf_available))
                     }
+                }
             }
 
             if (!outOfPlay && listing.pubKey != me) {

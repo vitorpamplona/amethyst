@@ -442,9 +442,18 @@ private fun QrCameraScanner(
         if (decoder != null) {
             scope.launch {
                 when (val outcome = QrImageImport.outcome(context, uri, decoder)) {
-                    ImageCodesOutcome.NothingFound -> state.notice = noCodeInImage
-                    is ImageCodesOutcome.OnlyPartial -> state.notice = QrImageImport.partialProgressText(outcome.captured, outcome.total)
-                    is ImageCodesOutcome.Open -> submit(outcome.text)
+                    ImageCodesOutcome.NothingFound -> {
+                        state.notice = noCodeInImage
+                    }
+
+                    is ImageCodesOutcome.OnlyPartial -> {
+                        state.notice = QrImageImport.partialProgressText(outcome.captured, outcome.total)
+                    }
+
+                    is ImageCodesOutcome.Open -> {
+                        submit(outcome.text)
+                    }
+
                     is ImageCodesOutcome.Choose -> {
                         state.imageCodesNote = QrImageImport.partialNote(outcome.partial)
                         state.imageCodes = outcome.texts.map(::classifyScannedPayload)

@@ -76,7 +76,7 @@ private fun KeyStorageLoginBanner(
     val scope = rememberCoroutineScope()
 
     when (val current = status) {
-        is KeyStorageStatus.KeyringUnreachable ->
+        is KeyStorageStatus.KeyringUnreachable -> {
             LoggedOffBanner(
                 symbol = MaterialSymbols.Warning,
                 text = stringRes(Res.string.key_storage_login_notice_unreachable),
@@ -84,8 +84,10 @@ private fun KeyStorageLoginBanner(
                 actionText = stringRes(Res.string.key_storage_try_again),
                 onAction = { scope.launch { controller.retry() } },
             )
+        }
+
         // The user's own "Don't save" from earlier in this run: say so, and let them take it back.
-        KeyStorageStatus.NotKept ->
+        KeyStorageStatus.NotKept -> {
             if (typingKey) {
                 LoggedOffBanner(
                     symbol = MaterialSymbols.Info,
@@ -94,17 +96,23 @@ private fun KeyStorageLoginBanner(
                     onAction = { scope.launch { controller.saveKeys() } },
                 )
             }
-        is KeyStorageStatus.PasswordFile ->
+        }
+
+        is KeyStorageStatus.PasswordFile -> {
             when {
-                current.hasPassword && !current.unlocked ->
+                current.hasPassword && !current.unlocked -> {
                     LoggedOffBanner(
                         symbol = MaterialSymbols.Lock,
                         text = stringRes(Res.string.key_storage_login_notice_locked),
                         actionText = stringRes(Res.string.key_storage_unlock),
                         onAction = { scope.launch { controller.unlock() } },
                     )
-                else -> Unit
+                }
+
+                else -> {}
             }
-        else -> Unit
+        }
+
+        else -> {}
     }
 }

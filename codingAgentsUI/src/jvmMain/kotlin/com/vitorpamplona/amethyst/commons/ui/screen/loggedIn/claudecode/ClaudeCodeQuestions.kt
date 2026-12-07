@@ -189,14 +189,21 @@ internal class QuestionDraft(
 
     fun answer(): QuestionAnswer =
         when (question.kind) {
-            UserQuestion.Kind.CHOICE ->
+            UserQuestion.Kind.CHOICE -> {
                 QuestionAnswer(
                     selected = question.options.map { it.label }.filter { it in selected },
                     text = text.takeIf { otherChosen && it.isNotBlank() },
                     notes = notes.takeIf { it.isNotBlank() },
                 )
-            UserQuestion.Kind.TEXT -> QuestionAnswer(text = text.takeIf { it.isNotBlank() }, notes = notes.takeIf { it.isNotBlank() })
-            UserQuestion.Kind.NUMBER -> QuestionAnswer(text = number?.let { formatNumber(it) }, notes = notes.takeIf { it.isNotBlank() })
+            }
+
+            UserQuestion.Kind.TEXT -> {
+                QuestionAnswer(text = text.takeIf { it.isNotBlank() }, notes = notes.takeIf { it.isNotBlank() })
+            }
+
+            UserQuestion.Kind.NUMBER -> {
+                QuestionAnswer(text = number?.let { formatNumber(it) }, notes = notes.takeIf { it.isNotBlank() })
+            }
         }
 }
 
@@ -292,8 +299,11 @@ private fun QuestionBlock(
         val helper = question.description ?: if (question.multiSelect) stringRes(Res.string.claude_code_question_pick_any) else null
         helper?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText) }
         when (question.kind) {
-            UserQuestion.Kind.CHOICE -> ChoiceAnswer(draft, onEnter)
-            UserQuestion.Kind.TEXT ->
+            UserQuestion.Kind.CHOICE -> {
+                ChoiceAnswer(draft, onEnter)
+            }
+
+            UserQuestion.Kind.TEXT -> {
                 AnswerField(
                     value = draft.text,
                     onValueChange = { draft.text = it },
@@ -302,7 +312,11 @@ private fun QuestionBlock(
                     onEnter = onEnter,
                     modifier = Modifier.fillMaxWidth(),
                 )
-            UserQuestion.Kind.NUMBER -> NumberAnswer(draft)
+            }
+
+            UserQuestion.Kind.NUMBER -> {
+                NumberAnswer(draft)
+            }
         }
         if (!question.secret) NoteField(draft, onEnter)
     }

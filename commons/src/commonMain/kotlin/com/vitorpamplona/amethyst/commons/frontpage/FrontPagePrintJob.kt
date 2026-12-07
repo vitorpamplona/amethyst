@@ -126,14 +126,21 @@ fun endOf(
     headline: String?,
 ): PrintJobEnd? =
     when (run) {
-        is FrontPageRun.Failed -> PrintJobEnd.Failed(run.failure, run.status, run.shortfallSats, run.resumesAt, run.providerSaid)
-        is FrontPageRun.Done ->
+        is FrontPageRun.Failed -> {
+            PrintJobEnd.Failed(run.failure, run.status, run.shortfallSats, run.resumesAt, run.providerSaid)
+        }
+
+        is FrontPageRun.Done -> {
             when (run.result) {
                 is PrintResult.Printed -> day?.let { PrintJobEnd.Ready(it, headline) }
                 is PrintResult.NotReady -> PrintJobEnd.NotReady
                 is PrintResult.Refused -> PrintJobEnd.Refused
             }
-        else -> null
+        }
+
+        else -> {
+            null
+        }
     }
 
 /**

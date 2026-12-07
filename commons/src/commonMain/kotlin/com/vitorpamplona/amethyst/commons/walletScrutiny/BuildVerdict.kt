@@ -43,15 +43,18 @@ enum class VerdictTone {
 fun verdictToneOf(status: BuildStatus?): VerdictTone =
     when (status) {
         BuildStatus.REPRODUCIBLE -> VerdictTone.TRUSTED
+
         BuildStatus.NOT_REPRODUCIBLE,
         BuildStatus.NOSOURCE,
         BuildStatus.OBFUSCATED,
         BuildStatus.SPAM,
         -> VerdictTone.FAILED
+
         BuildStatus.FTBFS,
         BuildStatus.NOTAG,
         BuildStatus.WARNING,
         -> VerdictTone.CAUTION
+
         null -> VerdictTone.UNKNOWN
     }
 

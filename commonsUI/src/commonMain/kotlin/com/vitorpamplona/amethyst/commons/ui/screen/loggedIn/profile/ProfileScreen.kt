@@ -676,30 +676,69 @@ private fun CreateAndRenderPages(
     val isHidden by observeAccountIsHiddenUser(accountViewModel.account, baseUser)
 
     when (tab) {
-        ProfileTab.Notes ->
+        ProfileTab.Notes -> {
             if (isHidden) {
                 UserBlockedFeed { accountViewModel.show(baseUser) }
             } else {
                 TabNotesNewThreads(threadsViewModel, pinnedNotesFeedViewModel, accountViewModel, nav)
             }
-        ProfileTab.Replies ->
+        }
+
+        ProfileTab.Replies -> {
             if (isHidden) {
                 UserBlockedFeed { accountViewModel.show(baseUser) }
             } else {
                 TabNotesConversations(repliesViewModel, accountViewModel, nav)
             }
-        ProfileTab.Mutual -> TabMutualConversations(mutualViewModel, accountViewModel, nav)
-        ProfileTab.Gallery -> TabGallery(galleryFeedViewModel, accountViewModel, nav)
-        ProfileTab.Apps -> TabApps(appsFeedViewModel, accountViewModel, nav)
-        ProfileTab.GitRepos -> TabGitRepos(gitReposFeedViewModel, accountViewModel, nav)
-        ProfileTab.Follows -> TabFollows(followsFeedViewModel, accountViewModel, nav)
-        ProfileTab.Followers -> TabFollowers(followersFeedViewModel, accountViewModel, nav)
-        ProfileTab.Zaps -> TabReceivedZaps(baseUser, zapFeedViewModel, accountViewModel, nav)
-        ProfileTab.Bookmarks -> TabBookmarks(bookmarksFeedViewModel, accountViewModel, nav)
-        ProfileTab.Lists -> TabLists(listsFeedViewModel, accountViewModel, nav)
-        ProfileTab.FollowedTags -> TabFollowedTags(baseUser, accountViewModel, nav)
-        ProfileTab.Reports -> TabReports(baseUser, reportsFeedViewModel, accountViewModel, nav)
-        ProfileTab.Relays -> TabRelays(baseUser, accountViewModel, nav)
+        }
+
+        ProfileTab.Mutual -> {
+            TabMutualConversations(mutualViewModel, accountViewModel, nav)
+        }
+
+        ProfileTab.Gallery -> {
+            TabGallery(galleryFeedViewModel, accountViewModel, nav)
+        }
+
+        ProfileTab.Apps -> {
+            TabApps(appsFeedViewModel, accountViewModel, nav)
+        }
+
+        ProfileTab.GitRepos -> {
+            TabGitRepos(gitReposFeedViewModel, accountViewModel, nav)
+        }
+
+        ProfileTab.Follows -> {
+            TabFollows(followsFeedViewModel, accountViewModel, nav)
+        }
+
+        ProfileTab.Followers -> {
+            TabFollowers(followersFeedViewModel, accountViewModel, nav)
+        }
+
+        ProfileTab.Zaps -> {
+            TabReceivedZaps(baseUser, zapFeedViewModel, accountViewModel, nav)
+        }
+
+        ProfileTab.Bookmarks -> {
+            TabBookmarks(bookmarksFeedViewModel, accountViewModel, nav)
+        }
+
+        ProfileTab.Lists -> {
+            TabLists(listsFeedViewModel, accountViewModel, nav)
+        }
+
+        ProfileTab.FollowedTags -> {
+            TabFollowedTags(baseUser, accountViewModel, nav)
+        }
+
+        ProfileTab.Reports -> {
+            TabReports(baseUser, reportsFeedViewModel, accountViewModel, nav)
+        }
+
+        ProfileTab.Relays -> {
+            TabRelays(baseUser, accountViewModel, nav)
+        }
     }
 }
 

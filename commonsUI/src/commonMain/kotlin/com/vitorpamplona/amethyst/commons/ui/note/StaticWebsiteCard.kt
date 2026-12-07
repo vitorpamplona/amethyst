@@ -149,9 +149,18 @@ fun StaticWebsiteManifestCard(
     nav: INav? = null,
 ) {
     when (event) {
-        is RootNappletEvent -> NappletManifestCard(event, identifier = null, nav)
-        is NamedNappletEvent -> NappletManifestCard(event, identifier = event.identifier(), nav)
-        is RootSiteEvent, is NamedSiteEvent -> SiteCard(event, nav)
+        is RootNappletEvent -> {
+            NappletManifestCard(event, identifier = null, nav)
+        }
+
+        is NamedNappletEvent -> {
+            NappletManifestCard(event, identifier = event.identifier(), nav)
+        }
+
+        is RootSiteEvent, is NamedSiteEvent -> {
+            SiteCard(event, nav)
+        }
+
         else -> {}
     }
 }

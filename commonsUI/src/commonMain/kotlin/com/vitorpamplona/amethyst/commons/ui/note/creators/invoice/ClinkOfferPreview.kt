@@ -199,14 +199,17 @@ fun ClinkOfferPreview(
                         // A variable price is approved in the dispatcher's confirmation, which shows
                         // the invoice's amount (an external wallet app shows it too).
                         is OfferInvoiceAmount.Matches, is OfferInvoiceAmount.NeedsApproval -> payingInvoice = bolt11
+
                         is OfferInvoiceAmount.Rejected -> errorMessage = checked.loadText()
                     }
                 }
+
                 // Follow a relocated offer once, paying the replacement pointer.
                 movedTo != null -> {
                     activeOffer = movedTo
                     runOfferRequest(movedTo, followMoved = false)
                 }
+
                 response?.code == OfferErrorCode.INVALID_AMOUNT -> {
                     // Reveal the amount field (or refine it) with the service's range.
                     requesting = false
@@ -216,6 +219,7 @@ fun ClinkOfferPreview(
                         response.error?.takeIf { it.isNotBlank() }
                             ?: loadStringRes(Res.string.clink_offer_invalid_amount)
                 }
+
                 else -> {
                     requesting = false
                     errorMessage =

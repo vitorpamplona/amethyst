@@ -543,14 +543,21 @@ class DataDir(
             }
             val accounts = listAccounts(rootBase)
             return when (accounts.size) {
-                0 -> OptionalPick(null, "no account configured (create one with `amy --account <name> init`)")
-                1 -> OptionalPick(accounts.single(), null)
-                else ->
+                0 -> {
+                    OptionalPick(null, "no account configured (create one with `amy --account <name> init`)")
+                }
+
+                1 -> {
+                    OptionalPick(accounts.single(), null)
+                }
+
+                else -> {
                     OptionalPick(
                         null,
                         "multiple accounts in ${rootBase.absolutePath} (${accounts.joinToString(", ")}); " +
                             "pick one with --account <name> or `amy use <name>`",
                     )
+                }
             }
         }
 

@@ -111,18 +111,26 @@ fun OffscreenPage(
                                 view.mouse(native, MouseEvent.MOUSE_PRESSED, x, y)
                                 event.changes.forEach { it.consume() }
                             }
+
                             PointerEventType.Release -> {
                                 view.mouse(native, MouseEvent.MOUSE_RELEASED, x, y)
                                 event.changes.forEach { it.consume() }
                             }
-                            PointerEventType.Move, PointerEventType.Enter ->
+
+                            PointerEventType.Move, PointerEventType.Enter -> {
                                 view.mouse(native, if (native.id == MouseEvent.MOUSE_DRAGGED) MouseEvent.MOUSE_DRAGGED else MouseEvent.MOUSE_MOVED, x, y)
-                            PointerEventType.Exit -> view.mouse(native, MouseEvent.MOUSE_EXITED, x, y)
-                            PointerEventType.Scroll ->
+                            }
+
+                            PointerEventType.Exit -> {
+                                view.mouse(native, MouseEvent.MOUSE_EXITED, x, y)
+                            }
+
+                            PointerEventType.Scroll -> {
                                 if ((focused || !wheelNeedsFocus) && native is MouseWheelEvent) {
                                     view.wheel(native, x, y)
                                     event.changes.forEach { it.consume() }
                                 }
+                            }
                         }
                     }
                 }

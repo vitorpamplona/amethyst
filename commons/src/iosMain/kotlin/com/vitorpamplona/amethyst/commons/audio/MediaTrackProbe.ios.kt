@@ -39,21 +39,29 @@ internal actual suspend fun IRoleBasedHttpClientBuilder.readMp4AudioOnly(url: St
             client.prepareGet(url) { header("Range", "bytes=$offset-${offset + length - 1}") }.execute { response ->
                 when (response.status.value) {
                     // Past the end of the file: an empty read, which ends the walk.
-                    416 -> ByteArray(0)
+                    416 -> {
+                        ByteArray(0)
+                    }
+
                     206 -> {
                         // The first answer says how big the whole file is: a held-back placeholder shows it.
                         if (offset == 0L) parseContentRangeTotal(response.headers["Content-Range"])?.let { MediaSizeCache.put(url, it) }
                         response.bodyAsChannel().readBuffer(length.toLong()).readByteArray()
                     }
+
                     // A server that ignores Range sends the whole file: that still answers the first block.
-                    200 ->
+                    200 -> {
                         if (offset == 0L) {
                             response.fileLength()?.let { MediaSizeCache.put(url, it) }
                             response.bodyAsChannel().readBuffer(length.toLong()).readByteArray()
                         } else {
                             null
                         }
-                    else -> null
+                    }
+
+                    else -> {
+                        null
+                    }
                 }
             }
         } catch (e: Exception) {

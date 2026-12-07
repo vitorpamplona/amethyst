@@ -557,7 +557,10 @@ private fun AddAgentKey(
                             select(AgentProviderPresets.OPENROUTER)
                             key = outcome.key
                         }
-                        else -> connectProblem = outcome
+
+                        else -> {
+                            connectProblem = outcome
+                        }
                     }
                 } finally {
                     connecting = null
@@ -652,10 +655,13 @@ private fun AddAgentKey(
                         val tone =
                             when {
                                 testing -> PillTone.Neutral
+
                                 result is AgentKeyProbeResult.Ok && (result as AgentKeyProbeResult.Ok).keyChecked -> PillTone.Good
+
                                 result is AgentKeyProbeResult.Rejected ||
                                     result is AgentKeyProbeResult.Failed ||
                                     result is AgentKeyProbeResult.Unreachable -> PillTone.Bad
+
                                 else -> PillTone.Neutral
                             }
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -715,11 +721,13 @@ private fun AddAgentKey(
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             when {
-                                selected.isLocal ->
+                                selected.isLocal -> {
                                     AssistChip(
                                         onClick = {},
                                         label = { Text(stringRes(Res.string.agent_keys_runs_locally)) },
                                     )
+                                }
+
                                 selected.keyPage != null -> {
                                     val keyPage = selected.keyPage
                                     AssistChip(
@@ -927,12 +935,21 @@ private fun CheckStatusIcon(
     AnimatedContent(testing to result, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "keyCheck") { (busy, outcome) ->
         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
             when {
-                busy -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                outcome is AgentKeyProbeResult.Ok && outcome.keyChecked ->
+                busy -> {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                }
+
+                outcome is AgentKeyProbeResult.Ok && outcome.keyChecked -> {
                     Icon(MaterialSymbols.CheckCircle, contentDescription = null, tint = PillGood, filled = true)
-                outcome is AgentKeyProbeResult.Ok || outcome is AgentKeyProbeResult.Unsupported ->
+                }
+
+                outcome is AgentKeyProbeResult.Ok || outcome is AgentKeyProbeResult.Unsupported -> {
                     Icon(MaterialSymbols.Info, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                outcome != null -> Icon(MaterialSymbols.Error, contentDescription = null, tint = MaterialTheme.colorScheme.error, filled = true)
+                }
+
+                outcome != null -> {
+                    Icon(MaterialSymbols.Error, contentDescription = null, tint = MaterialTheme.colorScheme.error, filled = true)
+                }
             }
         }
     }
@@ -948,17 +965,38 @@ private fun checkCaption(
     return {
         Text(
             when {
-                testing -> stringRes(Res.string.agent_keys_checking)
-                result == null -> stringRes(Res.string.agent_keys_budget_hint)
-                result is AgentKeyProbeResult.Ok && !result.keyChecked -> stringRes(Res.string.agent_keys_unverified)
+                testing -> {
+                    stringRes(Res.string.agent_keys_checking)
+                }
+
+                result == null -> {
+                    stringRes(Res.string.agent_keys_budget_hint)
+                }
+
+                result is AgentKeyProbeResult.Ok && !result.keyChecked -> {
+                    stringRes(Res.string.agent_keys_unverified)
+                }
+
                 result is AgentKeyProbeResult.Ok -> {
                     val count = result.modelCount
                     if (count != null) pluralStringRes(Res.plurals.agent_keys_works_models, count, count) else stringRes(Res.string.agent_keys_works)
                 }
-                result is AgentKeyProbeResult.Rejected -> stringRes(Res.string.agent_keys_rejected)
-                result is AgentKeyProbeResult.Failed -> stringRes(Res.string.agent_keys_failed, result.code)
-                result is AgentKeyProbeResult.Unsupported -> stringRes(Res.string.agent_keys_unsupported)
-                else -> stringRes(Res.string.agent_keys_unreachable)
+
+                result is AgentKeyProbeResult.Rejected -> {
+                    stringRes(Res.string.agent_keys_rejected)
+                }
+
+                result is AgentKeyProbeResult.Failed -> {
+                    stringRes(Res.string.agent_keys_failed, result.code)
+                }
+
+                result is AgentKeyProbeResult.Unsupported -> {
+                    stringRes(Res.string.agent_keys_unsupported)
+                }
+
+                else -> {
+                    stringRes(Res.string.agent_keys_unreachable)
+                }
             },
         )
     }
@@ -981,14 +1019,19 @@ private fun RoutstrKeyBalanceLine(
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         when (balance) {
-            RoutstrKeyBalance.Loading -> CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 2.dp)
-            is RoutstrKeyBalance.Known ->
+            RoutstrKeyBalance.Loading -> {
+                CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 2.dp)
+            }
+
+            is RoutstrKeyBalance.Known -> {
                 Text(
                     satsText(balance.balance.balanceSats),
                     style = MaterialTheme.typography.labelLarge,
                     color = if (low) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 )
-            is RoutstrKeyBalance.Failed ->
+            }
+
+            is RoutstrKeyBalance.Failed -> {
                 Text(
                     if (balance.error.failure == RoutstrFailure.KEY_NOT_FOUND || balance.error.failure == RoutstrFailure.INVALID_KEY) routstrErrorText(balance.error) else stringRes(Res.string.routstr_balance_failed),
                     style = MaterialTheme.typography.labelSmall,
@@ -997,6 +1040,7 @@ private fun RoutstrKeyBalanceLine(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
+            }
         }
         TextButton(onClick = { onTopUp(key) }, contentPadding = PaddingValues(horizontal = 8.dp)) {
             Text(stringRes(Res.string.routstr_top_up), style = MaterialTheme.typography.labelLarge)

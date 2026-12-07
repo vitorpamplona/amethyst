@@ -215,7 +215,7 @@ private fun loadCorpus(
     log: (String) -> Unit,
 ): Corpus =
     when {
-        options.corpusFile != null ->
+        options.corpusFile != null -> {
             CorpusSource.fromFile(
                 options.corpusFile,
                 options.limit,
@@ -224,7 +224,9 @@ private fun loadCorpus(
                 options.maxEventBytes,
                 options.maxTags,
             )
-        options.downloadFrom != null ->
+        }
+
+        options.downloadFrom != null -> {
             CorpusDownloader.download(
                 options.downloadFrom.ifEmpty { CorpusDownloader.DEFAULT_RELAYS },
                 if (options.limit > 0) options.limit else options.events,
@@ -233,7 +235,9 @@ private fun loadCorpus(
                 log,
                 options.maxEventBytes,
             )
-        else ->
+        }
+
+        else -> {
             CorpusSource.synthetic(
                 CorpusSpec(
                     seed = options.seed,
@@ -244,6 +248,7 @@ private fun loadCorpus(
                 options.cacheDir,
                 log,
             )
+        }
     }
 
 private const val DOWNLOAD_FLAG = "--download"
@@ -276,10 +281,14 @@ private fun parseArgs(args: Array<String>): Options? {
     while (i < args.size) {
         val arg = args[i]
         when {
-            arg == "--help" || arg == "-h" -> return null
+            arg == "--help" || arg == "-h" -> {
+                return null
+            }
+
             arg.contains('=') && arg.substringBefore('=') in valueOptions -> {
                 map.getOrPut(arg.substringBefore('=')) { mutableListOf() }.add(arg.substringAfter('='))
             }
+
             arg in valueOptions -> {
                 // --download may appear with no value (use default relays).
                 val next = args.getOrNull(i + 1)
@@ -293,7 +302,11 @@ private fun parseArgs(args: Array<String>): Options? {
                     return null
                 }
             }
-            arg.startsWith("--") -> flags.add(arg)
+
+            arg.startsWith("--") -> {
+                flags.add(arg)
+            }
+
             else -> {
                 System.err.println("Unknown argument: $arg")
                 return null

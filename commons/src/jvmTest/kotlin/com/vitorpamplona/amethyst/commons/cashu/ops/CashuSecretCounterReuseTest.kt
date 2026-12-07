@@ -180,15 +180,22 @@ class CashuSecretCounterReuseTest {
             gets++
             val path = url.removePrefix(mintUrl)
             return when {
-                path == "/v1/keys" || path == "/v1/keys/$keysetId" ->
+                path == "/v1/keys" || path == "/v1/keys/$keysetId" -> {
                     MintHttpResponse(200, """{"keysets":[{"id":"$keysetId","unit":"sat","keys":${keysetsJson()},"input_fee_ppk":0}]}""")
-                path == "/v1/keysets" ->
+                }
+
+                path == "/v1/keysets" -> {
                     MintHttpResponse(200, """{"keysets":[{"id":"$keysetId","unit":"sat","active":true,"input_fee_ppk":0}]}""")
+                }
+
                 path.startsWith("/v1/mint/quote/bolt11/") -> {
                     val id = path.substringAfterLast('/')
                     MintHttpResponse(200, json.encodeToString(MintQuoteBolt11ResponseDto(id, "lnbc1", "PAID", 4_102_444_800L, true)))
                 }
-                else -> MintHttpResponse(404, """{"detail":"not found"}""")
+
+                else -> {
+                    MintHttpResponse(404, """{"detail":"not found"}""")
+                }
             }
         }
 
@@ -199,24 +206,43 @@ class CashuSecretCounterReuseTest {
             body: String,
         ): MintHttpResponse =
             when (url.removePrefix(mintUrl)) {
-                "/v1/swap" -> swap(body)
+                "/v1/swap" -> {
+                    swap(body)
+                }
+
                 "/v1/melt/quote/bolt11" -> {
                     val _ = json.decodeFromString<MeltQuoteBolt11RequestDto>(body)
                     val id = newQuote("melt")
                     meltQuotes[id] = INVOICE_AMOUNT
                     MintHttpResponse(200, json.encodeToString(MeltQuoteBolt11ResponseDto(id, INVOICE_AMOUNT, FEE_RESERVE, "UNPAID", 4_102_444_800L)))
                 }
-                "/v1/melt/bolt11" -> melt(body)
+
+                "/v1/melt/bolt11" -> {
+                    melt(body)
+                }
+
                 "/v1/mint/quote/bolt11" -> {
                     val request = json.decodeFromString<MintQuoteBolt11RequestDto>(body)
                     val id = newQuote("mint")
                     mintQuotes[id] = request.amount
                     MintHttpResponse(200, json.encodeToString(MintQuoteBolt11ResponseDto(id, "lnbc1", "UNPAID", 4_102_444_800L)))
                 }
-                "/v1/mint/bolt11" -> mint(body)
-                "/v1/restore" -> restore(body)
-                "/v1/checkstate" -> checkState(body)
-                else -> MintHttpResponse(404, """{"detail":"not found"}""")
+
+                "/v1/mint/bolt11" -> {
+                    mint(body)
+                }
+
+                "/v1/restore" -> {
+                    restore(body)
+                }
+
+                "/v1/checkstate" -> {
+                    checkState(body)
+                }
+
+                else -> {
+                    MintHttpResponse(404, """{"detail":"not found"}""")
+                }
             }
 
         private fun alreadySpent() = MintHttpResponse(400, """{"code":11001,"detail":"Token already spent."}""")

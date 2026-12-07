@@ -283,9 +283,16 @@ class NappletBrowserActivity : ComponentActivity() {
             override fun handleOnBackPressed() {
                 val wv = webView
                 when {
-                    customView != null -> exitFullscreen()
-                    chrome?.handleBack() == true -> Unit
-                    wv != null && wv.canGoBack() -> wv.goBack()
+                    customView != null -> {
+                        exitFullscreen()
+                    }
+
+                    chrome?.handleBack() == true -> {}
+
+                    wv != null && wv.canGoBack() -> {
+                        wv.goBack()
+                    }
+
                     else -> {
                         isEnabled = false
                         onBackPressedDispatcher.onBackPressed()
@@ -1063,12 +1070,14 @@ class NappletBrowserActivity : ComponentActivity() {
                 if (resumed) BrowserWebTools.share(this, envelope.stringOrNull("title"), envelope.stringOrNull("text"), envelope.stringOrNull("url"))
                 return
             }
+
             "browser.themeColor" -> {
                 themeColor = BrowserChrome.parseCssRgb(envelope.stringOrNull("color"))
                 applyThemeColor(themeColor)
                 updateTaskDescription()
                 return
             }
+
             "browser.download" -> {
                 offerInlineDownload(origin, envelope)
                 return
@@ -1266,6 +1275,7 @@ class NappletBrowserActivity : ComponentActivity() {
                 val token = data.getString(NappletIpc.KEY_LAUNCH_TOKEN) ?: return true
                 originTokens.values.removeAll { it == token }
             }
+
             NappletIpc.MSG_RESPONSE -> {
                 val brokerId = data.getString(NappletIpc.KEY_REQUEST_ID) ?: return true
                 val payload = data.getString(NappletIpc.KEY_PAYLOAD) ?: return true
@@ -1275,17 +1285,20 @@ class NappletBrowserActivity : ComponentActivity() {
                 val result = (parseJsonObjectOrNull(payload) ?: JsonObject(emptyMap())).withString("id", pageId)
                 val _ = runCatching { proxy.postMessage(result.toString()) }
             }
+
             NappletIpc.MSG_PUSH -> {
                 val payload = data.getString(NappletIpc.KEY_PAYLOAD) ?: return true
                 // Dropped when it is for a subscription a replaced document opened.
                 val push = parseJsonObjectOrNull(payload)?.let { bridge.resolvePush(it) } ?: return true
                 val _ = runCatching { bridge.currentProxy?.postMessage(push.toString()) }
             }
+
             NappletIpc.MSG_WEB_FAVORITE_STATE -> {
                 val url = data.getString(NappletIpc.KEY_FAVORITE_URL) ?: return true
                 val favorite = data.getBoolean(NappletIpc.KEY_FAVORITE_IS_FAVORITE, false)
                 updateUi { if (url == chrome.url) copy(isFavorite = favorite) else this }
             }
+
             NappletIpc.MSG_SITE_PERMISSIONS -> {
                 val callback = sitePermissionQueries.remove(data.getLong(NappletIpc.KEY_REQUEST_ID)) ?: return true
                 callback(
@@ -1294,6 +1307,7 @@ class NappletBrowserActivity : ComponentActivity() {
                     },
                 )
             }
+
             NappletIpc.MSG_ACCOUNT_SWITCHED -> {
                 val newProfile = data.getString(NappletIpc.KEY_WEBVIEW_PROFILE)
                 val isFavorite = data.getBoolean(NappletIpc.KEY_FAVORITE_IS_FAVORITE, false)
@@ -1312,6 +1326,7 @@ class NappletBrowserActivity : ComponentActivity() {
                 intent.data = reloadUrl.toUri()
                 recreate()
             }
+
             NappletIpc.MSG_BROWSER_TOKEN -> {
                 val origin = data.getString(NappletIpc.KEY_BROWSER_ORIGIN) ?: return true
                 val token = data.getString(NappletIpc.KEY_LAUNCH_TOKEN)
@@ -1327,7 +1342,10 @@ class NappletBrowserActivity : ComponentActivity() {
                     sendToBroker(queued)
                 }
             }
-            else -> return false
+
+            else -> {
+                return false
+            }
         }
         return true
     }
@@ -1557,8 +1575,14 @@ class NappletBrowserActivity : ComponentActivity() {
         val hit = wv.hitTestResult
         val extra = hit.extra?.takeIf { it.isNotBlank() } ?: return
         when (hit.type) {
-            WebView.HitTestResult.SRC_ANCHOR_TYPE -> addLinkItems(menu, extra)
-            WebView.HitTestResult.IMAGE_TYPE -> addImageItems(menu, extra)
+            WebView.HitTestResult.SRC_ANCHOR_TYPE -> {
+                addLinkItems(menu, extra)
+            }
+
+            WebView.HitTestResult.IMAGE_TYPE -> {
+                addImageItems(menu, extra)
+            }
+
             WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE -> {
                 // An image inside a link: the hit gives the image; ask the page for the link's href.
                 val href = Handler(Looper.getMainLooper()).obtainMessage()
@@ -1712,15 +1736,30 @@ class NappletBrowserActivity : ComponentActivity() {
         object : BrowserChromeHost.Listener {
             override fun onPillEvent(event: BrowserPillEvent) {
                 when (event) {
-                    is BrowserPillEvent.Action -> onAction(event.action)
-                    is BrowserPillEvent.Navigate -> loadAddress(event.input)
+                    is BrowserPillEvent.Action -> {
+                        onAction(event.action)
+                    }
+
+                    is BrowserPillEvent.Navigate -> {
+                        loadAddress(event.input)
+                    }
+
                     is BrowserPillEvent.TextZoom -> {
                         webView?.let { BrowserWebTools.setTextZoom(it, event.percent) }
                         updateUi { copy(textZoom = event.percent) }
                     }
-                    BrowserPillEvent.CopyOrigin -> BrowserWebTools.copyToClipboard(this@NappletBrowserActivity, currentUrl())
-                    BrowserPillEvent.PageInfo -> showPageInfo()
-                    BrowserPillEvent.Close -> finish()
+
+                    BrowserPillEvent.CopyOrigin -> {
+                        BrowserWebTools.copyToClipboard(this@NappletBrowserActivity, currentUrl())
+                    }
+
+                    BrowserPillEvent.PageInfo -> {
+                        showPageInfo()
+                    }
+
+                    BrowserPillEvent.Close -> {
+                        finish()
+                    }
                 }
             }
 
@@ -1766,27 +1805,68 @@ class NappletBrowserActivity : ComponentActivity() {
     private fun onAction(action: Action) {
         val wv = webView
         when (action) {
-            Action.BACK -> wv?.goBack()
-            Action.FORWARD -> wv?.goForward()
-            Action.RELOAD -> wv?.reload()
-            Action.STOP -> wv?.stopLoading()
+            Action.BACK -> {
+                wv?.goBack()
+            }
+
+            Action.FORWARD -> {
+                wv?.goForward()
+            }
+
+            Action.RELOAD -> {
+                wv?.reload()
+            }
+
+            Action.STOP -> {
+                wv?.stopLoading()
+            }
+
             // The star flips the shown state; the toggle sends that target explicitly.
-            Action.FAVORITE -> sendFavoriteToggle(currentUrl(), chrome?.ui?.isFavorite != true)
-            Action.SHARE -> BrowserWebTools.share(this, pageTitle, null, currentUrl())
-            Action.BACK_TO_APP -> wv?.let { BrowserWebTools.backToScope(it, startUrl) }
-            Action.COPY_LINK -> BrowserWebTools.copyToClipboard(this, currentUrl())
-            Action.DESKTOP_SITE ->
+            Action.FAVORITE -> {
+                sendFavoriteToggle(currentUrl(), chrome?.ui?.isFavorite != true)
+            }
+
+            Action.SHARE -> {
+                BrowserWebTools.share(this, pageTitle, null, currentUrl())
+            }
+
+            Action.BACK_TO_APP -> {
+                wv?.let { BrowserWebTools.backToScope(it, startUrl) }
+            }
+
+            Action.COPY_LINK -> {
+                BrowserWebTools.copyToClipboard(this, currentUrl())
+            }
+
+            Action.DESKTOP_SITE -> {
                 wv?.let {
                     val desktop = !BrowserWebTools.isDesktopMode(it)
                     BrowserWebTools.setDesktopMode(it, desktop)
                     updateUi { copy(desktopSite = desktop) }
                 }
-            Action.ADD_TO_HOME_SCREEN -> addToHomeScreen()
-            Action.OPEN_IN_BROWSER_APP -> BrowserWebTools.openInOtherBrowser(this, currentUrl())
-            Action.TOR -> setNetworkMode(!useTor)
-            Action.SWITCH_ACCOUNT -> requestAccountSwitch()
-            Action.SITE_SETTINGS -> openPermissions()
-            else -> Unit
+            }
+
+            Action.ADD_TO_HOME_SCREEN -> {
+                addToHomeScreen()
+            }
+
+            Action.OPEN_IN_BROWSER_APP -> {
+                BrowserWebTools.openInOtherBrowser(this, currentUrl())
+            }
+
+            Action.TOR -> {
+                setNetworkMode(!useTor)
+            }
+
+            Action.SWITCH_ACCOUNT -> {
+                requestAccountSwitch()
+            }
+
+            Action.SITE_SETTINGS -> {
+                openPermissions()
+            }
+
+            else -> {}
         }
     }
 

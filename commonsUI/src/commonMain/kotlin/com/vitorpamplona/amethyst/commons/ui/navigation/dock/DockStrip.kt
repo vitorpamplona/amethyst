@@ -255,9 +255,12 @@ private fun StripBadge(
     val colors = MaterialTheme.colorScheme
     when (badge) {
         PanelBadge.None -> {}
-        PanelBadge.Attention ->
+
+        PanelBadge.Attention -> {
             Box(modifier.padding(4.dp).size(6.dp).background(colors.primary, CircleShape))
-        is PanelBadge.Count ->
+        }
+
+        is PanelBadge.Count -> {
             // A circle for one digit, a pill for more; it overhangs the button's corner.
             Box(
                 modifier
@@ -273,6 +276,7 @@ private fun StripBadge(
                     color = colors.onPrimary,
                 )
             }
+        }
     }
 }
 
@@ -300,8 +304,14 @@ fun DockRailItems(accountViewModel: AccountViewModel) {
                 BadgedBox(
                     badge = {
                         when (badge) {
-                            is PanelBadge.Count -> Badge { Text(if (badge.count > CHAT_UNREAD_CAP) "$CHAT_UNREAD_CAP+" else badge.count.toString()) }
-                            PanelBadge.Attention -> Badge()
+                            is PanelBadge.Count -> {
+                                Badge { Text(if (badge.count > CHAT_UNREAD_CAP) "$CHAT_UNREAD_CAP+" else badge.count.toString()) }
+                            }
+
+                            PanelBadge.Attention -> {
+                                Badge()
+                            }
+
                             PanelBadge.None -> {}
                         }
                     },

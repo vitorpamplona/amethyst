@@ -254,11 +254,15 @@ class BrowserChromeHost(
                 showPill(false)
                 true
             }
+
             findOpen -> {
                 closeFind()
                 true
             }
-            else -> false
+
+            else -> {
+                false
+            }
         }
 
     val wantsBack: Boolean get() = expanded || findOpen
@@ -299,7 +303,7 @@ class BrowserChromeHost(
     @Composable
     private fun BottomChrome() {
         when {
-            findOpen ->
+            findOpen -> {
                 FindInPagePill(
                     query = findQuery,
                     onQueryChange = {
@@ -312,7 +316,9 @@ class BrowserChromeHost(
                     onNext = listener::onFindNext,
                     onClose = ::closeFind,
                 )
-            consoleShowing ->
+            }
+
+            consoleShowing -> {
                 ConsoleSheet(
                     lines = console,
                     onCopy = { lines -> copy(lines.joinToString("\n") { it.formatted() }) },
@@ -320,6 +326,7 @@ class BrowserChromeHost(
                     onCopyLine = { copy(it.formatted()) },
                     onClose = { showConsole(false) },
                 )
+            }
         }
     }
 

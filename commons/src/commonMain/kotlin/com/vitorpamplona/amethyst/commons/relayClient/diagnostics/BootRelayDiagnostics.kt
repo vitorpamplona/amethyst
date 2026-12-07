@@ -164,10 +164,12 @@ class BootRelayDiagnostics(
                     is ReqCmd -> {
                         r.reqsSent += 1
                     }
+
                     is AuthCmd -> {
                         r.authsSent += 1
                     }
-                    else -> Unit
+
+                    else -> {}
                 }
             }
 
@@ -181,15 +183,21 @@ class BootRelayDiagnostics(
                     is EventMessage -> {
                         r.events += 1
                     }
+
                     is EoseMessage -> {
                         r.eoses += 1
                         val _ = r.firstEoseAtMs.compareAndSet(0L, elapsed())
                     }
+
                     is NoticeMessage -> {
                         r.notices += 1
                     }
-                    is ClosedMessage -> r.bump(r.closed, prefixOf(msg.message))
-                    else -> Unit
+
+                    is ClosedMessage -> {
+                        r.bump(r.closed, prefixOf(msg.message))
+                    }
+
+                    else -> {}
                 }
             }
         }

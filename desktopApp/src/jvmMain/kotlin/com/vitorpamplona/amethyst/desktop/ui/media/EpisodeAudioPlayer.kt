@@ -74,8 +74,14 @@ fun EpisodeAudioPlayer(
                         GlobalMediaPlayer.playAudio(audioUrl, command.millis)
                     }
                 }
-                EpisodeCommand.Play -> if (!isThis || !playing.isPlaying) GlobalMediaPlayer.playAudio(audioUrl, if (isThis) null else start?.times(1000))
-                EpisodeCommand.Pause -> if (isThis) GlobalMediaPlayer.pauseAudio()
+
+                EpisodeCommand.Play -> {
+                    if (!isThis || !playing.isPlaying) GlobalMediaPlayer.playAudio(audioUrl, if (isThis) null else start?.times(1000))
+                }
+
+                EpisodeCommand.Pause -> {
+                    if (isThis) GlobalMediaPlayer.pauseAudio()
+                }
             }
         }
     }

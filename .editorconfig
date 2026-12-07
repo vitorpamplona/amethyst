@@ -10,9 +10,6 @@ ij_kotlin_allow_trailing_comma=true
 ij_kotlin_allow_trailing_comma_on_call_site=true
 ktlint_function_naming_ignore_when_annotated_with=Composable
 ktlint_standard_no-unused-imports=enabled
-# ktlint 1.7.1 reads Kotlin's `val _ = …` (how a result is discarded for the unused-return-value
-# checker) as a misnamed backing property.
-ktlint_standard_backing-property-naming=disabled
 
 [*.gradle]
 indent_size = 4

@@ -4129,29 +4129,83 @@ open class EventCache :
                 // generic replaceable / regular groups at the bottom.
                 // ============================================================
 
-                is NutzapEvent -> consume(event, relay, wasVerified)
-                is ChannelCreateEvent -> consume(event, relay, wasVerified)
-                is ChannelHideMessageEvent -> consume(event, relay, wasVerified)
-                is ChannelMessageEvent -> consume(event, relay, wasVerified)
-                is ChannelMetadataEvent -> consume(event, relay, wasVerified)
-                is ChannelMuteUserEvent -> consume(event, relay, wasVerified)
-                is CommunityPostApprovalEvent -> consume(event, relay, wasVerified)
-                is DeletionRequestEvent -> consume(event, relay, wasVerified)
-                is DraftWrapEvent -> consume(event, relay, wasVerified)
-                is EphemeralChatEvent -> consume(event, relay, wasVerified)
-                is GeohashChatEvent -> consume(event, relay, wasVerified)
-                is GroupMetadataEvent -> consume(event, relay, wasVerified)
-                is GroupMembersEvent -> consume(event, relay, wasVerified)
-                is GroupAdminsEvent -> consume(event, relay, wasVerified)
-                is GroupPinnedEvent -> consume(event, relay, wasVerified)
-                is ChannelPinsEvent -> consume(event, relay, wasVerified)
+                is NutzapEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is ChannelCreateEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is ChannelHideMessageEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is ChannelMessageEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is ChannelMetadataEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is ChannelMuteUserEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is CommunityPostApprovalEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is DeletionRequestEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is DraftWrapEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is EphemeralChatEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is GeohashChatEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is GroupMetadataEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is GroupMembersEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is GroupAdminsEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is GroupPinnedEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is ChannelPinsEvent -> {
+                    consume(event, relay, wasVerified)
+                }
 
                 // 39003 (relay-declared roles) is durable group state like 39000/39001/39002:
                 // route it onto the channel so a moderation UI can offer the relay's role set.
-                is GroupRolesEvent -> consume(event, relay, wasVerified)
+                is GroupRolesEvent -> {
+                    consume(event, relay, wasVerified)
+                }
 
-                is GenericRepostEvent -> consume(event, relay, wasVerified)
-                is FileStorageEvent -> consume(event, relay, wasVerified)
+                is GenericRepostEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is FileStorageEvent -> {
+                    consume(event, relay, wasVerified)
+                }
 
                 is GiftWrapEvent -> {
                     // A wrap with an empty content carries no NIP-44 ciphertext and can
@@ -4165,11 +4219,25 @@ open class EventCache :
                     }
                 }
 
-                is LiveActivitiesEvent -> consume(event, relay, wasVerified)
-                is LiveActivitiesChatMessageEvent -> consume(event, relay, wasVerified)
-                is LiveActivitiesRaidEvent -> consume(event, relay, wasVerified)
-                is LiveActivitiesClipEvent -> consume(event, relay, wasVerified)
-                is MeetingRoomPresenceEvent -> consume(event, relay, wasVerified)
+                is LiveActivitiesEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is LiveActivitiesChatMessageEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is LiveActivitiesRaidEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is LiveActivitiesClipEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is MeetingRoomPresenceEvent -> {
+                    consume(event, relay, wasVerified)
+                }
 
                 is PodcastMetadataEvent -> {
                     // Drop the known "Mock Podcast" spam flood instead of caching thousands of them.
@@ -4180,27 +4248,89 @@ open class EventCache :
                     }
                 }
 
-                is ZapReceiptEvent -> consume(event, relay, wasVerified)
-                is ZapRequestEvent -> consume(event, relay, wasVerified)
-                is OnchainZapEvent -> consume(event, relay, wasVerified)
-                is Bolt12ZapEvent -> consume(event, relay, wasVerified)
-                is NwcRequestEvent -> consume(event, relay, wasVerified)
-                is NwcResponseEvent -> consume(event, relay, wasVerified)
-                is LongFormContentEvent -> consume(event, relay, wasVerified)
-                is MetadataEvent -> consume(event, relay, wasVerified)
-                is NipTextEvent -> consume(event, relay, wasVerified)
-                is OtsEvent -> consume(event, relay, wasVerified)
-                is PollResponseEvent -> consume(event, relay, wasVerified)
-                is ReactionEvent -> consume(event, relay, wasVerified)
-                is LabelEvent -> consume(event, relay, wasVerified)
-                is UserAssertionEvent -> consume(event, relay, wasVerified)
-                is ReportEvent -> consume(event, relay, wasVerified)
-                is RepostEvent -> consume(event, relay, wasVerified)
-                is UserStatusEvent -> consume(event, relay, wasVerified)
-                is TextNoteModificationEvent -> consume(event, relay, wasVerified)
-                is ConcordChatEditEvent -> consume(event, relay, wasVerified)
-                is WikiArticleEvent -> consume(event, relay, wasVerified)
-                is PaymentTargetsEvent -> consume(event, relay, wasVerified)
+                is ZapReceiptEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is ZapRequestEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is OnchainZapEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is Bolt12ZapEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is NwcRequestEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is NwcResponseEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is LongFormContentEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is MetadataEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is NipTextEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is OtsEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is PollResponseEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is ReactionEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is LabelEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is UserAssertionEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is ReportEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is RepostEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is UserStatusEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is TextNoteModificationEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is ConcordChatEditEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is WikiArticleEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is PaymentTargetsEvent -> {
+                    consume(event, relay, wasVerified)
+                }
 
                 is ChatEvent -> {
                     consumeRegularEvent(event, relay, wasVerified).also {
@@ -4212,7 +4342,9 @@ open class EventCache :
                     }
                 }
 
-                is PollEvent -> consume(event, relay, wasVerified)
+                is PollEvent -> {
+                    consume(event, relay, wasVerified)
+                }
 
                 is ThreadEvent -> {
                     consumeRegularEvent(event, relay, wasVerified).also {
@@ -4230,18 +4362,43 @@ open class EventCache :
                 // BitChat `g` tag is absent, and it is handled below with the ephemerals.
                 // ------------------------------------------------------------------
 
-                is StreamMessageEditEvent -> consume(event, relay, wasVerified)
-                is SystemMessageEvent -> consume(event, relay, wasVerified)
-                is CanvasEvent -> consume(event, relay, wasVerified)
-                is MemberRemovedNotificationEvent -> consume(event, relay, wasVerified)
-                is RelayMembershipListEvent -> consume(event, relay, wasVerified)
-                is RelayAddMemberEvent -> consume(event, relay, wasVerified)
-                is RelayRemoveMemberEvent -> consume(event, relay, wasVerified)
-                is DmVisibilityEvent -> consume(event, relay, wasVerified)
+                is StreamMessageEditEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is SystemMessageEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is CanvasEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is MemberRemovedNotificationEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is RelayMembershipListEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is RelayAddMemberEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is RelayRemoveMemberEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
+                is DmVisibilityEvent -> {
+                    consume(event, relay, wasVerified)
+                }
 
                 // Forum root (45001) is a thread, not a chat row → Threads collection. Comments (45003)
                 // and votes (45002) are store-only: the forum-thread detail loads them on demand by root.
-                is ForumPostEvent -> consumeBuzzForumPost(event, relay, wasVerified)
+                is ForumPostEvent -> {
+                    consumeBuzzForumPost(event, relay, wasVerified)
+                }
 
                 is StreamMessageV2Event,
                 is StreamMessageDiffEvent,
@@ -4255,7 +4412,9 @@ open class EventCache :
                 is HuddleParticipantJoinedEvent,
                 is HuddleParticipantLeftEvent,
                 is HuddleEndedEvent,
-                -> consumeBuzzTimelineEvent(event, relay, wasVerified)
+                -> {
+                    consumeBuzzTimelineEvent(event, relay, wasVerified)
+                }
 
                 // Buzz store-only regular kinds (queryable state; no timeline row yet),
                 // plus relay-signed sidecars and audit projections.
@@ -4308,7 +4467,9 @@ open class EventCache :
                 // head per `d` is derived with ArtifactHeadResolver (by `prev`, not by time).
                 is ArtifactEvent,
                 is ArtifactRemovalEvent,
-                -> consumeBuzzRegularEvent(event, relay, wasVerified)
+                -> {
+                    consumeBuzzRegularEvent(event, relay, wasVerified)
+                }
 
                 // Buzz ephemeral signals: transient by definition (20000-29999) — do not
                 // pollute the note store, and do NOT mark the dialect from them (they are
@@ -4320,6 +4481,7 @@ open class EventCache :
                     event.channelId()?.let { BuzzTypingState.record(it, event.pubKey, event.createdAt, TimeUtils.now()) }
                     false
                 }
+
                 is PresenceUpdateEvent -> {
                     // Live online/away/offline side-effect only — record the latest status for
                     // the subject (the `p` tag on relay-synthesized reads, else the author) into
@@ -4327,15 +4489,34 @@ open class EventCache :
                     BuzzPresenceState.record(event.subjectPubKey(), event.status(), event.createdAt)
                     false
                 }
+
                 // An agent profile makes its author an agent, which can change how names in a
                 // channel are told apart.
-                is AgentProfileEvent -> consumeBaseReplaceable(event, relay, wasVerified).also { BuzzIdentityNames.invalidate() }
+                is AgentProfileEvent -> {
+                    consumeBaseReplaceable(event, relay, wasVerified).also { BuzzIdentityNames.invalidate() }
+                }
+
                 // NIP-34: announcements and items also join their repository.
-                is GitRepositoryEvent -> consumeBaseReplaceable(event, relay, wasVerified).also { if (it) indexGitAnnouncement(event) }
-                is GitIssueEvent, is GitPatchEvent, is GitPullRequestEvent -> consumeRegularEvent(event, relay, wasVerified).also { if (it) indexGitItem(event) }
-                is GitStatusEvent, is GitPullRequestUpdateEvent, is GitCoverNoteEvent, is GitReviewEvent -> consumeRegularEvent(event, relay, wasVerified)
-                is ObserverFrameEvent -> false
-                is HuddleReactionEvent -> false
+                is GitRepositoryEvent -> {
+                    consumeBaseReplaceable(event, relay, wasVerified).also { if (it) indexGitAnnouncement(event) }
+                }
+
+                is GitIssueEvent, is GitPatchEvent, is GitPullRequestEvent -> {
+                    consumeRegularEvent(event, relay, wasVerified).also { if (it) indexGitItem(event) }
+                }
+
+                is GitStatusEvent, is GitPullRequestUpdateEvent, is GitCoverNoteEvent, is GitReviewEvent -> {
+                    consumeRegularEvent(event, relay, wasVerified)
+                }
+
+                is ObserverFrameEvent -> {
+                    false
+                }
+
+                is HuddleReactionEvent -> {
+                    false
+                }
+
                 // Relay-synthesized "this huddle session is live" (48104): only produced on demand
                 // for a dedicated REQ and never stored, so record it and keep no note.
                 is HuddleLivenessEvent -> {
@@ -4344,9 +4525,12 @@ open class EventCache :
                     if (channel != null && session != null) BuzzHuddleLivenessState.record(channel, session, TimeUtils.now())
                     false
                 }
+
                 // Pairing (24134) is deliberately dialect-neutral: it flows during device
                 // pairing before any workspace relationship is established.
-                is PairingEvent -> false
+                is PairingEvent -> {
+                    false
+                }
 
                 // ============================================================
                 // Replaceable / addressable kinds with no per-kind logic:
@@ -4410,10 +4594,12 @@ open class EventCache :
                 // AND recorded into the strong registry — beat notes are WeakReference-held with no strong
                 // holder on the Discover screen, so the gate must not depend on them surviving GC.
                 is DvmHeartbeatEvent,
-                ->
+                -> {
                     consumeBaseReplaceable(event, relay, wasVerified).also {
                         DvmHeartbeatRegistry.record(event.address(), event.createdAt)
                     }
+                }
+
                 is EmojiPackEvent,
                 is EmojiListEvent,
                 is EphemeralChatListEvent,
@@ -4608,28 +4794,53 @@ open class EventCache :
                 is ThemeDefinitionEvent,
                 is TopEightEvent,
                 is WorkoutTemplateEvent,
-                -> consumeBaseReplaceable(event, relay, wasVerified)
+                -> {
+                    consumeBaseReplaceable(event, relay, wasVerified)
+                }
 
-                is KanbanCardEvent -> consumeKanbanCard(event, relay, wasVerified)
+                is KanbanCardEvent -> {
+                    consumeKanbanCard(event, relay, wasVerified)
+                }
 
                 // NIP-15 marketplace. Other apps publish their own formats on 30017-30020 (a typing
                 // game's scores, offers, encrypted blobs); only the shapes the cards can draw are
                 // stored, so the rest stay unconsumed as before and nothing draws them as raw JSON.
-                is StallEvent -> if (event.isWellFormed()) consumeBaseReplaceable(event, relay, wasVerified) else false
-                is ProductEvent -> if (event.isWellFormed()) consumeBaseReplaceable(event, relay, wasVerified) else false
-                is MarketplaceEvent -> if (event.isWellFormed()) consumeBaseReplaceable(event, relay, wasVerified) else false
-                is AuctionEvent -> if (event.isWellFormed()) consumeBaseReplaceable(event, relay, wasVerified) else false
-                is BidEvent -> if (event.isWellFormed()) consumeRegularEvent(event, relay, wasVerified) else false
-                is BidConfirmationEvent -> if (event.isWellFormed()) consumeRegularEvent(event, relay, wasVerified) else false
+                is StallEvent -> {
+                    if (event.isWellFormed()) consumeBaseReplaceable(event, relay, wasVerified) else false
+                }
+
+                is ProductEvent -> {
+                    if (event.isWellFormed()) consumeBaseReplaceable(event, relay, wasVerified) else false
+                }
+
+                is MarketplaceEvent -> {
+                    if (event.isWellFormed()) consumeBaseReplaceable(event, relay, wasVerified) else false
+                }
+
+                is AuctionEvent -> {
+                    if (event.isWellFormed()) consumeBaseReplaceable(event, relay, wasVerified) else false
+                }
+
+                is BidEvent -> {
+                    if (event.isWellFormed()) consumeRegularEvent(event, relay, wasVerified) else false
+                }
+
+                is BidConfirmationEvent -> {
+                    if (event.isWellFormed()) consumeRegularEvent(event, relay, wasVerified) else false
+                }
 
                 // Decentralized Lists' immutable header and item (9998 / 9999). Other apps publish
                 // their own formats on these kinds (license offers, encrypted blobs); only a header
                 // that declares a list, and an item that names its list or declares one itself (the
                 // spec's "nonstandard" header, drawn as a header), are this protocol. The rest stay
                 // unconsumed as before, so nothing draws them as a list.
-                is ListHeaderEvent -> if (event.names() != null) consumeRegularEvent(event, relay, wasVerified) else false
+                is ListHeaderEvent -> {
+                    if (event.names() != null) consumeRegularEvent(event, relay, wasVerified) else false
+                }
 
-                is ListItemEvent -> if (event.declaresList() || event.parentListPointers().isNotEmpty()) consumeRegularEvent(event, relay, wasVerified) else false
+                is ListItemEvent -> {
+                    if (event.declaresList() || event.parentListPointers().isNotEmpty()) consumeRegularEvent(event, relay, wasVerified) else false
+                }
 
                 // ============================================================
                 // Regular kinds with no per-kind logic: stored as plain notes.
@@ -4735,7 +4946,9 @@ open class EventCache :
                 is SiteSnapshotEvent,
                 is DvmRequestEvent,
                 is DvmResponseEvent,
-                -> consumeRegularEvent(event, relay, wasVerified)
+                -> {
+                    consumeRegularEvent(event, relay, wasVerified)
+                }
 
                 else -> {
                     if (isStorableUnknownKind(event)) {

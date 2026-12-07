@@ -203,16 +203,29 @@ private fun WebPage(
         HorizontalDivider()
         Box(Modifier.fillMaxWidth().weight(1f)) {
             when (val current = state) {
-                is CefBrowserSession.State.Showing ->
+                is CefBrowserSession.State.Showing -> {
                     OffscreenPage(session.view, Modifier.fillMaxSize(), wheelNeedsFocus = false, onFocusChanged = { if (it) pageFocus++ })
-                is CefBrowserSession.State.Loading -> LoadingPane(host, null, BrowserChrome.displayHost(session.startUrl))
-                is CefBrowserSession.State.WaitingForTor -> WaitingPane(stringRes(Res.string.tor_waiting))
-                is CefBrowserSession.State.Failed ->
+                }
+
+                is CefBrowserSession.State.Loading -> {
+                    LoadingPane(host, null, BrowserChrome.displayHost(session.startUrl))
+                }
+
+                is CefBrowserSession.State.WaitingForTor -> {
+                    WaitingPane(stringRes(Res.string.tor_waiting))
+                }
+
+                is CefBrowserSession.State.Failed -> {
                     when (current.reason) {
-                        CefBrowserSession.Failure.ENGINE -> EngineFailurePane(host.engine, onRetry = viewModel::retry)
-                        CefBrowserSession.Failure.ROUTE_BLOCKED ->
+                        CefBrowserSession.Failure.ENGINE -> {
+                            EngineFailurePane(host.engine, onRetry = viewModel::retry)
+                        }
+
+                        CefBrowserSession.Failure.ROUTE_BLOCKED -> {
                             MessagePane(stringRes(Res.string.napplet_desktop_failed_route, BrowserChrome.displayHost(session.startUrl)), onRetry = viewModel::retry)
+                        }
                     }
+                }
             }
         }
         DownloadsBar(session)
@@ -465,7 +478,10 @@ private fun AddressField(
                                 }
                             }.onPreviewKeyEvent { event ->
                                 when {
-                                    event.type != KeyEventType.KeyDown -> false
+                                    event.type != KeyEventType.KeyDown -> {
+                                        false
+                                    }
+
                                     event.key == Key.Enter -> {
                                         // Done editing: the field follows the page again from here.
                                         editing = false
@@ -474,11 +490,15 @@ private fun AddressField(
                                         onGo(field.text)?.let { field = TextFieldValue(it) }
                                         true
                                     }
+
                                     event.key == Key.Escape -> {
                                         field = TextFieldValue(url, TextRange(0, url.length))
                                         true
                                     }
-                                    else -> false
+
+                                    else -> {
+                                        false
+                                    }
                                 }
                             },
                 )
@@ -544,15 +564,25 @@ private fun DownloadRow(
             )
             val text =
                 when (download.state) {
-                    BrowserDownload.State.ASKING ->
+                    BrowserDownload.State.ASKING -> {
                         if (download.totalBytes > 0) {
                             stringRes(Res.string.browser_download_ask_size, download.name, formatFileSize(download.totalBytes), download.host)
                         } else {
                             stringRes(Res.string.browser_download_ask, download.name, download.host)
                         }
-                    BrowserDownload.State.DOWNLOADING -> stringRes(Res.string.browser_downloading, download.name)
-                    BrowserDownload.State.DONE -> stringRes(Res.string.browser_download_done, download.name)
-                    BrowserDownload.State.STOPPED -> stringRes(Res.string.browser_download_stopped, download.name)
+                    }
+
+                    BrowserDownload.State.DOWNLOADING -> {
+                        stringRes(Res.string.browser_downloading, download.name)
+                    }
+
+                    BrowserDownload.State.DONE -> {
+                        stringRes(Res.string.browser_download_done, download.name)
+                    }
+
+                    BrowserDownload.State.STOPPED -> {
+                        stringRes(Res.string.browser_download_stopped, download.name)
+                    }
                 }
             Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             when (download.state) {
@@ -560,14 +590,21 @@ private fun DownloadRow(
                     TextButton(onClick = onCancel) { Text(stringRes(Res.string.cancel)) }
                     Button(onClick = onSave) { Text(stringRes(Res.string.save)) }
                 }
-                BrowserDownload.State.DOWNLOADING -> TextButton(onClick = onCancel) { Text(stringRes(Res.string.cancel)) }
+
+                BrowserDownload.State.DOWNLOADING -> {
+                    TextButton(onClick = onCancel) { Text(stringRes(Res.string.cancel)) }
+                }
+
                 BrowserDownload.State.DONE -> {
                     download.file?.parentFile?.let { folder ->
                         TextButton(onClick = { onShowFolder(folder) }) { Text(stringRes(Res.string.browser_download_show_folder)) }
                     }
                     DismissButton(onDismiss)
                 }
-                BrowserDownload.State.STOPPED -> DismissButton(onDismiss)
+
+                BrowserDownload.State.STOPPED -> {
+                    DismissButton(onDismiss)
+                }
             }
         }
         if (download.state == BrowserDownload.State.DOWNLOADING) {

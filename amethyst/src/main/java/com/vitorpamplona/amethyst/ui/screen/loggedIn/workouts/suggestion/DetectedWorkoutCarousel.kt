@@ -143,13 +143,19 @@ fun DetectedWorkoutCarousel(
     }
 
     when (granted) {
-        null -> return // not checked yet — render nothing so the prompt never flashes
-        false ->
+        null -> {
+            return
+        }
+
+        // not checked yet — render nothing so the prompt never flashes
+        false -> {
             ConnectCard(
                 modifier = modifier,
                 onDetails = { context.startActivity(Intent(context, HealthConnectRationaleActivity::class.java)) },
                 onConnect = { permissionLauncher.launch(HealthConnectManager.PERMISSIONS) },
             )
+        }
+
         true -> {
             if (workouts.isEmpty()) return
             Column(

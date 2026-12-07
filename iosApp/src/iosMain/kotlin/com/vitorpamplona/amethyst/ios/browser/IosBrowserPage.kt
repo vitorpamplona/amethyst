@@ -862,7 +862,10 @@ class IosBrowserPage internal constructor(
         val id = (body["id"] as? String)?.take(MAX_GEOLOCATION_ID) ?: return
         val frame = message.frameInfo
         when (body["op"] as? String) {
-            "clear" -> geolocation.stop(id)
+            "clear" -> {
+                geolocation.stop(id)
+            }
+
             "get", "watch" -> {
                 val watch = body["op"] == "watch"
                 val maxAgeMs = (body["maxAge"] as? Number)?.toLong()?.coerceAtLeast(0) ?: 0
@@ -887,16 +890,26 @@ class IosBrowserPage internal constructor(
         fun start() = geolocation.request(id, watch, maxAgeMs) { fix -> replyLocation(frame, id, fix) }
         val resolution = BrowserSitePermissionPolicy.resolve(setOf(BrowserSitePermission.LOCATION)) { host.sitePermissions.decision(siteOrigin, it) }
         when {
-            resolution.blocked.isNotEmpty() -> replyLocation(frame, id, denied)
-            resolution.ask.isEmpty() -> start()
-            mutablePermission.value != null -> replyLocation(frame, id, denied)
-            else ->
+            resolution.blocked.isNotEmpty() -> {
+                replyLocation(frame, id, denied)
+            }
+
+            resolution.ask.isEmpty() -> {
+                start()
+            }
+
+            mutablePermission.value != null -> {
+                replyLocation(frame, id, denied)
+            }
+
+            else -> {
                 mutablePermission.value =
                     PendingPermission(siteOrigin, resolution.ask) { allow, remember ->
                         mutablePermission.value = null
                         if (remember) host.sitePermissions.set(siteOrigin, BrowserSitePermission.LOCATION, BrowserSitePermissionPolicy.remembered(allow))
                         if (allow && !closed) start() else replyLocation(frame, id, denied)
                     }
+            }
         }
     }
 
@@ -1094,6 +1107,7 @@ class IosBrowserPage internal constructor(
                 preferences.preferredContentMode = if (mutablePage.value.desktopSite) WKContentMode.WKContentModeDesktop else WKContentMode.WKContentModeMobile
                 return true
             }
+
             BrowserNavigation.Kind.SYSTEM -> {
                 val clicked = action.navigationType == WKNavigationTypeLinkActivated || action.navigationType == WKNavigationTypeFormSubmitted
                 if (clicked || mayOpenUnclicked(isMainFrame)) {
@@ -1102,7 +1116,10 @@ class IosBrowserPage internal constructor(
                 }
                 return false
             }
-            BrowserNavigation.Kind.REFUSE -> return false
+
+            BrowserNavigation.Kind.REFUSE -> {
+                return false
+            }
         }
     }
 
@@ -1187,8 +1204,14 @@ class IosBrowserPage internal constructor(
                 if (closed || mutableWebView.value != view || view.URL?.absoluteString != pageUrl) return@launch
                 val polled = evaluate(view, BrowserFaviconCapture.pollScript(seq)) as? Map<*, *>
                 when (val outcome = BrowserFaviconCapture.outcome(polled?.get("state") as? String, polled?.get("data") as? String)) {
-                    BrowserFaviconCapture.Outcome.Pending -> continue
-                    BrowserFaviconCapture.Outcome.None -> return@launch
+                    BrowserFaviconCapture.Outcome.Pending -> {
+                        continue
+                    }
+
+                    BrowserFaviconCapture.Outcome.None -> {
+                        return@launch
+                    }
+
                     is BrowserFaviconCapture.Outcome.Icon -> {
                         host.recordIcon(iconHost, outcome.bytes)
                         return@launch
@@ -1416,7 +1439,9 @@ class IosBrowserPage internal constructor(
             val policy =
                 when {
                     page == null -> WKNavigationResponsePolicy.WKNavigationResponsePolicyCancel
+
                     page.decideResponse(decidePolicyForNavigationResponse) -> WKNavigationResponsePolicy.WKNavigationResponsePolicyAllow
+
                     // What the page can't show (a file, an attachment) is a download, asked first.
                     else -> WKNavigationResponsePolicy.WKNavigationResponsePolicyDownload
                 }

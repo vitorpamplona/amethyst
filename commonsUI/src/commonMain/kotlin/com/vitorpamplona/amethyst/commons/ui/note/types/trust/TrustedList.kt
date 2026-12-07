@@ -194,7 +194,9 @@ private fun TrustedListMemberRow(
     nav: INav,
 ) {
     when (member) {
-        is PubKeyMemberTag -> ScoredUserRow(member, accountViewModel, nav)
+        is PubKeyMemberTag -> {
+            ScoredUserRow(member, accountViewModel, nav)
+        }
 
         is EventMemberTag -> {
             if (!Hex.isHex64(member.eventId)) return
@@ -210,7 +212,9 @@ private fun TrustedListMemberRow(
             }
         }
 
-        is ExternalIdMemberTag -> ScoredIdentifierRow(member)
+        is ExternalIdMemberTag -> {
+            ScoredIdentifierRow(member)
+        }
     }
 }
 

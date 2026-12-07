@@ -57,6 +57,7 @@ object CodexModes {
         when (mode) {
             // Asks before any command it doesn't know to be safe.
             PermissionMode.DEFAULT -> "untrusted"
+
             else -> "on-request"
         }
 
@@ -222,13 +223,20 @@ class CodexConnection(
         val resume = options.resumeSessionId
         val answer =
             when {
-                resume == null -> rpc.request("thread/start", JsonObject(common))
-                options.forkSession ->
+                resume == null -> {
+                    rpc.request("thread/start", JsonObject(common))
+                }
+
+                options.forkSession -> {
                     rpc.request(
                         "thread/fork",
                         JsonObject(common + ("threadId" to JsonPrimitive(resume)) + (options.forkAt?.let { mapOf("lastTurnId" to JsonPrimitive(it)) } ?: emptyMap())),
                     )
-                else -> rpc.request("thread/resume", JsonObject(common + ("threadId" to JsonPrimitive(resume)) + ("excludeTurns" to JsonPrimitive(true))))
+                }
+
+                else -> {
+                    rpc.request("thread/resume", JsonObject(common + ("threadId" to JsonPrimitive(resume)) + ("excludeTurns" to JsonPrimitive(true))))
+                }
             }
         val thread = answer["thread"] as? JsonObject ?: throw IOException("Codex started no thread")
         val id = thread.text("id") ?: throw IOException("Codex started no thread")
@@ -254,7 +262,10 @@ class CodexConnection(
     ) {
         if (params.text("threadId")?.let { it != threadId } == true) return
         when (method) {
-            "turn/started" -> turnId = (params["turn"] as? JsonObject)?.text("id")
+            "turn/started" -> {
+                turnId = (params["turn"] as? JsonObject)?.text("id")
+            }
+
             "item/started" -> {
                 val item = params["item"] as? JsonObject ?: return
                 items[CodexItems.id(item)] = item
@@ -263,7 +274,11 @@ class CodexConnection(
                     else -> CodexItems.toolUse(item)?.let { showCall(it) }
                 }
             }
-            "item/agentMessage/delta" -> params.text("delta")?.let { output.send(AgentEvent.ReplyDelta(it)) }
+
+            "item/agentMessage/delta" -> {
+                params.text("delta")?.let { output.send(AgentEvent.ReplyDelta(it)) }
+            }
+
             "item/completed" -> {
                 val item = params["item"] as? JsonObject ?: return
                 items[CodexItems.id(item)] = item
@@ -274,12 +289,17 @@ class CodexConnection(
                 CodexItems.toolUse(item)?.let { showCall(it) }
                 CodexItems.toolResult(item)?.let { output.send(AgentEvent.ToolResults(listOf(it))) }
             }
-            "turn/plan/updated" -> output.send(AgentEvent.PlanUpdated(CodexItems.planSteps(params)))
+
+            "turn/plan/updated" -> {
+                output.send(AgentEvent.PlanUpdated(CodexItems.planSteps(params)))
+            }
+
             "thread/tokenUsage/updated" -> {
                 val usage = params["tokenUsage"] as? JsonObject ?: return
                 val last = (usage["last"] as? JsonObject)?.long("totalTokens")
                 output.send(AgentEvent.ContextUsage(last, usage.long("modelContextWindow")))
             }
+
             "turn/completed" -> {
                 val turn = params["turn"] as? JsonObject
                 val status = turn?.text("status")
@@ -291,6 +311,7 @@ class CodexConnection(
                     ),
                 )
             }
+
             "serverRequest/resolved" -> {
                 // Answered elsewhere, or no longer needed.
                 val requestId = params["requestId"]?.toString()?.trim('"') ?: return
@@ -322,12 +343,19 @@ class CodexConnection(
                     }
                     approval(key, itemId, "Bash", buildJsonObject { put("command", command) }, params.text("reason"), PermissionSuggestion.Rule("Bash", command))
                 }
+
                 "item/fileChange/requestApproval" -> {
                     val changes = items[itemId]?.get("changes") ?: JsonArray(emptyList())
                     approval(key, itemId, CodexItems.APPLY_PATCH, buildJsonObject { put("changes", changes) }, params.text("reason"), PermissionSuggestion.Rule(CodexItems.APPLY_PATCH, null))
                 }
-                CodexQuestions.METHOD -> CodexQuestions.parse(params)?.let { questions -> CodexQuestions.request(key, itemId, params, questions) }
-                else -> null
+
+                CodexQuestions.METHOD -> {
+                    CodexQuestions.parse(params)?.let { questions -> CodexQuestions.request(key, itemId, params, questions) }
+                }
+
+                else -> {
+                    null
+                }
             }
         if (asked == null) {
             // Codex asks for things this client doesn't offer (MCP forms, logins): say so, so it never waits.
@@ -410,7 +438,9 @@ class CodexConnection(
         val answer =
             when (decision) {
                 is PermissionDecision.Allow -> if (decision.updatedPermissions != null) "acceptForSession" else "accept"
+
                 is PermissionDecision.Deny -> if (decision.interrupt) "cancel" else "decline"
+
                 // Only a question request takes answers, and that one returned above.
                 is PermissionDecision.Answer -> "decline"
             }

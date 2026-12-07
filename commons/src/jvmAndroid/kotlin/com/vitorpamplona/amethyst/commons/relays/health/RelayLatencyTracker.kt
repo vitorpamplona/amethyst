@@ -98,16 +98,21 @@ class RelayLatencyTracker(
     ) {
         if (!success) return
         when (cmd) {
-            is EventCmd -> putPending(pendingEventId, relay, cmd.event.id, nowMs)
+            is EventCmd -> {
+                putPending(pendingEventId, relay, cmd.event.id, nowMs)
+            }
+
             is ReqCmd -> {
                 putPending(pendingSubId, relay, cmd.subId, nowMs)
                 firstResultSeen[relay]?.remove(cmd.subId)
             }
+
             is CloseCmd -> {
                 pendingSubId[relay]?.remove(cmd.subId)
                 firstResultSeen[relay]?.remove(cmd.subId)
             }
-            else -> Unit
+
+            else -> {}
         }
     }
 
@@ -122,11 +127,13 @@ class RelayLatencyTracker(
                 val sentAt = pendingEventId[relay]?.remove(msg.eventId) ?: return
                 ringFor(relay, LatencyMetric.OK_ACK).push((nowMs - sentAt).toInt().coerceAtLeast(0))
             }
+
             is EoseMessage -> {
                 val sentAt = pendingSubId[relay]?.remove(msg.subId) ?: return
                 ringFor(relay, LatencyMetric.EOSE).push((nowMs - sentAt).toInt().coerceAtLeast(0))
                 firstResultSeen[relay]?.remove(msg.subId)
             }
+
             is EventMessage -> {
                 val seenSet = firstResultSeen.computeIfAbsent(relay) { newConcurrentSet() }
                 if (msg.subId in seenSet) return
@@ -135,11 +142,13 @@ class RelayLatencyTracker(
                 ringFor(relay, LatencyMetric.FIRST_RESULT)
                     .push((nowMs - sentAt).toInt().coerceAtLeast(0))
             }
+
             is ClosedMessage -> {
                 pendingSubId[relay]?.remove(msg.subId)
                 firstResultSeen[relay]?.remove(msg.subId)
             }
-            else -> Unit
+
+            else -> {}
         }
     }
 

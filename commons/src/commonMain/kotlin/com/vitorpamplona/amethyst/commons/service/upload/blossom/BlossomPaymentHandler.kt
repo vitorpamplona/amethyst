@@ -113,11 +113,21 @@ object BlossomPaymentHandler {
     /** Human-readable refusal text for a non-[AmountCheck.Ok] verdict. */
     fun refusalReason(check: AmountCheck): String =
         when (check) {
-            is AmountCheck.Ok -> ""
-            is AmountCheck.Amountless -> "The server's invoice does not state an amount. Amethyst will not pay it."
-            is AmountCheck.OverCap -> "The server asked for ${check.sats} sats, above the $MAX_PAYMENT_SATS sat limit for a media-server payment. Nothing was paid."
-            is AmountCheck.Mismatch ->
+            is AmountCheck.Ok -> {
+                ""
+            }
+
+            is AmountCheck.Amountless -> {
+                "The server's invoice does not state an amount. Amethyst will not pay it."
+            }
+
+            is AmountCheck.OverCap -> {
+                "The server asked for ${check.sats} sats, above the $MAX_PAYMENT_SATS sat limit for a media-server payment. Nothing was paid."
+            }
+
+            is AmountCheck.Mismatch -> {
                 "The server's invoice is for ${check.actualSats} sats, not the ${check.shownSats ?: 0} sats shown. Nothing was paid."
+            }
         }
 
     /** True when this account has a wallet we can pay the lightning invoice with. */

@@ -271,16 +271,43 @@ class OpenGraphParser {
             // First value wins, so `og:audio` is preferred over the `og:audio:secure_url` that
             // follows it, and `og:title` over `twitter:title`.
             when (field) {
-                Field.TITLE -> if (title.isEmpty()) title = it.attr(CONTENT)
-                Field.DESCRIPTION -> if (description.isEmpty()) description = it.attr(CONTENT)
-                Field.IMAGE -> if (image.isEmpty()) image = it.attr(CONTENT)
-                Field.AUDIO -> if (audio.isEmpty()) audio = it.attr(CONTENT)
-                Field.AUDIO_TYPE -> if (audioType.isEmpty()) audioType = it.attr(CONTENT)
-                Field.VIDEO -> if (video.isEmpty()) video = it.attr(CONTENT)
-                Field.VIDEO_TYPE -> if (videoType.isEmpty()) videoType = it.attr(CONTENT)
-                Field.TYPE -> if (type.isEmpty()) type = it.attr(CONTENT)
-                Field.SITE_NAME -> if (siteName.isEmpty()) siteName = it.attr(CONTENT).trim()
-                Field.AUTHOR ->
+                Field.TITLE -> {
+                    if (title.isEmpty()) title = it.attr(CONTENT)
+                }
+
+                Field.DESCRIPTION -> {
+                    if (description.isEmpty()) description = it.attr(CONTENT)
+                }
+
+                Field.IMAGE -> {
+                    if (image.isEmpty()) image = it.attr(CONTENT)
+                }
+
+                Field.AUDIO -> {
+                    if (audio.isEmpty()) audio = it.attr(CONTENT)
+                }
+
+                Field.AUDIO_TYPE -> {
+                    if (audioType.isEmpty()) audioType = it.attr(CONTENT)
+                }
+
+                Field.VIDEO -> {
+                    if (video.isEmpty()) video = it.attr(CONTENT)
+                }
+
+                Field.VIDEO_TYPE -> {
+                    if (videoType.isEmpty()) videoType = it.attr(CONTENT)
+                }
+
+                Field.TYPE -> {
+                    if (type.isEmpty()) type = it.attr(CONTENT)
+                }
+
+                Field.SITE_NAME -> {
+                    if (siteName.isEmpty()) siteName = it.attr(CONTENT).trim()
+                }
+
+                Field.AUTHOR -> {
                     if (author.isEmpty()) {
                         author =
                             it
@@ -289,7 +316,9 @@ class OpenGraphParser {
                                 .takeUnless(::isUrl)
                                 .orEmpty()
                     }
-                null -> Unit
+                }
+
+                null -> {}
             }
         }
 

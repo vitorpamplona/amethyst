@@ -94,6 +94,7 @@ fun DesktopTrimPreviewPlayer(
             when {
                 // Past the kept part, or before it (the engine restored where this file was last time).
                 state.isPlaying && (at >= endMs || at < startMs - SLACK_MS) -> GlobalMediaPlayer.seekVideo(startMs.toFloat() / total)
+
                 // A trim that keeps the end runs into the file's end, where the engine stops.
                 ended -> GlobalMediaPlayer.playVideo(url, seekPosition = startMs.toFloat() / total, owner = owner, chosen = true)
             }

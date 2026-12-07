@@ -78,9 +78,15 @@ fun TorType.supportedOn(
     hasExternalTor: Boolean,
 ): TorType =
     when (this) {
-        TorType.OFF -> TorType.OFF
-        TorType.INTERNAL -> if (hasInternalTor) TorType.INTERNAL else TorType.OFF
-        TorType.EXTERNAL ->
+        TorType.OFF -> {
+            TorType.OFF
+        }
+
+        TorType.INTERNAL -> {
+            if (hasInternalTor) TorType.INTERNAL else TorType.OFF
+        }
+
+        TorType.EXTERNAL -> {
             if (hasExternalTor) {
                 TorType.EXTERNAL
             } else if (hasInternalTor) {
@@ -88,6 +94,7 @@ fun TorType.supportedOn(
             } else {
                 TorType.OFF
             }
+        }
     }
 
 /** These settings with [TorType.supportedOn] applied to the engine choice; the rest is kept. */

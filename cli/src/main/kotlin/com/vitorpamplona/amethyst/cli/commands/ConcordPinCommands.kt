@@ -208,13 +208,23 @@ object ConcordPinCommands {
                     val source = if (refused == null) ConcordPinning.sourceFrom(view.wraps, view.planes, rumorId) else null
                     val expiresAt = source?.let { ConcordDisappearing.expirationOf(it.opened.rumor) }
                     when {
-                        refused != null -> ConcordPinWrite(refused)
-                        source == null -> ConcordPinWrite(ConcordPinOutcome.MESSAGE_UNAVAILABLE)
+                        refused != null -> {
+                            ConcordPinWrite(refused)
+                        }
+
+                        source == null -> {
+                            ConcordPinWrite(ConcordPinOutcome.MESSAGE_UNAVAILABLE)
+                        }
+
                         // A pin carries the message's words in its proof: pinning a disappearing message
                         // makes it outlive its timer (CORD-08), so that takes an explicit --force.
-                        expiresAt != null && !force ->
+                        expiresAt != null && !force -> {
                             return Output.error("expiring_message", "that message disappears at $expiresAt (CORD-08) and a pin would keep its words past the timer; pass --force to pin it anyway")
-                        else -> ConcordPinning.pin(pinCtx, source, TimeUtils.now())
+                        }
+
+                        else -> {
+                            ConcordPinning.pin(pinCtx, source, TimeUtils.now())
+                        }
                     }
                 } else {
                     ConcordPinning.unpin(pinCtx, rumorId, TimeUtils.now())

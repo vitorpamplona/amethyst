@@ -278,12 +278,19 @@ class DesktopAppPlatform(
                 val page by session.page.collectAsState()
                 page.title.ifBlank { null }
             }
-            is Route.WebApp -> platformScreenTitle(Route.WebPage(route.url, id = PINNED_WEB_APP + route.url))
+
+            is Route.WebApp -> {
+                platformScreenTitle(Route.WebPage(route.url, id = PINNED_WEB_APP + route.url))
+            }
+
             is Route.NostrApp -> {
                 val screens by host.screens.collectAsState()
                 screens.lastOrNull { it.routeId == route.coordinate }?.launch?.title
             }
-            else -> null
+
+            else -> {
+                null
+            }
         }
     }
 
@@ -310,7 +317,10 @@ private class DesktopAppLauncher(
         nav: INav?,
     ) {
         when (app) {
-            is FavoriteApp.WebApp -> launchUrl(app.url, preferTor = false, nav = nav)
+            is FavoriteApp.WebApp -> {
+                launchUrl(app.url, preferTor = false, nav = nav)
+            }
+
             is FavoriteApp.NostrApp -> {
                 when (val event = LocalCache.getAddressableNoteIfExists(app.coordinate)?.event) {
                     null -> toaster.show(stillLoading, false)

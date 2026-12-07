@@ -99,9 +99,14 @@ fun encodedRouteArgLength(text: String): Int {
 private fun encodedCodePointLength(codePoint: Int): Int =
     when {
         codePoint < 0x80 && isUnreserved(codePoint.toChar()) -> 1
-        codePoint < 0x80 -> 3 // one UTF-8 byte as %XX
+
+        codePoint < 0x80 -> 3
+
+        // one UTF-8 byte as %XX
         codePoint < 0x800 -> 6
+
         codePoint < 0x10000 -> 9
+
         else -> 12 // four UTF-8 bytes, spread over a surrogate pair
     }
 

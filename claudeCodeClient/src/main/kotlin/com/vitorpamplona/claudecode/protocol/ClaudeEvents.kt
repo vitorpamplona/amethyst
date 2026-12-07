@@ -27,10 +27,15 @@ import com.vitorpamplona.agents.ContentBlock
 object ClaudeEvents {
     fun of(message: ClaudeMessage): AgentEvent? =
         when (message) {
-            is ClaudeMessage.Init -> AgentEvent.SessionStarted(message.sessionId, message.model, message.permissionMode)
-            is ClaudeMessage.Assistant ->
+            is ClaudeMessage.Init -> {
+                AgentEvent.SessionStarted(message.sessionId, message.model, message.permissionMode)
+            }
+
+            is ClaudeMessage.Assistant -> {
                 message.parentToolUseId?.let { AgentEvent.Subagent(it, message.content, fromAgent = true) }
                     ?: AgentEvent.Reply(message.content, message.contextTokens)
+            }
+
             is ClaudeMessage.User -> {
                 // The CLI writes a skill's whole SKILL.md (and its other notes for the model) as a synthetic
                 // user message: it is the model's context, not the chat's. Only tool results in it count.
@@ -41,25 +46,42 @@ object ClaudeEvents {
                     else -> AgentEvent.ToolResults(content)
                 }
             }
-            is ClaudeMessage.StreamEvent ->
+
+            is ClaudeMessage.StreamEvent -> {
                 when {
                     // A subagent's reply streams too; the chat shows its messages once they are whole.
                     message.parentToolUseId != null -> null
+
                     message.eventType == "message_start" || message.eventType == "content_block_start" -> AgentEvent.ReplyStarted
+
                     else -> message.textDelta?.let { AgentEvent.ReplyDelta(it) }
                 }
-            is ClaudeMessage.ControlRequest -> message.permission?.let { AgentEvent.ApprovalRequested(it) }
-            is ClaudeMessage.ControlCancel -> AgentEvent.ApprovalWithdrawn(message.requestId)
-            is ClaudeMessage.System ->
+            }
+
+            is ClaudeMessage.ControlRequest -> {
+                message.permission?.let { AgentEvent.ApprovalRequested(it) }
+            }
+
+            is ClaudeMessage.ControlCancel -> {
+                AgentEvent.ApprovalWithdrawn(message.requestId)
+            }
+
+            is ClaudeMessage.System -> {
                 when (message.subtype) {
                     "task_summary" -> message.detail?.let { AgentEvent.Activity(it) }
+
                     // A subagent running in the background, until it reports back.
                     "task_started", "task_progress" -> message.toolUseId?.let { AgentEvent.SubagentRunning(it, true) }
+
                     "task_notification" -> message.toolUseId?.let { AgentEvent.SubagentRunning(it, false) }
+
                     // The whole list, after every change; it keeps coming after the turn's result.
                     "background_tasks_changed" -> message.backgroundTasks?.let { AgentEvent.BackgroundTasks(it) }
+
                     else -> null
                 }
+            }
+
             is ClaudeMessage.Result -> {
                 val interrupted = message.isError && (message.subtype == "error_during_execution" || message.terminalReason?.startsWith("aborted") == true)
                 AgentEvent.TurnEnded(
@@ -69,6 +91,9 @@ object ClaudeEvents {
                     contextWindow = message.contextWindow,
                 )
             }
-            else -> null
+
+            else -> {
+                null
+            }
         }
 }

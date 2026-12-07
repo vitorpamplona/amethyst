@@ -152,6 +152,7 @@ object MathParser {
                     current.clear()
                     i++
                 }
+
                 c == '$' -> {
                     val span = matchMathAt(line, i)?.raw
                     if (span != null) {
@@ -162,6 +163,7 @@ object MathParser {
                         i++
                     }
                 }
+
                 else -> {
                     current.append(c)
                     i++

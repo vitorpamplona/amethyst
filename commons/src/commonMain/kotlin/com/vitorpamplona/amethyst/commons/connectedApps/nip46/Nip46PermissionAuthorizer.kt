@@ -174,12 +174,19 @@ class Nip46PermissionAuthorizer(
                             ledger.setPolicy(coordinate, defaultPolicyOnConnect)
                             null
                         }
+
                         is AppConnectResult.Connected -> {
                             ledger.setPolicy(coordinate, consent.policy)
                             null
                         }
-                        AppConnectResult.Blocked -> "blocked by user"
-                        AppConnectResult.Cancelled -> "connection declined"
+
+                        AppConnectResult.Blocked -> {
+                            "blocked by user"
+                        }
+
+                        AppConnectResult.Cancelled -> {
+                            "connection declined"
+                        }
                     }
                 }
             }
@@ -207,9 +214,15 @@ class Nip46PermissionAuthorizer(
 
         val allowed =
             when (ledger.decide(coordinate, op)) {
-                NostrOpDecision.ALLOW -> true
+                NostrOpDecision.ALLOW -> {
+                    true
+                }
+
                 // An explicit DENY on the broad op is final — a narrow grant never overrides it.
-                NostrOpDecision.DENY -> false
+                NostrOpDecision.DENY -> {
+                    false
+                }
+
                 // ASK: honor a live session grant first, then any narrower standing/session grant,
                 // otherwise prompt the user (if wired). No prompt → deny, so a headless signer only
                 // ever performs pre-granted operations.
@@ -360,14 +373,21 @@ class Nip46PermissionAuthorizer(
                 ?.split(',')
                 ?.mapNotNull { token ->
                     when (val t = token.trim().lowercase()) {
-                        "nip04_encrypt", "nip44_encrypt", "encrypt" -> NostrSignerOp.Encrypt
-                        "nip04_decrypt", "nip44_decrypt", "decrypt" -> NostrSignerOp.Decrypt
-                        else ->
+                        "nip04_encrypt", "nip44_encrypt", "encrypt" -> {
+                            NostrSignerOp.Encrypt
+                        }
+
+                        "nip04_decrypt", "nip44_decrypt", "decrypt" -> {
+                            NostrSignerOp.Decrypt
+                        }
+
+                        else -> {
                             if (t.startsWith("sign_event:")) {
                                 t.removePrefix("sign_event:").toIntOrNull()?.let { NostrSignerOp.SignKind(it) }
                             } else {
                                 null
                             }
+                        }
                     }
                 }?.distinct()
                 .orEmpty()

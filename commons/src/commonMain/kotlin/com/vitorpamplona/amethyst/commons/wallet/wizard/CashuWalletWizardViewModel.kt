@@ -169,12 +169,19 @@ class CashuWalletWizardViewModel : ViewModel() {
             viewModelScope.launch {
                 d.state.collect { s ->
                     when (s) {
-                        is CashuWalletDiscovery.State.Idle -> Unit
-                        is CashuWalletDiscovery.State.Crawling ->
+                        is CashuWalletDiscovery.State.Idle -> {}
+
+                        is CashuWalletDiscovery.State.Crawling -> {
                             _wizardState.value = WizardState.Crawling(s.relaysCompleted, s.totalRelays)
-                        is CashuWalletDiscovery.State.Done -> analyze(s)
-                        is CashuWalletDiscovery.State.Error ->
+                        }
+
+                        is CashuWalletDiscovery.State.Done -> {
+                            analyze(s)
+                        }
+
+                        is CashuWalletDiscovery.State.Error -> {
                             _wizardState.value = WizardState.Error(s.message)
+                        }
                     }
                 }
             }

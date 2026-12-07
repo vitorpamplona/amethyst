@@ -187,28 +187,86 @@ private fun ValueChange<*>?.asCounts() =
  */
 fun countsOf(diff: EventDiff): ConflictCounts =
     when (diff) {
-        is MetadataDiff ->
+        is MetadataDiff -> {
             listOf(diff.name, diff.displayName, diff.picture, diff.banner, diff.website, diff.about, diff.pronouns, diff.nip05, diff.lud06, diff.lud16, diff.clinkOffer, diff.bot, diff.birthday)
                 .fold(diff.otherFields.asCounts() + diff.identityClaims.asCounts()) { acc, change -> acc + change.asCounts() }
-        is ContactListDiff -> diff.follows.asCounts()
-        is MuteListDiff -> diff.publicMutes.asCounts() + diff.privateItems.asCounts()
-        is AdvertisedRelayListDiff -> diff.relays.asCounts()
-        is RelayListDiff -> diff.relays.asCounts() + diff.privateRelays.asCounts()
-        is PublicChatListDiff -> diff.channels.asCounts() + diff.privateItems.asCounts()
-        is CommunityListDiff -> diff.communities.asCounts() + diff.privateItems.asCounts()
-        is InterestListDiff -> diff.hashtags.asCounts() + diff.privateItems.asCounts()
-        is GeohashListDiff -> diff.geohashes.asCounts() + diff.privateItems.asCounts()
-        is FavoriteAlgoFeedsListDiff -> diff.feeds.asCounts() + diff.privateItems.asCounts()
-        is EphemeralChatListDiff -> diff.rooms.asCounts() + diff.privateItems.asCounts()
-        is SimpleGroupListDiff -> diff.groups.asCounts() + diff.privateItems.asCounts()
-        is TrustProviderListDiff -> diff.providers.asCounts() + diff.privateItems.asCounts()
-        is NutzapInfoDiff -> diff.mints.asCounts() + diff.relays.asCounts() + diff.p2pkPubkey.asCounts()
-        is PaymentTargetsDiff -> diff.targets.asCounts()
-        is Bolt12OfferListDiff -> diff.offers.asCounts()
-        is CashuWalletDiff -> diff.wallet.asCounts()
-        is ConcordCommunityListDiff -> diff.communities.asCounts()
-        is AppSpecificDataDiff -> diff.data.asCounts()
-        else -> ConflictCounts(0, 0, 0)
+        }
+
+        is ContactListDiff -> {
+            diff.follows.asCounts()
+        }
+
+        is MuteListDiff -> {
+            diff.publicMutes.asCounts() + diff.privateItems.asCounts()
+        }
+
+        is AdvertisedRelayListDiff -> {
+            diff.relays.asCounts()
+        }
+
+        is RelayListDiff -> {
+            diff.relays.asCounts() + diff.privateRelays.asCounts()
+        }
+
+        is PublicChatListDiff -> {
+            diff.channels.asCounts() + diff.privateItems.asCounts()
+        }
+
+        is CommunityListDiff -> {
+            diff.communities.asCounts() + diff.privateItems.asCounts()
+        }
+
+        is InterestListDiff -> {
+            diff.hashtags.asCounts() + diff.privateItems.asCounts()
+        }
+
+        is GeohashListDiff -> {
+            diff.geohashes.asCounts() + diff.privateItems.asCounts()
+        }
+
+        is FavoriteAlgoFeedsListDiff -> {
+            diff.feeds.asCounts() + diff.privateItems.asCounts()
+        }
+
+        is EphemeralChatListDiff -> {
+            diff.rooms.asCounts() + diff.privateItems.asCounts()
+        }
+
+        is SimpleGroupListDiff -> {
+            diff.groups.asCounts() + diff.privateItems.asCounts()
+        }
+
+        is TrustProviderListDiff -> {
+            diff.providers.asCounts() + diff.privateItems.asCounts()
+        }
+
+        is NutzapInfoDiff -> {
+            diff.mints.asCounts() + diff.relays.asCounts() + diff.p2pkPubkey.asCounts()
+        }
+
+        is PaymentTargetsDiff -> {
+            diff.targets.asCounts()
+        }
+
+        is Bolt12OfferListDiff -> {
+            diff.offers.asCounts()
+        }
+
+        is CashuWalletDiff -> {
+            diff.wallet.asCounts()
+        }
+
+        is ConcordCommunityListDiff -> {
+            diff.communities.asCounts()
+        }
+
+        is AppSpecificDataDiff -> {
+            diff.data.asCounts()
+        }
+
+        else -> {
+            ConflictCounts(0, 0, 0)
+        }
     }
 
 /**
@@ -418,7 +476,8 @@ fun presentationOf(
                     ),
                 ) to ContentChange.NONE
             }
-            is ContactListDiff ->
+
+            is ContactListDiff -> {
                 listOf(
                     listGroup(
                         Res.string.backup_entry_person,
@@ -435,13 +494,17 @@ fun presentationOf(
                         },
                     ),
                 ) to ContentChange.NONE
-            is MuteListDiff ->
+            }
+
+            is MuteListDiff -> {
                 listOf(
                     listGroup(Res.string.backup_entry_person, diff.publicMutes.only<UserTag>(), { ReviewItem.Person(it.pubKey) }),
                     listGroup(Res.string.backup_entry_word, diff.publicMutes.only<WordTag>(), { ReviewItem.Text("\"" + it.word + "\"") }),
                     listGroup(Res.string.backup_entry_hashtag, diff.publicMutes.only<HashtagTag>(), { ReviewItem.Text("#" + it.hashtag) }),
                     listGroup(Res.string.backup_entry_thread, diff.publicMutes.only<EventTag>(), { ReviewItem.Thread(it.eventId) }),
                 ) to diff.privateItems
+            }
+
             is AdvertisedRelayListDiff -> {
                 val types =
                     mapOf(
@@ -458,8 +521,12 @@ fun presentationOf(
                     ),
                 ) to ContentChange.NONE
             }
-            is RelayListDiff -> listOf(listGroup(Res.string.backup_entry_relay, diff.relays, { ReviewItem.Relay(it) })) to diff.privateRelays
-            is PublicChatListDiff ->
+
+            is RelayListDiff -> {
+                listOf(listGroup(Res.string.backup_entry_relay, diff.relays, { ReviewItem.Relay(it) })) to diff.privateRelays
+            }
+
+            is PublicChatListDiff -> {
                 listOf(
                     listGroup(
                         Res.string.backup_entry_public_chat,
@@ -468,7 +535,9 @@ fun presentationOf(
                         { ReviewItem.PublicChat(it.after.eventId, arrow(it.before.relay?.url, it.after.relay?.url)) },
                     ),
                 ) to diff.privateItems
-            is CommunityListDiff ->
+            }
+
+            is CommunityListDiff -> {
                 listOf(
                     listGroup(
                         Res.string.backup_entry_community,
@@ -477,9 +546,17 @@ fun presentationOf(
                         { ReviewItem.Addressable(it.after.address, arrow(it.before.relayHint?.url, it.after.relayHint?.url)) },
                     ),
                 ) to diff.privateItems
-            is InterestListDiff -> listOf(listGroup(Res.string.backup_entry_hashtag, diff.hashtags, { ReviewItem.Text("#$it") })) to diff.privateItems
-            is GeohashListDiff -> listOf(listGroup(Res.string.backup_entry_location, diff.geohashes, { ReviewItem.Text(it) })) to diff.privateItems
-            is FavoriteAlgoFeedsListDiff ->
+            }
+
+            is InterestListDiff -> {
+                listOf(listGroup(Res.string.backup_entry_hashtag, diff.hashtags, { ReviewItem.Text("#$it") })) to diff.privateItems
+            }
+
+            is GeohashListDiff -> {
+                listOf(listGroup(Res.string.backup_entry_location, diff.geohashes, { ReviewItem.Text(it) })) to diff.privateItems
+            }
+
+            is FavoriteAlgoFeedsListDiff -> {
                 listOf(
                     listGroup(
                         Res.string.backup_entry_algo_feed,
@@ -488,8 +565,13 @@ fun presentationOf(
                         { ReviewItem.Addressable(it.after.address, arrow(it.before.relayHint?.url, it.after.relayHint?.url)) },
                     ),
                 ) to diff.privateItems
-            is EphemeralChatListDiff -> listOf(listGroup(Res.string.backup_entry_chat_room, diff.rooms, { ReviewItem.ChatRoom(it) })) to diff.privateItems
-            is SimpleGroupListDiff ->
+            }
+
+            is EphemeralChatListDiff -> {
+                listOf(listGroup(Res.string.backup_entry_chat_room, diff.rooms, { ReviewItem.ChatRoom(it) })) to diff.privateItems
+            }
+
+            is SimpleGroupListDiff -> {
                 listOf(
                     listGroup(
                         Res.string.backup_entry_relay_group,
@@ -498,7 +580,9 @@ fun presentationOf(
                         { ReviewItem.Text(it.after.name ?: it.after.groupId, arrow(it.before.name, it.after.name)) },
                     ),
                 ) to diff.privateItems
-            is TrustProviderListDiff ->
+            }
+
+            is TrustProviderListDiff -> {
                 listOf(
                     listGroup(
                         Res.string.backup_entry_trust_provider,
@@ -507,7 +591,9 @@ fun presentationOf(
                         { ReviewItem.Person(it.after.pubkey, it.after.service.type + ": " + arrow(it.before.relayUrl.url, it.after.relayUrl.url)) },
                     ),
                 ) to diff.privateItems
-            is NutzapInfoDiff ->
+            }
+
+            is NutzapInfoDiff -> {
                 listOf(
                     listGroup(
                         Res.string.backup_entry_mint,
@@ -518,15 +604,33 @@ fun presentationOf(
                     listGroup(Res.string.backup_entry_relay, diff.relays, { ReviewItem.Relay(it) }),
                     nutzapKeyGroup(diff.p2pkPubkey),
                 ) to ContentChange.NONE
-            is PaymentTargetsDiff ->
+            }
+
+            is PaymentTargetsDiff -> {
                 listOf(
                     listGroup(Res.string.backup_entry_payment_target, diff.targets, { ReviewItem.Text(it.type, clip(it.authority)) }),
                 ) to ContentChange.NONE
-            is Bolt12OfferListDiff -> listOf(listGroup(Res.string.backup_entry_offer, diff.offers, { ReviewItem.Text(clip(it)) })) to ContentChange.NONE
-            is CashuWalletDiff -> emptyList<DiffGroup>() to diff.wallet
-            is ConcordCommunityListDiff -> emptyList<DiffGroup>() to diff.communities
-            is AppSpecificDataDiff -> emptyList<DiffGroup>() to diff.data
-            else -> emptyList<DiffGroup>() to ContentChange.NONE
+            }
+
+            is Bolt12OfferListDiff -> {
+                listOf(listGroup(Res.string.backup_entry_offer, diff.offers, { ReviewItem.Text(clip(it)) })) to ContentChange.NONE
+            }
+
+            is CashuWalletDiff -> {
+                emptyList<DiffGroup>() to diff.wallet
+            }
+
+            is ConcordCommunityListDiff -> {
+                emptyList<DiffGroup>() to diff.communities
+            }
+
+            is AppSpecificDataDiff -> {
+                emptyList<DiffGroup>() to diff.data
+            }
+
+            else -> {
+                emptyList<DiffGroup>() to ContentChange.NONE
+            }
         }
     return DiffPresentation(groups.filterNot { it.isEmpty() }, content)
 }

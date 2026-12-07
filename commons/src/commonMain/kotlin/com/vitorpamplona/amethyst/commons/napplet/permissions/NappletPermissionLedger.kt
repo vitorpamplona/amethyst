@@ -100,11 +100,14 @@ class NappletPermissionLedger private constructor(
                 lock.withLock { session[sessionKey(identity)]?.remove(capability) }
                 store.store(identity.coordinate, capability, grant)
             }
-            GrantState.ALLOW_SESSION ->
+
+            GrantState.ALLOW_SESSION -> {
                 lock.withLock {
                     session.getOrPut(sessionKey(identity)) { mutableMapOf() }[capability] = grant
                 }
-            GrantState.ALLOW_ONCE, GrantState.ASK -> Unit // transient; not remembered
+            }
+
+            GrantState.ALLOW_ONCE, GrantState.ASK -> {} // transient; not remembered
         }
     }
 

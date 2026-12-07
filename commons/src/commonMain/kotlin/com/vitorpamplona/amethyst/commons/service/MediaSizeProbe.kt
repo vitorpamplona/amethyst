@@ -132,7 +132,9 @@ suspend fun IRoleBasedHttpClientBuilder.probeMediaSize(
     if (isHlsMedia(url, mimeType)) return null
     return when (val answer = headContentLength(url, role)) {
         is HeadAnswer.Size -> answer.bytes.also { MediaSizeCache.put(url, it) }
+
         HeadAnswer.NoSize -> null.also { MediaSizeCache.put(url, null) }
+
         // Not the host's answer, so not remembered: the next placeholder for this file asks again.
         HeadAnswer.Failed -> null
     }

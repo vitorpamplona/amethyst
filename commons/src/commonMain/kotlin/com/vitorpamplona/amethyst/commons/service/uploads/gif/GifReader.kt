@@ -153,7 +153,9 @@ internal class GifReader(
                     if (!keepGoing) return
                 }
 
-                else -> return
+                else -> {
+                    return
+                }
             }
         }
     }
@@ -225,6 +227,7 @@ internal class GifReader(
                     if (label == 0xFF && loopCount == null && at + 17 < bytes.size && matches(at + 3, "NETSCAPE2.0") && bytes[at + 14].toInt() >= 3) loopCount = u16(at + 16)
                     at = skipSubBlocks(at + 2) ?: return
                 }
+
                 0x2C -> {
                     if (at + 10 > bytes.size) return
                     val flags = bytes[at + 9].toInt() and 0xFF
@@ -236,7 +239,10 @@ internal class GifReader(
                     }
                     at = skipSubBlocks(at + 1) ?: return
                 }
-                else -> return
+
+                else -> {
+                    return
+                }
             }
         }
     }

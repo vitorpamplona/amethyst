@@ -111,6 +111,7 @@ class IdbCompanion private constructor(
                         // A host of its own per simulator: OkHttp pools connections by host and port, not by
                         // socket factory, so a shared name could carry one simulator's calls to another's socket.
                         is Listening.Socket -> GrpcChannel(hostFor(udid), 80, socketFactory = UnixSocketFactory(Path.of(where.path)), callTimeoutMs = 30_000)
+
                         is Listening.Port -> GrpcChannel("127.0.0.1", where.port, callTimeoutMs = 30_000)
                     }
                 return IdbCompanion(udid, process, IdbClient(channel), folder)

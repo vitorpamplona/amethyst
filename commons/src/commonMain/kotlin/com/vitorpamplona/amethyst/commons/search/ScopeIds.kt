@@ -101,17 +101,29 @@ object ScopeIds {
         val v = value ?: return emptyList()
         if (v.isEmpty()) return emptyList()
         return when (field) {
-            "site" -> siteIds(v)
-            "isbn" -> listOf("isbn:${v.replace("-", "")}", "isbn:$v").distinct()
-            "geo" -> listOf("geo:${v.lowercase()}", "geo:$v").distinct()
-            "doi" -> listOf("doi:${v.lowercase()}", "doi:$v").distinct()
+            "site" -> {
+                siteIds(v)
+            }
+
+            "isbn" -> {
+                listOf("isbn:${v.replace("-", "")}", "isbn:$v").distinct()
+            }
+
+            "geo" -> {
+                listOf("geo:${v.lowercase()}", "geo:$v").distinct()
+            }
+
+            "doi" -> {
+                listOf("doi:${v.lowercase()}", "doi:$v").distinct()
+            }
+
             "isan" -> {
                 val parts = v.split("-")
                 val root = if (parts.size == 8) parts.take(5).joinToString("-") else v
                 listOf("isan:${root.uppercase()}", "isan:$root", "isan:${v.uppercase()}", "isan:$v").distinct()
             }
 
-            "podcast:publisher" ->
+            "podcast:publisher" -> {
                 if (!v.startsWith("guid:", ignoreCase = true)) {
                     listOf(
                         "podcast:publisher:guid:$v",
@@ -122,8 +134,11 @@ object ScopeIds {
                 } else {
                     listOf("podcast:publisher:$v", "podcast:publisher:${v.lowercase()}").distinct()
                 }
+            }
 
-            else -> listOf("$field:$v", "$field:${v.lowercase()}").distinct()
+            else -> {
+                listOf("$field:$v", "$field:${v.lowercase()}").distinct()
+            }
         }
     }
 

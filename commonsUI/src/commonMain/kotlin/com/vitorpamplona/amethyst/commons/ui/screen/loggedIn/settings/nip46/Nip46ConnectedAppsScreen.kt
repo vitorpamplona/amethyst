@@ -147,12 +147,13 @@ fun Nip46ConnectedAppsScreen(
     ) { padding ->
         val current = items
         when {
-            current == null ->
+            current == null -> {
                 Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
+            }
 
-            current.isEmpty() ->
+            current.isEmpty() -> {
                 Box(Modifier.fillMaxSize().padding(padding).padding(32.dp), contentAlignment = Alignment.Center) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -172,8 +173,9 @@ fun Nip46ConnectedAppsScreen(
                         )
                     }
                 }
+            }
 
-            else ->
+            else -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(padding),
                     contentPadding = PaddingValues(16.dp),
@@ -195,6 +197,7 @@ fun Nip46ConnectedAppsScreen(
                         )
                     }
                 }
+            }
         }
     }
 }

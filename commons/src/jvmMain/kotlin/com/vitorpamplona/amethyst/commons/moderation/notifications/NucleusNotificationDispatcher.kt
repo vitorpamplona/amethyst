@@ -172,10 +172,17 @@ class NucleusNotificationDispatcher(
 
     private fun initialPermissionState(): PermissionState =
         when (host) {
-            HostOs.MAC -> if (_nativeAvailable.value) PermissionState.NotRequested else PermissionState.BundleRequired
-            HostOs.WINDOWS, HostOs.LINUX ->
+            HostOs.MAC -> {
+                if (_nativeAvailable.value) PermissionState.NotRequested else PermissionState.BundleRequired
+            }
+
+            HostOs.WINDOWS, HostOs.LINUX -> {
                 if (_nativeAvailable.value) PermissionState.NotApplicable else PermissionState.Denied
-            HostOs.UNKNOWN -> PermissionState.NotApplicable
+            }
+
+            HostOs.UNKNOWN -> {
+                PermissionState.NotApplicable
+            }
         }
 
     override suspend fun requestPermission(): PermissionState {
@@ -246,7 +253,9 @@ class NucleusNotificationDispatcher(
                                         AuthorizationStatus.PROVISIONAL,
                                         AuthorizationStatus.EPHEMERAL,
                                         -> PermissionState.Granted
+
                                         AuthorizationStatus.DENIED -> PermissionState.Denied
+
                                         AuthorizationStatus.NOT_DETERMINED -> PermissionState.NotRequested
                                     }
                                 if (cont.isActive) cont.resume(mapped)
@@ -304,7 +313,9 @@ class NucleusNotificationDispatcher(
                     AuthorizationStatus.PROVISIONAL,
                     AuthorizationStatus.EPHEMERAL,
                     -> PermissionState.Granted
+
                     AuthorizationStatus.DENIED -> PermissionState.Denied
+
                     AuthorizationStatus.NOT_DETERMINED -> PermissionState.NotRequested
                 }
         }
@@ -371,8 +382,15 @@ class NucleusNotificationDispatcher(
             }
         val addError = addOutcome?.getOrNull()
         return when {
-            addOutcome == null -> SendResult.Delivered // no ack from OS; request was queued
-            addError.isNullOrBlank() -> SendResult.Delivered
+            addOutcome == null -> {
+                SendResult.Delivered
+            }
+
+            // no ack from OS; request was queued
+            addError.isNullOrBlank() -> {
+                SendResult.Delivered
+            }
+
             else -> {
                 posted.take(identifier)
                 SendResult.Failed(IllegalStateException("UNUserNotificationCenter.add failed: $addError"))
@@ -490,13 +508,21 @@ class NucleusNotificationDispatcher(
     private fun probeNative(): Boolean =
         try {
             when (host) {
-                HostOs.MAC ->
+                HostOs.MAC -> {
                     NotificationCenter.isAvailable
-                HostOs.WINDOWS ->
+                }
+
+                HostOs.WINDOWS -> {
                     WindowsNotificationCenter.isAvailable
-                HostOs.LINUX ->
+                }
+
+                HostOs.LINUX -> {
                     LinuxNotificationCenter.isAvailable
-                HostOs.UNKNOWN -> false
+                }
+
+                HostOs.UNKNOWN -> {
+                    false
+                }
             }
         } catch (_: Throwable) {
             // ClassNotFoundError, NoClassDefFoundError, UnsatisfiedLinkError, etc.

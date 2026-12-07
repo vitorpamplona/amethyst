@@ -155,10 +155,13 @@ private fun OpenWhenPublished(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     when (val s = state) {
-        is GitProposalUiState.Working -> LinearProgressIndicator(Modifier.fillMaxWidth())
-        is GitProposalUiState.Done ->
+        is GitProposalUiState.Working -> {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+
+        is GitProposalUiState.Done -> {
             when (val result = s.result) {
-                is GitProposalResult.Published ->
+                is GitProposalResult.Published -> {
                     LaunchedEffect(result.event.id) {
                         viewModel.reset()
                         val route = routeFor(LocalCache.getOrCreateNote(result.event.id), accountViewModel.account)
@@ -167,12 +170,24 @@ private fun OpenWhenPublished(
                                 leaveFirst()
                                 route?.let { nav.nav(it) }
                             }
-                            route != null -> nav.popUpTo(route, Route.GitRepositoryNewPullRequest::class)
-                            else -> nav.popBack()
+
+                            route != null -> {
+                                nav.popUpTo(route, Route.GitRepositoryNewPullRequest::class)
+                            }
+
+                            else -> {
+                                nav.popBack()
+                            }
                         }
                     }
-                is GitProposalResult.Failed -> onFailed(result.reason)
+                }
+
+                is GitProposalResult.Failed -> {
+                    onFailed(result.reason)
+                }
             }
+        }
+
         else -> {}
     }
 }
@@ -382,8 +397,14 @@ private fun SourceBranchSection(
         Text(stringRes(Res.string.git_pr_new_load_branches))
     }
     when (branchesState) {
-        is GitBranchesState.Loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
-        is GitBranchesState.Failed -> Text(branchesState.reason, color = MaterialTheme.colorScheme.error)
+        is GitBranchesState.Loading -> {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+
+        is GitBranchesState.Failed -> {
+            Text(branchesState.reason, color = MaterialTheme.colorScheme.error)
+        }
+
         else -> {}
     }
     if (branches.isNotEmpty()) GitBranchField(stringRes(Res.string.git_pr_new_branch), branches, branch, onBranch)
@@ -455,8 +476,14 @@ fun GitPullRequestUpdateButton(
                     onLoad = { viewModel.loadBranches(source) },
                 )
                 when (val s = state) {
-                    is GitProposalUiState.Working -> LinearProgressIndicator(Modifier.fillMaxWidth())
-                    is GitProposalUiState.Done -> (s.result as? GitProposalResult.Failed)?.let { Text(it.reason, color = MaterialTheme.colorScheme.error) }
+                    is GitProposalUiState.Working -> {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
+
+                    is GitProposalUiState.Done -> {
+                        (s.result as? GitProposalResult.Failed)?.let { Text(it.reason, color = MaterialTheme.colorScheme.error) }
+                    }
+
                     else -> {}
                 }
             }

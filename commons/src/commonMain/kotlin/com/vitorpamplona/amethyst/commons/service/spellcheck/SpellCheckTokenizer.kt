@@ -96,14 +96,22 @@ object SpellCheckTokenizer {
                             hasLower = true
                         }
                     }
-                    c.isDigit() -> hasDigit = true
+
+                    c.isDigit() -> {
+                        hasDigit = true
+                    }
+
                     // Combining marks are part of the word: Indic vowel signs are spacing marks
                     // (हिन्दी would otherwise split into fragments an engine could flag).
                     isCombiningMark(c) -> {}
+
                     // An apostrophe only belongs to the word when a letter follows: "don't" is one
                     // word, the closing quote in 'like this' is not part of "this".
                     isApostrophe(c) && j + 1 < text.length && text[j + 1].isLetter() -> {}
-                    else -> break
+
+                    else -> {
+                        break
+                    }
                 }
                 if (skipped[j]) touchesSkipped = true
                 j++

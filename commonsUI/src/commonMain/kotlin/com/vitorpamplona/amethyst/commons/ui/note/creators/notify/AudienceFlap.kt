@@ -380,8 +380,14 @@ private fun AudienceSummary(
 
     val text =
         when {
-            second == null -> first
-            users.size == 2 -> stringRes(Res.string.audience_summary_two, first, second)
+            second == null -> {
+                first
+            }
+
+            users.size == 2 -> {
+                stringRes(Res.string.audience_summary_two, first, second)
+            }
+
             else -> {
                 val others = users.size - AudienceSelection.SUMMARY_NAMES
                 pluralStringRes(Res.plurals.audience_summary_others, others, first, second, others)

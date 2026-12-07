@@ -179,13 +179,17 @@ class NappletLaunch(
                         servers = event.servers()
                         title = event.title()
                     }
+
                     is NamedSiteEvent -> {
                         identifier = event.identifier()
                         paths = event.paths()
                         servers = event.servers()
                         title = event.title()
                     }
-                    else -> throw IllegalArgumentException("Not a NIP-5A site")
+
+                    else -> {
+                        throw IllegalArgumentException("Not a NIP-5A site")
+                    }
                 }
                 require(paths.isNotEmpty()) { "The site lists no files" }
                 NappletLaunch(

@@ -223,15 +223,21 @@ class NappletLiveSubscriptions<K : Any>(
                                 }
                             }
                         }
-                        Delivery.Attended ->
+
+                        Delivery.Attended -> {
                             while (sub.heldEncrypted.isNotEmpty() && attendance.isAttended(owner)) {
                                 val held = sub.heldEncrypted.removeFirst()
                                 NappletRelayCleartext.forDelivery(held.event, account.signer, mayDecrypt)?.let {
                                     push(eventPush(it, held.relay))
                                 }
                             }
-                        Delivery.Eose -> if (!outbox) push(NappletProtocolJson.encodeRelayEose(nappletSubId))
-                        is Delivery.Closed ->
+                        }
+
+                        Delivery.Eose -> {
+                            if (!outbox) push(NappletProtocolJson.encodeRelayEose(nappletSubId))
+                        }
+
+                        is Delivery.Closed -> {
                             if (outbox) {
                                 // Every relay refused it: the napplet hears it ended, and it ends here too.
                                 push(NappletProtocolJson.encodeOutboxClosed(nappletSubId, delivery.reason))
@@ -242,6 +248,7 @@ class NappletLiveSubscriptions<K : Any>(
                             } else {
                                 push(NappletProtocolJson.encodeRelayClosed(nappletSubId, delivery.reason))
                             }
+                        }
                     }
                 }
             }

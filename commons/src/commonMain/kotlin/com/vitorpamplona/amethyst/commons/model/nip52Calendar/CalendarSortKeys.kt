@@ -133,16 +133,29 @@ fun upcomingFirstCalendarOrder(nowSeconds: Long): Comparator<Note> =
 
         val primary =
             when {
-                sa == null && sb == null -> compareCreatedAt(a, b)
-                sa == null -> 1
-                sb == null -> -1
+                sa == null && sb == null -> {
+                    compareCreatedAt(a, b)
+                }
+
+                sa == null -> {
+                    1
+                }
+
+                sb == null -> {
+                    -1
+                }
+
                 else -> {
                     val aUpcoming = sa >= nowSeconds
                     val bUpcoming = sb >= nowSeconds
                     when {
                         aUpcoming && !bUpcoming -> -1
+
                         !aUpcoming && bUpcoming -> 1
-                        aUpcoming -> sa.compareTo(sb) // both future: nearest first
+
+                        aUpcoming -> sa.compareTo(sb)
+
+                        // both future: nearest first
                         else -> sb.compareTo(sa) // both past: most recent first
                     }
                 }

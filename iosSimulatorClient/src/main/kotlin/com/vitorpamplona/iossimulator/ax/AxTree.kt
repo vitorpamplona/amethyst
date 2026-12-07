@@ -72,12 +72,16 @@ object AxTree {
             depth: Int,
         ) {
             when (element) {
-                is JsonArray -> element.forEach { walk(it, depth) }
+                is JsonArray -> {
+                    element.forEach { walk(it, depth) }
+                }
+
                 is JsonObject -> {
                     if (element.bool("hidden") != true) nodes += node(nodes.size, depth, element, density)
                     (element["children"] as? JsonArray)?.forEach { walk(it, depth + 1) }
                 }
-                else -> Unit
+
+                else -> {}
             }
         }
         walk(root, 0)

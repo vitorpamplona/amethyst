@@ -82,12 +82,19 @@ class NappletFsSession(
             } else {
                 when (request) {
                     is NappletRequest.FsInfo -> info()
+
                     is NappletRequest.FsPick -> pick(request)
+
                     is NappletRequest.FsStat -> stat(request.path)
+
                     is NappletRequest.FsList -> list(request.path)
+
                     is NappletRequest.FsRead -> read(request)
+
                     is NappletRequest.FsWrite -> write(request)
+
                     is NappletRequest.FsMkdir, is NappletRequest.FsRemove, is NappletRequest.FsMove, is NappletRequest.FsWatch -> fail(NappletFsError.UNSUPPORTED)
+
                     // NAP-FS: an unknown watch id MAY be a successful no-op, and this runtime has none.
                     is NappletRequest.FsUnwatch -> NappletResponse.Done
                 }
@@ -228,14 +235,23 @@ class NappletFsSession(
         if (data.size > MAX_WRITE_BYTES) return fail(NappletFsError.TOO_LARGE)
         val mode =
             when (request.mode ?: "replace") {
-                "replace" -> if (request.offset != null) return fail(NappletFsError.INVALID_DATA) else NappletFsWriteMode.Replace
-                "append" -> if (request.offset != null) return fail(NappletFsError.INVALID_DATA) else NappletFsWriteMode.Append
+                "replace" -> {
+                    if (request.offset != null) return fail(NappletFsError.INVALID_DATA) else NappletFsWriteMode.Replace
+                }
+
+                "append" -> {
+                    if (request.offset != null) return fail(NappletFsError.INVALID_DATA) else NappletFsWriteMode.Append
+                }
+
                 "patch" -> {
                     val offset = request.offset ?: return fail(NappletFsError.INVALID_DATA)
                     if (offset < 0) return fail(NappletFsError.INVALID_DATA)
                     NappletFsWriteMode.Patch(offset)
                 }
-                else -> return fail(NappletFsError.UNSUPPORTED)
+
+                else -> {
+                    return fail(NappletFsError.UNSUPPORTED)
+                }
             }
         // No revisions are exposed, and NAP-FS says such a runtime rejects the precondition.
         if (request.ifRevision != null) return fail(NappletFsError.UNSUPPORTED)

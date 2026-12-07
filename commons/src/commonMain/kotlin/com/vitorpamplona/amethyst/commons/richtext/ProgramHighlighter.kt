@@ -404,7 +404,9 @@ object ProgramHighlighter {
             val c = code[i]
             val block = grammar.blockComment
             when {
-                c.isWhitespace() -> i++
+                c.isWhitespace() -> {
+                    i++
+                }
 
                 block != null && code.startsWith(block.first, i) -> {
                     val close = code.indexOf(block.second, i + block.first.length)
@@ -465,7 +467,9 @@ object ProgramHighlighter {
                     i = end
                 }
 
-                else -> i++
+                else -> {
+                    i++
+                }
             }
         }
         return tokens

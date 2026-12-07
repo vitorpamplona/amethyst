@@ -116,11 +116,21 @@ class SelectedMediaProcessing(
         val edited =
             when {
                 // An edited GIF stays a GIF; "Convert GIF to MP4" still applies to it afterwards.
-                picked.isGif() && crop != null ->
+                picked.isGif() && crop != null -> {
                     uploader.editGif(picked.uri, crop, null) ?: return onFailed(UploadError.CROP_FAILED)
-                crop != null && picked.canCrop() -> uploader.cropImage(picked.uri, picked.mimeType, crop) ?: return onFailed(UploadError.CROP_FAILED)
-                trim != null && picked.isVideo() == true -> uploader.trimVideo(picked.uri, picked.mimeType, trim) ?: return onFailed(UploadError.TRIM_FAILED)
-                else -> return send(picked.uri, picked.mimeType)
+                }
+
+                crop != null && picked.canCrop() -> {
+                    uploader.cropImage(picked.uri, picked.mimeType, crop) ?: return onFailed(UploadError.CROP_FAILED)
+                }
+
+                trim != null && picked.isVideo() == true -> {
+                    uploader.trimVideo(picked.uri, picked.mimeType, trim) ?: return onFailed(UploadError.TRIM_FAILED)
+                }
+
+                else -> {
+                    return send(picked.uri, picked.mimeType)
+                }
             }
         return try {
             send(edited.uri, edited.contentType)

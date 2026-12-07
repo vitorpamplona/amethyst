@@ -151,9 +151,12 @@ private fun TaskRow(
         Row(Modifier.padding(top = 2.dp).size(18.dp), verticalAlignment = Alignment.CenterVertically) {
             when {
                 completed -> Icon(MaterialSymbols.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.grayText, filled = true, modifier = Modifier.size(18.dp))
+
                 inProgress && working -> CircularProgressIndicator(Modifier.padding(2.dp).size(14.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+
                 // Where the agent stopped: marked, but not in the color of something running.
                 inProgress -> Icon(MaterialSymbols.RadioButtonChecked, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
+
                 else -> Icon(MaterialSymbols.RadioButtonUnchecked, contentDescription = null, tint = MaterialTheme.colorScheme.grayText, modifier = Modifier.size(18.dp))
             }
         }

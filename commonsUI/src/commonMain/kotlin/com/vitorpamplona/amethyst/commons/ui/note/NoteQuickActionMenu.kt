@@ -648,14 +648,21 @@ fun deletionRequestBody(
     accountViewModel: AccountViewModel,
 ): StringResource =
     when (note.roomFor(accountViewModel.account)) {
-        is ConcordChannel -> Res.string.quick_action_request_deletion_alert_body_channel
-        null ->
+        is ConcordChannel -> {
+            Res.string.quick_action_request_deletion_alert_body_channel
+        }
+
+        null -> {
             if (note.isPrivateRumor()) {
                 Res.string.quick_action_request_deletion_alert_body_private
             } else {
                 Res.string.quick_action_request_deletion_alert_body
             }
-        else -> Res.string.quick_action_request_deletion_alert_body_group
+        }
+
+        else -> {
+            Res.string.quick_action_request_deletion_alert_body_group
+        }
     }
 
 @Composable

@@ -630,8 +630,14 @@ private fun RoomRow(
             )
         }
         when (fate) {
-            ItemFate.DROPPED -> StatusTag(stringRes(Res.string.backup_review_left_tag), color)
-            ItemFate.ADDED -> StatusTag(stringRes(Res.string.backup_review_new_tag), color)
+            ItemFate.DROPPED -> {
+                StatusTag(stringRes(Res.string.backup_review_left_tag), color)
+            }
+
+            ItemFate.ADDED -> {
+                StatusTag(stringRes(Res.string.backup_review_new_tag), color)
+            }
+
             else -> {}
         }
     }
@@ -950,8 +956,14 @@ private fun MoneyRow(
             )
         }
         when (fate) {
-            ItemFate.DROPPED -> StatusTag(stringRes(Res.string.backup_review_dropped_tag), color)
-            ItemFate.ADDED -> StatusTag(stringRes(Res.string.backup_review_new_tag), color)
+            ItemFate.DROPPED -> {
+                StatusTag(stringRes(Res.string.backup_review_dropped_tag), color)
+            }
+
+            ItemFate.ADDED -> {
+                StatusTag(stringRes(Res.string.backup_review_new_tag), color)
+            }
+
             else -> {}
         }
     }

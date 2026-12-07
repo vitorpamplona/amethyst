@@ -178,6 +178,7 @@ class RelayUsageListener(
                     accountant.add(UsageKeys.relaySubsReplay(mobile, fg), 1)
                 }
             }
+
             is CloseCmd -> {
                 accountant.add(UsageKeys.relaySubsClosed(mobile, fg), 1)
                 openSubs[relay.url]?.remove(cmd.subId)

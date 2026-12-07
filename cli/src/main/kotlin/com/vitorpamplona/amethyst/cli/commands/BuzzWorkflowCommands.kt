@@ -356,9 +356,11 @@ object BuzzWorkflowCommands {
                 if (runv.state != WorkflowRunState.TRIGGERED) started.add(runv.runId)
                 val ch = runv.channel
                 when (runv.state) {
-                    WorkflowRunState.COMPLETED, WorkflowRunState.FAILED, WorkflowRunState.CANCELLED ->
+                    WorkflowRunState.COMPLETED, WorkflowRunState.FAILED, WorkflowRunState.CANCELLED -> {
                         decided.add(runv.runId)
-                    WorkflowRunState.AWAITING_APPROVAL, WorkflowRunState.APPROVED, WorkflowRunState.DENIED ->
+                    }
+
+                    WorkflowRunState.AWAITING_APPROVAL, WorkflowRunState.APPROVED, WorkflowRunState.DENIED -> {
                         if (ch != null) {
                             awaiting[runv.runId] =
                                 AwaitingRun(
@@ -368,7 +370,9 @@ object BuzzWorkflowCommands {
                                     branch = worktreeBase?.let { branchFor(runv.runId) },
                                 )
                         }
-                    WorkflowRunState.TRIGGERED, WorkflowRunState.RUNNING -> Unit
+                    }
+
+                    WorkflowRunState.TRIGGERED, WorkflowRunState.RUNNING -> {}
                 }
             }
 

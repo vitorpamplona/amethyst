@@ -60,12 +60,27 @@ class NavigationToolServer(
         arguments: JsonObject,
     ): HostToolResult =
         when (tool) {
-            LIST -> HostToolResult(listScreens(arguments.string("query")))
-            OPEN -> openNamed(arguments)
-            OPEN_LINK -> openLink(arguments.string("link"))
-            OPEN_NOTE -> openNote(arguments.string("note"))
-            OPEN_PROFILE -> openProfile(arguments.string("user"))
-            OPEN_HASHTAG ->
+            LIST -> {
+                HostToolResult(listScreens(arguments.string("query")))
+            }
+
+            OPEN -> {
+                openNamed(arguments)
+            }
+
+            OPEN_LINK -> {
+                openLink(arguments.string("link"))
+            }
+
+            OPEN_NOTE -> {
+                openNote(arguments.string("note"))
+            }
+
+            OPEN_PROFILE -> {
+                openProfile(arguments.string("user"))
+            }
+
+            OPEN_HASHTAG -> {
                 arguments
                     .string("hashtag")
                     ?.trim()
@@ -73,13 +88,24 @@ class NavigationToolServer(
                     ?.takeIf { it.isNotEmpty() }
                     ?.let { open(Route.Hashtag(it.lowercase()), "#$it") }
                     ?: HostToolResult("Give the hashtag.", isError = true)
-            OPEN_SEARCH -> open(Route.Search(arguments.string("query")?.trim()?.takeIf { it.isNotEmpty() }), "search")
-            COMPOSE -> compose(arguments)
+            }
+
+            OPEN_SEARCH -> {
+                open(Route.Search(arguments.string("query")?.trim()?.takeIf { it.isNotEmpty() }), "search")
+            }
+
+            COMPOSE -> {
+                compose(arguments)
+            }
+
             BACK -> {
                 goBack()
                 HostToolResult("Went back, if there was a screen to go back to.")
             }
-            else -> HostToolResult("No tool named $tool", isError = true)
+
+            else -> {
+                HostToolResult("No tool named $tool", isError = true)
+            }
         }
 
     private fun open(
@@ -125,14 +151,38 @@ class NavigationToolServer(
         val noteId = arguments.string("note")?.let(AccountToolServer::idOf)
         val route =
             when (val type = arguments.string("type") ?: "note") {
-                "note" -> Route.NewShortNote(message = text)
-                "reply" -> Route.NewShortNote(message = text, baseReplyTo = noteId ?: return HostToolResult("A reply needs the note it answers.", isError = true))
-                "quote" -> Route.NewShortNote(message = text, quote = noteId ?: return HostToolResult("A quote needs the note it quotes.", isError = true))
-                "comment" -> Route.GenericCommentPost(message = text, replyTo = noteId ?: return HostToolResult("A comment needs the note it is on.", isError = true))
-                "poll" -> Route.NewPoll(message = text)
-                "article" -> Route.NewLongFormPost()
-                "highlight" -> Route.NewHighlight(quote = text, url = arguments.string("url"), sourceEventId = noteId)
-                "hashtag" -> Route.HashtagPost(hashtag = arguments.string("hashtag")?.removePrefix("#"), message = text)
+                "note" -> {
+                    Route.NewShortNote(message = text)
+                }
+
+                "reply" -> {
+                    Route.NewShortNote(message = text, baseReplyTo = noteId ?: return HostToolResult("A reply needs the note it answers.", isError = true))
+                }
+
+                "quote" -> {
+                    Route.NewShortNote(message = text, quote = noteId ?: return HostToolResult("A quote needs the note it quotes.", isError = true))
+                }
+
+                "comment" -> {
+                    Route.GenericCommentPost(message = text, replyTo = noteId ?: return HostToolResult("A comment needs the note it is on.", isError = true))
+                }
+
+                "poll" -> {
+                    Route.NewPoll(message = text)
+                }
+
+                "article" -> {
+                    Route.NewLongFormPost()
+                }
+
+                "highlight" -> {
+                    Route.NewHighlight(quote = text, url = arguments.string("url"), sourceEventId = noteId)
+                }
+
+                "hashtag" -> {
+                    Route.HashtagPost(hashtag = arguments.string("hashtag")?.removePrefix("#"), message = text)
+                }
+
                 "message" -> {
                     val to =
                         (arguments["to"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content?.let(::pubkeyOf) }
@@ -140,7 +190,10 @@ class NavigationToolServer(
                     if (to.isNullOrEmpty()) return HostToolResult("A message needs who it goes to: npubs or hex keys.", isError = true)
                     routeToMessage(to.toSet(), text, accountViewModel = accountViewModel)
                 }
-                else -> return HostToolResult("No composer of type $type.", isError = true)
+
+                else -> {
+                    return HostToolResult("No composer of type $type.", isError = true)
+                }
             }
         return open(route, "the composer with the text in it. The user sends it from there")
     }

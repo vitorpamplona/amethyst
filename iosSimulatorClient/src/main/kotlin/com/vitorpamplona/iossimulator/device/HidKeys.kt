@@ -104,26 +104,46 @@ object HidKeys {
     fun steps(key: DeviceKey): List<HidStep>? =
         when (key) {
             DeviceKey.HOME -> press(IdbButton.HOME)
+
             // Two presses of Home open the app switcher, on Face ID models too.
             DeviceKey.RECENTS -> press(IdbButton.HOME) + HidStep.Delay(0.12) + press(IdbButton.HOME)
+
             DeviceKey.POWER -> press(IdbButton.LOCK)
+
             DeviceKey.WAKE -> press(IdbButton.HOME)
+
             DeviceKey.VOLUME_UP -> press(IdbButton.VOLUME_UP)
+
             DeviceKey.VOLUME_DOWN -> press(IdbButton.VOLUME_DOWN)
+
             DeviceKey.ENTER -> tap(40)
+
             DeviceKey.ESCAPE -> tap(41)
+
             DeviceKey.BACKSPACE -> tap(42)
+
             DeviceKey.TAB -> tap(43)
+
             DeviceKey.MOVE_HOME -> tap(74)
+
             DeviceKey.PAGE_UP -> tap(75)
+
             DeviceKey.DELETE -> tap(76)
+
             DeviceKey.MOVE_END -> tap(77)
+
             DeviceKey.PAGE_DOWN -> tap(78)
+
             DeviceKey.RIGHT -> tap(79)
+
             DeviceKey.LEFT -> tap(80)
+
             DeviceKey.DOWN -> tap(81)
+
             DeviceKey.UP -> tap(82)
+
             DeviceKey.PASTE -> listOf(HidStep.Key(COMMAND, true)) + tap(25) + HidStep.Key(COMMAND, false)
+
             DeviceKey.BACK -> null
         }
 }

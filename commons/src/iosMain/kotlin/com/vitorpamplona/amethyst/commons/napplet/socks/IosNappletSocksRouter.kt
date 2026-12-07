@@ -289,8 +289,14 @@ class IosNappletSocksRouter(
                     Refusal(reply)
                 }
             }
-            NappletRoute.Direct -> connectDirect(target, selector)
-            NappletRoute.Blocked -> Refusal(NappletSocks5.REPLY_NOT_ALLOWED)
+
+            NappletRoute.Direct -> {
+                connectDirect(target, selector)
+            }
+
+            NappletRoute.Blocked -> {
+                Refusal(NappletSocks5.REPLY_NOT_ALLOWED)
+            }
         }
 
     /**

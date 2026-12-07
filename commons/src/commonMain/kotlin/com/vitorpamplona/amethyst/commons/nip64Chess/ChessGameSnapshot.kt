@@ -168,15 +168,22 @@ class ChessGameSnapshot(
 
             val myColor =
                 when (state.viewerRole) {
-                    ViewerRole.WHITE_PLAYER -> Color.WHITE
-                    ViewerRole.BLACK_PLAYER -> Color.BLACK
-                    ViewerRole.SPECTATOR ->
+                    ViewerRole.WHITE_PLAYER -> {
+                        Color.WHITE
+                    }
+
+                    ViewerRole.BLACK_PLAYER -> {
+                        Color.BLACK
+                    }
+
+                    ViewerRole.SPECTATOR -> {
                         when {
                             !canTakeSeat(start, viewerPubkey) -> null
                             state.whitePubkey == null -> Color.WHITE
                             state.blackPubkey == null -> Color.BLACK
                             else -> null
                         }
+                    }
                 }
 
             return ChessGameSnapshot(start.id, state, result.engine, start.pubKey, viewerPubkey, myColor, ChessReplay.of(state.moveHistory))

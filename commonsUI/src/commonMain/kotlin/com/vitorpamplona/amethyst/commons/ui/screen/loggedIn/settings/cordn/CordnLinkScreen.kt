@@ -209,14 +209,15 @@ fun CordnLinkScreen(
             }
 
             when (val result = inspection) {
-                null -> Unit
+                null -> {}
 
-                is CordnLinkInspection.Invalid ->
+                is CordnLinkInspection.Invalid -> {
                     Text(
                         text = stringResource(Res.string.cordn_link_invalid, result.reason),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                     )
+                }
 
                 is CordnLinkInspection.Valid -> {
                     LabelledValue(stringResource(Res.string.cordn_link_group_id), result.ref.gid)

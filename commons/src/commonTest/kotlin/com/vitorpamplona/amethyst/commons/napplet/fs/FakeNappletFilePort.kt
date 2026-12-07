@@ -74,8 +74,14 @@ class FakeNappletFilePort : NappletFilePort {
         val current = disk[handle] ?: ByteArray(0)
         val next =
             when (mode) {
-                NappletFsWriteMode.Replace -> data
-                NappletFsWriteMode.Append -> current + data
+                NappletFsWriteMode.Replace -> {
+                    data
+                }
+
+                NappletFsWriteMode.Append -> {
+                    current + data
+                }
+
                 is NappletFsWriteMode.Patch -> {
                     val end = maxOf(current.size, mode.offset.toInt() + data.size)
                     current.copyOf(end).also { data.copyInto(it, mode.offset.toInt()) }

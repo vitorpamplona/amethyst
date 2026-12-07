@@ -347,20 +347,31 @@ object UsageKeys {
         val prefixes = setOf(prefix, inner)
         return when {
             "too many" in text && ("req" in text || "subscription" in text || "concurrent" in text) -> NOTICE_TOO_MANY_SUBS
+
             // A cost refusal is still a refusal: the REQ is dropped, so it never
             // EOSEs and its `since` never advances.
             "too many" in text || "too costly" in text || "too expensive" in text -> NOTICE_QUERY_COST
+
             "does not accept" in text || "denied" in text || "not accepting" in text -> NOTICE_REQ_REFUSED
+
             "keepalive" in text || "perf:" in text -> NOTICE_BENIGN
+
             // Wire codes come from the enum rather than being hand-written a third
             // time (after the enum itself and the NOTICE_* key segments).
             RATE_LIMITED.code in prefixes || ("rate" in text && "limit" in text) -> NOTICE_RATE_LIMITED
+
             AUTH_REQUIRED.code in prefixes || ("auth" in text && "required" in text) -> NOTICE_AUTH_REQUIRED
+
             RESTRICTED.code in prefixes -> NOTICE_RESTRICTED
+
             INVALID.code in prefixes -> NOTICE_INVALID
+
             BLOCKED.code in prefixes -> NOTICE_BLOCKED
+
             UNSUPPORTED.code in prefixes -> NOTICE_UNSUPPORTED
+
             ERROR.code in prefixes -> NOTICE_ERROR
+
             else -> NOTICE_UNCLASSIFIED
         }
     }

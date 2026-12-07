@@ -252,7 +252,10 @@ private fun OpenStatus(
 ) {
     val text =
         when (status) {
-            is OpeningStatus.Open -> status.until?.let { stringRes(Res.string.dlist_place_open_until, clockWords(it)) } ?: stringRes(Res.string.dlist_place_open_always)
+            is OpeningStatus.Open -> {
+                status.until?.let { stringRes(Res.string.dlist_place_open_until, clockWords(it)) } ?: stringRes(Res.string.dlist_place_open_always)
+            }
+
             is OpeningStatus.Closed -> {
                 val at = status.opensAt
                 val day = status.opensDay

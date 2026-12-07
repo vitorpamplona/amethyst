@@ -236,19 +236,25 @@ class LocalSignerHost(
          */
         fun requestOf(operation: Nip5fOperation): BunkerRequest =
             when (operation) {
-                is Nip5fOperation.SignEvent -> BunkerRequestSign(event = operation.template)
-                is Nip5fOperation.Encrypt ->
+                is Nip5fOperation.SignEvent -> {
+                    BunkerRequestSign(event = operation.template)
+                }
+
+                is Nip5fOperation.Encrypt -> {
                     if (operation.method == Nip5f.METHOD_NIP04_ENCRYPT) {
                         BunkerRequestNip04Encrypt(pubKey = operation.peer, message = operation.plaintext)
                     } else {
                         BunkerRequestNip44Encrypt(pubKey = operation.peer, message = operation.plaintext)
                     }
-                is Nip5fOperation.Decrypt ->
+                }
+
+                is Nip5fOperation.Decrypt -> {
                     if (operation.method == Nip5f.METHOD_NIP04_DECRYPT) {
                         BunkerRequestNip04Decrypt(pubKey = operation.peer, ciphertext = operation.ciphertext)
                     } else {
                         BunkerRequestNip44Decrypt(pubKey = operation.peer, ciphertext = operation.ciphertext)
                     }
+                }
             }
     }
 }

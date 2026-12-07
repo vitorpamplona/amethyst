@@ -440,10 +440,12 @@ private fun Filmstrip(
                                     val s = (fromStart + dMs).coerceIn(0L, fromEnd - min)
                                     latestOnChange(s, fromEnd, s)
                                 }
+
                                 TrimHandle.END -> {
                                     val e = (fromEnd + dMs).coerceIn(fromStart + min, total)
                                     latestOnChange(fromStart, e, e)
                                 }
+
                                 TrimHandle.MOVE -> {
                                     val length = fromEnd - fromStart
                                     val s = (fromStart + dMs).coerceIn(0L, total - length)

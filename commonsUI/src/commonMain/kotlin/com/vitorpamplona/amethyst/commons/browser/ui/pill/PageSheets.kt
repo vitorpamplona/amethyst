@@ -421,7 +421,7 @@ fun PageInfoSheet(
                     Spacer(Modifier.height(12.dp))
                     AnimatedContent(targetState = confirmingClear, label = "clear-site-data") { confirming ->
                         when (confirming) {
-                            ClearScope.NONE ->
+                            ClearScope.NONE -> {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     OutlinedButton(
                                         onClick = { confirmingClear = ClearScope.SITE },
@@ -440,7 +440,9 @@ fun PageInfoSheet(
                                         Text(stringRes(Res.string.browser_pill_info_clear_all))
                                     }
                                 }
-                            ClearScope.SITE ->
+                            }
+
+                            ClearScope.SITE -> {
                                 ClearConfirmation(
                                     message = stringRes(Res.string.browser_pill_info_clear_confirm),
                                     confirmLabel = stringRes(Res.string.browser_pill_info_clear),
@@ -450,7 +452,9 @@ fun PageInfoSheet(
                                         onClearSiteData()
                                     },
                                 )
-                            ClearScope.ALL ->
+                            }
+
+                            ClearScope.ALL -> {
                                 ClearConfirmation(
                                     message = stringRes(Res.string.browser_pill_info_clear_all_confirm),
                                     confirmLabel = stringRes(Res.string.browser_pill_info_clear_all),
@@ -460,6 +464,7 @@ fun PageInfoSheet(
                                         onClearAllSiteData()
                                     },
                                 )
+                            }
                         }
                     }
                 }
