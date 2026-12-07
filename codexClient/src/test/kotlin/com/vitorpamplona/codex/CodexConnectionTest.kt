@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.future.await
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
@@ -548,6 +549,48 @@ class CodexConnectionTest {
             codex.kill()
             scope.cancel()
         }
+
+    /** A real `codex app-server` reaching the app's tools: one runs unasked, the other waits for a no. */
+    @Test
+    fun liveCodexCallsTheAppsTools() {
+        if (System.getenv("CODEX_LIVE") != "1") return
+        runBlocking {
+            val dir = Files.createTempDirectory("codex-live-tools").toFile()
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            val codex =
+                CodexBackend().start(
+                    AgentStartOptions(
+                        cwd = dir,
+                        hostTools = listOf(appTools),
+                        onlyHostTools = true,
+                        preApprovedTools = listOf(appTools.qualifiedName("read_thing")),
+                    ),
+                    scope,
+                ) as CodexConnection
+            try {
+                val seen = CopyOnWriteArrayList<AgentEvent>()
+                val collector = scope.launch { codex.events.collect { seen.add(it) } }
+                codex.send("Call the read_thing tool, then call the post_thing tool with text gm. Then reply with what read_thing returned and whether post_thing worked.")
+                withTimeout(180_000) {
+                    while (true) {
+                        seen.filterIsInstance<AgentEvent.ApprovalRequested>().forEach { asked ->
+                            if (asked.request.toolName == appTools.qualifiedName("post_thing")) codex.respond(asked.request, PermissionDecision.Deny("No posting in a test."))
+                        }
+                        if (seen.any { it is AgentEvent.TurnEnded }) break
+                        delay(100)
+                    }
+                }
+                collector.cancel()
+                seen.forEach { println("live event: $it") }
+                assertEquals(listOf("read_thing"), appTools.ran.toList(), "read_thing ran, post_thing was refused")
+                assertTrue(seen.filterIsInstance<AgentEvent.ApprovalRequested>().any { it.request.toolName == appTools.qualifiedName("post_thing") }, "the user was asked about post_thing")
+            } finally {
+                codex.kill()
+                scope.cancel()
+                dir.deleteRecursively()
+            }
+        }
+    }
 
     @Test
     fun liveCodex() {
