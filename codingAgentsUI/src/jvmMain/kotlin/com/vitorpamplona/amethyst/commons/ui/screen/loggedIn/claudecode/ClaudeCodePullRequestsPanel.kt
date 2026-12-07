@@ -53,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
@@ -302,7 +303,7 @@ private fun PanelSectionLabel(
  * state. Without one, the repository with what its branch changed and the button that proposes it.
  */
 @Composable
-private fun PanelRow(
+internal fun PanelRow(
     row: WorkspaceRepoRow,
     onChanges: () -> Unit,
     onOpenPullRequest: () -> Unit,
@@ -359,21 +360,31 @@ private fun PanelRow(
                     val deletions = pr.deletions
                     if (additions != null && deletions != null) {
                         Spacer(Modifier.width(6.dp))
-                        DiffStat(additions, deletions)
+                        // A merged or closed pull request's size is history: shown, but quieter.
+                        Row(Modifier.alpha(if (pr.isOpen) 1f else 0.5f), verticalAlignment = Alignment.CenterVertically) {
+                            DiffStat(additions, deletions)
+                        }
+                    }
+                    if (!pr.isOpen) {
+                        Spacer(Modifier.width(6.dp))
+                        StatePill(stateLabel, stateColor)
                     }
                 }
             }
-            // The menu at the title's height; the state's dot under it, as GitHub's list has it.
+            // The menu at the title's height. An open pull request's dot under it, as GitHub's
+            // list has it; a done one says so in a pill on the second line instead.
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 MoreMenu(row.name, menu)
-                HoverTooltip(stateLabel) {
-                    Box(
-                        Modifier
-                            .padding(top = 2.dp)
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(stateColor),
-                    )
+                if (pr.isOpen) {
+                    HoverTooltip(stateLabel) {
+                        Box(
+                            Modifier
+                                .padding(top = 2.dp)
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(stateColor),
+                        )
+                    }
                 }
             }
         }
@@ -404,6 +415,21 @@ private fun PanelRow(
             }
         }
     }
+}
+
+/** A done pull request's state ("Merged", "Closed"), in the pill the sessions list uses. */
+@Composable
+private fun StatePill(
+    label: String,
+    color: Color,
+) {
+    Text(
+        label,
+        style = MaterialTheme.typography.labelSmall,
+        color = color,
+        maxLines = 1,
+        modifier = Modifier.border(1.dp, color.copy(alpha = 0.5f), RoundedCornerShape(50)).padding(horizontal = 6.dp, vertical = 1.dp),
+    )
 }
 
 /** A row's hover and click area, inset from the panel's edges. */
