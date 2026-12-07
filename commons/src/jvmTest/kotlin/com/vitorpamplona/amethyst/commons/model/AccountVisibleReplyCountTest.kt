@@ -43,8 +43,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * A reply counter counts only the replies the thread screen shows: a reply from a muted author or
- * one carrying a hidden word is left out, so a note whose only replies are muted spam shows none.
+ * A reply counter counts only the replies the thread screen shows: a reply from a muted author, one
+ * carrying a hidden word or one arriving too fast is left out, so a note whose only replies are
+ * muted spam shows none.
  */
 class AccountVisibleReplyCountTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -59,6 +60,7 @@ class AccountVisibleReplyCountTest {
     private val friend = NostrSignerSync(KeyPair())
     private val mutedSpammer = NostrSignerSync(KeyPair())
     private val wordSpammer = NostrSignerSync(KeyPair())
+    private val stranger = NostrSignerSync(KeyPair())
 
     @AfterTest
     fun tearDown() = scope.cancel()
@@ -108,6 +110,11 @@ class AccountVisibleReplyCountTest {
 
             reply(friend, rootEvent, start + 1_800, "nice note")
             assertEquals(3, root.replies.size)
+            assertEquals(1, account.visibleReplyCount(root))
+
+            // A stranger's reply inside the default too-fast limit is hidden like a muted one.
+            reply(stranger, rootEvent, start + 2, "first!")
+            assertEquals(4, root.replies.size)
             assertEquals(1, account.visibleReplyCount(root))
         }
 }

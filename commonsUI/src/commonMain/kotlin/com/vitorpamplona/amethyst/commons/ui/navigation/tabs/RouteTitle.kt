@@ -374,11 +374,9 @@ fun rememberRouteActivity(
             if (note == null) {
                 null
             } else {
-                val replies by note
-                    .flow()
-                    .replies.stateFlow
+                val replies by remember(note) { accountViewModel.createVisibleReplyCountFlow(note) }
                     .collectAsState()
-                remember(replies) { accountViewModel.account.visibleReplyCount(note) }
+                replies
             }
         }
 

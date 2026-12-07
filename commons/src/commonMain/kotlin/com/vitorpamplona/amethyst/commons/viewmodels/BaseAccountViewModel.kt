@@ -973,7 +973,9 @@ open class BaseAccountViewModel(
      * [Account.visibleReplyCount] of [note], redone when a reply arrives and when an input of
      * [Account.isHiddenReply] changes: the hidden lists, the follow list (a follow's reply is never
      * too fast) and the too-fast limit. Cached per note, so a card scrolled back into view does not
-     * count its replies again on the main thread.
+     * count its replies again on the main thread. It keeps its last count while idle (no replay
+     * expiry: a counter must not fall back to the count it was created with) and counts again as soon
+     * as it restarts, instead of waiting for the first sample.
      */
     @OptIn(FlowPreview::class)
     fun createVisibleReplyCountFlow(note: Note): StateFlow<Int> =
@@ -985,10 +987,11 @@ open class BaseAccountViewModel(
                 account.kind3FollowList.flow,
                 account.settings.syncedSettings.security.hideRepliesFasterThanSeconds,
             ) { _, _, _, _ -> account.visibleReplyCount(note) }
+                .onStart { emit(account.visibleReplyCount(note)) }
                 .flowOn(Dispatchers.Default)
                 .stateIn(
                     viewModelScope,
-                    SharingStarted.WhileSubscribed(10000, 10000),
+                    SharingStarted.WhileSubscribed(10000),
                     account.visibleReplyCount(note),
                 ).also {
                     visibleReplyCountFlows.put(note, it)
