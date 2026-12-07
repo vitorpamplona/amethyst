@@ -390,10 +390,15 @@ compose.desktop {
         nativeDistributions {
             appResourcesRootDir.set(syncAppResources.map { project.layout.buildDirectory.dir("appResources").get() })
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb, TargetFormat.Rpm)
-            // Output of ./gradlew suggestRuntimeModules (+ java.management already present)
+            // The packaged app runs on a jlinked runtime with only these modules; `:desktopApp:run`
+            // runs on the full JDK, so a missing one shows only in the package, as a
+            // NoClassDefFoundError (#5052). Compare with ./gradlew suggestRuntimeModules (jdeps)
+            // after adding a dependency or a JDK API. Left out on purpose: jdk.incubator.vector
+            // (Lucene's optional SIMD path; it falls back without it).
             modules(
                 "java.instrument",   // Runtime instrumentation (agent/profiler hooks)
                 "java.management",   // Required by kmp-tor TorRuntime
+                "java.net.http",     // HttpClient: the coding agents' GitHub and egress proxies, device drivers
                 "java.prefs",        // java.util.prefs (desktop persistence)
                 "java.sql",          // JDBC metadata (Jackson, SQLite driver)
                 "jdk.security.auth", // JAAS authentication callbacks
