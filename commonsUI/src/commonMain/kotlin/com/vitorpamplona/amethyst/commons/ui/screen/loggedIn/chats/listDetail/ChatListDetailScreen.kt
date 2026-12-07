@@ -45,6 +45,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.rememberDetailPaneS
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.unicodeEmoji.ui.EmojiPanelHost
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import kotlinx.coroutines.delay
 
 /**
  * A chat list that opens its chats beside itself when there is room, like the Messages screen.
@@ -121,6 +122,10 @@ fun PaneScopedChat(
 /**
  * When the pane shrinks to Compact (a window resize, a fold, the notification panel docking) while a
  * chat is open beside the list, opens that chat as a full screen instead of silently dropping it.
+ * Only a narrow layout that lasts [COLLAPSE_SETTLE_MS] does: coming back to the screen's tab lays it
+ * out narrow for a moment (about a third of a second on desktop, while the deck and dock beside it
+ * settle), and that moment must not push the open chat. The effect leaves with the Compact layout,
+ * cancelling the wait.
  */
 @Composable
 fun CollapseOpenChatToFullScreen(
@@ -128,11 +133,15 @@ fun CollapseOpenChatToFullScreen(
     nav: INav,
 ) {
     LaunchedEffect(selection) {
+        delay(COLLAPSE_SETTLE_MS)
         val open = selection.value ?: return@LaunchedEffect
         selection.value = null
         nav.nav(open)
     }
 }
+
+/** How long a Compact layout lasts before it is a collapse rather than a passing layout. */
+private const val COLLAPSE_SETTLE_MS = 750L
 
 /** The list pane's share of the width by default: a third when Expanded, a little more when Medium. */
 fun listDetailSplitFraction(widthClass: WidthClass): Float = if (widthClass == WidthClass.Expanded) 1f / 3f else 1f / 2.5f

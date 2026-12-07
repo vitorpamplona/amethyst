@@ -1354,7 +1354,7 @@ private fun SettingsAssistantIntro(onStarter: (String) -> Unit) {
 
 /** What the user wrote: a quiet rounded block on the right, in the reply's own type. */
 @Composable
-private fun UserBubble(
+internal fun UserBubble(
     text: String,
     images: List<SentImage>,
     textStyle: TextStyle,

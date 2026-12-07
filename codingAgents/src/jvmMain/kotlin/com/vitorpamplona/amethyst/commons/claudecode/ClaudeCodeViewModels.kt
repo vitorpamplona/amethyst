@@ -112,6 +112,52 @@ class ClaudeCodeSessionsViewModel(
     val naming: StateFlow<Boolean> = _naming.asStateFlow()
 
     /**
+     * What a start in progress says first: the new workstream page shows it as the chat's first
+     * message at once, while the workstream is named and made. Null when nothing is starting.
+     */
+    private val _starting = MutableStateFlow<FirstMessage?>(null)
+    val starting: StateFlow<FirstMessage?> = _starting.asStateFlow()
+
+    /**
+     * The key of the chat the last start opened, until the page that started it opens it
+     * ([consumeStartedChat]). Held here rather than called back, so a start that ends while the page
+     * is away (another tab) still opens its chat when the user comes back.
+     */
+    private val _startedChat = MutableStateFlow<String?>(null)
+    val startedChat: StateFlow<String?> = _startedChat.asStateFlow()
+
+    /** False once the user left the start's page: its chat then just shows up in the list. */
+    @Volatile
+    private var startWanted = false
+
+    private fun beginStart(firstMessage: FirstMessage?) {
+        startWanted = true
+        _startedChat.value = null
+        _starting.value = firstMessage
+    }
+
+    private fun started(key: String) {
+        if (startWanted) _startedChat.value = key else _starting.value = null
+    }
+
+    /** A start that didn't open a chat: the page goes back to its form, with what was sent. */
+    private fun startEnded() {
+        if (_startedChat.value == null) _starting.value = null
+    }
+
+    /** The page opened the chat [startedChat] names. */
+    fun consumeStartedChat() {
+        _startedChat.value = null
+        _starting.value = null
+    }
+
+    /** The user left the new workstream page: a start still running opens no chat when it ends. */
+    fun forgetStart() {
+        startWanted = false
+        consumeStartedChat()
+    }
+
+    /**
      * Re-reads the sessions every few seconds, so ones started in a terminal show up, for as
      * long as the caller runs it: the screen, while it is shown, not while a chat covers it.
      */
@@ -291,7 +337,7 @@ class ClaudeCodeSessionsViewModel(
     }
 
     /**
-     * A new workstream called [name] on fresh clones of [urls]: its chat opens at once ([onReady]) while
+     * A new workstream called [name] on fresh clones of [urls]: its chat opens at once ([startedChat]) while
      * they clone, which can take minutes the first time a repository is used. With no [name] it is named
      * after [firstMessage] first ([naming] says while); the message goes out once the clones are in.
      */
@@ -307,11 +353,11 @@ class ClaudeCodeSessionsViewModel(
         environmentId: String? = null,
         /** What the chat says first. */
         firstMessage: FirstMessage? = null,
-        onReady: (String) -> Unit,
     ) {
         if (_creating.value) return
         _creating.value = true
         _newChatError.value = null
+        beginStart(firstMessage)
         val given = name?.trim()?.ifEmpty { null }
         viewModelScope.launch {
             try {
@@ -320,12 +366,13 @@ class ClaudeCodeSessionsViewModel(
                 if (inContainer) service.agentWorkspaces.lastEnvironment = environmentId
                 // Without a name, the service asks the agent for one first: most of the wait before the chat opens.
                 _naming.value = given == null && firstMessage != null
-                onReady(service.newWorkstream(urls, given, agent, inContainer, mode, environmentId, firstMessage).key)
+                started(service.newWorkstream(urls, given, agent, inContainer, mode, environmentId, firstMessage).key)
             } catch (e: IOException) {
                 Log.w(TAG, "Could not create the workstream", e)
                 _newChatError.value = NewChatError.CloneFailed(e.message)
             } finally {
                 _naming.value = false
+                startEnded()
                 _creating.value = false
             }
         }
@@ -333,7 +380,7 @@ class ClaudeCodeSessionsViewModel(
 
     /**
      * Starts a chat in [folder], or in a new worktree of the repository it is in when
-     * [inWorktree], and hands its key to [onReady].
+     * [inWorktree], and opens it ([startedChat]).
      */
     fun newChat(
         folder: String,
@@ -342,15 +389,16 @@ class ClaudeCodeSessionsViewModel(
         agentId: String? = null,
         /** What the chat says first. */
         firstMessage: FirstMessage? = null,
-        onReady: (String) -> Unit,
     ) {
         val dir = File(expandHome(folder))
         if (!dir.isDirectory) {
             _newChatError.value = NewChatError.NotAFolder
             return
         }
+        if (_creating.value) return
+        _creating.value = true
+        beginStart(firstMessage)
         viewModelScope.launch {
-            _creating.value = true
             try {
                 val cwd =
                     if (inWorktree) {
@@ -371,8 +419,9 @@ class ClaudeCodeSessionsViewModel(
                 _newChatError.value = null
                 val chat = service.newChat(cwd, permissionMode, agent = agentId?.let { service.backend(it) } ?: service.backend)
                 firstMessage?.let { chat.send(it.text, it.images, it.imageFiles) }
-                onReady(chat.key)
+                started(chat.key)
             } finally {
+                startEnded()
                 _creating.value = false
             }
         }

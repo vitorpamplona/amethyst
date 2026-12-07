@@ -59,9 +59,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -189,15 +191,24 @@ fun ClaudeCodeSessionsScreen(
 ) {
     // Above the size switch, so the open chat outlives a collapse to one pane (handed over below).
     val selection = rememberDetailPaneSelection()
-    // Opened from the list's toolbar, or from the empty pane beside it.
-    val showNew = remember { mutableStateOf(false) }
+    // Opened from the list's toolbar, or from the empty pane beside it. Saved with the open chat, so
+    // coming back from another tab shows the new workstream again, not the chat that was open under it.
+    val showNew = rememberSaveable { mutableStateOf(false) }
+    // One page for both layouts, moved rather than made again when the width class flips (a tab
+    // coming back can lay out narrow for a frame): what was typed and picked in it stays.
+    val newWorkstream =
+        remember {
+            movableContentOf { onStarted: (String) -> Unit ->
+                NewWorkstreamHost(onClose = { showNew.value = false }, onStarted = onStarted)
+            }
+        }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val widthClass = widthClassOf(maxWidth)
         if (widthClass == WidthClass.Compact) {
             CollapseOpenChatToFullScreen(selection, nav)
             if (showNew.value) {
                 // The whole screen, as the chat it turns into will be.
-                NewWorkstreamHost(onClose = { showNew.value = false }) { key ->
+                newWorkstream { key ->
                     showNew.value = false
                     nav.nav(Route.ClaudeCodeChat(key))
                 }
@@ -212,14 +223,29 @@ fun ClaudeCodeSessionsScreen(
             val detailNav = remember(twoPaneNav) { DetailPaneNav(twoPaneNav) }
             val split = listDetailSplit(widthClass, maxWidth.value)
             val open = selection.value as? Route.ClaudeCodeChat
-            // Picking a session in the list (or the new one starting) puts the new workstream away.
-            LaunchedEffect(open) { showNew.value = false }
+            // Picking a session in the list (or the new one starting) puts the new workstream away. Only
+            // a change does: coming back to the screen restores both, and the open chat must not win.
+            val viewModel = sessionsViewModel()
+            var shownOpen by remember { mutableStateOf(open) }
+            LaunchedEffect(open) {
+                if (open == shownOpen) return@LaunchedEffect
+                shownOpen = open
+                if (showNew.value) {
+                    showNew.value = false
+                    // Another session was picked while one started: that one shows up in the list.
+                    viewModel.forgetStart()
+                }
+            }
             HorizontalTwoPane(
                 first = { SessionsPane(twoPaneNav, accountViewModel, selectedKey = open?.key, inPane = true, showNew = showNew) },
                 second = {
                     if (showNew.value) {
                         // Where the chat it starts will open.
-                        NewWorkstreamHost(onClose = { showNew.value = false }) { key -> twoPaneNav.nav(Route.ClaudeCodeChat(key)) }
+                        newWorkstream { key ->
+                            // The page goes before the chat opens, so the change above doesn't forget the start.
+                            showNew.value = false
+                            twoPaneNav.nav(Route.ClaudeCodeChat(key))
+                        }
                     } else if (open != null) {
                         PaneScopedChat(open) { ClaudeCodeChatScreen(open.key, accountViewModel, detailNav) }
                     } else {
@@ -242,7 +268,7 @@ private fun NewWorkstreamHost(
     onClose: () -> Unit,
     onStarted: (String) -> Unit,
 ) {
-    val viewModel = rememberViewModel(key = "ClaudeCodeSessions") { ClaudeCodeSessionsViewModel(ClaudeCodeService.shared) }
+    val viewModel = sessionsViewModel()
     val projects by viewModel.projects.collectAsStateWithLifecycle()
     NewWorkstreamPage(
         viewModel = viewModel,
@@ -250,11 +276,16 @@ private fun NewWorkstreamHost(
         suggestedFolders = remember(projects) { projects.map { it.cwd }.filter { File(it).isDirectory } },
         onClose = {
             viewModel.clearNewChatError()
+            viewModel.forgetStart()
             onClose()
         },
         onStarted = onStarted,
     )
 }
+
+/** The list's view model, which the new workstream page shares. */
+@Composable
+private fun sessionsViewModel(): ClaudeCodeSessionsViewModel = rememberViewModel(key = "ClaudeCodeSessions") { ClaudeCodeSessionsViewModel(ClaudeCodeService.shared) }
 
 /** What the list does now and then, out of the way of the list itself. */
 @Composable
@@ -316,7 +347,7 @@ private fun SessionsPane(
     inPane: Boolean,
     showNew: MutableState<Boolean>,
 ) {
-    val viewModel = rememberViewModel(key = "ClaudeCodeSessions") { ClaudeCodeSessionsViewModel(ClaudeCodeService.shared) }
+    val viewModel = sessionsViewModel()
     val rows by viewModel.rows.collectAsStateWithLifecycle()
     val projects by viewModel.projects.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
