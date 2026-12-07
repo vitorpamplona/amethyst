@@ -755,6 +755,38 @@ fun rpmSpec(
         }
 }
 
+// --- The menu icon in the .deb and .rpm (Linux) ---
+//
+// Built from an app image with --linux-shortcut, JDK 25's jpackage ignores --icon and writes its
+// default 32x32 Java icon as lib/<app name>.png, the file the desktop entry points at: the 1.22.0
+// .deb and .rpm showed it in the menu and dock. It takes the icon from --resource-dir when that
+// directory holds <app name>.png, so both package formats get one holding ours. The app image
+// itself (the AppImage, the portable archive) is built with the right icon.
+val linuxIconFile = project.file("src/jvmMain/resources/icon.png")
+
+/** Copies the icon into [dir] under the name jpackage looks for, `<app name>.png`. */
+fun copyLinuxIcon(
+    dir: File,
+    appName: String,
+) {
+    linuxIconFile.copyTo(File(dir, "$appName.png"), overwrite = true)
+}
+
+// The .deb runs jpackage from the Compose task, which passes no --resource-dir for an app-image
+// package; free args reach jpackage after the task's own.
+listOf("packageDeb", "packageReleaseDeb").forEach { debTask ->
+    tasks.withType<AbstractJPackageTask>().matching { it.name == debTask }.configureEach {
+        val iconResources = layout.buildDirectory.dir("compose/tmp/$debTask-icon-resources")
+        val appName = packageName
+        inputs.file(linuxIconFile)
+        freeArgs.addAll(iconResources.map { listOf("--resource-dir", "\"${it.asFile.absolutePath}\"") })
+        doFirst {
+            val dir = iconResources.get().asFile.apply { deleteRecursively(); mkdirs() }
+            copyLinuxIcon(dir, appName.get())
+        }
+    }
+}
+
 // What an app image already holds; jpackage refuses these next to --app-image.
 val appImageOptions =
     setOf(
@@ -803,6 +835,8 @@ listOf("packageRpm" to "main", "packageReleaseRpm" to "main-release").forEach { 
                     .replace(Regex("^Exec=(\\S.*)$", RegexOption.MULTILINE)) { "Exec=${it.groupValues[1]} %u" }
                     .plus("\nStartupWMClass=Amethyst\nMimeType=x-scheme-handler/nostr;x-scheme-handler/amethyst;x-scheme-handler/nostrconnect;\n")
             File(resources, "${appName.get()}.desktop").writeText(desktopEntry)
+            // The menu icon; see "The menu icon in the .deb and .rpm" above.
+            copyLinuxIcon(resources, appName.get())
 
             // The task's own options, one per line with quoted values, minus the app-image ones.
             val lines = composeArgs.get().asFile.readLines()
