@@ -103,12 +103,18 @@ object PasswordHasher {
     private fun parse(stored: String): ParsedHash? {
         val parts = stored.split(SEP)
         return when (parts.size) {
-            2 -> ParsedHash(LEGACY_ITERATIONS, parts[0], parts[1])
+            2 -> {
+                ParsedHash(LEGACY_ITERATIONS, parts[0], parts[1])
+            }
+
             3 -> {
                 if (parts[0] != V1_PREFIX) return null
                 ParsedHash(V1_ITERATIONS, parts[1], parts[2])
             }
-            else -> null
+
+            else -> {
+                null
+            }
         }
     }
 

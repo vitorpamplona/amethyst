@@ -57,6 +57,7 @@ object CrashLog {
                     crashes += DeviceCrash(id(line, DeviceCrash.Kind.JAVA), DeviceCrash.Kind.JAVA, line.time, line.pid, pkg, trace.firstOrNull()?.trim() ?: line.message, trace.drop(1).map { it.trim() })
                     i += body.size + 1
                 }
+
                 line.tag == "libc" && line.message.contains("Fatal signal") -> {
                     val body = lines.drop(i + 1).takeWhile { it.tag == "DEBUG" || it.tag == "crash_dump64" || it.tag == "crash_dump32" }
                     val pkg =
@@ -66,6 +67,7 @@ object CrashLog {
                     crashes += DeviceCrash(id(line, DeviceCrash.Kind.NATIVE), DeviceCrash.Kind.NATIVE, line.time, line.pid, pkg, line.message.substringBefore(", fault addr").trim(), frames)
                     i += body.size + 1
                 }
+
                 line.tag == "ActivityManager" && line.message.startsWith("ANR in ") -> {
                     val body = lines.drop(i + 1).takeWhile { it.tag == "ActivityManager" && it.pid == line.pid && !it.message.startsWith("ANR in ") }.take(12)
                     val pkg =
@@ -90,7 +92,10 @@ object CrashLog {
                     crashes += DeviceCrash(id(line, DeviceCrash.Kind.ANR), DeviceCrash.Kind.ANR, line.time, anrPid, pkg, reason ?: line.message, body.map { it.message.trim() }.filter { !it.startsWith("Reason:") })
                     i += body.size + 1
                 }
-                else -> i++
+
+                else -> {
+                    i++
+                }
             }
         }
         return crashes

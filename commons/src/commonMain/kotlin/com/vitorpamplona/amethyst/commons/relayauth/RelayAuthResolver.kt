@@ -130,14 +130,21 @@ object RelayAuthResolver {
         if (inputs.hasSessionGrant) return RelayAuthVerdict.ALLOW
 
         return when (inputs.policy) {
-            RelayAuthPolicy.NEVER -> RelayAuthVerdict.DENY
+            RelayAuthPolicy.NEVER -> {
+                RelayAuthVerdict.DENY
+            }
+
             // Unconditional, by design: "Always log in" means every relay that asks. Narrowing it to the
             // relays this account uses is what CUSTOM ("decide per relay") is for — gating ALWAYS as well
             // left the user no way to express "just authenticate everywhere" and, on a fresh install with
             // a large follow list, produced a prompt for each of the 250+ third-party outbox relays.
-            RelayAuthPolicy.ALWAYS -> RelayAuthVerdict.ALLOW
-            RelayAuthPolicy.CUSTOM ->
+            RelayAuthPolicy.ALWAYS -> {
+                RelayAuthVerdict.ALLOW
+            }
+
+            RelayAuthPolicy.CUSTOM -> {
                 if (customAllows(inputs)) RelayAuthVerdict.ALLOW else fallThrough(inputs)
+            }
         }
     }
 

@@ -162,11 +162,21 @@ private fun rowLastReadRoute(
         // id itself comes from [publicChatChannelIdOf], which is also what decides admin events
         // (ChannelHideMessageEvent/ChannelMuteUserEvent) are not room activity — listing the
         // three concrete types here keeps them falling through to `else`.
-        is ChannelMessageEvent, is ChannelMetadataEvent, is ChannelCreateEvent ->
+        is ChannelMessageEvent, is ChannelMetadataEvent, is ChannelCreateEvent -> {
             publicChatChannelIdOf(event)?.let { "Channel/$it" }
-        is EphemeralChatEvent -> event.roomId()?.let { "Channel/${it.toKey()}" }
-        is GeohashChatEvent -> event.geohash()?.let { "Geohash/$it" }
+        }
+
+        is EphemeralChatEvent -> {
+            event.roomId()?.let { "Channel/${it.toKey()}" }
+        }
+
+        is GeohashChatEvent -> {
+            event.geohash()?.let { "Geohash/$it" }
+        }
+
         // DMs keep their own rule: a room whose newest message is mine counts as read.
-        else -> unreadPrivateChatRoute(row.event, account.signer.pubKey, account::isAllHidden)?.first
+        else -> {
+            unreadPrivateChatRoute(row.event, account.signer.pubKey, account::isAllHidden)?.first
+        }
     }
 }

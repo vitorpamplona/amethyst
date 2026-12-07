@@ -363,9 +363,13 @@ object MetaTagsParser {
                     }
                 }
 
-                SCRIPT.length -> if (nameIs(nameStart, nameEnd, SCRIPT)) skipRawText(SCRIPT_END)
+                SCRIPT.length -> {
+                    if (nameIs(nameStart, nameEnd, SCRIPT)) skipRawText(SCRIPT_END)
+                }
 
-                TEXTAREA.length -> if (nameIs(nameStart, nameEnd, TEXTAREA)) skipRawText(TEXTAREA_END)
+                TEXTAREA.length -> {
+                    if (nameIs(nameStart, nameEnd, TEXTAREA)) skipRawText(TEXTAREA_END)
+                }
             }
 
             return TagKind.OTHER
@@ -568,9 +572,7 @@ object MetaTagsParser {
                     } else {
                         when {
                             c.isWhitespace() -> valueEnd = i
-
                             i == to - 1 -> valueEnd = i + 1
-
                             isNonUnquotedAttrValueChar(c) -> return null
                         }
                     }

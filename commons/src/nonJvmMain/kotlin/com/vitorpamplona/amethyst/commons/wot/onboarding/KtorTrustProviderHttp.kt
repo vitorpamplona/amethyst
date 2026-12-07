@@ -30,7 +30,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.io.IOException
 import kotlinx.io.readByteArray
 
@@ -65,7 +65,7 @@ class KtorTrustProviderHttp(
         url: String,
         response: HttpResponse,
     ): TrustProviderHttpResponse {
-        val bytes = response.bodyAsChannel().readRemaining(MAX_BODY_BYTES + 1).readByteArray()
+        val bytes = response.bodyAsChannel().readBuffer(MAX_BODY_BYTES + 1).readByteArray()
         if (bytes.size > MAX_BODY_BYTES) throw IOException("$url answered with more than $MAX_BODY_BYTES bytes")
         return TrustProviderHttpResponse(response.status.value, bytes.decodeToString())
     }

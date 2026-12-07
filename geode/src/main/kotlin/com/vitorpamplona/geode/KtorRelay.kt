@@ -313,7 +313,7 @@ class KtorRelay(
     private fun notifyShutdown() {
         val notice = NoticeMessage("closing: relay is shutting down — please reconnect later")
         activeSessions.forEach { session ->
-            runCatching { session.send(notice) }
+            val _ = runCatching { session.send(notice) }
         }
     }
 }

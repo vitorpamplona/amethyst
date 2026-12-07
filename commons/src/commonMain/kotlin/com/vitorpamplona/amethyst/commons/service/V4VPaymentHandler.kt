@@ -256,9 +256,13 @@ class V4VPaymentHandler(
         if (payables.isEmpty()) return
 
         when (val source = account.settings.defaultPaymentSource()) {
-            is PaymentSource.Nwc -> payViaNwc(payables, zappedNote, onError, onProgress)
+            is PaymentSource.Nwc -> {
+                payViaNwc(payables, zappedNote, onError, onProgress)
+            }
 
-            is PaymentSource.ClinkDebit -> payViaClinkDebit(payables, source.wallet.pointer, onError, onProgress)
+            is PaymentSource.ClinkDebit -> {
+                payViaClinkDebit(payables, source.wallet.pointer, onError, onProgress)
+            }
 
             is PaymentSource.Cashu -> {
                 val payer = account.userProfile().pubkeyHex

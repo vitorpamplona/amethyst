@@ -102,7 +102,7 @@ private fun RenderVideoCredit(
     nav: INav,
 ) {
     when (val target = credit.target) {
-        is CreditTarget.Person ->
+        is CreditTarget.Person -> {
             LoadUser(target.pubKey) { user ->
                 // Until the profile arrives there is no name to print, and a hex key in the
                 // credits reads as noise rather than as a person.
@@ -125,8 +125,9 @@ private fun RenderVideoCredit(
                     )
                 }
             }
+        }
 
-        is CreditTarget.Video ->
+        is CreditTarget.Video -> {
             CreditRow(
                 label = workLabel(credit.label),
                 name = target.address.dTag.take(SHORT_REF_LENGTH),
@@ -134,13 +135,15 @@ private fun RenderVideoCredit(
                     nav.nav(Route.Note(target.address.toTag()))
                 },
             )
+        }
 
-        is CreditTarget.Event ->
+        is CreditTarget.Event -> {
             CreditRow(
                 label = workLabel(credit.label),
                 name = target.eventId.take(SHORT_REF_LENGTH),
                 onClick = { nav.nav(Route.Note(target.eventId)) },
             )
+        }
     }
 }
 
@@ -226,7 +229,9 @@ private fun CreditRow(
 private fun personLabel(marker: String?): String =
     when (marker) {
         INSPIRED_BY_MARKER -> stringRes(Res.string.video_credit_inspired_by)
+
         MENTION_MARKER, null -> stringRes(Res.string.video_credit_featuring)
+
         // Anything else is a role the video's author typed ("Collaborator", "Director"): print it.
         else -> marker
     }

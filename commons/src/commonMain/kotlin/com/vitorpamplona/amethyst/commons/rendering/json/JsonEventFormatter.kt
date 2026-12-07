@@ -109,7 +109,7 @@ object JsonEventFormatter {
         includeBody: Boolean,
     ): Map<String, Any?> =
         when (details) {
-            is RenderedDetails.Profile ->
+            is RenderedDetails.Profile -> {
                 mapOf(
                     "type" to "profile",
                     "name" to details.name,
@@ -121,19 +121,29 @@ object JsonEventFormatter {
                     "nip05" to details.nip05,
                     "lud16" to details.lud16,
                 )
-            is RenderedDetails.ContactList ->
+            }
+
+            is RenderedDetails.ContactList -> {
                 mapOf("type" to "contact_list", "follow_count" to details.follows.size, "follows" to details.follows)
-            is RenderedDetails.Reaction ->
+            }
+
+            is RenderedDetails.Reaction -> {
                 mapOf("type" to "reaction", "content" to details.content, "reaction" to details.type, "emoji_url" to details.emojiUrl)
-            is RenderedDetails.Repost ->
+            }
+
+            is RenderedDetails.Repost -> {
                 mapOf(
                     "type" to "repost",
                     "target" to details.target?.let(::ref),
                     "embedded" to details.embedded?.let { toMap(it, includeBody) },
                 )
-            is RenderedDetails.Deletion ->
+            }
+
+            is RenderedDetails.Deletion -> {
                 mapOf("type" to "deletion", "event_ids" to details.eventIds, "addresses" to details.addresses, "reason" to details.reason)
-            is RenderedDetails.Zap ->
+            }
+
+            is RenderedDetails.Zap -> {
                 mapOf(
                     "type" to "zap",
                     "amount_sats" to details.amountSats,
@@ -141,12 +151,17 @@ object JsonEventFormatter {
                     "recipient" to details.recipient,
                     "comment" to details.comment,
                 )
-            is RenderedDetails.RelayList ->
+            }
+
+            is RenderedDetails.RelayList -> {
                 mapOf(
                     "type" to "relay_list",
                     "relays" to details.relays.map { mapOf("url" to it.url, "read" to it.read, "write" to it.write) },
                 )
-            is RenderedDetails.LongForm ->
+            }
+
+            is RenderedDetails.LongForm -> {
                 mapOf("type" to "long_form", "identifier" to details.identifier, "image" to details.image, "published_at" to details.publishedAt)
+            }
         }
 }

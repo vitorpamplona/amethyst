@@ -246,32 +246,56 @@ private fun DesktopNavigator.run(
 ) {
     when (command) {
         Command.NEW_POST -> go(Route.NewShortNote())
+
         Command.SETTINGS -> go(Route.AllSettings)
+
         Command.QUIT -> onQuit()
+
         Command.HOME -> goTop(Route.Home)
+
         Command.MESSAGES -> goTop(Route.Message)
+
         Command.NOTIFICATIONS -> goTop(Route.Notification())
+
         Command.SEARCH -> goTop(Route.Search())
+
         Command.PROFILE -> userPubKeyHex?.let { go(Route.Profile(it)) }
+
         Command.BOOKMARKS -> go(Route.Bookmarks)
+
         Command.DRAFTS -> go(Route.Drafts)
+
         Command.ADD_COLUMN -> DeckCommandBus.send(DeckCommand.AddColumn)
+
         Command.CLOSE_COLUMN -> DeckCommandBus.send(DeckCommand.CloseColumn)
+
         Command.MOVE_COLUMN_LEFT -> DeckCommandBus.send(DeckCommand.MoveColumn(-1))
+
         Command.MOVE_COLUMN_RIGHT -> DeckCommandBus.send(DeckCommand.MoveColumn(1))
+
         Command.SAVE_WORKSPACE -> DeckCommandBus.send(DeckCommand.SaveWorkspace)
+
         Command.FOCUS_COLUMN_1, Command.FOCUS_COLUMN_2, Command.FOCUS_COLUMN_3,
         Command.FOCUS_COLUMN_4, Command.FOCUS_COLUMN_5, Command.FOCUS_COLUMN_6,
         Command.FOCUS_COLUMN_7, Command.FOCUS_COLUMN_8, Command.FOCUS_COLUMN_9,
         -> DeckCommandBus.send(DeckCommand.FocusColumn(command.column))
+
         Command.NEW_TAB -> stacks?.open(NavRequest(Route.Search(), forceNew = true))
+
         Command.CLOSE_TAB -> closeCurrentScreen()
+
         Command.REOPEN_CLOSED -> (stacks?.model as? SingleScreenModel)?.reopenClosed()
+
         Command.NEXT_TAB -> (stacks?.model as? TabsModel)?.cycle(1)
+
         Command.PREVIOUS_TAB -> (stacks?.model as? TabsModel)?.cycle(-1)
+
         Command.TOGGLE_NOTIFICATIONS_PANEL -> dock?.toggle(PanelId.NOTIFICATIONS)
+
         Command.TOGGLE_ASSISTANT_PANEL -> dock?.toggle(PanelId.ASSISTANT)
+
         Command.TOGGLE_DEVICES_PANEL -> dock?.toggle(PanelId.DEVICES)
+
         Command.HIDE_ALL_PANELS -> dock?.toggleHideAll()
     }
 }

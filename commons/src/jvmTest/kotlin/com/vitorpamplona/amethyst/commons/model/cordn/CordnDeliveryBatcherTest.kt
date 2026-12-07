@@ -133,7 +133,7 @@ class CordnDeliveryBatcherTest {
                 ) = Unit
             }
 
-        runCatching { runBlocking { BatchingCordnSyncSource(failing, recorder::messages).catchUp(recorder::other) } }
+        val _ = runCatching { runBlocking { BatchingCordnSyncSource(failing, recorder::messages).catchUp(recorder::other) } }
 
         assertEquals(listOf("g" to listOf(1L)), recorder.batches)
     }

@@ -82,7 +82,9 @@ fun GalleryThumbnail(
     val content =
         when {
             // We don't want to show the hash banner on a thumbnail.
-            noteEvent is ProfileGalleryEntryEvent -> noteEvent.toMediaContents(withHash = false, uri = null)
+            noteEvent is ProfileGalleryEntryEvent -> {
+                noteEvent.toMediaContents(withHash = false, uri = null)
+            }
 
             noteEvent is PictureEvent -> {
                 noteEvent.imetaTags().map { imeta ->

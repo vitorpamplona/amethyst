@@ -119,10 +119,12 @@ fun InlineNappletView(
                         controller.onAppVisibility(true)
                         controller.onShown()
                     }
+
                     Lifecycle.Event.ON_STOP -> {
                         controller.onAppVisibility(false)
                         controller.onHidden()
                     }
+
                     else -> {}
                 }
             }

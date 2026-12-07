@@ -239,7 +239,7 @@ private fun LiveRun(
 
     when (status) {
         // Opaque, so it also covers the surface before the page's first frame.
-        InlineNappletStatus.LOADING, InlineNappletStatus.WAITING_FOR_TOR ->
+        InlineNappletStatus.LOADING, InlineNappletStatus.WAITING_FOR_TOR -> {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -250,7 +250,9 @@ private fun LiveRun(
             ) {
                 NappletDownloadIndicator(download)
             }
-        InlineNappletStatus.FAILED, InlineNappletStatus.NO_TOR, InlineNappletStatus.TOO_LARGE ->
+        }
+
+        InlineNappletStatus.FAILED, InlineNappletStatus.NO_TOR, InlineNappletStatus.TOO_LARGE -> {
             Column(
                 Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer).padding(16.dp),
                 verticalArrangement = Arrangement.Center,
@@ -263,6 +265,8 @@ private fun LiveRun(
                 )
                 TextButton(onClick = onRetry) { Text(stringResource(Res.string.retry)) }
             }
+        }
+
         InlineNappletStatus.SHOWING -> {}
     }
 }

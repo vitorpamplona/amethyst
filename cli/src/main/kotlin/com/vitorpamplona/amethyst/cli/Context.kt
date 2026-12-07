@@ -156,7 +156,7 @@ class Context(
     private val dnsStore =
         SurgeDnsStore(dataDir.dnsCacheFile, surgeDns).also {
             // Best-effort warm start (~25KB read); a corrupt/missing blob just means a cold cache.
-            runCatching { it.load() }
+            val _ = runCatching { it.load() }
         }
 
     // Internal (not private) so [CashuContext] can reuse the shared instance
@@ -1158,7 +1158,7 @@ class Context(
         // Persist the DNS cache (shared dir, account-independent) so the next run's
         // connection storm starts with every known host pre-resolved. Best-effort:
         // a failed save must never break the run it is summarizing.
-        runCatching { dnsStore.save() }
+        val _ = runCatching { dnsStore.save() }
         (signer as? NostrSignerRemote)?.let {
             try {
                 it.closeSubscription()

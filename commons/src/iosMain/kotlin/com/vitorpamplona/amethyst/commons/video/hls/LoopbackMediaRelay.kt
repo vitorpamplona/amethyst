@@ -299,7 +299,7 @@ class LoopbackMediaRelay(
             Log.d(TAG) { "Relay connection ended: ${e.message}" }
         } finally {
             sentHeads.remove(output)
-            runCatching { output.flushAndClose() }
+            val _ = runCatching { output.flushAndClose() }
             socket.close()
         }
     }
@@ -307,6 +307,8 @@ class LoopbackMediaRelay(
     private suspend fun readHead(input: ByteReadChannel): HttpRequestHead? {
         val lines = ArrayList<String>()
         while (lines.size <= MAX_HEADER_LINES) {
+            // readLine() would not end a line at a lone CR, as this does.
+            @Suppress("DEPRECATION")
             val line = input.readUTF8Line(MAX_LINE) ?: return null
             if (line.isEmpty()) return HttpRequestHead.parse(lines)
             lines += line

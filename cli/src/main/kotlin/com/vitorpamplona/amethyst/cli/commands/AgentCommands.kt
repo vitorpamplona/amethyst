@@ -187,13 +187,20 @@ object AgentCommands {
         val key =
             try {
                 when {
-                    keyFile != null -> File(keyFile).readText().trim()
-                    fromStdin ->
+                    keyFile != null -> {
+                        File(keyFile).readText().trim()
+                    }
+
+                    fromStdin -> {
                         System.`in`
                             .readBytes()
                             .decodeToString()
                             .trim()
-                    else -> ""
+                    }
+
+                    else -> {
+                        ""
+                    }
                 }
             } catch (e: IOException) {
                 // Not the path: a key passed where the path goes would be printed.
@@ -284,10 +291,22 @@ object AgentCommands {
                     Output.emit(shown + mapOf("result" to "ok", "model_count" to result.modelCount, "key_checked" to result.keyChecked))
                     0
                 }
-                is AgentKeyProbeResult.Rejected -> Output.error("key_rejected", "the provider refused the key (HTTP ${result.code})", shown + mapOf("result" to "rejected", "status" to result.code))
-                is AgentKeyProbeResult.Failed -> Output.error("http_error", "the provider answered HTTP ${result.code}", shown + mapOf("result" to "failed", "status" to result.code))
-                AgentKeyProbeResult.Unreachable -> Output.error("provider_unreachable", "no answer from ${AgentProviderPresets.displayName(key.url)}", shown + mapOf("result" to "unreachable"))
-                AgentKeyProbeResult.Unsupported -> Output.error("runtime", "this platform can't check a key", shown + mapOf("result" to "unsupported"))
+
+                is AgentKeyProbeResult.Rejected -> {
+                    Output.error("key_rejected", "the provider refused the key (HTTP ${result.code})", shown + mapOf("result" to "rejected", "status" to result.code))
+                }
+
+                is AgentKeyProbeResult.Failed -> {
+                    Output.error("http_error", "the provider answered HTTP ${result.code}", shown + mapOf("result" to "failed", "status" to result.code))
+                }
+
+                AgentKeyProbeResult.Unreachable -> {
+                    Output.error("provider_unreachable", "no answer from ${AgentProviderPresets.displayName(key.url)}", shown + mapOf("result" to "unreachable"))
+                }
+
+                AgentKeyProbeResult.Unsupported -> {
+                    Output.error("runtime", "this platform can't check a key", shown + mapOf("result" to "unsupported"))
+                }
             }
         }
     }

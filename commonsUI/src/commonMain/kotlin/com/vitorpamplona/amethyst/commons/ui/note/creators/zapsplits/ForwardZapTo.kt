@@ -120,6 +120,8 @@ fun ForwardZapTo(
 
                 Spacer(modifier = DoubleHorzSpacer)
 
+                // Deprecated: the SliderState overload holds the value differently: not a drop-in.
+                @Suppress("DEPRECATION")
                 Slider(
                     value = splitItem.percentage,
                     onValueChange = { sliderValue ->

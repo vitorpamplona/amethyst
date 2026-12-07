@@ -934,8 +934,8 @@ private suspend fun runSpeakerToBrowserListen(
         kotlinx.coroutines.withContext(Dispatchers.IO) {
             pwLatch.await(pwOverallTimeoutSec.toLong(), java.util.concurrent.TimeUnit.SECONDS)
         }
-    runCatching { handle.close() }
-    runCatching { speaker.close() }
+    val _ = runCatching { handle.close() }
+    val _ = runCatching { speaker.close() }
     val out =
         try {
             if (!ok) error("Playwright did not complete within ${pwOverallTimeoutSec}s")

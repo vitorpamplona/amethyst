@@ -139,17 +139,26 @@ fun GeocachesScreen(
         Column(Modifier.fillMaxSize()) {
             HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize(), userScrollEnabled = false) { page ->
                 when (tabs[page]) {
-                    GeocacheTab.NEARBY ->
+                    GeocacheTab.NEARBY -> {
                         // The screen already watches `nearby` (the Map tab reads it too), so don't watch it twice.
                         GeocacheListTab(nearby, ScrollStateKeys.GEOCACHES_NEARBY, GeocacheListKind.NEARBY, accountViewModel, nav, watchLifecycle = false)
-                    GeocacheTab.MAP ->
+                    }
+
+                    GeocacheTab.MAP -> {
                         GeocacheMapTab(nearby, accountViewModel, nav)
-                    GeocacheTab.HUNTS ->
+                    }
+
+                    GeocacheTab.HUNTS -> {
                         GeocacheListTab(hunts, ScrollStateKeys.GEOCACHES_HUNTS, GeocacheListKind.HUNTS, accountViewModel, nav)
-                    GeocacheTab.FINDS ->
+                    }
+
+                    GeocacheTab.FINDS -> {
                         GeocacheListTab(finds, ScrollStateKeys.GEOCACHES_FINDS, GeocacheListKind.FINDS, accountViewModel, nav)
-                    GeocacheTab.MINE ->
+                    }
+
+                    GeocacheTab.MINE -> {
                         GeocacheListTab(mine, ScrollStateKeys.GEOCACHES_MINE, GeocacheListKind.MINE, accountViewModel, nav)
+                    }
                 }
             }
         }

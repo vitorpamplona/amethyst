@@ -52,7 +52,7 @@ fun OpenChatButton(
                 .padding(horizontal = 3.dp)
                 .width(50.dp),
         onClick = {
-            runCatching { uriHandler.openUri(channel.toNostrUri()) }
+            val _ = runCatching { uriHandler.openUri(channel.toNostrUri()) }
         },
         contentPadding = ZeroPadding,
     ) {

@@ -1460,36 +1460,63 @@ class AccountSettings(
     private fun reapplyBackup(incoming: Event) {
         when (incoming) {
             is MetadataEvent -> updateUserMetadata(incoming)
+
             is ContactListEvent -> updateContactListTo(incoming)
+
             is DmRelayListEvent -> updateDMRelayList(incoming)
+
             is KeyPackageRelayListEvent -> updateKeyPackageRelayList(incoming)
+
             is AdvertisedRelayListEvent -> updateNIP65RelayList(incoming)
+
             is CashuWalletEvent -> updateCashuWallet(incoming)
+
             is NutzapInfoEvent -> updateNutzapInfo(incoming)
+
             is PaymentTargetsEvent -> updateNIPA3PaymentTargets(incoming)
+
             is Bolt12OfferListEvent -> updateBolt12Offers(incoming)
+
             is SearchRelayListEvent -> updateSearchRelayList(incoming)
+
             is IndexerRelayListEvent -> updateIndexRelayList(incoming)
+
             is FavoriteRelayListEvent -> updateFavoriteRelayList(incoming)
+
             is BlockedRelayListEvent -> updateBlockedRelayList(incoming)
+
             is TrustedRelayListEvent -> updateTrustedRelayList(incoming)
+
             is PrivateOutboxRelayListEvent -> updatePrivateHomeRelayList(incoming)
+
             is PublicChatListEvent -> updatePublicChatListTo(incoming)
+
             is GeohashListEvent -> updateGeohashListTo(incoming)
+
             is InterestListEvent -> updateInterestListTo(incoming)
+
             is FavoriteAlgoFeedsListEvent -> updateFavoriteAlgoFeedsListTo(incoming)
+
             is CommunityListEvent -> updateCommunityListTo(incoming)
+
             is EphemeralChatListEvent -> updateEphemeralChatListTo(incoming)
+
             is SimpleGroupListEvent -> updateRelayGroupListTo(incoming)
+
             is ConcordCommunityListEvent -> updateConcordListTo(incoming)
+
             is TrustProviderListEvent -> updateTrustProviderListTo(incoming)
+
             is MuteListEvent -> updateMuteList(incoming)
+
             is SubscribedMuteSetsListEvent -> updateSubscribedMuteSetsListTo(incoming)
+
             // NIP-78 only raises a conflict when its blob was emptied, and an empty blob is
             // stored without merging the settings handed with it, so defaults are safe here.
             // A non-empty one needs the decrypted settings only the caller has; it lands when
             // the event next arrives, already recorded as accepted.
             is AppSpecificDataEvent -> if (incoming.content.isBlank()) updateAppSpecificData(incoming, AccountSyncedSettingsInternal())
+
             else -> Unit
         }
     }

@@ -330,6 +330,7 @@ class AmethystAppFunctions {
                             hashtagCounts.merge(cleaned, 1, Int::plus)
                         }
                     }
+
                     "p" -> {
                         // Skip self-mentions (the author tags themself
                         // in some clients) — not useful for the digest.
@@ -819,7 +820,7 @@ class AmethystAppFunctions {
             // we only have it as a pubkey-id mention via `P` tag on some
             // receipts. Best-effort:
             z.tags
-                .firstOrNull { it.size > 1 && (it[0] == "P" || it[0] == "p" && it[1] != myPub) }
+                .firstOrNull { it.size > 1 && (it[0] == "P" || (it[0] == "p" && it[1] != myPub)) }
                 ?.get(1)
                 ?.let { zapperIds.add(it) }
         }
@@ -1370,13 +1371,19 @@ class AmethystAppFunctions {
 
         val rail = chain?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: "lightning"
         return when (rail) {
-            "lightning", "ln" -> zapUserViaLightning(account, recipientPub, cappedSats, trimmedComment)
-            "onchain", "btc", "bitcoin" ->
+            "lightning", "ln" -> {
+                zapUserViaLightning(account, recipientPub, cappedSats, trimmedComment)
+            }
+
+            "onchain", "btc", "bitcoin" -> {
                 zapUserViaOnchain(account, recipientPub, cappedSats, trimmedComment, feeRateSatPerVByte)
-            else ->
+            }
+
+            else -> {
                 throw AppFunctionInvalidArgumentException(
                     "chain must be \"lightning\" or \"onchain\" (got \"$chain\").",
                 )
+            }
         }
     }
 
@@ -1492,7 +1499,7 @@ class AmethystAppFunctions {
             )
 
         return when (result) {
-            is com.vitorpamplona.amethyst.commons.onchain.OnchainZapSendResult.Success ->
+            is com.vitorpamplona.amethyst.commons.onchain.OnchainZapSendResult.Success -> {
                 ZapResult(
                     chain = "onchain",
                     recipientNpub = NPub.create(recipientPub),
@@ -1517,8 +1524,9 @@ class AmethystAppFunctions {
                     onchainError = null,
                     onchainStage = null,
                 )
+            }
 
-            is com.vitorpamplona.amethyst.commons.onchain.OnchainZapSendResult.Failure ->
+            is com.vitorpamplona.amethyst.commons.onchain.OnchainZapSendResult.Failure -> {
                 ZapResult(
                     chain = "onchain",
                     recipientNpub = NPub.create(recipientPub),
@@ -1544,6 +1552,7 @@ class AmethystAppFunctions {
                     onchainError = result.message,
                     onchainStage = result.stage.name.lowercase(),
                 )
+            }
         }
     }
 
@@ -1762,12 +1771,19 @@ class AmethystAppFunctions {
                 zappedNote?.addCashuMeltZap(CashuMeltZapEntry(bolt11, outcome.preimage, outcome.paidSats, TimeUtils.now(), payer))
                 PayOutcome(true, outcome.preimage, null)
             }
+
             is CashuMeltOutcome.PaidUnrecorded -> {
                 zappedNote?.addCashuMeltZap(CashuMeltZapEntry(bolt11, null, outcome.failure.paidSats, TimeUtils.now(), payer))
                 PayOutcome(true, null, outcome.failure.describe())
             }
-            is CashuMeltOutcome.NotPaid -> PayOutcome(false, null, outcome.failure.describe())
-            is CashuMeltOutcome.Unconfirmed -> PayOutcome(false, null, outcome.failure.describe())
+
+            is CashuMeltOutcome.NotPaid -> {
+                PayOutcome(false, null, outcome.failure.describe())
+            }
+
+            is CashuMeltOutcome.Unconfirmed -> {
+                PayOutcome(false, null, outcome.failure.describe())
+            }
         }
     }
 
@@ -1779,11 +1795,17 @@ class AmethystAppFunctions {
     ): PayOutcome {
         val response = ClinkDebitPayer.payInvoice(account, Amethyst.instance.torEvaluatorFlow, pointer, bolt11)
         return when {
-            response == null ->
+            response == null -> {
                 PayOutcome(false, null, "CLINK debit wallet didn't respond within ${ClinkDebitPayer.DEFAULT_TIMEOUT_MS / 1000}s")
-            response.isOk() -> PayOutcome(true, response.preimage, null)
-            else ->
+            }
+
+            response.isOk() -> {
+                PayOutcome(true, response.preimage, null)
+            }
+
+            else -> {
                 PayOutcome(false, null, response.error?.takeIf { it.isNotBlank() } ?: "debit declined (code ${response.code})")
+            }
         }
     }
 
@@ -1813,14 +1835,21 @@ class AmethystAppFunctions {
                 )
 
         return when (response) {
-            is PayInvoiceSuccessResponse ->
+            is PayInvoiceSuccessResponse -> {
                 PayOutcome(true, response.result?.preimage, null)
-            is PayInvoiceErrorResponse ->
+            }
+
+            is PayInvoiceErrorResponse -> {
                 PayOutcome(false, null, response.error?.message ?: response.error?.code?.name ?: "wallet returned an unspecified pay_invoice error")
-            is NwcErrorResponse ->
+            }
+
+            is NwcErrorResponse -> {
                 PayOutcome(false, null, response.error?.message ?: response.error?.code?.name ?: "wallet returned an NWC error")
-            else ->
+            }
+
+            else -> {
                 PayOutcome(false, null, "Unexpected NWC response type: ${response::class.simpleName}")
+            }
         }
     }
 
@@ -1851,9 +1880,13 @@ class AmethystAppFunctions {
                 zapRequest = zapRequest,
             )
         return when (result) {
-            is LightningAddressResolver.Result.Success -> result.invoice
-            is LightningAddressResolver.Result.Error ->
+            is LightningAddressResolver.Result.Success -> {
+                result.invoice
+            }
+
+            is LightningAddressResolver.Result.Error -> {
                 throw AppFunctionInvalidArgumentException("Lightning service rejected the zap: ${result.message}")
+            }
         }
     }
 

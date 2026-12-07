@@ -174,7 +174,7 @@ object MediaSaverToDisk {
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Log.e("MediaSaverToDisk", "Error parsing response", e)
-            onError(e)
+            val _ = onError(e)
         }
     }
 

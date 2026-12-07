@@ -136,14 +136,17 @@ class DesktopUpdateInstaller(
                         Staged.SwapFolder(update.version, c.bundle, replacement, listOf("open", c.bundle.absolutePath))
                     }
 
-                    is InstallChannel.WindowsMsi ->
+                    is InstallChannel.WindowsMsi -> {
                         Staged.Msi(update.version, downloader.download(asset, File(updatesDir, filename), onProgress), c.launcher)
+                    }
 
-                    is InstallChannel.SystemPackage ->
+                    is InstallChannel.SystemPackage -> {
                         Staged.SystemPackage(update.version, downloader.download(asset, File(updatesDir, filename), onProgress), c.launcher)
+                    }
 
-                    is InstallChannel.Flatpak, InstallChannel.Development ->
+                    is InstallChannel.Flatpak, InstallChannel.Development -> {
                         throw UpdateInstallException(UpdateFailure.INSTALL_FAILED, "$c is not updated by the app")
+                    }
                 }
             }
     }
@@ -161,7 +164,7 @@ class DesktopUpdateInstaller(
                     spawnDetached(UpdateHelperScripts.unixCommand(script, pid, "launch", emptyList(), listOf(ready.target.absolutePath)), log)
                 }
 
-                is Staged.SwapFolder ->
+                is Staged.SwapFolder -> {
                     if (isWindows()) {
                         val script = UpdateHelperScripts.writeWindows(updatesDir)
                         spawnDetached(
@@ -181,6 +184,7 @@ class DesktopUpdateInstaller(
                             log,
                         )
                     }
+                }
 
                 is Staged.Msi -> {
                     val script = UpdateHelperScripts.writeWindows(updatesDir)

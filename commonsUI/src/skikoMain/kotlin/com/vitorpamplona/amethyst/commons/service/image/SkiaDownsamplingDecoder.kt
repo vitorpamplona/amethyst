@@ -215,10 +215,14 @@ internal fun decodedSize(
 /** An undefined side doesn't limit the size: it loses to the other side under either [Scale]. */
 private fun Dimension.toPx(scale: Scale): Int =
     when (this) {
-        is Dimension.Pixels -> px
-        Dimension.Undefined ->
+        is Dimension.Pixels -> {
+            px
+        }
+
+        Dimension.Undefined -> {
             when (scale) {
                 Scale.FILL -> Int.MIN_VALUE
                 Scale.FIT -> Int.MAX_VALUE
             }
+        }
     }

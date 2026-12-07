@@ -190,14 +190,23 @@ fun rememberDiffHighlights(parsed: ParsedPatch): List<Boolean> =
         parsed.files.map { file ->
             val size = file.hunks.sumOf { it.lines.size }
             when {
-                size > FILE_HIGHLIGHT_LIMIT -> false
+                size > FILE_HIGHLIGHT_LIMIT -> {
+                    false
+                }
+
                 // A folded file pays only when the user opens it, one at a time: it costs the budget nothing.
-                size > FOLD_LINES -> true
+                size > FOLD_LINES -> {
+                    true
+                }
+
                 size <= left -> {
                     left -= size
                     true
                 }
-                else -> false
+
+                else -> {
+                    false
+                }
             }
         }
     }

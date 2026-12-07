@@ -61,8 +61,14 @@ actual fun Modifier.mediaClip(shape: Shape): Modifier {
         val layer = obtainGraphicsLayer()
         onDrawWithContent {
             when {
-                r <= 0f -> clipRect { this@onDrawWithContent.drawContent() }
-                !SoftwareDrawing.active -> clipPath(outline) { this@onDrawWithContent.drawContent() }
+                r <= 0f -> {
+                    clipRect { this@onDrawWithContent.drawContent() }
+                }
+
+                !SoftwareDrawing.active -> {
+                    clipPath(outline) { this@onDrawWithContent.drawContent() }
+                }
+
                 else -> {
                     layer.record { this@onDrawWithContent.drawContent() }
                     clipRect(0f, r, w, h - r) { drawLayer(layer) }

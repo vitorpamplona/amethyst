@@ -179,8 +179,10 @@ data class OwnRunRecord(
             val occurrence = parts.getOrNull(0)?.toLongOrNull() ?: return null
             return when (parts.getOrNull(1)) {
                 "started" -> OwnRunRecord(occurrence)
+
                 // An outcome this version doesn't know still ended.
                 "ended" -> OwnRunRecord(occurrence, ScheduledOutcome.entries.firstOrNull { it.name == parts.getOrNull(2) } ?: ScheduledOutcome.FAILED)
+
                 else -> null
             }
         }

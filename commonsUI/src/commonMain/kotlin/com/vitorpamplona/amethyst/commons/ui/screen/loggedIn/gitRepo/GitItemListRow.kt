@@ -257,8 +257,13 @@ private fun GitCommentCount(
             item
                 .flow()
                 .replies.stateFlow
-                .map { state -> state.note.replies.count { it.event is CommentEvent || it.event is GitReplyEvent } }
-                .distinctUntilChanged()
+                .map { state ->
+                    state.note.replies.count {
+                        it.event is CommentEvent ||
+                            @Suppress("DEPRECATION")
+                            (it.event is GitReplyEvent)
+                    }
+                }.distinctUntilChanged()
         }
     val count by flow.collectAsStateWithLifecycle(0)
     if (count == 0) return

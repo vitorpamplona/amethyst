@@ -66,7 +66,9 @@ object LocalNetworkAccess {
             hosts.getAndUpdate { known ->
                 when {
                     host in known -> known
+
                     known.size < MAX_HOSTS -> known + host
+
                     // Sets built with `+` keep insertion order, so the first is the oldest.
                     else -> known.drop(1).toSet() + host
                 }

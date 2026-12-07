@@ -1536,6 +1536,7 @@ private fun RowScope.LastMessagePreview(
                     val sentByMe = lastMessage.author?.pubkeyHex == accountViewModel.account.signer.pubKey
                     if (sentByMe) stringRes(Res.string.chat_preview_you_prefix, preview.text) else preview.text
                 }
+
                 is ChatPreview.SubjectChange -> {
                     // A rename with no text has no body to quote; say what it did instead of "You: ".
                     val authorHex = lastMessage.event?.pubKey
@@ -1545,9 +1546,18 @@ private fun RowScope.LastMessagePreview(
                         stringRes(Res.string.chat_system_renamed_conversation_to, observeUserNameByHex(authorHex, accountViewModel), preview.subject)
                     }
                 }
-                ChatPreview.Decrypting -> stringRes(Res.string.chat_preview_decrypting)
-                ChatPreview.Undecryptable -> stringRes(Res.string.could_not_decrypt_the_message)
-                ChatPreview.Missing -> stringRes(Res.string.referenced_event_not_found)
+
+                ChatPreview.Decrypting -> {
+                    stringRes(Res.string.chat_preview_decrypting)
+                }
+
+                ChatPreview.Undecryptable -> {
+                    stringRes(Res.string.could_not_decrypt_the_message)
+                }
+
+                ChatPreview.Missing -> {
+                    stringRes(Res.string.referenced_event_not_found)
+                }
             }
 
         PreviewLine(rememberTidyPreview(text))

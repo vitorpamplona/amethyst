@@ -552,7 +552,7 @@ private fun HighlightSourceFromUrl(
 
     HighlightSourceRow(
         title = title,
-        onTitleClick = { runCatching { uriHandler.openUri(passageUrl) } },
+        onTitleClick = { val _ = runCatching { uriHandler.openUri(passageUrl) } },
         icon = {
             SiteIcon(previewInfo?.iconUrlFullPath, Modifier.fillMaxSize()) {
                 SourceSymbol(MaterialSymbols.Language)
@@ -695,7 +695,7 @@ private fun HighlightSourceFromExternalId(
         title = title,
         onTitleClick =
             if (target != null) {
-                { runCatching { uriHandler.openUri(target) } }
+                { val _ = runCatching { uriHandler.openUri(target) } }
             } else {
                 null
             },
@@ -741,14 +741,33 @@ fun DisplayEntryForExternalId(
 @Composable
 private fun sourceKindLabel(kind: Int): String =
     when (kind) {
-        TextNoteEvent.KIND -> stringRes(Res.string.highlight_source_note)
-        LongFormContentEvent.KIND -> stringRes(Res.string.highlight_source_article)
-        WikiArticleEvent.KIND -> stringRes(Res.string.highlight_source_wiki)
-        PictureEvent.KIND -> stringRes(Res.string.highlight_source_picture)
-        VideoNormalEvent.KIND, VideoShortEvent.KIND, AddressableNormalVideoEvent.KIND, AddressableShortVideoEvent.KIND ->
+        TextNoteEvent.KIND -> {
+            stringRes(Res.string.highlight_source_note)
+        }
+
+        LongFormContentEvent.KIND -> {
+            stringRes(Res.string.highlight_source_article)
+        }
+
+        WikiArticleEvent.KIND -> {
+            stringRes(Res.string.highlight_source_wiki)
+        }
+
+        PictureEvent.KIND -> {
+            stringRes(Res.string.highlight_source_picture)
+        }
+
+        VideoNormalEvent.KIND, VideoShortEvent.KIND, AddressableNormalVideoEvent.KIND, AddressableShortVideoEvent.KIND -> {
             stringRes(Res.string.highlight_source_video)
-        CommentEvent.KIND -> stringRes(Res.string.highlight_source_comment)
-        else -> kindName(kind)
+        }
+
+        CommentEvent.KIND -> {
+            stringRes(Res.string.highlight_source_comment)
+        }
+
+        else -> {
+            kindName(kind)
+        }
     }
 
 private fun kindSymbol(kind: Int?): MaterialSymbol =

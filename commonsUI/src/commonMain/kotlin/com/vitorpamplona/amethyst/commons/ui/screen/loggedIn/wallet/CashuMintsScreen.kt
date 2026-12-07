@@ -231,6 +231,7 @@ fun CashuMintsScreen(
                                     modifier = Modifier.padding(bottom = 4.dp),
                                 )
                             }
+
                             is MintPingState.Failed -> {
                                 Text(
                                     text = stringRes(Res.string.cashu_mint_unreachable, vs.message),
@@ -239,7 +240,8 @@ fun CashuMintsScreen(
                                     modifier = Modifier.padding(bottom = 4.dp),
                                 )
                             }
-                            else -> Unit
+
+                            else -> {}
                         }
                     }
                 }
@@ -373,6 +375,7 @@ fun CashuMintsScreen(
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
+
                 is MintPingState.Failed -> {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -381,7 +384,8 @@ fun CashuMintsScreen(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
-                else -> Unit
+
+                else -> {}
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -501,6 +505,7 @@ private fun MintSuggestionList(
                                 modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
                             )
                         }
+
                         is MintPingState.Failed -> {
                             Text(
                                 text = stringRes(Res.string.cashu_mint_unreachable, vs.message),
@@ -509,7 +514,8 @@ private fun MintSuggestionList(
                                 modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
                             )
                         }
-                        else -> Unit
+
+                        else -> {}
                     }
                 }
             }

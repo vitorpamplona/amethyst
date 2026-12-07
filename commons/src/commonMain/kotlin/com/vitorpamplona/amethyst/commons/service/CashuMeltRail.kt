@@ -74,7 +74,10 @@ internal class CashuMeltRail<T>(
     ) {
         if (items.isEmpty()) return
         when (val funding = wallet.planMeltFunding(items.map(amountSatsOf))) {
-            is MeltFunding.Planned -> melt(funding.byMint, items, onProgress)
+            is MeltFunding.Planned -> {
+                melt(funding.byMint, items, onProgress)
+            }
+
             is MeltFunding.NotReady, is MeltFunding.TooShort -> {
                 Log.i(TAG) { "Cashu melt not planned (${funding::class.simpleName}); nothing is melted" }
                 onReport(null, funding.cannotFund(items.sumOf(amountSatsOf)))

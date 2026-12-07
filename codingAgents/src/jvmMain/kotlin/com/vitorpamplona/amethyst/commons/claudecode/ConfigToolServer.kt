@@ -126,10 +126,12 @@ class ConfigToolServer(
                     )
                 }
             }
+
             EDIT_PROFILE -> {
                 val changes = profileChanges(currentProfile(), arguments)
                 if (changes.isEmpty()) cardOf(phrase(CardKey.PROFILE_NO_CHANGE)) else ApprovalCard(listOf(phrase(CardKey.PROFILE_CHANGE)) + changes.map { it.card() })
             }
+
             SET_MEDIA -> {
                 val lines =
                     (
@@ -140,6 +142,7 @@ class ConfigToolServer(
                         listOfNotNull(arguments.string("default")?.let { phrase(CardKey.MEDIA_DEFAULT_SERVER, verbatim(account.settings.defaultFileServer.name), verbatim(it)) })
                 lines.takeIf { it.isNotEmpty() }?.let(::ApprovalCard)
             }
+
             TEST_WRITE -> {
                 val targets = targetsOf(arguments, DEFAULT_WRITE_LISTS)
                 if (targets.problem != null) {
@@ -155,11 +158,12 @@ class ConfigToolServer(
                                     .map { it.url },
                             ),
                         ),
-                        counted(CardCountKey.TEST_WRITE_EPHEMERAL, RelayProbeWriteTest.EXPIRATION_SECONDS.toLong(), verbatim(RelayProbeWriteTest.KIND.toString())),
+                        counted(CardCountKey.TEST_WRITE_EPHEMERAL, RelayProbeWriteTest.EXPIRATION_SECONDS, verbatim(RelayProbeWriteTest.KIND.toString())),
                     )
                 }
             }
-            SET_NESTS ->
+
+            SET_NESTS -> {
                 nestsServersOf(arguments)?.let { after ->
                     val before = account.nestsServers.flow.value
                     cardOf(
@@ -168,7 +172,11 @@ class ConfigToolServer(
                         phrase(CardKey.AFTER, CardText.Items(after.map(::nestsCard))),
                     )
                 }
-            else -> null
+            }
+
+            else -> {
+                null
+            }
         }
 
     // ---- Relay lists ----
@@ -177,14 +185,23 @@ class ConfigToolServer(
     private fun relaysIn(list: RelayList): List<NormalizedRelayUrl> =
         list.my?.let { account.relaysIn(it).distinct() }
             ?: when (list) {
-                RelayList.LOCAL ->
+                RelayList.LOCAL -> {
                     account.localRelayList.flow.value
                         .toList()
-                RelayList.BLOCKED ->
+                }
+
+                RelayList.BLOCKED -> {
                     account.blockedRelayList.flow.value
                         .toList()
-                RelayList.KEY_PACKAGE -> account.keyPackageRelayList.getKeyPackageRelayList()?.allRelays() ?: emptyList()
-                else -> emptyList()
+                }
+
+                RelayList.KEY_PACKAGE -> {
+                    account.keyPackageRelayList.getKeyPackageRelayList()?.allRelays() ?: emptyList()
+                }
+
+                else -> {
+                    emptyList()
+                }
             }
 
     /** Publishes [relays] as [list], through the save its settings screen calls. */
@@ -382,6 +399,7 @@ class ConfigToolServer(
         tested.forEach { (relay, _) ->
             when {
                 relay in account.blockedRelayList.flow.value -> skipped[relay] = WriteVerdict.BLOCKED
+
                 // A socket the builder will not dial (Tor not up yet) never answers: it would read as dead.
                 !accountViewModel.host.websocketBuilder.canConnect(relay) -> skipped[relay] = WriteVerdict.WAITING_FOR_TOR
             }
@@ -927,17 +945,45 @@ class ConfigToolServer(
             val said = test.message?.let { ": “${short(it)}”" } ?: ""
             val detail =
                 when (test.verdict) {
-                    WriteVerdict.ACCEPTED ->
+                    WriteVerdict.ACCEPTED -> {
                         (if (test.afterLogin) "after logging in (NIP-42), " else "") + (test.elapsedMs?.let { "OK in $it ms" } ?: "OK")
-                    WriteVerdict.AUTH_REQUIRED -> "it refused until login and didn't take the event after it$said. Posts sent there may not land."
-                    WriteVerdict.RATE_LIMITED -> "it refused for now$said" + (test.retryAfterMs?.let { "; it asked to wait ${it / 1000} s" } ?: "") + ". Test again later."
-                    WriteVerdict.PAYMENT_REQUIRED -> "it takes events only from paying users$said. Check the user's subscription there, or drop it from the list."
-                    WriteVerdict.RESTRICTED -> "it refused the user's events$said. If it is in the outbox, people won't find the user's posts there: replace it."
-                    WriteVerdict.POW -> "it wants proof of work on events$said. The user can turn on proof of work in Settings, or use another relay."
-                    WriteVerdict.REJECTED -> "it refused the event$said."
-                    WriteVerdict.NO_ANSWER -> "connected or not, it didn't answer within ${WRITE_TIMEOUT_S} s."
-                    WriteVerdict.UNREACHABLE -> "the app couldn't reach it$said."
-                    WriteVerdict.BLOCKED, WriteVerdict.WAITING_FOR_TOR -> ""
+                    }
+
+                    WriteVerdict.AUTH_REQUIRED -> {
+                        "it refused until login and didn't take the event after it$said. Posts sent there may not land."
+                    }
+
+                    WriteVerdict.RATE_LIMITED -> {
+                        "it refused for now$said" + (test.retryAfterMs?.let { "; it asked to wait ${it / 1000} s" } ?: "") + ". Test again later."
+                    }
+
+                    WriteVerdict.PAYMENT_REQUIRED -> {
+                        "it takes events only from paying users$said. Check the user's subscription there, or drop it from the list."
+                    }
+
+                    WriteVerdict.RESTRICTED -> {
+                        "it refused the user's events$said. If it is in the outbox, people won't find the user's posts there: replace it."
+                    }
+
+                    WriteVerdict.POW -> {
+                        "it wants proof of work on events$said. The user can turn on proof of work in Settings, or use another relay."
+                    }
+
+                    WriteVerdict.REJECTED -> {
+                        "it refused the event$said."
+                    }
+
+                    WriteVerdict.NO_ANSWER -> {
+                        "connected or not, it didn't answer within ${WRITE_TIMEOUT_S} s."
+                    }
+
+                    WriteVerdict.UNREACHABLE -> {
+                        "the app couldn't reach it$said."
+                    }
+
+                    WriteVerdict.BLOCKED, WriteVerdict.WAITING_FOR_TOR -> {
+                        ""
+                    }
                 }
             return "${test.url}$lists — ${test.verdict.word.uppercase()}" + if (detail.isEmpty()) "" else ": $detail"
         }
@@ -1078,30 +1124,53 @@ class ConfigToolServer(
 
         fun verdictOf(test: RelayTest): Verdict =
             when (test.reach) {
-                Reach.BLOCKED, Reach.WAITING_FOR_TOR -> Verdict.NOT_TESTED
-                Reach.OFFLINE, Reach.TIMEOUT, Reach.REFUSED -> Verdict.FAILING
+                Reach.BLOCKED, Reach.WAITING_FOR_TOR -> {
+                    Verdict.NOT_TESTED
+                }
+
+                Reach.OFFLINE, Reach.TIMEOUT, Reach.REFUSED -> {
+                    Verdict.FAILING
+                }
+
                 // DM and private relays are meant to let only their owner read.
-                Reach.AUTH_REQUIRED -> if (test.roles.any { it == RelayList.DM || it == RelayList.PRIVATE }) Verdict.RESTRICTED else Verdict.FAILING
-                Reach.READ ->
+                Reach.AUTH_REQUIRED -> {
+                    if (test.roles.any { it == RelayList.DM || it == RelayList.PRIVATE }) Verdict.RESTRICTED else Verdict.FAILING
+                }
+
+                Reach.READ -> {
                     when {
                         RelayList.OUTBOX in test.roles && (test.missing.isNotEmpty() || test.stale.isNotEmpty()) -> Verdict.MISSING_DATA
                         (test.connectMs ?: 0) > SLOW_CONNECT_MS || (test.readMs ?: 0) > SLOW_READ_MS -> Verdict.SLOW
                         else -> Verdict.GOOD
                     }
+                }
             }
 
         /** What to do about [test], in a sentence, or null when nothing. */
         fun suggestionOf(test: RelayTest): String? {
             val lists = test.roles.joinToString(", ") { it.key }
             return when (verdictOf(test)) {
-                Verdict.GOOD -> null
-                Verdict.NOT_TESTED -> null
-                Verdict.RESTRICTED -> "It asks you to log in, which is normal for a ${if (RelayList.DM in test.roles) "DM" else "private"} relay; keep it if your messages arrive."
-                Verdict.SLOW -> "It works but is slow; keep it if your other ${lists.ifEmpty { "relays" }} are fast, or swap it for a faster one."
+                Verdict.GOOD -> {
+                    null
+                }
+
+                Verdict.NOT_TESTED -> {
+                    null
+                }
+
+                Verdict.RESTRICTED -> {
+                    "It asks you to log in, which is normal for a ${if (RelayList.DM in test.roles) "DM" else "private"} relay; keep it if your messages arrive."
+                }
+
+                Verdict.SLOW -> {
+                    "It works but is slow; keep it if your other ${lists.ifEmpty { "relays" }} are fast, or swap it for a faster one."
+                }
+
                 Verdict.MISSING_DATA -> {
                     val what = (test.missing.map { "your ${KIND_NAMES[it]}" } + test.stale.map { "your latest ${KIND_NAMES[it]}" }).joinToString(", ")
                     "It lacks $what, so people reading your outbox there get an old or empty picture of you. Copy your events there with start_relay_sync."
                 }
+
                 Verdict.FAILING -> {
                     val paid = test.info?.limitation?.payment_required == true
                     when {
@@ -1130,12 +1199,30 @@ class ConfigToolServer(
                 append("\n  ")
                 append(
                     when (test.reach) {
-                        Reach.BLOCKED -> "You blocked this relay, so the app doesn't connect to it."
-                        Reach.WAITING_FOR_TOR -> "It goes through Tor, and Tor isn't connected yet."
-                        Reach.OFFLINE -> "Couldn't connect" + (test.message?.let { ": $it" } ?: ".")
-                        Reach.TIMEOUT -> (if (test.connectMs != null) "Connected in ${test.connectMs} ms but" else "Didn't connect or") + " didn't answer within ${IDLE_MS / 1000} s."
-                        Reach.REFUSED -> "It refused to serve your events" + (test.message?.let { ": $it" } ?: ".")
-                        Reach.AUTH_REQUIRED -> "It requires login (NIP-42) to read" + (test.message?.let { ": $it" } ?: ".")
+                        Reach.BLOCKED -> {
+                            "You blocked this relay, so the app doesn't connect to it."
+                        }
+
+                        Reach.WAITING_FOR_TOR -> {
+                            "It goes through Tor, and Tor isn't connected yet."
+                        }
+
+                        Reach.OFFLINE -> {
+                            "Couldn't connect" + (test.message?.let { ": $it" } ?: ".")
+                        }
+
+                        Reach.TIMEOUT -> {
+                            (if (test.connectMs != null) "Connected in ${test.connectMs} ms but" else "Didn't connect or") + " didn't answer within ${IDLE_MS / 1000} s."
+                        }
+
+                        Reach.REFUSED -> {
+                            "It refused to serve your events" + (test.message?.let { ": $it" } ?: ".")
+                        }
+
+                        Reach.AUTH_REQUIRED -> {
+                            "It requires login (NIP-42) to read" + (test.message?.let { ": $it" } ?: ".")
+                        }
+
                         Reach.READ -> {
                             val speed = listOfNotNull(test.connectMs?.let { "connected in $it ms" }, test.readMs?.let { "answered in $it ms" }).joinToString(", ")
                             val data =
@@ -1215,8 +1302,11 @@ class ConfigToolServer(
             key: String,
         ): List<String>? =
             when (val value = arguments[key]) {
-                is JsonArray -> value.mapNotNull { (it as? JsonPrimitive)?.content?.trim()?.takeIf { s -> s.isNotEmpty() } }
-                is JsonPrimitive ->
+                is JsonArray -> {
+                    value.mapNotNull { (it as? JsonPrimitive)?.content?.trim()?.takeIf { s -> s.isNotEmpty() } }
+                }
+
+                is JsonPrimitive -> {
                     if (value.isString) {
                         value.content
                             .split(',', ' ', '\n')
@@ -1225,7 +1315,11 @@ class ConfigToolServer(
                     } else {
                         null
                     }
-                else -> null
+                }
+
+                else -> {
+                    null
+                }
             }
 
         private fun schema(json: String) = Json.parseToJsonElement(json).jsonObject

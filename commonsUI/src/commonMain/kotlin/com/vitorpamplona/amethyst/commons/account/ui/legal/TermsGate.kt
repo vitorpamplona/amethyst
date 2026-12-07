@@ -81,9 +81,10 @@ private fun AcceptTerms(
             buildAnnotatedString {
                 append(stringRes(Res.string.i_accept_the))
                 appendLink(stringRes(Res.string.terms_of_use), primary) {
-                    runCatching {
-                        uri.openUri(TERMS_OF_USE_URL)
-                    }
+                    val _ =
+                        runCatching {
+                            uri.openUri(TERMS_OF_USE_URL)
+                        }
                 }
             },
         )

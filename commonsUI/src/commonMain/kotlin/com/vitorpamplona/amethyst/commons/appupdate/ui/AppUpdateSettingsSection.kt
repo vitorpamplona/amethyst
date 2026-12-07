@@ -106,23 +106,41 @@ private fun UpdateStatusRow(controller: AppUpdateController) {
 
         val status: String? =
             when (val s = state) {
-                AppUpdateState.Idle ->
+                AppUpdateState.Idle -> {
                     if (lastCheckAt > 0) {
                         stringRes(Res.string.app_update_last_checked, timeAbsoluteNoDot(lastCheckAt))
                     } else {
                         stringRes(Res.string.app_update_never_checked)
                     }
-                AppUpdateState.Checking -> stringRes(Res.string.app_update_checking)
-                is AppUpdateState.UpToDate -> stringRes(Res.string.app_update_up_to_date)
-                is AppUpdateState.Available ->
+                }
+
+                AppUpdateState.Checking -> {
+                    stringRes(Res.string.app_update_checking)
+                }
+
+                is AppUpdateState.UpToDate -> {
+                    stringRes(Res.string.app_update_up_to_date)
+                }
+
+                is AppUpdateState.Available -> {
                     if (s.update.version == skipped) {
                         stringRes(Res.string.app_update_skipped, s.update.version)
                     } else {
                         stringRes(Res.string.app_update_available_title, s.update.version)
                     }
-                is AppUpdateState.Downloading -> stringRes(Res.string.app_update_downloading, s.update.version)
-                is AppUpdateState.ReadyToRestart -> stringRes(Res.string.app_update_ready, s.update.version)
-                is AppUpdateState.Failed -> stringRes(failureText(s.failure))
+                }
+
+                is AppUpdateState.Downloading -> {
+                    stringRes(Res.string.app_update_downloading, s.update.version)
+                }
+
+                is AppUpdateState.ReadyToRestart -> {
+                    stringRes(Res.string.app_update_ready, s.update.version)
+                }
+
+                is AppUpdateState.Failed -> {
+                    stringRes(failureText(s.failure))
+                }
             }
         status?.let {
             Text(text = it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -134,7 +152,7 @@ private fun UpdateStatusRow(controller: AppUpdateController) {
                 is AppUpdateState.Failed -> s.update
                 else -> null
             }
-        if (pending != null || controller.method !is UpdateMethod.SelfInstall && controller.method !is UpdateMethod.SystemInstaller) {
+        if (pending != null || (controller.method !is UpdateMethod.SelfInstall && controller.method !is UpdateMethod.SystemInstaller)) {
             Text(
                 text = updateMethodText(controller.method, pending?.canInstall ?: true),
                 style = MaterialTheme.typography.bodySmall,
@@ -151,22 +169,31 @@ private fun UpdateStatusRow(controller: AppUpdateController) {
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             when (val s = state) {
-                is AppUpdateState.Available ->
+                is AppUpdateState.Available -> {
                     if (s.update.canInstall && method.canInstall) {
                         OutlinedButton(onClick = controller::install) { Text(stringRes(Res.string.app_update_install)) }
                     } else {
                         OutlinedButton(onClick = { uriHandler.openUri(s.update.pageUrl) }) { Text(stringRes(Res.string.app_update_open_page)) }
                     }
-                is AppUpdateState.ReadyToRestart ->
+                }
+
+                is AppUpdateState.ReadyToRestart -> {
                     OutlinedButton(onClick = controller::restartToUpdate) { Text(stringRes(Res.string.app_update_restart)) }
-                is AppUpdateState.Failed ->
+                }
+
+                is AppUpdateState.Failed -> {
                     if (s.update != null) {
                         OutlinedButton(onClick = controller::install) { Text(stringRes(Res.string.app_update_retry)) }
                     } else {
                         OutlinedButton(onClick = controller::checkNow) { Text(stringRes(Res.string.app_update_check_now)) }
                     }
-                AppUpdateState.Checking, is AppUpdateState.Downloading -> Unit
-                else -> OutlinedButton(onClick = controller::checkNow) { Text(stringRes(Res.string.app_update_check_now)) }
+                }
+
+                AppUpdateState.Checking, is AppUpdateState.Downloading -> {}
+
+                else -> {
+                    OutlinedButton(onClick = controller::checkNow) { Text(stringRes(Res.string.app_update_check_now)) }
+                }
             }
         }
     }

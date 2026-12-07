@@ -181,9 +181,18 @@ class DesktopSocksRouter(
         input.readUnsignedByte() // reserved
         val host =
             when (input.readUnsignedByte()) {
-                ATYP_IPV4 -> InetAddress.getByAddress(ByteArray(4).also { input.readFully(it) }).hostAddress
-                ATYP_IPV6 -> InetAddress.getByAddress(ByteArray(16).also { input.readFully(it) }).hostAddress
-                ATYP_DOMAIN -> String(ByteArray(input.readUnsignedByte()).also { input.readFully(it) }, Charsets.US_ASCII)
+                ATYP_IPV4 -> {
+                    InetAddress.getByAddress(ByteArray(4).also { input.readFully(it) }).hostAddress
+                }
+
+                ATYP_IPV6 -> {
+                    InetAddress.getByAddress(ByteArray(16).also { input.readFully(it) }).hostAddress
+                }
+
+                ATYP_DOMAIN -> {
+                    String(ByteArray(input.readUnsignedByte()).also { input.readFully(it) }, Charsets.US_ASCII)
+                }
+
                 else -> {
                     reply(output, REPLY_ADDRESS_UNSUPPORTED)
                     return null
@@ -202,12 +211,19 @@ class DesktopSocksRouter(
         target: InetSocketAddress,
     ): Socket =
         when (route) {
-            is Route.Tor ->
+            is Route.Tor -> {
                 Socket(Proxy(Proxy.Type.SOCKS, InetSocketAddress(InetAddress.getLoopbackAddress(), route.port))).apply {
                     connect(target, CONNECT_TIMEOUT_MS)
                 }
-            Route.Direct -> connectDirect(target)
-            Route.Blocked -> throw IOException("Blocked")
+            }
+
+            Route.Direct -> {
+                connectDirect(target)
+            }
+
+            Route.Blocked -> {
+                throw IOException("Blocked")
+            }
         }
 
     /**
@@ -339,8 +355,10 @@ class DesktopSocksRouter(
                 when (address) {
                     // 0.0.0.0/8 ("this network"), 100.64.0.0/10 (carrier-grade NAT), the broadcast address.
                     is Inet4Address -> first == 0 || (first == 100 && second in 64..127) || bytes.all { it == 0xFF.toByte() }
+
                     // fc00::/7, unique local addresses: IPv6's private ranges.
                     is Inet6Address -> (first and 0xFE) == 0xFC
+
                     else -> false
                 }
             return inRange || runCatching { NetworkInterface.getByInetAddress(address) != null }.getOrDefault(true)

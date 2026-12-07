@@ -49,7 +49,10 @@ class ScreenToolServer(
         arguments: JsonObject,
     ): HostToolResult =
         when (tool) {
-            ON_SCREEN -> HostToolResult(onScreen())
+            ON_SCREEN -> {
+                HostToolResult(onScreen())
+            }
+
             SCREENSHOT -> {
                 val take = capture ?: return HostToolResult("Pictures of the screen aren't available on this device.", isError = true)
                 val images = take()
@@ -59,7 +62,10 @@ class ScreenToolServer(
                     HostToolResult("A picture of each Amethyst window (${images.size}).", images = images)
                 }
             }
-            else -> HostToolResult("No tool named $tool", isError = true)
+
+            else -> {
+                HostToolResult("No tool named $tool", isError = true)
+            }
         }
 
     override fun card(

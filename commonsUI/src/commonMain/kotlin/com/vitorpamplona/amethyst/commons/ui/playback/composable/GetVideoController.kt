@@ -102,7 +102,7 @@ fun ReleaseControllerWhenBackgroundedFor(
                         keepAlive.value = true
                     }
 
-                    else -> Unit
+                    else -> {}
                 }
             }
 

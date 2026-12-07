@@ -343,15 +343,18 @@ private fun CordnBubbleContents(
     }
 
     when {
-        text == null ->
+        text == null -> {
             Text(
                 text = stringRes(Res.string.cordn_message_deleted),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
 
         // A poll is its card: the question, the options, the tally and the vote (CordnPolls).
-        message.envelope.kind == CordnMessageKinds.POLL -> CordnPollCard(message, annotations, me, onVote)
+        message.envelope.kind == CordnMessageKinds.POLL -> {
+            CordnPollCard(message, annotations, me, onVote)
+        }
 
         // A calendar event the fold accepts is its card, with its RSVPs; one that fails
         // validation keeps the label text, as cordn-web's "unsupported event" does.
@@ -369,7 +372,9 @@ private fun CordnBubbleContents(
         }
 
         // Emoji-only messages render bare and large, over a transparent bubble.
-        jumboCount > 0 -> Text(text = text.trim(), fontSize = jumboEmojiFontSize(jumboCount))
+        jumboCount > 0 -> {
+            Text(text = text.trim(), fontSize = jumboEmojiFontSize(jumboCount))
+        }
 
         // The app's own message renderer, which is what every other chat's bubble
         // reaches through RenderRegularTextNote. Cordn hand-rolled plain Text plus a
@@ -385,7 +390,7 @@ private fun CordnBubbleContents(
         // canPreview = true is what an unblocked note gets in a DM, which is equally
         // end-to-end encrypted. It does not force previews: whether one is fetched is
         // still `automaticallyShowUrlPreview`, the account's own Tor-aware setting.
-        else ->
+        else -> {
             TranslatableRichTextViewer(
                 content = text,
                 canPreview = true,
@@ -398,6 +403,7 @@ private fun CordnBubbleContents(
                 accountViewModel = accountViewModel,
                 nav = nav,
             )
+        }
     }
 
     // Only on a live message: a deleted one must not keep offering its attachment,
@@ -530,7 +536,10 @@ private fun rememberCordnReactionGlyphs(
                         val url = emoji.url
                         val media = emoji.media
                         when {
-                            url != null -> reaction to CordnReactionGlyph(":${emoji.name}:$url", ":${emoji.name}:$url")
+                            url != null -> {
+                                reaction to CordnReactionGlyph(":${emoji.name}:$url", ":${emoji.name}:$url")
+                            }
+
                             media != null -> {
                                 // The reaction that carried this picture: its epoch's key opens it.
                                 val carrier = room.reactionCarrierOf(media)
@@ -538,7 +547,10 @@ private fun rememberCordnReactionGlyphs(
                                 keys += media to key
                                 reaction to CordnReactionGlyph(":${emoji.name}:${media.url}", reaction)
                             }
-                            else -> null
+
+                            else -> {
+                                null
+                            }
                         }
                     }.toMap()
             ResolvedGlyphs(glyphs, keys)

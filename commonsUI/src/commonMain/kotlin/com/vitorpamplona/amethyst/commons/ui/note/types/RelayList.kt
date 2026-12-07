@@ -196,13 +196,33 @@ fun observeRelayListSections(
             }
         }
 
-        is SearchRelayListEvent -> decryptedSection(baseNote, account.searchRelayListDecryptionCache, stringRes(Res.string.search_relays_title))
-        is BlockedRelayListEvent -> decryptedSection(baseNote, account.blockedRelayListDecryptionCache, stringRes(Res.string.blocked_relays_title))
-        is TrustedRelayListEvent -> decryptedSection(baseNote, account.trustedRelayListDecryptionCache, stringRes(Res.string.trusted_relays_title))
-        is FavoriteRelayListEvent -> decryptedSection(baseNote, account.favoriteRelayListDecryptionCache, stringRes(Res.string.favorite_relays_title))
-        is IndexerRelayListEvent -> decryptedSection(baseNote, account.indexerRelayListDecryptionCache, stringRes(Res.string.indexer_relays_title))
-        is ProxyRelayListEvent -> decryptedSection(baseNote, account.proxyRelayListDecryptionCache, stringRes(Res.string.proxy_relays_title))
-        is BroadcastRelayListEvent -> decryptedSection(baseNote, account.broadcastRelayListDecryptionCache, stringRes(Res.string.broadcast_relays_title))
+        is SearchRelayListEvent -> {
+            decryptedSection(baseNote, account.searchRelayListDecryptionCache, stringRes(Res.string.search_relays_title))
+        }
+
+        is BlockedRelayListEvent -> {
+            decryptedSection(baseNote, account.blockedRelayListDecryptionCache, stringRes(Res.string.blocked_relays_title))
+        }
+
+        is TrustedRelayListEvent -> {
+            decryptedSection(baseNote, account.trustedRelayListDecryptionCache, stringRes(Res.string.trusted_relays_title))
+        }
+
+        is FavoriteRelayListEvent -> {
+            decryptedSection(baseNote, account.favoriteRelayListDecryptionCache, stringRes(Res.string.favorite_relays_title))
+        }
+
+        is IndexerRelayListEvent -> {
+            decryptedSection(baseNote, account.indexerRelayListDecryptionCache, stringRes(Res.string.indexer_relays_title))
+        }
+
+        is ProxyRelayListEvent -> {
+            decryptedSection(baseNote, account.proxyRelayListDecryptionCache, stringRes(Res.string.proxy_relays_title))
+        }
+
+        is BroadcastRelayListEvent -> {
+            decryptedSection(baseNote, account.broadcastRelayListDecryptionCache, stringRes(Res.string.broadcast_relays_title))
+        }
 
         is KeyPackageRelayListEvent -> {
             val mine = event.pubKey == account.signer.pubKey

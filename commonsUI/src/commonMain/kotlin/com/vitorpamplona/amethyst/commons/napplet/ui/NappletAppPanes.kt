@@ -157,14 +157,19 @@ fun NappletConsentDialogs(
             ) {
                 ConsentInputGuard {
                     when (val info = question.info) {
-                        is NappletConsentInfo -> NappletConsentCard(info, onDecision = { queues.capabilities.answer(question.token, it) })
-                        is SignerConnectInfo ->
+                        is NappletConsentInfo -> {
+                            NappletConsentCard(info, onDecision = { queues.capabilities.answer(question.token, it) })
+                        }
+
+                        is SignerConnectInfo -> {
                             SignerConnectCard(
                                 info = info,
                                 onConnect = { queues.connects.answer(question.token, AppConnectResult.Connected(it)) },
                                 onBlock = { queues.connects.answer(question.token, AppConnectResult.Blocked) },
                                 onCancel = { queues.connects.answer(question.token, AppConnectResult.Cancelled) },
                             )
+                        }
+
                         is SignerConsentInfo -> {
                             if (batch.size <= 1) {
                                 SignerConsentCard(info, preview, onGrant = { queues.signerOps.answer(question.token, it) })

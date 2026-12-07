@@ -212,7 +212,7 @@ class AudioTrackPlayer(
             Executors.newSingleThreadExecutor { r ->
                 Thread(
                     {
-                        runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO) }
+                        val _ = runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO) }
                         r.run()
                     },
                     "nest-audio-writer",
@@ -301,10 +301,10 @@ class AudioTrackPlayer(
     override fun stop() {
         val t = track ?: return
         track = null
-        runCatching { t.pause() }
-        runCatching { t.flush() }
-        runCatching { t.stop() }
-        runCatching { t.release() }
+        val _ = runCatching { t.pause() }
+        val _ = runCatching { t.flush() }
+        val _ = runCatching { t.stop() }
+        val _ = runCatching { t.release() }
         // Tear down the audio-priority writer. close() on the
         // ExecutorCoroutineDispatcher shuts down the executor (and the
         // underlying single thread) — pending writes are abandoned rather
@@ -313,7 +313,7 @@ class AudioTrackPlayer(
         // throw IllegalStateException anyway.
         audioDispatcher?.close()
         audioDispatcher = null
-        audioExecutor?.let { runCatching { it.shutdownNow() } }
+        audioExecutor?.let { val _ = runCatching { it.shutdownNow() } }
         audioExecutor = null
     }
 
@@ -325,6 +325,6 @@ class AudioTrackPlayer(
         // is silent regardless of volume, and a stream at volume 0 is silent
         // regardless of mute.
         val gain = if (muted) 0f else volume
-        runCatching { track.setVolume(gain) }
+        val _ = runCatching { track.setVolume(gain) }
     }
 }

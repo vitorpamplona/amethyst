@@ -70,13 +70,20 @@ class SelectedMedia(
     fun isCompressible(): Boolean {
         val mt = mimeType?.lowercase() ?: return false
         return when {
-            mt.startsWith("video") -> true
-            mt.startsWith("image") ->
+            mt.startsWith("video") -> {
+                true
+            }
+
+            mt.startsWith("image") -> {
                 !animated &&
                     !mt.contains("gif") &&
                     !mt.contains("svg") &&
                     !isAvif(mt)
-            else -> false
+            }
+
+            else -> {
+                false
+            }
         }
     }
 }

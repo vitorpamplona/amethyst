@@ -174,17 +174,42 @@ fun MarmotDeviceLinkContent(
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         when (state) {
-            DeviceLinkScreenState.Starting -> Progress(Res.string.marmot_link_starting)
-            DeviceLinkScreenState.WaitingForRequest -> Progress(Res.string.marmot_link_waiting_request)
-            DeviceLinkScreenState.WaitingForAnswer -> Progress(Res.string.marmot_link_waiting_answer)
-            DeviceLinkScreenState.Preparing -> Progress(Res.string.marmot_link_preparing)
-            DeviceLinkScreenState.WaitingForOtherDevice -> Progress(Res.string.marmot_link_waiting_other)
-            DeviceLinkScreenState.Joining -> Progress(Res.string.marmot_link_joining)
-            is DeviceLinkScreenState.Comparing -> Compare(role, state, onConfirm, onReject)
-            DeviceLinkScreenState.CompetingRequests ->
+            DeviceLinkScreenState.Starting -> {
+                Progress(Res.string.marmot_link_starting)
+            }
+
+            DeviceLinkScreenState.WaitingForRequest -> {
+                Progress(Res.string.marmot_link_waiting_request)
+            }
+
+            DeviceLinkScreenState.WaitingForAnswer -> {
+                Progress(Res.string.marmot_link_waiting_answer)
+            }
+
+            DeviceLinkScreenState.Preparing -> {
+                Progress(Res.string.marmot_link_preparing)
+            }
+
+            DeviceLinkScreenState.WaitingForOtherDevice -> {
+                Progress(Res.string.marmot_link_waiting_other)
+            }
+
+            DeviceLinkScreenState.Joining -> {
+                Progress(Res.string.marmot_link_joining)
+            }
+
+            is DeviceLinkScreenState.Comparing -> {
+                Compare(role, state, onConfirm, onReject)
+            }
+
+            DeviceLinkScreenState.CompetingRequests -> {
                 Outcome(MaterialSymbols.Warning, MaterialTheme.colorScheme.error, null, stringRes(Res.string.marmot_link_competing))
-            is DeviceLinkScreenState.RateLimited ->
+            }
+
+            is DeviceLinkScreenState.RateLimited -> {
                 Outcome(MaterialSymbols.Schedule, MaterialTheme.colorScheme.error, null, stringRes(Res.string.marmot_link_rate_limited))
+            }
+
             is DeviceLinkScreenState.Linked -> {
                 Outcome(
                     MaterialSymbols.CheckCircle,
@@ -201,6 +226,7 @@ fun MarmotDeviceLinkContent(
                 }
                 Button(onClick = onDone) { Text(stringRes(Res.string.marmot_link_done)) }
             }
+
             is DeviceLinkScreenState.Ended -> {
                 Outcome(MaterialSymbols.Error, MaterialTheme.colorScheme.error, stringRes(Res.string.marmot_link_failed_title), stringRes(endReasonText(state.reason)))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -208,10 +234,12 @@ fun MarmotDeviceLinkContent(
                     Button(onClick = onDone) { Text(stringRes(Res.string.marmot_link_done)) }
                 }
             }
+
             DeviceLinkScreenState.AlreadyLinked -> {
                 Outcome(MaterialSymbols.CheckCircle, MaterialTheme.colorScheme.primary, null, stringRes(Res.string.marmot_link_already_linked))
                 Button(onClick = onDone) { Text(stringRes(Res.string.marmot_link_done)) }
             }
+
             DeviceLinkScreenState.StartFailed -> {
                 Outcome(MaterialSymbols.Error, MaterialTheme.colorScheme.error, stringRes(Res.string.marmot_link_failed_title), stringRes(Res.string.marmot_link_start_failed))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

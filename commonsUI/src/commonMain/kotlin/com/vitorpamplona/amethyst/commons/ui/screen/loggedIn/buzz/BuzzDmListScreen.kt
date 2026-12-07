@@ -375,7 +375,7 @@ private fun DmAvatars(
     nav: INav,
 ) {
     when {
-        others.isEmpty() ->
+        others.isEmpty() -> {
             Box(
                 modifier = Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
@@ -387,8 +387,13 @@ private fun DmAvatars(
                     modifier = Modifier.size(22.dp),
                 )
             }
-        others.size == 1 -> UserPicture(others[0], 44.dp, accountViewModel = accountViewModel, nav = nav)
-        else ->
+        }
+
+        others.size == 1 -> {
+            UserPicture(others[0], 44.dp, accountViewModel = accountViewModel, nav = nav)
+        }
+
+        else -> {
             Box(modifier = Modifier.size(44.dp)) {
                 UserPicture(
                     others[1],
@@ -408,6 +413,7 @@ private fun DmAvatars(
                     nav = nav,
                 )
             }
+        }
     }
 }
 

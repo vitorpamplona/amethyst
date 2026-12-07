@@ -61,10 +61,12 @@ class SettingsToolServer(
                     HostToolResult(found.joinToString("\n") { "${it.id} — ${it.title}: ${it.describe(it.current())}" })
                 }
             }
+
             GET -> {
                 val setting = settings.find(arguments.string("id").orEmpty()) ?: return unknown(arguments)
                 HostToolResult(explain(setting))
             }
+
             CHANGE -> {
                 val setting = settings.find(arguments.string("id").orEmpty()) ?: return unknown(arguments)
                 val value = arguments.string("value") ?: return HostToolResult("Give the new value.", isError = true)
@@ -73,13 +75,17 @@ class SettingsToolServer(
                 setting.set(value)
                 HostToolResult("${setting.title} is now ${setting.describe(setting.current())} (it was ${setting.describe(before)}).")
             }
+
             OPEN -> {
                 val setting = settings.find(arguments.string("id").orEmpty()) ?: return unknown(arguments)
                 val route = setting.route ?: return HostToolResult("${setting.title} has no screen of its own.", isError = true)
                 openScreen(route)
                 HostToolResult("Opened the screen with ${setting.title}.")
             }
-            else -> HostToolResult("No tool named $tool", isError = true)
+
+            else -> {
+                HostToolResult("No tool named $tool", isError = true)
+            }
         }
     }
 
@@ -100,12 +106,18 @@ class SettingsToolServer(
             appendLine(setting.description)
             appendLine("Now: ${setting.describe(setting.current())}")
             when (val type = setting.type) {
-                SettingType.OnOff -> appendLine("Values: true (on), false (off)")
+                SettingType.OnOff -> {
+                    appendLine("Values: true (on), false (off)")
+                }
+
                 is SettingType.Choice -> {
                     appendLine("Values:")
                     type.options.forEach { appendLine("- ${it.value}: ${it.meaning}") }
                 }
-                is SettingType.Text -> appendLine("Value: text, at most ${type.maxLength} characters")
+
+                is SettingType.Text -> {
+                    appendLine("Value: text, at most ${type.maxLength} characters")
+                }
             }
             appendLine(if (setting.scope == SettingScope.ACCOUNT) "Applies to this account." else "Applies to the app on this computer.")
             if (setting.sensitivity == SettingSensitivity.CAREFUL) {
@@ -123,10 +135,17 @@ class SettingsToolServer(
             value: String,
         ): CardText =
             when (val type = setting.type) {
-                SettingType.OnOff -> phrase(if (value == "true") CardKey.SETTING_ON else CardKey.SETTING_OFF)
-                is SettingType.Choice ->
+                SettingType.OnOff -> {
+                    phrase(if (value == "true") CardKey.SETTING_ON else CardKey.SETTING_OFF)
+                }
+
+                is SettingType.Choice -> {
                     type.options.firstOrNull { it.value == value }?.let { phrase(CardKey.SETTING_CHOICE, verbatim(it.value), verbatim(it.meaning)) } ?: verbatim(value)
-                is SettingType.Text -> if (value.isEmpty()) phrase(CardKey.SETTING_EMPTY) else quoted(value)
+                }
+
+                is SettingType.Text -> {
+                    if (value.isEmpty()) phrase(CardKey.SETTING_EMPTY) else quoted(value)
+                }
             }
 
         const val NAME = "amethyst-settings"

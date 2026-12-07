@@ -64,14 +64,21 @@ data class NostrRepoRef(
                     .filter { it.isNotBlank() }
             val first = parts.firstOrNull() ?: return null
             return when (val entity = Nip19Parser.uriToRoute(first)?.entity) {
-                is NAddress -> NostrRepoRef(entity.author, entity.dTag, entity.kind)
-                is NPub ->
+                is NAddress -> {
+                    NostrRepoRef(entity.author, entity.dTag, entity.kind)
+                }
+
+                is NPub -> {
                     parts
                         .drop(1)
                         .lastOrNull()
                         ?.removeSuffix(".git")
                         ?.let { NostrRepoRef(entity.hex, it) }
-                else -> null
+                }
+
+                else -> {
+                    null
+                }
             }
         }
     }

@@ -126,8 +126,14 @@ internal object MuteSetSubscriptionCommands {
                 val ack = ctx.publish(edit.event, outbox)
                 mapOf("changed" to true, "based_on" to edit.basedOn, "event_id" to edit.event.id) + RawEventSupport.ackFields(ack)
             }
-            is Edit.Unchanged -> mapOf("changed" to false, "based_on" to edit.basedOn)
-            is Edit.Failed -> mapOf("changed" to false, "error" to edit.code, "detail" to edit.detail)
+
+            is Edit.Unchanged -> {
+                mapOf("changed" to false, "based_on" to edit.basedOn)
+            }
+
+            is Edit.Failed -> {
+                mapOf("changed" to false, "error" to edit.code, "detail" to edit.detail)
+            }
         }
 
     /** Whether the account subscribes to [address]; null when its list could not be read. */
@@ -191,12 +197,18 @@ internal object MuteSetSubscriptionCommands {
         edit: Edit,
     ): Int =
         when (edit) {
-            is Edit.Signed -> RawEventSupport.publishAndEmit(ctx, edit.event, outbox, fields + mapOf("changed" to true, "based_on" to edit.basedOn))
+            is Edit.Signed -> {
+                RawEventSupport.publishAndEmit(ctx, edit.event, outbox, fields + mapOf("changed" to true, "based_on" to edit.basedOn))
+            }
+
             is Edit.Unchanged -> {
                 Output.emit(fields + mapOf("changed" to false, "based_on" to edit.basedOn))
                 0
             }
-            is Edit.Failed -> Output.error(edit.code, edit.detail)
+
+            is Edit.Failed -> {
+                Output.error(edit.code, edit.detail)
+            }
         }
 
     private fun target(address: Address) = mapOf("address" to address.toValue(), "naddr" to MuteSetSupport.naddr(address))

@@ -397,16 +397,28 @@ private fun SendPaymentLoaded(
 
     val amountSupportText =
         when {
-            belowOnchainMin -> stringRes(Res.string.send_payment_min_onchain, MIN_ONCHAIN_ZAP_SATS.toString())
-            cashuInsufficient -> stringRes(Res.string.send_payment_cashu_insufficient)
-            selectedMethod == ProfilePaymentMethod.CASHU ->
+            belowOnchainMin -> {
+                stringRes(Res.string.send_payment_min_onchain, MIN_ONCHAIN_ZAP_SATS.toString())
+            }
+
+            cashuInsufficient -> {
+                stringRes(Res.string.send_payment_cashu_insufficient)
+            }
+
+            selectedMethod == ProfilePaymentMethod.CASHU -> {
                 stringRes(
                     Res.string.send_payment_cashu_balance,
                     showAmount(BigDecimal(cashuFunding?.bestSingleMintSats ?: 0L)),
                 )
-            selectedMethod == ProfilePaymentMethod.CLINK && clinkRange?.min != null && clinkRange?.max != null ->
+            }
+
+            selectedMethod == ProfilePaymentMethod.CLINK && clinkRange?.min != null && clinkRange?.max != null -> {
                 stringRes(Res.string.clink_offer_amount_range, clinkRange?.min.toString(), clinkRange?.max.toString())
-            else -> null
+            }
+
+            else -> {
+                null
+            }
         }
 
     val canSend =
@@ -501,7 +513,7 @@ private fun SendPaymentLoaded(
                 }
             }
 
-            null ->
+            null -> {
                 // startActivity belongs on Main. sendSats now delivers onNewInvoice
                 // there already; the hop also covers any other caller of payBolt11.
                 scope.launch {
@@ -512,6 +524,7 @@ private fun SendPaymentLoaded(
                         onError = { scope.launch { postStage(PaymentFlowStage.Failure(it)) } },
                     )
                 }
+            }
         }
     }
 
@@ -546,17 +559,20 @@ private fun SendPaymentLoaded(
             }
 
         when {
-            bolt11 != null ->
+            bolt11 != null -> {
                 when (val checked = OfferInvoiceAmount.check(useOffer, amount, bolt11)) {
                     is OfferInvoiceAmount.Matches -> payBolt11(bolt11)
                     is OfferInvoiceAmount.NeedsApproval -> pendingVariablePrice = bolt11 to checked.sats
                     is OfferInvoiceAmount.Rejected -> stage = PaymentFlowStage.Failure(checked.loadText())
                 }
+            }
+
             // Follow a relocated offer once, paying the replacement pointer.
             movedTo != null -> {
                 activeOffer = movedTo
                 runClinkOfferRequest(movedTo, amount, followMoved = false)
             }
+
             response?.code == OfferErrorCode.INVALID_AMOUNT -> {
                 clinkRange = response.range
                 stage =
@@ -565,11 +581,13 @@ private fun SendPaymentLoaded(
                             ?: loadStringRes(Res.string.clink_offer_invalid_amount),
                     )
             }
-            else ->
+
+            else -> {
                 stage =
                     PaymentFlowStage.Failure(
                         response?.error?.takeIf { it.isNotBlank() } ?: invoiceErrorLabel,
                     )
+            }
         }
     }
 
@@ -620,15 +638,18 @@ private fun SendPaymentLoaded(
                 }
             stage =
                 when (result) {
-                    is OnchainZapSendResult.Success ->
+                    is OnchainZapSendResult.Success -> {
                         PaymentFlowStage.Success(
                             successTitle,
                             loadStringRes(Res.string.send_payment_onchain_txid, result.txid.shortenMiddle()),
                         )
-                    is OnchainZapSendResult.Failure ->
+                    }
+
+                    is OnchainZapSendResult.Failure -> {
                         PaymentFlowStage.Failure(
                             listOfNotNull(result.userMessage(), result.technicalDetail()).joinToString("\n"),
                         )
+                    }
                 }
         }
     }
@@ -644,12 +665,21 @@ private fun SendPaymentLoaded(
     val cashuWalletLabel = stringRes(Res.string.send_payment_source_cashu_wallet)
     val fromSources =
         when (selectedMethod) {
-            ProfilePaymentMethod.LIGHTNING, ProfilePaymentMethod.CLINK -> bolt11Sources
-            ProfilePaymentMethod.ONCHAIN ->
+            ProfilePaymentMethod.LIGHTNING, ProfilePaymentMethod.CLINK -> {
+                bolt11Sources
+            }
+
+            ProfilePaymentMethod.ONCHAIN -> {
                 remember(onchainWalletLabel) { persistentListOf(PaymentFromUi(ONCHAIN_WALLET_SOURCE_ID, onchainWalletLabel)) }
-            ProfilePaymentMethod.CASHU ->
+            }
+
+            ProfilePaymentMethod.CASHU -> {
                 remember(cashuWalletLabel) { persistentListOf(PaymentFromUi(CASHU_WALLET_SOURCE_ID, cashuWalletLabel, isCashu = true)) }
-            null -> null
+            }
+
+            null -> {
+                null
+            }
         }
     val selectedFromId =
         when (selectedMethod) {
@@ -661,22 +691,44 @@ private fun SendPaymentLoaded(
 
     val receiptNote =
         when {
-            selectedMethod == ProfilePaymentMethod.CLINK -> stringRes(Res.string.send_payment_receipt_clink)
-            selectedMethod == ProfilePaymentMethod.ONCHAIN && onchainAddressTarget != null ->
+            selectedMethod == ProfilePaymentMethod.CLINK -> {
+                stringRes(Res.string.send_payment_receipt_clink)
+            }
+
+            selectedMethod == ProfilePaymentMethod.ONCHAIN && onchainAddressTarget != null -> {
                 stringRes(Res.string.send_payment_receipt_onchain_address, onchainAddressTarget.shortenMiddle())
-            selectedMethod == ProfilePaymentMethod.ONCHAIN -> stringRes(Res.string.send_payment_receipt_onchain)
-            selectedMethod == ProfilePaymentMethod.CASHU -> stringRes(Res.string.send_payment_receipt_cashu)
-            else -> null
+            }
+
+            selectedMethod == ProfilePaymentMethod.ONCHAIN -> {
+                stringRes(Res.string.send_payment_receipt_onchain)
+            }
+
+            selectedMethod == ProfilePaymentMethod.CASHU -> {
+                stringRes(Res.string.send_payment_receipt_cashu)
+            }
+
+            else -> {
+                null
+            }
         }
 
     val messageLabel =
         when {
-            selectedMethod == ProfilePaymentMethod.ONCHAIN -> stringRes(Res.string.note_to_receiver)
-            selectedMethod == ProfilePaymentMethod.LIGHTNING && zapType == ZapReceiptEvent.ZapType.PRIVATE ->
+            selectedMethod == ProfilePaymentMethod.ONCHAIN -> {
+                stringRes(Res.string.note_to_receiver)
+            }
+
+            selectedMethod == ProfilePaymentMethod.LIGHTNING && zapType == ZapReceiptEvent.ZapType.PRIVATE -> {
                 stringRes(Res.string.custom_zaps_add_a_message_private)
-            selectedMethod == ProfilePaymentMethod.LIGHTNING && zapType == ZapReceiptEvent.ZapType.NONZAP ->
+            }
+
+            selectedMethod == ProfilePaymentMethod.LIGHTNING && zapType == ZapReceiptEvent.ZapType.NONZAP -> {
                 stringRes(Res.string.custom_zaps_add_a_message_nonzap)
-            else -> stringRes(Res.string.custom_zaps_add_a_message)
+            }
+
+            else -> {
+                stringRes(Res.string.custom_zaps_add_a_message)
+            }
         }
 
     pendingVariablePrice?.let { (invoice, sats) ->
@@ -738,10 +790,22 @@ private fun SendPaymentLoaded(
             val amount = amountSats ?: return@SendPaymentContent
             scope.launch {
                 when (selectedMethod) {
-                    ProfilePaymentMethod.LIGHTNING -> sendLightning(amount)
-                    ProfilePaymentMethod.CLINK -> sendClink(amount)
-                    ProfilePaymentMethod.ONCHAIN -> sendOnchain(amount)
-                    ProfilePaymentMethod.CASHU -> sendCashu(amount)
+                    ProfilePaymentMethod.LIGHTNING -> {
+                        sendLightning(amount)
+                    }
+
+                    ProfilePaymentMethod.CLINK -> {
+                        sendClink(amount)
+                    }
+
+                    ProfilePaymentMethod.ONCHAIN -> {
+                        sendOnchain(amount)
+                    }
+
+                    ProfilePaymentMethod.CASHU -> {
+                        sendCashu(amount)
+                    }
+
                     null -> {}
                 }
             }

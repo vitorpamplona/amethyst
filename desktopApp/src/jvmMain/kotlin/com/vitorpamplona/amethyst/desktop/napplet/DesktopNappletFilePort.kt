@@ -119,25 +119,31 @@ class DesktopNappletFilePort(
         withContext(Dispatchers.IO) {
             guard {
                 when (mode) {
-                    NappletFsWriteMode.Replace -> replace(File(handle), data)
-                    NappletFsWriteMode.Append ->
+                    NappletFsWriteMode.Replace -> {
+                        replace(File(handle), data)
+                    }
+
+                    NappletFsWriteMode.Append -> {
                         RandomAccessFile(handle, "rw").use { file ->
                             val start = file.length()
                             try {
                                 file.seek(start)
                                 file.write(data)
                             } catch (e: IOException) {
-                                runCatching { file.setLength(start) }
+                                val _ = runCatching { file.setLength(start) }
                                 throw e
                             }
                             file.length()
                         }
-                    is NappletFsWriteMode.Patch ->
+                    }
+
+                    is NappletFsWriteMode.Patch -> {
                         RandomAccessFile(handle, "rw").use { file ->
                             file.seek(mode.offset)
                             file.write(data)
                             file.length()
                         }
+                    }
                 }
             }
         }
@@ -171,7 +177,7 @@ class DesktopNappletFilePort(
         }
         try {
             if (Files.exists(real)) {
-                runCatching { Files.setPosixFilePermissions(partial, Files.getPosixFilePermissions(real)) }
+                val _ = runCatching { Files.setPosixFilePermissions(partial, Files.getPosixFilePermissions(real)) }
             }
             try {
                 Files.move(partial, real, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
@@ -186,7 +192,9 @@ class DesktopNappletFilePort(
 
     /** Removes what [replace] staged, and only a file: never something else that held the name. */
     private fun discardStaged(partial: Path) {
-        if (Files.isRegularFile(partial, LinkOption.NOFOLLOW_LINKS)) runCatching { Files.delete(partial) }
+        if (Files.isRegularFile(partial, LinkOption.NOFOLLOW_LINKS)) {
+            val _ = runCatching { Files.delete(partial) }
+        }
     }
 
     /** The napplet's extension rules as a dialog filter; null (show everything) when any rule is a MIME type. */

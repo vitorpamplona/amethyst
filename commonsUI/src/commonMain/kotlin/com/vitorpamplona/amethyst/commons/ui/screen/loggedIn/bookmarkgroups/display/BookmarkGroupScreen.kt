@@ -302,6 +302,8 @@ private fun DeletedBookmarksBanner(
 private fun TitleAndDescription(viewModel: BookmarkGroupViewModel) {
     val selectedSetState = viewModel.selectedBookmarkGroupFlow.collectAsStateWithLifecycle()
     selectedSetState.value?.let { bookmarkGroup ->
+        // Deprecated: the replacement overload takes ListItemShapes and ListItemElevation: not a drop-in.
+        @Suppress("DEPRECATION")
         ListItem(
             headlineContent = {
                 Text(

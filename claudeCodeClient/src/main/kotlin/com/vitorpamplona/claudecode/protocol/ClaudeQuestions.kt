@@ -184,7 +184,10 @@ object ClaudeQuestions {
     ): JsonElement? {
         val typed = given.text?.trim()?.takeIf { it.isNotEmpty() }
         return when (question.kind) {
-            UserQuestion.Kind.TEXT, UserQuestion.Kind.NUMBER -> typed?.let { JsonPrimitive(take(it, MAX_TYPED)) }
+            UserQuestion.Kind.TEXT, UserQuestion.Kind.NUMBER -> {
+                typed?.let { JsonPrimitive(take(it, MAX_TYPED)) }
+            }
+
             UserQuestion.Kind.CHOICE -> {
                 val known = question.options.map { it.label }
                 val picked = known.filter { it in given.selected }

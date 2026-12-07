@@ -46,7 +46,7 @@ class DesktopSocksRouterTest {
 
     @After
     fun tearDown() {
-        closeables.reversed().forEach { runCatching { it.close() } }
+        closeables.reversed().forEach { val _ = runCatching { it.close() } }
     }
 
     private fun <T : AutoCloseable> T.closing(): T = also { closeables += it }
@@ -57,7 +57,7 @@ class DesktopSocksRouterTest {
             thread(isDaemon = true) {
                 while (!server.isClosed) {
                     val client = runCatching { server.accept() }.getOrNull() ?: break
-                    thread(isDaemon = true) { runCatching { client.getInputStream().copyTo(client.getOutputStream()) } }
+                    thread(isDaemon = true) { val _ = runCatching { client.getInputStream().copyTo(client.getOutputStream()) } }
                 }
             }
         }

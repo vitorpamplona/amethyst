@@ -1301,7 +1301,9 @@ class ClaudeCodeService(
             if (ended == null) return Checked(PublishOutcome.Blocked("the pre-push checks", "They ran past ${GATE_LIMIT_MS / 60_000} minutes; they keep running on the Pull requests screen.", forUser = true))
             when (val state = gate.stateNow()) {
                 is GateState.Failed -> return Checked(PublishOutcome.Blocked("the pre-push checks (.git-hooks/pre-push)", state.tail.trim().takeLast(GATE_TAIL_CHARS)))
+
                 is GateState.Cancelled -> return Checked(PublishOutcome.Blocked("the pre-push checks", "The user stopped them.", forUser = true))
+
                 // Passed, or Outdated: the run checked other work, and the next one checks this.
                 else -> if (state.allowsPublishing) return Checked(null, hooks.notes)
             }
@@ -1333,13 +1335,17 @@ class ClaudeCodeService(
             checked.blocked?.let { return@withLock it }
             val upstream = GitHubPullRequests.gitHubRepo(repo.url)
             when (val result = GitHubPullRequests.open(dir, repo.baseBranch, repo.branch, request.title, request.body, request.draft, upstream = upstream, gh = gh)) {
-                is GitHubPullRequests.Result.Failed ->
+                is GitHubPullRequests.Result.Failed -> {
                     when {
                         result.pushed -> PublishOutcome.Blocked("gh pr create", result.reason, pushed = true)
+
                         // Forking is done on the user's GitHub account: nothing the agent can mend.
                         result.reason.startsWith(GitHubPullRequests.FORK_FAILED) -> PublishOutcome.Blocked("forking the repository", result.reason, forUser = true)
+
                         else -> PublishOutcome.Blocked("the push", result.reason)
                     }
+                }
+
                 is GitHubPullRequests.Result.Opened -> {
                     // The new one is the branch's now, over any merged or closed before it, and answers any request.
                     recordPullRequest(workspace.id, repo.name, PullRequestInfo(result.url, "OPEN", request.draft, System.currentTimeMillis()))
@@ -1534,19 +1540,26 @@ class ClaudeCodeService(
                                     event !is AgentEvent.TurnEnded
                                 }.collect { event ->
                                     when (event) {
-                                        is AgentEvent.SessionStarted ->
+                                        is AgentEvent.SessionStarted -> {
                                             if (event.sessionId != ownSessionId) {
                                                 copyId = event.sessionId
                                                 // Saved while the agent writes: a refresh meanwhile would list it.
                                                 if (asideCopies.add(event.sessionId)) rebuildRows()
                                             }
-                                        is AgentEvent.Reply ->
+                                        }
+
+                                        is AgentEvent.Reply -> {
                                             event.content
                                                 .filterIsInstance<ContentBlock.Text>()
                                                 .joinToString("") { it.text }
                                                 .takeIf { it.isNotBlank() }
                                                 ?.let { answer = it }
-                                        is AgentEvent.ApprovalRequested -> connection.respond(event.request, PermissionDecision.Deny(ASIDE_NO_TOOLS))
+                                        }
+
+                                        is AgentEvent.ApprovalRequested -> {
+                                            connection.respond(event.request, PermissionDecision.Deny(ASIDE_NO_TOOLS))
+                                        }
+
                                         else -> {}
                                     }
                                 }

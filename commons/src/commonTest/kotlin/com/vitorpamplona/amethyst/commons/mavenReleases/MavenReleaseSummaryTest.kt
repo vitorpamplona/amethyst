@@ -114,8 +114,8 @@ class MavenReleaseSummaryTest {
         val summary = MavenReleaseSummary(crypto)
         assertEquals("implementation(\"com.vitorpamplona.crypto:crypto:2.1.1\")", summary.dependency)
         assertTrue(summary.settings!!.contains("id(\"com.vitorpamplona.magpie\") version \"${MavenSetup.MAGPIE_VERSION}\""))
-        assertTrue(summary.settings!!.contains("group(\"com.vitorpamplona.crypto\")"))
-        assertTrue(summary.settings!!.startsWith("// settings.gradle.kts\n"))
+        assertTrue(summary.settings.contains("group(\"com.vitorpamplona.crypto\")"))
+        assertTrue(summary.settings.startsWith("// settings.gradle.kts\n"))
     }
 
     @Test

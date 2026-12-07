@@ -99,43 +99,78 @@ object SubPurposeLabels {
         when (purpose) {
             // account — always on
             SubPurpose.ACCOUNT_DATA -> Res.string.relay_purpose_your_account
+
             SubPurpose.PROFILE_METADATA -> Res.string.relay_purpose_observing_profiles
+
             SubPurpose.RELAY_LISTS -> Res.string.relay_purpose_relay_list_finder
+
             SubPurpose.FOLLOW_LISTS -> Res.string.kind_follow_list
+
             SubPurpose.MODERATION -> Res.string.relay_purpose_reports_from_follows
+
             SubPurpose.WALLET -> Res.string.relay_purpose_your_wallet
+
             SubPurpose.NUTZAP_INBOX -> Res.string.relay_purpose_nutzap_inbox
+
             SubPurpose.MINT_DIRECTORY -> Res.string.relay_purpose_mint_directory
+
             SubPurpose.NWC -> Res.string.relay_purpose_nwc
+
             SubPurpose.SIGNER -> Res.string.nip46_signer_title
+
             // messages — always on
             SubPurpose.NOTIFICATIONS -> Res.string.route_notifications
+
             SubPurpose.DIRECT_MESSAGES -> Res.string.relay_purpose_dm_inbox
+
             SubPurpose.PUBLIC_CHATS -> Res.string.public_chat
+
             SubPurpose.RELAY_GROUPS -> Res.string.relay_purpose_relay_groups
+
             SubPurpose.EPHEMERAL_CHATS -> Res.string.relay_purpose_ephemeral_chats
+
             SubPurpose.GEOHASH_CHATS -> Res.string.relay_purpose_geohash_chats
+
             SubPurpose.LIVE_CHAT -> Res.string.relay_purpose_live_chat
+
             SubPurpose.COMMUNITY_CHATS -> Res.string.relay_purpose_community_chats
+
             SubPurpose.ENCRYPTED_GROUPS -> Res.string.marmot_group
+
             SubPurpose.COORDINATOR_GROUPS -> Res.string.cordn_groups_title
+
             SubPurpose.LIVE_ROOMS -> Res.string.nests
+
             // feeds
             SubPurpose.HOME_FEED -> Res.string.relay_purpose_home_feed
+
             SubPurpose.DISCOVER_FEED -> Res.string.route_discover
+
             SubPurpose.MEDIA_FEED -> Res.string.relay_purpose_media
+
             SubPurpose.TAG_FEED -> Res.string.relay_purpose_tags
+
             SubPurpose.COMMUNITY_FEED -> Res.string.relay_purpose_community_feeds
+
             SubPurpose.TOPIC_FEED -> Res.string.relay_purpose_topics
+
             // current screen
             SubPurpose.THREAD -> Res.string.relay_purpose_thread
+
             SubPurpose.USER_PROFILE -> Res.string.kind_profile
+
             SubPurpose.SEARCH -> Res.string.relay_purpose_search
+
             SubPurpose.ENGAGEMENT -> Res.string.relay_purpose_engagement
+
             SubPurpose.REFERENCED_EVENTS -> Res.string.relay_purpose_referenced
+
             SubPurpose.ADD_ONS -> Res.string.relay_purpose_add_ons
+
             SubPurpose.GAMES -> Res.string.route_chess
+
             SubPurpose.RELAY_INFO -> Res.string.relay_purpose_relay_info
+
             SubPurpose.OTHER -> Res.string.relay_purpose_other
         }
 

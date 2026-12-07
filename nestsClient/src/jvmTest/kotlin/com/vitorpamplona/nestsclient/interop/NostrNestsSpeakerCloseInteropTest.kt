@@ -172,8 +172,8 @@ class NostrNestsSpeakerCloseInteropTest {
                 // close the listener; that path IS expected to clean
                 // up without leaking an exception.
                 collectorJob.cancel()
-                runCatching { sub.unsubscribe() }
-                runCatching { listener.close() }
+                val _ = runCatching { sub.unsubscribe() }
+                val _ = runCatching { listener.close() }
             } finally {
                 capture.stop()
                 supervisor.cancelAndJoin()

@@ -70,6 +70,8 @@ internal fun MuteSetSwitchRow(
     supporting: String? = null,
     enabled: Boolean = true,
 ) {
+    // Deprecated: the replacement overload takes ListItemShapes and ListItemElevation: not a drop-in.
+    @Suppress("DEPRECATION")
     ListItem(
         headlineContent = { Text(title) },
         supportingContent = supporting?.let { { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) } },

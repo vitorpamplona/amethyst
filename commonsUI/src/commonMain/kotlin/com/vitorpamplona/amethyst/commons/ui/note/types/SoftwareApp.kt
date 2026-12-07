@@ -428,7 +428,7 @@ fun AppLinksColumn(
                 LinkIcon(Size16Modifier, MaterialTheme.colorScheme.placeholderText)
                 ClickableTextPrimary(
                     text = it.removePrefix("https://").removePrefix("http://"),
-                    onClick = { runCatching { uri.openUri(it) } },
+                    onClick = { val _ = runCatching { uri.openUri(it) } },
                     modifier = Modifier.padding(start = 5.dp),
                 )
             }
@@ -448,7 +448,7 @@ fun AppLinksColumn(
                     LinkIcon(Size16Modifier, MaterialTheme.colorScheme.placeholderText)
                     ClickableTextPrimary(
                         text = stringRes(Res.string.nip82_repository_label, it.removePrefix("https://").removePrefix("http://")),
-                        onClick = { runCatching { uri.openUri(it) } },
+                        onClick = { val _ = runCatching { uri.openUri(it) } },
                         modifier = Modifier.padding(start = 5.dp),
                     )
                 }
@@ -543,7 +543,7 @@ fun RenderSoftwareAsset(
             downloadUrl?.let {
                 ClickableTextPrimary(
                     text = stringRes(Res.string.nip82_download),
-                    onClick = { runCatching { uri.openUri(it) } },
+                    onClick = { val _ = runCatching { uri.openUri(it) } },
                 )
             }
         }

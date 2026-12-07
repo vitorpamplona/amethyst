@@ -173,14 +173,16 @@ fun DmHistoryLoadingCard(
                 ) {
                     Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
                         when (state) {
-                            HistoryPhase.CaughtUp ->
+                            HistoryPhase.CaughtUp -> {
                                 Text(
                                     "✓",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary,
                                 )
-                            HistoryPhase.Incomplete ->
+                            }
+
+                            HistoryPhase.Incomplete -> {
                                 // Same glyph the per-relay dialog uses for a stalled relay, same error colour —
                                 // signals "stopped early, some relays didn't answer", not "done".
                                 Text(
@@ -189,7 +191,9 @@ fun DmHistoryLoadingCard(
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.error,
                                 )
-                            HistoryPhase.Loading ->
+                            }
+
+                            HistoryPhase.Loading -> {
                                 if (loading) {
                                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                                 } else {
@@ -203,6 +207,7 @@ fun DmHistoryLoadingCard(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
+                            }
                         }
                     }
                     Spacer(Modifier.width(14.dp))
@@ -262,13 +267,20 @@ fun historySubtitle(
     // With neither (every relay done), just the tag. [relayCount] here is the reaching count, not in-flight.
     val middle =
         when {
-            relayCount > 0 -> pluralStringResource(Res.plurals.chats_history_relays, relayCount, relayCount)
-            stalledCount > 0 ->
+            relayCount > 0 -> {
+                pluralStringResource(Res.plurals.chats_history_relays, relayCount, relayCount)
+            }
+
+            stalledCount > 0 -> {
                 stringResource(
                     Res.string.chats_history_waiting,
                     pluralStringResource(Res.plurals.chats_history_relays, stalledCount, stalledCount),
                 )
-            else -> return protocolTag
+            }
+
+            else -> {
+                return protocolTag
+            }
         }
     return if (backLabel != null) {
         stringResource(Res.string.chats_history_subtitle, protocolTag, middle, backLabel)

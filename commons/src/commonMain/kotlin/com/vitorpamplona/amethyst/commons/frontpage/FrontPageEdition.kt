@@ -252,9 +252,15 @@ fun announcedIn(html: String): Announced {
     for (match in ANNOUNCEMENT.findAll(html)) {
         val value = match.groupValues[2].substringBefore('|')
         when (match.groupValues[1].lowercase()) {
-            "masthead" -> if (masthead == null) masthead = clean(value, 60).ifEmpty { null }
-            "motto" -> if (motto == null) motto = clean(value, 120).ifEmpty { null }
-            "sections" ->
+            "masthead" -> {
+                if (masthead == null) masthead = clean(value, 60).ifEmpty { null }
+            }
+
+            "motto" -> {
+                if (motto == null) motto = clean(value, 120).ifEmpty { null }
+            }
+
+            "sections" -> {
                 if (sections == null) {
                     sections =
                         value
@@ -265,6 +271,7 @@ fun announcedIn(html: String): Announced {
                             .take(12)
                             .ifEmpty { null }
                 }
+            }
         }
     }
     return Announced(masthead, motto, sections)

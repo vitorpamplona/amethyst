@@ -76,26 +76,50 @@ fun EmbeddedImeBridge.requestImeResync() = sendImeOp(buildJsonObject { put("type
 fun parseImeEvent(payload: String): ImeEvent? {
     val o = parseJsonObjectOrNull(payload) ?: return null
     return when (o.stringOrNull("type")) {
-        "ime.focus" -> parseFocus(o)
-        "ime.wantkb" -> ImeEvent.WantKeyboard
-        "ime.refocus" -> ImeEvent.ReFocus(parseFocus(o))
-        "ime.blur" -> ImeEvent.Blur
-        "ime.state" ->
+        "ime.focus" -> {
+            parseFocus(o)
+        }
+
+        "ime.wantkb" -> {
+            ImeEvent.WantKeyboard
+        }
+
+        "ime.refocus" -> {
+            ImeEvent.ReFocus(parseFocus(o))
+        }
+
+        "ime.blur" -> {
+            ImeEvent.Blur
+        }
+
+        "ime.state" -> {
             ImeEvent.State(
                 text = o.stringOrNull("text") ?: "",
                 selStart = o.intOrNull("selStart") ?: 0,
                 selEnd = o.intOrNull("selEnd") ?: 0,
                 geometry = parseSelectionGeometry(o.objectOrNull("geom")),
             )
-        "ime.pagesel" ->
+        }
+
+        "ime.pagesel" -> {
             ImeEvent.PageSelection(
                 active = o.booleanOrNull("active") ?: false,
                 text = o.stringOrNull("text") ?: "",
                 geometry = parseSelectionGeometry(o.objectOrNull("geom")),
             )
-        "ime.scroll" -> ImeEvent.Scroll(active = o.booleanOrNull("active") ?: false)
-        "ime.carettap" -> ImeEvent.CaretTap(geometry = parseSelectionGeometry(o.objectOrNull("geom")))
-        else -> null
+        }
+
+        "ime.scroll" -> {
+            ImeEvent.Scroll(active = o.booleanOrNull("active") ?: false)
+        }
+
+        "ime.carettap" -> {
+            ImeEvent.CaretTap(geometry = parseSelectionGeometry(o.objectOrNull("geom")))
+        }
+
+        else -> {
+            null
+        }
     }
 }
 

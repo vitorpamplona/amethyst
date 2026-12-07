@@ -117,9 +117,16 @@ class RoutstrAccount(
         repeat(3) {
             withTimeoutOrNull(EDITOR_WAIT_MS) { editor.state.first { !it.isBusy } }
             when (editor.run(AgentKeyEditKind.SAVE, key)) {
-                is AgentKeyEditState.Done -> return true
-                null -> {} // Another edit took the editor first: wait for it again.
-                else -> return false
+                is AgentKeyEditState.Done -> {
+                    return true
+                }
+
+                // Another edit took the editor first: wait for it again.
+                null -> {}
+
+                else -> {
+                    return false
+                }
             }
         }
         return false

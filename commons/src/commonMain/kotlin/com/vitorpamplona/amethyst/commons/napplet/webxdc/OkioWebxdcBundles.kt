@@ -106,8 +106,8 @@ class OkioWebxdcBundles(
                     Log.w(TAG, "Could not unpack $url", e)
                     null
                 } finally {
-                    runCatching { fileSystem.delete(archive) }
-                    runCatching { if (fileSystem.exists(staging)) fileSystem.deleteRecursively(staging) }
+                    val _ = runCatching { fileSystem.delete(archive) }
+                    val _ = runCatching { if (fileSystem.exists(staging)) fileSystem.deleteRecursively(staging) }
                 }
             }
         }

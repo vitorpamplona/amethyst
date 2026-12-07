@@ -104,18 +104,25 @@ class DockPanelStateUiTest {
             val panelScope = remember { DockPanelScope(probe.id, PanelPlacement.DOCKED, account, mockk(relaxed = true), dock) }
             Column {
                 when (site) {
-                    0 -> Box { dock.PanelContent(panelScope) }
+                    0 -> {
+                        Box { dock.PanelContent(panelScope) }
+                    }
+
                     1 -> {}
-                    2 ->
+
+                    2 -> {
                         Row {
                             Text("another column")
                             Column { dock.PanelContent(panelScope) }
                         }
-                    3 ->
+                    }
+
+                    3 -> {
                         Column {
                             Text("a window")
                             dock.DetachedPanelContent(panelScope)
                         }
+                    }
                 }
             }
         }

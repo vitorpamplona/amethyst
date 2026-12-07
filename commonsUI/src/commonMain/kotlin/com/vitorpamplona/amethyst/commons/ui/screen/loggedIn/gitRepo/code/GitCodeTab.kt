@@ -117,8 +117,9 @@ fun GitCodeTab(
 ) {
     val scaffoldPadding = LocalDisappearingScaffoldPadding.current
     when (state) {
-        is GitBrowseState.Loading ->
+        is GitBrowseState.Loading -> {
             GitLoadingBox(stringRes(Res.string.git_repo_code_loading), Modifier.padding(scaffoldPadding))
+        }
 
         is GitBrowseState.Error -> {
             val noClone = state.message == GitRepositoryBrowserViewModel.NO_CLONE_URL
@@ -130,8 +131,9 @@ fun GitCodeTab(
             )
         }
 
-        is GitBrowseState.Loaded ->
+        is GitBrowseState.Loaded -> {
             CodeBrowser(state.snapshot, viewModel, repository, accountViewModel, nav, scaffoldPaddingTop = scaffoldPadding, mismatch = state.mismatch)
+        }
     }
 }
 
@@ -555,9 +557,15 @@ private fun EditOpenFile(
     }
     val loaded = text
     when {
-        loaded == null -> GitLoadingBox(stringRes(Res.string.git_repo_code_loading))
-        loaded.isFailure -> GitMessageBox(MaterialSymbols.ErrorOutline, stringRes(Res.string.git_repo_file_load_error))
-        else ->
+        loaded == null -> {
+            GitLoadingBox(stringRes(Res.string.git_repo_code_loading))
+        }
+
+        loaded.isFailure -> {
+            GitMessageBox(MaterialSymbols.ErrorOutline, stringRes(Res.string.git_repo_file_load_error))
+        }
+
+        else -> {
             GitFileEditor(
                 repository = repository,
                 sourceClones = listOf(snapshot.cloneUrl),
@@ -569,6 +577,7 @@ private fun EditOpenFile(
                 nav = nav,
                 onCancel = onDone,
             )
+        }
     }
 }
 
@@ -635,22 +644,28 @@ private fun LazyListScope.contentSearchResults(
 ) {
     val matches = search.matches
     when {
-        matches == null ->
+        matches == null -> {
             item(key = "text-search-progress") {
                 GitLoadingBox(
                     if (search.total > 0) pluralStringRes(Res.plurals.git_search_progress, search.total, search.read, search.total) else stringRes(Res.string.git_repo_code_loading),
                     Modifier.fillParentMaxWidth(),
                 )
             }
-        search.failed ->
+        }
+
+        search.failed -> {
             item(key = "text-search-failed") {
                 GitMessageBox(MaterialSymbols.ErrorOutline, stringRes(Res.string.git_repo_code_error), Modifier.fillParentMaxWidth())
             }
-        matches.isEmpty() ->
+        }
+
+        matches.isEmpty() -> {
             item(key = "text-no-results") {
                 GitMessageBox(MaterialSymbols.Search, stringRes(Res.string.git_repo_no_search_results), Modifier.fillParentMaxWidth())
             }
-        else ->
+        }
+
+        else -> {
             items(matches, key = { "text/" + it.path.joinToString("/") + ":" + it.line }) { match ->
                 Column(
                     Modifier
@@ -675,6 +690,7 @@ private fun LazyListScope.contentSearchResults(
                 }
                 HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.subtleBorder)
             }
+        }
     }
 }
 

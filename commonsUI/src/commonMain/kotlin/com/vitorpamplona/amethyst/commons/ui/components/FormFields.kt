@@ -124,7 +124,7 @@ fun FormTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     /** How the text shows: [PasswordVisualTransformation] for a secret. */
-    visualTransformation: VisualTransformation = VisualTransformation.None,
+    @Suppress("DEPRECATION") visualTransformation: VisualTransformation = VisualTransformation.None, // Deprecated with the value-based text fields this one still is.
 ) {
     OutlinedTextField(
         value = value,

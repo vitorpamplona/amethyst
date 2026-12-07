@@ -167,31 +167,40 @@ object CorpusSource {
                         drop("duplicate id")
                         false
                     }
+
                     e.sig.length != 128 -> {
                         drop("missing/short sig (e.g. NIP-17 rumors)")
                         false
                     }
+
                     e.kind == 5 -> {
                         drop("kind-5 deletion (order-dependent)")
                         false
                     }
+
                     e.kind in 20000..29999 -> {
                         drop("ephemeral kind")
                         false
                     }
+
                     e.tags.size > maxTags -> {
                         drop("more than $maxTags tags")
                         false
                     }
+
                     e.tags.any { t -> t.any { it.toByteArray().size > MAX_TAG_VALUE_BYTES } } -> {
                         drop("tag value over ${MAX_TAG_VALUE_BYTES}B")
                         false
                     }
+
                     OptimizedJsonMapper.toJson(e).toByteArray().size > maxEventBytes -> {
                         drop("serialized size over ${maxEventBytes}B")
                         false
                     }
-                    else -> true
+
+                    else -> {
+                        true
+                    }
                 }
             }
 

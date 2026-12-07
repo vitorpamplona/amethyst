@@ -252,9 +252,14 @@ fun BlossomImportScreen(
                             count = candidates.size,
                             onImport = {
                                 when (vm.importSelected()) {
-                                    is ImportStart.Started -> nav.popBack()
-                                    ImportStart.Busy ->
+                                    is ImportStart.Started -> {
+                                        nav.popBack()
+                                    }
+
+                                    ImportStart.Busy -> {
                                         longNotice.show(blossomImportBusyStr)
+                                    }
+
                                     ImportStart.Empty -> {}
                                 }
                             },
@@ -353,7 +358,7 @@ private fun ScanStatusLabel(
     host: String,
 ) {
     when (scan) {
-        is SourceScanState.Idle ->
+        is SourceScanState.Idle -> {
             Text(
                 text = host,
                 style = MaterialTheme.typography.bodyMedium,
@@ -361,7 +366,9 @@ private fun ScanStatusLabel(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-        is SourceScanState.Scanning ->
+        }
+
+        is SourceScanState.Scanning -> {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 CircularProgressIndicator(modifier = Modifier.size(11.dp), strokeWidth = 1.5.dp)
                 Text(
@@ -370,6 +377,8 @@ private fun ScanStatusLabel(
                     color = MaterialTheme.colorScheme.grayText,
                 )
             }
+        }
+
         is SourceScanState.Found -> {
             val count = scan.count
             Text(
@@ -378,7 +387,8 @@ private fun ScanStatusLabel(
                 color = if (count > 0) MaterialTheme.colorScheme.allGoodColor else MaterialTheme.colorScheme.grayText,
             )
         }
-        is SourceScanState.Failed ->
+
+        is SourceScanState.Failed -> {
             Text(
                 text = stringRes(Res.string.blossom_import_source_failed),
                 style = MaterialTheme.typography.bodySmall,
@@ -386,6 +396,7 @@ private fun ScanStatusLabel(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
     }
 }
 

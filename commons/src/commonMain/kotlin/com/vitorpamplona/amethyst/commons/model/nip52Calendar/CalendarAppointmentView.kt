@@ -47,7 +47,7 @@ data class CalendarAppointmentView(
 
 fun Note.appointmentView(): CalendarAppointmentView? =
     when (val e = event) {
-        is CalendarTimeSlotEvent ->
+        is CalendarTimeSlotEvent -> {
             CalendarAppointmentView(
                 title = e.title(),
                 image = e.image(),
@@ -57,7 +57,9 @@ fun Note.appointmentView(): CalendarAppointmentView? =
                 endSeconds = e.end() ?: e.start(),
                 isAllDay = false,
             )
-        is CalendarDateSlotEvent ->
+        }
+
+        is CalendarDateSlotEvent -> {
             CalendarAppointmentView(
                 title = e.title(),
                 image = e.image(),
@@ -67,5 +69,9 @@ fun Note.appointmentView(): CalendarAppointmentView? =
                 endSeconds = parseIsoDateToUnixSeconds(e.end()) ?: parseIsoDateToUnixSeconds(e.start()),
                 isAllDay = true,
             )
-        else -> null
+        }
+
+        else -> {
+            null
+        }
     }

@@ -598,8 +598,11 @@ fun CompletedBroadcastContent(
         val (statusIcon, iconTint) =
             when (broadcast.status) {
                 BroadcastStatus.SUCCESS -> MaterialSymbols.CheckCircle to successColor
+
                 BroadcastStatus.PARTIAL -> MaterialSymbols.Error to warningColor
+
                 BroadcastStatus.FAILED -> MaterialSymbols.Error to MaterialTheme.colorScheme.error
+
                 // shown before every relay answered only when an outbox relay failed.
                 BroadcastStatus.IN_PROGRESS -> MaterialSymbols.Error to warningColor
             }

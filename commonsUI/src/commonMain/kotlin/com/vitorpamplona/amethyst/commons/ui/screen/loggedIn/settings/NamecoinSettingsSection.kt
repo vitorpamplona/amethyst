@@ -1080,8 +1080,9 @@ private fun NamecoinCoreRpcSection(
             onValueChange = { pass = it },
             label = { Text(stringRes(Res.string.namecoin_rpc_password)) },
             singleLine = true,
+            // VisualTransformation is deprecated along with the value-based text fields this one still is.
             visualTransformation =
-                if (passVisible) {
+                @Suppress("DEPRECATION") if (passVisible) {
                     androidx.compose.ui.text.input.VisualTransformation.None
                 } else {
                     androidx.compose.ui.text.input

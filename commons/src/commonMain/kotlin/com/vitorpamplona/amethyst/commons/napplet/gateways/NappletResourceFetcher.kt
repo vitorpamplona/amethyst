@@ -80,16 +80,24 @@ class NappletResourceFetcher(
     ): NappletResourceResult =
         withContext(Dispatchers.IO) {
             when {
-                url.startsWith("data:") -> decodeDataUrl(url)
-                url.startsWith("nostr:") ->
+                url.startsWith("data:") -> {
+                    decodeDataUrl(url)
+                }
+
+                url.startsWith("nostr:") -> {
                     resolveNostr(url)?.let(::success) ?: failure(ERROR_NOT_FOUND, "Nostr resource not found.")
+                }
+
                 url.startsWith("https://") || url.startsWith("blossom:") -> {
                     // Route like the applet's own page: locked napplets stay on Tor. Each hop is a
                     // public-only request: no ambient cookies/auth, and DNS validated before it goes.
                     val viaTor = useTor(coordinate)
                     if (url.startsWith("https://")) fetchHttps(url, viaTor) else fetchBlossom(url, viaTor)
                 }
-                else -> failure(ERROR_UNSUPPORTED_SCHEME, "Unsupported resource URL scheme.")
+
+                else -> {
+                    failure(ERROR_UNSUPPORTED_SCHEME, "Unsupported resource URL scheme.")
+                }
             }
         }
 
@@ -226,6 +234,7 @@ class NappletResourceFetcher(
                     }
                     return fetched
                 }
+
                 is NappletResourceResult.Failure -> {
                     if (fetched.error == ERROR_DECODE_FAILED) sawHashMismatch = true
                     if (fetched.error == ERROR_BLOCKED) return fetched

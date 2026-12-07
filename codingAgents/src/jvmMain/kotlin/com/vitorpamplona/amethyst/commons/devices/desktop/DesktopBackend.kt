@@ -145,7 +145,10 @@ class DesktopBackend(
                     val display = rest.substringAfterLast(':').toIntOrNull() ?: throw IOException("Not a display: $serial")
                     ContainerDisplayDriver(serial, runtime() ?: throw IOException("No container runtime"), container, display)
                 }
-                else -> throw IOException("That window is gone")
+
+                else -> {
+                    throw IOException("That window is gone")
+                }
             }
         }
 

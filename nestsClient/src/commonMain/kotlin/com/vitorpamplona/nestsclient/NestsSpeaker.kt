@@ -195,7 +195,7 @@ class DefaultNestsSpeaker internal constructor(
                 try {
                     announce.openTrack(speakerTrackName)
                 } catch (t: Throwable) {
-                    runCatching { announce.unannounce() }
+                    val _ = runCatching { announce.unannounce() }
                     throw t
                 }
             val broadcaster =
@@ -261,8 +261,8 @@ class DefaultNestsSpeaker internal constructor(
             activeHandle = null
             mutableState.value = NestsSpeakerState.Closed
         }
-        handle?.runCatching { close() }
-        runCatching { session.close() }
+        val _ = handle?.runCatching { close() }
+        val _ = runCatching { session.close() }
     }
 }
 
@@ -287,8 +287,8 @@ internal class DefaultBroadcastHandle(
     override suspend fun close() {
         if (closed) return
         closed = true
-        runCatching { broadcaster.stop() }
-        runCatching { announce.unannounce() }
+        val _ = runCatching { broadcaster.stop() }
+        val _ = runCatching { announce.unannounce() }
         parent.broadcastClosed(this)
     }
 }

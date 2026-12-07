@@ -66,8 +66,14 @@ object EmbeddedTabFactory {
             val themeType = Amethyst.instance.uiPrefs.value.theme.value
             val theme =
                 when (themeType) {
-                    ThemeType.DARK -> "DARK"
-                    ThemeType.LIGHT -> "LIGHT"
+                    ThemeType.DARK -> {
+                        "DARK"
+                    }
+
+                    ThemeType.LIGHT -> {
+                        "LIGHT"
+                    }
+
                     ThemeType.SYSTEM -> {
                         val nightMask = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
                         if (nightMask == Configuration.UI_MODE_NIGHT_YES) "DARK" else "LIGHT"
@@ -134,6 +140,7 @@ object EmbeddedTabFactory {
                     true
                 }
             }
+
             is FavoriteApp.NostrApp -> {
                 if (EmbeddedTabHost.isWarm(nostrAppId(app.coordinate))) {
                     true

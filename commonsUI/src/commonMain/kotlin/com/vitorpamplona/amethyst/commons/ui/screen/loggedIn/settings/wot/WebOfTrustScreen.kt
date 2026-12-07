@@ -568,6 +568,8 @@ private fun NetworkHero(
 
         // Aligned with the slider's track, whose ends sit half a thumb in from the edges.
         RankHistogram(network.index, threshold, Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 2.dp))
+        // Deprecated: the SliderState overload holds the value differently: not a drop-in.
+        @Suppress("DEPRECATION")
         Slider(
             value = dragging,
             onValueChange = { dragging = it },
@@ -810,8 +812,11 @@ private fun ProviderSection(
                     when {
                         // With no network yet, the hero already shows the download's progress.
                         syncing && network == null -> stringRes(Res.string.wot_syncing)
+
                         syncing -> syncProgressText(state.status)
+
                         network != null -> stringRes(Res.string.wot_last_updated, timeAgoNoDot(network.header.lastUpdate).trim())
+
                         else -> stringRes(Res.string.wot_not_downloaded_title)
                     },
                     style = MaterialTheme.typography.labelMedium,

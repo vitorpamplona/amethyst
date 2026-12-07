@@ -783,14 +783,16 @@ private fun RenderDebugMessage(msg: IRelayDebugMessage) {
                                     append(start)
                                     append(" ")
                                     appendLink(msg.link1) {
-                                        runCatching {
-                                            uri.openUri(msg.link1)
-                                        }
+                                        val _ =
+                                            runCatching {
+                                                uri.openUri(msg.link1)
+                                            }
                                     }
                                     appendLink(msg.link2) {
-                                        runCatching {
-                                            uri.openUri(msg.link2)
-                                        }
+                                        val _ =
+                                            runCatching {
+                                                uri.openUri(msg.link2)
+                                            }
                                     }
                                 }
                             },
@@ -944,9 +946,10 @@ fun FeesCard(
             payUrl?.let {
                 val uri = LocalUriHandler.current
                 ClickableInfoRow(MaterialSymbols.Payment, stringRes(Res.string.payments_url), it.removePrefix(HTTPS_PREFIX)) {
-                    runCatching {
-                        uri.openUri(it)
-                    }
+                    val _ =
+                        runCatching {
+                            uri.openUri(it)
+                        }
                 }
             }
         }
@@ -1094,9 +1097,10 @@ fun SoftwareCard(relayInfo: Nip11RelayInformation) {
             relayInfo.software?.let {
                 if (it.contains(HTTPS_PREFIX)) {
                     ClickableInfoRow(MaterialSymbols.Code, stringRes(Res.string.software), it.removePrefix("git+https://").removePrefix(HTTPS_PREFIX)) {
-                        runCatching {
-                            uri.openUri(it.removePrefix("git+"))
-                        }
+                        val _ =
+                            runCatching {
+                                uri.openUri(it.removePrefix("git+"))
+                            }
                     }
                 } else {
                     InfoRow(MaterialSymbols.Code, stringRes(Res.string.software), it)
@@ -1125,9 +1129,10 @@ fun SoftwareCard(relayInfo: Nip11RelayInformation) {
                         val nipStr = nip.padStart(2, '0')
                         SuggestionChip(
                             onClick = {
-                                runCatching {
-                                    uri.openUri(nipLink(nipStr))
-                                }
+                                val _ =
+                                    runCatching {
+                                        uri.openUri(nipLink(nipStr))
+                                    }
                             },
                             label = {
                                 Text(nipStr)
@@ -1155,9 +1160,10 @@ fun SoftwareCard(relayInfo: Nip11RelayInformation) {
                         val graspStr = grasp.padStart(2, '0')
                         SuggestionChip(
                             onClick = {
-                                runCatching {
-                                    uri.openUri(graspLink(graspStr))
-                                }
+                                val _ =
+                                    runCatching {
+                                        uri.openUri(graspLink(graspStr))
+                                    }
                             },
                             label = {
                                 Text(graspStr)
@@ -1298,9 +1304,10 @@ fun PoliciesCard(relay: Nip11RelayInformation) {
             relay.contact?.let {
                 if (it.contains("@")) {
                     ClickableInfoRow(MaterialSymbols.AutoMirrored.ContactSupport, stringRes(Res.string.contact), it) {
-                        runCatching {
-                            uri.openUri("mailto:$it")
-                        }
+                        val _ =
+                            runCatching {
+                                uri.openUri("mailto:$it")
+                            }
                     }
                 } else {
                     InfoRow(MaterialSymbols.AutoMirrored.ContactSupport, stringRes(Res.string.contact), it)
@@ -1309,9 +1316,10 @@ fun PoliciesCard(relay: Nip11RelayInformation) {
 
             relay.posting_policy?.let {
                 ClickableInfoRow(MaterialSymbols.EditNote, stringRes(Res.string.posting_policy), it) {
-                    runCatching {
-                        uri.openUri(it)
-                    }
+                    val _ =
+                        runCatching {
+                            uri.openUri(it)
+                        }
                 }
             }
 
@@ -1319,9 +1327,10 @@ fun PoliciesCard(relay: Nip11RelayInformation) {
 
             if (pp != null) {
                 ClickableInfoRow(MaterialSymbols.PrivacyTip, stringRes(Res.string.privacy_policy), pp.removePrefix(HTTPS_PREFIX)) {
-                    runCatching {
-                        uri.openUri(pp)
-                    }
+                    val _ =
+                        runCatching {
+                            uri.openUri(pp)
+                        }
                 }
             } else {
                 InfoRow(MaterialSymbols.PrivacyTip, stringRes(Res.string.privacy_policy), stringRes(Res.string.not_available_acronym))
@@ -1330,9 +1339,10 @@ fun PoliciesCard(relay: Nip11RelayInformation) {
             val ts = relay.terms_of_service
             if (ts != null) {
                 ClickableInfoRow(MaterialSymbols.Gavel, stringRes(Res.string.terms_and_conditions), ts.removePrefix(HTTPS_PREFIX)) {
-                    runCatching {
-                        uri.openUri(ts)
-                    }
+                    val _ =
+                        runCatching {
+                            uri.openUri(ts)
+                        }
                 }
             } else {
                 InfoRow(MaterialSymbols.Gavel, stringRes(Res.string.terms_and_conditions), stringRes(Res.string.not_available_acronym))

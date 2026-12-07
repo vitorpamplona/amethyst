@@ -118,7 +118,7 @@ object EmojiPackActions {
 
         val tags = current.toMutableList()
         val indexByCode = HashMap<String, Int>()
-        tags.forEachIndexed { index, tag -> EmojiUrlTag.parseCode(tag)?.let { indexByCode.getOrPut(it) { index } } }
+        tags.forEachIndexed { index, tag -> EmojiUrlTag.parseCode(tag)?.let { val _ = indexByCode.getOrPut(it) { index } } }
 
         val added = mutableListOf<String>()
         val replaced = mutableListOf<String>()
@@ -128,8 +128,14 @@ object EmojiPackActions {
 
         for (emoji in emojis) {
             when {
-                !EmojiUrlTag.isValidShortcode(emoji.code) || emoji.url.isBlank() -> invalid.add(emoji.code)
-                !seen.add(emoji.code) -> skipped.add(emoji.code)
+                !EmojiUrlTag.isValidShortcode(emoji.code) || emoji.url.isBlank() -> {
+                    invalid.add(emoji.code)
+                }
+
+                !seen.add(emoji.code) -> {
+                    skipped.add(emoji.code)
+                }
+
                 else -> {
                     val existing = indexByCode[emoji.code]
                     if (existing == null) {

@@ -50,11 +50,26 @@ fun isAbandonedEarlyPgn(pgn: String): Boolean {
     while (i < n) {
         val c = pgn[i]
         when {
-            c.isWhitespace() -> i++
-            c == '[' -> i = skipPast(pgn, i, ']')
-            c == '{' -> i = skipPast(pgn, i, '}')
-            c == ';' -> i = skipPast(pgn, i, '\n')
-            c == '(' -> i = skipVariation(pgn, i)
+            c.isWhitespace() -> {
+                i++
+            }
+
+            c == '[' -> {
+                i = skipPast(pgn, i, ']')
+            }
+
+            c == '{' -> {
+                i = skipPast(pgn, i, '}')
+            }
+
+            c == ';' -> {
+                i = skipPast(pgn, i, '\n')
+            }
+
+            c == '(' -> {
+                i = skipVariation(pgn, i)
+            }
+
             else -> {
                 val start = i
                 while (i < n && !pgn[i].isWhitespace() && pgn[i] !in "[{(;") i++

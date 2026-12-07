@@ -122,7 +122,7 @@ internal fun IconLink(
 ) {
     val uriHandler = LocalUriHandler.current
     val open = {
-        runCatching { uriHandler.openUri(href) }
+        val _ = runCatching { uriHandler.openUri(href) }
         Unit
     }
     if (primary) {

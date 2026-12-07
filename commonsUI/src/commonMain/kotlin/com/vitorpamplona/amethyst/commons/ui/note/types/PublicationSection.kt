@@ -337,19 +337,25 @@ private fun wikilinkResolver(event: PublicationContentEvent): (String) -> String
         val link = event.wikilinkFor(target)
 
         when {
-            link == null -> null
+            link == null -> {
+                null
+            }
 
-            link.eventId != null ->
+            link.eventId != null -> {
                 "nostr:" + NEvent.create(link.eventId!!, link.pubKey, WikiArticleEvent.KIND, link.relay)
+            }
 
-            link.pubKey != null ->
+            link.pubKey != null -> {
                 NAddress.createNostrUriOrNull(
                     WikiArticleEvent.KIND,
                     link.pubKey!!,
                     PublicationContentEvent.normalizeWikilink(link.target),
                     link.relay,
                 )
+            }
 
-            else -> null
+            else -> {
+                null
+            }
         }
     }

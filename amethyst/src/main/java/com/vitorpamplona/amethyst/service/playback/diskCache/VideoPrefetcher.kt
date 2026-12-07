@@ -143,6 +143,7 @@ class VideoPrefetcher(
                     when {
                         // Cancelled because the feed left: let a later visit retry it.
                         job.isCancelled -> attempted.remove(video.url)
+
                         failed -> attempted[video.url] = SystemClock.elapsedRealtime() + RETRY_FAILED_MS
                     }
                 }

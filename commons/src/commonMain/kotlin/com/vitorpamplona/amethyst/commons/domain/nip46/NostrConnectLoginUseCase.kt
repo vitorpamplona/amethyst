@@ -168,6 +168,8 @@ object NostrConnectLoginUseCase {
         // Every event for the code's key, in order: the first one is not necessarily the signer's.
         val events = Channel<NostrConnectEvent>(Channel.UNLIMITED)
 
+        // DynamicSubscription would also resume after a reconnect: a behaviour change for this login.
+        @Suppress("DEPRECATION")
         val subscription =
             StaticSubscription(
                 client,

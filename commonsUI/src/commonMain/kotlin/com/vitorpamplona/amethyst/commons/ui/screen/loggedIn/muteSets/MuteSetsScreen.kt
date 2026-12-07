@@ -309,6 +309,8 @@ private fun MuteSetRow(
         )
     },
 ) {
+    // Deprecated: the replacement overload takes ListItemShapes and ListItemElevation: not a drop-in.
+    @Suppress("DEPRECATION")
     ListItem(
         headlineContent = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = {

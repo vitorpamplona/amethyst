@@ -37,7 +37,7 @@ import com.vitorpamplona.quartz.nipB7Blossom.BlossomAuthorizationEvent
 /** Human-readable label for a [NostrSignerOp]. */
 suspend fun NostrSignerOp.label(): String =
     when (this) {
-        is NostrSignerOp.SignKind ->
+        is NostrSignerOp.SignKind -> {
             if (kind == RelayAuthEvent.KIND) {
                 // A login (to a relay or an app server; the stored grant covers both) is not "signing" anything the
                 // user would recognise; say what it does.
@@ -48,7 +48,17 @@ suspend fun NostrSignerOp.label(): String =
             } else {
                 loadStringRes(Res.string.napplet_op_sign_kind_named, kindNameFor(kind), kind)
             }
-        NostrSignerOp.Encrypt -> loadStringRes(Res.string.napplet_op_encrypt)
-        NostrSignerOp.Decrypt -> loadStringRes(Res.string.napplet_op_decrypt)
-        is NostrSignerOp.DecryptFrom -> loadStringRes(Res.string.napplet_op_decrypt_from, counterpartyLabel(counterparty))
+        }
+
+        NostrSignerOp.Encrypt -> {
+            loadStringRes(Res.string.napplet_op_encrypt)
+        }
+
+        NostrSignerOp.Decrypt -> {
+            loadStringRes(Res.string.napplet_op_decrypt)
+        }
+
+        is NostrSignerOp.DecryptFrom -> {
+            loadStringRes(Res.string.napplet_op_decrypt_from, counterpartyLabel(counterparty))
+        }
     }

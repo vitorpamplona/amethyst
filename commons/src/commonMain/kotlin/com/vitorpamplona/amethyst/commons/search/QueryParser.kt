@@ -85,36 +85,71 @@ object QueryParser {
 
         segments.forEach { seg ->
             when (seg) {
-                is SearchSegment.Text -> leftover.append(seg.text)
-                is SearchSegment.Hashtag -> builder.hashtags.addDistinct(seg.tag)
-                is SearchSegment.Label -> builder.labels.addDistinct(seg.value)
-                is SearchSegment.Group -> builder.groups.addDistinct(seg.id)
-                is SearchSegment.Scope -> builder.scopes.addDistinct(ExternalScope(seg.field, seg.value))
-                is SearchSegment.Pointer ->
-                    if (seg.tag == "e") builder.cites.addDistinct(seg.value) else builder.addrs.addDistinct(seg.value)
+                is SearchSegment.Text -> {
+                    leftover.append(seg.text)
+                }
 
-                is SearchSegment.DateBound -> builder.narrow(seg.field, seg.at)
-                is SearchSegment.Kind ->
+                is SearchSegment.Hashtag -> {
+                    builder.hashtags.addDistinct(seg.tag)
+                }
+
+                is SearchSegment.Label -> {
+                    builder.labels.addDistinct(seg.value)
+                }
+
+                is SearchSegment.Group -> {
+                    builder.groups.addDistinct(seg.id)
+                }
+
+                is SearchSegment.Scope -> {
+                    builder.scopes.addDistinct(ExternalScope(seg.field, seg.value))
+                }
+
+                is SearchSegment.Pointer -> {
+                    if (seg.tag == "e") builder.cites.addDistinct(seg.value) else builder.addrs.addDistinct(seg.value)
+                }
+
+                is SearchSegment.DateBound -> {
+                    builder.narrow(seg.field, seg.at)
+                }
+
+                is SearchSegment.Kind -> {
                     if (seg.pseudoKind != null) {
                         builder.pseudoKinds.addDistinct(seg.pseudoKind)
                     } else {
                         seg.kinds.forEach { builder.kinds.addDistinct(it) }
                     }
+                }
 
-                is SearchSegment.Language -> builder.language = seg.code
-                is SearchSegment.Domain -> builder.domain = seg.host
+                is SearchSegment.Language -> {
+                    builder.language = seg.code
+                }
+
+                is SearchSegment.Domain -> {
+                    builder.domain = seg.host
+                }
+
                 // Drawn only. These two exist so the field can chip them; the pass below still
                 // owns what they mean, so their text goes through untouched rather than being
                 // read twice in two places that could drift apart.
-                is SearchSegment.Exclusion -> leftover.append(seg.raw)
-                is SearchSegment.Phrase -> leftover.append(seg.raw)
-                is SearchSegment.Key ->
+                is SearchSegment.Exclusion -> {
+                    leftover.append(seg.raw)
+                }
+
+                is SearchSegment.Phrase -> {
+                    leftover.append(seg.raw)
+                }
+
+                is SearchSegment.Key -> {
                     when (seg.field) {
                         KeyField.FROM -> builder.authors.addDistinct(seg.pubkey)
+
                         KeyField.TO -> builder.mentions.addDistinct(seg.pubkey)
+
                         // A bare npub names nobody in particular; it stays a search term.
                         null -> leftover.append(seg.raw)
                     }
+                }
             }
         }
 
@@ -217,7 +252,9 @@ object QueryParser {
         var i = 0
         while (i < tokens.size) {
             when (val token = tokens[i]) {
-                is Token.Operator -> builder.readOperator(token)
+                is Token.Operator -> {
+                    builder.readOperator(token)
+                }
 
                 is Token.Text -> {
                     // An OR chain: `a OR b OR c`, which becomes one NIP-50 alternation.
@@ -234,10 +271,18 @@ object QueryParser {
                     builder.textParts.add(token.value)
                 }
 
-                is Token.Quoted -> builder.textParts.add(token.raw)
-                is Token.Negation -> builder.excludeTerms.addDistinct(token.term)
+                is Token.Quoted -> {
+                    builder.textParts.add(token.raw)
+                }
+
+                is Token.Negation -> {
+                    builder.excludeTerms.addDistinct(token.term)
+                }
+
                 // An orphaned OR, with no text on one side of it, is just a word.
-                is Token.Or -> builder.textParts.add("OR")
+                is Token.Or -> {
+                    builder.textParts.add("OR")
+                }
             }
             i++
         }
@@ -354,16 +399,23 @@ object QueryParser {
                     }
                 }
 
-                "since" ->
+                "since" -> {
                     parseDateToTimestamp(token.value, DateField.SINCE)?.let { narrow(DateField.SINCE, it) }
                         ?: textParts.add(token.raw)
+                }
 
-                "until" ->
+                "until" -> {
                     parseDateToTimestamp(token.value, DateField.UNTIL)?.let { narrow(DateField.UNTIL, it) }
                         ?: textParts.add(token.raw)
+                }
 
-                "lang" -> language = token.value.lowercase()
-                "domain" -> domain = token.value.lowercase()
+                "lang" -> {
+                    language = token.value.lowercase()
+                }
+
+                "domain" -> {
+                    domain = token.value.lowercase()
+                }
             }
         }
 

@@ -232,7 +232,7 @@ internal fun StudioTrimStage(
         if (frame != null) {
             AsyncImage(model = frame, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
         }
-        if (playing && duration != null) {
+        if (playing) {
             if (trimmedGif != null) {
                 // The trimmed copy itself: it loops the kept frames as the note will.
                 CroppedImage(trimmedGif, null, null, ContentScale.Fit, Modifier.fillMaxSize(), animated = true)
@@ -440,10 +440,12 @@ private fun Filmstrip(
                                     val s = (fromStart + dMs).coerceIn(0L, fromEnd - min)
                                     latestOnChange(s, fromEnd, s)
                                 }
+
                                 TrimHandle.END -> {
                                     val e = (fromEnd + dMs).coerceIn(fromStart + min, total)
                                     latestOnChange(fromStart, e, e)
                                 }
+
                                 TrimHandle.MOVE -> {
                                     val length = fromEnd - fromStart
                                     val s = (fromStart + dMs).coerceIn(0L, total - length)

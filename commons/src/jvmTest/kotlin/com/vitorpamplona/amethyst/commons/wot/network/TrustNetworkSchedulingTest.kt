@@ -168,7 +168,7 @@ class TrustNetworkSchedulingTest {
                         calls.add("update")
                         newsGate?.await()
                         if (!news.any) return null
-                        ids()
+                        val _ = ids()
                         calls.add("ids")
                         return result(provider)
                     }

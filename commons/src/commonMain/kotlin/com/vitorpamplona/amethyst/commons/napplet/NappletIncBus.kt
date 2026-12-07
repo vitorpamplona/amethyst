@@ -172,7 +172,9 @@ class NappletIncBus<K : Any>(
                 null
             }
 
-            is NappletIncRequest.ChannelOpen -> open(from, request.target, out)
+            is NappletIncRequest.ChannelOpen -> {
+                open(from, request.target, out)
+            }
 
             is NappletIncRequest.ChannelEmit -> {
                 val channel = channels[request.channelId]
@@ -192,10 +194,11 @@ class NappletIncBus<K : Any>(
                 null
             }
 
-            is NappletIncRequest.ChannelList ->
+            is NappletIncRequest.ChannelList -> {
                 NappletProtocolJson.encodeIncChannelListResult(
                     from.channels.mapNotNull { channelId -> channels[channelId]?.let { channelId to it.peerOf(from).id } },
                 )
+            }
 
             is NappletIncRequest.ChannelClose -> {
                 val channel = channels[request.channelId]

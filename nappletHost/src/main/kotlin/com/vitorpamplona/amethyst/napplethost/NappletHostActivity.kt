@@ -231,7 +231,7 @@ class NappletHostActivity : ComponentActivity() {
                 client = HostClient(),
                 chrome = HostChromeClient(),
                 toBroker = ::toBroker,
-                toBoundBroker = { brokerMessenger?.let { broker -> runCatching { broker.send(it) } } },
+                toBoundBroker = { brokerMessenger?.let { broker -> val _ = runCatching { broker.send(it) } } },
                 host = SessionHost(),
             )
         this.session = session
@@ -284,12 +284,14 @@ class NappletHostActivity : ComponentActivity() {
                     Toast.makeText(this@NappletHostActivity, R.string.napplet_route_blocked, Toast.LENGTH_LONG).show()
                     finish()
                 }
+
                 // A napplet or webxdc app (or a site on Tor) must lose WebRTC in every frame; a WebView that can't
                 // do that would hand it a network around the proxy, so it doesn't run here at all.
                 NappletFailure.ENGINE -> {
                     Toast.makeText(this@NappletHostActivity, getString(R.string.napplet_webview_too_old), Toast.LENGTH_LONG).show()
                     finish()
                 }
+
                 // No server returned the files, or the renderer died: a clear screen with a retry, never a blank page.
                 NappletFailure.UNREACHABLE, NappletFailure.RENDERER_GONE -> {
                     chrome?.closeFind()
@@ -433,7 +435,7 @@ class NappletHostActivity : ComponentActivity() {
         session?.close()
         session = null
         // unbind is in runCatching: a launch refused before binding never bound the broker.
-        runCatching { unbindService(brokerConnection) }
+        val _ = runCatching { unbindService(brokerConnection) }
         keyActions.clear()
         // A picker still up when the applet is torn down would otherwise leave its callback unanswered.
         pendingFileChooser.cancel()
@@ -757,7 +759,7 @@ class NappletHostActivity : ComponentActivity() {
         object : BrowserChromeHost.Listener {
             override fun onPillEvent(event: BrowserPillEvent) {
                 when (event) {
-                    is BrowserPillEvent.Action ->
+                    is BrowserPillEvent.Action -> {
                         when (event.action) {
                             BrowserChrome.Action.RELOAD -> liveWebView()?.reload()
                             BrowserChrome.Action.STOP -> liveWebView()?.stopLoading()
@@ -767,13 +769,22 @@ class NappletHostActivity : ComponentActivity() {
                             BrowserChrome.Action.SITE_SETTINGS -> openPermissions()
                             else -> Unit
                         }
+                    }
+
                     is BrowserPillEvent.TextZoom -> {
                         liveWebView()?.let { BrowserWebTools.setTextZoom(it, event.percent) }
                         chrome?.let { it.ui = it.ui.copy(textZoom = event.percent) }
                     }
-                    BrowserPillEvent.PageInfo -> showAccessDialog()
-                    BrowserPillEvent.Close -> finish()
-                    else -> Unit
+
+                    BrowserPillEvent.PageInfo -> {
+                        showAccessDialog()
+                    }
+
+                    BrowserPillEvent.Close -> {
+                        finish()
+                    }
+
+                    else -> {}
                 }
             }
 

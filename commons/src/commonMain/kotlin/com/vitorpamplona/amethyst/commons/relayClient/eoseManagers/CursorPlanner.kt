@@ -285,10 +285,10 @@ class CursorRoutingListener(
     override fun onEose(
         relay: NormalizedRelayUrl,
         forFilters: List<Filter>?,
-        eventIds: List<String>?,
+        hints: List<String>?,
     ) {
         onAnswered(relay, forFilters)
-        listener.onEose(relay, forFilters, eventIds)
+        listener.onEose(relay, forFilters, hints)
     }
 
     private fun onAnswered(

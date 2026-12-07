@@ -140,9 +140,13 @@ class ImageDownloader(
                             ServedCheck.Served(size, response.header("Content-Type"))
                         }
 
-                        response.code == 405 || response.code == 501 -> ServedCheck.HeadNotSupported
+                        response.code == 405 || response.code == 501 -> {
+                            ServedCheck.HeadNotSupported
+                        }
 
-                        else -> null
+                        else -> {
+                            null
+                        }
                     }
                 }
         }

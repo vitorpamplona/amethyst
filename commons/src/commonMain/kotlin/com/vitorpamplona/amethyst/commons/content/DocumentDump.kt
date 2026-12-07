@@ -35,13 +35,18 @@ object DocumentDump {
     ) {
         out.append("  ".repeat(depth))
         when (b) {
-            is Paragraph -> out.append("P").append(inlines(b.inlines)).append('\n')
-            is Heading ->
+            is Paragraph -> {
+                out.append("P").append(inlines(b.inlines)).append('\n')
+            }
+
+            is Heading -> {
                 out
                     .append("H")
                     .append(b.level)
                     .append(inlines(b.inlines))
                     .append('\n')
+            }
+
             is ListBlock -> {
                 out.append(if (b.ordered) "OL(${b.start})" else "UL").append(if (b.tight) "" else " loose").append('\n')
                 b.items.forEach { item ->
@@ -51,10 +56,12 @@ object DocumentDump {
                     item.blocks.forEach { block(it, depth + 2, out) }
                 }
             }
+
             is Quote -> {
                 out.append("QUOTE\n")
                 b.blocks.forEach { block(it, depth + 1, out) }
             }
+
             is Callout -> {
                 out
                     .append("CALLOUT(")
@@ -64,19 +71,29 @@ object DocumentDump {
                     .append('\n')
                 b.blocks.forEach { block(it, depth + 1, out) }
             }
+
             is Div -> {
                 out.append("DIV").append(b.classes).append('\n')
                 b.blocks.forEach { block(it, depth + 1, out) }
             }
-            is CodeBlock ->
+
+            is CodeBlock -> {
                 out
                     .append("CODE(")
                     .append(b.language ?: "")
                     .append(")")
                     .append(quote(b.code))
                     .append('\n')
-            is MathBlock -> out.append("MATH").append(quote(b.latex)).append('\n')
-            is ThematicBreak -> out.append("HR\n")
+            }
+
+            is MathBlock -> {
+                out.append("MATH").append(quote(b.latex)).append('\n')
+            }
+
+            is ThematicBreak -> {
+                out.append("HR\n")
+            }
+
             is Table -> {
                 out.append("TABLE").append(b.alignments.map { it.name.first() }).append('\n')
                 out
@@ -99,6 +116,7 @@ object DocumentDump {
                         .append('\n')
                 }
             }
+
             is DefinitionList -> {
                 out.append("DL\n")
                 b.items.forEach { d ->
@@ -110,6 +128,7 @@ object DocumentDump {
                     d.definition.forEach { block(it, depth + 2, out) }
                 }
             }
+
             is Footnotes -> {
                 out.append("FOOTNOTES\n")
                 b.notes.forEach { n ->
@@ -122,11 +141,15 @@ object DocumentDump {
                     n.blocks.forEach { block(it, depth + 2, out) }
                 }
             }
+
             is BlockContainer -> {
                 out.append(b::class.simpleName).append('\n')
                 b.blocks.forEach { block(it, depth + 1, out) }
             }
-            else -> out.append(b::class.simpleName).append('\n')
+
+            else -> {
+                out.append(b::class.simpleName).append('\n')
+            }
         }
     }
 

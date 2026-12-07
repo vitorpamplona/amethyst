@@ -186,11 +186,13 @@ fun ZoomableImage(
                                 loaded = true
                                 report()
                             }
+
                             is AsyncImagePainter.State.Error -> {
                                 failure = mediaLoadFailureOf(state.result.throwable)
                                 loaded = true
                                 report()
                             }
+
                             else -> {}
                         }
                     },

@@ -398,10 +398,11 @@ class DataDir(
     /** Remove the identity file and any backend-held secret. */
     fun deleteIdentity() {
         if (identityFile.exists()) {
-            runCatching {
-                val file = CliJson.sparseFiles.decodeFromString<IdentityFile>(identityFile.readText())
-                file.secret?.let { secrets.delete(it) }
-            }
+            val _ =
+                runCatching {
+                    val file = CliJson.sparseFiles.decodeFromString<IdentityFile>(identityFile.readText())
+                    file.secret?.let { secrets.delete(it) }
+                }
             if (!identityFile.delete() && identityFile.exists()) {
                 Log.w(TAG) { "Failed to delete identity file ${identityFile.absolutePath}" }
             }
@@ -542,14 +543,21 @@ class DataDir(
             }
             val accounts = listAccounts(rootBase)
             return when (accounts.size) {
-                0 -> OptionalPick(null, "no account configured (create one with `amy --account <name> init`)")
-                1 -> OptionalPick(accounts.single(), null)
-                else ->
+                0 -> {
+                    OptionalPick(null, "no account configured (create one with `amy --account <name> init`)")
+                }
+
+                1 -> {
+                    OptionalPick(accounts.single(), null)
+                }
+
+                else -> {
                     OptionalPick(
                         null,
                         "multiple accounts in ${rootBase.absolutePath} (${accounts.joinToString(", ")}); " +
                             "pick one with --account <name> or `amy use <name>`",
                     )
+                }
             }
         }
 

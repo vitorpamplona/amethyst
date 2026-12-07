@@ -131,7 +131,8 @@ fun SlimListItem(
 
     Surface(
         modifier = Modifier.semantics(mergeDescendants = true) {}.then(modifier),
-        shape = ListItemDefaults.shape,
+        // ListItemDefaults.shapes is a ListItemShapes, not the one Shape a Surface takes.
+        shape = @Suppress("DEPRECATION") ListItemDefaults.shape,
         color = colors.containerColor,
         contentColor = MaterialTheme.colorScheme.onBackground,
         tonalElevation = tonalElevation,

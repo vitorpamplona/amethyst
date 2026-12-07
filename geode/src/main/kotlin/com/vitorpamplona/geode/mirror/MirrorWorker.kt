@@ -316,11 +316,15 @@ class MirrorWorker(
                 try {
                     server.ingest(msg.event, msg.skipVerify) { outcome ->
                         when (outcome) {
-                            IEventStore.InsertOutcome.Accepted -> accepted.incrementAndGet()
+                            IEventStore.InsertOutcome.Accepted -> {
+                                accepted.incrementAndGet()
+                            }
+
                             is IEventStore.InsertOutcome.Rejected -> {
                                 rejected.incrementAndGet()
                                 Log.d("MirrorWorker") { "rejected ${msg.event.id}: ${outcome.reason}" }
                             }
+
                             is IEventStore.InsertOutcome.Failed -> {
                                 // The store's error, not the event's: the event
                                 // was good and nothing will re-offer it. Louder
@@ -467,8 +471,14 @@ class MirrorWorker(
                     try {
                         server.ingest(event, up.trusted) { outcome ->
                             when (outcome) {
-                                IEventStore.InsertOutcome.Accepted -> accepted.incrementAndGet()
-                                is IEventStore.InsertOutcome.Rejected -> rejected.incrementAndGet()
+                                IEventStore.InsertOutcome.Accepted -> {
+                                    accepted.incrementAndGet()
+                                }
+
+                                is IEventStore.InsertOutcome.Rejected -> {
+                                    rejected.incrementAndGet()
+                                }
+
                                 is IEventStore.InsertOutcome.Failed -> {
                                     failed.incrementAndGet()
                                     Log.w("MirrorWorker") { "store failed ${event.id}: ${outcome.reason}" }
@@ -799,8 +809,8 @@ class MirrorWorker(
     override fun close() {
         // Close the client first so no listener callback races the
         // channel close below.
-        upSessions.forEach { runCatching { it.close() } }
-        runCatching { client.close() }
+        upSessions.forEach { val _ = runCatching { it.close() } }
+        val _ = runCatching { client.close() }
         inbound.close()
         scope.cancel()
         // Wait (bounded) for the workers to land: a coverage.record racing

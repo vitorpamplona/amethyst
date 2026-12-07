@@ -149,9 +149,13 @@ class DisappearingBarState(
                 // fills the slot the bar vacates. From a small near-top collapse it hasn't, so
                 // snapping hidden would open a blank band — settle back into view instead.
                 !canFullyHide -> 0f
+
                 initialVelocityY < -VELOCITY_BIAS_THRESHOLD -> -limit
+
                 initialVelocityY > VELOCITY_BIAS_THRESHOLD -> 0f
+
                 positionBiasToHide -> -limit
+
                 else -> 0f
             }
         animateOne(get, target, initialVelocityY, limit, set)

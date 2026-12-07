@@ -75,17 +75,21 @@ private fun Note.membershipRelay(workspaces: Set<NormalizedRelayUrl>): Normalize
 fun Note.toMembershipNotice(workspaces: Set<NormalizedRelayUrl>): MembershipNotice? {
     val relay = membershipRelay(workspaces) ?: return null
     return when (val noteEvent = event) {
-        is MemberAddedNotificationEvent ->
+        is MemberAddedNotificationEvent -> {
             noteEvent.channel()?.let {
                 MembershipNotice(noteEvent.id, it, relay, noteEvent.actor(), noteEvent.createdAt, removed = false)
             }
+        }
 
-        is MemberRemovedNotificationEvent ->
+        is MemberRemovedNotificationEvent -> {
             noteEvent.channel()?.let {
                 MembershipNotice(noteEvent.id, it, relay, noteEvent.actor(), noteEvent.createdAt, removed = true)
             }
+        }
 
-        else -> null
+        else -> {
+            null
+        }
     }
 }
 

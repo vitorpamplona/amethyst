@@ -255,17 +255,44 @@ object RelayCommands {
         }
         val rest = tail.drop(1).toTypedArray()
         return when (head) {
-            "list" -> listAll(dataDir)
-            "publish-lists" -> publishLists(dataDir)
+            "list" -> {
+                listAll(dataDir)
+            }
+
+            "publish-lists" -> {
+                publishLists(dataDir)
+            }
+
             // `info` is also intercepted in Main before account resolution
             // (it needs no account); routed here too for when one exists.
-            "info" -> info(rest)
-            "probe" -> probe(dataDir, rest)
-            "add" -> fanOut(dataDir, Args(rest), add = true)
-            "remove", "rm" -> fanOut(dataDir, Args(rest), add = false)
-            "outbox" -> facetVerb(dataDir, Facet.OUTBOX, rest)
-            "inbox" -> facetVerb(dataDir, Facet.INBOX, rest)
-            "nip65" -> nip65Verb(dataDir, rest)
+            "info" -> {
+                info(rest)
+            }
+
+            "probe" -> {
+                probe(dataDir, rest)
+            }
+
+            "add" -> {
+                fanOut(dataDir, Args(rest), add = true)
+            }
+
+            "remove", "rm" -> {
+                fanOut(dataDir, Args(rest), add = false)
+            }
+
+            "outbox" -> {
+                facetVerb(dataDir, Facet.OUTBOX, rest)
+            }
+
+            "inbox" -> {
+                facetVerb(dataDir, Facet.INBOX, rest)
+            }
+
+            "nip65" -> {
+                nip65Verb(dataDir, rest)
+            }
+
             else -> {
                 val flat = flatFor(head) ?: return Output.error("bad_args", "unknown relay noun: $head ($SHORT_USAGE)")
                 flatVerb(dataDir, flat, rest)
@@ -466,6 +493,7 @@ object RelayCommands {
                             ctx.verifyAndStore(flat.build(ctx, existing + url))
                     Output.emit(mapOf("noun" to flat.noun, "kind" to flat.kind, "url" to url.url, "added" to added))
                 }
+
                 "remove", "rm" -> {
                     val url = urlArg(args) ?: return Output.invalidRelayUrl(args.positional(0, "url"))
                     val existing = flat.read(ctx, self)
@@ -474,6 +502,7 @@ object RelayCommands {
                             ctx.verifyAndStore(flat.build(ctx, existing.filterNot { it.url == url.url }))
                     Output.emit(mapOf("noun" to flat.noun, "kind" to flat.kind, "url" to url.url, "removed" to removed))
                 }
+
                 "set" -> {
                     val relays = parseUrls(args.positional) ?: return badUrlIn(args.positional)
                     if (relays.isEmpty()) return Output.error("bad_args", "set needs at least one URL; use `relay ${flat.noun} clear` to empty it")
@@ -481,12 +510,16 @@ object RelayCommands {
                     ctx.verifyAndStore(signed)
                     Output.emit(mapOf("noun" to flat.noun, "kind" to flat.kind, "event_id" to signed.id, "relays" to relays.map { it.url }))
                 }
+
                 "clear" -> {
                     val signed = flat.build(ctx, emptyList())
                     ctx.verifyAndStore(signed)
                     Output.emit(mapOf("noun" to flat.noun, "kind" to flat.kind, "event_id" to signed.id, "relays" to emptyList<String>()))
                 }
-                "list" -> Output.emit(mapOf("noun" to flat.noun, "kind" to flat.kind, "relays" to flat.read(ctx, self).map { it.url }))
+
+                "list" -> {
+                    Output.emit(mapOf("noun" to flat.noun, "kind" to flat.kind, "relays" to flat.read(ctx, self).map { it.url }))
+                }
             }
             return 0
         }
@@ -523,6 +556,7 @@ object RelayCommands {
                         ),
                     )
                 }
+
                 "set", "clear" -> {
                     val relays =
                         if (verb == "clear") {
@@ -535,7 +569,10 @@ object RelayCommands {
                     mutateNip65(ctx, self) { it.setFacet(relays, facet.rw) }
                     Output.emit(mapOf("noun" to facet.noun, "kind" to AdvertisedRelayListEvent.KIND, "relays" to facetUrls(ctx, self, facet)))
                 }
-                "list" -> Output.emit(mapOf("noun" to facet.noun, "kind" to AdvertisedRelayListEvent.KIND, "relays" to facetUrls(ctx, self, facet)))
+
+                "list" -> {
+                    Output.emit(mapOf("noun" to facet.noun, "kind" to AdvertisedRelayListEvent.KIND, "relays" to facetUrls(ctx, self, facet)))
+                }
             }
             return 0
         }
@@ -567,21 +604,28 @@ object RelayCommands {
                         ),
                     )
                 }
+
                 "remove", "rm" -> {
                     val url = urlArg(args) ?: return Output.invalidRelayUrl(args.positional(0, "url"))
                     val removed = mutateNip65(ctx, self) { infos -> infos.filterNot { it.relayUrl.url == url.url } }
                     Output.emit(mapOf("noun" to "nip65", "kind" to AdvertisedRelayListEvent.KIND, "url" to url.url, "removed" to removed))
                 }
+
                 "clear" -> {
                     mutateNip65(ctx, self) { emptyList() }
                     Output.emit(mapOf("noun" to "nip65", "kind" to AdvertisedRelayListEvent.KIND, "relays" to emptyList<String>()))
                 }
-                "add", "set" ->
+
+                "add", "set" -> {
                     return Output.error(
                         "bad_args",
                         "nip65 carries read/write markers — use `relay outbox $verb` (write) or `relay inbox $verb` (read)",
                     )
-                else -> return Output.error("bad_args", "relay nip65 $verb (list|remove|clear)")
+                }
+
+                else -> {
+                    return Output.error("bad_args", "relay nip65 $verb (list|remove|clear)")
+                }
             }
             return 0
         }

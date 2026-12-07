@@ -153,7 +153,9 @@ internal fun rememberFavoriteIconModel(fav: FavoriteApp): Any? =
             }
         }
 
-        is FavoriteApp.NostrApp -> rememberNappletIconModel(fav.coordinate)
+        is FavoriteApp.NostrApp -> {
+            rememberNappletIconModel(fav.coordinate)
+        }
     }
 
 // Lazy: a ColorFilter built at class load throws outside Android before a Compose scene exists.
@@ -265,6 +267,7 @@ private fun resolveBottomBarSlot(
             val route = remember(def, accountViewModel) { def.resolveRoute(accountViewModel) }
             BottomBarSlot(route) { selected -> NotifiableIcon(selected, def, route, accountViewModel) }
         }
+
         is BottomBarEntry.Favorite -> {
             val fav = favoritesById[entry.favoriteId] ?: return null
             val route =
@@ -275,6 +278,7 @@ private fun resolveBottomBarSlot(
             val iconModel = rememberFavoriteIconModel(fav)
             BottomBarSlot(route) { selected -> FavoriteEntryIcon(fav, selected, iconModel) }
         }
+
         is BottomBarEntry.PublicChat,
         is BottomBarEntry.RelayGroup,
         is BottomBarEntry.RelayServer,

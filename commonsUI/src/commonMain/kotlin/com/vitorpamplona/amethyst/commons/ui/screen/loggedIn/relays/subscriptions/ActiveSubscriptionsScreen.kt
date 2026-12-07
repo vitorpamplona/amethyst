@@ -329,13 +329,21 @@ private fun PurposeCard(
 private fun scopeLabel(scope: IFeedTopNavPerRelayFilter): String? =
     when (scope) {
         is GlobalTopNavPerRelayFilter -> stringRes(Res.string.active_subs_scope_global)
+
         is AllFollowsTopNavPerRelayFilter -> stringRes(Res.string.active_subs_scope_follows)
+
         is AuthorsTopNavPerRelayFilter -> stringRes(Res.string.active_subs_scope_authors)
+
         is MutedAuthorsTopNavPerRelayFilter -> stringRes(Res.string.active_subs_scope_muted)
+
         is AllCommunitiesTopNavPerRelayFilter -> stringRes(Res.string.active_subs_scope_all_communities)
+
         is FavoriteAlgoFeedTopNavPerRelayFilter -> stringRes(Res.string.active_subs_scope_algo)
+
         is HashtagTopNavPerRelayFilter -> scope.hashtags.sorted().joinToString(", ") { "#$it" }
+
         is LocationTopNavPerRelayFilter -> scope.geotags.sorted().joinToString(", ")
+
         // The community and the relay already name themselves — the community through its own
         // entity row, the relay through the row's relay list — so repeating it here would be noise.
         else -> null

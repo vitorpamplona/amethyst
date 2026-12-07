@@ -201,18 +201,33 @@ private fun EmbeddedNostrAppTab(
                         controller.setTextZoom(event.percent)
                     }
                     when ((event as? BrowserPillEvent.Action)?.action) {
-                        BrowserChrome.Action.RELOAD -> controller.reload()
-                        BrowserChrome.Action.OPEN_FULL_SCREEN ->
+                        BrowserChrome.Action.RELOAD -> {
+                            controller.reload()
+                        }
+
+                        BrowserChrome.Action.OPEN_FULL_SCREEN -> {
                             FavoriteAppLauncher.launch(context, FavoriteApp.NostrApp(coordinate, title, System.currentTimeMillis()), appStillLoadingStr)
-                        BrowserChrome.Action.ACCESS_INFO -> showAccess = true
+                        }
+
+                        BrowserChrome.Action.ACCESS_INFO -> {
+                            showAccess = true
+                        }
+
                         BrowserChrome.Action.TOR -> {
                             // Persist the new route, then rebuild the session so it loads that way.
                             NsiteNetworkRegistry.set(permissionCoordinate, !useTor)
                             EmbeddedTabHost.rebuild(id)
                             networkEpoch++
                         }
-                        BrowserChrome.Action.SWITCH_ACCOUNT -> accountSwitcher?.open(Route.NostrApp(coordinate))
-                        BrowserChrome.Action.SITE_SETTINGS -> nav.nav(Route.ConnectedAppDetail(permissionCoordinate))
+
+                        BrowserChrome.Action.SWITCH_ACCOUNT -> {
+                            accountSwitcher?.open(Route.NostrApp(coordinate))
+                        }
+
+                        BrowserChrome.Action.SITE_SETTINGS -> {
+                            nav.nav(Route.ConnectedAppDetail(permissionCoordinate))
+                        }
+
                         BrowserChrome.Action.FAVORITE -> {
                             val favId = "nostr:$coordinate"
                             val favorites = Amethyst.instance.favoriteApps
@@ -222,7 +237,8 @@ private fun EmbeddedNostrAppTab(
                                 favorites.add(FavoriteApp.NostrApp(coordinate, title, System.currentTimeMillis()))
                             }
                         }
-                        else -> Unit
+
+                        else -> {}
                     }
                 },
             )

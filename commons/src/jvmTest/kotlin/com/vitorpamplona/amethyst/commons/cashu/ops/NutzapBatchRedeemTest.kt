@@ -35,7 +35,7 @@ import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpTransport
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.SwapRequestDto
 import com.vitorpamplona.quartz.nip60Cashu.p2pk.P2PK
 import com.vitorpamplona.quartz.nip61Nutzaps.nutzap.NutzapEvent
-import com.vitorpamplona.quartz.utils.secp256k1.Secp256k1
+import com.vitorpamplona.quartz.utils.Secp256k1InstanceKotlin
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -63,7 +63,7 @@ class NutzapBatchRedeemTest {
         private val feePpk: Long,
     ) {
         val privKey = RandomInstance.bytes(32)
-        val pubKeyHex = Secp256k1.pubKeyCompress(Secp256k1.pubkeyCreate(privKey)).toHexKey()
+        val pubKeyHex = Secp256k1InstanceKotlin.compressedPubKeyFor(privKey).toHexKey()
         var keysGets = 0
         private val spent = HashSet<String>()
         private val json = Json { ignoreUnknownKeys = true }
@@ -126,7 +126,7 @@ class NutzapBatchRedeemTest {
                                 ?.jsonPrimitive
                                 ?.content
                         }
-                    sig == null || !Secp256k1.verifySchnorr(sig.hexToByteArray(), sha256(input.secret.encodeToByteArray()), lock.takeLast(64).hexToByteArray())
+                    sig == null || !Secp256k1InstanceKotlin.verifySchnorr(sig.hexToByteArray(), sha256(input.secret.encodeToByteArray()), lock.takeLast(64).hexToByteArray())
                 }
             if (badWitness) return MintHttpResponse(400, """{"detail":"Witness is missing or invalid.","code":10003}""")
             val fee = (request.inputs.size * feePpk + 999) / 1000
@@ -172,7 +172,7 @@ class NutzapBatchRedeemTest {
     }
 
     private val walletPrivKey = RandomInstance.bytes(32)
-    private val walletPubKey = Secp256k1.pubKeyCompress(Secp256k1.pubkeyCreate(walletPrivKey)).toHexKey()
+    private val walletPubKey = Secp256k1InstanceKotlin.compressedPubKeyFor(walletPrivKey).toHexKey()
     private val me = NostrSignerInternal(KeyPair())
     private val sender = NostrSignerInternal(KeyPair())
     private val published = mutableListOf<Event>()
@@ -201,7 +201,7 @@ class NutzapBatchRedeemTest {
             amounts.zip(secrets).map { (amount, secret) ->
                 if (dleqFrom == null) {
                     // The fake mint doesn't verify input signatures, so any valid point works as C.
-                    val c = Secp256k1.pubKeyCompress(Secp256k1.pubkeyCreate(RandomInstance.bytes(32))).toHexKey()
+                    val c = Secp256k1InstanceKotlin.compressedPubKeyFor(RandomInstance.bytes(32)).toHexKey()
                     """{"id":"$keysetId","amount":$amount,"secret":${Json.encodeToString(secret)},"C":"$c"}"""
                 } else {
                     // Really signed by [dleqFrom], with a NUT-12 Carol DLEQ the sender passes along.
@@ -301,7 +301,7 @@ class NutzapBatchRedeemTest {
     @Test
     fun `a nutzap locked to another key is refused without any mint call`() {
         val mint = FakeMint(keysetId, feePpk = 100)
-        val otherKey = Secp256k1.pubKeyCompress(Secp256k1.pubkeyCreate(RandomInstance.bytes(32))).toHexKey()
+        val otherKey = Secp256k1InstanceKotlin.compressedPubKeyFor(RandomInstance.bytes(32)).toHexKey()
         val zap = nutzap(mintA, 8, lockTo = otherKey).first
 
         val result = runBlocking { walletOps(Mints(mapOf("mint-a.example.com" to mint))).redeemNutzaps(listOf(zap), walletPrivKey.toHexKey(), walletMints) }

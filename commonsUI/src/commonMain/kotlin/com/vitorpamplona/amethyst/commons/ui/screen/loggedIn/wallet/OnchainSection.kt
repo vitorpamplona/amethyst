@@ -332,7 +332,7 @@ private fun BalanceBlock(
                 )
             }
 
-            OnchainBalanceStatus.LOADING -> Unit
+            OnchainBalanceStatus.LOADING -> {}
         }
     }
 }

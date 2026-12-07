@@ -157,16 +157,21 @@ internal object StatusText {
         color: Ansi,
     ): String =
         when (signer.kind) {
-            "local" ->
+            "local" -> {
                 when (val storage = signer.storage) {
                     "ncryptsec" -> "local key, passphrase-encrypted"
+
                     // Worth a warning colour: the key is readable by anything
                     // running as this user.
                     "plaintext" -> "local key, " + color.yellow("stored unencrypted")
+
                     "legacy-plaintext" -> "local key, " + color.yellow("stored unencrypted") + " (pre-secret-store format)"
+
                     null -> "local key"
+
                     else -> "local key, in the ${storage.removePrefix("keychain:")} keychain"
                 }
+            }
 
             "bunker" -> {
                 val via = signer.bunkerRelays?.firstOrNull()
@@ -180,10 +185,18 @@ internal object StatusText {
                 "remote signer (NIP-46)$suffix"
             }
 
-            "read-only" -> color.dim("read-only — public key only, cannot sign")
-            "unreadable" -> color.red("identity.json is unreadable — check the file before re-running `init`")
+            "read-only" -> {
+                color.dim("read-only — public key only, cannot sign")
+            }
+
+            "unreadable" -> {
+                color.red("identity.json is unreadable — check the file before re-running `init`")
+            }
+
             // No identity.json at all: the directory exists but `init` never ran.
-            else -> color.red("no identity — run `amy --account $name init`")
+            else -> {
+                color.red("no identity — run `amy --account $name init`")
+            }
         }
 
     /**

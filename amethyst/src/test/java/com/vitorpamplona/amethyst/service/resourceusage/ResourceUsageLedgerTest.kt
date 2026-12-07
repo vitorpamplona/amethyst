@@ -684,7 +684,7 @@ class MeteringNostrSignerTest {
             assertEquals("dec44", metered.nip44Decrypt("x", "aa".repeat(32)))
             assertEquals("dec04", metered.nip04Decrypt("x", "aa".repeat(32)))
             assertEquals("enc44", metered.nip44Encrypt("x", "aa".repeat(32)))
-            runCatching { metered.sign<Event>(0L, 1, arrayOf(), "hello") }
+            val _ = runCatching { metered.sign<Event>(0L, 1, arrayOf(), "hello") }
 
             val today = accountant.allDaysIncludingLive()[100].orEmpty()
             assertEquals(2L, today[UsageKeys.DECRYPT_COUNT])

@@ -353,13 +353,18 @@ private fun LazyItemScope.JobCard(
                             )
                         }
                     }
-                    JobStyle.SHIPPED ->
+
+                    JobStyle.SHIPPED -> {
                         job.result?.takeIf { it.isNotBlank() }?.let { ResultLine(it) }
-                    JobStyle.CLOSED ->
+                    }
+
+                    JobStyle.CLOSED -> {
                         (job.error ?: job.cancelReason?.let { stringRes(Res.string.job_board_cancelled_reason, it) })?.let {
                             Text(it, style = MaterialTheme.typography.bodyMedium, color = if (job.state == JobState.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                    JobStyle.QUEUED -> Unit
+                    }
+
+                    JobStyle.QUEUED -> {}
                 }
 
                 if (!job.isTerminal && job.requester == me) {

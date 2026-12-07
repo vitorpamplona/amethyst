@@ -150,25 +150,52 @@ fun ScanOutcomeSheet(
 private fun explain(payload: ScannedPayload): String {
     val kind =
         when (payload) {
-            is ScannedPayload.Nostr ->
+            is ScannedPayload.Nostr -> {
                 if (payload.entity is NSec) {
                     stringRes(Res.string.qr_scanner_kind_nsec)
                 } else {
                     stringRes(Res.string.qr_scanner_kind_nostr_unsupported)
                 }
+            }
 
-            is ScannedPayload.WalletConnect -> stringRes(Res.string.qr_scanner_kind_wallet)
+            is ScannedPayload.WalletConnect -> {
+                stringRes(Res.string.qr_scanner_kind_wallet)
+            }
+
             // Split deliberately: Amethyst PUBLISHES bunker:// addresses (it is the signer) and has no
             // screen that consumes one, so pointing the user at the signer screen -- as this used to --
             // sends them somewhere that cannot accept it.
-            is ScannedPayload.Bunker -> stringRes(Res.string.qr_scanner_kind_bunker)
-            is ScannedPayload.NostrConnect -> stringRes(Res.string.qr_scanner_kind_signer)
-            is ScannedPayload.PrivateKey -> stringRes(Res.string.qr_scanner_kind_nsec)
-            is ScannedPayload.Lightning -> stringRes(Res.string.qr_scanner_kind_lightning)
-            is ScannedPayload.Cashu -> stringRes(Res.string.qr_scanner_kind_cashu)
-            is ScannedPayload.Web -> stringRes(Res.string.qr_scanner_kind_web)
-            is ScannedPayload.HexKey -> stringRes(Res.string.qr_scanner_kind_hex_key)
-            is ScannedPayload.Unknown -> stringRes(Res.string.qr_scanner_kind_text)
+            is ScannedPayload.Bunker -> {
+                stringRes(Res.string.qr_scanner_kind_bunker)
+            }
+
+            is ScannedPayload.NostrConnect -> {
+                stringRes(Res.string.qr_scanner_kind_signer)
+            }
+
+            is ScannedPayload.PrivateKey -> {
+                stringRes(Res.string.qr_scanner_kind_nsec)
+            }
+
+            is ScannedPayload.Lightning -> {
+                stringRes(Res.string.qr_scanner_kind_lightning)
+            }
+
+            is ScannedPayload.Cashu -> {
+                stringRes(Res.string.qr_scanner_kind_cashu)
+            }
+
+            is ScannedPayload.Web -> {
+                stringRes(Res.string.qr_scanner_kind_web)
+            }
+
+            is ScannedPayload.HexKey -> {
+                stringRes(Res.string.qr_scanner_kind_hex_key)
+            }
+
+            is ScannedPayload.Unknown -> {
+                stringRes(Res.string.qr_scanner_kind_text)
+            }
         }
 
     // A hex key explains its own hiding: the generic "carries a private key or a pairing secret"

@@ -53,6 +53,8 @@ class ChatPreviewHiddenWordsUiTest {
         Dispatchers.resetMain()
     }
 
+    // The v2 runComposeUiTest queues effects on a StandardTestDispatcher, which this test was not written for.
+    @Suppress("DEPRECATION")
     @Test
     fun hidesMatchingPreviewAndReactsToMuteListUpdates() =
         runComposeUiTest {

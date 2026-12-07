@@ -43,7 +43,7 @@ class HttpRequestHead(
                 val colon = line.indexOf(':')
                 if (colon <= 0) return null
                 // The first of a repeated header: the relay only reads ones that do not repeat.
-                headers.getOrPut(line.substring(0, colon).trim().lowercase()) { line.substring(colon + 1).trim() }
+                val _ = headers.getOrPut(line.substring(0, colon).trim().lowercase()) { line.substring(colon + 1).trim() }
             }
             return HttpRequestHead(method, target, headers)
         }

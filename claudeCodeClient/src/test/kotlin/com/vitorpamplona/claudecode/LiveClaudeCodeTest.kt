@@ -70,12 +70,17 @@ class LiveClaudeCodeTest {
                     val result =
                         connection.messages.first { message ->
                             when (message) {
-                                is ClaudeMessage.Init -> sessionId = message.sessionId
-                                is ClaudeMessage.ControlRequest ->
+                                is ClaudeMessage.Init -> {
+                                    sessionId = message.sessionId
+                                }
+
+                                is ClaudeMessage.ControlRequest -> {
                                     message.permission?.let {
                                         asked = true
                                         connection.respond(it, PermissionDecision.Allow())
                                     }
+                                }
+
                                 else -> {}
                             }
                             message is ClaudeMessage.Result
@@ -91,8 +96,8 @@ class LiveClaudeCodeTest {
                     val store = ClaudeSessionStore()
                     val info = assertNotNull(store.session(assertNotNull(sessionId)))
                     assertEquals("Live test", info.title)
-                    assertTrue(store.transcript(sessionId!!).isNotEmpty())
-                    store.delete(sessionId!!)
+                    assertTrue(store.transcript(sessionId).isNotEmpty())
+                    store.delete(sessionId)
                 }
             }
         } finally {

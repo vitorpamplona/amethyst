@@ -466,14 +466,21 @@ private fun ConcordTypingIndicator(
 
     val label =
         when (typers.size) {
-            1 -> stringRes(Res.string.concord_typing_one, rememberTypistName(typers[0], accountViewModel))
-            2 ->
+            1 -> {
+                stringRes(Res.string.concord_typing_one, rememberTypistName(typers[0], accountViewModel))
+            }
+
+            2 -> {
                 stringRes(
                     Res.string.concord_typing_two,
                     rememberTypistName(typers[0], accountViewModel),
                     rememberTypistName(typers[1], accountViewModel),
                 )
-            else -> stringRes(Res.string.concord_typing_many)
+            }
+
+            else -> {
+                stringRes(Res.string.concord_typing_many)
+            }
         }
 
     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp)) {
@@ -592,11 +599,15 @@ private fun ConcordMessageComposer(
                 newMessageModel.autocompleteWithUser(user)
                 true
             }
+
             emoji != null -> {
                 newMessageModel.autocompleteWithEmoji(emoji)
                 true
             }
-            else -> false
+
+            else -> {
+                false
+            }
         }
     }
 

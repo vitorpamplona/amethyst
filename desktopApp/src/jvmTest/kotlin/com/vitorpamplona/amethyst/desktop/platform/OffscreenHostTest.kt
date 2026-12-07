@@ -58,6 +58,8 @@ class OffscreenHostTest {
             OffscreenHost("Test window", 400, 300, object : Component() {}, registry) {
                 Column {
                     Button(onClick = { clicks++ }, modifier = Modifier.size(200.dp, 60.dp)) { Text("Press") }
+                    // Deprecated: the TextFieldState overload holds text and selection differently: not a drop-in.
+                    @Suppress("DEPRECATION")
                     BasicTextField(text, { text = it }, Modifier.size(300.dp, 40.dp).focusRequester(focus))
                 }
             }

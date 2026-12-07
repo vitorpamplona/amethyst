@@ -56,7 +56,7 @@ class Nip96UploaderProcessingTest {
     fun start() {
         server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/api") { exchange ->
-            exchange.requestBody.use { it.readBytes() }
+            exchange.requestBody.use { val _ = it.readBytes() }
             exchange.reply(202, """{"status":"processing","processing_url":"${url("/proc")}","percentage":0}""")
         }
         server.createContext("/proc") { exchange ->

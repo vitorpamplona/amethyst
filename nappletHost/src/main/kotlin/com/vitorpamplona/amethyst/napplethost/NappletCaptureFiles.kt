@@ -121,7 +121,7 @@ object NappletCaptureFiles {
         uri: Uri,
     ) {
         packages.forEach { pkg ->
-            runCatching { context.revokeUriPermission(pkg, uri, GRANT_FLAGS) }
+            val _ = runCatching { context.revokeUriPermission(pkg, uri, GRANT_FLAGS) }
         }
     }
 
@@ -130,7 +130,7 @@ object NappletCaptureFiles {
         context: Context,
         file: File,
     ) {
-        runCatching { file.delete() }
+        val _ = runCatching { file.delete() }
     }
 
     private const val GRANT_FLAGS = Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION

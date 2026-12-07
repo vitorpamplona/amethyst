@@ -435,8 +435,14 @@ fun spellCheckMenuEntries(
     return buildList {
         when {
             suggestions == null -> {}
-            suggestions.isEmpty() -> add(SpellCheckMenuEntry(noSuggestionsLabel, enabled = false) {})
-            else -> suggestions.forEach { add(SpellCheckMenuEntry(it, enabled = true) { spell.replace(target, it) }) }
+
+            suggestions.isEmpty() -> {
+                add(SpellCheckMenuEntry(noSuggestionsLabel, enabled = false) {})
+            }
+
+            else -> {
+                suggestions.forEach { add(SpellCheckMenuEntry(it, enabled = true) { spell.replace(target, it) }) }
+            }
         }
         add(SpellCheckMenuEntry(addToDictionaryLabel, enabled = true) { spell.addToDictionary(target) })
     }

@@ -128,21 +128,22 @@ class NappletBlobCache private constructor(
      * recently used until under it.
      */
     fun trimToSize(maxBytes: Long) {
-        runCatching {
-            val files =
-                filesToDepthTwo()
-                    .mapNotNull { path -> fileSystem.metadataOrNull(path)?.takeIf { it.isRegularFile }?.let { path to it } }
-                    .filter { (path, metadata) -> !isStaleTemp(path, metadata.lastModifiedAtMillis ?: 0L) && !path.name.contains(TEMP_MARKER) }
-                    .map { (path, metadata) -> Triple(path, metadata.size ?: 0L, metadata.lastModifiedAtMillis ?: 0L) }
-            var total = files.sumOf { it.second }
-            if (total <= maxBytes) return
-            files.sortedBy { it.third }.forEach { (f, length, _) ->
+        val _ =
+            runCatching {
+                val files =
+                    filesToDepthTwo()
+                        .mapNotNull { path -> fileSystem.metadataOrNull(path)?.takeIf { it.isRegularFile }?.let { path to it } }
+                        .filter { (path, metadata) -> !isStaleTemp(path, metadata.lastModifiedAtMillis ?: 0L) && !path.name.contains(TEMP_MARKER) }
+                        .map { (path, metadata) -> Triple(path, metadata.size ?: 0L, metadata.lastModifiedAtMillis ?: 0L) }
+                var total = files.sumOf { it.second }
                 if (total <= maxBytes) return
-                if (deleteOrWarn(f, "blob")) {
-                    total -= length
+                files.sortedBy { it.third }.forEach { (f, length, _) ->
+                    if (total <= maxBytes) return
+                    if (deleteOrWarn(f, "blob")) {
+                        total -= length
+                    }
                 }
             }
-        }
     }
 
     // The root's files and its partitions' files, as File.walkTopDown().maxDepth(2) found them.

@@ -159,10 +159,10 @@ class NostrNestsMuteInteropTest {
                     )
                 }
 
-                runCatching { sub.unsubscribe() }
-                runCatching { listener.close() }
-                runCatching { broadcast.close() }
-                runCatching { speaker.close() }
+                val _ = runCatching { sub.unsubscribe() }
+                val _ = runCatching { listener.close() }
+                val _ = runCatching { broadcast.close() }
+                val _ = runCatching { speaker.close() }
             } finally {
                 capture.stop()
                 supervisor.cancelAndJoin()

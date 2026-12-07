@@ -89,10 +89,19 @@ fun CalendarCollectionsView(
         val state by feedState.feedContent.collectAsStateWithLifecycle()
 
         when (val s = state) {
-            is FeedState.Loaded -> CollectionsBody(s, feedState, accountViewModel, nav)
-            is FeedState.Empty -> EmptyCollections()
-            is FeedState.Loading -> Box(modifier = Modifier.fillMaxSize())
-            is FeedState.FeedError ->
+            is FeedState.Loaded -> {
+                CollectionsBody(s, feedState, accountViewModel, nav)
+            }
+
+            is FeedState.Empty -> {
+                EmptyCollections()
+            }
+
+            is FeedState.Loading -> {
+                Box(modifier = Modifier.fillMaxSize())
+            }
+
+            is FeedState.FeedError -> {
                 Box(
                     modifier = Modifier.fillMaxSize().padding(32.dp),
                     contentAlignment = Alignment.Center,
@@ -103,6 +112,7 @@ fun CalendarCollectionsView(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
+            }
         }
     }
 }

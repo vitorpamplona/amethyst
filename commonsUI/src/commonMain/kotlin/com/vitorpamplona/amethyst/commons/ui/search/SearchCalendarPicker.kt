@@ -173,10 +173,13 @@ private fun DayCell(
     val content =
         when {
             isCursor -> scheme.onPrimary
+
             day.isToday -> scheme.onPrimaryContainer
+
             // A day in the future is still pickable — an `until:` next week is a valid window —
             // but it is dimmed, because no event has been written on it yet.
             day.isAhead -> scheme.onSurfaceVariant.copy(alpha = 0.45f)
+
             else -> scheme.onSurface
         }
 

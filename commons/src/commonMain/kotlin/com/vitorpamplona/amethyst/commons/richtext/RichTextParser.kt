@@ -322,7 +322,10 @@ class RichTextParser {
 
             tokens.forEach { token ->
                 when (token) {
-                    is MathParser.Token.Math -> segments.add(MathSegment(token.raw, token.latex, token.displayMode, token.leading, token.trailing))
+                    is MathParser.Token.Math -> {
+                        segments.add(MathSegment(token.raw, token.latex, token.displayMode, token.leading, token.trailing))
+                    }
+
                     is MathParser.Token.Word -> {
                         // An opening bracket or quote glued to the front of a NIP-19 entity becomes
                         // its own word, so wordIdentifier can still see the scheme. See

@@ -188,8 +188,14 @@ object PushGuard {
             if (seen != null) protected += seen.defaults
             when {
                 branch in protected -> {}
-                seen != null && !seen.hasBranch -> own += branch
-                else -> forward += branch
+
+                seen != null && !seen.hasBranch -> {
+                    own += branch
+                }
+
+                else -> {
+                    forward += branch
+                }
             }
         }
         return PushScope(urls, own, protected, forward - own)

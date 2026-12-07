@@ -25,6 +25,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
 import com.vitorpamplona.quartz.utils.cache.LargeCache
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.plusAssign
 
 @OptIn(ExperimentalAtomicApi::class)
 class KindGroup(
@@ -42,19 +43,19 @@ class KindGroup(
         subId: String,
         relayUrl: NormalizedRelayUrl,
     ) {
-        count.addAndFetch(1)
-        memory.addAndFetch(mem)
+        count += 1
+        memory += mem
 
         val subStats = subs.get(subId)
         if (subStats != null) {
-            subStats.addAndFetch(1)
+            subStats += 1
         } else {
             subs.put(subId, AtomicInt(1))
         }
 
         val relayStats = relays.get(relayUrl)
         if (relayStats != null) {
-            relayStats.addAndFetch(1)
+            relayStats += 1
         } else {
             relays.put(relayUrl, AtomicInt(1))
         }

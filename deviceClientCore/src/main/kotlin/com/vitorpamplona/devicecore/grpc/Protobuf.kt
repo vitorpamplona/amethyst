@@ -184,16 +184,28 @@ object ProtoReader {
             val key = varint()
             val field = (key ushr 3).toInt()
             when ((key and 7).toInt()) {
-                ProtoWriter.VARINT -> varint()
-                ProtoWriter.FIXED64 -> at += 8
+                ProtoWriter.VARINT -> {
+                    varint()
+                }
+
+                ProtoWriter.FIXED64 -> {
+                    at += 8
+                }
+
                 ProtoWriter.LENGTH -> {
                     val length = varint().toInt()
                     require(length >= 0 && at + length <= end) { "Truncated field $field" }
                     if (field == number) found = at until at + length
                     at += length
                 }
-                ProtoWriter.FIXED32 -> at += 4
-                else -> throw IllegalArgumentException("Unsupported wire type in field $field")
+
+                ProtoWriter.FIXED32 -> {
+                    at += 4
+                }
+
+                else -> {
+                    throw IllegalArgumentException("Unsupported wire type in field $field")
+                }
             }
         }
         require(at == end) { "Truncated message" }
@@ -230,16 +242,28 @@ object ProtoReader {
             val key = varint()
             val number = (key ushr 3).toInt()
             when ((key and 7).toInt()) {
-                ProtoWriter.VARINT -> fields += ProtoField.Varint(number, varint())
-                ProtoWriter.FIXED64 -> fields += ProtoField.Fixed64(number, fixed(8))
+                ProtoWriter.VARINT -> {
+                    fields += ProtoField.Varint(number, varint())
+                }
+
+                ProtoWriter.FIXED64 -> {
+                    fields += ProtoField.Fixed64(number, fixed(8))
+                }
+
                 ProtoWriter.LENGTH -> {
                     val length = varint().toInt()
                     require(length >= 0 && at + length <= bytes.size) { "Truncated field $number" }
                     fields += ProtoField.Length(number, bytes.copyOfRange(at, at + length))
                     at += length
                 }
-                ProtoWriter.FIXED32 -> fields += ProtoField.Fixed32(number, fixed(4).toInt())
-                else -> throw IllegalArgumentException("Unsupported wire type in field $number")
+
+                ProtoWriter.FIXED32 -> {
+                    fields += ProtoField.Fixed32(number, fixed(4).toInt())
+                }
+
+                else -> {
+                    throw IllegalArgumentException("Unsupported wire type in field $number")
+                }
             }
         }
         return fields

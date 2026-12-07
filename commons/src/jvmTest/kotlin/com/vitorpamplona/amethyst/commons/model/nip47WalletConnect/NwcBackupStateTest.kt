@@ -116,9 +116,13 @@ class NwcBackupStateTest {
                             OkMessage.accepted(event.id)
                         }
 
-                        is Verdict.Reject -> OkMessage(event.id, false, verdict.message)
+                        is Verdict.Reject -> {
+                            OkMessage(event.id, false, verdict.message)
+                        }
 
-                        Verdict.Silent -> null
+                        Verdict.Silent -> {
+                            null
+                        }
                     }
                 if (ok != null) {
                     scope.launch(Dispatchers.Unconfined) {

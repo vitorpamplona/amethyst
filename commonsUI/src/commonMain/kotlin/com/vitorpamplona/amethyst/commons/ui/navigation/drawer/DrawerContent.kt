@@ -884,8 +884,11 @@ fun LazyListScope.drawerSectionItems(
             item(key = "fixed:${section.id}", contentType = "fixed:${section.id}") {
                 Column(Modifier.animateItem()) {
                     when (section.id) {
-                        DrawerSectionId.CREATE -> CreateRows(nav)
-                        DrawerSectionId.SYSTEM ->
+                        DrawerSectionId.CREATE -> {
+                            CreateRows(nav)
+                        }
+
+                        DrawerSectionId.SYSTEM -> {
                             IconRowRelays(
                                 accountViewModel = accountViewModel,
                                 onClick = {
@@ -893,6 +896,8 @@ fun LazyListScope.drawerSectionItems(
                                     nav.nav(Route.EditRelays)
                                 },
                             )
+                        }
+
                         else -> {}
                     }
                 }

@@ -203,7 +203,7 @@ private fun ProviderRow(
 private fun serviceLabel(service: DesignationService): String {
     val qualifier = service.qualifier
     return when (service.kind) {
-        30382 ->
+        30382 -> {
             when (qualifier) {
                 "rank" -> stringRes(Res.string.nip85_service_rank)
                 "followers" -> stringRes(Res.string.nip85_service_followers)
@@ -213,16 +213,46 @@ private fun serviceLabel(service: DesignationService): String {
                 null -> service.raw
                 else -> metricWords(qualifier)
             }
+        }
 
-        30383 -> qualifier?.let { stringRes(Res.string.nip85_service_note_metric, metricWords(it)) } ?: service.raw
-        30384 -> qualifier?.let { stringRes(Res.string.nip85_service_address_metric, metricWords(it)) } ?: service.raw
-        30385 -> qualifier?.let { stringRes(Res.string.nip85_service_identifier_metric, metricWords(it)) } ?: service.raw
-        30392 -> if (qualifier == null) stringRes(Res.string.nip85_service_people_lists) else service.raw
-        30393 -> if (qualifier == null) stringRes(Res.string.nip85_service_note_lists) else service.raw
-        30394 -> if (qualifier == null) stringRes(Res.string.nip85_service_address_lists) else service.raw
-        30395 -> if (qualifier == null) stringRes(Res.string.nip85_service_identifier_lists) else service.raw
-        39998, 9998 -> if (qualifier == null || qualifier == "dlist-header") stringRes(Res.string.nip85_service_list_headers) else service.raw
-        39999, 9999 -> if (qualifier == null) stringRes(Res.string.nip85_service_list_items) else service.raw
-        else -> service.raw
+        30383 -> {
+            qualifier?.let { stringRes(Res.string.nip85_service_note_metric, metricWords(it)) } ?: service.raw
+        }
+
+        30384 -> {
+            qualifier?.let { stringRes(Res.string.nip85_service_address_metric, metricWords(it)) } ?: service.raw
+        }
+
+        30385 -> {
+            qualifier?.let { stringRes(Res.string.nip85_service_identifier_metric, metricWords(it)) } ?: service.raw
+        }
+
+        30392 -> {
+            if (qualifier == null) stringRes(Res.string.nip85_service_people_lists) else service.raw
+        }
+
+        30393 -> {
+            if (qualifier == null) stringRes(Res.string.nip85_service_note_lists) else service.raw
+        }
+
+        30394 -> {
+            if (qualifier == null) stringRes(Res.string.nip85_service_address_lists) else service.raw
+        }
+
+        30395 -> {
+            if (qualifier == null) stringRes(Res.string.nip85_service_identifier_lists) else service.raw
+        }
+
+        39998, 9998 -> {
+            if (qualifier == null || qualifier == "dlist-header") stringRes(Res.string.nip85_service_list_headers) else service.raw
+        }
+
+        39999, 9999 -> {
+            if (qualifier == null) stringRes(Res.string.nip85_service_list_items) else service.raw
+        }
+
+        else -> {
+            service.raw
+        }
     }
 }

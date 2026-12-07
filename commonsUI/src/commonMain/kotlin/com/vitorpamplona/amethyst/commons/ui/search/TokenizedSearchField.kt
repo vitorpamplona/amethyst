@@ -148,8 +148,11 @@ fun TokenizedSearchField(
         when (picker) {
             // A slot's rows are not this component's to walk.
             is ActivePicker.People -> if (peoplePicker != null) 0 else people.size
+
             is ActivePicker.Group -> groups.size
+
             is ActivePicker.Kind -> kinds.size
+
             else -> 0
         }
 
@@ -199,7 +202,7 @@ fun TokenizedSearchField(
         }
 
         when (picker) {
-            is ActivePicker.Calendar ->
+            is ActivePicker.Calendar -> {
                 SearchPickerSurface(Modifier.padding(top = 4.dp).fillMaxWidth()) {
                     SearchCalendarPicker(
                         picker = picker,
@@ -209,8 +212,9 @@ fun TokenizedSearchField(
                         onStepMonth = { state.stepMonth(picker.token, it) },
                     )
                 }
+            }
 
-            is ActivePicker.People ->
+            is ActivePicker.People -> {
                 if (peoplePicker != null) {
                     SearchPickerSurface(Modifier.padding(top = 4.dp).fillMaxWidth()) {
                         peoplePicker(picker) { state.pickPerson(picker, it) }
@@ -220,22 +224,25 @@ fun TokenizedSearchField(
                         SearchPeoplePicker(people, highlighted, onPick = { state.pickPerson(picker, it.pubkeyHex) })
                     }
                 }
+            }
 
-            is ActivePicker.Group ->
+            is ActivePicker.Group -> {
                 if (groups.isNotEmpty()) {
                     SearchPickerSurface(Modifier.padding(top = 4.dp).fillMaxWidth()) {
                         SearchGroupPicker(groups, highlighted, onPick = { state.pickGroup(picker, it.id) })
                     }
                 }
+            }
 
-            is ActivePicker.Kind ->
+            is ActivePicker.Kind -> {
                 if (kinds.isNotEmpty()) {
                     SearchPickerSurface(Modifier.padding(top = 4.dp).fillMaxWidth()) {
                         SearchKindPicker(kinds, highlighted, onPick = { state.pickKind(picker, it.alias) })
                     }
                 }
+            }
 
-            null -> Unit
+            null -> {}
         }
     }
 }
@@ -268,27 +275,37 @@ private fun takeEnter(
     kinds: ImmutableList<KindCandidate>,
 ): Boolean =
     when (picker) {
-        is ActivePicker.Calendar ->
+        is ActivePicker.Calendar -> {
             state.calendarCursor?.let {
                 state.pickDay(picker, it.ymd())
                 true
             } ?: false
-        is ActivePicker.People ->
+        }
+
+        is ActivePicker.People -> {
             people.getOrNull(highlighted)?.let {
                 state.pickPerson(picker, it.pubkeyHex)
                 true
             } ?: false
-        is ActivePicker.Group ->
+        }
+
+        is ActivePicker.Group -> {
             groups.getOrNull(highlighted)?.let {
                 state.pickGroup(picker, it.id)
                 true
             } ?: false
-        is ActivePicker.Kind ->
+        }
+
+        is ActivePicker.Kind -> {
             kinds.getOrNull(highlighted)?.let {
                 state.pickKind(picker, it.alias)
                 true
             } ?: false
-        null -> false
+        }
+
+        null -> {
+            false
+        }
     }
 
 /**

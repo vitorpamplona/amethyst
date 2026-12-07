@@ -124,8 +124,10 @@ class KtorNappletHttp(
         val public =
             when {
                 literal != null -> NappletPublicAddress.isPublic(literal)
+
                 // The exit resolves it, and can't reach the user's network anyway.
                 viaTor -> true
+
                 else -> resolvesPublic(host)
             }
         if (!public) throw NappletHttpBlockedException("$host does not resolve to a public address.")

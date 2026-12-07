@@ -150,7 +150,7 @@ private fun FreeTextPersonCard(
     val href = person.href
 
     PersonCardScaffold(
-        onClick = href?.let { { runCatching { uriHandler.openUri(it) } } },
+        onClick = href?.let { { val _ = runCatching { uriHandler.openUri(it) } } },
         role = person.role,
         avatar = {
             RobohashFallbackAsyncImage(

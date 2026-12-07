@@ -26,6 +26,7 @@ import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.cache.LargeCache
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.plusAssign
 
 @OptIn(ExperimentalAtomicApi::class)
 class FrameStat {
@@ -38,7 +39,7 @@ class FrameStat {
         relayUrl: NormalizedRelayUrl,
         memory: Int,
     ) {
-        eventCount.addAndFetch(1)
+        eventCount += 1
 
         val kindGroup = kinds.get(kind)
         if (kindGroup != null) {

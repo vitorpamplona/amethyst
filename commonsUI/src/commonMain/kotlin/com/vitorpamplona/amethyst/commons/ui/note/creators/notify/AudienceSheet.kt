@@ -440,13 +440,15 @@ private fun AudienceReview(
     }
 
     when (cap) {
-        is AudienceCap.OverHard ->
+        is AudienceCap.OverHard -> {
             NoteLine(
                 text = pluralStringRes(Res.plurals.audience_hard_cap, cap.total, cap.total, AudienceSelection.HARD_CAP),
                 color = MaterialTheme.colorScheme.error,
                 symbol = MaterialSymbols.Warning,
             )
-        is AudienceCap.OverSoft ->
+        }
+
+        is AudienceCap.OverSoft -> {
             NoteLine(
                 text =
                     if (isPrivate) {
@@ -457,7 +459,9 @@ private fun AudienceReview(
                 color = MaterialTheme.colorScheme.warningColor,
                 symbol = MaterialSymbols.Warning,
             )
-        AudienceCap.Fine -> Unit
+        }
+
+        AudienceCap.Fine -> {}
     }
 
     Spacer(Modifier.height(10.dp))

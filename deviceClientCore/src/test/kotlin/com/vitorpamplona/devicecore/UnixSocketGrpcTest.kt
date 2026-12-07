@@ -80,8 +80,8 @@ class UnixSocketGrpcTest {
                 val fromClient = Channels.newInputStream(client)
                 val toClient = Channels.newOutputStream(client)
                 // One thread each way; a unix channel's streams would block each other on one thread.
-                thread(isDaemon = true) { runCatching { fromClient.copyTo(tcp.getOutputStream()) } }
-                thread(isDaemon = true) { runCatching { tcp.getInputStream().copyTo(toClient) } }
+                thread(isDaemon = true) { val _ = runCatching { fromClient.copyTo(tcp.getOutputStream()) } }
+                thread(isDaemon = true) { val _ = runCatching { tcp.getInputStream().copyTo(toClient) } }
             }
         }
     }
@@ -152,8 +152,8 @@ class UnixSocketGrpcTest {
                                 sink.write(GrpcChannel.frame(byteArrayOf(2)))
                                 sink.flush()
                                 // Then whatever it sends as it goes: the stop.
-                                runCatching { GrpcChannel.readMessage(source)?.let(received::add) }
-                                runCatching { sink.close() }
+                                val _ = runCatching { GrpcChannel.readMessage(source)?.let(received::add) }
+                                val _ = runCatching { sink.close() }
                             }
                         },
                     )

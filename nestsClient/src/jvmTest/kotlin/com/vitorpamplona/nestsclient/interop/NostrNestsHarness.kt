@@ -155,7 +155,7 @@ class NostrNestsHarness private constructor(
                     .getRuntime()
                     .addShutdownHook(
                         Thread({
-                            runCatching { instance.close() }
+                            val _ = runCatching { instance.close() }
                         }, "NostrNestsHarness-shutdown"),
                     )
                 sharedInstance = instance
@@ -222,7 +222,7 @@ class NostrNestsHarness private constructor(
                 // zero clue whether moq-auth crashed, the build failed,
                 // or something else was binding the port.
                 val diagnostics = captureFailureDiagnostics(workDir)
-                runCatching { runDocker(workDir, "down", "-v", "--remove-orphans") }
+                val _ = runCatching { runDocker(workDir, "down", "-v", "--remove-orphans") }
                 throw IllegalStateException(
                     "harness start failed: ${t.message}\n--- diagnostics ---\n$diagnostics",
                     t,

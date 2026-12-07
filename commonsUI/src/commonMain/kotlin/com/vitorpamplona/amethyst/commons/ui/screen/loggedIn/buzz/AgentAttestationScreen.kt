@@ -256,7 +256,10 @@ private fun HoldAttestationSection(
                 Button(
                     onClick = {
                         when (val outcome = parseHeldAttestation(input, myPubkey)) {
-                            is HoldOutcome.Failure -> error = outcome.error
+                            is HoldOutcome.Failure -> {
+                                error = outcome.error
+                            }
+
                             is HoldOutcome.Success -> {
                                 // put() re-checks the signature, so honour its answer instead of
                                 // assuming it stored: clearing the field on a rejected paste would
@@ -452,6 +455,7 @@ private fun AttestationForm(
                     error = outcome.error
                     result = null
                 }
+
                 is AttestationOutcome.Success -> {
                     error = null
                     result = outcome.attestation

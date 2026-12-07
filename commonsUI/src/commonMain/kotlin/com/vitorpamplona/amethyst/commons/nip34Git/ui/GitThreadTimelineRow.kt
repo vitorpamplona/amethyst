@@ -138,11 +138,26 @@ fun GitThreadTimelineRow(
     nav: INav,
 ) {
     when (val event = baseNote.event) {
-        is GitStatusEvent -> StatusRow(event, baseNote, modifier, background, accountViewModel, nav)
-        is GitPullRequestUpdateEvent -> UpdateRow(event, baseNote, modifier, background, accountViewModel, nav)
-        is GitPatchEvent -> PatchRow(event, baseNote, modifier, background, accountViewModel, nav)
-        is LabelEvent -> RenameRow(event, baseNote, modifier, background, accountViewModel, nav)
-        is GitReviewEvent -> ReviewRow(event, baseNote, modifier, background, accountViewModel, nav)
+        is GitStatusEvent -> {
+            StatusRow(event, baseNote, modifier, background, accountViewModel, nav)
+        }
+
+        is GitPullRequestUpdateEvent -> {
+            UpdateRow(event, baseNote, modifier, background, accountViewModel, nav)
+        }
+
+        is GitPatchEvent -> {
+            PatchRow(event, baseNote, modifier, background, accountViewModel, nav)
+        }
+
+        is LabelEvent -> {
+            RenameRow(event, baseNote, modifier, background, accountViewModel, nav)
+        }
+
+        is GitReviewEvent -> {
+            ReviewRow(event, baseNote, modifier, background, accountViewModel, nav)
+        }
+
         else -> {}
     }
 }

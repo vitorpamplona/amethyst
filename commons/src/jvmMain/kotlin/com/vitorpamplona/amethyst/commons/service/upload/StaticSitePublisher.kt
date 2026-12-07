@@ -67,8 +67,11 @@ class StaticSitePublisher(
         val root = source.canonicalFile
         val files =
             when {
-                root.isFile -> listOf(root)
-                root.isDirectory ->
+                root.isFile -> {
+                    listOf(root)
+                }
+
+                root.isDirectory -> {
                     root
                         .walkTopDown()
                         // Never follow a link out of the published tree: a symlink
@@ -77,7 +80,11 @@ class StaticSitePublisher(
                         .filter { it.isFile && !Files.isSymbolicLink(it.toPath()) && it.canonicalFile.startsWith(root) }
                         .sortedBy { it.invariantPath() }
                         .toList()
-                else -> throw IllegalArgumentException("No such file or directory: ${root.path}")
+                }
+
+                else -> {
+                    throw IllegalArgumentException("No such file or directory: ${root.path}")
+                }
             }
         require(files.isNotEmpty()) { "No files to upload under ${root.path}" }
 

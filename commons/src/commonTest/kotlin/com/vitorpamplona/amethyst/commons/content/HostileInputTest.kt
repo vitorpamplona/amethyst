@@ -77,7 +77,7 @@ class HostileInputTest {
             // Untimed: these warm the JIT up on both sides' paths, and the first is the document
             // the shape checks look at.
             val document = format.parse(input)
-            repeat(3) { format.parse(ORDINARY) }
+            repeat(3) { val _ = format.parse(ORDINARY) }
             assertTrue(depth(document) <= Document.MAX_DEPTH * 3, "${format.name}, $name: nests ${depth(document)} deep")
             assertTrue(PlainText.of(document).contains(mustKeep), "${format.name}, $name: lost '$mustKeep'")
 
@@ -92,8 +92,8 @@ class HostileInputTest {
             var budget = Duration.INFINITE
             var round = 0
             while (round++ < ROUNDS && took >= budget) {
-                ordinary = minOf(ordinary, timed { format.parse(ORDINARY) })
-                took = minOf(took, timed { format.parse(input) })
+                ordinary = minOf(ordinary, timed { val _ = format.parse(ORDINARY) })
+                took = minOf(took, timed { val _ = format.parse(input) })
                 budget = maxOf(FLOOR, ordinary / ORDINARY.length * input.length * SLOWER_THAN_ORDINARY)
             }
             assertTrue(took < budget, "${format.name}, $name: took $took, budget $budget (best of $ROUNDS; ordinary text took $ordinary)")

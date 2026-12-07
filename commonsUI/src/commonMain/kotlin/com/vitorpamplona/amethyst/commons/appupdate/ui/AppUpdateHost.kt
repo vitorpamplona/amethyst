@@ -116,8 +116,12 @@ private fun AppUpdatePrompt(controller: AppUpdateController) {
             if (s.update.version == skipped) return
             AvailableDialog(controller, s, onClose = close)
         }
-        is AppUpdateState.Downloading -> DownloadingDialog(s, onClose = close)
-        is AppUpdateState.ReadyToRestart ->
+
+        is AppUpdateState.Downloading -> {
+            DownloadingDialog(s, onClose = close)
+        }
+
+        is AppUpdateState.ReadyToRestart -> {
             PromptDialog(
                 symbol = MaterialSymbols.Download,
                 title = stringRes(Res.string.app_update_ready_title),
@@ -128,6 +132,8 @@ private fun AppUpdatePrompt(controller: AppUpdateController) {
                 onDismiss = close,
                 dismissible = true,
             )
+        }
+
         is AppUpdateState.Failed -> {
             // A failed background check is not worth a dialog; settings say it.
             val update = s.update ?: return
@@ -143,7 +149,8 @@ private fun AppUpdatePrompt(controller: AppUpdateController) {
                 dismissible = true,
             )
         }
-        else -> Unit
+
+        else -> {}
     }
 }
 

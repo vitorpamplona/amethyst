@@ -94,8 +94,14 @@ object FavoriteAppLauncher {
         val themeType = Amethyst.instance.uiPrefs.value.theme.value
         val theme =
             when (themeType) {
-                ThemeType.DARK -> "DARK"
-                ThemeType.LIGHT -> "LIGHT"
+                ThemeType.DARK -> {
+                    "DARK"
+                }
+
+                ThemeType.LIGHT -> {
+                    "LIGHT"
+                }
+
                 ThemeType.SYSTEM -> {
                     val nightMask = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
                     if (nightMask == Configuration.UI_MODE_NIGHT_YES) "DARK" else "LIGHT"
@@ -135,14 +141,22 @@ object FavoriteAppLauncher {
     ) {
         val event = LocalCache.getAddressableNoteIfExists(coordinate)?.event
         when (event) {
-            is RootNappletEvent ->
+            is RootNappletEvent -> {
                 NappletLauncher.launch(context, event, event.pubKey, "")
-            is NamedNappletEvent ->
+            }
+
+            is NamedNappletEvent -> {
                 NappletLauncher.launch(context, event, event.pubKey, event.identifier())
-            is RootSiteEvent ->
+            }
+
+            is RootSiteEvent -> {
                 NappletLauncher.launchSite(context, event)
-            is NamedSiteEvent ->
+            }
+
+            is NamedSiteEvent -> {
                 NappletLauncher.launchSite(context, event)
+            }
+
             else -> {
                 Log.w("FavoriteAppLauncher") { "Favorited app not resolvable yet: $coordinate" }
                 Toast.makeText(context, stillLoading, Toast.LENGTH_SHORT).show()
@@ -162,25 +176,35 @@ object FavoriteAppLauncher {
     ): Bundle? {
         val event = LocalCache.getAddressableNoteIfExists(coordinate)?.event
         return when (event) {
-            is RootNappletEvent ->
+            is RootNappletEvent -> {
                 NappletLauncher.buildLaunchParams(
                     context = context,
                     manifest = event,
                     authorPubKey = event.pubKey,
                     identifier = "",
                 )
-            is NamedNappletEvent ->
+            }
+
+            is NamedNappletEvent -> {
                 NappletLauncher.buildLaunchParams(
                     context = context,
                     manifest = event,
                     authorPubKey = event.pubKey,
                     identifier = event.identifier(),
                 )
-            is RootSiteEvent ->
+            }
+
+            is RootSiteEvent -> {
                 NappletLauncher.buildSiteLaunchParams(context, event)
-            is NamedSiteEvent ->
+            }
+
+            is NamedSiteEvent -> {
                 NappletLauncher.buildSiteLaunchParams(context, event)
-            else -> null
+            }
+
+            else -> {
+                null
+            }
         }
     }
 

@@ -344,8 +344,8 @@ class AudioLatencyComparisonTest {
             // after speaker.close) still land in `kotlinArrivals` /
             // `rustArrivals`. Cancelling the collectors first would
             // truncate the tail of the sample.
-            runCatching { kotlinSpeaker.close() }
-            runCatching { publishProc.destroy() }
+            val _ = runCatching { kotlinSpeaker.close() }
+            val _ = runCatching { publishProc.destroy() }
             delay(300)
             kotlinCollect.cancel()
             rustCollect.cancel()
@@ -427,10 +427,10 @@ class AudioLatencyComparisonTest {
             // the test bails partway (assertion / listener-never-
             // Connected / sidecar failed to spawn). pumpScope cancel
             // cascades to the collectors and the rust-log scraper.
-            runCatching { kotlinSpeaker?.close() }
-            runCatching { publishProc?.destroy() }
+            val _ = runCatching { kotlinSpeaker?.close() }
+            val _ = runCatching { publishProc?.destroy() }
             pumpScope.coroutineContext[Job]?.cancel()
-            activeShims.forEach { runCatching { it.destroy() } }
+            activeShims.forEach { val _ = runCatching { it.destroy() } }
         }
     }
 

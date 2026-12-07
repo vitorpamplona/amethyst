@@ -248,7 +248,7 @@ class MoqLiteSession internal constructor(
         return MoqLiteAnnouncesHandle(
             updates = updates,
             close = {
-                runCatching { bidi.finish() }
+                val _ = runCatching { bidi.finish() }
                 pump.cancelAndJoin()
             },
         )
@@ -385,7 +385,7 @@ class MoqLiteSession internal constructor(
             Log.w("NestRx") { "SUBSCRIBE write failed id=$id: ${t::class.simpleName}: ${t.message}" }
             state.withLock { subscriptionsBySubscribeId.remove(id) }
             frames.close()
-            runCatching { bidi.finish() }
+            val _ = runCatching { bidi.finish() }
             throw t
         }
 
@@ -453,7 +453,7 @@ class MoqLiteSession internal constructor(
             } catch (t: Throwable) {
                 state.withLock { subscriptionsBySubscribeId.remove(id) }
                 frames.close()
-                runCatching { bidi.finish() }
+                val _ = runCatching { bidi.finish() }
                 throw t
             }
         when (resp) {
@@ -469,7 +469,7 @@ class MoqLiteSession internal constructor(
                 }
                 state.withLock { subscriptionsBySubscribeId.remove(id) }
                 frames.close()
-                runCatching { bidi.finish() }
+                val _ = runCatching { bidi.finish() }
                 throw MoqLiteSubscribeException(
                     "publisher rejected subscribe id=$id: errorCode=${resp.drop.errorCode} " +
                         "reason='${resp.drop.reasonPhrase}'",
@@ -602,7 +602,7 @@ class MoqLiteSession internal constructor(
                     // announce land cleanly.
                     sub.frames.close()
                     state.withLock { subscriptionsBySubscribeId.remove(sub.id) }
-                    runCatching { sub.bidi.finish() }
+                    val _ = runCatching { sub.bidi.finish() }
                 }
             }
             Log.w("NestRx") { "ANNOUNCE pump: updates flow ended naturally" }
@@ -612,7 +612,7 @@ class MoqLiteSession internal constructor(
             Log.w("NestRx") { "ANNOUNCE pump threw ${t::class.simpleName}: ${t.message}" }
             // Announce bidi died — same best-effort fallback.
         } finally {
-            runCatching { handle.close() }
+            val _ = runCatching { handle.close() }
         }
     }
 
@@ -708,7 +708,7 @@ class MoqLiteSession internal constructor(
                                 "\"stream_seq\":$streamSeq,\"sub_id\":$subscribeId,\"group_seq\":$groupSequence," +
                                     "\"code\":${MoqLiteStreamCancelCode.SUBSCRIPTION_GONE}"
                             }
-                            runCatching { stream.stopSending(MoqLiteStreamCancelCode.SUBSCRIPTION_GONE) }
+                            val _ = runCatching { stream.stopSending(MoqLiteStreamCancelCode.SUBSCRIPTION_GONE) }
                         }
                     } else {
                         val sent =
@@ -747,7 +747,7 @@ class MoqLiteSession internal constructor(
     private suspend fun unsubscribe(id: Long) {
         val sub =
             state.withLock { subscriptionsBySubscribeId.remove(id) } ?: return
-        runCatching { sub.bidi.finish() }
+        val _ = runCatching { sub.bidi.finish() }
         sub.frames.close()
     }
 
@@ -806,7 +806,7 @@ class MoqLiteSession internal constructor(
         return MoqLiteProbeHandle(
             updates = updates,
             close = {
-                runCatching { bidi.finish() }
+                val _ = runCatching { bidi.finish() }
                 pump.cancelAndJoin()
             },
         )
@@ -941,14 +941,15 @@ class MoqLiteSession internal constructor(
         errorCode: Long,
         reason: String,
     ) {
-        runCatching {
-            bidi.write(
-                MoqLiteCodec.encodeSubscribeDrop(
-                    MoqLiteSubscribeDrop(errorCode = errorCode, reasonPhrase = reason),
-                ),
-            )
-            bidi.reset(errorCode)
-        }
+        val _ =
+            runCatching {
+                bidi.write(
+                    MoqLiteCodec.encodeSubscribeDrop(
+                        MoqLiteSubscribeDrop(errorCode = errorCode, reasonPhrase = reason),
+                    ),
+                )
+                bidi.reset(errorCode)
+            }
     }
 
     private suspend fun handleInboundBidi(bidi: com.vitorpamplona.nestsclient.transport.WebTransportBidiStream) {
@@ -994,7 +995,7 @@ class MoqLiteSession internal constructor(
                     val controlType =
                         MoqLiteControlType.fromCode(tc) ?: run {
                             dispatched = true
-                            runCatching { bidi.finish() }
+                            val _ = runCatching { bidi.finish() }
                             return@collect
                         }
                     // Read the publisher list FRESH at dispatch time
@@ -1018,7 +1019,7 @@ class MoqLiteSession internal constructor(
                     // whose `track` matches `sub.track`.
                     val publishersSnapshot = state.withLock { activePublishers.toList() }
                     if (publishersSnapshot.isEmpty()) {
-                        runCatching { bidi.finish() }
+                        val _ = runCatching { bidi.finish() }
                         dispatched = true
                         return@collect
                     }
@@ -1052,7 +1053,7 @@ class MoqLiteSession internal constructor(
                                 Log.w("NestTx") {
                                     "ANNOUNCE inbound prefix='${please.prefix}' does not match publisher.suffix='${announcePublisher.suffix}' — FIN without Active"
                                 }
-                                runCatching { bidi.finish() }
+                                val _ = runCatching { bidi.finish() }
                                 dispatched = true
                                 return@collect
                             }
@@ -1204,7 +1205,7 @@ class MoqLiteSession internal constructor(
                             // (the request body) is fine: we don't
                             // need to know which group was requested
                             // because we couldn't serve any of them.
-                            runCatching { bidi.finish() }
+                            val _ = runCatching { bidi.finish() }
                             dispatched = true
                         }
 
@@ -1213,7 +1214,7 @@ class MoqLiteSession internal constructor(
                             // exchange. Lite-03 doesn't use it; if a
                             // legacy peer sends one, FIN cleanly so
                             // their bidi resolves rather than hanging.
-                            runCatching { bidi.finish() }
+                            val _ = runCatching { bidi.finish() }
                             dispatched = true
                         }
 
@@ -1232,7 +1233,7 @@ class MoqLiteSession internal constructor(
                             // initiated migration shows up in logcat
                             // rather than as a mystery silent reconnect.
                             Log.w("NestRx") { "Goaway received from relay — FIN bidi (no migration handler today)" }
-                            runCatching { bidi.finish() }
+                            val _ = runCatching { bidi.finish() }
                             dispatched = true
                         }
                     }
@@ -1341,17 +1342,17 @@ class MoqLiteSession internal constructor(
             announcePumps.clear()
         }
         for (sub in toClose) {
-            runCatching { sub.bidi.finish() }
+            val _ = runCatching { sub.bidi.finish() }
             sub.frames.close()
         }
         for (p in publishersToClose) {
-            runCatching { p.close() }
+            val _ = runCatching { p.close() }
         }
         groupPump?.cancelAndJoin()
         bidiPump?.cancelAndJoin()
         announceWatchJob?.cancel()
         announcePumpsToCancel.forEach { it.cancel() }
-        runCatching { transport.close() }
+        val _ = runCatching { transport.close() }
     }
 
     private fun ensureOpen() {
@@ -1447,19 +1448,20 @@ class MoqLiteSession internal constructor(
                 if (publisherClosed) {
                     // publisher.close() raced ahead — write Ended now so
                     // the relay sees the proper lifecycle close on this bidi.
-                    runCatching {
-                        bidi.write(
-                            MoqLiteCodec.encodeAnnounce(
-                                MoqLiteAnnounce(
-                                    status = MoqLiteAnnounceStatus.Ended,
-                                    suffix = emittedSuffix,
-                                    hops = emptyList(),
+                    val _ =
+                        runCatching {
+                            bidi.write(
+                                MoqLiteCodec.encodeAnnounce(
+                                    MoqLiteAnnounce(
+                                        status = MoqLiteAnnounceStatus.Ended,
+                                        suffix = emittedSuffix,
+                                        hops = emptyList(),
+                                    ),
+                                    version,
                                 ),
-                                version,
-                            ),
-                        )
-                    }
-                    runCatching { bidi.finish() }
+                            )
+                        }
+                    val _ = runCatching { bidi.finish() }
                     return
                 }
                 announceBidis += AnnounceBidiEntry(bidi, emittedSuffix)
@@ -1507,7 +1509,7 @@ class MoqLiteSession internal constructor(
                 if (publisherClosed) return
                 if (!inboundSubs.remove(sub)) return
                 Log.w("NestTx") { "SUBSCRIBE removed (peer FIN/error) id=${sub.id} track='${sub.track}' inboundSubs.size=${inboundSubs.size}" }
-                runCatching { currentGroup?.uni?.finish() }
+                val _ = runCatching { currentGroup?.uni?.finish() }
                 currentGroup = null
             }
         }
@@ -1515,7 +1517,7 @@ class MoqLiteSession internal constructor(
         override suspend fun startGroup() {
             gate.withLock {
                 if (publisherClosed) return
-                runCatching { currentGroup?.uni?.finish() }
+                val _ = runCatching { currentGroup?.uni?.finish() }
                 currentGroup = openNextGroupLocked()
             }
         }
@@ -1555,7 +1557,7 @@ class MoqLiteSession internal constructor(
                     // re-trying on a corpse, and surface the failure to the
                     // caller — the prior contract of "always true on
                     // not-muted" silently masked publisher disconnects.
-                    runCatching { group.uni.finish() }
+                    val _ = runCatching { group.uni.finish() }
                     currentGroup = null
                     currentCoroutineContext().ensureActive()
                     return false
@@ -1586,21 +1588,22 @@ class MoqLiteSession internal constructor(
                 currentGroup = null
             }
             for (entry in toFinalise) {
-                runCatching {
-                    entry.bidi.write(
-                        MoqLiteCodec.encodeAnnounce(
-                            MoqLiteAnnounce(
-                                status = MoqLiteAnnounceStatus.Ended,
-                                suffix = entry.emittedSuffix,
-                                hops = emptyList(),
+                val _ =
+                    runCatching {
+                        entry.bidi.write(
+                            MoqLiteCodec.encodeAnnounce(
+                                MoqLiteAnnounce(
+                                    status = MoqLiteAnnounceStatus.Ended,
+                                    suffix = entry.emittedSuffix,
+                                    hops = emptyList(),
+                                ),
+                                version,
                             ),
-                            version,
-                        ),
-                    )
-                }
-                runCatching { entry.bidi.finish() }
+                        )
+                    }
+                val _ = runCatching { entry.bidi.finish() }
             }
-            runCatching { groupToFinish?.uni?.finish() }
+            val _ = runCatching { groupToFinish?.uni?.finish() }
             // Detach from the session so a subsequent `publish` can run.
             state.withLock {
                 activePublishers.remove(this@PublisherStateImpl)

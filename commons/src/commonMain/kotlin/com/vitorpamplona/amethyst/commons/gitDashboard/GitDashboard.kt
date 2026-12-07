@@ -156,11 +156,15 @@ object GitDashboard {
                 val involvement =
                     when {
                         event.pubKey == me -> GitInvolvement.AUTHOR
+
                         item.replies.any { it.author?.pubkeyHex == me } -> GitInvolvement.PARTICIPANT
+
                         // Before the tag: an item p-tags its repository's maintainers, so in a watched
                         // repository the tag says only that it was filed there.
                         isFiledUnder(event, coordinates) -> GitInvolvement.WATCHING
+
                         event.isTaggedUser(me) -> GitInvolvement.MENTIONED
+
                         else -> null
                     } ?: return@forEach
 
@@ -243,6 +247,7 @@ object GitDashboard {
     private val TURN_ACTIONS = setOf(GitInboxAction.OPENED, GitInboxAction.COMMENTED, GitInboxAction.PUSHED, GitInboxAction.REOPENED)
 
     /** What [event] did to the item, or null for what the inbox doesn't report (a reaction, a zap). */
+    @Suppress("DEPRECATION") // GitReplyEvent (kind 1622): replaced by NIP-22 comments, still in older repositories.
     private fun actionOf(
         event: Event?,
         isIssue: Boolean,

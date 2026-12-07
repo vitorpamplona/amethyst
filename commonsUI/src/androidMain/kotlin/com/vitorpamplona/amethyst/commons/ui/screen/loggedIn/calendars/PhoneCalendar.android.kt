@@ -103,10 +103,14 @@ private fun computeRangeMs(event: Event): Triple<Long, Long, Boolean>? =
             val end = event.end() ?: (start + 3600L)
             Triple(start * 1000L, end * 1000L, false)
         }
+
         is CalendarDateSlotEvent -> {
             val startSec = parseIsoDateToUnixSeconds(event.start()) ?: return null
             val endSec = parseIsoDateToUnixSeconds(event.end()) ?: (startSec + 86400L)
             Triple(startSec * 1000L, endSec * 1000L, true)
         }
-        else -> null
+
+        else -> {
+            null
+        }
     }

@@ -715,9 +715,10 @@ class ChromecastCaster(
     private fun buildLoadRequest(request: CastRequest): MediaLoadRequestData {
         val metadata = MediaMetadata(MediaMetadata.MEDIA_TYPE_MOVIE)
         request.title?.let { metadata.putString(MediaMetadata.KEY_TITLE, it) }
-        request.artworkUri?.let {
-            runCatching { metadata.addImage(WebImage(it.toUri())) }
-        }
+        val _ =
+            request.artworkUri?.let {
+                runCatching { metadata.addImage(WebImage(it.toUri())) }
+            }
         // A live HLS playlist has no #EXT-X-ENDLIST and no duration. Declaring it BUFFERED asks the
         // receiver for a seekable stream of known length, which it cannot resolve — the LG webOS
         // receiver sits in LOADING forever rather than reporting an error.

@@ -232,10 +232,16 @@ private fun buildQualityChoices(group: List<VideoTrack>): ImmutableList<QualityC
 // Always a dot for the decimal mark, as `String.format(Locale.US, …)` printed it, rounded half up.
 private fun formatBitrate(bitrate: Int): String =
     when {
-        bitrate <= 0 -> ""
+        bitrate <= 0 -> {
+            ""
+        }
+
         bitrate >= 1_000_000 -> {
             val tenths = (bitrate / 100_000.0).roundToLong()
             "${tenths / 10}.${tenths % 10} Mbps"
         }
-        else -> "${(bitrate / 1_000.0).roundToLong()} kbps"
+
+        else -> {
+            "${(bitrate / 1_000.0).roundToLong()} kbps"
+        }
     }

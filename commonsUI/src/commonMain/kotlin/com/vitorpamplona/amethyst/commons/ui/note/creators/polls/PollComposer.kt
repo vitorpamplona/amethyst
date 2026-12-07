@@ -463,6 +463,8 @@ private fun SatsField(
     ) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(verticalAlignment = Alignment.CenterVertically) {
+            // Deprecated: the TextFieldState overload holds text and selection differently: not a drop-in.
+            @Suppress("DEPRECATION")
             BasicTextField(
                 value = value?.toString() ?: "",
                 onValueChange = onValueChange,

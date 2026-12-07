@@ -111,7 +111,7 @@ class RelayDialSpanBenchmark {
         } finally {
             server.close()
             acceptor.join(2_000)
-            held.forEach { runCatching { it.close() } }
+            held.forEach { val _ = runCatching { it.close() } }
         }
     }
 
@@ -173,7 +173,7 @@ class RelayDialSpanBenchmark {
         client.close()
         http.dispatcher.cancelAll()
         http.dispatcher.executorService.shutdown()
-        held.forEach { runCatching { it.close() } }
+        held.forEach { val _ = runCatching { it.close() } }
         held.clear()
         // Let the cancelled readers wind down before the next run counts threads.
         Thread.sleep(1_000)

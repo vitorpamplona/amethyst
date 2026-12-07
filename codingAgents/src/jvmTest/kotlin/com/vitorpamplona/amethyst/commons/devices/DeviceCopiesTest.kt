@@ -80,14 +80,23 @@ class DeviceCopiesTest {
 
                 fun ok(text: String = "") = CommandResult(0, text.toByteArray(), "")
                 return when {
-                    line == "devices -l" -> ok("List of devices attached\n" + running.keys.joinToString("") { "$it ${if (adbOffline) "offline" else "device"} model:sdk\n" })
-                    line.endsWith("getprop sys.boot_completed") -> ok(if (adbOffline) "" else "1")
+                    line == "devices -l" -> {
+                        ok("List of devices attached\n" + running.keys.joinToString("") { "$it ${if (adbOffline) "offline" else "device"} model:sdk\n" })
+                    }
+
+                    line.endsWith("getprop sys.boot_completed") -> {
+                        ok(if (adbOffline) "" else "1")
+                    }
+
                     line.endsWith("emu kill") -> {
                         val serial = command[2]
                         running.remove(serial)?.first?.destroyForcibly()
                         ok()
                     }
-                    else -> ok()
+
+                    else -> {
+                        ok()
+                    }
                 }
             }
 

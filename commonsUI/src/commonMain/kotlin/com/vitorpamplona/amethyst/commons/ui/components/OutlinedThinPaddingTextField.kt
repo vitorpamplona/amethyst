@@ -198,7 +198,8 @@ fun OutlinedThinPaddingTextField(
                     decorator = { innerTextField ->
                         OutlinedTextFieldDefaults.DecorationBox(
                             value = state.text.toString(),
-                            visualTransformation = VisualTransformation.None,
+                            // VisualTransformation is deprecated along with the value-based text fields this one still is.
+                            visualTransformation = @Suppress("DEPRECATION") VisualTransformation.None,
                             innerTextField = {
                                 val text: @Composable () -> Unit =
                                     if (spellCheckable) {

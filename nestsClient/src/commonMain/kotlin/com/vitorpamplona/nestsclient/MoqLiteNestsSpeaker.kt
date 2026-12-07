@@ -127,7 +127,7 @@ class MoqLiteNestsSpeaker internal constructor(
                         track = MoqLiteNestsListener.CATALOG_TRACK,
                     )
                 } catch (t: Throwable) {
-                    runCatching { publisher.close() }
+                    val _ = runCatching { publisher.close() }
                     throw t
                 }
             val broadcaster =
@@ -154,8 +154,8 @@ class MoqLiteNestsSpeaker internal constructor(
                         )
                     }
                 } catch (t: Throwable) {
-                    runCatching { catalogPublisher.close() }
-                    runCatching { publisher.close() }
+                    val _ = runCatching { catalogPublisher.close() }
+                    val _ = runCatching { publisher.close() }
                     throw t
                 }
             // Catalog emit-on-subscribe: every time the relay opens a

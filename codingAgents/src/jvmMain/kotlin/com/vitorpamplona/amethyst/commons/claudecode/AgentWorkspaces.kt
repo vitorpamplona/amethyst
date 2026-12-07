@@ -1242,10 +1242,14 @@ class AgentWorkspaces(
             val clean = url.trim().removeSuffix("/").removeSuffix(".git")
             return when {
                 clean.startsWith("https://") -> clean
+
                 clean.startsWith("http://") -> clean
+
                 // git@github.com:owner/name
                 Regex("^[^@/]+@[^:/]+:.+").matches(clean) -> "https://" + clean.substringAfter('@').replaceFirst(':', '/')
+
                 clean.startsWith("ssh://") -> "https://" + clean.removePrefix("ssh://").replace(Regex("^[^@/]*@"), "").replace(Regex(":\\d+/"), "/")
+
                 else -> null
             }
         }

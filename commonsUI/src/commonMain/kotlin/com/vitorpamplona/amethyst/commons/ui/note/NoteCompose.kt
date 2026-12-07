@@ -2239,27 +2239,63 @@ internal fun RenderNoteRow(
             is UnrecognizedKind38385Event,
             is UnrecognizedKind30405Event,
             is UnrecognizedKind30406Event,
-            -> RenderUnknownKind(baseNote, makeItShort, quotesLeft, backgroundColor, accountViewModel, nav)
+            -> {
+                RenderUnknownKind(baseNote, makeItShort, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
 
             // drss.io's reader: listening progress, generated shows, list folders, lists and
             // provenance notes, drawn the way drss draws them (types/Drss.kt).
             is DrssListenProgressAppDataEvent,
             is DrssListenProgressEvent,
-            -> RenderDrssListenProgress(baseNote, accountViewModel, nav)
-            is DrssShowEvent -> RenderDrssShow(baseNote, accountViewModel, nav)
-            is DrssListFolderEvent -> RenderDrssListFolder(baseNote, accountViewModel, nav)
-            is DrssFeedListEvent -> RenderDrssFeedList(baseNote, accountViewModel, nav)
-            is DrssEventListEvent -> RenderDrssEventList(baseNote, accountViewModel, nav)
-            is DrssProvenanceEvent -> RenderDrssProvenance(baseNote, backgroundColor, accountViewModel, nav)
-            is DrssProvenanceFolderEvent -> RenderDrssProvenanceFolder(baseNote, accountViewModel, nav)
-            is DrssReadWriteListsEvent -> RenderDrssReadWriteLists(baseNote, accountViewModel, nav)
+            -> {
+                RenderDrssListenProgress(baseNote, accountViewModel, nav)
+            }
+
+            is DrssShowEvent -> {
+                RenderDrssShow(baseNote, accountViewModel, nav)
+            }
+
+            is DrssListFolderEvent -> {
+                RenderDrssListFolder(baseNote, accountViewModel, nav)
+            }
+
+            is DrssFeedListEvent -> {
+                RenderDrssFeedList(baseNote, accountViewModel, nav)
+            }
+
+            is DrssEventListEvent -> {
+                RenderDrssEventList(baseNote, accountViewModel, nav)
+            }
+
+            is DrssProvenanceEvent -> {
+                RenderDrssProvenance(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is DrssProvenanceFolderEvent -> {
+                RenderDrssProvenanceFolder(baseNote, accountViewModel, nav)
+            }
+
+            is DrssReadWriteListsEvent -> {
+                RenderDrssReadWriteLists(baseNote, accountViewModel, nav)
+            }
 
             // llama.garden's model torrents, seeder requests, model requests and viewer releases
             // (types/LlamaGarden.kt); the other apps' events on 30099 and 30103 below.
-            is ModelTorrentEvent -> RenderModelTorrent(baseNote, accountViewModel, nav)
-            is SeederRequestEvent -> RenderSeederRequest(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is ModelRequestEvent -> RenderModelRequest(baseNote)
-            is ClientReleaseEvent -> RenderClientRelease(baseNote)
+            is ModelTorrentEvent -> {
+                RenderModelTorrent(baseNote, accountViewModel, nav)
+            }
+
+            is SeederRequestEvent -> {
+                RenderSeederRequest(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is ModelRequestEvent -> {
+                RenderModelRequest(baseNote)
+            }
+
+            is ClientReleaseEvent -> {
+                RenderClientRelease(baseNote)
+            }
 
             // Other apps' events on the kinds drss.io shares: the unknown-kind card, as before they
             // were typed.
@@ -2271,7 +2307,9 @@ internal fun RenderNoteRow(
             is UnrecognizedKind30102Event,
             is UnrecognizedKind30104Event,
             is UnrecognizedKind31985Event,
-            -> RenderUnknownKind(baseNote, makeItShort, quotesLeft, backgroundColor, accountViewModel, nav)
+            -> {
+                RenderUnknownKind(baseNote, makeItShort, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
 
             is PredictionMarketEvent -> {
                 RenderPredictionMarket(baseNote, makeItShort, accountViewModel)
@@ -2336,7 +2374,9 @@ internal fun RenderNoteRow(
             is AuctionEvent,
             is BidEvent,
             is BidConfirmationEvent,
-            -> RenderUnknownKind(baseNote, makeItShort, quotesLeft, backgroundColor, accountViewModel, nav)
+            -> {
+                RenderUnknownKind(baseNote, makeItShort, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
 
             is CalendarTimeSlotEvent -> {
                 RenderCalendarTimeSlotEvent(baseNote, accountViewModel, nav)
@@ -2849,54 +2889,191 @@ internal fun RenderNoteRow(
             }
 
             // Profile and settings lists.
-            is EmojiListEvent -> RenderEmojiList(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is StickerPackEvent -> RenderStickerPack(baseNote, backgroundColor, accountViewModel, nav)
-            is ProfileBadgesEvent -> RenderProfileBadges(baseNote, accountViewModel, nav)
-            is AcceptedBadgeSetEvent -> RenderAcceptedBadgeSet(baseNote, backgroundColor, accountViewModel, nav)
-            is BlossomServersEvent -> RenderBlossomServers(baseNote, backgroundColor)
-            is FileServersEvent -> RenderFileServers(baseNote, backgroundColor)
-            is NestsServersEvent -> RenderNestsServers(baseNote, backgroundColor)
-            is PrivateOutboxRelayListEvent -> DisplayRelayList(baseNote, accountViewModel, nav)
-            is NutzapInfoEvent -> RenderNutzapInfo(baseNote)
-            is PaymentTargetsEvent -> RenderPaymentTargets(baseNote, accountViewModel, nav)
-            is Bolt12OfferListEvent -> RenderBolt12OfferList(baseNote, accountViewModel)
-            is FavoritePodcastsListEvent -> RenderFavoritePodcasts(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is AuthoredPodcastsEvent -> RenderAuthoredPodcasts(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is FavoriteFollowSetsListEvent -> RenderFavoriteFollowSets(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is CommunityListEvent -> RenderCommunityList(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is TopEightEvent -> RenderTopEight(baseNote, backgroundColor, accountViewModel, nav)
-            is ExternalIdentitiesEvent -> RenderExternalIdentities(baseNote)
-            is UserStatusEvent -> RenderUserStatus(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is PostingStreakEvent -> RenderPostingStreak(baseNote)
-            is ActiveProfileThemeEvent -> RenderActiveProfileTheme(baseNote, backgroundColor, accountViewModel, nav)
-            is ThemeDefinitionEvent -> RenderThemeDefinition(baseNote, backgroundColor, accountViewModel, nav)
-            is ProfileGalleryEntryEvent -> RenderProfileGalleryEntry(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is WebBookmarkEvent -> RenderWebBookmark(baseNote, backgroundColor, accountViewModel, nav)
-            is GeocacheCurationListEvent -> RenderGeocacheCurationList(baseNote, accountViewModel, nav)
+            is EmojiListEvent -> {
+                RenderEmojiList(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is StickerPackEvent -> {
+                RenderStickerPack(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is ProfileBadgesEvent -> {
+                RenderProfileBadges(baseNote, accountViewModel, nav)
+            }
+
+            is AcceptedBadgeSetEvent -> {
+                RenderAcceptedBadgeSet(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is BlossomServersEvent -> {
+                RenderBlossomServers(baseNote, backgroundColor)
+            }
+
+            is FileServersEvent -> {
+                RenderFileServers(baseNote, backgroundColor)
+            }
+
+            is NestsServersEvent -> {
+                RenderNestsServers(baseNote, backgroundColor)
+            }
+
+            is PrivateOutboxRelayListEvent -> {
+                DisplayRelayList(baseNote, accountViewModel, nav)
+            }
+
+            is NutzapInfoEvent -> {
+                RenderNutzapInfo(baseNote)
+            }
+
+            is PaymentTargetsEvent -> {
+                RenderPaymentTargets(baseNote, accountViewModel, nav)
+            }
+
+            is Bolt12OfferListEvent -> {
+                RenderBolt12OfferList(baseNote, accountViewModel)
+            }
+
+            is FavoritePodcastsListEvent -> {
+                RenderFavoritePodcasts(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is AuthoredPodcastsEvent -> {
+                RenderAuthoredPodcasts(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is FavoriteFollowSetsListEvent -> {
+                RenderFavoriteFollowSets(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is CommunityListEvent -> {
+                RenderCommunityList(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is TopEightEvent -> {
+                RenderTopEight(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is ExternalIdentitiesEvent -> {
+                RenderExternalIdentities(baseNote)
+            }
+
+            is UserStatusEvent -> {
+                RenderUserStatus(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is PostingStreakEvent -> {
+                RenderPostingStreak(baseNote)
+            }
+
+            is ActiveProfileThemeEvent -> {
+                RenderActiveProfileTheme(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is ThemeDefinitionEvent -> {
+                RenderThemeDefinition(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is ProfileGalleryEntryEvent -> {
+                RenderProfileGalleryEntry(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is WebBookmarkEvent -> {
+                RenderWebBookmark(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is GeocacheCurationListEvent -> {
+                RenderGeocacheCurationList(baseNote, accountViewModel, nav)
+            }
 
             // Deletions, labels, timestamps, chess, P2P orders and other public records.
-            is DeletionRequestEvent -> RenderDeletionRequest(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is RequestToVanishEvent -> RenderRequestToVanish(baseNote, backgroundColor, accountViewModel, nav)
-            is LabelEvent -> RenderLabel(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is OtsEvent -> RenderOts(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is FileStorageEvent -> RenderFileStorage(baseNote)
-            is GeocacheVerificationEvent -> RenderGeocacheVerification(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is InteractiveStoryReadingStateEvent -> RenderInteractiveStoryReadingState(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is LongFormDraftEvent -> RenderLongFormDraft(baseNote, accountViewModel)
-            is JesterEvent -> RenderJesterChess(baseNote, accountViewModel, nav)
-            is LiveChessGameAcceptEvent -> RenderLiveChessAccept(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is LiveChessMoveEvent -> RenderLiveChessMove(baseNote, backgroundColor, accountViewModel, nav)
-            is LiveChessDrawOfferEvent -> RenderLiveChessDrawOffer(baseNote, backgroundColor, accountViewModel, nav)
-            is P2POrderEvent -> RenderP2POrder(baseNote)
-            is MostroUserRatingEvent -> RenderMostroUserRating(baseNote, accountViewModel, nav)
-            is MostroDisputeEvent -> RenderMostroDispute(baseNote)
-            is MostroDevFeePaymentEvent -> RenderMostroDevFee(baseNote)
-            is RoboSatsCoordinatorRatingEvent -> RenderRoboSatsCoordinatorRating(baseNote, accountViewModel, nav)
-            is PollResponseEvent -> RenderPollResponse(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is RelayMonitorEvent -> RenderRelayMonitor(baseNote)
-            is TextTrackEvent -> RenderTextTrack(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is VideoViewEvent -> RenderVideoView(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is WorkoutTemplateEvent -> RenderWorkoutTemplate(baseNote, backgroundColor, accountViewModel, nav)
+            is DeletionRequestEvent -> {
+                RenderDeletionRequest(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is RequestToVanishEvent -> {
+                RenderRequestToVanish(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is LabelEvent -> {
+                RenderLabel(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is OtsEvent -> {
+                RenderOts(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is FileStorageEvent -> {
+                RenderFileStorage(baseNote)
+            }
+
+            is GeocacheVerificationEvent -> {
+                RenderGeocacheVerification(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is InteractiveStoryReadingStateEvent -> {
+                RenderInteractiveStoryReadingState(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is LongFormDraftEvent -> {
+                RenderLongFormDraft(baseNote, accountViewModel)
+            }
+
+            is JesterEvent -> {
+                RenderJesterChess(baseNote, accountViewModel, nav)
+            }
+
+            is LiveChessGameAcceptEvent -> {
+                RenderLiveChessAccept(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is LiveChessMoveEvent -> {
+                RenderLiveChessMove(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is LiveChessDrawOfferEvent -> {
+                RenderLiveChessDrawOffer(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is P2POrderEvent -> {
+                RenderP2POrder(baseNote)
+            }
+
+            is MostroUserRatingEvent -> {
+                RenderMostroUserRating(baseNote, accountViewModel, nav)
+            }
+
+            is MostroDisputeEvent -> {
+                RenderMostroDispute(baseNote)
+            }
+
+            is MostroDevFeePaymentEvent -> {
+                RenderMostroDevFee(baseNote)
+            }
+
+            is RoboSatsCoordinatorRatingEvent -> {
+                RenderRoboSatsCoordinatorRating(baseNote, accountViewModel, nav)
+            }
+
+            is PollResponseEvent -> {
+                RenderPollResponse(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is RelayMonitorEvent -> {
+                RenderRelayMonitor(baseNote)
+            }
+
+            is TextTrackEvent -> {
+                RenderTextTrack(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is VideoViewEvent -> {
+                RenderVideoView(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is WorkoutTemplateEvent -> {
+                RenderWorkoutTemplate(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
             // Other apps' formats on the RoboSats (31986), mint-recommendation (38000) and Mostro
             // rating/dispute (38384/38386) kinds: the unknown-kind card, never the text path, which
             // would print their raw content (EventCache keeps 38000 junk only so it supersedes older
@@ -2905,210 +3082,734 @@ internal fun RenderNoteRow(
             is UnrecognizedKind38000Event,
             is UnrecognizedKind38384Event,
             is UnrecognizedKind38386Event,
-            -> RenderUnknownKind(baseNote, makeItShort, quotesLeft, backgroundColor, accountViewModel, nav)
+            -> {
+                RenderUnknownKind(baseNote, makeItShort, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
 
             // Buzz chat, huddle, job, forum, moderation and archival events.
-            is ArchiveRequestEvent -> RenderBuzzArchiveRequest(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is UnarchiveRequestEvent -> RenderBuzzUnarchiveRequest(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is ArchivedIdentityEvent -> RenderBuzzIdentityArchived(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is UnarchivedIdentityEvent -> RenderBuzzIdentityUnarchived(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is ArchivedIdentitiesListEvent -> RenderBuzzArchivedIdentitiesList(baseNote, accountViewModel, nav)
-            is SystemMessageEvent -> RenderBuzzSystemMessageCard(baseNote, accountViewModel, nav)
-            is CanvasEvent -> RenderBuzzCanvas(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is StreamMessageEditEvent -> RenderBuzzMessageEdit(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is StreamMessagePinnedEvent -> RenderBuzzMessagePinned(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is PinMessageEvent, is UnpinMessageEvent -> RenderBuzzPinCommand(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is StreamMessageBookmarkedEvent -> RenderBuzzMessageBookmarked(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is StreamMessageScheduledEvent -> RenderBuzzMessageScheduled(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is StreamReminderEvent -> RenderBuzzReminder(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is StreamMessageDiffEvent -> RenderBuzzDiffCard(baseNote, backgroundColor, accountViewModel, nav)
-            is ChannelSummaryEvent -> RenderBuzzChannelSummary(baseNote, backgroundColor, accountViewModel, nav)
-            is PresenceSnapshotEvent -> RenderBuzzPresenceSnapshot(baseNote, accountViewModel, nav)
-            is ThreadSummaryEvent -> RenderBuzzThreadSummary(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is ForumPostEvent -> RenderBuzzForumPost(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is ForumCommentEvent -> RenderBuzzForumComment(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is ForumVoteEvent -> RenderBuzzForumVoteCard(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is HuddleStartedEvent -> RenderBuzzHuddleStarted(baseNote, accountViewModel, nav)
-            is HuddleParticipantJoinedEvent -> RenderBuzzHuddleJoined(baseNote, accountViewModel, nav)
-            is HuddleParticipantLeftEvent -> RenderBuzzHuddleLeft(baseNote, accountViewModel, nav)
-            is HuddleEndedEvent -> RenderBuzzHuddleEnded(baseNote, accountViewModel, nav)
-            is HuddleLivenessEvent -> RenderBuzzHuddleLiveness(baseNote, accountViewModel, nav)
-            is HuddleGuidelinesEvent -> RenderBuzzHuddleGuidelines(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is HuddleReactionEvent -> RenderBuzzHuddleReaction(baseNote)
-            is JobRequestEvent -> RenderBuzzJobRequest(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is JobAcceptedEvent -> RenderBuzzJobAccepted(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is JobProgressEvent -> RenderBuzzJobProgress(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is JobResultEvent -> RenderBuzzJobResult(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is JobCancelEvent -> RenderBuzzJobCancel(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is JobErrorEvent -> RenderBuzzJobError(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is DmOpenEvent -> RenderBuzzDmOpen(baseNote, accountViewModel, nav)
-            is DmCreatedEvent -> RenderBuzzDmCreated(baseNote, accountViewModel, nav)
-            is DmAddMemberEvent -> RenderBuzzDmAddMember(baseNote, accountViewModel, nav)
-            is DmHideEvent -> RenderBuzzDmHide(baseNote, accountViewModel, nav)
-            is DmVisibilityEvent -> RenderBuzzDmVisibility(baseNote, accountViewModel, nav)
-            is PresenceUpdateEvent -> RenderBuzzPresenceUpdate(baseNote, accountViewModel, nav)
-            is TypingIndicatorEvent -> RenderBuzzTyping(baseNote, accountViewModel, nav)
-            is MemberRemovedNotificationEvent -> RenderBuzzMemberRemoved(baseNote, accountViewModel, nav)
-            is ModerationBanEvent -> RenderBuzzModerationBan(baseNote, backgroundColor, accountViewModel, nav)
-            is ModerationTimeoutEvent -> RenderBuzzModerationTimeout(baseNote, backgroundColor, accountViewModel, nav)
-            is ModerationUntimeoutEvent -> RenderBuzzModerationUntimeout(baseNote, accountViewModel, nav)
-            is ModerationResolveReportEvent -> RenderBuzzModerationResolveReport(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is ProductFeedbackEvent -> RenderBuzzProductFeedback(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is RelayAdminAddMemberEvent -> RenderBuzzRelayAdminAddMember(baseNote, accountViewModel, nav)
-            is RelayAdminRemoveMemberEvent -> RenderBuzzRelayAdminRemoveMember(baseNote, accountViewModel, nav)
-            is RelayAdminChangeRoleEvent -> RenderBuzzRelayAdminChangeRole(baseNote, accountViewModel, nav)
-            is SetWorkspaceProfileEvent -> RenderBuzzSetWorkspaceProfile(baseNote, accountViewModel)
-            is ThreadWindowBoundsEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Sync)
-            is WindowBoundsEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Sync)
+            is ArchiveRequestEvent -> {
+                RenderBuzzArchiveRequest(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is UnarchiveRequestEvent -> {
+                RenderBuzzUnarchiveRequest(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is ArchivedIdentityEvent -> {
+                RenderBuzzIdentityArchived(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is UnarchivedIdentityEvent -> {
+                RenderBuzzIdentityUnarchived(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is ArchivedIdentitiesListEvent -> {
+                RenderBuzzArchivedIdentitiesList(baseNote, accountViewModel, nav)
+            }
+
+            is SystemMessageEvent -> {
+                RenderBuzzSystemMessageCard(baseNote, accountViewModel, nav)
+            }
+
+            is CanvasEvent -> {
+                RenderBuzzCanvas(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is StreamMessageEditEvent -> {
+                RenderBuzzMessageEdit(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is StreamMessagePinnedEvent -> {
+                RenderBuzzMessagePinned(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is PinMessageEvent, is UnpinMessageEvent -> {
+                RenderBuzzPinCommand(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is StreamMessageBookmarkedEvent -> {
+                RenderBuzzMessageBookmarked(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is StreamMessageScheduledEvent -> {
+                RenderBuzzMessageScheduled(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is StreamReminderEvent -> {
+                RenderBuzzReminder(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is StreamMessageDiffEvent -> {
+                RenderBuzzDiffCard(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is ChannelSummaryEvent -> {
+                RenderBuzzChannelSummary(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is PresenceSnapshotEvent -> {
+                RenderBuzzPresenceSnapshot(baseNote, accountViewModel, nav)
+            }
+
+            is ThreadSummaryEvent -> {
+                RenderBuzzThreadSummary(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is ForumPostEvent -> {
+                RenderBuzzForumPost(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is ForumCommentEvent -> {
+                RenderBuzzForumComment(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is ForumVoteEvent -> {
+                RenderBuzzForumVoteCard(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is HuddleStartedEvent -> {
+                RenderBuzzHuddleStarted(baseNote, accountViewModel, nav)
+            }
+
+            is HuddleParticipantJoinedEvent -> {
+                RenderBuzzHuddleJoined(baseNote, accountViewModel, nav)
+            }
+
+            is HuddleParticipantLeftEvent -> {
+                RenderBuzzHuddleLeft(baseNote, accountViewModel, nav)
+            }
+
+            is HuddleEndedEvent -> {
+                RenderBuzzHuddleEnded(baseNote, accountViewModel, nav)
+            }
+
+            is HuddleLivenessEvent -> {
+                RenderBuzzHuddleLiveness(baseNote, accountViewModel, nav)
+            }
+
+            is HuddleGuidelinesEvent -> {
+                RenderBuzzHuddleGuidelines(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is HuddleReactionEvent -> {
+                RenderBuzzHuddleReaction(baseNote)
+            }
+
+            is JobRequestEvent -> {
+                RenderBuzzJobRequest(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is JobAcceptedEvent -> {
+                RenderBuzzJobAccepted(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is JobProgressEvent -> {
+                RenderBuzzJobProgress(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is JobResultEvent -> {
+                RenderBuzzJobResult(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is JobCancelEvent -> {
+                RenderBuzzJobCancel(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is JobErrorEvent -> {
+                RenderBuzzJobError(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is DmOpenEvent -> {
+                RenderBuzzDmOpen(baseNote, accountViewModel, nav)
+            }
+
+            is DmCreatedEvent -> {
+                RenderBuzzDmCreated(baseNote, accountViewModel, nav)
+            }
+
+            is DmAddMemberEvent -> {
+                RenderBuzzDmAddMember(baseNote, accountViewModel, nav)
+            }
+
+            is DmHideEvent -> {
+                RenderBuzzDmHide(baseNote, accountViewModel, nav)
+            }
+
+            is DmVisibilityEvent -> {
+                RenderBuzzDmVisibility(baseNote, accountViewModel, nav)
+            }
+
+            is PresenceUpdateEvent -> {
+                RenderBuzzPresenceUpdate(baseNote, accountViewModel, nav)
+            }
+
+            is TypingIndicatorEvent -> {
+                RenderBuzzTyping(baseNote, accountViewModel, nav)
+            }
+
+            is MemberRemovedNotificationEvent -> {
+                RenderBuzzMemberRemoved(baseNote, accountViewModel, nav)
+            }
+
+            is ModerationBanEvent -> {
+                RenderBuzzModerationBan(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is ModerationTimeoutEvent -> {
+                RenderBuzzModerationTimeout(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is ModerationUntimeoutEvent -> {
+                RenderBuzzModerationUntimeout(baseNote, accountViewModel, nav)
+            }
+
+            is ModerationResolveReportEvent -> {
+                RenderBuzzModerationResolveReport(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is ProductFeedbackEvent -> {
+                RenderBuzzProductFeedback(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is RelayAdminAddMemberEvent -> {
+                RenderBuzzRelayAdminAddMember(baseNote, accountViewModel, nav)
+            }
+
+            is RelayAdminRemoveMemberEvent -> {
+                RenderBuzzRelayAdminRemoveMember(baseNote, accountViewModel, nav)
+            }
+
+            is RelayAdminChangeRoleEvent -> {
+                RenderBuzzRelayAdminChangeRole(baseNote, accountViewModel, nav)
+            }
+
+            is SetWorkspaceProfileEvent -> {
+                RenderBuzzSetWorkspaceProfile(baseNote, accountViewModel)
+            }
+
+            is ThreadWindowBoundsEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Sync)
+            }
+
+            is WindowBoundsEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Sync)
+            }
 
             // NIP-29 group moderation and metadata, NIP-28 channel moderation, Concord, location chats.
-            is GroupPutUserEvent -> RenderGroupPutUser(baseNote, backgroundColor, accountViewModel, nav)
-            is GroupRemoveUserEvent -> RenderGroupRemoveUser(baseNote, backgroundColor, accountViewModel, nav)
-            is GroupEditMetadataEvent -> RenderGroupEditMetadata(baseNote, backgroundColor, accountViewModel, nav)
-            is GroupDeleteEventEvent -> RenderGroupDeleteEvent(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is CreateGroupEvent -> RenderCreateGroup(baseNote, backgroundColor, accountViewModel, nav)
-            is DeleteGroupEvent -> RenderDeleteGroup(baseNote, backgroundColor, accountViewModel, nav)
-            is GroupCreateInviteEvent -> RenderGroupCreateInvite(baseNote, accountViewModel, nav)
-            is GroupUpdatePinListEvent -> RenderGroupUpdatePinList(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is GroupJoinRequestEvent -> RenderGroupJoinRequest(baseNote, backgroundColor, accountViewModel, nav)
-            is GroupLeaveRequestEvent -> RenderGroupLeaveRequest(baseNote, backgroundColor, accountViewModel, nav)
-            is GroupAdminsEvent -> RenderGroupAdmins(baseNote, accountViewModel, nav)
-            is GroupMembersEvent -> RenderGroupMembers(baseNote, accountViewModel, nav)
-            is GroupRolesEvent -> RenderGroupRoles(baseNote, backgroundColor, accountViewModel, nav)
-            is GroupParticipantsEvent -> RenderGroupParticipants(baseNote, accountViewModel, nav)
-            is GroupPinnedEvent -> RenderGroupPinned(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is ChannelPinsEvent -> RenderBuzzChannelPins(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is ChannelHideMessageEvent -> RenderChannelHideMessage(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is ChannelMuteUserEvent -> RenderChannelMuteUser(baseNote, backgroundColor, accountViewModel, nav)
-            is PublicChatListEvent -> RenderPublicChatList(baseNote, backgroundColor, accountViewModel, nav)
-            is EphemeralChatListEvent -> RenderEphemeralChatList(baseNote, backgroundColor, accountViewModel, nav)
-            is EphemeralChatEvent -> RenderEphemeralChat(baseNote, backgroundColor, accountViewModel, nav)
-            is GeohashChatEvent -> RenderGeohashChat(baseNote, backgroundColor, accountViewModel, nav)
-            is GeohashPresenceEvent -> RenderGeohashPresence(baseNote, nav)
-            is AdminCommandEvent -> RenderNestsAdminCommand(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is CommunityRulesEvent -> RenderCommunityRules(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is LiveActivitiesRaidEvent -> RenderLiveActivityRaid(baseNote, backgroundColor, accountViewModel, nav)
-            is ConcordChatEditEvent -> RenderConcordChatEdit(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is ConcordTimerNoticeEvent -> RenderConcordTimerNotice(baseNote, accountViewModel, nav)
-            is ControlEditionEvent -> RenderConcordControlEdition(baseNote)
-            is ConcordInviteBundleEvent -> RenderConcordInviteBundle(baseNote)
-            is ConcordCommunityListEvent -> RenderPrivateKindCard(baseNote)
-            is ConcordCommunityListFragmentEvent -> RenderPrivateKindCard(baseNote)
-            is ConcordInviteListEvent -> RenderPrivateKindCard(baseNote)
-            is RelayInviteRequestEvent -> RenderRelayInviteRequest(baseNote)
-            is RelayRoleEvent -> RenderRelayRole(baseNote, backgroundColor, accountViewModel, nav)
+            is GroupPutUserEvent -> {
+                RenderGroupPutUser(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is GroupRemoveUserEvent -> {
+                RenderGroupRemoveUser(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is GroupEditMetadataEvent -> {
+                RenderGroupEditMetadata(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is GroupDeleteEventEvent -> {
+                RenderGroupDeleteEvent(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is CreateGroupEvent -> {
+                RenderCreateGroup(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is DeleteGroupEvent -> {
+                RenderDeleteGroup(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is GroupCreateInviteEvent -> {
+                RenderGroupCreateInvite(baseNote, accountViewModel, nav)
+            }
+
+            is GroupUpdatePinListEvent -> {
+                RenderGroupUpdatePinList(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is GroupJoinRequestEvent -> {
+                RenderGroupJoinRequest(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is GroupLeaveRequestEvent -> {
+                RenderGroupLeaveRequest(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is GroupAdminsEvent -> {
+                RenderGroupAdmins(baseNote, accountViewModel, nav)
+            }
+
+            is GroupMembersEvent -> {
+                RenderGroupMembers(baseNote, accountViewModel, nav)
+            }
+
+            is GroupRolesEvent -> {
+                RenderGroupRoles(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is GroupParticipantsEvent -> {
+                RenderGroupParticipants(baseNote, accountViewModel, nav)
+            }
+
+            is GroupPinnedEvent -> {
+                RenderGroupPinned(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is ChannelPinsEvent -> {
+                RenderBuzzChannelPins(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is ChannelHideMessageEvent -> {
+                RenderChannelHideMessage(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is ChannelMuteUserEvent -> {
+                RenderChannelMuteUser(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is PublicChatListEvent -> {
+                RenderPublicChatList(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is EphemeralChatListEvent -> {
+                RenderEphemeralChatList(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is EphemeralChatEvent -> {
+                RenderEphemeralChat(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is GeohashChatEvent -> {
+                RenderGeohashChat(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is GeohashPresenceEvent -> {
+                RenderGeohashPresence(baseNote, nav)
+            }
+
+            is AdminCommandEvent -> {
+                RenderNestsAdminCommand(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is CommunityRulesEvent -> {
+                RenderCommunityRules(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is LiveActivitiesRaidEvent -> {
+                RenderLiveActivityRaid(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is ConcordChatEditEvent -> {
+                RenderConcordChatEdit(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is ConcordTimerNoticeEvent -> {
+                RenderConcordTimerNotice(baseNote, accountViewModel, nav)
+            }
+
+            is ControlEditionEvent -> {
+                RenderConcordControlEdition(baseNote)
+            }
+
+            is ConcordInviteBundleEvent -> {
+                RenderConcordInviteBundle(baseNote)
+            }
+
+            is ConcordCommunityListEvent -> {
+                RenderPrivateKindCard(baseNote)
+            }
+
+            is ConcordCommunityListFragmentEvent -> {
+                RenderPrivateKindCard(baseNote)
+            }
+
+            is ConcordInviteListEvent -> {
+                RenderPrivateKindCard(baseNote)
+            }
+
+            is RelayInviteRequestEvent -> {
+                RenderRelayInviteRequest(baseNote)
+            }
+
+            is RelayRoleEvent -> {
+                RenderRelayRole(baseNote, backgroundColor, accountViewModel, nav)
+            }
 
             // Encrypted and protocol plumbing (MLS, gift wraps, wallet connect, calls, push): a card
             // that names the kind, never the ciphertext; zap requests and key packages show their public fields.
             // Zaps and payment requests
-            is ZapRequestEvent -> RenderZapRequest(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is PrivateZapEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Bolt)
-            is Bolt12ZapIntentEvent -> RenderBolt12ZapIntent(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            is ZapRequestEvent -> {
+                RenderZapRequest(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is PrivateZapEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Bolt)
+            }
+
+            is Bolt12ZapIntentEvent -> {
+                RenderBolt12ZapIntent(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
             // NIP-47 wallet connect
-            is NwcInfoEvent -> RenderNwcInfo(baseNote)
-            is NwcRequestEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Payment)
-            is NwcResponseEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Paid)
-            is NwcNotificationEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Notifications)
+            is NwcInfoEvent -> {
+                RenderNwcInfo(baseNote)
+            }
+
+            is NwcRequestEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Payment)
+            }
+
+            is NwcResponseEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Paid)
+            }
+
+            is NwcNotificationEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Notifications)
+            }
+
             // CLINK
-            is OfferEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Storefront)
-            is DebitEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Payment)
-            is ManageEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Settings)
+            is OfferEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Storefront)
+            }
+
+            is DebitEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Payment)
+            }
+
+            is ManageEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Settings)
+            }
+
             // NIP-60 Cashu wallet
-            is CashuWalletEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.AccountBalanceWallet)
+            is CashuWalletEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.AccountBalanceWallet)
+            }
+
             // AI agent keys (kind 12000): encrypted to the author, never drawn
-            is AgentKeyEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Key)
+            is AgentKeyEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Key)
+            }
+
             // NIP-FB scheduled tasks (kind 34817): encrypted to the author, never drawn
-            is ScheduledTaskEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Schedule)
-            is CashuTokenEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Paid)
-            is CashuSpendingHistoryEvent -> RenderCashuSpendingHistory(baseNote, accountViewModel, nav)
-            is CashuMintQuoteEvent -> RenderCashuMintQuote(baseNote)
+            is ScheduledTaskEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Schedule)
+            }
+
+            is CashuTokenEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Paid)
+            }
+
+            is CashuSpendingHistoryEvent -> {
+                RenderCashuSpendingHistory(baseNote, accountViewModel, nav)
+            }
+
+            is CashuMintQuoteEvent -> {
+                RenderCashuMintQuote(baseNote)
+            }
+
             // Marmot MLS (KeyPackageEvent 30443 and LegacyKeyPackageEvent 443 share PublishedKeyPackage)
-            is PublishedKeyPackage -> RenderMarmotKeyPackage(baseNote)
-            is KeyPackageRelayListEvent -> DisplayRelayList(baseNote, accountViewModel, nav)
-            is WelcomeEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.GroupAdd)
-            is GroupEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Groups)
-            is NotificationRequestEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Notifications)
-            is TokenRequestEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Notifications)
-            is TokenListEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Notifications)
-            is TokenRemovalEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.NotificationsOff)
+            is PublishedKeyPackage -> {
+                RenderMarmotKeyPackage(baseNote)
+            }
+
+            is KeyPackageRelayListEvent -> {
+                DisplayRelayList(baseNote, accountViewModel, nav)
+            }
+
+            is WelcomeEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.GroupAdd)
+            }
+
+            is GroupEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Groups)
+            }
+
+            is NotificationRequestEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Notifications)
+            }
+
+            is TokenRequestEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Notifications)
+            }
+
+            is TokenListEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Notifications)
+            }
+
+            is TokenRemovalEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.NotificationsOff)
+            }
+
             // NIP-59 gift wraps and seals (EphemeralGiftWrapEvent extends GiftWrapEvent)
-            is GiftWrapEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Mail)
-            is SealEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Lock)
-            is PnsEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Lock)
+            is GiftWrapEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Mail)
+            }
+
+            is SealEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Lock)
+            }
+
+            is PnsEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Lock)
+            }
+
             // WebRTC calls
-            is CallOfferEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Call)
-            is CallAnswerEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Call)
-            is CallIceCandidateEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.SettingsInputAntenna)
-            is CallRenegotiateEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Sync)
-            is CallHangupEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.CallEnd)
-            is CallRejectEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.CallEnd)
+            is CallOfferEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Call)
+            }
+
+            is CallAnswerEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Call)
+            }
+
+            is CallIceCandidateEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.SettingsInputAntenna)
+            }
+
+            is CallRenegotiateEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Sync)
+            }
+
+            is CallHangupEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.CallEnd)
+            }
+
+            is CallRejectEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.CallEnd)
+            }
+
             // Remote signing, push, wake-up
-            is NostrConnectEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.PhonelinkLock)
-            is PushRegistrationEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Notifications)
-            is PushDeregistrationEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.NotificationsOff)
-            is PushPreferencesEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Tune)
-            is WakeUpEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Notifications)
+            is NostrConnectEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.PhonelinkLock)
+            }
+
+            is PushRegistrationEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Notifications)
+            }
+
+            is PushDeregistrationEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.NotificationsOff)
+            }
+
+            is PushPreferencesEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Tune)
+            }
+
+            is WakeUpEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Notifications)
+            }
+
             // Key decoupling
-            is EncryptionKeyListEvent -> RenderEncryptionKeyList(baseNote)
-            is EncryptionKeyRequestEvent -> RenderEncryptionKeyRequest(baseNote)
-            is EncryptionKeyTransferEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Key)
+            is EncryptionKeyListEvent -> {
+                RenderEncryptionKeyList(baseNote)
+            }
+
+            is EncryptionKeyRequestEvent -> {
+                RenderEncryptionKeyRequest(baseNote)
+            }
+
+            is EncryptionKeyTransferEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Key)
+            }
 
             // NIP-90 job requests and results. After the DVM kinds above that keep their own cards.
             // Base-class branches: they must stay AFTER the `is DvmStatusEvent` branch (a
             // DvmResponseEvent subclass), which keeps its own renderer. Content discovery results
             // (6300) are drawn here, as the notes their tag list names.
-            is DvmRequestEvent -> RenderDvmRequest(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is DvmResponseEvent -> RenderDvmResult(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is DvmHeartbeatEvent -> RenderDvmHeartbeat(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            is DvmRequestEvent -> {
+                RenderDvmRequest(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is DvmResponseEvent -> {
+                RenderDvmResult(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is DvmHeartbeatEvent -> {
+                RenderDvmHeartbeat(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
 
             // Git CI, repository state and developer records.
-            is CiWorkflowProgressEvent -> RenderCiWorkflowProgress(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is CiWorkflowResultEvent -> RenderCiWorkflowResult(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is CiJobResultEvent -> RenderCiJobResult(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is CiManualTriggerEvent -> RenderCiManualTrigger(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is CiServiceRequestEvent -> RenderCiServiceRequest(baseNote, accountViewModel, nav)
-            is CiServiceStopEvent -> RenderCiServiceStop(baseNote, accountViewModel, nav)
-            is CiCoordinatorAdvertisementEvent -> RenderCiCoordinatorAdvertisement(baseNote)
-            is CiRequestReadinessListEvent -> RenderCiRequestReadinessList(baseNote, accountViewModel, nav)
-            is CiRepositoryStatusEvent -> RenderCiRepositoryStatus(baseNote)
-            is CiSecretUpdateEvent -> RenderPrivateKindCard(baseNote, MaterialSymbols.Key)
-            is GitRepositoryStateEvent -> RenderGitRepositoryState(baseNote)
-            is UserGraspListEvent -> RenderUserGraspList(baseNote)
-            is IdentityProofEvent -> RenderIdentityProof(baseNote, backgroundColor, accountViewModel, nav)
-            is AssetBundleEvent -> RenderAssetBundle(baseNote, backgroundColor, accountViewModel, nav)
-            is SiteSnapshotEvent -> RenderSiteSnapshot(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is NappletSnapshotEvent -> RenderNappletSnapshot(baseNote, backgroundColor, accountViewModel, nav)
-            is MavenReleaseEvent, is MavenSnapshotEvent -> RenderMavenPublication(baseNote, accountViewModel, nav)
-            is FeedDefinitionEvent -> RenderFeedDefinition(baseNote, accountViewModel, nav)
-            is AppDataEvent -> RenderAppData(baseNote)
-            is NNSEvent -> RenderNNS(baseNote)
+            is CiWorkflowProgressEvent -> {
+                RenderCiWorkflowProgress(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is CiWorkflowResultEvent -> {
+                RenderCiWorkflowResult(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is CiJobResultEvent -> {
+                RenderCiJobResult(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is CiManualTriggerEvent -> {
+                RenderCiManualTrigger(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is CiServiceRequestEvent -> {
+                RenderCiServiceRequest(baseNote, accountViewModel, nav)
+            }
+
+            is CiServiceStopEvent -> {
+                RenderCiServiceStop(baseNote, accountViewModel, nav)
+            }
+
+            is CiCoordinatorAdvertisementEvent -> {
+                RenderCiCoordinatorAdvertisement(baseNote)
+            }
+
+            is CiRequestReadinessListEvent -> {
+                RenderCiRequestReadinessList(baseNote, accountViewModel, nav)
+            }
+
+            is CiRepositoryStatusEvent -> {
+                RenderCiRepositoryStatus(baseNote)
+            }
+
+            is CiSecretUpdateEvent -> {
+                RenderPrivateKindCard(baseNote, MaterialSymbols.Key)
+            }
+
+            is GitRepositoryStateEvent -> {
+                RenderGitRepositoryState(baseNote)
+            }
+
+            is UserGraspListEvent -> {
+                RenderUserGraspList(baseNote)
+            }
+
+            is IdentityProofEvent -> {
+                RenderIdentityProof(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is AssetBundleEvent -> {
+                RenderAssetBundle(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is SiteSnapshotEvent -> {
+                RenderSiteSnapshot(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is NappletSnapshotEvent -> {
+                RenderNappletSnapshot(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is MavenReleaseEvent, is MavenSnapshotEvent -> {
+                RenderMavenPublication(baseNote, accountViewModel, nav)
+            }
+
+            is FeedDefinitionEvent -> {
+                RenderFeedDefinition(baseNote, accountViewModel, nav)
+            }
+
+            is AppDataEvent -> {
+                RenderAppData(baseNote)
+            }
+
+            is NNSEvent -> {
+                RenderNNS(baseNote)
+            }
 
             // Buzz agents, workflows, teams and projects; OpenAgents capabilities; ContextVM.
-            is AgentProfileEvent -> RenderAgentProfile(baseNote)
-            is ManagedAgentEvent -> RenderManagedAgent(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is PersonaEvent -> RenderPersona(baseNote, backgroundColor, accountViewModel, nav)
-            is TeamEvent -> RenderAgentTeam(baseNote, backgroundColor, accountViewModel, nav)
-            is TeamCatalogEvent -> RenderAgentTeamCatalog(baseNote, backgroundColor, accountViewModel, nav)
-            is ProjectEvent -> RenderAgentProject(baseNote, backgroundColor, accountViewModel, nav)
-            is ArtifactEvent -> RenderAgentArtifact(baseNote, backgroundColor, accountViewModel, nav)
-            is ArtifactRemovalEvent -> RenderAgentArtifactRemoval(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is AuditEntryEvent -> RenderAgentAuditEntry(baseNote, accountViewModel, nav)
-            is WorkflowDefEvent -> RenderWorkflowDefinition(baseNote)
-            is WorkflowTriggerEvent -> RenderWorkflowTrigger(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is WorkflowTriggeredEvent, is WorkflowStepStartedEvent, is WorkflowStepCompletedEvent, is WorkflowStepFailedEvent, is WorkflowCompletedEvent, is WorkflowFailedEvent, is WorkflowCancelledEvent, is WorkflowApprovalRequestedEvent, is WorkflowApprovalGrantedEvent, is WorkflowApprovalDeniedEvent -> RenderWorkflowLifecycle(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is ApprovalGrantEvent, is ApprovalDenyEvent -> RenderWorkflowApprovalDecision(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is CapabilityDiscoveryEvent -> RenderCapabilityDiscovery(baseNote, backgroundColor, accountViewModel, nav)
-            is ExtensionListingEvent -> RenderExtensionListing(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            is ExtensionReleaseEvent -> RenderExtensionRelease(baseNote)
-            is CvmServerAnnouncementEvent -> RenderCvmServerAnnouncement(baseNote, backgroundColor, accountViewModel, nav)
-            is RoutstrNodeEvent -> RenderRoutstrNode(baseNote, nav)
-            is CvmToolsListEvent -> RenderCvmToolsList(baseNote, accountViewModel)
-            is EventReminderEvent -> RenderEventReminder(baseNote)
-            is AgentTurnMetricEvent -> RenderAgentTurnMetric(baseNote)
-            is EngramEvent -> RenderEngram(baseNote)
-            is ObserverFrameEvent -> RenderObserverFrame(baseNote)
-            is PairingEvent -> RenderAgentPairing(baseNote)
-            is PushLeaseEvent -> RenderPushLease(baseNote)
+            is AgentProfileEvent -> {
+                RenderAgentProfile(baseNote)
+            }
+
+            is ManagedAgentEvent -> {
+                RenderManagedAgent(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is PersonaEvent -> {
+                RenderPersona(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is TeamEvent -> {
+                RenderAgentTeam(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is TeamCatalogEvent -> {
+                RenderAgentTeamCatalog(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is ProjectEvent -> {
+                RenderAgentProject(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is ArtifactEvent -> {
+                RenderAgentArtifact(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is ArtifactRemovalEvent -> {
+                RenderAgentArtifactRemoval(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is AuditEntryEvent -> {
+                RenderAgentAuditEntry(baseNote, accountViewModel, nav)
+            }
+
+            is WorkflowDefEvent -> {
+                RenderWorkflowDefinition(baseNote)
+            }
+
+            is WorkflowTriggerEvent -> {
+                RenderWorkflowTrigger(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is WorkflowTriggeredEvent, is WorkflowStepStartedEvent, is WorkflowStepCompletedEvent, is WorkflowStepFailedEvent, is WorkflowCompletedEvent, is WorkflowFailedEvent, is WorkflowCancelledEvent, is WorkflowApprovalRequestedEvent, is WorkflowApprovalGrantedEvent, is WorkflowApprovalDeniedEvent -> {
+                RenderWorkflowLifecycle(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is ApprovalGrantEvent, is ApprovalDenyEvent -> {
+                RenderWorkflowApprovalDecision(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is CapabilityDiscoveryEvent -> {
+                RenderCapabilityDiscovery(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is ExtensionListingEvent -> {
+                RenderExtensionListing(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is ExtensionReleaseEvent -> {
+                RenderExtensionRelease(baseNote)
+            }
+
+            is CvmServerAnnouncementEvent -> {
+                RenderCvmServerAnnouncement(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is RoutstrNodeEvent -> {
+                RenderRoutstrNode(baseNote, nav)
+            }
+
+            is CvmToolsListEvent -> {
+                RenderCvmToolsList(baseNote, accountViewModel)
+            }
+
+            is EventReminderEvent -> {
+                RenderEventReminder(baseNote)
+            }
+
+            is AgentTurnMetricEvent -> {
+                RenderAgentTurnMetric(baseNote)
+            }
+
+            is EngramEvent -> {
+                RenderEngram(baseNote)
+            }
+
+            is ObserverFrameEvent -> {
+                RenderObserverFrame(baseNote)
+            }
+
+            is PairingEvent -> {
+                RenderAgentPairing(baseNote)
+            }
+
+            is PushLeaseEvent -> {
+                RenderPushLease(baseNote)
+            }
 
             else -> {
                 if (noteEvent != null && !hasTextCard(noteEvent)) {

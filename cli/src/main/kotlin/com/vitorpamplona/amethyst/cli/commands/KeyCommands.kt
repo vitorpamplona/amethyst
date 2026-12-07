@@ -160,10 +160,17 @@ object KeyCommands {
         val id =
             try {
                 when {
-                    input.startsWith("nsec") -> Identity.fromNsec(input)
-                    input.length == 64 && input.lowercase().all { it in "0123456789abcdef" } ->
+                    input.startsWith("nsec") -> {
+                        Identity.fromNsec(input)
+                    }
+
+                    input.length == 64 && input.lowercase().all { it in "0123456789abcdef" } -> {
                         Identity.fromPrivateKey(input.hexToByteArray())
-                    else -> return Output.error("bad_args", "expected an nsec or a 64-char hex private key")
+                    }
+
+                    else -> {
+                        return Output.error("bad_args", "expected an nsec or a 64-char hex private key")
+                    }
                 }
             } catch (e: Exception) {
                 return Output.error("bad_args", "could not parse secret key: ${e.message}")

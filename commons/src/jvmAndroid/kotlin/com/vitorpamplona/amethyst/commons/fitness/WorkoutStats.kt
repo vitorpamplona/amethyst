@@ -153,13 +153,20 @@ object WorkoutStats {
             elevationGainMeters = workouts.sumOf { it.elevationGainMeters ?: 0.0 },
             avgHeartRate =
                 when {
-                    withHeartRate.isEmpty() -> null
-                    heartRateWeight > 0 ->
+                    withHeartRate.isEmpty() -> {
+                        null
+                    }
+
+                    heartRateWeight > 0 -> {
                         withHeartRate
                             .sumOf { it.avgHeartRate!!.toDouble() * it.durationSeconds }
                             .div(heartRateWeight)
                             .roundToInt()
-                    else -> withHeartRate.map { it.avgHeartRate!! }.average().roundToInt()
+                    }
+
+                    else -> {
+                        withHeartRate.map { it.avgHeartRate!! }.average().roundToInt()
+                    }
                 },
             maxHeartRate = workouts.mapNotNull { it.maxHeartRate }.maxOrNull(),
         )

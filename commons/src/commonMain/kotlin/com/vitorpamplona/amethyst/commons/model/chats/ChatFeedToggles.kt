@@ -174,11 +174,15 @@ class ChatFeedToggles(
         redecryptEvictedDrafts()
         val removed = roomLock.withLock { chatroomList.removeMessagesIf { dmChatFeedTypeOf(it) == type } }
         when (type) {
-            ChatFeedType.NIP04 -> chatroomList.resetNip04History()
+            ChatFeedType.NIP04 -> {
+                chatroomList.resetNip04History()
+            }
+
             ChatFeedType.NIP17 -> {
                 forgetGiftWraps(removed)
                 chatroomList.giftWrapHistory.reset()
             }
+
             else -> {}
         }
         runDmProtocolOffHook(type)
@@ -193,7 +197,7 @@ class ChatFeedToggles(
         chatroomList.rooms.forEach { _, room ->
             room.messages.forEach { note -> (note.event as? DraftWrapEvent)?.let { if (draftRumor(it) == null) evicted += it } }
         }
-        evicted.forEach { decryptDraft(it) }
+        evicted.forEach { val _ = decryptDraft(it) }
     }
 
     /**

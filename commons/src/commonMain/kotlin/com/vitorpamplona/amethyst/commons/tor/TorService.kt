@@ -483,6 +483,7 @@ class TorService(
                             }
                             return@launch
                         }
+
                         -1 -> {
                             // No native client behind the proxy — a reset is in flight, or init
                             // failed. Nothing to promote; leave the status where it is so
@@ -490,7 +491,10 @@ class TorService(
                             Log.w("TorService") { "No Arti client while watching bootstrap — leaving status for the self-heal watchdog" }
                             return@launch
                         }
-                        else -> delay(BOOTSTRAP_POLL_MS)
+
+                        else -> {
+                            delay(BOOTSTRAP_POLL_MS)
+                        }
                     }
                 }
             }

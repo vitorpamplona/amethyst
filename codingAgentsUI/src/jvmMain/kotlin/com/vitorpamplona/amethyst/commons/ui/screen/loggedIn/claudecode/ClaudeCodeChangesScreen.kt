@@ -129,9 +129,11 @@ fun ClaudeCodeChangesScreen(
         },
     ) { padding ->
         when (val s = state) {
-            ChangesState.Loading ->
+            ChangesState.Loading -> {
                 Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            is ChangesState.Loaded ->
+            }
+
+            is ChangesState.Loaded -> {
                 Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                     // Lazy: a branch can carry hundreds of commits and files, and building every
                     // row and diff line up front made the screen slow to open and to scroll.
@@ -177,6 +179,7 @@ fun ClaudeCodeChangesScreen(
                         }
                     }
                 }
+            }
         }
     }
 

@@ -287,7 +287,10 @@ fun ConcordDirectInviteCard(
 
     val subtitle =
         when {
-            invite.expired -> stringRes(Res.string.concord_direct_invite_expired)
+            invite.expired -> {
+                stringRes(Res.string.concord_direct_invite_expired)
+            }
+
             invite.catchUp -> {
                 // Only the channels it newly adds, named as the held community folds them.
                 val names =
@@ -302,7 +305,10 @@ fun ConcordDirectInviteCard(
                     }
                 stringRes(Res.string.concord_direct_invite_catch_up, names.joinToString(", ") { "#$it" })
             }
-            else -> stringRes(Res.string.concord_direct_invite_from, senderName)
+
+            else -> {
+                stringRes(Res.string.concord_direct_invite_from, senderName)
+            }
         }
 
     ElevatedCard(Modifier.fillMaxWidth()) {
@@ -337,12 +343,18 @@ fun ConcordDirectInviteCard(
                             try {
                                 when (val result = accountViewModel.account.concord.acceptConcordDirectInvite(invite.wrapId)) {
                                     is ConcordInviteResult.Joined -> nav.nav(Route.ConcordServer(result.communityId))
+
                                     // The accept already running reports; this tap did nothing.
                                     is ConcordInviteResult.InProgress -> Unit
+
                                     is ConcordInviteResult.Expired -> accountViewModel.toastManager.toast(Res.string.concord_direct_invites_title, Res.string.concord_invite_failed_expired)
+
                                     is ConcordInviteResult.Banned -> accountViewModel.toastManager.toast(Res.string.concord_direct_invites_title, Res.string.concord_invite_failed_banned)
+
                                     is ConcordInviteResult.InvalidLink -> accountViewModel.toastManager.toast(Res.string.concord_direct_invites_title, Res.string.concord_invite_failed_invalid)
+
                                     is ConcordInviteResult.NotSaved -> accountViewModel.toastManager.toast(Res.string.concord_direct_invites_title, Res.string.concord_invite_failed_not_saved)
+
                                     else -> accountViewModel.toastManager.toast(Res.string.concord_direct_invites_title, Res.string.concord_direct_invite_accept_failed)
                                 }
                             } finally {

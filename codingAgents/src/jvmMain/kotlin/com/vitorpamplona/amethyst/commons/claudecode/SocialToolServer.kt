@@ -115,20 +115,62 @@ class SocialToolServer(
         val reaction = arguments.string("reaction")?.takeIf { it.isNotBlank() }
         val line =
             when (tool) {
-                REACT -> if (reaction != null) phrase(CardKey.REACT_WITH, verbatim(reaction), note) else phrase(CardKey.REACT_DEFAULT, note)
-                UNREACT -> if (reaction != null) phrase(CardKey.UNREACT_WITH, verbatim(reaction), note) else phrase(CardKey.UNREACT, note)
-                REPOST -> phrase(CardKey.REPOST, note)
-                DELETE -> phrase(CardKey.DELETE_NOTE, note)
-                FOLLOW -> phrase(CardKey.FOLLOW, person)
-                UNFOLLOW -> phrase(CardKey.UNFOLLOW, person)
-                FOLLOW_FEED -> phrase(CardKey.FOLLOW_FEED, feedCard(arguments))
-                UNFOLLOW_FEED -> phrase(CardKey.UNFOLLOW_FEED, feedCard(arguments))
-                MUTE -> phrase(CardKey.MUTE, person)
-                UNMUTE -> phrase(CardKey.UNMUTE, person)
-                MUTE_WORD -> phrase(CardKey.MUTE_WORD, verbatim(arguments.string("word").orEmpty()))
-                UNMUTE_WORD -> phrase(CardKey.UNMUTE_WORD, verbatim(arguments.string("word").orEmpty()))
-                MUTE_THREAD -> phrase(CardKey.MUTE_THREAD, note)
-                UNMUTE_THREAD -> phrase(CardKey.UNMUTE_THREAD, note)
+                REACT -> {
+                    if (reaction != null) phrase(CardKey.REACT_WITH, verbatim(reaction), note) else phrase(CardKey.REACT_DEFAULT, note)
+                }
+
+                UNREACT -> {
+                    if (reaction != null) phrase(CardKey.UNREACT_WITH, verbatim(reaction), note) else phrase(CardKey.UNREACT, note)
+                }
+
+                REPOST -> {
+                    phrase(CardKey.REPOST, note)
+                }
+
+                DELETE -> {
+                    phrase(CardKey.DELETE_NOTE, note)
+                }
+
+                FOLLOW -> {
+                    phrase(CardKey.FOLLOW, person)
+                }
+
+                UNFOLLOW -> {
+                    phrase(CardKey.UNFOLLOW, person)
+                }
+
+                FOLLOW_FEED -> {
+                    phrase(CardKey.FOLLOW_FEED, feedCard(arguments))
+                }
+
+                UNFOLLOW_FEED -> {
+                    phrase(CardKey.UNFOLLOW_FEED, feedCard(arguments))
+                }
+
+                MUTE -> {
+                    phrase(CardKey.MUTE, person)
+                }
+
+                UNMUTE -> {
+                    phrase(CardKey.UNMUTE, person)
+                }
+
+                MUTE_WORD -> {
+                    phrase(CardKey.MUTE_WORD, verbatim(arguments.string("word").orEmpty()))
+                }
+
+                UNMUTE_WORD -> {
+                    phrase(CardKey.UNMUTE_WORD, verbatim(arguments.string("word").orEmpty()))
+                }
+
+                MUTE_THREAD -> {
+                    phrase(CardKey.MUTE_THREAD, note)
+                }
+
+                UNMUTE_THREAD -> {
+                    phrase(CardKey.UNMUTE_THREAD, note)
+                }
+
                 REPORT -> {
                     val type = verbatim(arguments.string("type").orEmpty())
                     val reason = arguments.string("reason")?.takeIf { it.isNotBlank() }?.let { phrase(CardKey.REASON, verbatim(it)) }
@@ -138,21 +180,40 @@ class SocialToolServer(
                         cardOf(phrase(CardKey.REPORT_PERSON, person, type), reason)
                     }
                 }
-                BOOKMARK -> phrase(if (arguments.bool("private") == false) CardKey.BOOKMARK_PUBLIC else CardKey.BOOKMARK_PRIVATE, note)
-                UNBOOKMARK -> phrase(CardKey.UNBOOKMARK, note)
-                PIN -> phrase(CardKey.PIN, note)
-                UNPIN -> phrase(CardKey.UNPIN, note)
+
+                BOOKMARK -> {
+                    phrase(if (arguments.bool("private") == false) CardKey.BOOKMARK_PUBLIC else CardKey.BOOKMARK_PRIVATE, note)
+                }
+
+                UNBOOKMARK -> {
+                    phrase(CardKey.UNBOOKMARK, note)
+                }
+
+                PIN -> {
+                    phrase(CardKey.PIN, note)
+                }
+
+                UNPIN -> {
+                    phrase(CardKey.UNPIN, note)
+                }
+
                 ADD_TO_LIST -> {
                     val title = verbatim(listTitle(arguments.string("list")))
                     val private = arguments.bool("private") == true
                     when {
                         // A follow pack has public members only: edit_list refuses a private add to one.
                         isFollowPack(arguments.string("list")) -> phrase(if (private) CardKey.LIST_ADD_PACK_PRIVATE_REFUSED else CardKey.LIST_ADD_PACK, person, title)
+
                         private -> phrase(CardKey.LIST_ADD_PRIVATE, person, title)
+
                         else -> phrase(CardKey.LIST_ADD_PUBLIC, person, title)
                     }
                 }
-                REMOVE_FROM_LIST -> phrase(CardKey.LIST_REMOVE, person, verbatim(listTitle(arguments.string("list"))))
+
+                REMOVE_FROM_LIST -> {
+                    phrase(CardKey.LIST_REMOVE, person, verbatim(listTitle(arguments.string("list"))))
+                }
+
                 ZAP_PERSON -> {
                     val user = pubkeyOf(arguments.string("user"))?.let { account.cache.getUserIfExists(it) }
                     val sats = satsCard(arguments.long("sats"))
@@ -162,7 +223,10 @@ class SocialToolServer(
                         commentLine(arguments),
                     )
                 }
-                else -> null
+
+                else -> {
+                    null
+                }
             }
         return line?.let { cardOf(it) }
     }
@@ -476,15 +540,20 @@ class SocialToolServer(
     ): HostToolResult {
         val value = arguments.string("value")?.trim().orEmpty()
         return when (val feed = feedOf(arguments.string("type"), value)) {
-            is Feed.Problem -> HostToolResult(feed.message, isError = true)
+            is Feed.Problem -> {
+                HostToolResult(feed.message, isError = true)
+            }
+
             is Feed.Hashtag -> {
                 if ((feed.tag in account.interestList.flow.value) == follow) return HostToolResult(if (follow) "You already follow #${feed.tag}." else "You don't follow #${feed.tag}.")
                 if (follow) act("Followed #${feed.tag}.") { account.followHashtag(feed.tag) } else act("Unfollowed #${feed.tag}.") { account.unfollowHashtag(feed.tag) }
             }
+
             is Feed.Geohash -> {
                 if ((feed.geohash in account.geohashList.flow.value) == follow) return HostToolResult(if (follow) "You already follow the place ${feed.geohash}." else "You don't follow the place ${feed.geohash}.")
                 if (follow) act("Followed the place ${feed.geohash}.") { account.followGeohash(feed.geohash) } else act("Unfollowed the place ${feed.geohash}.") { account.unfollowGeohash(feed.geohash) }
             }
+
             is Feed.Relay -> {
                 val url: NormalizedRelayUrl = RelayUrlNormalizer.normalizeOrNull(feed.url) ?: return HostToolResult("$value isn't a relay address.", isError = true)
                 if ((url in account.favoriteRelayList.flowNoDefaults.value) == follow) return HostToolResult(if (follow) "You already follow ${url.url}." else "You don't follow ${url.url}.")
@@ -796,16 +865,26 @@ class SocialToolServer(
         ): Feed {
             if (value.isEmpty()) return Feed.Problem("Give the hashtag, geohash or relay address.")
             return when (type?.trim()?.lowercase()) {
-                "hashtag" ->
+                "hashtag" -> {
                     value
                         .removePrefix("#")
                         .trim()
                         .lowercase()
                         .takeIf { it.isNotEmpty() && it.none(Char::isWhitespace) }
                         ?.let { Feed.Hashtag(it) } ?: Feed.Problem("$value isn't a hashtag.")
-                "geohash" -> value.lowercase().takeIf { it.all { c -> c in GEOHASH_CHARS } }?.let { Feed.Geohash(it) } ?: Feed.Problem("$value isn't a geohash (letters and digits from $GEOHASH_CHARS).")
-                "relay" -> Feed.Relay(if ("://" in value) value else "wss://$value")
-                else -> Feed.Problem("The type is hashtag, geohash or relay.")
+                }
+
+                "geohash" -> {
+                    value.lowercase().takeIf { it.all { c -> c in GEOHASH_CHARS } }?.let { Feed.Geohash(it) } ?: Feed.Problem("$value isn't a geohash (letters and digits from $GEOHASH_CHARS).")
+                }
+
+                "relay" -> {
+                    Feed.Relay(if ("://" in value) value else "wss://$value")
+                }
+
+                else -> {
+                    Feed.Problem("The type is hashtag, geohash or relay.")
+                }
             }
         }
 

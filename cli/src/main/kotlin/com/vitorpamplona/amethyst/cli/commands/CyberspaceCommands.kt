@@ -271,7 +271,7 @@ object CyberspaceCommands {
 
         val common = mapOf("opened" to true, "height" to height, "lookup_id" to bag.lookupId())
         when (contents) {
-            is CyberspaceBagContents.Items ->
+            is CyberspaceBagContents.Items -> {
                 Output.emit(
                     common +
                         mapOf(
@@ -291,8 +291,9 @@ object CyberspaceCommands {
                                 },
                         ),
                 )
+            }
 
-            is CyberspaceBagContents.Opaque ->
+            is CyberspaceBagContents.Opaque -> {
                 Output.emit(
                     common +
                         mapOf(
@@ -302,6 +303,7 @@ object CyberspaceCommands {
                             "text" to asText(contents.bytes),
                         ),
                 )
+            }
         }
         return 0
     }

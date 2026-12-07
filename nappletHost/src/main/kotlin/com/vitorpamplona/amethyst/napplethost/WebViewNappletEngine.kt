@@ -254,9 +254,15 @@ open class NappletWebViewClient : WebViewClient() {
                     ?.let { WebViewNappletEngine.toWebResponse(url, it) }
                     ?: WebViewNappletEngine.notFound()
             }
-            NappletRequestKind.CANCEL -> WebViewNappletEngine.notFound()
+
+            NappletRequestKind.CANCEL -> {
+                WebViewNappletEngine.notFound()
+            }
+
             // A page's own documents, and a site's traffic through the claimed route.
-            NappletRequestKind.LOCAL, NappletRequestKind.NETWORK, NappletRequestKind.PAPER_ART -> null
+            NappletRequestKind.LOCAL, NappletRequestKind.NETWORK, NappletRequestKind.PAPER_ART -> {
+                null
+            }
         }
     }
 

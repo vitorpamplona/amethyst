@@ -76,9 +76,18 @@ class NappletIntentDispatcher<K : Any>(
                 due.forEach { deliver(it.envelope) }
                 null
             }
-            is NappletIntentRequest.Available -> NappletProtocolJson.encodeIntentAvailableResult(catalog().availability(request.archetype))
-            is NappletIntentRequest.Handlers -> NappletProtocolJson.encodeIntentHandlersResult(catalog().allAvailability())
-            is NappletIntentRequest.Invoke -> invoke(source, request)
+
+            is NappletIntentRequest.Available -> {
+                NappletProtocolJson.encodeIntentAvailableResult(catalog().availability(request.archetype))
+            }
+
+            is NappletIntentRequest.Handlers -> {
+                NappletProtocolJson.encodeIntentHandlersResult(catalog().allAvailability())
+            }
+
+            is NappletIntentRequest.Invoke -> {
+                invoke(source, request)
+            }
         }
 
     private suspend fun invoke(
@@ -94,7 +103,9 @@ class NappletIntentDispatcher<K : Any>(
         val handler =
             when (val asked = request.handler) {
                 null, DEFAULT -> candidates.first()
+
                 CHOOSE -> candidates.singleOrNull() ?: return NappletProtocolJson.encodeIntentInvokeResult(request, null, "user cancelled")
+
                 // Only a napplet the user installed may be named, and it must take this convention.
                 else -> candidates.firstOrNull { it.id == asked } ?: return NappletProtocolJson.encodeIntentInvokeResult(request, null, "no handler")
             }

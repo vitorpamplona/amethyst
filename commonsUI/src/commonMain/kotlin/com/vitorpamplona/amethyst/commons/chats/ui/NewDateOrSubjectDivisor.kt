@@ -61,8 +61,14 @@ fun NewDateOrSubjectDivisor(
         val author = note.author
         val text =
             when {
-                author == null -> newSubject
-                accountViewModel.isLoggedUser(author) -> stringRes(Res.string.chat_subject_changed_by_you, newSubject)
+                author == null -> {
+                    newSubject
+                }
+
+                accountViewModel.isLoggedUser(author) -> {
+                    stringRes(Res.string.chat_subject_changed_by_you, newSubject)
+                }
+
                 else -> {
                     val name by observeUserName(author, accountViewModel)
                     stringRes(Res.string.chat_subject_changed_by, name, newSubject)

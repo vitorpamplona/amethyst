@@ -252,35 +252,60 @@ private fun text(
 
 private fun LnurlFailureDetail.txt(): NoticeTxt =
     when (this) {
-        is LnurlFailureDetail.ServerMessage -> raw(text)
-        is LnurlFailureDetail.HttpStatus ->
+        is LnurlFailureDetail.ServerMessage -> {
+            raw(text)
+        }
+
+        is LnurlFailureDetail.HttpStatus -> {
             HttpStatusMessages.resourceIdFor(code)?.let { str(it) }
                 ?: raw(reason.ifBlank { null } ?: code.toString())
+        }
     }
 
 /** The sentence for a NIP-47 [NwcFailure], shared by every payment surface. */
 fun NwcFailure.txt(): NoticeTxt =
     when (this) {
-        NwcFailure.Unreadable -> str(Res.string.wallet_connect_unreadable_response_error)
-        is NwcFailure.Refused -> message?.let { raw(it) } ?: str(Res.string.error_parsing_error_message)
-        NwcFailure.TimedOut ->
+        NwcFailure.Unreadable -> {
+            str(Res.string.wallet_connect_unreadable_response_error)
+        }
+
+        is NwcFailure.Refused -> {
+            message?.let { raw(it) } ?: str(Res.string.error_parsing_error_message)
+        }
+
+        NwcFailure.TimedOut -> {
             NoticeTxt.Plural(
                 Res.plurals.wallet_connect_no_response_error,
                 NwcSignerState.NWC_RESPONSE_TIMEOUT_SECONDS,
                 listOf(raw(NwcSignerState.NWC_RESPONSE_TIMEOUT_SECONDS.toString())),
             )
+        }
     }
 
 /** The one place a [UserNotice] becomes words. Exhaustive: a new notice must be given its text here. */
 fun UserNotice.text(): NoticeText =
     when (this) {
-        SignerNotice.ReadOnly -> text(Res.string.read_only_user, Res.string.login_with_a_private_key_to_be_able_to_sign_events)
-        SignerNotice.UnauthorizedDecryption -> text(Res.string.unauthorized_exception, Res.string.unauthorized_exception_description)
-        SignerNotice.SignerNotFound -> text(Res.string.signer_not_found_exception, Res.string.signer_not_found_exception_description)
-        is SignerNotice.Failed ->
+        SignerNotice.ReadOnly -> {
+            text(Res.string.read_only_user, Res.string.login_with_a_private_key_to_be_able_to_sign_events)
+        }
+
+        SignerNotice.UnauthorizedDecryption -> {
+            text(Res.string.unauthorized_exception, Res.string.unauthorized_exception_description)
+        }
+
+        SignerNotice.SignerNotFound -> {
+            text(Res.string.signer_not_found_exception, Res.string.signer_not_found_exception_description)
+        }
+
+        is SignerNotice.Failed -> {
             NoticeText(Res.string.signer_not_found_exception, str(Res.string.signer_illegal_state_exception_description), cause)
-        is ActionFailed -> NoticeText(Res.string.action_failed_title, str(Res.string.action_failed_description), cause)
-        is PostNotSent ->
+        }
+
+        is ActionFailed -> {
+            NoticeText(Res.string.action_failed_title, str(Res.string.action_failed_description), cause)
+        }
+
+        is PostNotSent -> {
             NoticeText(
                 Res.string.post_not_sent_title,
                 str(
@@ -292,30 +317,58 @@ fun UserNotice.text(): NoticeText =
                 ),
                 cause,
             )
+        }
 
-        EmojiListNotice.NotLoaded -> text(Res.string.emoji_list_not_loaded_title, Res.string.emoji_list_not_loaded_description)
+        EmojiListNotice.NotLoaded -> {
+            text(Res.string.emoji_list_not_loaded_title, Res.string.emoji_list_not_loaded_description)
+        }
 
-        MuteSetSubscriptionNotice.ListNotLoaded -> text(Res.string.hidden_words_lists_title, Res.string.mute_set_subscriptions_not_loaded_description)
+        MuteSetSubscriptionNotice.ListNotLoaded -> {
+            text(Res.string.hidden_words_lists_title, Res.string.mute_set_subscriptions_not_loaded_description)
+        }
 
-        NoteActionNotice.CannotQuoteDraft -> text(Res.string.draft_note, Res.string.it_s_not_possible_to_quote_to_a_draft_note)
-        NoteActionNotice.ReadOnlyCannotBoost -> text(Res.string.read_only_user, Res.string.login_with_a_private_key_to_be_able_to_boost_posts)
-        NoteActionNotice.CitesPrivateNote -> text(Res.string.private_rumor_info_title, Res.string.private_note_cited_publicly)
-        NoteActionNotice.CannotSendPrivately -> text(Res.string.private_rumor_info_title, Res.string.private_note_cannot_send_privately)
+        NoteActionNotice.CannotQuoteDraft -> {
+            text(Res.string.draft_note, Res.string.it_s_not_possible_to_quote_to_a_draft_note)
+        }
 
-        is UploadNotice.VideoCompressionFailed ->
+        NoteActionNotice.ReadOnlyCannotBoost -> {
+            text(Res.string.read_only_user, Res.string.login_with_a_private_key_to_be_able_to_boost_posts)
+        }
+
+        NoteActionNotice.CitesPrivateNote -> {
+            text(Res.string.private_rumor_info_title, Res.string.private_note_cited_publicly)
+        }
+
+        NoteActionNotice.CannotSendPrivately -> {
+            text(Res.string.private_rumor_info_title, Res.string.private_note_cannot_send_privately)
+        }
+
+        is UploadNotice.VideoCompressionFailed -> {
             NoticeText(
                 Res.string.video_compression_failed_title,
                 reason?.let { str(Res.string.video_compression_failed_message_with_reason, raw(it)) } ?: str(Res.string.video_compression_failed_message),
             )
-        UploadNotice.HevcUnavailable -> text(Res.string.video_compression_hevc_unavailable_title, Res.string.video_compression_hevc_unavailable_message)
-        UploadNotice.HdrSource -> text(Res.string.video_compression_hdr_title, Res.string.video_compression_hdr_message)
-        UploadNotice.CompressionNotSmaller -> text(Res.string.video_compression_not_smaller_title, Res.string.video_compression_not_smaller_message)
-        is UploadNotice.UploadedToAnotherServer ->
+        }
+
+        UploadNotice.HevcUnavailable -> {
+            text(Res.string.video_compression_hevc_unavailable_title, Res.string.video_compression_hevc_unavailable_message)
+        }
+
+        UploadNotice.HdrSource -> {
+            text(Res.string.video_compression_hdr_title, Res.string.video_compression_hdr_message)
+        }
+
+        UploadNotice.CompressionNotSmaller -> {
+            text(Res.string.video_compression_not_smaller_title, Res.string.video_compression_not_smaller_message)
+        }
+
+        is UploadNotice.UploadedToAnotherServer -> {
             NoticeText(
                 Res.string.upload_other_server_title,
                 reason?.let { str(Res.string.upload_other_server_message_with_reason, raw(chosenServer), raw(usedServer), raw(it)) }
                     ?: str(Res.string.upload_other_server_message, raw(chosenServer), raw(usedServer)),
             )
+        }
 
         is PowPublishFailed -> {
             val kindLabel = str(powKindLabelRes(kind))
@@ -334,7 +387,8 @@ fun UserNotice.text(): NoticeText =
                 text(Res.string.concord_kicked_title, Res.string.concord_kicked_message_unnamed)
             }
         }
-        is ConcordNotice.PinFailed ->
+
+        is ConcordNotice.PinFailed -> {
             text(
                 Res.string.concord_pin_failed_title,
                 when (outcome) {
@@ -345,6 +399,8 @@ fun UserNotice.text(): NoticeText =
                     else -> Res.string.concord_pin_failed_generic
                 },
             )
+        }
+
         is ConcordNotice.JoinNotSaved -> {
             val name = communityName?.takeIf { it.isNotBlank() }
             if (name != null) {
@@ -353,18 +409,48 @@ fun UserNotice.text(): NoticeText =
                 text(Res.string.concord_direct_invites_title, Res.string.concord_invite_failed_not_saved)
             }
         }
-        ConcordNotice.DissolveFailed -> text(Res.string.concord_dissolve_community, Res.string.concord_dissolve_failed)
-        ConcordNotice.InviteNotMinted -> text(Res.string.concord_invite_title, Res.string.concord_invite_mint_failed)
-        is RelayGroupNotice.PinRefused ->
+
+        ConcordNotice.DissolveFailed -> {
+            text(Res.string.concord_dissolve_community, Res.string.concord_dissolve_failed)
+        }
+
+        ConcordNotice.InviteNotMinted -> {
+            text(Res.string.concord_invite_title, Res.string.concord_invite_mint_failed)
+        }
+
+        is RelayGroupNotice.PinRefused -> {
             NoticeText(if (unpin) Res.string.relay_group_unpin_refused_title else Res.string.relay_group_pin_refused_title, raw(reason))
-        RelayGroupCreateNotice.Unconfirmed -> text(Res.string.relay_group_create_unconfirmed_title, Res.string.relay_group_create_unconfirmed)
-        RelayGroupCreateNotice.NotFollowed -> text(Res.string.relay_group_create_not_followed_title, Res.string.relay_group_create_not_followed)
-        ConcordNotice.ChannelKeyRotated -> text(Res.string.concord_channel_rotate_key, Res.string.concord_channel_rotate_key_done)
-        ConcordNotice.ChannelKeyRotationFailed -> text(Res.string.concord_channel_rotate_key, Res.string.concord_channel_rotate_key_failed)
-        ConcordNotice.RolesUpdateFailed -> text(Res.string.concord_members_roles_title, Res.string.concord_members_roles_failed)
-        ConcordNotice.RoleBitsNotHeld -> text(Res.string.concord_role_editor_title, Res.string.concord_role_editor_bits_not_held)
-        ConcordNotice.KickFailed -> text(Res.string.concord_members_title, Res.string.concord_members_kick_failed)
-        is ConcordNotice.RolesV2Unsupported ->
+        }
+
+        RelayGroupCreateNotice.Unconfirmed -> {
+            text(Res.string.relay_group_create_unconfirmed_title, Res.string.relay_group_create_unconfirmed)
+        }
+
+        RelayGroupCreateNotice.NotFollowed -> {
+            text(Res.string.relay_group_create_not_followed_title, Res.string.relay_group_create_not_followed)
+        }
+
+        ConcordNotice.ChannelKeyRotated -> {
+            text(Res.string.concord_channel_rotate_key, Res.string.concord_channel_rotate_key_done)
+        }
+
+        ConcordNotice.ChannelKeyRotationFailed -> {
+            text(Res.string.concord_channel_rotate_key, Res.string.concord_channel_rotate_key_failed)
+        }
+
+        ConcordNotice.RolesUpdateFailed -> {
+            text(Res.string.concord_members_roles_title, Res.string.concord_members_roles_failed)
+        }
+
+        ConcordNotice.RoleBitsNotHeld -> {
+            text(Res.string.concord_role_editor_title, Res.string.concord_role_editor_bits_not_held)
+        }
+
+        ConcordNotice.KickFailed -> {
+            text(Res.string.concord_members_title, Res.string.concord_members_kick_failed)
+        }
+
+        is ConcordNotice.RolesV2Unsupported -> {
             text(
                 Res.string.concord_roles_v2_title,
                 when (editor) {
@@ -373,44 +459,91 @@ fun UserNotice.text(): NoticeText =
                     ConcordNotice.RolesV2Editor.PRIVATE_CHANNEL -> Res.string.concord_roles_v2_private_channel_unsupported
                 },
             )
+        }
 
-        Bolt12OfferNotice.PaymentSent -> text(Res.string.bolt12_offers, Res.string.bolt12_payment_sent)
-        MarmotNotice.ResetDone -> text(Res.string.reset_marmot_state, Res.string.reset_marmot_success)
-        is MarmotNotice.ResetFailed -> NoticeText(Res.string.reset_marmot_state, str(Res.string.reset_marmot_failure, raw(message)))
-        MarmotNotice.EmojiNotAttached -> text(Res.string.emoji_packs_title, Res.string.marmot_emoji_upload_failed)
-        MarmotNotice.MediaEpochMoved -> text(Res.string.marmot_group_default_name, Res.string.marmot_media_epoch_moved)
+        Bolt12OfferNotice.PaymentSent -> {
+            text(Res.string.bolt12_offers, Res.string.bolt12_payment_sent)
+        }
 
-        is Bolt12OfferNotice.PaymentFailed -> NoticeText(Res.string.bolt12_offers, str(Res.string.bolt12_payment_failed, raw(detail)))
+        MarmotNotice.ResetDone -> {
+            text(Res.string.reset_marmot_state, Res.string.reset_marmot_success)
+        }
 
-        NutzapNotice.PrivateNote -> text(Res.string.nutzap_failed_title, Res.string.nutzap_failed_private_note)
-        NutzapNotice.NoRecipient -> text(Res.string.nutzap_failed_title, Res.string.nutzap_failed_no_recipient)
-        NutzapNotice.NoEvent -> text(Res.string.nutzap_failed_title, Res.string.nutzap_failed_no_event)
-        is NutzapNotice.MintFailed -> NoticeText(Res.string.nutzap_failed_title, raw(detail))
-        is NutzapNotice.SendAborted -> NoticeText(if (sent) PAID_BUT_NOT_RECORDED else Res.string.nutzap_failed_title, txt())
+        is MarmotNotice.ResetFailed -> {
+            NoticeText(Res.string.reset_marmot_state, str(Res.string.reset_marmot_failure, raw(message)))
+        }
 
-        is CashuRedeemNotice.Redeemed ->
+        MarmotNotice.EmojiNotAttached -> {
+            text(Res.string.emoji_packs_title, Res.string.marmot_emoji_upload_failed)
+        }
+
+        MarmotNotice.MediaEpochMoved -> {
+            text(Res.string.marmot_group_default_name, Res.string.marmot_media_epoch_moved)
+        }
+
+        is Bolt12OfferNotice.PaymentFailed -> {
+            NoticeText(Res.string.bolt12_offers, str(Res.string.bolt12_payment_failed, raw(detail)))
+        }
+
+        NutzapNotice.PrivateNote -> {
+            text(Res.string.nutzap_failed_title, Res.string.nutzap_failed_private_note)
+        }
+
+        NutzapNotice.NoRecipient -> {
+            text(Res.string.nutzap_failed_title, Res.string.nutzap_failed_no_recipient)
+        }
+
+        NutzapNotice.NoEvent -> {
+            text(Res.string.nutzap_failed_title, Res.string.nutzap_failed_no_event)
+        }
+
+        is NutzapNotice.MintFailed -> {
+            NoticeText(Res.string.nutzap_failed_title, raw(detail))
+        }
+
+        is NutzapNotice.SendAborted -> {
+            NoticeText(if (sent) PAID_BUT_NOT_RECORDED else Res.string.nutzap_failed_title, txt())
+        }
+
+        is CashuRedeemNotice.Redeemed -> {
             NoticeText(
                 Res.string.cashu_successful_redemption,
                 str(Res.string.cashu_successful_redemption_explainer, raw(amountSats.toString()), raw(feeSats.toString())),
             )
-        is CashuRedeemNotice.Failed ->
+        }
+
+        is CashuRedeemNotice.Failed -> {
             NoticeText(Res.string.cashu_failed_redemption, str(Res.string.cashu_failed_redemption_explainer_error_msg, raw(detail)))
-        is CashuRedeemNotice.UnsafeMintUrl ->
+        }
+
+        is CashuRedeemNotice.UnsafeMintUrl -> {
             NoticeText(Res.string.cashu_unsafe_mint_url, str(Res.string.cashu_unsafe_mint_url_explainer, raw(detail)))
-        is CashuRedeemNotice.NoLightningAddress ->
+        }
+
+        is CashuRedeemNotice.NoLightningAddress -> {
             NoticeText(
                 Res.string.no_lightning_address_set,
                 str(Res.string.user_x_does_not_have_a_lightning_address_setup_to_receive_sats, raw(userName)),
             )
+        }
 
-        is InvoiceNotice -> NoticeText(Res.string.error_unable_to_fetch_invoice, invoiceMessage())
+        is InvoiceNotice -> {
+            NoticeText(Res.string.error_unable_to_fetch_invoice, invoiceMessage())
+        }
 
-        is ClinkDebitFailed ->
+        is ClinkDebitFailed -> {
             NoticeText(Res.string.error_dialog_pay_invoice_error, detail?.let { raw(it) } ?: str(Res.string.clink_debit_no_response))
-        is CashuMeltNotice -> NoticeText(failureTitle(Res.string.error_dialog_pay_invoice_error), txt())
-        NoWalletFound -> text(Res.string.error_dialog_zap_error, Res.string.no_wallet_found)
+        }
 
-        is ZapNotice.MissingLnAddress ->
+        is CashuMeltNotice -> {
+            NoticeText(failureTitle(Res.string.error_dialog_pay_invoice_error), txt())
+        }
+
+        NoWalletFound -> {
+            text(Res.string.error_dialog_zap_error, Res.string.no_wallet_found)
+        }
+
+        is ZapNotice.MissingLnAddress -> {
             NoticeText(
                 Res.string.missing_lud16,
                 if (userName != null) {
@@ -419,12 +552,16 @@ fun UserNotice.text(): NoticeText =
                     str(Res.string.user_does_not_have_a_lightning_address_setup_to_receive_sats)
                 },
             )
-        is ZapNotice.PayInvoiceFailed ->
+        }
+
+        is ZapNotice.PayInvoiceFailed -> {
             NoticeText(
                 Res.string.error_dialog_pay_invoice_error,
                 if (failure == NwcFailure.TimedOut) failure.txt() else str(Res.string.wallet_connect_pay_invoice_error_error, failure.txt()),
             )
-        is ZapNotice.Bolt12ReceiptFailed ->
+        }
+
+        is ZapNotice.Bolt12ReceiptFailed -> {
             text(
                 Res.string.bolt12_zap_error,
                 when (failure) {
@@ -432,70 +569,123 @@ fun UserNotice.text(): NoticeText =
                     Bolt12ZapFailure.InvalidReceipt -> Res.string.bolt12_zap_invalid_receipt
                 },
             )
-        is ZapNotice.Bolt12PaymentFailed -> NoticeText(Res.string.bolt12_zap_error, str(Res.string.bolt12_payment_failed, raw(detail)))
-        ZapNotice.Bolt12PaymentTimedOut -> NoticeText(Res.string.bolt12_zap_error, str(Res.string.bolt12_payment_failed, NwcFailure.TimedOut.txt()))
-        is ZapNotice.FallbackFailed -> NoticeText(Res.string.error_dialog_zap_error, raw(message))
-        is ZapNotice.CashuMeltFailed -> NoticeText(failure.failureTitle(Res.string.error_dialog_zap_error), failure.txt())
+        }
 
-        V4VNotice.NoRecipients -> text(Res.string.podcast_value_error_title, Res.string.podcast_value_no_recipients)
-        V4VNotice.KeysendNotSupported -> text(Res.string.podcast_value_error_title, Res.string.podcast_value_keysend_not_supported)
-        V4VNotice.KeysendRequiresNwc -> text(Res.string.podcast_value_error_title, Res.string.podcast_value_keysend_requires_nwc)
-        is V4VNotice.PaymentFailed -> NoticeText(Res.string.error_dialog_pay_invoice_error, failure.txt())
+        is ZapNotice.Bolt12PaymentFailed -> {
+            NoticeText(Res.string.bolt12_zap_error, str(Res.string.bolt12_payment_failed, raw(detail)))
+        }
+
+        ZapNotice.Bolt12PaymentTimedOut -> {
+            NoticeText(Res.string.bolt12_zap_error, str(Res.string.bolt12_payment_failed, NwcFailure.TimedOut.txt()))
+        }
+
+        is ZapNotice.FallbackFailed -> {
+            NoticeText(Res.string.error_dialog_zap_error, raw(message))
+        }
+
+        is ZapNotice.CashuMeltFailed -> {
+            NoticeText(failure.failureTitle(Res.string.error_dialog_zap_error), failure.txt())
+        }
+
+        V4VNotice.NoRecipients -> {
+            text(Res.string.podcast_value_error_title, Res.string.podcast_value_no_recipients)
+        }
+
+        V4VNotice.KeysendNotSupported -> {
+            text(Res.string.podcast_value_error_title, Res.string.podcast_value_keysend_not_supported)
+        }
+
+        V4VNotice.KeysendRequiresNwc -> {
+            text(Res.string.podcast_value_error_title, Res.string.podcast_value_keysend_requires_nwc)
+        }
+
+        is V4VNotice.PaymentFailed -> {
+            NoticeText(Res.string.error_dialog_pay_invoice_error, failure.txt())
+        }
     }
 
 private fun InvoiceNotice.invoiceMessage(): NoticeTxt =
     when (this) {
-        is InvoiceNotice.CannotAssembleLnurl ->
+        is InvoiceNotice.CannotAssembleLnurl -> {
             str(Res.string.could_not_assemble_lnurl_from_lightning_address_check_the_user_s_setup, raw(lnAddress))
-        is InvoiceNotice.ServiceUnavailable ->
+        }
+
+        is InvoiceNotice.ServiceUnavailable -> {
             str(
                 Res.string.the_receiver_s_lightning_service_at_is_not_available_it_was_calculated_from_the_lightning_address_error_check_if_the_server_is_up_and_if_the_lightning_address_is_correct,
                 raw(url),
                 raw(lnAddress),
                 detail.txt(),
             )
-        is InvoiceNotice.CannotResolve ->
+        }
+
+        is InvoiceNotice.CannotResolve -> {
             str(
                 Res.string.could_not_resolve_check_if_you_are_connected_if_the_server_is_up_and_if_the_lightning_address_is_correct_exception,
                 raw(url),
                 raw(lnAddress),
                 raw(cause),
             )
-        is InvoiceNotice.CannotFetch -> str(Res.string.could_not_fetch_invoice_from_details, raw(callback), detail.txt())
-        is InvoiceNotice.AddressJsonInvalid ->
+        }
+
+        is InvoiceNotice.CannotFetch -> {
+            str(Res.string.could_not_fetch_invoice_from_details, raw(callback), detail.txt())
+        }
+
+        is InvoiceNotice.AddressJsonInvalid -> {
             str(Res.string.error_parsing_json_from_lightning_address_check_the_user_s_lightning_setup_with_user, raw(lnAddress))
-        is InvoiceNotice.CallbackNotFound ->
+        }
+
+        is InvoiceNotice.CallbackNotFound -> {
             str(Res.string.callback_url_not_found_in_the_user_s_lightning_address_server_configuration_with_user, raw(lnAddress))
-        is InvoiceNotice.InvoiceJsonInvalid ->
+        }
+
+        is InvoiceNotice.InvoiceJsonInvalid -> {
             str(Res.string.error_parsing_json_from_lightning_address_s_invoice_fetch_check_the_user_s_lightning_setup_with_user, raw(lnAddress))
-        is InvoiceNotice.WalletRefused ->
+        }
+
+        is InvoiceNotice.WalletRefused -> {
             str(
                 Res.string.unable_to_create_a_lightning_invoice_before_sending_the_zap_the_receiver_s_lightning_wallet_sent_the_following_error_with_user,
                 raw(lnAddress),
                 raw(reason),
             )
-        is InvoiceNotice.AmountBelowMinimum ->
+        }
+
+        is InvoiceNotice.AmountBelowMinimum -> {
             satsPlural(Res.plurals.lightning_amount_below_receiver_minimum, lnAddress, minSats)
-        is InvoiceNotice.AmountAboveMaximum ->
+        }
+
+        is InvoiceNotice.AmountAboveMaximum -> {
             satsPlural(Res.plurals.lightning_amount_above_receiver_maximum, lnAddress, maxSats)
-        is InvoiceNotice.InvoiceMissing ->
+        }
+
+        is InvoiceNotice.InvoiceMissing -> {
             str(
                 Res.string.unable_to_create_a_lightning_invoice_before_sending_the_zap_element_pr_not_found_in_the_resulting_json_with_user,
                 raw(lnAddress),
             )
-        is InvoiceNotice.WrongAmount ->
+        }
+
+        is InvoiceNotice.WrongAmount -> {
             str(
                 Res.string.incorrect_invoice_amount_sats_from_it_should_have_been,
                 raw(invoiceSats.toString()),
                 raw(lnAddress),
                 raw(expectedSats.toString()),
             )
-        is InvoiceNotice.ReceiverFailed ->
+        }
+
+        is InvoiceNotice.ReceiverFailed -> {
             str(
                 Res.string.unable_to_create_a_lightning_invoice_before_sending_the_zap_the_receiver_s_lightning_wallet_sent_the_following_error,
                 raw(message),
             )
-        is InvoiceNotice.Unexpected -> message?.let { raw(it) } ?: str(Res.string.error_parsing_error_message)
+        }
+
+        is InvoiceNotice.Unexpected -> {
+            message?.let { raw(it) } ?: str(Res.string.error_parsing_error_message)
+        }
     }
 
 /** "[lnAddress] … 1,234 sats": the count picks the plural form, capped to what a plural takes. */
@@ -566,15 +756,42 @@ fun CashuMeltNotice.txt(): NoticeTxt =
                         str(Res.string.cashu_melt_insufficient, sats(held), sats(neededSats))
                     }
                 }
-                is CashuMeltNotice.NoQuote -> str(Res.string.cashu_melt_no_quote, raw(detail))
-                is CashuMeltNotice.WrongQuote -> str(Res.string.cashu_melt_wrong_quote, sats(quotedSats), sats(invoiceSats))
-                is CashuMeltNotice.FeeTooHigh -> str(Res.string.cashu_melt_fee_too_high, sats(feeSats), sats(invoiceSats), sats(maxFeeSats))
-                is CashuMeltNotice.Refused -> str(Res.string.cashu_melt_refused, raw(detail))
-                is CashuMeltNotice.Refunded -> str(Res.string.cashu_melt_refused, raw(detail))
-                is CashuMeltNotice.Aborted -> str(Res.string.cashu_melt_aborted)
-                is CashuMeltNotice.PaidUnrecorded -> str(Res.string.cashu_melt_paid_unrecorded, sats(paidSats))
-                is CashuMeltNotice.Unconfirmed -> str(Res.string.cashu_melt_unconfirmed, raw(detail))
-                is CashuMeltNotice.Failed -> str(Res.string.zap_cashu_melt_failed, raw(detail))
+
+                is CashuMeltNotice.NoQuote -> {
+                    str(Res.string.cashu_melt_no_quote, raw(detail))
+                }
+
+                is CashuMeltNotice.WrongQuote -> {
+                    str(Res.string.cashu_melt_wrong_quote, sats(quotedSats), sats(invoiceSats))
+                }
+
+                is CashuMeltNotice.FeeTooHigh -> {
+                    str(Res.string.cashu_melt_fee_too_high, sats(feeSats), sats(invoiceSats), sats(maxFeeSats))
+                }
+
+                is CashuMeltNotice.Refused -> {
+                    str(Res.string.cashu_melt_refused, raw(detail))
+                }
+
+                is CashuMeltNotice.Refunded -> {
+                    str(Res.string.cashu_melt_refused, raw(detail))
+                }
+
+                is CashuMeltNotice.Aborted -> {
+                    str(Res.string.cashu_melt_aborted)
+                }
+
+                is CashuMeltNotice.PaidUnrecorded -> {
+                    str(Res.string.cashu_melt_paid_unrecorded, sats(paidSats))
+                }
+
+                is CashuMeltNotice.Unconfirmed -> {
+                    str(Res.string.cashu_melt_unconfirmed, raw(detail))
+                }
+
+                is CashuMeltNotice.Failed -> {
+                    str(Res.string.zap_cashu_melt_failed, raw(detail))
+                }
             },
             when (this) {
                 is CashuMeltNotice.Refunded -> returnedSats(returnedSats)

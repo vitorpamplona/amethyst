@@ -234,13 +234,18 @@ fun ImportEmojisDialogView(
         confirmButton = {
             when {
                 running -> {}
-                finished != null -> Button(onClick = onClose) { Text(stringRes(Res.string.emoji_import_done)) }
-                else ->
+
+                finished != null -> {
+                    Button(onClick = onClose) { Text(stringRes(Res.string.emoji_import_done)) }
+                }
+
+                else -> {
                     Button(onClick = onChooseFiles) {
                         Icon(symbol = MaterialSymbols.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(stringRes(Res.string.emoji_import_choose_files))
                     }
+                }
             }
         },
         dismissButton = {

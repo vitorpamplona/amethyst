@@ -208,7 +208,9 @@ class AdbScreen(
                 downAt = fx to fy
                 downTime = System.currentTimeMillis()
             }
-            PointerAction.MOVE -> Unit
+
+            PointerAction.MOVE -> {}
+
             PointerAction.UP -> {
                 val (sx, sy) = downAt ?: (fx to fy)
                 downAt = null

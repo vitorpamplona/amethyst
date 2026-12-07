@@ -658,16 +658,26 @@ class RoutstrPurchases(
                     quiet = 0
                     if (get(id)?.hiddenByUser == true) delay(backoff(quiet++)) else pause(id)
                 }
-                RoutstrPurchaseOutcome.PaidNoKeyYet -> delay(backoff((get(id)?.recoverAttempts ?: 1) - 1))
+
+                RoutstrPurchaseOutcome.PaidNoKeyYet -> {
+                    delay(backoff((get(id)?.recoverAttempts ?: 1) - 1))
+                }
+
                 // Past its expiry and still kept: a late settlement may still come, for a day.
-                RoutstrPurchaseOutcome.Expired -> if (get(id) == null) return outcome else delay(backoff(quiet++))
+                RoutstrPurchaseOutcome.Expired -> {
+                    if (get(id) == null) return outcome else delay(backoff(quiet++))
+                }
+
                 is RoutstrPurchaseOutcome.Failed -> {
                     val p = get(id) ?: return outcome
                     if (p.stage == RoutstrStage.AWAITING_PAYMENT && !p.walletPaid && p.expiresAt != null && now() > p.expiresAt + LATE_SETTLEMENT_SECONDS) return outcome
                     if (p.stage != RoutstrStage.AWAITING_PAYMENT && p.stage != RoutstrStage.PAID && p.stage != RoutstrStage.CASHU_SENT) return outcome
                     delay(backoff(quiet++))
                 }
-                else -> return outcome
+
+                else -> {
+                    return outcome
+                }
             }
         }
     }

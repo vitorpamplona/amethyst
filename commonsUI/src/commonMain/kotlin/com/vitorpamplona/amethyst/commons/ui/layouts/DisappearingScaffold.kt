@@ -236,7 +236,7 @@ private fun ScaffoldLayout(
         val beside = nativeBar?.isActive == true && bottomBar != null && fabPlaceable != null
         val bottomConstraints =
             if (beside) {
-                looseConstraints.copy(maxWidth = (layoutWidth - (fabPlaceable?.width ?: 0) - FabEdgePadding.roundToPx() * 2).coerceAtLeast(0))
+                looseConstraints.copy(maxWidth = (layoutWidth - fabPlaceable.width - FabEdgePadding.roundToPx() * 2).coerceAtLeast(0))
             } else {
                 looseConstraints
             }
@@ -305,7 +305,7 @@ private fun ScaffoldLayout(
                 val x = layoutWidth - fabPlaceable.width - fabEdgePx
                 val barShown = beside && (bottomPlaceable?.height ?: 0) > 0
                 val yBase =
-                    if (barShown && nativeBar != null) {
+                    if (barShown) {
                         // On the bar's line: the button (the column's last item) centered on the bar.
                         val barPx = nativeBar.height.roundToPx()
                         layoutHeight - bottomHeight + barPx - (barPx - FabSize.roundToPx()) / 2 - fabPlaceable.height

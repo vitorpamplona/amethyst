@@ -698,12 +698,28 @@ private fun ReadOnlyNotice() {
 
 private suspend fun describe(result: Nip46SignerState.ConnectResult): String =
     when (result) {
-        is Nip46SignerState.ConnectResult.Connected ->
+        is Nip46SignerState.ConnectResult.Connected -> {
             result.name?.let { loadStringRes(Res.string.nip46_signer_connected_named, it) }
                 ?: loadStringRes(Res.string.nip46_signer_connected_ok)
-        Nip46SignerState.ConnectResult.InvalidUri -> loadStringRes(Res.string.nip46_signer_connect_invalid)
-        Nip46SignerState.ConnectResult.NoRelays -> loadStringRes(Res.string.nip46_signer_connect_no_relays)
-        Nip46SignerState.ConnectResult.NotWriteable -> loadStringRes(Res.string.nip46_signer_readonly)
-        Nip46SignerState.ConnectResult.Declined -> loadStringRes(Res.string.nip46_signer_connect_declined)
-        is Nip46SignerState.ConnectResult.Failed -> loadStringRes(Res.string.nip46_signer_connect_failed, result.reason)
+        }
+
+        Nip46SignerState.ConnectResult.InvalidUri -> {
+            loadStringRes(Res.string.nip46_signer_connect_invalid)
+        }
+
+        Nip46SignerState.ConnectResult.NoRelays -> {
+            loadStringRes(Res.string.nip46_signer_connect_no_relays)
+        }
+
+        Nip46SignerState.ConnectResult.NotWriteable -> {
+            loadStringRes(Res.string.nip46_signer_readonly)
+        }
+
+        Nip46SignerState.ConnectResult.Declined -> {
+            loadStringRes(Res.string.nip46_signer_connect_declined)
+        }
+
+        is Nip46SignerState.ConnectResult.Failed -> {
+            loadStringRes(Res.string.nip46_signer_connect_failed, result.reason)
+        }
     }

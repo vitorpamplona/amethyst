@@ -169,7 +169,7 @@ object WorkerThreadPriorityGovernor {
     private fun sweepLoop(targetNice: Int) {
         // The governor must keep running while the pools it polices saturate the CPU, so it runs
         // slightly above default rather than as background work.
-        runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_FOREGROUND) }
+        val _ = runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_FOREGROUND) }
 
         val startedAt = SystemClock.elapsedRealtime()
         val mainTid = Process.myPid()

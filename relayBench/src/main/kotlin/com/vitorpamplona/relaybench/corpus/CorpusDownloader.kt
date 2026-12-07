@@ -182,7 +182,7 @@ object CorpusDownloader {
 
         fun saveCheckpoint() {
             until?.let { cursors[url] = it }
-            runCatching { checkpoint.writeText(Json.encodeToString<Map<String, Long>>(cursors)) }
+            val _ = runCatching { checkpoint.writeText(Json.encodeToString<Map<String, Long>>(cursors)) }
         }
 
         try {
@@ -203,7 +203,7 @@ object CorpusDownloader {
                 val page = requestPage(sock, "dl-$pages", filter)
                 if (page == null) {
                     // Timeout or dead socket: reconnect and retry the same cursor.
-                    runCatching { sock.disconnect() }
+                    val _ = runCatching { sock.disconnect() }
                     socket = null
                     failures++
                     if (failures > MAX_CONSECUTIVE_FAILURES) {
@@ -258,7 +258,7 @@ object CorpusDownloader {
                 }
             }
         } finally {
-            runCatching { socket?.disconnect() }
+            val _ = runCatching { socket?.disconnect() }
         }
         log("  $url: $added events in $pages pages")
     }
@@ -282,7 +282,7 @@ object CorpusDownloader {
             for (raw in socket.incoming) {
                 val node = runCatching { BenchJson.parse(raw) }.getOrNull() ?: continue
                 when (node[0]?.asText()) {
-                    "EVENT" ->
+                    "EVENT" -> {
                         if (node[1]?.asText() == subId) {
                             val event = node[2] ?: continue
                             val id = event["id"]?.asText() ?: continue
@@ -290,14 +290,18 @@ object CorpusDownloader {
                             val createdAt = event["created_at"]?.asLong() ?: continue
                             page.add(PagedEvent(id, kind, createdAt, event.toString()))
                         }
-                    "EOSE" ->
+                    }
+
+                    "EOSE" -> {
                         if (node[1]?.asText() == subId) {
                             // End of stored events: this page is the complete
                             // window for the cursor.
                             socket.close(subId)
                             return@withTimeoutOrNull page
                         }
-                    "CLOSED" ->
+                    }
+
+                    "CLOSED" -> {
                         if (node[1]?.asText() == subId) {
                             // The relay terminated the sub itself (rate-limit,
                             // policy, error) — possibly *before* sending every
@@ -309,6 +313,7 @@ object CorpusDownloader {
                             // dedup set absorbs the events this attempt did see.
                             return@withTimeoutOrNull null
                         }
+                    }
                 }
             }
             null // channel closed without EOSE — socket died mid-page

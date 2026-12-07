@@ -73,8 +73,14 @@ object CodexItems {
                         base64 = dataUrl?.substringAfter(";base64,"),
                     )
                 }
-                "localImage" -> ContentBlock.Image(null, path = input.text("path"))
-                else -> null
+
+                "localImage" -> {
+                    ContentBlock.Image(null, path = input.text("path"))
+                }
+
+                else -> {
+                    null
+                }
             }
         }
 
@@ -82,7 +88,7 @@ object CodexItems {
     fun toolUse(item: JsonObject): ContentBlock.ToolUse? {
         val id = id(item)
         return when (type(item)) {
-            "commandExecution" ->
+            "commandExecution" -> {
                 ContentBlock.ToolUse(
                     id,
                     "Bash",
@@ -91,16 +97,29 @@ object CodexItems {
                         item.text("cwd")?.let { put("cwd", it) }
                     },
                 )
-            "fileChange" -> ContentBlock.ToolUse(id, APPLY_PATCH, buildJsonObject { put("changes", item["changes"] ?: JsonArray(emptyList())) })
-            "mcpToolCall" ->
+            }
+
+            "fileChange" -> {
+                ContentBlock.ToolUse(id, APPLY_PATCH, buildJsonObject { put("changes", item["changes"] ?: JsonArray(emptyList())) })
+            }
+
+            "mcpToolCall" -> {
                 ContentBlock.ToolUse(
                     id,
                     "mcp__${item.text("server")}__${item.text("tool")}",
                     item["arguments"] as? JsonObject ?: JsonObject(emptyMap()),
                 )
-            "webSearch" -> ContentBlock.ToolUse(id, "WebSearch", buildJsonObject { put("query", item.text("query").orEmpty()) })
-            "imageView" -> ContentBlock.ToolUse(id, "Read", buildJsonObject { put("file_path", item.text("path").orEmpty()) })
-            "collabAgentToolCall" ->
+            }
+
+            "webSearch" -> {
+                ContentBlock.ToolUse(id, "WebSearch", buildJsonObject { put("query", item.text("query").orEmpty()) })
+            }
+
+            "imageView" -> {
+                ContentBlock.ToolUse(id, "Read", buildJsonObject { put("file_path", item.text("path").orEmpty()) })
+            }
+
+            "collabAgentToolCall" -> {
                 ContentBlock.ToolUse(
                     id,
                     "Agent",
@@ -116,7 +135,11 @@ object CodexItems {
                         )
                     },
                 )
-            else -> null
+            }
+
+            else -> {
+                null
+            }
         }
     }
 
@@ -132,7 +155,11 @@ object CodexItems {
                 val exit = (item["exitCode"] as? JsonPrimitive)?.intOrNull
                 ContentBlock.ToolResult(id, item.text("aggregatedOutput").orEmpty(), failed || (exit != null && exit != 0))
             }
-            "fileChange" -> ContentBlock.ToolResult(id, if (failed) "The change was not applied ($status)." else "", failed)
+
+            "fileChange" -> {
+                ContentBlock.ToolResult(id, if (failed) "The change was not applied ($status)." else "", failed)
+            }
+
             "mcpToolCall" -> {
                 val error = (item["error"] as? JsonObject)?.text("message")
                 val content = ((item["result"] as? JsonObject)?.get("content") as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
@@ -141,9 +168,15 @@ object CodexItems {
                 val images = content.filter { it.text("type") == "image" }.map { ContentBlock.Image(it.text("mimeType"), base64 = it.text("data")) }
                 ContentBlock.ToolResult(id, error ?: text, failed || error != null, images)
             }
+
             // The picture the agent looked at is the file it opened: shown from there.
-            "imageView" -> ContentBlock.ToolResult(id, "", failed, listOfNotNull(item.text("path")?.let { ContentBlock.Image(null, path = it) }))
-            else -> ContentBlock.ToolResult(id, status.orEmpty(), failed)
+            "imageView" -> {
+                ContentBlock.ToolResult(id, "", failed, listOfNotNull(item.text("path")?.let { ContentBlock.Image(null, path = it) }))
+            }
+
+            else -> {
+                ContentBlock.ToolResult(id, status.orEmpty(), failed)
+            }
         }
     }
 

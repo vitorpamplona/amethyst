@@ -300,7 +300,7 @@ fun GeocacheHero(
     map: GeocacheMap,
 ) {
     when {
-        photo != null ->
+        photo != null -> {
             Box(Modifier.padding(start = 12.dp, top = 12.dp, end = 12.dp)) {
                 AsyncImage(
                     model = photo,
@@ -321,13 +321,17 @@ fun GeocacheHero(
                     }
                 }
             }
+        }
 
-        point != null ->
+        point != null -> {
             Box(Modifier.padding(start = 12.dp, top = 12.dp, end = 12.dp).clip(HeroShape)) {
                 map(point.first, point.second, accent, emoji, pinAlpha, HERO_RATIO)
             }
+        }
 
-        else -> Spacer(Modifier.height(2.dp))
+        else -> {
+            Spacer(Modifier.height(2.dp))
+        }
     }
 }
 
@@ -529,19 +533,23 @@ fun GeocacheFoundLogCard(
                         )
                     }
                     when (proof) {
-                        FoundLogProof.VALID ->
+                        FoundLogProof.VALID -> {
                             GeocacheChip(
                                 "✅  " + stringResource(Res.string.geocache_verified_find),
                                 MaterialTheme.colorScheme.allGoodColor.copy(alpha = 0.18f),
                                 strong = true,
                             )
-                        FoundLogProof.INVALID ->
+                        }
+
+                        FoundLogProof.INVALID -> {
                             GeocacheChip(
                                 "⚠️  " + stringResource(Res.string.geocache_invalid_proof),
                                 MaterialTheme.colorScheme.warningColor.copy(alpha = 0.22f),
                                 strong = true,
                             )
-                        FoundLogProof.NONE, FoundLogProof.UNKNOWN -> Unit
+                        }
+
+                        FoundLogProof.NONE, FoundLogProof.UNKNOWN -> {}
                     }
                 }
             }

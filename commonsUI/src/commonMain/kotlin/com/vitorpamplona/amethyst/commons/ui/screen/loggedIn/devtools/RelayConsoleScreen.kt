@@ -692,16 +692,18 @@ private fun EventForm(
 
     DevToolsInput(json, onJsonChange, stringRes(Res.string.devtools_console_event_field), minLines = 6, maxLines = 12)
     when {
-        result is EventInspectResult.Unparseable ->
+        result is EventInspectResult.Unparseable -> {
             DevToolsCheckRow(MaterialSymbols.ErrorOutline, stringRes(Res.string.devtools_event_unparseable, result.message), MaterialTheme.colorScheme.error)
+        }
 
         // An invalid event can still go out: seeing the relay reject it is the point.
-        parsed != null ->
+        parsed != null -> {
             DevToolsCheckRow(
                 if (parsed.isValid) MaterialSymbols.CheckCircle else MaterialSymbols.Error,
                 stringRes(if (parsed.isValid) Res.string.devtools_event_valid else Res.string.devtools_event_invalid),
                 if (parsed.isValid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
             )
+        }
     }
 
     SheetActions(

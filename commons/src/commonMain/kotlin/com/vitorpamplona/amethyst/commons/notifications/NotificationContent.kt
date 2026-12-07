@@ -215,7 +215,10 @@ object NotificationContent {
      */
     fun mediaImageUrl(event: Event?): String? =
         when (event) {
-            is PictureEvent -> event.imetaTags().firstOrNull()?.url
+            is PictureEvent -> {
+                event.imetaTags().firstOrNull()?.url
+            }
+
             is VideoEvent -> {
                 // selectVideoTrack fills the poster in from sibling imetas, so a ladder that
                 // declares `image` on only some of its rungs still gets a big picture instead of
@@ -223,6 +226,9 @@ object NotificationContent {
                 val meta = event.selectVideoTrack()
                 meta?.image?.firstOrNull() ?: meta?.url
             }
-            else -> null
+
+            else -> {
+                null
+            }
         }
 }

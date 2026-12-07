@@ -82,7 +82,7 @@ object StatusCommand {
             try {
                 StatusReport.overview(rootBase, store)
             } finally {
-                runCatching { store?.close() }
+                val _ = runCatching { store?.close() }
             }
 
         Output.emit(overview.toJson()) { color -> StatusText.render(overview, color) }

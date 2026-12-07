@@ -78,20 +78,27 @@ fun resolvedAddresses(host: String): List<ByteArray>? =
                 val socketAddress = info.ai_addr
                 when {
                     socketAddress == null -> {}
-                    info.ai_family == AF_INET ->
+
+                    info.ai_family == AF_INET -> {
                         addresses +=
                             socketAddress
                                 .reinterpret<sockaddr_in>()
                                 .pointed.sin_addr.ptr
                                 .bytes(4)
-                    info.ai_family == AF_INET6 ->
+                    }
+
+                    info.ai_family == AF_INET6 -> {
                         addresses +=
                             socketAddress
                                 .reinterpret<sockaddr_in6>()
                                 .pointed.sin6_addr.ptr
                                 .bytes(16)
+                    }
+
                     // A family that isn't IP can't be checked, so it isn't public.
-                    else -> return@memScoped listOf(ByteArray(0))
+                    else -> {
+                        return@memScoped listOf(ByteArray(0))
+                    }
                 }
                 next = info.ai_next
             }

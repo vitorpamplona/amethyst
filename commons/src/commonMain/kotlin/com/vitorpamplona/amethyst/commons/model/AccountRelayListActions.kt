@@ -104,14 +104,38 @@ suspend fun Account.addRelayTo(
     val updated = current + relay
 
     when (list) {
-        MyRelayList.DM_INBOX -> saveDMRelayList(updated)
-        MyRelayList.SEARCH -> saveSearchRelayList(updated)
-        MyRelayList.RELAY_FEEDS -> saveFavoriteRelayList(updated)
-        MyRelayList.INDEXER -> saveIndexerRelayList(updated)
-        MyRelayList.BROADCAST -> saveBroadcastRelayList(updated)
-        MyRelayList.PRIVATE_HOME -> savePrivateOutboxRelayList(updated)
-        MyRelayList.PROXY -> saveProxyRelayList(updated)
-        MyRelayList.TRUSTED -> saveTrustedRelayList(updated)
+        MyRelayList.DM_INBOX -> {
+            saveDMRelayList(updated)
+        }
+
+        MyRelayList.SEARCH -> {
+            saveSearchRelayList(updated)
+        }
+
+        MyRelayList.RELAY_FEEDS -> {
+            saveFavoriteRelayList(updated)
+        }
+
+        MyRelayList.INDEXER -> {
+            saveIndexerRelayList(updated)
+        }
+
+        MyRelayList.BROADCAST -> {
+            saveBroadcastRelayList(updated)
+        }
+
+        MyRelayList.PRIVATE_HOME -> {
+            savePrivateOutboxRelayList(updated)
+        }
+
+        MyRelayList.PROXY -> {
+            saveProxyRelayList(updated)
+        }
+
+        MyRelayList.TRUSTED -> {
+            saveTrustedRelayList(updated)
+        }
+
         MyRelayList.OUTBOX, MyRelayList.INBOX -> {}
     }
 }

@@ -63,10 +63,14 @@ sealed interface NostrSignerOp {
         fun fromKey(key: String): NostrSignerOp? =
             when {
                 key == "encrypt" -> Encrypt
+
                 key == "decrypt" -> Decrypt
+
                 // Additive: the broad grant keeps its bare "decrypt" key, so no stored key migrates.
                 key.startsWith("decrypt:") -> key.removePrefix("decrypt:").ifBlank { null }?.let { DecryptFrom(it) }
+
                 key.startsWith("sign:") -> key.removePrefix("sign:").toIntOrNull()?.let { SignKind(it) }
+
                 else -> null
             }
     }

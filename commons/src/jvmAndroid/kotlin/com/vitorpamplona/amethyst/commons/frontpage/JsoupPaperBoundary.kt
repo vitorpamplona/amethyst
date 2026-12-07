@@ -798,13 +798,20 @@ object JsoupPaperBoundary : PaperBoundary {
         var start = 0
         for (i in selector.indices) {
             when (selector[i]) {
-                '(' -> depth++
-                ')' -> depth--
-                ',' ->
+                '(' -> {
+                    depth++
+                }
+
+                ')' -> {
+                    depth--
+                }
+
+                ',' -> {
                     if (depth == 0) {
                         out.add(selector.substring(start, i))
                         start = i + 1
                     }
+                }
             }
         }
         out.add(selector.substring(start))

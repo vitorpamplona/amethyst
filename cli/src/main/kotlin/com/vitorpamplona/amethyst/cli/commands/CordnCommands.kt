@@ -253,18 +253,29 @@ object CordnCommands {
     /** One line per note, for the human-readable half of the dual output. */
     private fun describe(note: ExposureNote): String =
         when (note) {
-            ExposureNote.MEMBERSHIP_IS_IDENTIFIED ->
+            ExposureNote.MEMBERSHIP_IS_IDENTIFIED -> {
                 "admission names real npubs on both ends, so the coordinator sees who is in this group"
-            ExposureNote.GROUPS_LINKED_BY_SESSION ->
+            }
+
+            ExposureNote.GROUPS_LINKED_BY_SESSION -> {
                 "one throwaway key posts and fetches for every group you have here, linking them to each other"
-            ExposureNote.SINGLE_OPERATOR_HOLDS_HISTORY ->
+            }
+
+            ExposureNote.SINGLE_OPERATOR_HOLDS_HISTORY -> {
                 "one operator holds the complete ordered history of every group it serves"
-            ExposureNote.PUBLICATION_IS_A_SIGNED_RECORD ->
+            }
+
+            ExposureNote.PUBLICATION_IS_A_SIGNED_RECORD -> {
                 "your published KeyPackage is a signed, re-servable record that this account uses cordn"
-            ExposureNote.MESSAGE_SIZES_UNPADDED ->
+            }
+
+            ExposureNote.MESSAGE_SIZES_UNPADDED -> {
                 "sealed payloads are not padded, so message sizes are visible"
-            ExposureNote.ENCRYPTION_NOT_PINNED ->
+            }
+
+            ExposureNote.ENCRYPTION_NOT_PINNED -> {
                 "BUG: this client is not pinning transport encryption; report it"
+            }
         }
 
     /** The coordinator a ref points at, for callers wiring one up. */

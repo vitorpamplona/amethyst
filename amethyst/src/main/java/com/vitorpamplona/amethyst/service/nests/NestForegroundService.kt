@@ -120,19 +120,21 @@ class NestForegroundService : Service() {
     }
 
     private fun registerAudioDeviceCallback() {
-        runCatching {
-            val mgr = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            // null Handler → callback runs on the main looper, which is
-            // the cheapest path for "log a line" handlers like this.
-            mgr.registerAudioDeviceCallback(deviceCallback, null)
-        }
+        val _ =
+            runCatching {
+                val mgr = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                // null Handler → callback runs on the main looper, which is
+                // the cheapest path for "log a line" handlers like this.
+                mgr.registerAudioDeviceCallback(deviceCallback, null)
+            }
     }
 
     private fun unregisterAudioDeviceCallback() {
-        runCatching {
-            val mgr = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            mgr.unregisterAudioDeviceCallback(deviceCallback)
-        }
+        val _ =
+            runCatching {
+                val mgr = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                mgr.unregisterAudioDeviceCallback(deviceCallback)
+            }
     }
 
     /**
@@ -202,17 +204,19 @@ class NestForegroundService : Service() {
         }
 
     private fun registerNetworkCallback() {
-        runCatching {
-            val mgr = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-            mgr.registerDefaultNetworkCallback(networkCallback)
-        }
+        val _ =
+            runCatching {
+                val mgr = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+                mgr.registerDefaultNetworkCallback(networkCallback)
+            }
     }
 
     private fun unregisterNetworkCallback() {
-        runCatching {
-            val mgr = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-            mgr.unregisterNetworkCallback(networkCallback)
-        }
+        val _ =
+            runCatching {
+                val mgr = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+                mgr.unregisterNetworkCallback(networkCallback)
+            }
         currentDefaultNetwork = null
         seenInitialNetwork = false
     }
@@ -275,7 +279,7 @@ class NestForegroundService : Service() {
     private fun abandonAudioFocus() {
         val request = audioFocusRequest ?: return
         val mgr = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        runCatching { mgr.abandonAudioFocusRequest(request) }
+        val _ = runCatching { mgr.abandonAudioFocusRequest(request) }
         audioFocusRequest = null
         // Reset to Granted so a future foreground-service start that
         // happens before the next focus request lands doesn't inherit

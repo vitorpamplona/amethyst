@@ -93,9 +93,9 @@ class NativeMoqRelayHarness private constructor(
     override fun close() {
         if (stopped) return
         stopped = true
-        runCatching { relayProcess.destroy() }
+        val _ = runCatching { relayProcess.destroy() }
         if (!relayProcess.waitFor(5, TimeUnit.SECONDS)) {
-            runCatching { relayProcess.destroyForcibly() }
+            val _ = runCatching { relayProcess.destroyForcibly() }
         }
     }
 
@@ -188,7 +188,7 @@ class NativeMoqRelayHarness private constructor(
                 shared?.let { return it }
                 val instance = doStart(testTag)
                 Runtime.getRuntime().addShutdownHook(
-                    Thread({ runCatching { instance.close() } }, "NativeMoqRelayHarness-shutdown"),
+                    Thread({ val _ = runCatching { instance.close() } }, "NativeMoqRelayHarness-shutdown"),
                 )
                 shared = instance
                 return instance
@@ -213,9 +213,10 @@ class NativeMoqRelayHarness private constructor(
          */
         fun resetShared(testTag: String? = null) {
             synchronized(sharedLock) {
-                shared?.let {
-                    runCatching { it.close() }
-                }
+                val _ =
+                    shared?.let {
+                        runCatching { it.close() }
+                    }
                 shared = null
             }
             // Pre-warm so the next caller observes the relay already up
@@ -315,7 +316,7 @@ class NativeMoqRelayHarness private constructor(
                 // Best-effort log capture before tearing down so the
                 // failure includes WHY the relay didn't come up.
                 val tail = drainer.tail()
-                runCatching { process.destroyForcibly() }
+                val _ = runCatching { process.destroyForcibly() }
                 throw IllegalStateException(
                     "moq-relay did not become ready on 127.0.0.1:$port within " +
                         "${PORT_READY_TIMEOUT_MS}ms.\n--- moq-relay log tail ---\n$tail",
@@ -488,22 +489,23 @@ private class ProcessOutputDrainer(
                             ring.add(line)
                             while (ring.size > maxLines) ring.poll()
                             if (writer != null) {
-                                runCatching {
-                                    writer.write(line)
-                                    writer.newLine()
-                                    // Per-line flush so a hung-test
-                                    // post-mortem still has the latest
-                                    // line on disk. Tests don't run
-                                    // long enough for the syscall cost
-                                    // to matter (max ~1k lines/test).
-                                    writer.flush()
-                                }
+                                val _ =
+                                    runCatching {
+                                        writer.write(line)
+                                        writer.newLine()
+                                        // Per-line flush so a hung-test
+                                        // post-mortem still has the latest
+                                        // line on disk. Tests don't run
+                                        // long enough for the syscall cost
+                                        // to matter (max ~1k lines/test).
+                                        writer.flush()
+                                    }
                             }
                             lock.withLock { newLineCond.signalAll() }
                         }
                     }
                 } finally {
-                    runCatching { writer?.close() }
+                    val _ = runCatching { writer?.close() }
                 }
             }, "NativeMoqRelayHarness-$name").apply {
                 isDaemon = true

@@ -113,6 +113,7 @@ class WalletToolServer(
                 val description = arguments.string("description")?.takeIf { it.isNotBlank() }
                 cardOf(if (description != null) phrase(CardKey.MAKE_INVOICE_FOR, wallet, sats, verbatim(description)) else phrase(CardKey.MAKE_INVOICE, wallet, sats))
             }
+
             SEND_NUTZAP -> {
                 val sats = satsCard(arguments.long("sats"))
                 val note = account.cachedNote(arguments.string("note"))
@@ -127,21 +128,27 @@ class WalletToolServer(
                     commentLine(arguments),
                 )
             }
+
             CASHU_PAY -> {
                 val invoice = bolt11Of(arguments.string("invoice"))
                 val sats = invoice?.let(::invoiceSats)
                 val mint = pickSpendMint(account.cashuWalletState.mintBalances.value, sats ?: 0L, arguments.string("mint"))
                 cardOf(if (mint != null) phrase(CardKey.CASHU_PAY_AT, satsCard(sats), verbatim(mint)) else phrase(CardKey.CASHU_PAY, satsCard(sats)))
             }
+
             CASHU_RECEIVE_LN -> {
                 val mint = pickMint(account.cashuWalletState.mints.value, arguments.string("mint"))
                 cardOf(phrase(CardKey.CASHU_RECEIVE_LIGHTNING, nameOr(mint, CardKey.YOUR_CASHU_MINT), satsCard(arguments.long("sats"))))
             }
+
             CASHU_RECEIVE_TOKEN -> {
                 val token = arguments.string("token")?.trim().orEmpty()
                 cardOf(phrase(CardKey.CASHU_REDEEM_TOKEN, verbatim(token.take(TOKEN_PREVIEW) + "…")))
             }
-            else -> null
+
+            else -> {
+                null
+            }
         }
 
     // ---- balances ----------------------------------------------------------------------------
@@ -171,10 +178,14 @@ class WalletToolServer(
 
     private suspend fun nwcBalance(wallet: NwcWalletEntryNorm): String =
         when (val reply = nwcRequest(wallet, GetBalanceMethod.create())) {
-            is NwcReply.Failed -> reply.message
-            is NwcReply.Answer ->
+            is NwcReply.Failed -> {
+                reply.message
+            }
+
+            is NwcReply.Answer -> {
                 (reply.response as? GetBalanceSuccessResponse)?.let { "${formatSats((it.result?.balance ?: 0L) / 1000L)} sats" }
                     ?: "the wallet answered with something unreadable"
+            }
         }
 
     private fun cashuBalance(): String {
@@ -211,12 +222,22 @@ class WalletToolServer(
         withTimeoutOrNull(ONCHAIN_WAIT_MS) { onchain.refreshAndWait() }
         val funds = onchain.funds.value
         return when {
-            funds != null ->
+            funds != null -> {
                 "On-chain ($address): ${formatSats(funds.confirmedSats)} sats confirmed" +
                     if (funds.unconfirmedSats != 0L) ", ${formatSats(funds.unconfirmedSats)} unconfirmed" else ""
-            onchain.status.value == OnchainBalanceStatus.UNAVAILABLE -> "On-chain ($address): no block explorer is set up to read it."
-            onchain.status.value == OnchainBalanceStatus.ERROR -> "On-chain ($address): the block explorer couldn't be reached."
-            else -> "On-chain ($address): still loading."
+            }
+
+            onchain.status.value == OnchainBalanceStatus.UNAVAILABLE -> {
+                "On-chain ($address): no block explorer is set up to read it."
+            }
+
+            onchain.status.value == OnchainBalanceStatus.ERROR -> {
+                "On-chain ($address): the block explorer couldn't be reached."
+            }
+
+            else -> {
+                "On-chain ($address): still loading."
+            }
         }
     }
 
@@ -243,7 +264,10 @@ class WalletToolServer(
         val info = withTimeoutOrNull(NwcSignerState.NIP44_NEGOTIATION_WAIT_MS) { account.nwcInfoCache.currentOrFetch(wallet.uri) }
         if (info?.mayUseExtensionMethod(NwcMethod.LIST_TRANSACTIONS) == false) return "Lightning (${wallet.name}): this wallet doesn't share its history."
         return when (val reply = nwcRequest(wallet, ListTransactionsMethod.create(limit = limit, offset = 0, unpaid = false))) {
-            is NwcReply.Failed -> "Lightning (${wallet.name}): ${reply.message}"
+            is NwcReply.Failed -> {
+                "Lightning (${wallet.name}): ${reply.message}"
+            }
+
             is NwcReply.Answer -> {
                 val response = reply.response as? ListTransactionsSuccessResponse ?: return "Lightning (${wallet.name}): the wallet answered with something unreadable."
                 val txs =
@@ -329,10 +353,14 @@ class WalletToolServer(
         val wallet = account.settings.defaultNwcWallet() ?: return HostToolResult(NO_NWC, isError = true)
         val description = arguments.string("description")?.takeIf { it.isNotBlank() }
         return when (val reply = nwcRequest(wallet, MakeInvoiceMethod.create(amount = sats * 1000L, description = description))) {
-            is NwcReply.Failed -> HostToolResult("${wallet.name} made no invoice: ${reply.message}", isError = true)
-            is NwcReply.Answer ->
+            is NwcReply.Failed -> {
+                HostToolResult("${wallet.name} made no invoice: ${reply.message}", isError = true)
+            }
+
+            is NwcReply.Answer -> {
                 (reply.response as? MakeInvoiceSuccessResponse)?.result?.invoice?.let { HostToolResult("Invoice for ${formatSats(sats)} sats from ${wallet.name}:\n$it") }
                     ?: HostToolResult("${wallet.name} answered without an invoice.", isError = true)
+            }
         }
     }
 
@@ -413,13 +441,20 @@ class WalletToolServer(
                     isError = true,
                 )
         return when (done) {
-            is CashuMeltFlowState.Completed ->
+            is CashuMeltFlowState.Completed -> {
                 HostToolResult(
                     "Paid ${formatSats(done.paidAmount)} sats from your ecash at $mint, fee ${formatSats(done.fees)} sats (reserve was ${formatSats(quote.feeReserve)})." +
                         (done.preimage?.let { " Preimage: $it" } ?: ""),
                 )
-            is CashuMeltFlowState.Error -> HostToolResult("Not paid: ${done.message}", isError = true)
-            else -> HostToolResult("The payment ended in an unknown state: check wallet_balance.", isError = true)
+            }
+
+            is CashuMeltFlowState.Error -> {
+                HostToolResult("Not paid: ${done.message}", isError = true)
+            }
+
+            else -> {
+                HostToolResult("The payment ended in an unknown state: check wallet_balance.", isError = true)
+            }
         }
     }
 

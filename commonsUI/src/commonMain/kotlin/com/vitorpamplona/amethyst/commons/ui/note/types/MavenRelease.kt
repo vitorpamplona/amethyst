@@ -196,8 +196,11 @@ private fun ReleaseKeyLine(
         when (lookup) {
             // Unknown despite a key: the host that couldn't be read is the one to name.
             is ReleaseKeyLookup.Found -> if (verdict == ReleaseKeyVerdict.UNKNOWN) lookup.skipped else lookup.domain
+
             is ReleaseKeyLookup.None -> lookup.domain
+
             is ReleaseKeyLookup.Unreachable -> lookup.domain
+
             else -> null
         }
     val (symbol, tone, text) =

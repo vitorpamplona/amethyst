@@ -269,23 +269,27 @@ fun CalendarEventDetailScreen(
             when (event) {
                 is CalendarTimeSlotEvent,
                 is CalendarDateSlotEvent,
-                ->
+                -> {
                     EventBody(
                         note = targetNote,
                         accountViewModel = accountViewModel,
                         nav = nav,
                         targetAddress = targetAddress,
                     )
+                }
 
-                is CalendarCollectionEvent ->
+                is CalendarCollectionEvent -> {
                     CollectionBody(
                         note = targetNote,
                         accountViewModel = accountViewModel,
                         nav = nav,
                         targetAddress = targetAddress,
                     )
+                }
 
-                else -> LoadingPlaceholder()
+                else -> {
+                    LoadingPlaceholder()
+                }
             }
         }
     }
@@ -602,13 +606,14 @@ private fun LocationRow(location: String) {
             Modifier
                 .fillMaxWidth()
                 .clickable {
-                    runCatching {
-                        val trimmed = location.trim()
-                        // `geo:0,0?q=<location>` is the Android geo URI; the user's installed maps
-                        // app handles it. runCatching swallows the failure when no handler is
-                        // installed — we don't have anywhere useful to fall back to.
-                        uriHandler.openUri(if (isUrl) trimmed else "geo:0,0?q=${encodeUriComponent(trimmed)}")
-                    }
+                    val _ =
+                        runCatching {
+                            val trimmed = location.trim()
+                            // `geo:0,0?q=<location>` is the Android geo URI; the user's installed maps
+                            // app handles it. runCatching swallows the failure when no handler is
+                            // installed — we don't have anywhere useful to fall back to.
+                            uriHandler.openUri(if (isUrl) trimmed else "geo:0,0?q=${encodeUriComponent(trimmed)}")
+                        }
                 }.padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -805,13 +810,21 @@ private fun UserRow(
 private fun RsvpStatusBadge(status: RSVPStatusTag.STATUS?) {
     val (label, color) =
         when (status) {
-            RSVPStatusTag.STATUS.ACCEPTED ->
+            RSVPStatusTag.STATUS.ACCEPTED -> {
                 stringRes(Res.string.calendar_rsvp_going_prefixed) to MaterialTheme.colorScheme.primary
-            RSVPStatusTag.STATUS.TENTATIVE ->
+            }
+
+            RSVPStatusTag.STATUS.TENTATIVE -> {
                 stringRes(Res.string.calendar_rsvp_maybe_prefixed) to MaterialTheme.colorScheme.tertiary
-            RSVPStatusTag.STATUS.DECLINED ->
+            }
+
+            RSVPStatusTag.STATUS.DECLINED -> {
                 stringRes(Res.string.calendar_rsvp_not_going_prefixed) to MaterialTheme.colorScheme.error
-            null -> "—" to MaterialTheme.colorScheme.onSurfaceVariant
+            }
+
+            null -> {
+                "—" to MaterialTheme.colorScheme.onSurfaceVariant
+            }
         }
     Text(
         text = label,

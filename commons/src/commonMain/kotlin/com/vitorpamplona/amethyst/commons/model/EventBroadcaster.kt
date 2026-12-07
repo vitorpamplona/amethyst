@@ -189,13 +189,19 @@ class EventBroadcaster(
     fun sendRestoredVersion(event: Event) {
         when (event) {
             is AdvertisedRelayListEvent -> sendEverywhereAnd(event, event.relays().mapTo(mutableSetOf()) { it.relayUrl })
+
             is DmRelayListEvent -> sendEverywhereAnd(event, event.allRelays().toSet())
+
             is KeyPackageRelayListEvent -> sendEverywhereAnd(event, event.allRelays().toSet())
+
             is CashuWalletEvent -> sendLiterallyEverywhere(event)
+
             // Profiles and nutzap info are normally saved everywhere so others can find them;
             // the restore must reach the same relays or they keep serving the lossy version.
             is MetadataEvent -> sendLiterallyEverywhere(event)
+
             is NutzapInfoEvent -> sendEverywhereAnd(event, event.relays().toSet())
+
             else -> sendMyPublicAndPrivateOutbox(event)
         }
     }
@@ -309,11 +315,18 @@ class EventBroadcaster(
         tags.any { tag ->
             tag.size > 1 &&
                 when (tag[0]) {
-                    "e", "E", "q" ->
-                        tag[1].length == 64 && isPrivatelyHeld(account.cache.getNoteIfExists(tag[1])) ||
-                            tag[0] == "q" && isPrivatelyHeld(account.cache.getAddressableNoteIfExists(tag[1]))
-                    "a", "A" -> isPrivatelyHeld(account.cache.getAddressableNoteIfExists(tag[1]))
-                    else -> false
+                    "e", "E", "q" -> {
+                        (tag[1].length == 64 && isPrivatelyHeld(account.cache.getNoteIfExists(tag[1]))) ||
+                            (tag[0] == "q" && isPrivatelyHeld(account.cache.getAddressableNoteIfExists(tag[1])))
+                    }
+
+                    "a", "A" -> {
+                        isPrivatelyHeld(account.cache.getAddressableNoteIfExists(tag[1]))
+                    }
+
+                    else -> {
+                        false
+                    }
                 }
         } ||
             (content.contains("nostr:") && findNostrUris(content).any { citesPrivateNote(it) })

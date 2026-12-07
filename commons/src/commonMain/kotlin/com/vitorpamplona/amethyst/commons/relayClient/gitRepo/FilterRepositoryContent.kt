@@ -116,7 +116,16 @@ fun filterRepositoryItemEssentials(
         listOf(
             RelayBasedFilter(
                 relay = relay,
-                filter = ExplainedFilter(purpose = SubPurpose.TOPIC_FEED, tags = mapOf("e" to ids), kinds = RepositoryItemEssentialKinds + GitReplyEvent.KIND, since = since),
+                filter =
+                    ExplainedFilter(
+                        purpose = SubPurpose.TOPIC_FEED,
+                        tags = mapOf("e" to ids),
+                        kinds =
+                            RepositoryItemEssentialKinds +
+                                @Suppress("DEPRECATION")
+                                GitReplyEvent.KIND,
+                        since = since,
+                    ),
             ),
             RelayBasedFilter(
                 relay = relay,

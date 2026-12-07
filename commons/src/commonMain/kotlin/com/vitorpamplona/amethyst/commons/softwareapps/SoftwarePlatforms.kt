@@ -57,13 +57,20 @@ object SoftwarePlatforms {
         val id = platformId.lowercase()
         return when {
             id.startsWith("android-") -> SoftwareOs.ANDROID
+
             id.startsWith("ios-") -> SoftwareOs.IOS
+
             // `macos-` is not Appendix A, but publishers use it.
             id.startsWith("darwin-") || id.startsWith("macos-") -> SoftwareOs.MACOS
+
             id.startsWith("windows-") -> SoftwareOs.WINDOWS
+
             id.startsWith("linux-") -> SoftwareOs.LINUX
+
             id.startsWith("freebsd-") -> SoftwareOs.FREEBSD
+
             id.startsWith("wasm") || id.startsWith("wasi-") -> SoftwareOs.WASM
+
             else -> SoftwareOs.OTHER
         }
     }
@@ -107,13 +114,19 @@ object SoftwarePlatforms {
     fun osForMime(mime: String?): SoftwareOs? =
         when (mime?.lowercase()) {
             "application/vnd.android.package-archive" -> SoftwareOs.ANDROID
+
             "application/vnd.apple.ipa" -> SoftwareOs.IOS
+
             "application/x-apple-diskimage", "application/vnd.apple.installer+xml", "application/x-mach-binary" -> SoftwareOs.MACOS
+
             "application/x-msi", "application/vnd.microsoft.portable-executable", "application/x-msdownload" -> SoftwareOs.WINDOWS
+
             "application/vnd.appimage", "application/vnd.flatpak", "application/x-executable",
             "application/vnd.debian.binary-package", "application/x-rpm", "application/x-redhat-package-manager",
             -> SoftwareOs.LINUX
+
             "application/wasm" -> SoftwareOs.WASM
+
             else -> null
         }
 

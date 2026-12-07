@@ -141,10 +141,13 @@ private class GitMergeViewModelFactory(
             onHiddenFinished = { outcome ->
                 // The sheet was hidden: say how it ended wherever the person is now.
                 when (outcome) {
-                    is GitMergeOutcome.Merged ->
+                    is GitMergeOutcome.Merged -> {
                         accountViewModel.toastManager.toast(Res.string.git_merge_done_title, Res.string.git_merge_done, outcome.branch, outcome.newTip.take(7))
-                    is GitMergeOutcome.PushFailed ->
+                    }
+
+                    is GitMergeOutcome.PushFailed -> {
                         accountViewModel.toastManager.toast(Res.string.git_merge_failed_title, Res.string.git_merge_push_failed)
+                    }
                 }
             },
             onHiddenFailed = { accountViewModel.toastManager.toast(Res.string.git_merge_failed_title, Res.string.git_merge_failed_generic) },
@@ -203,7 +206,11 @@ fun GitMergeDialog(
             ) {
                 when (state) {
                     is GitMergeUiState.Idle -> {}
-                    is GitMergeUiState.Checking -> Progress(checkStepLabel(state.step))
+
+                    is GitMergeUiState.Checking -> {
+                        Progress(checkStepLabel(state.step))
+                    }
+
                     is GitMergeUiState.Merging -> {
                         MergeSummary(state.ready)
                         Progress(
@@ -214,28 +221,50 @@ fun GitMergeDialog(
                         )
                         Text(stringRes(Res.string.git_merge_leave_hint), color = MaterialTheme.colorScheme.grayText, style = MaterialTheme.typography.bodySmall)
                     }
-                    is GitMergeUiState.Checked -> CheckBody(state.check)
-                    is GitMergeUiState.Done -> DoneBody(state.outcome)
-                    is GitMergeUiState.Error -> FailureBody(friendly(state.message), state.message)
+
+                    is GitMergeUiState.Checked -> {
+                        CheckBody(state.check)
+                    }
+
+                    is GitMergeUiState.Done -> {
+                        DoneBody(state.outcome)
+                    }
+
+                    is GitMergeUiState.Error -> {
+                        FailureBody(friendly(state.message), state.message)
+                    }
                 }
             }
         },
         confirmButton = {
             when {
                 // Checking can take a minute on a large repository: it can always be called off.
-                state is GitMergeUiState.Checking -> TextButton(onClick = onDismiss) { Text(stringRes(Res.string.git_merge_cancel)) }
-                merging -> TextButton(onClick = onDismiss) { Text(stringRes(Res.string.git_merge_hide)) }
-                ready != null ->
+                state is GitMergeUiState.Checking -> {
+                    TextButton(onClick = onDismiss) { Text(stringRes(Res.string.git_merge_cancel)) }
+                }
+
+                merging -> {
+                    TextButton(onClick = onDismiss) { Text(stringRes(Res.string.git_merge_hide)) }
+                }
+
+                ready != null -> {
                     Button(
                         onClick = onMerge,
                         colors = ButtonDefaults.buttonColors(containerColor = gitStateColor(StatusKind.APPLIED), contentColor = Color.White),
                     ) { Text(stringRes(Res.string.git_merge_confirm, ready.merge.branch)) }
-                canMarkMerged -> Button(onClick = onMarkMerged) { Text(stringRes(Res.string.git_status_mark_merged_with_git)) }
-                else -> TextButton(onClick = onDismiss) { Text(stringRes(Res.string.git_merge_close)) }
+                }
+
+                canMarkMerged -> {
+                    Button(onClick = onMarkMerged) { Text(stringRes(Res.string.git_status_mark_merged_with_git)) }
+                }
+
+                else -> {
+                    TextButton(onClick = onDismiss) { Text(stringRes(Res.string.git_merge_close)) }
+                }
             }
         },
         dismissButton = {
-            if (ready != null && !merging || canMarkMerged) {
+            if ((ready != null && !merging) || canMarkMerged) {
                 TextButton(onClick = onDismiss) { Text(stringRes(if (notMarked) Res.string.git_merge_close else Res.string.git_merge_cancel)) }
             }
         },
@@ -248,17 +277,30 @@ private fun titleOf(
     ready: GitPreparedMerge?,
 ): String =
     when {
-        state is GitMergeUiState.Checking -> stringRes(Res.string.git_merge_checking_title)
-        ready != null -> stringRes(Res.string.git_merge_title, ready.branch)
-        state is GitMergeUiState.Done && state.outcome is GitMergeOutcome.Merged -> stringRes(Res.string.git_merge_done_title)
-        state is GitMergeUiState.Checked ->
+        state is GitMergeUiState.Checking -> {
+            stringRes(Res.string.git_merge_checking_title)
+        }
+
+        ready != null -> {
+            stringRes(Res.string.git_merge_title, ready.branch)
+        }
+
+        state is GitMergeUiState.Done && state.outcome is GitMergeOutcome.Merged -> {
+            stringRes(Res.string.git_merge_done_title)
+        }
+
+        state is GitMergeUiState.Checked -> {
             when (state.check) {
                 is GitMergeCheck.Conflicts -> stringRes(Res.string.git_merge_conflicts_title)
                 is GitMergeCheck.AlreadyMerged -> stringRes(Res.string.git_merge_already_title)
                 is GitMergeCheck.Blocked -> stringRes(Res.string.git_merge_blocked_title)
                 else -> stringRes(Res.string.git_merge_failed_title)
             }
-        else -> stringRes(Res.string.git_merge_failed_title)
+        }
+
+        else -> {
+            stringRes(Res.string.git_merge_failed_title)
+        }
     }
 
 @Composable
@@ -342,13 +384,20 @@ private fun IssueLine(
 @Composable
 private fun CheckBody(check: GitMergeCheck) {
     when (check) {
-        is GitMergeCheck.Ready -> MergeSummary(check)
-        is GitMergeCheck.AlreadyMerged -> Text(stringRes(Res.string.git_merge_already))
+        is GitMergeCheck.Ready -> {
+            MergeSummary(check)
+        }
+
+        is GitMergeCheck.AlreadyMerged -> {
+            Text(stringRes(Res.string.git_merge_already))
+        }
+
         is GitMergeCheck.Conflicts -> {
             Text(stringRes(Res.string.git_merge_conflicts))
             check.paths.forEach { Text(it, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall) }
             WithGit(check.merge)
         }
+
         is GitMergeCheck.Blocked -> {
             Text(
                 when (check.blocker) {
@@ -361,7 +410,10 @@ private fun CheckBody(check: GitMergeCheck) {
             )
             WithGit(check.merge)
         }
-        is GitMergeCheck.Failed -> FailureBody(friendly(check.message), check.message)
+
+        is GitMergeCheck.Failed -> {
+            FailureBody(friendly(check.message), check.message)
+        }
     }
 }
 
@@ -398,7 +450,10 @@ private fun DoneBody(outcome: GitMergeOutcome) {
                 )
             }
         }
-        is GitMergeOutcome.PushFailed -> FailureBody(stringRes(Res.string.git_merge_push_failed), outcome.reason)
+
+        is GitMergeOutcome.PushFailed -> {
+            FailureBody(stringRes(Res.string.git_merge_push_failed), outcome.reason)
+        }
     }
 }
 

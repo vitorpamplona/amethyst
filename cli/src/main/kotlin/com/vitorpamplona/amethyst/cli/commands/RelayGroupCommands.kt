@@ -334,8 +334,12 @@ private suspend fun updateGroupList(
     val updated =
         when {
             add && current == null -> SimpleGroupListEvent.create(publicGroups = listOf(tag), signer = ctx.signer)
+
             add -> SimpleGroupListEvent.add(current!!, tag, isPrivate = false, signer = ctx.signer)
-            current == null -> return ListUpdate(false) // nothing to remove from
+
+            // nothing to remove from
+            current == null -> return ListUpdate(false)
+
             else -> SimpleGroupListEvent.remove(current, tag, signer = ctx.signer)
         }
 

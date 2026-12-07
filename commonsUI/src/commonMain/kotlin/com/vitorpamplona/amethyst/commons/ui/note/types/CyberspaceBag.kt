@@ -132,14 +132,21 @@ fun RenderCyberspaceBag(
         Text(
             text =
                 when (quote) {
-                    is BagSweepQuote.Hidden -> stringResource(Res.string.cyberspace_bag_no_hint)
-                    is BagSweepQuote.OutOfReach -> stringResource(Res.string.cyberspace_bag_out_of_reach, quote.gapBits)
-                    is BagSweepQuote.Searchable ->
+                    is BagSweepQuote.Hidden -> {
+                        stringResource(Res.string.cyberspace_bag_no_hint)
+                    }
+
+                    is BagSweepQuote.OutOfReach -> {
+                        stringResource(Res.string.cyberspace_bag_out_of_reach, quote.gapBits)
+                    }
+
+                    is BagSweepQuote.Searchable -> {
                         if (quote.destination) {
                             stringResource(Res.string.cyberspace_bag_destination)
                         } else {
                             stringResource(Res.string.cyberspace_bag_box, quote.candidates.toString())
                         }
+                    }
                 },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.placeholderText,
@@ -166,9 +173,18 @@ fun RenderCyberspaceBag(
         }
 
         when (val settled = state) {
-            is BagSweepState.Opened -> Contents(settled.contents, accountViewModel)
-            is BagSweepState.NotFound -> Footnote(stringResource(Res.string.cyberspace_bag_not_found))
-            is BagSweepState.OutOfReach -> Footnote(outOfReach(settled.estimateMillis))
+            is BagSweepState.Opened -> {
+                Contents(settled.contents, accountViewModel)
+            }
+
+            is BagSweepState.NotFound -> {
+                Footnote(stringResource(Res.string.cyberspace_bag_not_found))
+            }
+
+            is BagSweepState.OutOfReach -> {
+                Footnote(outOfReach(settled.estimateMillis))
+            }
+
             else -> {}
         }
     }
@@ -182,16 +198,21 @@ private fun Sweeper(
     onCancel: () -> Unit,
 ) {
     when (state) {
-        null -> TextButton(onClick = onStart) { Text(stringResource(Res.string.cyberspace_bag_search)) }
+        null -> {
+            TextButton(onClick = onStart) { Text(stringResource(Res.string.cyberspace_bag_search)) }
+        }
 
-        is BagSweepState.Measuring -> Progress(null, stringResource(Res.string.cyberspace_bag_measuring), onCancel)
+        is BagSweepState.Measuring -> {
+            Progress(null, stringResource(Res.string.cyberspace_bag_measuring), onCancel)
+        }
 
-        is BagSweepState.Running ->
+        is BagSweepState.Running -> {
             Progress(
                 fraction = if (state.candidates > 0) state.examined.toFloat() / state.candidates else null,
                 label = stringResource(Res.string.cyberspace_bag_progress, state.examined.toString(), state.candidates.toString()),
                 onCancel = onCancel,
             )
+        }
 
         // Settled. A cancel resets the state to null and the button comes back;
         // an outcome does not, because sweeping the same box again derives the
@@ -238,10 +259,13 @@ private fun Contents(
     accountViewModel: AccountViewModel,
 ) {
     when (contents) {
-        null -> Footnote(stringResource(Res.string.cyberspace_bag_damaged))
+        null -> {
+            Footnote(stringResource(Res.string.cyberspace_bag_damaged))
+        }
 
-        is CyberspaceBagContents.Opaque ->
+        is CyberspaceBagContents.Opaque -> {
             Footnote(asText(contents.bytes) ?: pluralStringResource(Res.plurals.cyberspace_bag_opaque, contents.bytes.size, contents.bytes.size))
+        }
 
         is CyberspaceBagContents.Items -> {
             if (contents.items.isEmpty() && contents.dropped == 0) {
@@ -287,11 +311,15 @@ private fun Item(
             }
         }
 
-        is TextNoteEvent -> Text(text = event.content, style = MaterialTheme.typography.bodyMedium)
+        is TextNoteEvent -> {
+            Text(text = event.content, style = MaterialTheme.typography.bodyMedium)
+        }
 
         // §7.6: "a reader that does not understand an item's kind skips it and
         // renders the rest". Named rather than silent, so the count adds up.
-        else -> Footnote(stringResource(Res.string.cyberspace_bag_unknown_kind, event.kind))
+        else -> {
+            Footnote(stringResource(Res.string.cyberspace_bag_unknown_kind, event.kind))
+        }
     }
 
     // §7.6: an item without a `sig` is allowed, "its `pubkey` is then a claim,

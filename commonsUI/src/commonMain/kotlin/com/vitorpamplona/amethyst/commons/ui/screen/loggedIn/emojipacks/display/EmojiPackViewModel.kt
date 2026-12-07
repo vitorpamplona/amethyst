@@ -151,7 +151,7 @@ class EmojiPackViewModel(
     }
 
     private fun deleteImportTempFiles() {
-        importTempFiles.forEach { runCatching { platformFileSystem.delete(it, mustExist = false) } }
+        importTempFiles.forEach { val _ = runCatching { platformFileSystem.delete(it, mustExist = false) } }
         importTempFiles.clear()
     }
 

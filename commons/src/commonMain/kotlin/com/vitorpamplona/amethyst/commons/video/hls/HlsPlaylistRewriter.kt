@@ -76,9 +76,12 @@ object HlsPlaylistRewriter {
                 val out =
                     when {
                         line.isBlank() -> line
+
                         line.startsWith("#EXT") -> uriAttribute.replace(line) { match -> "${match.groupValues[1]}URI=\"${route(match.groupValues[2])}\"" }
+
                         // A comment.
                         line.startsWith("#") -> line
+
                         else -> route(line)
                     }
                 if (carriageReturn) "$out\r" else out

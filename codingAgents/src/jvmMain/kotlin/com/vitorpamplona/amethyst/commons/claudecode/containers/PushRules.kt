@@ -52,14 +52,29 @@ object PushRules {
         if (!ref.startsWith("refs/heads/")) return "$ref: only branches are pushed"
         val branch = ref.removePrefix("refs/heads/")
         return when {
-            update.isDelete -> "$branch: deleting a branch is the user's to do"
-            branch in scope.protectedBranches -> "$branch: the default branch only moves by the user's hand"
-            branch in scope.ownBranches -> null
-            branch in scope.forwardBranches ->
+            update.isDelete -> {
+                "$branch: deleting a branch is the user's to do"
+            }
+
+            branch in scope.protectedBranches -> {
+                "$branch: the default branch only moves by the user's hand"
+            }
+
+            branch in scope.ownBranches -> {
+                null
+            }
+
+            branch in scope.forwardBranches -> {
                 if (!update.isCreate && !isAncestor(update.oldId, update.newId)) "$branch: the remote had it before this session started, so it only moves forward" else null
-            PushGuard.AGENT_BRANCH_PREFIXES.any { branch.startsWith(it) } ->
+            }
+
+            PushGuard.AGENT_BRANCH_PREFIXES.any { branch.startsWith(it) } -> {
                 if (!update.isCreate && !isAncestor(update.oldId, update.newId)) "$branch: not this session's branch, so it only moves forward" else null
-            else -> "$branch: not this session's branch; push yours or a new ${PushGuard.AGENT_BRANCH_PREFIXES.joinToString(" or ") { "$it…" }} branch"
+            }
+
+            else -> {
+                "$branch: not this session's branch; push yours or a new ${PushGuard.AGENT_BRANCH_PREFIXES.joinToString(" or ") { "$it…" }} branch"
+            }
         }
     }
 

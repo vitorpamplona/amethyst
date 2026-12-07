@@ -168,7 +168,10 @@ fun rememberGeocacheListings(feedState: FeedState): List<GeocacheListingEvent> =
                 loaded.list.mapNotNull { it.event as? GeocacheListingEvent }
             }
         }
-        else -> emptyList()
+
+        else -> {
+            emptyList()
+        }
     }
 
 /**

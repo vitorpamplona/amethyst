@@ -171,7 +171,7 @@ class NewCalendarCollectionViewModel : ViewModel() {
                     (e is CalendarTimeSlotEvent || e is CalendarDateSlotEvent) && e.pubKey == mePubKey
                 }.mapNotNull { note ->
                     when (val e = note.event) {
-                        is CalendarTimeSlotEvent ->
+                        is CalendarTimeSlotEvent -> {
                             OwnedAppointmentSummary(
                                 address = e.address(),
                                 // `title` may be empty; the picker row substitutes a localised
@@ -180,7 +180,9 @@ class NewCalendarCollectionViewModel : ViewModel() {
                                 startSeconds = e.start(),
                                 isAllDay = false,
                             )
-                        is CalendarDateSlotEvent ->
+                        }
+
+                        is CalendarDateSlotEvent -> {
                             OwnedAppointmentSummary(
                                 address = e.address(),
                                 // `title` may be empty; the picker row substitutes a localised
@@ -191,7 +193,11 @@ class NewCalendarCollectionViewModel : ViewModel() {
                                 startSeconds = null,
                                 isAllDay = true,
                             )
-                        else -> null
+                        }
+
+                        else -> {
+                            null
+                        }
                     }
                 }
         // Upcoming events first (closest start), then date-only/past — same intent as the

@@ -70,7 +70,10 @@ fun RenderSnoObject(
         val parsed = remember(noteEvent, palette) { if (palette == null) first else noteEvent.sno(palette) }
 
         when (parsed) {
-            is SnoResult.Invalid -> SnoObjectUnreadableCard(parsed.rule)
+            is SnoResult.Invalid -> {
+                SnoObjectUnreadableCard(parsed.rule)
+            }
+
             is SnoResult.Valid -> {
                 var turning by remember(noteEvent) { mutableStateOf(false) }
 

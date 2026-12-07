@@ -54,11 +54,16 @@ fun makeChessFilter(
 ): List<RelayBasedFilter> =
     when (feedSettings) {
         is AllFollowsTopNavPerRelayFilterSet -> filterChessByFollows(feedSettings, since, defaultSince)
+
         is AuthorsTopNavPerRelayFilterSet -> filterChessByAuthors(feedSettings.set.mapValues { it.value.authors }, since, defaultSince)
+
         is MutedAuthorsTopNavPerRelayFilterSet -> filterChessByAuthors(feedSettings.set.mapValues { it.value.authors }, since, defaultSince)
+
         is GlobalTopNavPerRelayFilterSet -> filterChessGlobal(feedSettings.set.keys, since, defaultSince ?: TimeUtils.oneWeekAgo())
+
         // A relay picked on its own may be quiet, so no recent-window floor: the limit bounds it.
         is RelayTopNavPerRelayFilterSet -> filterChessGlobal(setOf(feedSettings.relayUrl), since, defaultSince)
+
         else -> emptyList()
     }.scopedTo(feedSettings)
 

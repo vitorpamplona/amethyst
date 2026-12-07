@@ -56,6 +56,7 @@ import org.intellij.markdown.ast.ASTNode
 import org.intellij.markdown.flavours.gfm.GFMElementTypes
 import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
 import org.intellij.markdown.flavours.gfm.GFMTokenTypes
+import org.intellij.markdown.parser.CancellationToken
 import org.intellij.markdown.parser.MarkdownParser
 
 /**
@@ -79,7 +80,7 @@ class MarkdownToDocument(
         val normalized = if (markdown.contains('\r')) markdown.replace("\r\n", "\n").replace('\r', '\n') else markdown
         val extracted = MarkdownFootnotes.extract(LooseFences.repair(normalized))
         val src = capQuoteDepth(extracted.source)
-        val root = parser.buildMarkdownTreeFromString(src)
+        val root = tree(src)
         val definitions = linkDefinitions(src, root)
         // Definitions inside a quote or a list item are still in the tree, as paragraphs.
         val nested = nestedFootnotes(src, root)
@@ -93,7 +94,7 @@ class MarkdownToDocument(
         while (i < calls.order.size) {
             val key = calls.order[i]
             val noteSrc = capQuoteDepth(notes[key] ?: "")
-            val noteRoot = parser.buildMarkdownTreeFromString(noteSrc)
+            val noteRoot = tree(noteSrc)
             drawn.add(Footnote(calls.labels[i], i + 1, Context(noteSrc, definitions, calls, emptySet()).blocks(noteRoot.children)))
             i++
         }
@@ -157,20 +158,33 @@ class MarkdownToDocument(
         private fun blockOf(node: ASTNode): Block? =
             when (val type = node.type) {
                 MarkdownElementTypes.PARAGRAPH -> paragraph(node)
+
                 MarkdownElementTypes.ATX_1, MarkdownElementTypes.ATX_2, MarkdownElementTypes.ATX_3,
                 MarkdownElementTypes.ATX_4, MarkdownElementTypes.ATX_5, MarkdownElementTypes.ATX_6,
                 -> heading(node, atxLevel(type), MarkdownTokenTypes.ATX_CONTENT)
+
                 MarkdownElementTypes.SETEXT_1 -> heading(node, 1, MarkdownTokenTypes.SETEXT_CONTENT)
+
                 MarkdownElementTypes.SETEXT_2 -> heading(node, 2, MarkdownTokenTypes.SETEXT_CONTENT)
+
                 MarkdownElementTypes.UNORDERED_LIST -> list(node, ordered = false)
+
                 MarkdownElementTypes.ORDERED_LIST -> list(node, ordered = true)
+
                 MarkdownElementTypes.BLOCK_QUOTE -> Quote(blocks(node.children))
+
                 GFMElementTypes.ALERT -> alert(node)
+
                 MarkdownElementTypes.CODE_FENCE -> fence(node)
+
                 MarkdownElementTypes.CODE_BLOCK -> indentedCode(node)
+
                 MarkdownTokenTypes.HORIZONTAL_RULE -> ThematicBreak
+
                 GFMElementTypes.TABLE -> table(node)
+
                 MarkdownElementTypes.HTML_BLOCK -> htmlBlock(node)
+
                 // Link definitions draw nothing: their links already point at them.
                 else -> null
             }
@@ -377,62 +391,83 @@ class MarkdownToDocument(
                     if (node.type == MarkdownTokenTypes.GT) continue
                 }
                 when (node.type) {
-                    MarkdownTokenTypes.TEXT -> pending.append(decode(text(node)))
-                    MarkdownTokenTypes.WHITE_SPACE -> pending.append(' ')
+                    MarkdownTokenTypes.TEXT -> {
+                        pending.append(decode(text(node)))
+                    }
+
+                    MarkdownTokenTypes.WHITE_SPACE -> {
+                        pending.append(' ')
+                    }
+
                     MarkdownTokenTypes.EOL -> {
                         flush()
                         out.dropTrailingSpace()
                         out.add(SoftBreak)
                         lineStart = true
                     }
+
                     MarkdownTokenTypes.HARD_LINE_BREAK -> {
                         flush()
                         out.dropTrailingSpace()
                         out.add(HardBreak)
                         lineStart = true
                     }
+
                     // `>` markers of the lines a quote's paragraph continues on.
                     MarkdownTokenTypes.BLOCK_QUOTE -> {}
+
                     // A bare URL: the Nostr pass decides whether it is media, a preview or a link.
-                    GFMTokenTypes.GFM_AUTOLINK ->
+                    GFMTokenTypes.GFM_AUTOLINK -> {
                         if (nostr == null && !inLink) {
                             flush()
                             out.add(Link(text(node), listOf(Text(text(node)))))
                         } else {
                             pending.append(text(node))
                         }
+                    }
+
                     // Math goes back to the text as written, for the same rules a note's math uses.
-                    GFMElementTypes.INLINE_MATH, GFMElementTypes.BLOCK_MATH -> pending.append(text(node))
+                    GFMElementTypes.INLINE_MATH, GFMElementTypes.BLOCK_MATH -> {
+                        pending.append(text(node))
+                    }
+
                     MarkdownTokenTypes.HTML_TAG -> {
                         if (HtmlText.isLineBreak(text(node))) {
                             flush()
                             out.add(HardBreak)
                         }
                     }
+
                     MarkdownElementTypes.EMPH -> {
                         flush()
                         out.add(Emphasis(inlines(node.children.withoutDelimiters(MarkdownTokenTypes.EMPH), inLink)))
                     }
+
                     MarkdownElementTypes.STRONG -> {
                         flush()
                         out.add(Strong(inlines(node.children.withoutDelimiters(MarkdownTokenTypes.EMPH), inLink)))
                     }
+
                     GFMElementTypes.STRIKETHROUGH -> {
                         flush()
                         out.add(Strikethrough(inlines(node.children.withoutDelimiters(GFMTokenTypes.TILDE), inLink)))
                     }
+
                     GFMElementTypes.HIGHLIGHT -> {
                         flush()
                         out.add(Highlight(inlines(node.children.withoutDelimiters(GFMTokenTypes.EQUALS), inLink)))
                     }
+
                     MarkdownElementTypes.CODE_SPAN -> {
                         flush()
                         out.add(Code(codeSpan(node)))
                     }
+
                     MarkdownElementTypes.INLINE_LINK -> {
                         flush()
                         out.add(inlineLink(node))
                     }
+
                     MarkdownElementTypes.FULL_REFERENCE_LINK, MarkdownElementTypes.SHORT_REFERENCE_LINK -> {
                         val calls = footnoteCalls(node)
                         val link = if (calls == null) referenceLink(node) else null
@@ -447,6 +482,7 @@ class MarkdownToDocument(
                             pending.append(decode(text(node)))
                         }
                     }
+
                     MarkdownElementTypes.AUTOLINK, MarkdownTokenTypes.EMAIL_AUTOLINK -> {
                         if (node.type == MarkdownTokenTypes.EMAIL_AUTOLINK && pending.endsWith('<')) {
                             pending.setLength(pending.length - 1)
@@ -457,11 +493,13 @@ class MarkdownToDocument(
                         val destination = if (url.contains('@') && !url.contains("://") && !url.startsWith("mailto:")) "mailto:$url" else url
                         if (inLink) out.add(Text(url)) else out.add(Link(destination, listOf(Text(url))))
                     }
+
                     MarkdownElementTypes.IMAGE -> {
                         flush()
                         image(node)?.let { out.add(it) }
                     }
-                    else ->
+
+                    else -> {
                         if (node.children.isEmpty()) {
                             // Punctuation tokens (`:`, `(`, `!`, ...) are text.
                             pending.append(decode(text(node)))
@@ -470,6 +508,7 @@ class MarkdownToDocument(
                             flush()
                             out.addAll(inlines(node.children, inLink))
                         }
+                    }
                 }
             }
             flush()
@@ -553,6 +592,7 @@ class MarkdownToDocument(
                     val title = link.children.firstOrNull { it.type == MarkdownElementTypes.LINK_TITLE }?.let { title(text(it)) }
                     Image(url, alt, title)
                 }
+
                 else -> {
                     val label = link.children.firstOrNull { it.type == MarkdownElementTypes.LINK_LABEL } ?: return null
                     val definition = definitions[normalizeLabel(text(label))] ?: return null
@@ -643,9 +683,12 @@ class MarkdownToDocument(
                         }
                     }
                 }
+
                 MarkdownElementTypes.MARKDOWN_FILE, MarkdownElementTypes.BLOCK_QUOTE, GFMElementTypes.ALERT,
                 MarkdownElementTypes.UNORDERED_LIST, MarkdownElementTypes.ORDERED_LIST, MarkdownElementTypes.LIST_ITEM,
-                -> for (i in node.children.indices.reversed()) stack.add(node.children[i])
+                -> {
+                    for (i in node.children.indices.reversed()) stack.add(node.children[i])
+                }
             }
         }
         return NestedFootnotes(notes, nodes)
@@ -689,7 +732,11 @@ class MarkdownToDocument(
     }
 
     companion object {
-        private val parser = MarkdownParser(GFMFlavourDescriptor())
+        private val parser = MarkdownParser(GFMFlavourDescriptor(), true, CancellationToken.NonCancellable)
+
+        // The parser's String overload is deprecated; it only passes the text on as a CharSequence.
+        private fun tree(text: CharSequence): ASTNode = parser.buildMarkdownTreeFromString(text)
+
         private val WHITESPACE = Regex("[ \\t\\r\\n]+")
 
         private fun atxLevel(type: IElementType): Int =

@@ -116,8 +116,14 @@ internal fun GateSection(
                 }
                 when (gate) {
                     GateState.None -> {}
-                    is GateState.Running -> OutlinedButton(onClick = onCancel) { Text(stringRes(Res.string.cancel)) }
-                    else -> OutlinedButton(onClick = onRun) { Text(stringRes(Res.string.claude_code_gate_run)) }
+
+                    is GateState.Running -> {
+                        OutlinedButton(onClick = onCancel) { Text(stringRes(Res.string.cancel)) }
+                    }
+
+                    else -> {
+                        OutlinedButton(onClick = onRun) { Text(stringRes(Res.string.claude_code_gate_run)) }
+                    }
                 }
             }
             val tail =

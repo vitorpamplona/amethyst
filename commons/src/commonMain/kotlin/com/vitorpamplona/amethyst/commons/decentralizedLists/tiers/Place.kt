@@ -298,7 +298,10 @@ private fun daysOf(text: String): List<Weekday>? {
         if (part.trim().lowercase() in HOLIDAYS) continue
         val range = part.trim().split('-')
         when (range.size) {
-            1 -> out.add(Weekday.of(range[0]) ?: return null)
+            1 -> {
+                out.add(Weekday.of(range[0]) ?: return null)
+            }
+
             2 -> {
                 val from = Weekday.of(range[0]) ?: return null
                 val to = Weekday.of(range[1]) ?: return null
@@ -309,7 +312,10 @@ private fun daysOf(text: String): List<Weekday>? {
                     d = d.plus(1)
                 }
             }
-            else -> return null
+
+            else -> {
+                return null
+            }
         }
     }
     return out

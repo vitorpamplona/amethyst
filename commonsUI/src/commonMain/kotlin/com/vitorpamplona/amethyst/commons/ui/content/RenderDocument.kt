@@ -324,7 +324,7 @@ private class DocumentUriHandler(
         if (route != null) {
             nav.nav(route)
         } else {
-            runCatching { platform.openUri(uri) }
+            val _ = runCatching { platform.openUri(uri) }
         }
     }
 }
@@ -345,24 +345,55 @@ fun RichTextScope.RenderBlock(
     topLevel: Boolean = false,
 ) {
     when (block) {
-        is Paragraph ->
+        is Paragraph -> {
             if (topLevel && context.mediaBleed > 0.dp && block.isMediaOnly()) {
                 ProvideMediaBleed(context.mediaBleed) { RenderParagraph(block, context) }
             } else {
                 RenderParagraph(block, context)
             }
-        is Heading -> Heading(block.level) { RenderInlines(block.inlines, context) }
-        is ListBlock -> RenderList(block, context)
-        is Quote -> BlockQuote { RenderBlocks(block.blocks, context) }
-        is CodeBlock -> LocalDocumentCodeBlock.current?.invoke(block) ?: RenderCodeBlock(block)
-        is Table -> RenderTable(block, context)
-        is ThematicBreak -> HorizontalRule()
-        is MathBlock ->
+        }
+
+        is Heading -> {
+            Heading(block.level) { RenderInlines(block.inlines, context) }
+        }
+
+        is ListBlock -> {
+            RenderList(block, context)
+        }
+
+        is Quote -> {
+            BlockQuote { RenderBlocks(block.blocks, context) }
+        }
+
+        is CodeBlock -> {
+            LocalDocumentCodeBlock.current?.invoke(block) ?: RenderCodeBlock(block)
+        }
+
+        is Table -> {
+            RenderTable(block, context)
+        }
+
+        is ThematicBreak -> {
+            HorizontalRule()
+        }
+
+        is MathBlock -> {
             context.segments?.Equation(MathSegment("$$" + block.latex + "$$", block.latex, true), Modifier)
                 ?: RenderCodeBlock(CodeBlock(block.latex, "latex"))
-        is Callout -> RenderCallout(block, context)
-        is DefinitionList -> RenderDefinitions(block, context)
-        is Footnotes -> RenderFootnotes(block, context)
+        }
+
+        is Callout -> {
+            RenderCallout(block, context)
+        }
+
+        is DefinitionList -> {
+            RenderDefinitions(block, context)
+        }
+
+        is Footnotes -> {
+            RenderFootnotes(block, context)
+        }
+
         else -> {
             val registered = DocumentRenderers.blocks[block::class]
             val calloutKind = (block as? Div)?.classes?.firstOrNull { it in CalloutKinds }

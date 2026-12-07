@@ -649,7 +649,7 @@ private fun DownloadButton(
     DownloadAction(
         onClick = {
             if (directUrl != null) {
-                runCatching { uri.openUri(directUrl) }
+                val _ = runCatching { uri.openUri(directUrl) }
             } else if (hash != null) {
                 scope.launch {
                     val server =
@@ -668,7 +668,9 @@ private fun DownloadButton(
                     val url =
                         finder.findServerUrl(blossomUri)
                             ?: server?.let { BlossomServerUrl.blob(it, hash, extension.orEmpty()) }
-                    if (url != null) runCatching { uri.openUri(url) }
+                    if (url != null) {
+                        val _ = runCatching { uri.openUri(url) }
+                    }
                 }
             }
         },

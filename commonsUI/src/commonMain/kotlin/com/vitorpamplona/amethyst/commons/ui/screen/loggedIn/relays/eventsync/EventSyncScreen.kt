@@ -838,6 +838,8 @@ private fun DateRangeFilterCard(
                     }
                 },
             ) {
+                // Deprecated: the RangeSliderState overload holds the value differently: not a drop-in.
+                @Suppress("DEPRECATION")
                 RangeSlider(
                     value = sliderValues,
                     onValueChange = { sliderValues = it },

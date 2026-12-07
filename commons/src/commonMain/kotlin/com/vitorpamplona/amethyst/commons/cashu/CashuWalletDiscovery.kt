@@ -153,11 +153,15 @@ class CashuWalletDiscovery(
                     filters = filters,
                     onEvent = { event ->
                         when (event) {
-                            is CashuWalletEvent ->
+                            is CashuWalletEvent -> {
                                 if (event.pubKey == pubKey) wallets.update { if (event.id in it) it else it + (event.id to event) }
-                            is NutzapInfoEvent ->
+                            }
+
+                            is NutzapInfoEvent -> {
                                 if (event.pubKey == pubKey) nutzapInfos.update { if (event.id in it) it else it + (event.id to event) }
-                            else -> Unit
+                            }
+
+                            else -> {}
                         }
                     },
                     onRelayComplete = {

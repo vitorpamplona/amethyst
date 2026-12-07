@@ -238,10 +238,22 @@ fun DrawingEditorDialog(
     val back = {
         when {
             progress != null -> {}
-            showPaper -> showPaper = false
-            step == Step.PREVIEW -> step = Step.DRAW
-            state.isEmpty -> onDismiss()
-            else -> confirmDiscard = true
+
+            showPaper -> {
+                showPaper = false
+            }
+
+            step == Step.PREVIEW -> {
+                step = Step.DRAW
+            }
+
+            state.isEmpty -> {
+                onDismiss()
+            }
+
+            else -> {
+                confirmDiscard = true
+            }
         }
     }
 

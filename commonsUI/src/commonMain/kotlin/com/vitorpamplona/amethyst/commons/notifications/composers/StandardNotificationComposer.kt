@@ -67,12 +67,15 @@ object StandardNotificationComposer {
     ): NotificationDraft? =
         when (event) {
             is ZapReceiptEvent -> ZapNotificationComposer.compose(account, event)
+
             is NutzapEvent -> ZapNotificationComposer.compose(account, event)
+
             is OnchainZapEvent -> ZapNotificationComposer.compose(account, event)
 
             is ReactionEvent -> ReactionNotificationComposer.compose(account, event)
 
             is RepostEvent -> RepostNotificationComposer.compose(account, event)
+
             is GenericRepostEvent -> RepostNotificationComposer.compose(account, event)
 
             is BadgeAwardEvent -> BadgeNotificationComposer.compose(account, event)
@@ -92,13 +95,21 @@ object StandardNotificationComposer {
             -> ArticleNotificationComposer.compose(account, event)
 
             is GitIssueEvent -> CodeNotificationComposer.compose(account, event)
+
             is GitPatchEvent -> CodeNotificationComposer.compose(account, event)
+
             is GitPullRequestEvent -> CodeNotificationComposer.compose(account, event)
+
             is GitPullRequestUpdateEvent -> CodeNotificationComposer.compose(account, event)
+
             is GitReplyEvent -> CodeNotificationComposer.compose(account, event)
+
             is GitStatusOpenEvent -> CodeNotificationComposer.compose(account, event)
+
             is GitStatusAppliedEvent -> CodeNotificationComposer.compose(account, event)
+
             is GitStatusClosedEvent -> CodeNotificationComposer.compose(account, event)
+
             is GitStatusDraftEvent -> CodeNotificationComposer.compose(account, event)
 
             else -> null

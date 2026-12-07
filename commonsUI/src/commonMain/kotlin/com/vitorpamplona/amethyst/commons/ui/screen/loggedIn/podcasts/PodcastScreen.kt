@@ -180,25 +180,29 @@ private fun PodcastScreenBody(
     val feedState by feedViewModel.feedState.feedContent.collectAsStateWithLifecycle()
 
     when (val state = feedState) {
-        is FeedState.Loaded ->
+        is FeedState.Loaded -> {
             PodcastEpisodesList(metadataNote, show, state, listState, accountViewModel, nav)
+        }
 
-        is FeedState.Empty ->
+        is FeedState.Empty -> {
             PodcastHeaderWithStatus(metadataNote, show, listState, accountViewModel, nav) {
                 StatusText(stringRes(Res.string.podcast_no_episodes))
             }
+        }
 
-        is FeedState.FeedError ->
+        is FeedState.FeedError -> {
             PodcastHeaderWithStatus(metadataNote, show, listState, accountViewModel, nav) {
                 FeedError(state.errorMessage) { feedViewModel.invalidateData() }
             }
+        }
 
-        is FeedState.Loading ->
+        is FeedState.Loading -> {
             PodcastHeaderWithStatus(metadataNote, show, listState, accountViewModel, nav) {
                 Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
             }
+        }
     }
 }
 

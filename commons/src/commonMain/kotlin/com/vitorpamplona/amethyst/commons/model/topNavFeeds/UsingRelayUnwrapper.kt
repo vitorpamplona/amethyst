@@ -52,7 +52,9 @@ class UsingRelayUnwrapper {
                         when (val noteEvent = outboxNote.note.event) {
                             // Other users' lists: only the relays we may dial for them.
                             is AdvertisedRelayListEvent -> noteEvent.relaysNorm().filter { it.isDialableFromOthers() }
+
                             is DmRelayListEvent -> noteEvent.dialableRelays()
+
                             else -> emptySet()
                         }
 

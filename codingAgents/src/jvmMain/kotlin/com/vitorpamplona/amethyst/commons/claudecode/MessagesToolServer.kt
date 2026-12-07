@@ -96,7 +96,7 @@ import com.vitorpamplona.quartz.nip17Dm.base.BaseDMGroupEvent
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKey
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKeyable
 import com.vitorpamplona.quartz.nip17Dm.messages.ChatMessageEvent
-import com.vitorpamplona.quartz.nip17Dm.settings.ChatMessageRelayListEvent
+import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
 import com.vitorpamplona.quartz.nip18Reposts.quotes.quotes
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
@@ -195,6 +195,7 @@ class MessagesToolServer(
                 val key = if (isPrivate(id)) CardCountKey.MESSAGES_READ_PRIVATE else CardCountKey.MESSAGES_READ
                 cardOf(counted(key, limitOf(arguments, DEFAULT_READ), titleCard(id), protocolCard(id)))
             }
+
             SEND -> {
                 if (id == null) return cardOf(phrase(CardKey.MESSAGES_SEND_NOWHERE))
                 val replyTo = account.cachedNote(arguments.string("reply_to"))
@@ -207,17 +208,29 @@ class MessagesToolServer(
                     }
                 cardOf(head, verbatim(arguments.string("text").orEmpty()))
             }
-            JOIN -> cardOf(joinCard(arguments, id))
-            LEAVE ->
+
+            JOIN -> {
+                cardOf(joinCard(arguments, id))
+            }
+
+            LEAVE -> {
                 id?.let {
                     when (it) {
                         is ConversationId.Concord -> cardOf(phrase(CardKey.LEAVE_CONCORD, titleCard(it)))
                         else -> cardOf(phrase(CardKey.LEAVE, titleCard(it), protocolCard(it)))
                     }
                 }
-            START -> startCard(arguments)
-            ADD_MEMBERS, REMOVE_MEMBERS -> cardOf(membersCard(tool == ADD_MEMBERS, arguments))
-            INVITE_LINK ->
+            }
+
+            START -> {
+                startCard(arguments)
+            }
+
+            ADD_MEMBERS, REMOVE_MEMBERS -> {
+                cardOf(membersCard(tool == ADD_MEMBERS, arguments))
+            }
+
+            INVITE_LINK -> {
                 cardOf(
                     when (val target = arguments.string("conversation")?.let { ConversationId.parse(it) }) {
                         is ConversationId.Concord -> phrase(CardKey.INVITE_CONCORD, titleCard(target))
@@ -227,7 +240,11 @@ class MessagesToolServer(
                         else -> phrase(CardKey.INVITE, titleCard(target))
                     },
                 )
-            else -> null
+            }
+
+            else -> {
+                null
+            }
         }
     }
 
@@ -266,35 +283,52 @@ class MessagesToolServer(
             return cardOf(counted(CardCountKey.START_ONE_RELAY_ONLY, relayList.size, kind, relays))
         }
         return when (protocol) {
-            StartProtocol.DM -> cardOf(phrase(CardKey.START_DM, people ?: phrase(CardKey.NOBODY_NO_MEMBERS)))
-            StartProtocol.MARMOT ->
+            StartProtocol.DM -> {
+                cardOf(phrase(CardKey.START_DM, people ?: phrase(CardKey.NOBODY_NO_MEMBERS)))
+            }
+
+            StartProtocol.MARMOT -> {
                 cardOf(
                     phrase(CardKey.START_MARMOT, name),
                     people?.let { phrase(CardKey.START_MARMOT_INVITE, it) },
                     phrase(CardKey.START_MARMOT_RELAYS),
                 )
-            StartProtocol.CORDN ->
+            }
+
+            StartProtocol.CORDN -> {
                 cardOf(
                     phrase(CardKey.START_CORDN, name, arguments.string("coordinator")?.let { phrase(CardKey.THE_COORDINATOR, verbatim(it)) } ?: phrase(CardKey.THE_BEST_COORDINATOR)),
                     people?.let { phrase(CardKey.INVITE_PEOPLE, it) },
                     phrase(CardKey.START_CORDN_COORDINATOR_LEARNS),
                 )
-            StartProtocol.CONCORD ->
+            }
+
+            StartProtocol.CONCORD -> {
                 if (community != null) {
                     cardOf(phrase(if (arguments.bool("private") == true) CardKey.START_CONCORD_PRIVATE_CHANNEL else CardKey.START_CONCORD_CHANNEL, name, concordCommunityCard(community)))
                 } else {
                     cardOf(phrase(CardKey.START_CONCORD, name, relaysOrOutbox), people?.let { phrase(CardKey.START_CONCORD_INVITE, it) })
                 }
-            StartProtocol.NIP29 ->
+            }
+
+            StartProtocol.NIP29 -> {
                 cardOf(
                     phrase(CardKey.START_NIP29, name, relays),
                     phrase(if (arguments.bool("private") == true) CardKey.NIP29_PRIVATE else CardKey.NIP29_PUBLIC),
                     phrase(if (arguments.bool("closed") == true) CardKey.NIP29_CLOSED else CardKey.NIP29_OPEN),
                     people?.let { phrase(CardKey.ADD_PEOPLE, it) },
                 )
-            StartProtocol.CHAT -> cardOf(phrase(CardKey.START_CHAT, name, relaysOrOutbox))
-            StartProtocol.EPHEMERAL -> cardOf(phrase(CardKey.START_EPHEMERAL, name, relays))
-            StartProtocol.GEOHASH ->
+            }
+
+            StartProtocol.CHAT -> {
+                cardOf(phrase(CardKey.START_CHAT, name, relaysOrOutbox))
+            }
+
+            StartProtocol.EPHEMERAL -> {
+                cardOf(phrase(CardKey.START_EPHEMERAL, name, relays))
+            }
+
+            StartProtocol.GEOHASH -> {
                 cardOf(
                     phrase(
                         CardKey.START_GEOHASH,
@@ -307,6 +341,7 @@ class MessagesToolServer(
                         ),
                     ),
                 )
+            }
         }
     }
 
@@ -376,7 +411,7 @@ class MessagesToolServer(
         request: Boolean,
     ): List<Entry> {
         when (row) {
-            is RelayGroupServerRoomNote ->
+            is RelayGroupServerRoomNote -> {
                 return account.relayGroupList.liveRelayGroupList.value
                     .filter { RelayUrlNormalizer.normalizeOrNull(it.relayUrl) == row.relay }
                     .map { tag ->
@@ -384,6 +419,8 @@ class MessagesToolServer(
                         val newest = channel.notes.filter { _, note -> isRelayGroupTimelineMessage(note, account) }.maxByOrNull { it.createdAt() ?: 0 }
                         entry(ConversationId.RelayGroup(row.relay.url, tag.groupId), newest, request)
                     }
+            }
+
             is ConcordServerRoomNote -> {
                 val channels =
                     account.concordSessions
@@ -399,8 +436,14 @@ class MessagesToolServer(
                     entry(ConversationId.Concord(row.communityId, channelId), newest, request)
                 }
             }
-            is PinnedChatroomNote -> return listOf(entry(ConversationId.Dm(row.room.users), null, request))
-            is ConcordDirectInviteNote -> return emptyList()
+
+            is PinnedChatroomNote -> {
+                return listOf(entry(ConversationId.Dm(row.room.users), null, request))
+            }
+
+            is ConcordDirectInviteNote -> {
+                return emptyList()
+            }
         }
         val id = idOfRow(row) ?: return emptyList()
         return listOf(entry(id, row.takeIf { it.event != null }, request, row))
@@ -454,13 +497,17 @@ class MessagesToolServer(
             }
         val lastAt =
             when (id) {
-                is ConversationId.Cordn ->
+                is ConversationId.Cordn -> {
                     cordnRoom(id)
                         ?.newest
                         ?.value
                         ?.envelope
                         ?.createdAt
-                else -> newest?.createdAt()
+                }
+
+                else -> {
+                    newest?.createdAt()
+                }
             }
         return Entry(id, protocolOf(id), titleOf(id), unread, lastAt, request, screenOf(routeOf(id)))
     }
@@ -480,6 +527,7 @@ class MessagesToolServer(
                         .takeLast(limit)
                         .map { cordnLine(it) }
                 }
+
                 else -> {
                     fetchRecent(id, limit)
                     val notes = notesOf(id) ?: return unknownConversation(arguments)
@@ -522,24 +570,40 @@ class MessagesToolServer(
     private fun notesOf(id: ConversationId): List<Note>? {
         val notes =
             when (id) {
-                is ConversationId.Dm ->
+                is ConversationId.Dm -> {
                     account.chatroomList.rooms
                         .get(ChatroomKey(id.users))
                         ?.messages
                         ?.toList() ?: return null
-                is ConversationId.Marmot ->
+                }
+
+                is ConversationId.Marmot -> {
                     account.marmotGroupList.rooms
                         .get(id.groupId)
                         ?.messages
                         ?.toList() ?: return null
+                }
+
                 is ConversationId.Concord -> {
                     val channel = account.cache.getConcordChannelIfExists(ConcordChannelId(id.community, id.channel)) ?: return null
                     channel.notes.filter { _, note -> isConcordTimelineMessage(note, account) }
                 }
-                is ConversationId.RelayGroup -> (channelOf(id) as? RelayGroupChannel ?: return null).notes.filter { _, note -> isRelayGroupTimelineMessage(note, account) }
-                is ConversationId.Live -> (channelOf(id) ?: return null).notes.filter { _, note -> note.event is LiveActivitiesChatMessageEvent }
-                is ConversationId.Cordn -> return null
-                else -> (channelOf(id) ?: return null).notes.filter { _, _ -> true }
+
+                is ConversationId.RelayGroup -> {
+                    (channelOf(id) as? RelayGroupChannel ?: return null).notes.filter { _, note -> isRelayGroupTimelineMessage(note, account) }
+                }
+
+                is ConversationId.Live -> {
+                    (channelOf(id) ?: return null).notes.filter { _, note -> note.event is LiveActivitiesChatMessageEvent }
+                }
+
+                is ConversationId.Cordn -> {
+                    return null
+                }
+
+                else -> {
+                    (channelOf(id) ?: return null).notes.filter { _, _ -> true }
+                }
             }
         return notes.filter { it.event != null && it.event !is DraftWrapEvent && account.isAcceptable(it) }
     }
@@ -556,21 +620,27 @@ class MessagesToolServer(
                     val relays = channel.relays().ifEmpty { account.defaultGlobalRelays.flow.value }
                     relays to Filter(kinds = listOf(ChannelMessageEvent.KIND), tags = mapOf("e" to listOf(id.channelId)), limit = limit)
                 }
+
                 is ConversationId.RelayGroup -> {
                     val relay = RelayUrlNormalizer.normalizeOrNull(id.relay) ?: return
                     setOf(relay) to Filter(kinds = listOf(ChatEvent.KIND), tags = mapOf("h" to listOf(id.group)), limit = limit)
                 }
+
                 is ConversationId.Ephemeral -> {
                     val relay = RelayUrlNormalizer.normalizeOrNull(id.relay) ?: return
                     setOf(relay) to Filter(kinds = listOf(EphemeralChatEvent.KIND), tags = mapOf("d" to listOf(id.room)), limit = limit)
                 }
+
                 is ConversationId.Live -> {
                     val channel = account.cache.getOrCreateLiveChannel(Address(id.kind, id.pubKey, id.dTag))
                     val relays = channel.relays().ifEmpty { account.defaultGlobalRelays.flow.value }
                     relays to Filter(kinds = listOf(LiveActivitiesChatMessageEvent.KIND), tags = mapOf("a" to listOf("${id.kind}:${id.pubKey}:${id.dTag}")), limit = limit)
                 }
+
                 // Private conversations arrive by the app's own subscriptions; geohash chats are ephemeral.
-                else -> return
+                else -> {
+                    return
+                }
             }
         // With its relay: a NIP-29 group message is filed under the relay it came from.
         account.fetchIntoCache(relays.take(MAX_CHAT_RELAYS), filter, CHAT_FETCH_TIMEOUT_MS)
@@ -627,6 +697,7 @@ class MessagesToolServer(
                 account.sendNip04PrivateMessage(template)
                 HostToolResult("Sent to ${titleOf(id)} over NIP-04 (the conversation's old encryption, which hides the text but not who talks to whom).")
             }
+
             DmProtocol.NIP17 -> {
                 if (!account.chatFeedToggles.isEnabled(ChatFeedType.NIP17)) {
                     return HostToolResult("Not sent: NIP-17 messages are turned off in the app's Messages settings. The user can turn them on there.", isError = true)
@@ -666,7 +737,7 @@ class MessagesToolServer(
         val missing = users.filter { it != account.signer.pubKey && account.cache.getOrCreateUser(it).dmInboxRelayList() == null }
         if (missing.isEmpty()) return
         val relays = (account.homeRelays.flow.value + account.defaultGlobalRelays.flow.value).take(MAX_CHAT_RELAYS)
-        account.fetchIntoCache(relays, Filter(kinds = listOf(ChatMessageRelayListEvent.KIND, AdvertisedRelayListEvent.KIND), authors = missing), CHAT_FETCH_TIMEOUT_MS)
+        account.fetchIntoCache(relays, Filter(kinds = listOf(DmRelayListEvent.KIND, AdvertisedRelayListEvent.KIND), authors = missing), CHAT_FETCH_TIMEOUT_MS)
     }
 
     private fun dmProtocolOf(
@@ -884,20 +955,30 @@ class MessagesToolServer(
                     )
                 }
             }
+
             is ConversationId.PublicChat -> {
                 account.follow(account.cache.getOrCreatePublicChatChannel(id.channelId))
                 HostToolResult("Joined ${titleOf(id)}: it is in your Messages now.")
             }
+
             is ConversationId.Ephemeral -> {
                 account.follow(channelOf(id) as? EphemeralChatChannel ?: return unknownId(id))
                 HostToolResult("Joined ${titleOf(id)}: it is in your Messages now.")
             }
+
             is ConversationId.Geohash -> {
                 account.followGeohash(id.geohash)
                 HostToolResult("Joined the location chat ${titleOf(id)}: it is in your location channels now. Open: ${screenOf(routeOf(id))}")
             }
-            is ConversationId.Live -> HostToolResult("A live stream's chat needs no joining: send_message posts there directly.")
-            is ConversationId.Dm -> HostToolResult("A DM needs no joining: send_message to it starts it.")
+
+            is ConversationId.Live -> {
+                HostToolResult("A live stream's chat needs no joining: send_message posts there directly.")
+            }
+
+            is ConversationId.Dm -> {
+                HostToolResult("A DM needs no joining: send_message to it starts it.")
+            }
+
             is ConversationId.Marmot -> {
                 if (!inMarmotGroup(id.groupId)) {
                     HostToolResult(
@@ -914,8 +995,14 @@ class MessagesToolServer(
                     )
                 }
             }
-            is ConversationId.Cordn -> joinCordn(id)
-            is ConversationId.Concord -> joinConcord(id)
+
+            is ConversationId.Cordn -> {
+                joinCordn(id)
+            }
+
+            is ConversationId.Concord -> {
+                joinConcord(id)
+            }
         }
 
     private suspend fun joinCordn(id: ConversationId.Cordn): HostToolResult {
@@ -962,7 +1049,10 @@ class MessagesToolServer(
     private suspend fun joinCordnLink(link: String): HostToolResult {
         val runtime = account.cordnRuntime ?: return HostToolResult(NO_CORDN, isError = true)
         return when (val inspection = CordnLinkInspection.of(link)) {
-            is CordnLinkInspection.Invalid -> HostToolResult("Not a valid cordn link: ${inspection.reason}", isError = true)
+            is CordnLinkInspection.Invalid -> {
+                HostToolResult("Not a valid cordn link: ${inspection.reason}", isError = true)
+            }
+
             is CordnLinkInspection.Valid -> {
                 val coordinator = inspection.coordinator ?: return HostToolResult("That cordn link names no coordinator, so there is nobody to ask to join.", isError = true)
                 val id = ConversationId.Cordn(coordinator.pubKey, inspection.ref.gid)
@@ -996,20 +1086,32 @@ class MessagesToolServer(
     ): HostToolResult {
         val route = withContext(Dispatchers.Default) { uriToRoute(link, account) }
         return when (val target = route?.let(::linkTargetOf)) {
-            is LinkTarget.Conversation -> joinConversation(target.id, target.inviteCode ?: inviteCode)
-            is LinkTarget.ConcordInvite -> concordJoined(account.concord.joinConcordViaInvite(target.link))
-            is LinkTarget.CordnLink -> joinCordnLink(target.link)
-            is LinkTarget.BuzzInvite ->
+            is LinkTarget.Conversation -> {
+                joinConversation(target.id, target.inviteCode ?: inviteCode)
+            }
+
+            is LinkTarget.ConcordInvite -> {
+                concordJoined(account.concord.joinConcordViaInvite(target.link))
+            }
+
+            is LinkTarget.CordnLink -> {
+                joinCordnLink(target.link)
+            }
+
+            is LinkTarget.BuzzInvite -> {
                 HostToolResult(
                     "A Buzz workspace invite is accepted on the workspace's own page, where the user agrees to its terms and signs the claim; the assistant can't do that. " +
                         "Open: ${screenOf(Route.BuzzInvite(target.link))}",
                     isError = true,
                 )
-            null ->
+            }
+
+            null -> {
                 HostToolResult(
                     "That is not a link Amethyst can join from. It takes a NIP-29 group link (wss://relay'group or its naddr), a Concord or Buzz invite, a cordn1… link, or a chat's nostr: link.",
                     isError = true,
                 )
+            }
         }
     }
 
@@ -1022,24 +1124,29 @@ class MessagesToolServer(
                 account.relayGroups.leaveRelayGroup(channelOf(id) as? RelayGroupChannel ?: return unknownId(id))
                 HostToolResult("Left ${titleOf(id)}.")
             }
+
             is ConversationId.PublicChat -> {
                 account.unfollow(account.cache.getOrCreatePublicChatChannel(id.channelId))
                 HostToolResult("Left ${titleOf(id)}.")
             }
+
             is ConversationId.Ephemeral -> {
                 account.unfollow(channelOf(id) as? EphemeralChatChannel ?: return unknownId(id))
                 HostToolResult("Left ${titleOf(id)}.")
             }
+
             is ConversationId.Geohash -> {
                 if (id.geohash !in account.geohashList.flow.value) return HostToolResult("${titleOf(id)} is not in your location channels.", isError = true)
                 account.unfollowGeohash(id.geohash)
                 HostToolResult("Left the location chat ${titleOf(id)}.")
             }
+
             is ConversationId.Marmot -> {
                 if (account.marmotGroupList.rooms.get(id.groupId) == null) return unknownId(id)
                 accountViewModel.leaveMarmotGroup(id.groupId)
                 HostToolResult("Left ${titleOf(id)}. The other members see that you left.")
             }
+
             is ConversationId.Concord -> {
                 val title = titleOf(id)
                 if (account.concord.leaveConcordCommunity(id.community)) {
@@ -1048,12 +1155,17 @@ class MessagesToolServer(
                     HostToolResult("Could not leave the Concord community of $title.", isError = true)
                 }
             }
-            is ConversationId.Cordn ->
+
+            is ConversationId.Cordn -> {
                 HostToolResult(
                     "cordn has no way to leave a group yet: neither Amethyst nor the cordn library offers one. A member can remove you (remove_members on their side).",
                     isError = true,
                 )
-            else -> HostToolResult("${protocolOf(id)} conversations are left from their screen in the app.", isError = true)
+            }
+
+            else -> {
+                HostToolResult("${protocolOf(id)} conversations are left from their screen in the app.", isError = true)
+            }
         }
     }
 
@@ -1074,22 +1186,40 @@ class MessagesToolServer(
         startProblem(protocol, name, members.size, relays.size, geohash, community != null)?.let { return HostToolResult(it, isError = true) }
 
         return when (protocol) {
-            StartProtocol.DM -> startDm(members)
-            StartProtocol.MARMOT -> startMarmot(name, about, members)
-            StartProtocol.CORDN -> startCordn(name.orEmpty(), about, members, arguments.string("coordinator")?.trim(), relays)
-            StartProtocol.CONCORD ->
+            StartProtocol.DM -> {
+                startDm(members)
+            }
+
+            StartProtocol.MARMOT -> {
+                startMarmot(name, about, members)
+            }
+
+            StartProtocol.CORDN -> {
+                startCordn(name.orEmpty(), about, members, arguments.string("coordinator")?.trim(), relays)
+            }
+
+            StartProtocol.CONCORD -> {
                 if (community != null) {
                     startConcordChannel(community, name.orEmpty(), arguments.bool("private") == true)
                 } else {
                     startConcordCommunity(name.orEmpty(), about, members, relays)
                 }
-            StartProtocol.NIP29 -> startRelayGroup(relays.first(), name.orEmpty(), about, arguments.bool("private") == true, arguments.bool("closed") == true, members)
-            StartProtocol.CHAT -> startPublicChat(name.orEmpty(), about, relays)
+            }
+
+            StartProtocol.NIP29 -> {
+                startRelayGroup(relays.first(), name.orEmpty(), about, arguments.bool("private") == true, arguments.bool("closed") == true, members)
+            }
+
+            StartProtocol.CHAT -> {
+                startPublicChat(name.orEmpty(), about, relays)
+            }
+
             StartProtocol.EPHEMERAL -> {
                 val channel = account.cache.getOrCreateEphemeralChannel(RoomId(name.orEmpty(), relays.first()))
                 account.follow(channel)
                 started(ConversationId.Ephemeral(channel.roomId.relayUrl.url, channel.roomId.id), "Opened the ephemeral chat room and added it to your chats.")
             }
+
             StartProtocol.GEOHASH -> {
                 val cell = geohash.orEmpty()
                 account.followGeohash(cell)
@@ -1270,7 +1400,10 @@ class MessagesToolServer(
                 channelType = channelType,
             )
         return when (result) {
-            is RelayGroupCreateResult.Refused -> HostToolResult("${relay.url} refused to create the group: ${result.message}", isError = true)
+            is RelayGroupCreateResult.Refused -> {
+                HostToolResult("${relay.url} refused to create the group: ${result.message}", isError = true)
+            }
+
             is RelayGroupCreateResult.Created -> {
                 val channel = account.cache.getOrCreateRelayGroupChannel(result.groupId)
                 val outcome = perMember(members) { member -> account.relayGroups.addRelayGroupUser(channel, member).let { null } }
@@ -1381,6 +1514,7 @@ class MessagesToolServer(
                         "send_message to the new id to start it. id: ${next.format()} · open: ${screenOf(routeOf(next))}",
                 )
             }
+
             is ConversationId.Marmot -> {
                 if (!inMarmotGroup(id.groupId)) return unknownId(id)
                 val outcome =
@@ -1393,6 +1527,7 @@ class MessagesToolServer(
                     }
                 HostToolResult(outcome.report(done, failed, title))
             }
+
             is ConversationId.Cordn -> {
                 val runtime = account.cordnRuntime ?: return HostToolResult(NO_CORDN, isError = true)
                 if (cordnRoom(id) == null) return unknownId(id)
@@ -1403,6 +1538,7 @@ class MessagesToolServer(
                     }
                 HostToolResult(outcome.report(done, failed, title))
             }
+
             is ConversationId.Concord -> {
                 val outcome =
                     perMember(members) { member ->
@@ -1414,6 +1550,7 @@ class MessagesToolServer(
                     }
                 HostToolResult(outcome.report(if (adding) "Sent a direct invite to" else "Kicked", if (adding) "Could not invite" else "Could not kick", "the community of $title"))
             }
+
             is ConversationId.RelayGroup -> {
                 val channel = channelOf(id) as? RelayGroupChannel ?: return unknownId(id)
                 val outcome =
@@ -1423,7 +1560,10 @@ class MessagesToolServer(
                     }
                 HostToolResult(outcome.report(if (adding) "Asked the relay to add" else "Asked the relay to remove", failed, title) + " The relay only accepts it from the group's admins or moderators.")
             }
-            else -> HostToolResult("A ${protocolOf(id)} is public and has no member list: anyone can join it.", isError = true)
+
+            else -> {
+                HostToolResult("A ${protocolOf(id)} is public and has no member list: anyone can join it.", isError = true)
+            }
         }
     }
 
@@ -1509,6 +1649,7 @@ class MessagesToolServer(
                         "It can be revoked on the invite links screen (open: ${screenOf(Route.ConcordInviteLinks(id.community))}).",
                 )
             }
+
             is ConversationId.RelayGroup -> {
                 val channel = channelOf(id) as? RelayGroupChannel ?: return unknownId(id)
                 val naddr = channel.toNAddr()
@@ -1524,6 +1665,7 @@ class MessagesToolServer(
                     HostToolResult("${titleOf(id)} is open, so it needs no code: anyone can join from $link")
                 }
             }
+
             is ConversationId.Cordn -> {
                 val manager =
                     account.cordnRuntime
@@ -1539,9 +1681,18 @@ class MessagesToolServer(
                     }
                 HostToolResult("Share link of ${titleOf(id)}: $ref\nHolding it makes nobody a member: they can ask to join, and a member accepts. Nothing was published.")
             }
-            is ConversationId.Marmot -> HostToolResult("Marmot groups have no invite links: add people by npub with add_members.", isError = true)
-            is ConversationId.Dm -> HostToolResult("A DM has no invite link: add_members starts a new conversation with more people.", isError = true)
-            else -> HostToolResult("${titleOf(id)} (${protocolOf(id)}) is public: anyone can join it, so it needs no invite. Share its id: ${id.format()}")
+
+            is ConversationId.Marmot -> {
+                HostToolResult("Marmot groups have no invite links: add people by npub with add_members.", isError = true)
+            }
+
+            is ConversationId.Dm -> {
+                HostToolResult("A DM has no invite link: add_members starts a new conversation with more people.", isError = true)
+            }
+
+            else -> {
+                HostToolResult("${titleOf(id)} (${protocolOf(id)}) is public: anyone can join it, so it needs no invite. Share its id: ${id.format()}")
+            }
         }
     }
 
@@ -1625,14 +1776,38 @@ class MessagesToolServer(
                 val names = id.users.joinToString { if (it == account.signer.pubKey) "yourself" else account.cache.getOrCreateUser(it).toBestDisplayName() }
                 dmSubject(id)?.let { "“$it” with $names" } ?: names
             }
-            is ConversationId.Marmot -> nameOf(id) ?: "a Marmot group"
-            is ConversationId.Cordn -> nameOf(id) ?: "a cordn group"
-            is ConversationId.Concord -> nameOf(id) ?: "a Concord channel"
-            is ConversationId.RelayGroup -> nameOf(id) ?: id.group
-            is ConversationId.PublicChat -> nameOf(id) ?: "the public chat ${id.channelId.take(8)}"
-            is ConversationId.Ephemeral -> "${id.room} on ${id.relay}"
-            is ConversationId.Geohash -> "#${id.geohash}"
-            is ConversationId.Live -> nameOf(id) ?: "a live stream's chat"
+
+            is ConversationId.Marmot -> {
+                nameOf(id) ?: "a Marmot group"
+            }
+
+            is ConversationId.Cordn -> {
+                nameOf(id) ?: "a cordn group"
+            }
+
+            is ConversationId.Concord -> {
+                nameOf(id) ?: "a Concord channel"
+            }
+
+            is ConversationId.RelayGroup -> {
+                nameOf(id) ?: id.group
+            }
+
+            is ConversationId.PublicChat -> {
+                nameOf(id) ?: "the public chat ${id.channelId.take(8)}"
+            }
+
+            is ConversationId.Ephemeral -> {
+                "${id.room} on ${id.relay}"
+            }
+
+            is ConversationId.Geohash -> {
+                "#${id.geohash}"
+            }
+
+            is ConversationId.Live -> {
+                nameOf(id) ?: "a live stream's chat"
+            }
         }
 
     /** [titleOf] for an approval card. */
@@ -1642,14 +1817,38 @@ class MessagesToolServer(
                 val names = CardText.Items(id.users.map { if (it == account.signer.pubKey) phrase(CardKey.YOURSELF) else verbatim(account.cache.getOrCreateUser(it).toBestDisplayName()) })
                 dmSubject(id)?.let { phrase(CardKey.DM_WITH_SUBJECT, verbatim(it), names) } ?: names
             }
-            is ConversationId.Marmot -> nameOr(nameOf(id), CardKey.A_MARMOT_GROUP)
-            is ConversationId.Cordn -> nameOr(nameOf(id), CardKey.A_CORDN_GROUP)
-            is ConversationId.Concord -> nameOr(nameOf(id), CardKey.A_CONCORD_CHANNEL)
-            is ConversationId.RelayGroup -> verbatim(nameOf(id) ?: id.group)
-            is ConversationId.PublicChat -> nameOf(id)?.let(::verbatim) ?: phrase(CardKey.PUBLIC_CHAT_ID, verbatim(id.channelId.take(8)))
-            is ConversationId.Ephemeral -> phrase(CardKey.ROOM_ON_RELAY, verbatim(id.room), verbatim(id.relay))
-            is ConversationId.Geohash -> verbatim("#${id.geohash}")
-            is ConversationId.Live -> nameOr(nameOf(id), CardKey.A_LIVE_CHAT)
+
+            is ConversationId.Marmot -> {
+                nameOr(nameOf(id), CardKey.A_MARMOT_GROUP)
+            }
+
+            is ConversationId.Cordn -> {
+                nameOr(nameOf(id), CardKey.A_CORDN_GROUP)
+            }
+
+            is ConversationId.Concord -> {
+                nameOr(nameOf(id), CardKey.A_CONCORD_CHANNEL)
+            }
+
+            is ConversationId.RelayGroup -> {
+                verbatim(nameOf(id) ?: id.group)
+            }
+
+            is ConversationId.PublicChat -> {
+                nameOf(id)?.let(::verbatim) ?: phrase(CardKey.PUBLIC_CHAT_ID, verbatim(id.channelId.take(8)))
+            }
+
+            is ConversationId.Ephemeral -> {
+                phrase(CardKey.ROOM_ON_RELAY, verbatim(id.room), verbatim(id.relay))
+            }
+
+            is ConversationId.Geohash -> {
+                verbatim("#${id.geohash}")
+            }
+
+            is ConversationId.Live -> {
+                nameOr(nameOf(id), CardKey.A_LIVE_CHAT)
+            }
         }
 
     private fun dmSubject(id: ConversationId.Dm): String? =
@@ -1661,22 +1860,40 @@ class MessagesToolServer(
     /** The name the app knows [id] by, or null when it knows none (a DM, a place, a room by its relay). */
     private fun nameOf(id: ConversationId): String? =
         when (id) {
-            is ConversationId.Marmot ->
+            is ConversationId.Marmot -> {
                 account.marmotGroupList.rooms
                     .get(id.groupId)
                     ?.displayName
                     ?.value
                     ?.takeIf { it.isNotBlank() }
-            is ConversationId.Cordn -> cordnRoom(id)?.name?.value?.takeIf { it.isNotBlank() }
-            is ConversationId.Concord -> account.cache.getConcordChannelIfExists(ConcordChannelId(id.community, id.channel))?.toBestDisplayName()
-            is ConversationId.RelayGroup ->
+            }
+
+            is ConversationId.Cordn -> {
+                cordnRoom(id)?.name?.value?.takeIf { it.isNotBlank() }
+            }
+
+            is ConversationId.Concord -> {
+                account.cache.getConcordChannelIfExists(ConcordChannelId(id.community, id.channel))?.toBestDisplayName()
+            }
+
+            is ConversationId.RelayGroup -> {
                 RelayUrlNormalizer
                     .normalizeOrNull(id.relay)
                     ?.let { account.cache.getRelayGroupChannelIfExists(GroupId(id.group, it)) }
                     ?.toBestDisplayName()
-            is ConversationId.PublicChat -> account.cache.getPublicChatChannelIfExists(id.channelId)?.toBestDisplayName()
-            is ConversationId.Live -> account.cache.getLiveActivityChannelIfExists(Address(id.kind, id.pubKey, id.dTag))?.toBestDisplayName()
-            is ConversationId.Dm, is ConversationId.Ephemeral, is ConversationId.Geohash -> null
+            }
+
+            is ConversationId.PublicChat -> {
+                account.cache.getPublicChatChannelIfExists(id.channelId)?.toBestDisplayName()
+            }
+
+            is ConversationId.Live -> {
+                account.cache.getLiveActivityChannelIfExists(Address(id.kind, id.pubKey, id.dTag))?.toBestDisplayName()
+            }
+
+            is ConversationId.Dm, is ConversationId.Ephemeral, is ConversationId.Geohash -> {
+                null
+            }
         }
 
     private fun protocolOf(
@@ -1849,20 +2066,45 @@ class MessagesToolServer(
                             val users = rest.split(',').map { decodePublicKeyAsHexOrNull(it.trim()) ?: return null }.toSet()
                             if (users.isEmpty()) null else Dm(users)
                         }
-                        "marmot" -> rest.takeIf { it.none(Char::isWhitespace) }?.let(::Marmot)
-                        "cordn" -> pair(rest, '/')?.takeIf { HEX64.matches(it.first) }?.let { Cordn(it.first, it.second) }
-                        "concord" -> pair(rest, '/')?.let { Concord(it.first, it.second) }
-                        "nip29" -> pair(rest, '\'')?.takeIf { it.first.startsWith("ws") }?.let { RelayGroup(it.first, it.second) }
-                        "chat" -> rest.lowercase().takeIf { HEX64.matches(it) }?.let(::PublicChat)
-                        "ephemeral" -> pair(rest, '\'')?.takeIf { it.first.startsWith("ws") }?.let { Ephemeral(it.first, it.second) }
-                        "geohash" -> rest.lowercase().takeIf { GEOHASH.matches(it) }?.let(::Geohash)
+
+                        "marmot" -> {
+                            rest.takeIf { it.none(Char::isWhitespace) }?.let(::Marmot)
+                        }
+
+                        "cordn" -> {
+                            pair(rest, '/')?.takeIf { HEX64.matches(it.first) }?.let { Cordn(it.first, it.second) }
+                        }
+
+                        "concord" -> {
+                            pair(rest, '/')?.let { Concord(it.first, it.second) }
+                        }
+
+                        "nip29" -> {
+                            pair(rest, '\'')?.takeIf { it.first.startsWith("ws") }?.let { RelayGroup(it.first, it.second) }
+                        }
+
+                        "chat" -> {
+                            rest.lowercase().takeIf { HEX64.matches(it) }?.let(::PublicChat)
+                        }
+
+                        "ephemeral" -> {
+                            pair(rest, '\'')?.takeIf { it.first.startsWith("ws") }?.let { Ephemeral(it.first, it.second) }
+                        }
+
+                        "geohash" -> {
+                            rest.lowercase().takeIf { GEOHASH.matches(it) }?.let(::Geohash)
+                        }
+
                         "live" -> {
                             val parts = rest.split(':', limit = 3)
                             val kind = parts.getOrNull(0)?.toIntOrNull() ?: return null
                             val pubKey = parts.getOrNull(1)?.takeIf { HEX64.matches(it) } ?: return null
                             Live(kind, pubKey, parts.getOrNull(2) ?: return null)
                         }
-                        else -> null
+
+                        else -> {
+                            null
+                        }
                     }
                 }
 
@@ -2002,8 +2244,14 @@ class MessagesToolServer(
                             val ref = rest.substringAfter('/', "")
                             if (HEX64.matches(coordinator) && ref.isNotEmpty()) Cordn(coordinator, ref) else null
                         }
-                        CONCORD_INVITE -> rest.lowercase().takeIf { HEX64.matches(it) }?.let(::Concord)
-                        else -> ConversationId.parse(trimmed)?.let(::Conversation)
+
+                        CONCORD_INVITE -> {
+                            rest.lowercase().takeIf { HEX64.matches(it) }?.let(::Concord)
+                        }
+
+                        else -> {
+                            ConversationId.parse(trimmed)?.let(::Conversation)
+                        }
                     }
                 }
             }

@@ -92,17 +92,22 @@ object MarkdownFootnotes {
                             break
                         }
                     }
+
                     isIndented(next) -> {
                         body.append('\n').append(dedent(next))
                         lastBlank = false
                         j++
                     }
+
                     // A lazy line goes on the note's last paragraph, unless it starts a block.
                     !lastBlank && !startsBlock(next) -> {
                         body.append('\n').append(next)
                         j++
                     }
-                    else -> break
+
+                    else -> {
+                        break
+                    }
                 }
             }
             val key = normalize(label)

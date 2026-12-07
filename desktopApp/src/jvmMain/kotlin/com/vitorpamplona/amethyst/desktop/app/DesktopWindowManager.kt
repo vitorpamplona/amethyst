@@ -121,8 +121,14 @@ class DesktopWindowManager(
         keepRunning: () -> Boolean = { false },
     ) {
         when (PrintQuitRules.onClose(printing, screenFrames.isNotEmpty())) {
-            CloseAction.QUIT -> if (!keepRunning()) exit()
-            CloseAction.ASK -> ask()
+            CloseAction.QUIT -> {
+                if (!keepRunning()) exit()
+            }
+
+            CloseAction.ASK -> {
+                ask()
+            }
+
             CloseAction.HIDE -> {
                 hiddenIn = layout
                 mainWindowVisible = false

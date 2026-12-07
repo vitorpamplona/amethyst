@@ -88,7 +88,7 @@ private suspend fun presentDocumentPicker(
             }
         picker.delegate = delegate
         cont.invokeOnCancellation {
-            delegate.hashCode() // holds the delegate (the picker's reference is weak) until it answers
+            val _ = delegate.hashCode() // holds the delegate (the picker's reference is weak) until it answers
         }
         presenter.presentViewController(picker, animated = true, completion = null)
     }

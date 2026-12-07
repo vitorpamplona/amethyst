@@ -71,10 +71,19 @@ object EncodeCommand {
         args.rejectUnknown("author", "kind", "relay", "pubkey", "identifier")
 
         return when (type) {
-            "npub" -> emit("npub", NPub.create(hex32(args.positional(0, "pubkey-hex"))))
-            "nsec" -> emit("nsec", hex32(args.positional(0, "private-key-hex")).hexToByteArray().toNsec())
-            "note" -> emit("note", NNote.create(hex32(args.positional(0, "event-id-hex"))))
-            "nevent" ->
+            "npub" -> {
+                emit("npub", NPub.create(hex32(args.positional(0, "pubkey-hex"))))
+            }
+
+            "nsec" -> {
+                emit("nsec", hex32(args.positional(0, "private-key-hex")).hexToByteArray().toNsec())
+            }
+
+            "note" -> {
+                emit("note", NNote.create(hex32(args.positional(0, "event-id-hex"))))
+            }
+
+            "nevent" -> {
                 emit(
                     "nevent",
                     NEvent.create(
@@ -84,7 +93,9 @@ object EncodeCommand {
                         relays = relays(args),
                     ),
                 )
-            "nprofile" ->
+            }
+
+            "nprofile" -> {
                 emit(
                     "nprofile",
                     NProfile.create(
@@ -92,7 +103,9 @@ object EncodeCommand {
                         relays = relays(args),
                     ),
                 )
-            "naddr" ->
+            }
+
+            "naddr" -> {
                 emit(
                     "naddr",
                     NAddress.create(
@@ -102,7 +115,11 @@ object EncodeCommand {
                         relays = relays(args),
                     ),
                 )
-            else -> Output.error("bad_args", "encode $type (expected npub|nsec|note|nevent|nprofile|naddr)")
+            }
+
+            else -> {
+                Output.error("bad_args", "encode $type (expected npub|nsec|note|nevent|nprofile|naddr)")
+            }
         }
     }
 

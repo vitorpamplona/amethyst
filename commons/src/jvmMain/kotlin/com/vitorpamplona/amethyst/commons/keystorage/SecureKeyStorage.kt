@@ -197,7 +197,9 @@ actual class SecureKeyStorage private actual constructor() {
                     // the metadata key, and a failed phase 2 leaves every nsec outside
                     // it. Fall back to the legacy per-alias item before reporting null.
                     vaultActive -> vaultGet(npub) ?: getFromKeyring(npub)
+
                     keyringAvailable -> getFromKeyring(npub)
+
                     else -> getPasswordFile(npub)
                 }
             } catch (e: BackendNotSupportedException) {
@@ -279,7 +281,9 @@ actual class SecureKeyStorage private actual constructor() {
         val result = macSecurityLookup(service, account)
         return when (result) {
             is MacSecurityResult.Found -> result.password
+
             is MacSecurityResult.NotFound -> null
+
             is MacSecurityResult.Ambiguous -> throw SecureStorageException(
                 "macOS Keychain access failed (${result.reason}, exit=${result.exitCode})",
             )
@@ -653,6 +657,7 @@ actual class SecureKeyStorage private actual constructor() {
                     // format detection handled by decodeBareEntries.
                     i = valEnd + 1
                 }
+
                 '{' -> {
                     val objEnd = findMatchingBrace(body, i)
                     if (objEnd < 0) return emptyMap()
@@ -661,6 +666,7 @@ actual class SecureKeyStorage private actual constructor() {
                     }
                     i = objEnd + 1
                 }
+
                 else -> {
                     // Skip a bare token (schemaVersion number, boolean, null).
                     while (i < body.length && body[i] != ',' && body[i] != '}') i += 1
@@ -736,16 +742,21 @@ actual class SecureKeyStorage private actual constructor() {
                     if (end < 0) return -1
                     i = end + 1
                 }
+
                 '{' -> {
                     depth += 1
                     i += 1
                 }
+
                 '}' -> {
                     depth -= 1
                     if (depth == 0) return i
                     i += 1
                 }
-                else -> i += 1
+
+                else -> {
+                    i += 1
+                }
             }
         }
         return -1
@@ -963,22 +974,44 @@ internal fun parseMacSecurityFindResult(
     stderr: String,
 ): MacSecurityResult =
     when (exitCode) {
-        0 -> MacSecurityResult.Found(stdout.trimEnd('\n', '\r'))
-        44 -> MacSecurityResult.NotFound
+        0 -> {
+            MacSecurityResult.Found(stdout.trimEnd('\n', '\r'))
+        }
+
+        44 -> {
+            MacSecurityResult.NotFound
+        }
+
         else -> {
             val reason =
                 when {
-                    exitCode == 128 -> "user cancelled Keychain dialog"
-                    stderr.contains("-25293") -> "errSecAuthFailed"
-                    stderr.contains("-25308") -> "errSecInteractionNotAllowed"
-                    stderr.contains("-128") -> "user cancelled Keychain dialog"
-                    stderr.isNotBlank() ->
+                    exitCode == 128 -> {
+                        "user cancelled Keychain dialog"
+                    }
+
+                    stderr.contains("-25293") -> {
+                        "errSecAuthFailed"
+                    }
+
+                    stderr.contains("-25308") -> {
+                        "errSecInteractionNotAllowed"
+                    }
+
+                    stderr.contains("-128") -> {
+                        "user cancelled Keychain dialog"
+                    }
+
+                    stderr.isNotBlank() -> {
                         stderr
                             .lineSequence()
                             .first()
                             .trim()
                             .take(120)
-                    else -> "unknown"
+                    }
+
+                    else -> {
+                        "unknown"
+                    }
                 }
             MacSecurityResult.Ambiguous(exitCode, reason)
         }

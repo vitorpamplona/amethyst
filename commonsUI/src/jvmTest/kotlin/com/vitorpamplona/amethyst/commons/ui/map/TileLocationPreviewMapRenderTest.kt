@@ -371,7 +371,10 @@ class TileLocationPreviewMapRenderTest {
                                     val pin = geocachePin(mark.listing, emptySet(), palette)
                                     MapMarker(mark.listing.address(), mark.lat, mark.lon, pin.color, pin.emoji, pin.alpha)
                                 }
-                                is GeocacheMapMark.Cluster -> MapMarker("c", mark.lat, mark.lon, palette.live, mark.size.toString(), centered = true)
+
+                                is GeocacheMapMark.Cluster -> {
+                                    MapMarker("c", mark.lat, mark.lon, palette.live, mark.size.toString(), centered = true)
+                                }
                             }
                         }
                     TileMap(state, markers, Modifier.fillMaxSize(), wheelZoom = true, controlsAlignment = Alignment.TopEnd, tileUrl = tileUrl)

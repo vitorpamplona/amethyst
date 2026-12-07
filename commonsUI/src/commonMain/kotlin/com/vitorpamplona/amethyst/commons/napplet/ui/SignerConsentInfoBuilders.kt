@@ -84,9 +84,12 @@ suspend fun buildSignerConsentInfo(
     val (signKind, signTags, signContent) =
         when (request) {
             is NappletRequest.Publish -> Triple(request.kind, request.tags, request.content)
+
             is NappletRequest.SignEvent -> Triple(request.kind, request.tags, request.content)
+
             // Encrypted on its way out; the user judges the event it becomes, in plain text.
             is NappletRequest.PublishEncrypted -> Triple(request.kind, request.tags, request.content)
+
             else -> Triple(null, null, null)
         }
     // A seal's content is ciphertext and it carries no tags; if this broker just encrypted it, show
@@ -105,13 +108,20 @@ suspend fun buildSignerConsentInfo(
         }
     val preview =
         when {
-            seal != null ->
+            seal != null -> {
                 seal.rumor
                     ?.content
                     ?.take(160)
                     ?.trim() ?: ""
-            isUnreadableSeal -> loadStringRes(Res.string.napplet_consent_seal_unknown)
-            else -> plainPreview(request)
+            }
+
+            isUnreadableSeal -> {
+                loadStringRes(Res.string.napplet_consent_seal_unknown)
+            }
+
+            else -> {
+                plainPreview(request)
+            }
         }
     val rawData =
         if (seal != null) {
@@ -123,10 +133,14 @@ suspend fun buildSignerConsentInfo(
         when {
             // Render the message itself, as it will read in the conversation.
             seal != null -> seal.rumor
+
             // Ciphertext rendered as a note says nothing: leave the explanation line instead.
             isUnreadableSeal -> null
+
             request is NappletRequest.Publish -> EventTemplate<Event>(TimeUtils.now(), request.kind, request.tags, request.content)
+
             request is NappletRequest.SignEvent -> EventTemplate<Event>(request.createdAt, request.kind, request.tags, request.content)
+
             else -> null
         }
     return SignerConsentInfo(
@@ -161,22 +175,30 @@ suspend fun buildSignerConsentInfo(
 private fun plainPreview(request: NappletRequest): String =
     when (request) {
         is NappletRequest.Publish -> Nip46ConsentInfoBuilder.signPreview(request.kind, request.tags, request.content)
+
         is NappletRequest.SignEvent -> Nip46ConsentInfoBuilder.signPreview(request.kind, request.tags, request.content)
+
         is NappletRequest.PublishEncrypted -> request.content.take(160).trim()
+
         // Encryption shows the plaintext the page wants sealed; decryption has only ciphertext,
         // which tells the user nothing, so its preview stays empty and the counterparty in
         // rawData carries the meaning.
         is NappletRequest.Nip44Encrypt -> request.plaintext.take(160).trim()
+
         else -> ""
     }
 
 private fun rawDataFor(request: NappletRequest): String =
     when (request) {
-        is NappletRequest.Publish ->
+        is NappletRequest.Publish -> {
             KiteWriter.toPrettyJson(EventTemplate<Nothing>(TimeUtils.now(), request.kind, request.tags, request.content))
-        is NappletRequest.SignEvent ->
+        }
+
+        is NappletRequest.SignEvent -> {
             KiteWriter.toPrettyJson(EventTemplate<Nothing>(request.createdAt, request.kind, request.tags, request.content))
-        is NappletRequest.PublishEncrypted ->
+        }
+
+        is NappletRequest.PublishEncrypted -> {
             prettyJson {
                 put("kind", request.kind)
                 put("recipient", request.recipient)
@@ -186,19 +208,27 @@ private fun rawDataFor(request: NappletRequest): String =
                 }
                 put("content", request.content)
             }
-        is NappletRequest.Nip44Encrypt ->
+        }
+
+        is NappletRequest.Nip44Encrypt -> {
             prettyJson {
                 put("operation", "nip44.encrypt")
                 put("peer", request.peer)
                 put("plaintext", request.plaintext)
             }
-        is NappletRequest.Nip44Decrypt ->
+        }
+
+        is NappletRequest.Nip44Decrypt -> {
             prettyJson {
                 put("operation", "nip44.decrypt")
                 put("peer", request.peer)
                 put("ciphertext", request.ciphertext)
             }
-        else -> ""
+        }
+
+        else -> {
+            ""
+        }
     }
 
 /** A JSON object built in order and laid out the way Quartz lays out events, for the raw-data pane. */

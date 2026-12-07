@@ -99,8 +99,14 @@ private fun ReadmeContent(
         }
 
     when (val text = content) {
-        null -> StatusLine(stringRes(Res.string.git_repo_code_loading))
-        "" -> StatusLine(stringRes(Res.string.git_repo_file_load_error))
+        null -> {
+            StatusLine(stringRes(Res.string.git_repo_code_loading))
+        }
+
+        "" -> {
+            StatusLine(stringRes(Res.string.git_repo_file_load_error))
+        }
+
         else -> {
             val background = MaterialTheme.colorScheme.background
             val backgroundColor = remember { mutableStateOf(background) }

@@ -223,7 +223,8 @@ fun PromptSecretField(
                 )
             }
         },
-        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+        // VisualTransformation is deprecated along with the value-based text fields this one still is.
+        visualTransformation = @Suppress("DEPRECATION") if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = if (onDone != null) ImeAction.Done else ImeAction.Next),
         keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
         modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),

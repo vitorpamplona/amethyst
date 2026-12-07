@@ -68,9 +68,15 @@ class KtorNip86Retriever(
                 }
             val body = response.bodyAsText()
             when {
-                response.status.value == 401 -> Nip86Response(error = "Unauthorized: relay rejected authentication")
-                !response.status.isSuccess() -> Nip86Response(error = "HTTP ${response.status.value}: $body")
-                else ->
+                response.status.value == 401 -> {
+                    Nip86Response(error = "Unauthorized: relay rejected authentication")
+                }
+
+                !response.status.isSuccess() -> {
+                    Nip86Response(error = "HTTP ${response.status.value}: $body")
+                }
+
+                else -> {
                     try {
                         client.parseResponse(body)
                     } catch (e: Exception) {
@@ -78,6 +84,7 @@ class KtorNip86Retriever(
                         Log.e("KtorNip86Retriever", "Failed to parse response ${client.httpUrl}: $body", e)
                         Nip86Response(error = "Failed to parse response: ${e.message}")
                     }
+                }
             }
         } catch (e: Exception) {
             if (e is CancellationException) throw e

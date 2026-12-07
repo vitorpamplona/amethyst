@@ -95,7 +95,7 @@ class AndroidNappletGateways(
                 body: String,
             ): String {
                 val id = NappletNotificationStore.create(coordinate, title, body)
-                runCatching { postSystemNotification(id, title, body) }
+                val _ = runCatching { postSystemNotification(id, title, body) }
                 return id
             }
 
@@ -106,7 +106,7 @@ class AndroidNappletGateways(
                 id: String,
             ) {
                 NappletNotificationStore.dismiss(coordinate, id)
-                runCatching { NotificationManagerCompat.from(context).cancel(id.hashCode()) }
+                val _ = runCatching { NotificationManagerCompat.from(context).cancel(id.hashCode()) }
             }
         }
 

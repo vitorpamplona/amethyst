@@ -186,7 +186,7 @@ fun GitTextEditor(
                 LaunchedEffect(block.first) {
                     if (state.wantsFocus) {
                         state.wantsFocus = false
-                        runCatching { focus.requestFocus() }
+                        val _ = runCatching { focus.requestFocus() }
                     }
                 }
             }

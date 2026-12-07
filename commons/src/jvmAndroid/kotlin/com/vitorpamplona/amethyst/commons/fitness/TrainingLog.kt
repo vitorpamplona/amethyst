@@ -79,8 +79,14 @@ object TrainingLog {
             val match = published.firstOrNull { candidate -> recorded.isProbablySameWorkoutAs(candidate) }
 
             when {
-                match == null -> merged.add(recorded)
-                recorded.hasAnyMetric || !match.hasAnyMetric -> merged.add(recorded.copy(alreadyPublished = true))
+                match == null -> {
+                    merged.add(recorded)
+                }
+
+                recorded.hasAnyMetric || !match.hasAnyMetric -> {
+                    merged.add(recorded.copy(alreadyPublished = true))
+                }
+
                 else -> {
                     // The published event is flagged as published by construction, so no copy.
                     merged.add(match)

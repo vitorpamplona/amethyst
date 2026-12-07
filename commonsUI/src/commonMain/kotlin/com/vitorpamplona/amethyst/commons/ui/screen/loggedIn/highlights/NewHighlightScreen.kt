@@ -269,6 +269,8 @@ private fun HighlightEditorCard(
                 )
                 Spacer(Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
+                    // Deprecated: the TextFieldState overload holds text and selection differently: not a drop-in.
+                    @Suppress("DEPRECATION")
                     BasicTextField(
                         value = passage,
                         onValueChange = onPassageChange,

@@ -72,7 +72,8 @@ internal actual fun resolvePreferIpv4(host: String): String =
                                 .readBytes(4)
                         v4 = bytes.joinToString(".") { (it.toInt() and 0xFF).toString() }
                     }
-                    AF_INET6 ->
+
+                    AF_INET6 -> {
                         if (v6 == null) {
                             val address = info.ai_addr!!.reinterpret<sockaddr_in6>().pointed
                             val bytes =
@@ -82,6 +83,7 @@ internal actual fun resolvePreferIpv4(host: String): String =
                             // Uncompressed hex groups: a valid literal, without inet_ntop (not bound on iOS).
                             v6 = (0 until 8).joinToString(":") { i -> (((bytes[2 * i].toInt() and 0xFF) shl 8) or (bytes[2 * i + 1].toInt() and 0xFF)).toString(16) }
                         }
+                    }
                 }
                 cursor = info.ai_next
             }

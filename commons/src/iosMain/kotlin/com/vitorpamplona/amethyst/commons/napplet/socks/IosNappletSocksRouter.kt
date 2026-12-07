@@ -289,8 +289,14 @@ class IosNappletSocksRouter(
                     Refusal(reply)
                 }
             }
-            NappletRoute.Direct -> connectDirect(target, selector)
-            NappletRoute.Blocked -> Refusal(NappletSocks5.REPLY_NOT_ALLOWED)
+
+            NappletRoute.Direct -> {
+                connectDirect(target, selector)
+            }
+
+            NappletRoute.Blocked -> {
+                Refusal(NappletSocks5.REPLY_NOT_ALLOWED)
+            }
         }
 
     /**
@@ -337,7 +343,7 @@ class IosNappletSocksRouter(
                 if (read > 0) to.writeFully(buffer, 0, read)
             }
         } finally {
-            runCatching { to.flushAndClose() }
+            val _ = runCatching { to.flushAndClose() }
         }
     }
 

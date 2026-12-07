@@ -135,13 +135,14 @@ class NestActivity : AppCompatActivity() {
             // MainActivity so they land on the lobby instead of a black
             // screen flashing closed (audit Android #7).
             if (accountViewModel == null) {
-                runCatching {
-                    startActivity(
-                        Intent(this, com.vitorpamplona.amethyst.ui.MainActivity::class.java).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
-                        },
-                    )
-                }
+                val _ =
+                    runCatching {
+                        startActivity(
+                            Intent(this, com.vitorpamplona.amethyst.ui.MainActivity::class.java).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
+                            },
+                        )
+                    }
             }
             finish()
             return
@@ -255,7 +256,7 @@ class NestActivity : AppCompatActivity() {
     fun enterPip() {
         if (!isConnected.value) return
         if (!packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)) return
-        runCatching { enterPictureInPictureMode(buildPipParams()) }
+        val _ = runCatching { enterPictureInPictureMode(buildPipParams()) }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -284,7 +285,7 @@ class NestActivity : AppCompatActivity() {
         // Pre-stage params even outside PIP so the next entry shows the
         // correct mute icon (audit Android #15). setPictureInPictureParams
         // is legal in any state on API 26+.
-        runCatching { setPictureInPictureParams(buildPipParams()) }
+        val _ = runCatching { setPictureInPictureParams(buildPipParams()) }
     }
 
     private fun buildPipParams(): PictureInPictureParams =
@@ -326,7 +327,7 @@ class NestActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        runCatching { unregisterReceiver(pipReceiver) }
+        val _ = runCatching { unregisterReceiver(pipReceiver) }
         super.onDestroy()
     }
 
