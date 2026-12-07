@@ -116,6 +116,9 @@ fun routeTitle(
                     }
             }
         }
+        // What the chat's top bar reads: the person in a 1:1, else the group's subject or its
+        // members' first names. Every chat tab read "Room" before.
+        is Route.Room -> return roomTitle(route, accountViewModel).take(MAX_TITLE)
         // The community's name, so two communities open side by side are told apart: their tabs
         // both read "Concord server" before.
         is Route.ConcordServer -> concordCommunityName(route.communityId, accountViewModel)?.let { return it.take(MAX_TITLE) }
@@ -173,6 +176,38 @@ fun routeTitle(
     // The coding-agent routes kept Claude's name, but the screen runs Codex too: "Agentic Coding changes".
     if (name.startsWith(AGENT_ROUTE_PREFIX)) return stringRes(Res.string.ai_code_title) + " " + spellOut(name.removePrefix(AGENT_ROUTE_PREFIX)).lowercase()
     return spellOut(name)
+}
+
+/**
+ * A private chat's name as `RenderRoomTopBar` writes it: the other person's name in a 1:1, and
+ * for a group its subject, else the first names of up to four members.
+ */
+@Composable
+private fun roomTitle(
+    route: Route.Room,
+    accountViewModel: AccountViewModel,
+): String {
+    val key = remember(route.id) { route.toKey() }
+    val members = remember(key) { key.users.toList() }
+    val users = remember(members) { members.take(4).mapNotNull { LocalCache.checkGetOrCreateUser(it) } }
+
+    if (members.size == 1) {
+        val user = users.firstOrNull() ?: return spellOut("Room")
+        val info by observeUserInfo(user, accountViewModel)
+        return info?.info?.bestName() ?: user.toBestDisplayName()
+    }
+
+    val room = remember(key) { accountViewModel.account.chatroomList.getOrCreatePrivateChatroom(key) }
+    val subject by room.subject.collectAsState()
+    subject?.ifBlank { null }?.let { return it.trim() }
+
+    // The same members in the same order for the life of the route, so one observer each.
+    val names =
+        users.map { user ->
+            val info by observeUserInfo(user, accountViewModel)
+            info?.info?.firstName() ?: user.pubkeyDisplayHex()
+        }
+    return names.joinToString(", ").ifBlank { spellOut("Room") }
 }
 
 /** A Concord community's folded name, else the name its list entry was saved with; null for one not joined. */
