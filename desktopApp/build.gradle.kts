@@ -394,6 +394,7 @@ compose.desktop {
             modules(
                 "java.instrument",   // Runtime instrumentation (agent/profiler hooks)
                 "java.management",   // Required by kmp-tor TorRuntime
+                "java.net.http",     // HttpClient in codingAgents (GitHubProxy, EgressProxy, DesktopDrivers)
                 "java.prefs",        // java.util.prefs (desktop persistence)
                 "java.sql",          // JDBC metadata (Jackson, SQLite driver)
                 "jdk.security.auth", // JAAS authentication callbacks
