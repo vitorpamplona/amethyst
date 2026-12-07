@@ -392,8 +392,9 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb, TargetFormat.Rpm)
             // The packaged app's jlinked runtime has only these modules; `:desktopApp:run` uses the
             // full JDK, so a missing one shows only in the package, as a NoClassDefFoundError
-            // (#5052). Recheck with ./gradlew suggestRuntimeModules. Left out on purpose:
-            // jdk.incubator.vector (Lucene falls back without it).
+            // (#5052). Recheck with ./gradlew suggestRuntimeModules (jdeps: it misses modules loaded
+            // by name or as a service). Left out on purpose: jdk.incubator.vector (Lucene falls back
+            // without it).
             modules(
                 "java.instrument",   // Runtime instrumentation (agent/profiler hooks)
                 "java.management",   // Required by kmp-tor TorRuntime
