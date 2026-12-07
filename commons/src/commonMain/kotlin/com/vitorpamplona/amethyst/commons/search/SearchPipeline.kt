@@ -118,17 +118,30 @@ object SearchPipeline {
         val keyed = items.map { Sortable(it, event(it), zapTotal(it), terms, order) }
         val sorted =
             when (order) {
-                SearchSortOrder.OLDEST -> keyed.sortedWith(compareBy<Sortable<T>> { it.createdAt }.thenBy { it.id })
-                SearchSortOrder.POPULAR -> keyed.sortedWith(compareByDescending<Sortable<T>> { it.zaps }.thenByDescending { it.createdAt }.thenBy { it.id })
-                SearchSortOrder.RELEVANCE ->
+                SearchSortOrder.OLDEST -> {
+                    keyed.sortedWith(compareBy<Sortable<T>> { it.createdAt }.thenBy { it.id })
+                }
+
+                SearchSortOrder.POPULAR -> {
+                    keyed.sortedWith(compareByDescending<Sortable<T>> { it.zaps }.thenByDescending { it.createdAt }.thenBy { it.id })
+                }
+
+                SearchSortOrder.RELEVANCE -> {
                     if (terms.isBlank()) {
                         keyed.sortedWith(compareByDescending<Sortable<T>> { it.createdAt }.thenBy { it.id })
                     } else {
                         keyed.sortedWith(compareByDescending<Sortable<T>> { it.score }.thenByDescending { it.createdAt }.thenBy { it.id })
                     }
+                }
+
                 // NAME_AZ/NAME_ZA order people, not events; they leave a result list alone.
-                SearchSortOrder.NAME_AZ, SearchSortOrder.NAME_ZA -> keyed
-                SearchSortOrder.NEWEST -> keyed.sortedWith(compareByDescending<Sortable<T>> { it.createdAt }.thenBy { it.id })
+                SearchSortOrder.NAME_AZ, SearchSortOrder.NAME_ZA -> {
+                    keyed
+                }
+
+                SearchSortOrder.NEWEST -> {
+                    keyed.sortedWith(compareByDescending<Sortable<T>> { it.createdAt }.thenBy { it.id })
+                }
             }
         return sorted.map { it.item }
     }

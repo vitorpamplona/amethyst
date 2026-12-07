@@ -158,7 +158,7 @@ class NappletSandboxSession(
             trusted = { _, deliver -> ipc.also { it.deliver = deliver } },
             imeProxy = imeProxy,
             // Posted to the proxy of the shell's own document, never evaluated in whatever the top frame holds.
-            toPage = { batch -> main.post { replyProxy?.let { proxy -> batch.forEach { runCatching { proxy.postMessage(it) } } } } },
+            toPage = { batch -> main.post { replyProxy?.let { proxy -> batch.forEach { val _ = runCatching { proxy.postMessage(it) } } } } },
         ).also { core ->
             core.engine = engine
             client.core = core
@@ -199,7 +199,7 @@ class NappletSandboxSession(
 
     /** Posts [payload] to the shell straight away (a key action, the keyboard): no broker involved. */
     fun postToShell(payload: String) {
-        runCatching { replyProxy?.postMessage(payload) }
+        val _ = runCatching { replyProxy?.postMessage(payload) }
     }
 
     /** Ends the launch: the broker forgets it, the route relaxes, the files and the WebView go. */
@@ -235,11 +235,11 @@ class NappletSandboxSession(
      */
     private inner class Links : NappletLinkOpener {
         override fun openExternal(url: String) {
-            main.post { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+            main.post { val _ = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
         }
 
         override fun openNostr(uri: String) {
-            main.post { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri.toUri()).setPackage(context.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+            main.post { val _ = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri.toUri()).setPackage(context.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
         }
     }
 }
@@ -315,9 +315,15 @@ internal class NappletIpcBridge(
                 onReply(result)
                 deliver(result.toString())
             }
+
             // A subscription push (relay.event/relay.eose), keyed by subId, not a request id: as it is.
-            NappletIpc.MSG_PUSH -> deliver(data.getString(NappletIpc.KEY_PAYLOAD) ?: return true)
-            else -> return false
+            NappletIpc.MSG_PUSH -> {
+                deliver(data.getString(NappletIpc.KEY_PAYLOAD) ?: return true)
+            }
+
+            else -> {
+                return false
+            }
         }
         return true
     }

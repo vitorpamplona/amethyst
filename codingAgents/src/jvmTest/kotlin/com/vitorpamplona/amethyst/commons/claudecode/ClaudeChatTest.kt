@@ -18,6 +18,8 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
 package com.vitorpamplona.amethyst.commons.claudecode
 
 import com.vitorpamplona.agents.LineTransport
@@ -29,6 +31,7 @@ import com.vitorpamplona.claudecode.process.ClaudeCodeStarter
 import com.vitorpamplona.claudecode.session.ClaudeSessionStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
@@ -71,18 +74,26 @@ class ClaudeChatTest {
         override suspend fun write(line: String) {
             written.add(line)
             when {
-                line.contains("\"subtype\":\"initialize\"") -> reply(line, "{}")
-                line.contains("\"subtype\":\"rename_session\"") -> reply(line, "{}")
+                line.contains("\"subtype\":\"initialize\"") -> {
+                    reply(line, "{}")
+                }
+
+                line.contains("\"subtype\":\"rename_session\"") -> {
+                    reply(line, "{}")
+                }
+
                 line.contains("\"type\":\"user\"") && failTurns -> {
                     emit("""{"type":"system","subtype":"init","cwd":"/work","session_id":"s-1","model":"claude-haiku-5-5","permissionMode":"default","tools":["Write"]}""")
                     emit("""{"type":"result","subtype":"success","is_error":true,"result":"API Error: 529 Overloaded","session_id":"s-1"}""")
                 }
+
                 line.contains("\"type\":\"user\"") -> {
                     emit("""{"type":"system","subtype":"init","cwd":"/work","session_id":"s-1","model":"claude-haiku-5-5","permissionMode":"default","tools":["Write"]}""")
                     emit("""{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Writ"}},"session_id":"s-1","parent_tool_use_id":null}""")
                     emit("""{"type":"assistant","message":{"id":"m1","model":"claude-haiku-5-5","role":"assistant","content":[{"type":"tool_use","id":"t1","name":"Write","input":{"file_path":"/work/hello.txt","content":"hi"}}]},"parent_tool_use_id":null,"session_id":"s-1","uuid":"a1"}""")
                     emit("""{"type":"control_request","request_id":"p1","request":{"subtype":"can_use_tool","tool_name":"Write","input":{"file_path":"/work/hello.txt","content":"hi"},"permission_suggestions":[{"type":"setMode","mode":"acceptEdits","destination":"session"}],"tool_use_id":"t1"}}""")
                 }
+
                 line.contains("\"behavior\":\"allow\"") -> {
                     emit("""{"type":"user","message":{"role":"user","content":[{"tool_use_id":"t1","type":"tool_result","content":"File created successfully at: /work/hello.txt"}]},"parent_tool_use_id":null,"session_id":"s-1","uuid":"u1"}""")
                     emit("""{"type":"assistant","message":{"id":"m2","role":"assistant","content":[{"type":"text","text":"done"}]},"parent_tool_use_id":null,"session_id":"s-1","uuid":"a2"}""")

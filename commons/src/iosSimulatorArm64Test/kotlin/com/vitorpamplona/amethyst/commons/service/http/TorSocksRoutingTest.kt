@@ -111,7 +111,7 @@ class TorSocksRoutingTest {
 
             for ((host, request) in roleRequests) {
                 // The response needn't parse (a Blossom upload wants a descriptor): the CONNECT is the point.
-                runCatching { withTimeout(REQUEST_TIMEOUT_MS) { request(roles) } }
+                val _ = runCatching { withTimeout(REQUEST_TIMEOUT_MS) { request(roles) } }
                 val connect = socks.awaitConnect(host)
                 assertEquals(SocksConnect(DOMAIN_NAME, host, 80), connect, "$host's request")
             }

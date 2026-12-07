@@ -63,7 +63,7 @@ class ListWithUniqueSetCache<T, U>(
 
         // Compute and attempt to atomically update the cache
         val newSet = list.load().mapTo(mutableSetOf(), key)
-        cacheSet.compareAndSet(currentSet, newSet)
+        val _ = cacheSet.compareAndSet(currentSet, newSet)
         return newSet
     }
 

@@ -189,8 +189,14 @@ class RoutstrSetupViewModel(
     val nodes: StateFlow<RoutstrNodesUi> =
         combine(routstr.nodes, query, showStale) { list, q, stale ->
             when (list) {
-                RoutstrNodeList.Loading -> RoutstrNodesUi(loading = true)
-                RoutstrNodeList.Failed -> RoutstrNodesUi(loading = false, failed = true)
+                RoutstrNodeList.Loading -> {
+                    RoutstrNodesUi(loading = true)
+                }
+
+                RoutstrNodeList.Failed -> {
+                    RoutstrNodesUi(loading = false, failed = true)
+                }
+
                 is RoutstrNodeList.Loaded -> {
                     val picks = RoutstrNodes.list(list.events, routstr.torEnabled())
                     RoutstrNodesUi(

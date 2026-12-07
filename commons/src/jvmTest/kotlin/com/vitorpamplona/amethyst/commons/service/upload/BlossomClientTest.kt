@@ -185,13 +185,22 @@ class BlossomClientTest {
                 BlossomClient(
                     dispatchingOkHttp { req ->
                         when {
-                            req.method == "PUT" && req.url.encodedPath.endsWith("/mirror") -> response(req, 404)
-                            req.method == "GET" -> response(req, 200, bytes.toResponseBody("application/octet-stream".toMediaType()))
+                            req.method == "PUT" && req.url.encodedPath.endsWith("/mirror") -> {
+                                response(req, 404)
+                            }
+
+                            req.method == "GET" -> {
+                                response(req, 200, bytes.toResponseBody("application/octet-stream".toMediaType()))
+                            }
+
                             req.method == "PUT" && req.url.encodedPath.endsWith("/upload") -> {
                                 uploadedTo = req.url.toString()
                                 response(req, 200, descriptor.toResponseBody())
                             }
-                            else -> response(req, 500)
+
+                            else -> {
+                                response(req, 500)
+                            }
                         }
                     },
                 )
@@ -221,13 +230,22 @@ class BlossomClientTest {
                 BlossomClient(
                     dispatchingOkHttp { req ->
                         when {
-                            req.method == "PUT" && req.url.encodedPath.endsWith("/mirror") -> response(req, 405)
-                            req.method == "GET" -> response(req, 200, servedBytes.toResponseBody("application/octet-stream".toMediaType()))
+                            req.method == "PUT" && req.url.encodedPath.endsWith("/mirror") -> {
+                                response(req, 405)
+                            }
+
+                            req.method == "GET" -> {
+                                response(req, 200, servedBytes.toResponseBody("application/octet-stream".toMediaType()))
+                            }
+
                             req.method == "PUT" && req.url.encodedPath.endsWith("/upload") -> {
                                 uploaded = true
                                 response(req, 200, "{}".toResponseBody())
                             }
-                            else -> response(req, 500)
+
+                            else -> {
+                                response(req, 500)
+                            }
                         }
                     },
                 )
@@ -254,12 +272,18 @@ class BlossomClientTest {
                 BlossomClient(
                     dispatchingOkHttp { req ->
                         when {
-                            req.method == "PUT" && req.url.encodedPath.endsWith("/mirror") -> response(req, 201, descriptor.toResponseBody())
+                            req.method == "PUT" && req.url.encodedPath.endsWith("/mirror") -> {
+                                response(req, 201, descriptor.toResponseBody())
+                            }
+
                             req.method == "PUT" && req.url.encodedPath.endsWith("/upload") -> {
                                 uploadCalled = true
                                 response(req, 200, descriptor.toResponseBody())
                             }
-                            else -> response(req, 500)
+
+                            else -> {
+                                response(req, 500)
+                            }
                         }
                     },
                 )

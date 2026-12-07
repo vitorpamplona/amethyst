@@ -117,7 +117,9 @@ fun jumboEmojiCount(content: String): Int {
                 previousWasZwj = false
             }
 
-            else -> return 0
+            else -> {
+                return 0
+            }
         }
 
         if (count > MAX_JUMBO_EMOJI) return 0

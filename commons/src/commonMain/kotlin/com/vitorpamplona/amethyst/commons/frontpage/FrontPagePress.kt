@@ -324,12 +324,17 @@ class FrontPagePress(
                 withTimeoutOrNull(planTimeoutMs) {
                     write(WriteCall(listOf(system, ChatMessage("user", "\n\n" + PLAN_INSTRUCTION, prefix)), WriteCall.Purpose.PLAN)) { event ->
                         when (event) {
-                            WriterEvent.FirstByte, WriterEvent.KeepAlive ->
+                            WriterEvent.FirstByte, WriterEvent.KeepAlive -> {
                                 if (!heard) {
                                     heard = true
                                     log.add(PrintLogKind.FIRST_BYTE)
                                 }
-                            is WriterEvent.Reasoning -> log.reasoning(event.delta)
+                            }
+
+                            is WriterEvent.Reasoning -> {
+                                log.reasoning(event.delta)
+                            }
+
                             else -> {}
                         }
                     }

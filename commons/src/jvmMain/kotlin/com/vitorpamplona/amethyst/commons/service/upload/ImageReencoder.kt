@@ -114,12 +114,30 @@ object ImageReencoder {
             val format = ImageFormatSniffer.sniff(source)
             // 1) Decide between pass-through, refuse, or re-encode.
             when (format) {
-                is ImageFormat.Gif -> if (format.animated) return@withContext ReencodeResult.PassThrough(PassReason.Animated)
-                is ImageFormat.WebP -> if (format.animated) return@withContext ReencodeResult.PassThrough(PassReason.Animated)
-                ImageFormat.Svg -> return@withContext ReencodeResult.PassThrough(PassReason.Vector)
-                ImageFormat.Avif -> throw UnsupportedFormat("avif")
-                ImageFormat.Heic -> throw UnsupportedFormat("heic")
-                is ImageFormat.Unknown -> return@withContext ReencodeResult.PassThrough(PassReason.NotAnImage)
+                is ImageFormat.Gif -> {
+                    if (format.animated) return@withContext ReencodeResult.PassThrough(PassReason.Animated)
+                }
+
+                is ImageFormat.WebP -> {
+                    if (format.animated) return@withContext ReencodeResult.PassThrough(PassReason.Animated)
+                }
+
+                ImageFormat.Svg -> {
+                    return@withContext ReencodeResult.PassThrough(PassReason.Vector)
+                }
+
+                ImageFormat.Avif -> {
+                    throw UnsupportedFormat("avif")
+                }
+
+                ImageFormat.Heic -> {
+                    throw UnsupportedFormat("heic")
+                }
+
+                is ImageFormat.Unknown -> {
+                    return@withContext ReencodeResult.PassThrough(PassReason.NotAnImage)
+                }
+
                 else -> { /* fall through to re-encode */ }
             }
             // 2) Decode with the pre-decode pixel guard + subsampling.

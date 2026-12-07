@@ -44,5 +44,5 @@ fun NappletBridgeDocuments<JavaScriptReplyProxy>.failRequest(
     val (pageId, proxy) = resolve(brokerId) ?: return
     val type = runCatching { NappletProtocolJson.readType(raw) }.getOrNull() ?: "napplet"
     val reply = parseJsonObjectOrNull(NappletProtocolJson.encodeResponse(type, NappletResponse.Failed(reason))) ?: JsonObject(emptyMap())
-    runCatching { proxy.postMessage(reply.withString("id", pageId).toString()) }
+    val _ = runCatching { proxy.postMessage(reply.withString("id", pageId).toString()) }
 }

@@ -83,7 +83,7 @@ fun CoverImagePicker(
 ) {
     FormImageTile {
         when {
-            cover != null ->
+            cover != null -> {
                 Box(modifier = if (enabled) Modifier.clickable(onClick = onPick) else Modifier) {
                     ShowImageUploadGallery(
                         list = cover,
@@ -91,16 +91,18 @@ fun CoverImagePicker(
                         accountViewModel = accountViewModel,
                     )
                 }
+            }
 
-            !existingUrl.isNullOrBlank() ->
+            !existingUrl.isNullOrBlank() -> {
                 ExistingCoverPreview(
                     url = existingUrl,
                     onPick = onPick,
                     onDelete = onDelete,
                     enabled = enabled,
                 )
+            }
 
-            else ->
+            else -> {
                 UploadPlaceholder(
                     iconSymbol = MaterialSymbols.AddPhotoAlternate,
                     ctaRes = ctaRes,
@@ -108,6 +110,7 @@ fun CoverImagePicker(
                     onClick = onPick,
                     enabled = enabled,
                 )
+            }
         }
     }
 }

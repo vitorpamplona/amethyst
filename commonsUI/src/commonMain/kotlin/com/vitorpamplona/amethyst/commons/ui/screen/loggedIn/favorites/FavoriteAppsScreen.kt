@@ -196,11 +196,15 @@ internal fun FavoriteAppCell(
         .collectAsStateWithLifecycle()
     val faviconModel =
         when (app) {
-            is FavoriteApp.WebApp ->
+            is FavoriteApp.WebApp -> {
                 remember(app, iconKeys) {
                     OmniboxInput.hostOf(app.url)?.let(appServices.browserIcons::iconModelFor)
                 }
-            is FavoriteApp.NostrApp -> rememberNappletIconModel(app.coordinate)
+            }
+
+            is FavoriteApp.NostrApp -> {
+                rememberNappletIconModel(app.coordinate)
+            }
         }
 
     Column(

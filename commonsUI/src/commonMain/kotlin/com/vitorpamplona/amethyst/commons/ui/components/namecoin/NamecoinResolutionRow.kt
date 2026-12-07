@@ -89,47 +89,62 @@ import kotlinx.coroutines.withContext
  */
 fun mapOutcomeToResolveState(outcome: NamecoinResolveOutcome): NamecoinResolveState =
     when (outcome) {
-        is NamecoinResolveOutcome.Success ->
+        is NamecoinResolveOutcome.Success -> {
             // Success is intentionally NOT handled here — callers must
             // resolve the pubkey through LocalCache first.
             error("mapOutcomeToResolveState called with Success outcome; resolve via LocalCache instead")
+        }
 
-        is NamecoinResolveOutcome.NameNotFound -> NamecoinResolveState.NotFound
+        is NamecoinResolveOutcome.NameNotFound -> {
+            NamecoinResolveState.NotFound
+        }
 
-        is NamecoinResolveOutcome.NoNostrField ->
+        is NamecoinResolveOutcome.NoNostrField -> {
             NamecoinResolveState.Error(NamecoinResolveState.Reason.NoNostrField(outcome.name))
+        }
 
-        is NamecoinResolveOutcome.MalformedRecord ->
+        is NamecoinResolveOutcome.MalformedRecord -> {
             // Surface the parser detail verbatim so the publisher of the
             // broken record can locate the bad byte
             // (kotlinx.serialization includes a column number).
             NamecoinResolveState.Error(NamecoinResolveState.Reason.MalformedRecord(outcome.name, outcome.error))
+        }
 
-        is NamecoinResolveOutcome.ServersUnreachable ->
+        is NamecoinResolveOutcome.ServersUnreachable -> {
             NamecoinResolveState.Error(NamecoinResolveState.Reason.ServersUnreachable)
+        }
 
-        is NamecoinResolveOutcome.InvalidIdentifier ->
+        is NamecoinResolveOutcome.InvalidIdentifier -> {
             NamecoinResolveState.Error(NamecoinResolveState.Reason.InvalidIdentifier)
+        }
 
         // The record sent the lookup on to another name (an import or a delegate) and that one
         // failed: say why it did, the reason the user can act on.
-        is NamecoinResolveOutcome.ImportFailed -> causeOf(outcome.cause, outcome.name)
+        is NamecoinResolveOutcome.ImportFailed -> {
+            causeOf(outcome.cause, outcome.name)
+        }
 
-        is NamecoinResolveOutcome.DelegationFailed -> causeOf(outcome.cause, outcome.name)
+        is NamecoinResolveOutcome.DelegationFailed -> {
+            causeOf(outcome.cause, outcome.name)
+        }
 
         // How the record is built (references that loop, or nest too deep or too wide), not the
         // network: the publisher has to fix it, so it reads as a malformed record.
-        is NamecoinResolveOutcome.CyclicReference ->
+        is NamecoinResolveOutcome.CyclicReference -> {
             malformed(outcome.name, "references loop: ${outcome.path.joinToString(" → ")}")
+        }
 
-        is NamecoinResolveOutcome.LookupBudgetExhausted ->
+        is NamecoinResolveOutcome.LookupBudgetExhausted -> {
             malformed(outcome.name, "references need more than ${outcome.limit} lookups")
+        }
 
-        is NamecoinResolveOutcome.DepthLimitExceeded ->
+        is NamecoinResolveOutcome.DepthLimitExceeded -> {
             malformed(outcome.name, "references nest deeper than ${outcome.limit}")
+        }
 
-        NamecoinResolveOutcome.Timeout ->
+        NamecoinResolveOutcome.Timeout -> {
             NamecoinResolveState.Error(NamecoinResolveState.Reason.Timeout)
+        }
     }
 
 private fun malformed(
@@ -176,7 +191,7 @@ fun looksLikeNamecoinIdentifier(raw: String): Boolean {
     if (trimmed.startsWith("id/") && trimmed.length > 3) return true
     if (trimmed.length < 5) return false
     return trimmed.endsWith(".bit") ||
-        trimmed.contains("@") && trimmed.substringAfter('@').endsWith(".bit")
+        (trimmed.contains("@") && trimmed.substringAfter('@').endsWith(".bit"))
 }
 
 /**

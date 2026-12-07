@@ -54,10 +54,14 @@ object BrowserNavigation {
         val scheme = url.substringBefore(':', "").lowercase()
         return when {
             scheme == "http" || scheme == "https" -> if (isInternalHost(url)) Kind.REFUSE else Kind.LOAD
+
             url == "about:blank" || url == "about:srcdoc" -> Kind.LOAD
+
             // A page's own documents; a top-level data: page is a phishing tool Chrome blocks too.
             scheme == "blob" || (scheme == "data" && !isMainFrame) -> Kind.LOAD
+
             scheme in SYSTEM_SCHEMES -> Kind.SYSTEM
+
             else -> Kind.REFUSE
         }
     }

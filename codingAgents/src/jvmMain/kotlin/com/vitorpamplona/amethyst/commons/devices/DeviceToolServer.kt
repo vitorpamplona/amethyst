@@ -108,10 +108,22 @@ class DeviceToolServer(
                 val variant = arguments.str("variant") ?: arguments.str("scheme")
                 cardOf(if (variant != null) phrase(CardKey.DEVICE_RUN_APP_VARIANT, app, verbatim(variant), device) else phrase(CardKey.DEVICE_RUN_APP, app, device))
             }
-            INSTALL_APP -> cardOf(phrase(CardKey.DEVICE_INSTALL, verbatim(arguments.str("path").orEmpty()), device))
-            CLEAR_DATA -> cardOf(phrase(CardKey.DEVICE_CLEAR_DATA, verbatim(arguments.str("package").orEmpty()), device))
-            STOP_DEVICE -> cardOf(phrase(CardKey.DEVICE_STOP, device))
-            else -> null
+
+            INSTALL_APP -> {
+                cardOf(phrase(CardKey.DEVICE_INSTALL, verbatim(arguments.str("path").orEmpty()), device))
+            }
+
+            CLEAR_DATA -> {
+                cardOf(phrase(CardKey.DEVICE_CLEAR_DATA, verbatim(arguments.str("package").orEmpty()), device))
+            }
+
+            STOP_DEVICE -> {
+                cardOf(phrase(CardKey.DEVICE_STOP, device))
+            }
+
+            else -> {
+                null
+            }
         }
     }
 
@@ -123,8 +135,14 @@ class DeviceToolServer(
     ): HostToolResult =
         try {
             when (tool) {
-                LIST -> list()
-                START_DEVICE -> startDevice(arguments)
+                LIST -> {
+                    list()
+                }
+
+                START_DEVICE -> {
+                    startDevice(arguments)
+                }
+
                 else -> {
                     val device = resolve(arguments.str("device"))
                     if (!device.agentAllowed) {
@@ -237,25 +255,54 @@ class DeviceToolServer(
     ): HostToolResult {
         val serial = device.serial
         return when (tool) {
-            SELECT -> HostToolResult("Working on ${device.name} ($serial) from now on; the panel shows it.")
+            SELECT -> {
+                HostToolResult("Working on ${device.name} ($serial) from now on; the panel shows it.")
+            }
+
             STOP_DEVICE -> {
                 devices.stop(serial)
                 HostToolResult("${device.name} is shutting down.")
             }
-            SCREENSHOT -> screenshot(device, "Screenshot of ${device.name} ($serial)")
-            UI_TREE -> uiTree(device)
-            TAP -> tap(device, args)
-            SWIPE -> swipe(device, args)
-            TYPE -> type(device, args)
-            KEY -> key(device, args)
-            ROTATE -> rotate(device, args)
-            WAIT_FOR -> waitFor(device, args)
+
+            SCREENSHOT -> {
+                screenshot(device, "Screenshot of ${device.name} ($serial)")
+            }
+
+            UI_TREE -> {
+                uiTree(device)
+            }
+
+            TAP -> {
+                tap(device, args)
+            }
+
+            SWIPE -> {
+                swipe(device, args)
+            }
+
+            TYPE -> {
+                type(device, args)
+            }
+
+            KEY -> {
+                key(device, args)
+            }
+
+            ROTATE -> {
+                rotate(device, args)
+            }
+
+            WAIT_FOR -> {
+                waitFor(device, args)
+            }
+
             OPEN_URL -> {
                 val url = args.str("url") ?: throw IllegalArgumentException("url is required")
                 val out = devices.connection(serial).openUrl(url, args.str("package"))
                 devices.report(DeviceActivity(serial, DeviceActivity.Kind.APP, label = url))
                 after(device, args, if (out.contains("Error", ignoreCase = true)) out else "Opened $url")
             }
+
             INSTALL_APP -> {
                 val path = args.str("path")?.let { p -> File(p).takeIf { it.isAbsolute } ?: File(folder, p) } ?: throw IllegalArgumentException("path is required")
                 // A container workstream's build is in its container: copied out to be installed from here.
@@ -273,6 +320,7 @@ class DeviceToolServer(
                 openedApp.remove(serial)
                 HostToolResult(out)
             }
+
             LAUNCH_APP -> {
                 val pkg = args.str("package") ?: throw IllegalArgumentException("package is required")
                 devices.connection(serial).launch(pkg)
@@ -280,17 +328,20 @@ class DeviceToolServer(
                 devices.report(DeviceActivity(serial, DeviceActivity.Kind.APP, label = pkg))
                 after(device, args, "Opened $pkg", defaultShot = true)
             }
+
             STOP_APP -> {
                 val pkg = args.str("package") ?: throw IllegalArgumentException("package is required")
                 devices.connection(serial).stopApp(pkg)
                 openedApp.remove(serial, pkg)
                 HostToolResult("Stopped $pkg")
             }
+
             CLEAR_DATA -> {
                 val pkg = args.str("package") ?: throw IllegalArgumentException("package is required")
                 openedApp.remove(serial, pkg)
                 HostToolResult(devices.connection(serial).clearData(pkg))
             }
+
             RESET -> {
                 // Without asking only on this workstream's own copy: anything else may hold the user's
                 // unsaved state (the AVD itself, set up from the Devices screen; another workstream's copy).
@@ -302,9 +353,18 @@ class DeviceToolServer(
                 val now = devices.device(fresh) ?: device
                 after(now, args, "${device.name} is back to the state it started from" + if (fresh != serial) " (it is $fresh now)" else "", defaultShot = true)
             }
-            RUN_APP -> runApp(device, args)
-            LOG -> log(device, args)
-            else -> HostToolResult("No tool named $tool", isError = true)
+
+            RUN_APP -> {
+                runApp(device, args)
+            }
+
+            LOG -> {
+                log(device, args)
+            }
+
+            else -> {
+                HostToolResult("No tool named $tool", isError = true)
+            }
         }
     }
 
@@ -401,7 +461,7 @@ class DeviceToolServer(
         val wanted = args.str("name")
         val target =
             when {
-                wanted != null ->
+                wanted != null -> {
                     candidates.firstOrNull { it.id.equals(wanted, ignoreCase = true) }
                         ?: candidates.filter { it.name.equals(wanted, ignoreCase = true) }.maxByOrNull { it.rank }
                         ?: candidates.filter { it.name.contains(wanted, ignoreCase = true) }.maxByOrNull { it.rank }
@@ -411,8 +471,15 @@ class DeviceToolServer(
                             ?.source
                             ?.let { source -> StartableDevice(source, state.devices.first { it.source == source }.platform, wanted, "", "") }
                         ?: throw IOException("Nothing named $wanted can be started. There are: ${candidates.joinToString { "${it.name} (${it.id})" }.ifEmpty { "none" }}")
-                candidates.isEmpty() -> throw IOException("No virtual device can be started: make an AVD (Android Studio's Device Manager) or a simulator (Xcode's Devices and Simulators window)")
-                else -> defaultStart(candidates)
+                }
+
+                candidates.isEmpty() -> {
+                    throw IOException("No virtual device can be started: make an AVD (Android Studio's Device Manager) or a simulator (Xcode's Devices and Simulators window)")
+                }
+
+                else -> {
+                    defaultStart(candidates)
+                }
             }
         val mine = owner()
         val serial =

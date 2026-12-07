@@ -92,9 +92,18 @@ object SearchParityFixture {
         while (i < size) {
             val value = getOrNull(i + 1)
             when (this[i]) {
-                "--kind" -> kinds = value?.split(",")?.map(String::toInt)
-                "--since" -> since = value?.toLong()
-                "--until" -> until = value?.toLong()
+                "--kind" -> {
+                    kinds = value?.split(",")?.map(String::toInt)
+                }
+
+                "--since" -> {
+                    since = value?.toLong()
+                }
+
+                "--until" -> {
+                    until = value?.toLong()
+                }
+
                 "--tag" -> {
                     val (name, v) = value!!.split("=", limit = 2)
                     tags = (tags ?: mutableMapOf()).apply { put(name, listOf(v)) }

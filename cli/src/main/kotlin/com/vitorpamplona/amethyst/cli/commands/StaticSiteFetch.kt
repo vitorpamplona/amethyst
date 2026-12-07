@@ -70,19 +70,21 @@ internal object StaticSiteFetch {
             )
 
         return when (resolution) {
-            is StaticSiteResolution.PathNotInManifest ->
+            is StaticSiteResolution.PathNotInManifest -> {
                 Output.error(
                     "path_not_found",
                     "manifest declares no such path",
                     mapOf("path" to requestPath, "available_paths" to paths.map { it.path }),
                 )
+            }
 
-            is StaticSiteResolution.Unresolvable ->
+            is StaticSiteResolution.Unresolvable -> {
                 Output.error(
                     "unresolvable",
                     "no server returned a blob matching the manifest hash",
                     mapOf("path" to requestPath, "sha256" to resolution.hash, "servers" to servers),
                 )
+            }
 
             is StaticSiteResolution.Resolved -> {
                 emitResolved(resolution, requestPath, manifestFields, outFile, maxInlineBytes)

@@ -103,8 +103,14 @@ object TextNoteRenderer : EventRenderer {
             val address = Address.parse(tag[1]) ?: return@forEach
             if (address.kind == CommunityDefinitionEvent.KIND) return@forEach
             when (tag.getOrNull(3)) {
-                "root" -> root = tag
-                "reply" -> reply = tag
+                "root" -> {
+                    root = tag
+                }
+
+                "reply" -> {
+                    reply = tag
+                }
+
                 null, "" -> {
                     if (firstPositional == null) firstPositional = tag
                     lastPositional = tag

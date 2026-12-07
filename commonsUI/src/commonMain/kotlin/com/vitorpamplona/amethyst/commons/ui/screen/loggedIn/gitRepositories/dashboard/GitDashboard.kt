@@ -321,13 +321,23 @@ private fun InboxPanel(
             FilterPill(stringRes(Res.string.git_inbox_all), filter == InboxFilter.ALL) { filter = InboxFilter.ALL }
         }
         when {
-            state.inbox.isEmpty() && !settled -> EmptyPanel(stringRes(Res.string.loading_feed))
-            state.inbox.isEmpty() -> EmptyPanel(stringRes(Res.string.git_inbox_empty))
+            state.inbox.isEmpty() && !settled -> {
+                EmptyPanel(stringRes(Res.string.loading_feed))
+            }
+
+            state.inbox.isEmpty() -> {
+                EmptyPanel(stringRes(Res.string.git_inbox_empty))
+            }
+
             entries.isEmpty() && filter == InboxFilter.NEEDS_YOU -> {
                 EmptyPanel(stringRes(Res.string.git_inbox_nothing_waiting))
                 TextAction(stringRes(Res.string.git_inbox_see_all), MaterialSymbols.AutoMirrored.ArrowForward) { filter = InboxFilter.ALL }
             }
-            entries.isEmpty() -> EmptyPanel(stringRes(Res.string.git_inbox_all_read))
+
+            entries.isEmpty() -> {
+                EmptyPanel(stringRes(Res.string.git_inbox_all_read))
+            }
+
             else -> {
                 val groups = remember(shown) { groupByAge(shown, TimeUtils.now()) }
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -575,12 +585,19 @@ private fun RepositoriesPanel(
             )
         }
         when {
-            repositories.isEmpty() && !settled -> EmptyPanel(stringRes(Res.string.loading_feed))
-            repositories.isEmpty() && own -> EmptyPanel(stringRes(Res.string.git_your_repositories_empty))
+            repositories.isEmpty() && !settled -> {
+                EmptyPanel(stringRes(Res.string.loading_feed))
+            }
+
+            repositories.isEmpty() && own -> {
+                EmptyPanel(stringRes(Res.string.git_your_repositories_empty))
+            }
+
             repositories.isEmpty() -> {
                 EmptyPanel(stringRes(Res.string.git_followed_repositories_empty))
                 TextAction(stringRes(Res.string.git_explore_repositories), MaterialSymbols.AutoMirrored.ArrowForward, onClick = onExplore)
             }
+
             else -> {
                 Column(Modifier.fillMaxWidth().gitCard()) {
                     shown.forEachIndexed { index, repo ->

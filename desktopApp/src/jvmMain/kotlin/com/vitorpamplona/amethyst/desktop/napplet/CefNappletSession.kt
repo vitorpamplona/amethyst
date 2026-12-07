@@ -774,7 +774,7 @@ class CefNappletSession(
         }
 
         override fun cancel() {
-            runCatching { body?.close() }
+            val _ = runCatching { body?.close() }
             body = null
         }
     }

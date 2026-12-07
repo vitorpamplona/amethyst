@@ -32,21 +32,39 @@ object PlainText {
         document.blocks.asReversed().forEach { stack.addLast(it) }
         while (stack.isNotEmpty()) {
             when (val node = stack.removeLast()) {
-                is Paragraph -> part(out, node.inlines)
-                is Heading -> part(out, node.inlines)
-                is CodeBlock -> part(out, node.code)
+                is Paragraph -> {
+                    part(out, node.inlines)
+                }
+
+                is Heading -> {
+                    part(out, node.inlines)
+                }
+
+                is CodeBlock -> {
+                    part(out, node.code)
+                }
+
                 is Table -> {
                     node.header.forEach { part(out, it.inlines) }
                     node.rows.forEach { row -> row.forEach { part(out, it.inlines) } }
                 }
-                is ListBlock -> node.items.asReversed().forEach { item -> item.blocks.asReversed().forEach { stack.addLast(it) } }
-                is DefinitionList ->
+
+                is ListBlock -> {
+                    node.items.asReversed().forEach { item -> item.blocks.asReversed().forEach { stack.addLast(it) } }
+                }
+
+                is DefinitionList -> {
                     node.items.asReversed().forEach { definition ->
                         definition.definition.asReversed().forEach { stack.addLast(it) }
                         stack.addLast(Paragraph(definition.term))
                     }
+                }
+
                 is Footnotes -> {}
-                is BlockContainer -> node.blocks.asReversed().forEach { stack.addLast(it) }
+
+                is BlockContainer -> {
+                    node.blocks.asReversed().forEach { stack.addLast(it) }
+                }
             }
         }
         return out.toString().trim()
@@ -72,14 +90,35 @@ object PlainText {
 
     private fun StringBuilder.appendInline(inline: Inline) {
         when (inline) {
-            is Text -> append(inline.text)
-            is Code -> append(inline.code)
-            is Math -> append(inline.latex)
-            is SoftBreak, is HardBreak -> append(' ')
-            is Image -> append(inline.alt)
-            is NostrInline -> append(inline.segment.segmentText)
+            is Text -> {
+                append(inline.text)
+            }
+
+            is Code -> {
+                append(inline.code)
+            }
+
+            is Math -> {
+                append(inline.latex)
+            }
+
+            is SoftBreak, is HardBreak -> {
+                append(' ')
+            }
+
+            is Image -> {
+                append(inline.alt)
+            }
+
+            is NostrInline -> {
+                append(inline.segment.segmentText)
+            }
+
             is FootnoteReference -> {}
-            is InlineContainer -> inline.children.forEach { appendInline(it) }
+
+            is InlineContainer -> {
+                inline.children.forEach { appendInline(it) }
+            }
         }
     }
 }

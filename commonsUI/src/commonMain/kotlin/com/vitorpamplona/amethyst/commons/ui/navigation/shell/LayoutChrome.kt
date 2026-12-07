@@ -68,20 +68,29 @@ fun rememberLayoutChrome(
     val deck = layout.showsDeck && LocalScreenLayout.current.hasRoomForNotificationPanel
     return remember(arrangement, deck, nav, accountViewModel, root) {
         when {
-            arrangement == NavArrangement.TABS ->
+            arrangement == NavArrangement.TABS -> {
                 LayoutChrome(
                     topStrip = { ScreenTabStrip(nav, accountViewModel) },
                     // A tab can be moved out to a window of its own.
                     windows = { ScreenWindows(nav, accountViewModel, root) },
                 )
-            arrangement == NavArrangement.WINDOWS -> LayoutChrome(windows = { ScreenWindows(nav, accountViewModel, root) })
+            }
+
+            arrangement == NavArrangement.WINDOWS -> {
+                LayoutChrome(windows = { ScreenWindows(nav, accountViewModel, root) })
+            }
+
             // The stack has windows only for the composers moved out of it.
-            deck ->
+            deck -> {
                 LayoutChrome(
                     deck = { modifier -> DeckArea(accountViewModel = accountViewModel, mainNav = nav, modifier = modifier) },
                     windows = { ScreenWindows(nav, accountViewModel, root) },
                 )
-            else -> LayoutChrome(windows = { ScreenWindows(nav, accountViewModel, root) })
+            }
+
+            else -> {
+                LayoutChrome(windows = { ScreenWindows(nav, accountViewModel, root) })
+            }
         }
     }
 }

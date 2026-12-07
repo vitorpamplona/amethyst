@@ -374,18 +374,24 @@ private fun actionLabels(conflict: ReplaceableBackupConflict): Pair<String, Stri
             val (saved, new) = conflict.followCounts
             stringRes(Res.string.backup_action_keep_count, new.toString()) to stringRes(Res.string.backup_action_restore_count, saved.toString())
         }
+
         is MuteListDiff -> {
             val removed = diff.publicMutes.removed.size
             stringRes(Res.string.backup_conflict_keep_new) to
                 if (removed > 0) stringRes(Res.string.backup_action_remute, removed.toString()) else stringRes(Res.string.backup_conflict_restore_mine)
         }
+
         is SimpleGroupListDiff -> {
             val removed = diff.groups.removed.size
             stringRes(Res.string.backup_conflict_keep_new) to
                 if (removed > 0) stringRes(Res.string.backup_action_rejoin, removed.toString()) else stringRes(Res.string.backup_conflict_restore_mine)
         }
-        is MetadataDiff -> stringRes(Res.string.backup_conflict_keep_new) to stringRes(Res.string.backup_action_restore_profile)
-        is RelayListDiff ->
+
+        is MetadataDiff -> {
+            stringRes(Res.string.backup_conflict_keep_new) to stringRes(Res.string.backup_action_restore_profile)
+        }
+
+        is RelayListDiff -> {
             if (conflict.eventType == BackupEventType.BLOCKED_RELAYS && diff.relays.removed.isNotEmpty()) {
                 stringRes(Res.string.backup_conflict_keep_new) to
                     stringRes(
@@ -396,18 +402,49 @@ private fun actionLabels(conflict: ReplaceableBackupConflict): Pair<String, Stri
             } else {
                 stringRes(Res.string.backup_conflict_keep_new) to stringRes(Res.string.backup_action_restore_relays)
             }
-        is AdvertisedRelayListDiff -> stringRes(Res.string.backup_conflict_keep_new) to stringRes(Res.string.backup_action_restore_relays)
-        is PublicChatListDiff -> rejoinLabels(diff.channels.removed.size)
-        is CommunityListDiff -> rejoinLabels(diff.communities.removed.size)
-        is EphemeralChatListDiff -> rejoinLabels(diff.rooms.removed.size)
-        is FavoriteAlgoFeedsListDiff -> stringRes(Res.string.backup_conflict_keep_new) to stringRes(Res.string.backup_action_restore_feeds)
-        is InterestListDiff -> stringRes(Res.string.backup_conflict_keep_new) to stringRes(Res.string.backup_action_restore_topics)
+        }
+
+        is AdvertisedRelayListDiff -> {
+            stringRes(Res.string.backup_conflict_keep_new) to stringRes(Res.string.backup_action_restore_relays)
+        }
+
+        is PublicChatListDiff -> {
+            rejoinLabels(diff.channels.removed.size)
+        }
+
+        is CommunityListDiff -> {
+            rejoinLabels(diff.communities.removed.size)
+        }
+
+        is EphemeralChatListDiff -> {
+            rejoinLabels(diff.rooms.removed.size)
+        }
+
+        is FavoriteAlgoFeedsListDiff -> {
+            stringRes(Res.string.backup_conflict_keep_new) to stringRes(Res.string.backup_action_restore_feeds)
+        }
+
+        is InterestListDiff -> {
+            stringRes(Res.string.backup_conflict_keep_new) to stringRes(Res.string.backup_action_restore_topics)
+        }
+
         // Geohashes are places, not topics: the screen counts "places gone" under "Followed
         // locations", so the button has to agree with the page it sits on.
-        is GeohashListDiff -> stringRes(Res.string.backup_conflict_keep_new) to stringRes(Res.string.backup_action_restore_places)
-        is TrustProviderListDiff -> stringRes(Res.string.backup_conflict_keep_new) to stringRes(Res.string.backup_action_restore_providers)
-        is CashuWalletDiff -> stringRes(Res.string.backup_conflict_keep_new) to stringRes(Res.string.backup_action_restore_wallet)
-        else -> stringRes(Res.string.backup_conflict_keep_new) to stringRes(Res.string.backup_conflict_restore_mine)
+        is GeohashListDiff -> {
+            stringRes(Res.string.backup_conflict_keep_new) to stringRes(Res.string.backup_action_restore_places)
+        }
+
+        is TrustProviderListDiff -> {
+            stringRes(Res.string.backup_conflict_keep_new) to stringRes(Res.string.backup_action_restore_providers)
+        }
+
+        is CashuWalletDiff -> {
+            stringRes(Res.string.backup_conflict_keep_new) to stringRes(Res.string.backup_action_restore_wallet)
+        }
+
+        else -> {
+            stringRes(Res.string.backup_conflict_keep_new) to stringRes(Res.string.backup_conflict_restore_mine)
+        }
     }
 
 @Composable
@@ -444,8 +481,11 @@ internal fun ReviewEntry(
     nav: INav,
 ) {
     when (item) {
-        is ReviewItem.Person -> PersonEntry(item, accountViewModel, nav)
-        is ReviewItem.Thread ->
+        is ReviewItem.Person -> {
+            PersonEntry(item, accountViewModel, nav)
+        }
+
+        is ReviewItem.Thread -> {
             LoadNote(item.eventId) { note ->
                 if (note != null) {
                     Column(EntryPadding) {
@@ -456,7 +496,9 @@ internal fun ReviewEntry(
                     TextEntry(item.eventId.toShortDisplay(), item.detail)
                 }
             }
-        is ReviewItem.Addressable ->
+        }
+
+        is ReviewItem.Addressable -> {
             LoadAddressableNote(item.address) { note ->
                 if (note != null) {
                     Column(EntryPadding) {
@@ -467,11 +509,23 @@ internal fun ReviewEntry(
                     TextEntry(item.address.dTag.ifBlank { item.address.toValue() }, item.detail)
                 }
             }
-        is ReviewItem.PublicChat -> PublicChatEntry(item, accountViewModel, nav)
-        is ReviewItem.ChatRoom ->
+        }
+
+        is ReviewItem.PublicChat -> {
+            PublicChatEntry(item, accountViewModel, nav)
+        }
+
+        is ReviewItem.ChatRoom -> {
             TextEntry(item.roomId.id + " @ " + item.roomId.relayUrl.url, item.detail) { nav.nav(routeFor(item.roomId)) }
-        is ReviewItem.Relay -> TextEntry(item.url.url, item.detail) { nav.nav(Route.RelayInfo(item.url.url)) }
-        is ReviewItem.Text -> TextEntry(item.text, item.detail)
+        }
+
+        is ReviewItem.Relay -> {
+            TextEntry(item.url.url, item.detail) { nav.nav(Route.RelayInfo(item.url.url)) }
+        }
+
+        is ReviewItem.Text -> {
+            TextEntry(item.text, item.detail)
+        }
     }
 }
 

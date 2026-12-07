@@ -626,10 +626,12 @@ private fun HealthIndicator(health: ServerHealth) {
             color = MaterialTheme.colorScheme.allGoodColor
             label = Res.string.media_server_status_online
         }
+
         ServerHealth.Slow -> {
             color = MaterialTheme.colorScheme.warningColor
             label = Res.string.media_server_status_slow
         }
+
         else -> {
             color = MaterialTheme.colorScheme.error
             label = Res.string.media_server_status_offline

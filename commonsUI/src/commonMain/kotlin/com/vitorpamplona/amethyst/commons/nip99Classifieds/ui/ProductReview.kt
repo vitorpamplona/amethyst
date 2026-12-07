@@ -271,14 +271,27 @@ private fun AspectBar(aspect: ReviewAspect) {
 @Composable
 private fun aspectName(category: String): String =
     when (category.trim().lowercase()) {
-        ReviewRatingTag.VALUE -> stringRes(Res.string.open_markets_rating_value)
-        ReviewRatingTag.QUALITY -> stringRes(Res.string.open_markets_rating_quality)
-        ReviewRatingTag.DELIVERY -> stringRes(Res.string.open_markets_rating_delivery)
-        ReviewRatingTag.COMMUNICATION -> stringRes(Res.string.open_markets_rating_communication)
-        else ->
+        ReviewRatingTag.VALUE -> {
+            stringRes(Res.string.open_markets_rating_value)
+        }
+
+        ReviewRatingTag.QUALITY -> {
+            stringRes(Res.string.open_markets_rating_quality)
+        }
+
+        ReviewRatingTag.DELIVERY -> {
+            stringRes(Res.string.open_markets_rating_delivery)
+        }
+
+        ReviewRatingTag.COMMUNICATION -> {
+            stringRes(Res.string.open_markets_rating_communication)
+        }
+
+        else -> {
             category
                 .trim()
                 .replace('-', ' ')
                 .replace('_', ' ')
                 .replaceFirstChar { it.uppercaseChar() }
+        }
     }

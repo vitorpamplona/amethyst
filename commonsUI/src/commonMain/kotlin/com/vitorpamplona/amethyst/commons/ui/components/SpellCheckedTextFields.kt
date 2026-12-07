@@ -27,7 +27,7 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
@@ -230,7 +230,7 @@ fun SpellCheckedOutlinedTextField(
     colors: TextFieldColors = OutlinedTextFieldDefaults.colors(),
     maxLength: Int? = null,
 ) {
-    val inputTransformation = maxLength?.let { InputTransformation.maxLength(it) }
+    val inputTransformation = maxLength?.let { InputTransformation.maxLengthReject(it) }
     if (LocalAppPlatform.current.spellCheck == null) {
         OutlinedTextField(
             state = state,

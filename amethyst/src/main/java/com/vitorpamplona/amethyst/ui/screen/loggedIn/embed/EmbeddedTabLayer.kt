@@ -372,11 +372,15 @@ fun EmbeddedTabLayer(barFavoriteIds: List<String>) {
                                     consoleShowing = false
                                     findShowing = true
                                 }
+
                                 action == BrowserChrome.Action.CONSOLE && consoleBridge != null -> {
                                     if (!consoleShowing) closeFind()
                                     consoleShowing = !consoleShowing
                                 }
-                                else -> chrome.onEvent(event)
+
+                                else -> {
+                                    chrome.onEvent(event)
+                                }
                             }
                         },
                         showClose = false,
@@ -472,6 +476,7 @@ fun EmbeddedTabLayer(barFavoriteIds: List<String>) {
                         sel.onFieldReadOnly(event.readOnly)
                         sel.onFieldGeometry(event.geometry, event.text.isNotEmpty())
                     }
+
                     ImeEvent.WantKeyboard -> {
                         // Still mirroring this field (the keyboard was merely dismissed) → just put it back.
                         // Otherwise the mirror was released by a tab switch and holds another tab's buffer:
@@ -483,6 +488,7 @@ fun EmbeddedTabLayer(barFavoriteIds: List<String>) {
                             imeBridge.requestImeResync()
                         }
                     }
+
                     is ImeEvent.ReFocus -> {
                         // Raise only if something asked for it — a tap that rang the doorbell above, or a tab
                         // left with the keyboard up. A plain tab return re-takes the field silently.
@@ -494,17 +500,28 @@ fun EmbeddedTabLayer(barFavoriteIds: List<String>) {
                         sel.onFieldReadOnly(event.focus.readOnly)
                         sel.onFieldGeometry(null, event.focus.text.isNotEmpty())
                     }
+
                     ImeEvent.Blur -> {
                         imeView.onPageBlur()
                         sel.onBlur()
                     }
+
                     is ImeEvent.State -> {
                         imeView.onPageState(event)
                         sel.onFieldGeometry(event.geometry, event.text.isNotEmpty())
                     }
-                    is ImeEvent.PageSelection -> sel.onPageSelection(event.takeIf { it.active })
-                    is ImeEvent.Scroll -> sel.scrolling = event.active
-                    is ImeEvent.CaretTap -> sel.onCaretTap(event.geometry)
+
+                    is ImeEvent.PageSelection -> {
+                        sel.onPageSelection(event.takeIf { it.active })
+                    }
+
+                    is ImeEvent.Scroll -> {
+                        sel.scrolling = event.active
+                    }
+
+                    is ImeEvent.CaretTap -> {
+                        sel.onCaretTap(event.geometry)
+                    }
                 }
             }
             // Posted, not sent inline: the session's own `active` effect resumes a paused (parked) WebView in

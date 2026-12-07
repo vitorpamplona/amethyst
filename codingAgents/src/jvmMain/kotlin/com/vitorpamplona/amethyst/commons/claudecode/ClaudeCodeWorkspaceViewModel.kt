@@ -311,7 +311,10 @@ class ClaudeCodeWorkspaceViewModel(
                         // gh may have failed because the pull request already exists: it shows.
                         if (outcome.pushed) refresh()
                     }
-                    is PublishOutcome.Opened -> refresh()
+
+                    is PublishOutcome.Opened -> {
+                        refresh()
+                    }
                 }
             } finally {
                 _opening.value = null

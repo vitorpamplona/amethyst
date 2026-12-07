@@ -135,14 +135,21 @@ private const val MIN_SAVED_SIZE = 200f
 fun WindowState.boundsToSave(lastFloating: WindowBounds?): WindowBounds? {
     val position = position
     return when (placement) {
-        WindowPlacement.Fullscreen -> null
-        WindowPlacement.Maximized -> lastFloating?.copy(maximized = true)
-        WindowPlacement.Floating ->
+        WindowPlacement.Fullscreen -> {
+            null
+        }
+
+        WindowPlacement.Maximized -> {
+            lastFloating?.copy(maximized = true)
+        }
+
+        WindowPlacement.Floating -> {
             // A window collapsed to a sliver is no place to reopen at; load() refuses it too.
             if (position is WindowPosition.Absolute && size.isSpecified && size.width.value >= MIN_SAVED_SIZE && size.height.value >= MIN_SAVED_SIZE) {
                 WindowBounds(position.x.value, position.y.value, size.width.value, size.height.value, maximized = false)
             } else {
                 null
             }
+        }
     }
 }

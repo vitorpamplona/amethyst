@@ -56,19 +56,31 @@ data class SearchTokenStyles(
     fun styleFor(segment: SearchSegment): SpanStyle? =
         when (segment) {
             is SearchSegment.Text -> null
+
             is SearchSegment.Key -> person
+
             is SearchSegment.Pointer -> pointer
+
             is SearchSegment.Hashtag -> hashtag
+
             is SearchSegment.DateBound -> date
+
             is SearchSegment.Label -> label
+
             is SearchSegment.Scope -> scope
+
             is SearchSegment.Group -> group
+
             is SearchSegment.Kind -> kind
+
             // `lang:` and `domain:` are both NIP-50 extensions the relay answers, so they read
             // as one family rather than two colours a reader would have to learn apart.
             is SearchSegment.Language -> extension
+
             is SearchSegment.Domain -> extension
+
             is SearchSegment.Exclusion -> exclusion
+
             is SearchSegment.Phrase -> phrase
         }
 }

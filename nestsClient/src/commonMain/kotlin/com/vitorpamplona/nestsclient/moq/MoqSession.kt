@@ -356,9 +356,11 @@ class MoqSession private constructor(
             } ?: return
 
         if (closed) return
-        runCatching {
-            writeMutex.withLock { controlStream.write(MoqCodec.encode(Unsubscribe(subscribeId))) }
-        }
+        val _ =
+            runCatching {
+                writeMutex.withLock { controlStream.write(MoqCodec.encode(Unsubscribe(subscribeId))) }
+            }
+
         // Suppress write errors on unsubscribe — the session is being torn down
         // and the alias is already gone from local state. `alias` is intentionally
         // referenced so the compiler keeps the cleanup expression's side effects.
@@ -382,7 +384,7 @@ class MoqSession private constructor(
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (t: Throwable) {
-                    runCatching { close(0, "control pump failed: ${t.message}") }
+                    val _ = runCatching { close(0, "control pump failed: ${t.message}") }
                 }
             }
         datagramPumpJob =
@@ -392,7 +394,7 @@ class MoqSession private constructor(
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (t: Throwable) {
-                    runCatching { close(0, "datagram pump failed: ${t.message}") }
+                    val _ = runCatching { close(0, "datagram pump failed: ${t.message}") }
                 }
             }
     }
@@ -507,9 +509,10 @@ class MoqSession private constructor(
                             }
                         }
                     if (shouldWrite) {
-                        runCatching {
-                            writeMutex.withLock { controlStream.write(MoqCodec.encode(Unannounce(msg.namespace))) }
-                        }
+                        val _ =
+                            runCatching {
+                                writeMutex.withLock { controlStream.write(MoqCodec.encode(Unannounce(msg.namespace))) }
+                            }
                     }
                     stateMutex.withLock { announces.remove(msg.namespace) }
                 }
@@ -603,7 +606,7 @@ class MoqSession private constructor(
                 streamCount = 0L,
                 reasonPhrase = "unsubscribed",
             )
-        runCatching { writeMutex.withLock { controlStream.write(MoqCodec.encode(done)) } }
+        val _ = runCatching { writeMutex.withLock { controlStream.write(MoqCodec.encode(done)) } }
     }
 
     private suspend fun runDatagramPump() {
@@ -669,10 +672,10 @@ class MoqSession private constructor(
         ctrlPump?.cancel()
         datagramPump?.cancel()
         val self = currentCoroutineContext()[Job]
-        runCatching { if (ctrlPump != null && ctrlPump !== self) ctrlPump.join() }
-        runCatching { if (datagramPump != null && datagramPump !== self) datagramPump.join() }
-        runCatching { writeMutex.withLock { controlStream.finish() } }
-        runCatching { transport.close(code, reason) }
+        val _ = runCatching { if (ctrlPump != null && ctrlPump !== self) ctrlPump.join() }
+        val _ = runCatching { if (datagramPump != null && datagramPump !== self) datagramPump.join() }
+        val _ = runCatching { writeMutex.withLock { controlStream.finish() } }
+        val _ = runCatching { transport.close(code, reason) }
     }
 
     // ---------------------------------------------------------------- Publisher implementations
@@ -782,7 +785,7 @@ class MoqSession private constructor(
                 // with the control pump and leave a window where the peer
                 // thinks the namespace exists but our state has dropped it.
             }
-            toClose.forEach { runCatching { it.close() } }
+            toClose.forEach { val _ = runCatching { it.close() } }
             // Race guard: a post-OK AnnounceError handler may have already
             // written UNANNOUNCE for this namespace (audit round-2 MoQ #2).
             // Compare-and-set under stateMutex so only one writer fires
@@ -797,9 +800,10 @@ class MoqSession private constructor(
                     }
                 }
             if (shouldWrite && !closed) {
-                runCatching {
-                    writeMutex.withLock { controlStream.write(MoqCodec.encode(Unannounce(namespace))) }
-                }
+                val _ =
+                    runCatching {
+                        writeMutex.withLock { controlStream.write(MoqCodec.encode(Unannounce(namespace))) }
+                    }
             }
             // Now safe to forget the namespace entirely — UNANNOUNCE is on
             // the wire so any later inbound SUBSCRIBE was sent without
@@ -885,7 +889,7 @@ class MoqSession private constructor(
                         streamCount = 0L,
                         reasonPhrase = "track closed",
                     )
-                runCatching { writeMutex.withLock { controlStream.write(MoqCodec.encode(done)) } }
+                val _ = runCatching { writeMutex.withLock { controlStream.write(MoqCodec.encode(done)) } }
             }
         }
 

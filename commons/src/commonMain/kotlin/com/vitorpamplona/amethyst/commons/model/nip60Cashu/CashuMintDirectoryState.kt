@@ -152,7 +152,7 @@ class CashuMintDirectoryState(
     fun close(opener: Any) {
         openers.remove(opener)
         if (openers.size == 0) {
-            currentSubscription?.let { runCatching { assembler.unsubscribe(it) } }
+            currentSubscription?.let { val _ = runCatching { assembler.unsubscribe(it) } }
             currentSubscription = null
             liveJobLock.withLock {
                 liveJob?.cancel()
@@ -164,13 +164,13 @@ class CashuMintDirectoryState(
     private fun syncSubscription(relays: Set<NormalizedRelayUrl>) {
         val previous = currentSubscription
         if (relays.isEmpty()) {
-            previous?.let { runCatching { assembler.unsubscribe(it) } }
+            previous?.let { val _ = runCatching { assembler.unsubscribe(it) } }
             currentSubscription = null
             return
         }
         if (previous != null && previous.relays == relays) return
 
-        previous?.let { runCatching { assembler.unsubscribe(it) } }
+        previous?.let { val _ = runCatching { assembler.unsubscribe(it) } }
         val next = CashuMintDirectoryQueryState(relays, this)
         currentSubscription = next
         assembler.subscribe(next)
@@ -189,6 +189,7 @@ class CashuMintDirectoryState(
                                         announcements[e.id] = e
                                         true
                                     }
+
                                     is MintRecommendationEvent -> {
                                         if (e.isCashuRecommendation()) {
                                             recommendations[e.id] = e
@@ -197,7 +198,10 @@ class CashuMintDirectoryState(
                                             false
                                         }
                                     }
-                                    else -> false
+
+                                    else -> {
+                                        false
+                                    }
                                 }
                             }
                         if (touched.isNotEmpty()) rebuildEntries()

@@ -439,13 +439,18 @@ object ConcordPinning {
     fun refusal(ctx: ConcordPinContext): ConcordPinOutcome? =
         when {
             !ctx.authorized -> ConcordPinOutcome.NOT_AUTHORIZED
+
             !ctx.controlPlane.canWrite -> ConcordPinOutcome.NO_WRITE_KEY
+
             // §7: never write from a list the fold was not served — a partial fold's head (or its
             // absence) is not the list a replace-entire edition would overwrite.
             !ctx.pins.complete -> ConcordPinOutcome.NOT_FOLDED
+
             // §7: a writer MUST NOT build an edition from a list it could not read.
             ctx.pins.sealedUnavailable -> ConcordPinOutcome.LIST_UNAVAILABLE
+
             ctx.channelIsPrivate && ctx.currentPlane == null -> ConcordPinOutcome.NO_CHANNEL_KEY
+
             else -> null
         }
 

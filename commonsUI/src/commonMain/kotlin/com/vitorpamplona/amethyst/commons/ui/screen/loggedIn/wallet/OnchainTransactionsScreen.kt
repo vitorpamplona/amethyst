@@ -167,6 +167,7 @@ fun OnchainTransactionsScreen(
             address == null -> {
                 EmptyMessage(padding, stringRes(Res.string.wallet_onchain_no_address))
             }
+
             isLoading && !hasAnyTransactions -> {
                 Column(
                     modifier =
@@ -184,15 +185,18 @@ fun OnchainTransactionsScreen(
                     )
                 }
             }
+
             error != null && !hasAnyTransactions -> {
                 EmptyMessage(
                     padding,
                     error ?: stringRes(Res.string.wallet_onchain_no_backend),
                 )
             }
+
             !hasAnyTransactions -> {
                 EmptyMessage(padding, stringRes(Res.string.wallet_no_transactions))
             }
+
             else -> {
                 val uriHandler = LocalUriHandler.current
                 LazyColumn(
@@ -442,7 +446,7 @@ private fun handleTxClick(
     if (zap != null) {
         nav.nav(Route.Note(zap.id))
     } else {
-        runCatching { uriHandler.openUri("https://mempool.space/tx/${view.tx.txid}") }
+        val _ = runCatching { uriHandler.openUri("https://mempool.space/tx/${view.tx.txid}") }
     }
 }
 

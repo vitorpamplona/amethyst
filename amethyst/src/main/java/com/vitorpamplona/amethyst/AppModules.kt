@@ -311,13 +311,26 @@ class AppModules(
             rootFilesDir = { appContext.filesDir.toOkioPath() },
             migrations = { name ->
                 when {
-                    name == AppPreferenceStores.SHARED_SETTINGS -> UiSettingsStore.migrations { LocalPreferences.loadSharedSettings() }
+                    name == AppPreferenceStores.SHARED_SETTINGS -> {
+                        UiSettingsStore.migrations { LocalPreferences.loadSharedSettings() }
+                    }
+
                     // One file per account, so the migration is per name rather than a constant.
-                    name.startsWith(CashuPreferences.FILE_PREFIX) ->
+                    name.startsWith(CashuPreferences.FILE_PREFIX) -> {
                         listOf(CashuPreferences.legacyMigration(appContext, name.removePrefix(CashuPreferences.FILE_PREFIX)))
-                    name == CALENDAR_REMINDER_SETTINGS_STORE -> calendarReminderSettingsMigrations(appContext)
-                    name == CALENDAR_REMINDER_LOG_STORE -> calendarReminderLogMigrations(appContext)
-                    else -> emptyList()
+                    }
+
+                    name == CALENDAR_REMINDER_SETTINGS_STORE -> {
+                        calendarReminderSettingsMigrations(appContext)
+                    }
+
+                    name == CALENDAR_REMINDER_LOG_STORE -> {
+                        calendarReminderLogMigrations(appContext)
+                    }
+
+                    else -> {
+                        emptyList()
+                    }
                 }
             },
         )
@@ -1640,7 +1653,7 @@ class AppModules(
         alwaysOnNotificationServiceManager.stop()
         // Best-effort flush before the scope is cancelled. Android rarely calls onTerminate in
         // production, but when it does we get one last chance to persist the cache.
-        runCatching { dnsStore.save() }
+        val _ = runCatching { dnsStore.save() }
         applicationIOScope.cancel("Application onTerminate $appContext")
         accountsCache.clear()
     }
@@ -1729,6 +1742,7 @@ class AppModules(
                     CachedRobohash.trimToSize(20)
                     nip11Cache.trimToSize(10)
                 }
+
                 level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> {
                     // Just backgrounded, no pressure yet: trim images but keep the
                     // parsed-text and avatar caches warm so resuming is instant.

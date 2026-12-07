@@ -229,7 +229,7 @@ class IosMediaUploader(
                         notices = listOfNotNull(accepted.notice(server.baseUrl)),
                     ),
                 )
-            if (finished is UploadingState.Finished && BlossomUploadMirror.wanted(account, server.type == ServerType.BuzzWorkspace, forcedSigner)) {
+            if (BlossomUploadMirror.wanted(account, server.type == ServerType.BuzzWorkspace, forcedSigner)) {
                 mirrorInBackground(url, accepted.result.sha256 ?: hash, body.size.toLong(), contentType, accepted.server, account)
             }
             finished
@@ -297,7 +297,7 @@ class IosMediaUploader(
                     hashBeforeEncryption = null,
                 ),
             )
-        if (finished is UploadingState.Finished && BlossomUploadMirror.wanted(account, buzzWorkspace = false, forcedSigner = null)) {
+        if (BlossomUploadMirror.wanted(account, buzzWorkspace = false, forcedSigner = null)) {
             mirrorInBackground(url, servedHash, served.size, servedType, server.baseUrl, account)
         }
         return finished

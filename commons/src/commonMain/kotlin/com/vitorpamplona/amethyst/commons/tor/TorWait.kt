@@ -71,7 +71,13 @@ fun Flow<TorServiceStatus>.stuckAfter(afterMs: Long): Flow<Boolean> =
                 delay(afterMs)
                 emit(true)
             }
-            is TorServiceStatus.Error -> emit(true)
-            is TorServiceStatus.Active, TorServiceStatus.Off -> emit(false)
+
+            is TorServiceStatus.Error -> {
+                emit(true)
+            }
+
+            is TorServiceStatus.Active, TorServiceStatus.Off -> {
+                emit(false)
+            }
         }
     }

@@ -409,7 +409,7 @@ class IosBackend(
      * nothing to keep), and the simulators booted from here are shut down, as emulators are.
      */
     override fun shutdown() {
-        companions.values.forEach { runCatching { it.close() } }
+        companions.values.forEach { val _ = runCatching { it.close() } }
         companions.clear()
         val simctl = simctl ?: return
         val going = copies.keys + bootedHere
@@ -417,8 +417,10 @@ class IosBackend(
         runBlocking {
             withTimeoutOrNull(SHUTDOWN_WAIT_MS) {
                 going.forEach { udid ->
-                    runCatching { simctl.shutdown(udid) }
-                    if (copies.containsKey(udid)) runCatching { simctl.delete(udid) }
+                    val _ = runCatching { simctl.shutdown(udid) }
+                    if (copies.containsKey(udid)) {
+                        val _ = runCatching { simctl.delete(udid) }
+                    }
                     // Done here: its watcher has nothing left to do. One not reached keeps its own.
                     exitWatches.remove(udid)?.destroyForcibly()
                 }

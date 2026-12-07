@@ -136,13 +136,35 @@ object GrapeRankCommand {
                 System.err.println(USAGE)
                 0
             }
-            "register" -> GrapeRankOperator.register(dataDir, tail.drop(1).toTypedArray())
-            "unregister" -> GrapeRankOperator.unregister(dataDir, tail.drop(1).toTypedArray())
-            "providers" -> GrapeRankOperator.providers(dataDir, tail.drop(1).toTypedArray())
-            "operator" -> GrapeRankOperator.operator(dataDir, tail.drop(1).toTypedArray())
-            "crawl" -> GrapeRankCrawl.crawl(dataDir, tail.drop(1).toTypedArray())
-            "followers" -> GrapeRankCrawl.followers(dataDir, tail.drop(1).toTypedArray())
-            "status" -> GrapeRankOperator.status(dataDir)
+
+            "register" -> {
+                GrapeRankOperator.register(dataDir, tail.drop(1).toTypedArray())
+            }
+
+            "unregister" -> {
+                GrapeRankOperator.unregister(dataDir, tail.drop(1).toTypedArray())
+            }
+
+            "providers" -> {
+                GrapeRankOperator.providers(dataDir, tail.drop(1).toTypedArray())
+            }
+
+            "operator" -> {
+                GrapeRankOperator.operator(dataDir, tail.drop(1).toTypedArray())
+            }
+
+            "crawl" -> {
+                GrapeRankCrawl.crawl(dataDir, tail.drop(1).toTypedArray())
+            }
+
+            "followers" -> {
+                GrapeRankCrawl.followers(dataDir, tail.drop(1).toTypedArray())
+            }
+
+            "status" -> {
+                GrapeRankOperator.status(dataDir)
+            }
+
             // The relay census outgrew graperank (it feeds the shared NIP-66
             // reachability cache every command reads) and moved to `amy relay
             // probe`; this alias keeps the old spelling working.
@@ -150,16 +172,32 @@ object GrapeRankCommand {
                 System.err.println("[amy] `graperank probe` is deprecated — use `relay probe` (the relay census).")
                 RelayCommands.probe(dataDir, tail.drop(1).toTypedArray())
             }
+
             // `refresh` is canonical (it refreshes the WoT record kinds from each
             // author's outbox); `update` is the pre-rename back-compat alias.
-            "refresh" -> GrapeRankOperator.refresh(dataDir, tail.drop(1).toTypedArray())
+            "refresh" -> {
+                GrapeRankOperator.refresh(dataDir, tail.drop(1).toTypedArray())
+            }
+
             "update" -> {
                 System.err.println("[amy] `graperank update` is deprecated — use `graperank refresh`.")
                 GrapeRankOperator.refresh(dataDir, tail.drop(1).toTypedArray())
             }
-            "score" -> GrapeRankScore.run(dataDir, tail.drop(1).toTypedArray(), forceOffline = true)
-            "publish" -> GrapeRankPublish.publish(dataDir, tail.drop(1).toTypedArray())
-            "rank" -> GrapeRankPublish.rank(dataDir, tail.drop(1).toTypedArray())
-            else -> GrapeRankScore.run(dataDir, tail)
+
+            "score" -> {
+                GrapeRankScore.run(dataDir, tail.drop(1).toTypedArray(), forceOffline = true)
+            }
+
+            "publish" -> {
+                GrapeRankPublish.publish(dataDir, tail.drop(1).toTypedArray())
+            }
+
+            "rank" -> {
+                GrapeRankPublish.rank(dataDir, tail.drop(1).toTypedArray())
+            }
+
+            else -> {
+                GrapeRankScore.run(dataDir, tail)
+            }
         }
 }

@@ -72,10 +72,11 @@ fun NowhereLinkCard(segment: NowhereLinkSegment) {
         modifier =
             MaterialTheme.colorScheme.innerPostModifier
                 .clickable {
-                    runCatching {
-                        val target = if (segment.segmentText.contains("://")) segment.segmentText else "https://${segment.segmentText}"
-                        uri.openUri(target)
-                    }
+                    val _ =
+                        runCatching {
+                            val target = if (segment.segmentText.contains("://")) segment.segmentText else "https://${segment.segmentText}"
+                            uri.openUri(target)
+                        }
                 }.padding(12.dp),
     ) {
         Text(

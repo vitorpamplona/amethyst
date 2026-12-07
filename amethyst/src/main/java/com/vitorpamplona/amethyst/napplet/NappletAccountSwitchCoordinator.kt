@@ -42,12 +42,13 @@ object NappletAccountSwitchCoordinator {
     suspend fun requestSwitch(context: Context): AccountInfo? = queue.ask(Unit, onQueued = { show(context) })
 
     private fun show(context: Context) {
-        runCatching {
-            context.startActivity(
-                Intent(context, NappletAccountSwitchActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            )
-        }
+        val _ =
+            runCatching {
+                context.startActivity(
+                    Intent(context, NappletAccountSwitchActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                )
+            }
     }
 
     fun complete(

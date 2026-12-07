@@ -197,30 +197,71 @@ private fun EmbeddedWebAppTab(
 
     fun onAction(action: BrowserChrome.Action) {
         when (action) {
-            BrowserChrome.Action.BACK -> controller.back()
-            BrowserChrome.Action.FORWARD -> controller.forward()
-            BrowserChrome.Action.RELOAD -> controller.reload()
-            BrowserChrome.Action.STOP -> controller.stop()
-            BrowserChrome.Action.FAVORITE -> toggleFavorite()
-            BrowserChrome.Action.SHARE -> BrowserWebTools.share(context, pageTitle, null, currentUrl)
-            BrowserChrome.Action.BACK_TO_APP -> controller.backToScope(url)
-            BrowserChrome.Action.COPY_LINK -> BrowserWebTools.copyToClipboard(context, currentUrl)
+            BrowserChrome.Action.BACK -> {
+                controller.back()
+            }
+
+            BrowserChrome.Action.FORWARD -> {
+                controller.forward()
+            }
+
+            BrowserChrome.Action.RELOAD -> {
+                controller.reload()
+            }
+
+            BrowserChrome.Action.STOP -> {
+                controller.stop()
+            }
+
+            BrowserChrome.Action.FAVORITE -> {
+                toggleFavorite()
+            }
+
+            BrowserChrome.Action.SHARE -> {
+                BrowserWebTools.share(context, pageTitle, null, currentUrl)
+            }
+
+            BrowserChrome.Action.BACK_TO_APP -> {
+                controller.backToScope(url)
+            }
+
+            BrowserChrome.Action.COPY_LINK -> {
+                BrowserWebTools.copyToClipboard(context, currentUrl)
+            }
+
             BrowserChrome.Action.DESKTOP_SITE -> {
                 desktopSite = !desktopSite
                 controller.setDesktopSite(desktopSite)
             }
-            BrowserChrome.Action.ADD_TO_HOME_SCREEN -> WebShortcuts.requestPin(context, currentUrl, pageTitle ?: hostLabel(currentUrl))
-            BrowserChrome.Action.OPEN_IN_BROWSER_APP -> BrowserWebTools.openInOtherBrowser(context, currentUrl)
+
+            BrowserChrome.Action.ADD_TO_HOME_SCREEN -> {
+                WebShortcuts.requestPin(context, currentUrl, pageTitle ?: hostLabel(currentUrl))
+            }
+
+            BrowserChrome.Action.OPEN_IN_BROWSER_APP -> {
+                BrowserWebTools.openInOtherBrowser(context, currentUrl)
+            }
+
             // The page the user is looking at, not the one the tab was pinned with.
-            BrowserChrome.Action.OPEN_FULL_SCREEN -> FavoriteAppLauncher.launchUrl(context, currentUrl)
+            BrowserChrome.Action.OPEN_FULL_SCREEN -> {
+                FavoriteAppLauncher.launchUrl(context, currentUrl)
+            }
+
             BrowserChrome.Action.TOR -> {
                 torOn = !torOn
                 controller.setTor(torOn)
                 WebAppNetworkRegistry.set(currentUrl, torOn)
             }
-            BrowserChrome.Action.SWITCH_ACCOUNT -> accountSwitcher?.open(Route.WebApp(currentUrl))
-            BrowserChrome.Action.SITE_SETTINGS -> openSiteSettings()
-            else -> Unit
+
+            BrowserChrome.Action.SWITCH_ACCOUNT -> {
+                accountSwitcher?.open(Route.WebApp(currentUrl))
+            }
+
+            BrowserChrome.Action.SITE_SETTINGS -> {
+                openSiteSettings()
+            }
+
+            else -> {}
         }
     }
 
@@ -282,18 +323,29 @@ private fun EmbeddedWebAppTab(
                     ),
                 onEvent = { event ->
                     when (event) {
-                        is BrowserPillEvent.Action -> onAction(event.action)
-                        is BrowserPillEvent.Navigate -> onNavigate(event.input)
+                        is BrowserPillEvent.Action -> {
+                            onAction(event.action)
+                        }
+
+                        is BrowserPillEvent.Navigate -> {
+                            onNavigate(event.input)
+                        }
+
                         is BrowserPillEvent.TextZoom -> {
                             textZoom = event.percent
                             controller.setTextZoom(event.percent)
                         }
-                        BrowserPillEvent.CopyOrigin -> BrowserWebTools.copyToClipboard(context, currentUrl)
+
+                        BrowserPillEvent.CopyOrigin -> {
+                            BrowserWebTools.copyToClipboard(context, currentUrl)
+                        }
+
                         BrowserPillEvent.PageInfo -> {
                             controller.requestPageInfo()
                             showPageInfo = true
                         }
-                        BrowserPillEvent.Close -> Unit
+
+                        BrowserPillEvent.Close -> {}
                     }
                 },
                 suggestionsFor = { typed ->

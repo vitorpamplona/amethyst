@@ -43,9 +43,10 @@ fun storeLegalSettingsCategory(uriHandler: UriHandler): SettingsCategory? =
                     icon = SettingsIcon.Symbol(MaterialSymbols.Lock),
                     keywordsRes = Res.string.privacy_policy_search_keywords,
                     onClick = {
-                        runCatching {
-                            uriHandler.openUri(TERMS_OF_USE_URL)
-                        }
+                        val _ =
+                            runCatching {
+                                uriHandler.openUri(TERMS_OF_USE_URL)
+                            }
                     },
                 ),
                 SettingsEntry(
@@ -53,11 +54,12 @@ fun storeLegalSettingsCategory(uriHandler: UriHandler): SettingsCategory? =
                     icon = SettingsIcon.Symbol(MaterialSymbols.Shield),
                     keywordsRes = Res.string.child_safety_search_keywords,
                     onClick = {
-                        runCatching {
-                            uriHandler.openUri(
-                                "$TERMS_OF_USE_URL#child-safety-standards",
-                            )
-                        }
+                        val _ =
+                            runCatching {
+                                uriHandler.openUri(
+                                    "$TERMS_OF_USE_URL#child-safety-standards",
+                                )
+                            }
                     },
                 ),
             ),

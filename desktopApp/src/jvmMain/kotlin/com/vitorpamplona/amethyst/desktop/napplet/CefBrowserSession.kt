@@ -334,13 +334,19 @@ class CefBrowserSession(
                     isRedirect: Boolean,
                 ): Boolean =
                     when (navigationOf(request.url, frame.isMain)) {
-                        BrowserNavigation.Kind.LOAD -> false
+                        BrowserNavigation.Kind.LOAD -> {
+                            false
+                        }
+
                         BrowserNavigation.Kind.SYSTEM -> {
                             // Another app's link, on a click only: a page can't bounce the user out on load.
                             if (userGesture) DesktopBrowser.open(request.url)
                             true
                         }
-                        BrowserNavigation.Kind.REFUSE -> true
+
+                        BrowserNavigation.Kind.REFUSE -> {
+                            true
+                        }
                     }
 
                 override fun getResourceRequestHandler(
@@ -558,7 +564,7 @@ class CefBrowserSession(
             // it. Its first message is its token, which each of its requests carries.
             val doc = BrowserDocument(origin, queryId, UUID.randomUUID().toString(), callback)
             openDocument(doc)
-            runCatching { callback.success(doc.token) }
+            val _ = runCatching { callback.success(doc.token) }
             return
         }
         // A request belongs to the document whose token it carries, judged by that document's origin:
@@ -608,7 +614,11 @@ class CefBrowserSession(
         onAsk(this, identity.coordinate)
         val id = runCatching { NappletProtocolJson.readId(payload) }.getOrNull()
         val type = runCatching { NappletProtocolJson.readType(payload) }.getOrNull()
-        val answer = { reply: String -> if (inFlight.remove(queryId) != null) runCatching { callback.success(reply) } }
+        val answer = { reply: String ->
+            if (inFlight.remove(queryId) != null) {
+                val _ = runCatching { callback.success(reply) }
+            }
+        }
         // A browser page declares neither: these only answer that they are unavailable.
         val edge = NappletRequestRouter.routeInc(DECLARED, payload, type) ?: NappletRequestRouter.routeIntent(DECLARED, payload, type)
         if (edge != null) {
@@ -619,27 +629,37 @@ class CefBrowserSession(
         scope.launch {
             try {
                 when (val outcome = NappletRequestRouter.route(broker, identity, DECLARED, payload, null)) {
-                    is NappletRequestRouter.Outcome.Reply -> answer(withReplyId(outcome.payload, id))
+                    is NappletRequestRouter.Outcome.Reply -> {
+                        answer(withReplyId(outcome.payload, id))
+                    }
+
                     is NappletRequestRouter.Outcome.Push -> {
                         answer("")
                         outcome.payloads.forEach(doc::push)
                     }
+
                     is NappletRequestRouter.Outcome.OpenSubscription -> {
                         answer("")
                         if (!doc.closed) {
                             subscriptions.open(doc, outcome.subId, outcome.filters, account, arrivedAt, outcome.relays, outcome.outbox, outcome.mayDecrypt, doc::push)
                         }
                     }
+
                     is NappletRequestRouter.Outcome.CloseSubscription -> {
                         answer("")
                         subscriptions.close(doc, outcome.subId, arrivedAt)
                     }
-                    else -> answer("")
+
+                    else -> {
+                        answer("")
+                    }
                 }
             } catch (e: Throwable) {
                 if (e is CancellationException) throw e
                 Log.w(TAG, "A request from $origin failed", e)
-                if (inFlight.remove(queryId) != null) runCatching { callback.failure(500, "Failed") }
+                if (inFlight.remove(queryId) != null) {
+                    val _ = runCatching { callback.failure(500, "Failed") }
+                }
             }
         }
     }
@@ -812,7 +832,9 @@ class CefBrowserSession(
         var closed = false
 
         fun push(payload: String) {
-            if (!closed) runCatching { channel.success(payload) }
+            if (!closed) {
+                val _ = runCatching { channel.success(payload) }
+            }
         }
     }
 

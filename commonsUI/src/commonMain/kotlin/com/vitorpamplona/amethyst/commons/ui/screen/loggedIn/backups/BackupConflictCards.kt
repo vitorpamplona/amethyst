@@ -177,31 +177,89 @@ private fun headlineOf(
         when (diff) {
             // Counted, not "shrank": a version that drops 3 follows and adds 100 still raises
             // a conflict, and calling that a shrink contradicts the card's own bar.
-            is ContactListDiff -> plural(Res.plurals.backup_card_follows_dropped, diff.follows.removed.size)
-            is MuteListDiff -> plural(Res.plurals.backup_card_mutes_visible, diff.publicMutes.removed.size)
-            is MetadataDiff -> plural(Res.plurals.backup_card_profile_lost_fields, counts.removed)
-            is AdvertisedRelayListDiff -> plural(Res.plurals.backup_card_nip65_lost, diff.relays.removed.size)
-            is RelayListDiff -> relayListHeadline(conflict.eventType, diff.relays.removed.size)
-            is PublicChatListDiff -> plural(Res.plurals.backup_card_leave_chats, diff.channels.removed.size)
-            is CommunityListDiff -> plural(Res.plurals.backup_card_leave_communities, diff.communities.removed.size)
-            is EphemeralChatListDiff -> plural(Res.plurals.backup_card_leave_rooms, diff.rooms.removed.size)
-            is SimpleGroupListDiff -> plural(Res.plurals.backup_card_leave_groups, diff.groups.removed.size)
-            is FavoriteAlgoFeedsListDiff -> plural(Res.plurals.backup_card_feeds_removed, diff.feeds.removed.size)
-            is InterestListDiff -> plural(Res.plurals.backup_card_hashtags_unfollowed, diff.hashtags.removed.size)
-            is GeohashListDiff -> plural(Res.plurals.backup_card_places_unfollowed, diff.geohashes.removed.size)
-            is TrustProviderListDiff -> plural(Res.plurals.backup_card_trust_services_changed, diff.providers.removed.size + diff.providers.changed.size)
-            is NutzapInfoDiff ->
+            is ContactListDiff -> {
+                plural(Res.plurals.backup_card_follows_dropped, diff.follows.removed.size)
+            }
+
+            is MuteListDiff -> {
+                plural(Res.plurals.backup_card_mutes_visible, diff.publicMutes.removed.size)
+            }
+
+            is MetadataDiff -> {
+                plural(Res.plurals.backup_card_profile_lost_fields, counts.removed)
+            }
+
+            is AdvertisedRelayListDiff -> {
+                plural(Res.plurals.backup_card_nip65_lost, diff.relays.removed.size)
+            }
+
+            is RelayListDiff -> {
+                relayListHeadline(conflict.eventType, diff.relays.removed.size)
+            }
+
+            is PublicChatListDiff -> {
+                plural(Res.plurals.backup_card_leave_chats, diff.channels.removed.size)
+            }
+
+            is CommunityListDiff -> {
+                plural(Res.plurals.backup_card_leave_communities, diff.communities.removed.size)
+            }
+
+            is EphemeralChatListDiff -> {
+                plural(Res.plurals.backup_card_leave_rooms, diff.rooms.removed.size)
+            }
+
+            is SimpleGroupListDiff -> {
+                plural(Res.plurals.backup_card_leave_groups, diff.groups.removed.size)
+            }
+
+            is FavoriteAlgoFeedsListDiff -> {
+                plural(Res.plurals.backup_card_feeds_removed, diff.feeds.removed.size)
+            }
+
+            is InterestListDiff -> {
+                plural(Res.plurals.backup_card_hashtags_unfollowed, diff.hashtags.removed.size)
+            }
+
+            is GeohashListDiff -> {
+                plural(Res.plurals.backup_card_places_unfollowed, diff.geohashes.removed.size)
+            }
+
+            is TrustProviderListDiff -> {
+                plural(Res.plurals.backup_card_trust_services_changed, diff.providers.removed.size + diff.providers.changed.size)
+            }
+
+            is NutzapInfoDiff -> {
                 when {
                     diff.p2pkPubkey?.after == null && diff.p2pkPubkey != null -> stringRes(Res.string.backup_card_nutzap_key_removed)
                     diff.p2pkPubkey != null -> stringRes(Res.string.backup_card_nutzap_key_replaced)
                     else -> plural(Res.plurals.backup_card_nutzap_mints_removed, diff.mints.removed.size)
                 }
-            is PaymentTargetsDiff -> plural(Res.plurals.backup_card_payment_targets_removed, diff.targets.removed.size)
-            is Bolt12OfferListDiff -> plural(Res.plurals.backup_card_offers_removed, diff.offers.removed.size)
-            is CashuWalletDiff -> encryptedHeadline(Res.string.backup_card_wallet_emptied, Res.string.backup_card_wallet_rewritten, diff.wallet)
-            is ConcordCommunityListDiff -> encryptedHeadline(Res.string.backup_card_concord_emptied, Res.string.backup_card_concord_rewritten, diff.communities)
-            is AppSpecificDataDiff -> stringRes(Res.string.backup_card_app_settings)
-            else -> null
+            }
+
+            is PaymentTargetsDiff -> {
+                plural(Res.plurals.backup_card_payment_targets_removed, diff.targets.removed.size)
+            }
+
+            is Bolt12OfferListDiff -> {
+                plural(Res.plurals.backup_card_offers_removed, diff.offers.removed.size)
+            }
+
+            is CashuWalletDiff -> {
+                encryptedHeadline(Res.string.backup_card_wallet_emptied, Res.string.backup_card_wallet_rewritten, diff.wallet)
+            }
+
+            is ConcordCommunityListDiff -> {
+                encryptedHeadline(Res.string.backup_card_concord_emptied, Res.string.backup_card_concord_rewritten, diff.communities)
+            }
+
+            is AppSpecificDataDiff -> {
+                stringRes(Res.string.backup_card_app_settings)
+            }
+
+            else -> {
+                null
+            }
         }
     // A headline counting removed items reads wrong when only encrypted items were lost.
     if (specific.isNullOrEmpty()) return stringRes(Res.string.backup_conflict_title, stringRes(eventTypeName(conflict.eventType)))
@@ -254,6 +312,7 @@ private fun relayListHasHeadline(type: BackupEventType): Boolean =
         BackupEventType.INDEXER_RELAYS, BackupEventType.RELAY_FEEDS, BackupEventType.PRIVATE_OUTBOX_RELAYS,
         BackupEventType.TRUSTED_RELAYS, BackupEventType.BLOCKED_RELAYS,
         -> true
+
         else -> false
     }
 

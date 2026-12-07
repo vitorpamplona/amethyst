@@ -59,8 +59,11 @@ object ClaudePermissions {
         val obj = element as? JsonObject ?: return PermissionSuggestion.Other(null, null)
         val destination = obj.string("destination")
         return when (val type = obj.string("type")) {
-            "setMode" -> PermissionSuggestion.SetMode(PermissionMode.fromWire(obj.string("mode")), destination)
-            "addRules", "replaceRules" ->
+            "setMode" -> {
+                PermissionSuggestion.SetMode(PermissionMode.fromWire(obj.string("mode")), destination)
+            }
+
+            "addRules", "replaceRules" -> {
                 PermissionSuggestion.AddRules(
                     rules =
                         obj.array("rules").orEmpty().mapNotNull { rule ->
@@ -70,8 +73,15 @@ object ClaudePermissions {
                     behavior = obj.string("behavior"),
                     destination = destination,
                 )
-            "addDirectories" -> PermissionSuggestion.AddDirectories(obj.strings("directories"), destination)
-            else -> PermissionSuggestion.Other(type, destination)
+            }
+
+            "addDirectories" -> {
+                PermissionSuggestion.AddDirectories(obj.strings("directories"), destination)
+            }
+
+            else -> {
+                PermissionSuggestion.Other(type, destination)
+            }
         }
     }
 

@@ -121,7 +121,7 @@ fun PrototypeScreen(
         val picking = composer.picking
         val editing = composer.editing
         when {
-            picking != null && picking.isNotEmpty() ->
+            picking != null && picking.isNotEmpty() -> {
                 MediaStudio(
                     drafts = picking,
                     initial = picking.first(),
@@ -135,7 +135,9 @@ fun PrototypeScreen(
                     initialTool = studioTool,
                     holdingOriginal = holdingOriginal,
                 )
-            editing != null ->
+            }
+
+            editing != null -> {
                 key(editing.id) {
                     MediaStudio(
                         drafts = composer.orderedDrafts(),
@@ -150,6 +152,7 @@ fun PrototypeScreen(
                         holdingOriginal = holdingOriginal,
                     )
                 }
+            }
         }
     }
 }

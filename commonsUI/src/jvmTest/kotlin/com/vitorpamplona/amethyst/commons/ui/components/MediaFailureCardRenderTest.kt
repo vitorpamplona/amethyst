@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
+import coil3.annotation.ExperimentalCoilApi
 import coil3.network.HttpException
 import coil3.network.NetworkResponse
 import com.vitorpamplona.amethyst.commons.service.MediaLoadFailure
@@ -63,7 +64,7 @@ class MediaFailureCardRenderTest {
     private val blurhash = "L4D9I?Im00-=F{?bRPM_Gws:ITR*"
     private val out = File("build/media-failure-card").apply { mkdirs() }
 
-    @OptIn(DelicateCoilApi::class)
+    @OptIn(DelicateCoilApi::class, ExperimentalCoilApi::class)
     @BeforeTest
     fun start() {
         // The app's loader, so the blurhash under each card draws as it does in the app.
@@ -80,6 +81,7 @@ class MediaFailureCardRenderTest {
     }
 
     @AfterTest
+    @OptIn(DelicateCoilApi::class)
     fun stop() = SingletonImageLoader.reset()
 
     @Test

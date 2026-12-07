@@ -105,7 +105,9 @@ class AccountGiftWrapsEoseManager(
                     relays.forEach { addAll(filterGiftWrapsToPubkey(relay = it, pubkey = me, since = sinceTime)) }
                 }
 
-                GiftWrapInbox.MARMOT_WELCOMES -> relays.forEach { addAll(filterMarmotWelcomesToPubkey(relay = it, pubkey = me, since = sinceTime)) }
+                GiftWrapInbox.MARMOT_WELCOMES -> {
+                    relays.forEach { addAll(filterMarmotWelcomesToPubkey(relay = it, pubkey = me, since = sinceTime)) }
+                }
 
                 GiftWrapInbox.CONCORD_INVITES, GiftWrapInbox.NONE -> {}
             }

@@ -795,6 +795,7 @@ class ConcordCommunitySession(
                 refold()
                 return ConcordIngestOutcome.STRUCTURAL_FOLD
             }
+
             guestbookAddress -> {
                 lock.withLock {
                     if (guestbookWraps.put(wrap.id, wrap) != null) return ConcordIngestOutcome.NON_STRUCTURAL // dup
@@ -802,6 +803,7 @@ class ConcordCommunitySession(
                 refoldGuestbook()
                 return ConcordIngestOutcome.STRUCTURAL
             }
+
             dissolvedAddress -> {
                 // Anyone holding the (public) community id can sign here, so only an owner-signed,
                 // eid-bound tombstone counts (CORD-02 §9); everything else is noise we still claim.
@@ -813,6 +815,7 @@ class ConcordCommunitySession(
                 // The state watcher bumps the revision off the changed fold, as for a control wrap.
                 return ConcordIngestOutcome.STRUCTURAL_FOLD
             }
+
             nextBaseRekeyAddress -> {
                 // Buffer only — decrypting a base-rotation blob needs the account signer, so the
                 // app layer drains [pendingBaseRekeyWraps] with it and authorizes the rotator. That
@@ -821,11 +824,13 @@ class ConcordCommunitySession(
                 lock.withLock { baseRekeyWraps[wrap.id] = wrap }
                 return ConcordIngestOutcome.STRUCTURAL
             }
+
             siblingBaseRekeyAddress -> {
                 // Same as above for a racing rotation into THIS epoch (the down-only heal).
                 lock.withLock { siblingRekeyWraps[wrap.id] = wrap }
                 return ConcordIngestOutcome.STRUCTURAL
             }
+
             in accessKeys -> {
                 // A key delivery (CORD-03 §5): buffered like a rekey, since opening a blob takes the
                 // account signer and the deliverer is judged against the fold at drain time. One the
@@ -841,6 +846,7 @@ class ConcordCommunitySession(
                 }
                 return ConcordIngestOutcome.STRUCTURAL
             }
+
             in channelRekeyKeys -> {
                 // Buffer only, like the base rekeys: opening a blob takes the account signer, and the
                 // rotator's authority is judged against the fold at drain time.
@@ -849,6 +855,7 @@ class ConcordCommunitySession(
                 }
                 return ConcordIngestOutcome.STRUCTURAL
             }
+
             else -> {
                 // A prior-epoch Control Plane wrap: buffer it and re-fold, so the anti-rollback
                 // floor rises as the old epochs drain in. Structural — the floor can change the

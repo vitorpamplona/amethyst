@@ -66,7 +66,8 @@ class SignerConsentActivity : ComponentActivity() {
             AmethystTheme(accountPubKey = groupAccount) {
                 LaunchedEffect(pending.isEmpty()) { if (pending.isEmpty()) finish() }
                 when {
-                    group.isEmpty() -> Unit
+                    group.isEmpty() -> {}
+
                     group.size == 1 -> {
                         val p = group.first()
                         // Keyed by the request: when one times out and the next takes its place, a tap
@@ -79,7 +80,8 @@ class SignerConsentActivity : ComponentActivity() {
                             )
                         }
                     }
-                    else ->
+
+                    else -> {
                         BatchedConsentDialog(
                             pending = group,
                             onResolve = { tokens, grant -> SignerConsentCoordinator.completeAll(tokens, grant) },
@@ -87,6 +89,7 @@ class SignerConsentActivity : ComponentActivity() {
                             // pending and render next as their own sheet.
                             onDismiss = { SignerConsentCoordinator.completeAll(group.map { it.token }, SignerOpGrant.DenyOnce) },
                         )
+                    }
                 }
             }
         }

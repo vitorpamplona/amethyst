@@ -679,13 +679,22 @@ class IosNappletSiteTest {
             if (request.size < 7) return "(no request)"
             val (host, at) =
                 when (request[3].toInt()) {
-                    1 -> (0 until 4).joinToString(".") { (request[4 + it].toInt() and 0xff).toString() } to 8
+                    1 -> {
+                        (0 until 4).joinToString(".") { (request[4 + it].toInt() and 0xff).toString() } to 8
+                    }
+
                     3 -> {
                         val length = request[4].toInt() and 0xff
                         request.copyOfRange(5, 5 + length).decodeToString() to 5 + length
                     }
-                    4 -> "[ipv6]" to 20
-                    else -> "(atyp ${request[3]})" to request.size - 2
+
+                    4 -> {
+                        "[ipv6]" to 20
+                    }
+
+                    else -> {
+                        "(atyp ${request[3]})" to request.size - 2
+                    }
                 }
             val port = ((request[at].toInt() and 0xff) shl 8) or (request[at + 1].toInt() and 0xff)
             // Connection refused: nothing goes on from here.

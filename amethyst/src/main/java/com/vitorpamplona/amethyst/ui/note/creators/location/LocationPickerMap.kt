@@ -129,7 +129,10 @@ fun LocationPickerMap(
                             view.parent?.requestDisallowInterceptTouchEvent(true)
                             currentOnUserInteraction?.invoke()
                         }
-                        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> view.parent?.requestDisallowInterceptTouchEvent(false)
+
+                        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                            view.parent?.requestDisallowInterceptTouchEvent(false)
+                        }
                     }
                     false
                 }

@@ -197,12 +197,18 @@ class DockController internal constructor(
         if (!has(id)) return
         val layout = layout()
         when {
-            layout.isInWindow(id) -> raise(id)
+            layout.isInWindow(id) -> {
+                raise(id)
+            }
+
             canDock(id) && !layout.isOverlay(id) && id !in foldedByWidth -> {
                 if (overlay == id) overlay = null
                 update { it.open(id) }
             }
-            else -> overlay = id
+
+            else -> {
+                overlay = id
+            }
         }
     }
 
@@ -262,8 +268,14 @@ class DockController internal constructor(
         target: DropTarget,
     ) {
         when (target) {
-            DropTarget.Window -> popOut(id)
-            DropTarget.Strip -> fold(id)
+            DropTarget.Window -> {
+                popOut(id)
+            }
+
+            DropTarget.Strip -> {
+                fold(id)
+            }
+
             else -> {
                 if (overlay == id) overlay = null
                 if (maximized == id) maximized = null

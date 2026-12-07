@@ -74,6 +74,7 @@ object PictureHeaders {
                     if (bytes[at + 1].toInt() and 0xFF == 0xF9 && at + 6 < bytes.size) delay = u16(bytes, at + 4)
                     at = skipSubBlocks(bytes, at + 2) ?: break
                 }
+
                 // Image: one frame, its delay set by the extension before it.
                 0x2C -> {
                     if (at + 10 > bytes.size) break
@@ -85,8 +86,14 @@ object PictureHeaders {
                     total += if (delay < MIN_DELAY_CS) DEFAULT_DELAY_CS * 10L else delay * 10L
                     delay = 0
                 }
-                0x3B -> break
-                else -> break
+
+                0x3B -> {
+                    break
+                }
+
+                else -> {
+                    break
+                }
             }
         }
         return if (frames > 0) total else null

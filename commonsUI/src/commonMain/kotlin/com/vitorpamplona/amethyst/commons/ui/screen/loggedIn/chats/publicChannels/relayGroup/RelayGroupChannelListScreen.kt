@@ -914,12 +914,18 @@ private fun BuzzDmPreviewLine(
     val summary = buzzTimelinePreviewSummary(event, accountViewModel)
     val preview: String =
         when {
-            summary != null -> summary
+            summary != null -> {
+                summary
+            }
+
             author != null -> {
                 val authorName by observeUserName(author, accountViewModel)
                 observeChatPreviewText(lastNote, 80, authorPrefix = authorName)
             }
-            else -> observeChatPreviewText(lastNote, 80)
+
+            else -> {
+                observeChatPreviewText(lastNote, 80)
+            }
         }
     Text(
         preview,

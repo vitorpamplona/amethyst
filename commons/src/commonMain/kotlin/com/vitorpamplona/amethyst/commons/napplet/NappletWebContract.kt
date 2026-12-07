@@ -144,9 +144,12 @@ object NappletWebContract {
         val sandbox =
             when (profile) {
                 HostProfile.NAPPLET -> "allow-scripts"
+
                 HostProfile.WEBSITE -> "allow-scripts allow-same-origin"
+
                 // Forms post to the app's own origin (its CSP's form-action); nothing else is added.
                 HostProfile.WEBXDC -> "allow-scripts allow-same-origin allow-forms"
+
                 // No scripts and an opaque origin: only its links may leave, to the system browser.
                 HostProfile.PAPER -> "allow-popups allow-popups-to-escape-sandbox"
             }

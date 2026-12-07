@@ -432,10 +432,17 @@ class WalletViewModel : ViewModel() {
                 val acc = account ?: return@launchSigner
                 _backupMessage.value =
                     when (val outcome = acc.deleteNwcBackup()) {
-                        is NwcBackupState.DeleteOutcome.Deleted -> text(Res.string.wallet_backup_deleted)
-                        is NwcBackupState.DeleteOutcome.PartiallyDeleted ->
+                        is NwcBackupState.DeleteOutcome.Deleted -> {
+                            text(Res.string.wallet_backup_deleted)
+                        }
+
+                        is NwcBackupState.DeleteOutcome.PartiallyDeleted -> {
                             loadStringRes(Res.string.wallet_backup_partially_deleted, outcome.remaining.joinToString())
-                        is NwcBackupState.DeleteOutcome.Failed -> backupFailureText(outcome.failure)
+                        }
+
+                        is NwcBackupState.DeleteOutcome.Failed -> {
+                            backupFailureText(outcome.failure)
+                        }
                     }
             } finally {
                 _backupBusy.value = false

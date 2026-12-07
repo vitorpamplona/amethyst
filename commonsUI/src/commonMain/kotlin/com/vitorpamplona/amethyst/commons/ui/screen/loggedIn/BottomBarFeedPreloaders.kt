@@ -92,36 +92,62 @@ private fun PreloadFor(
     accountViewModel: AccountViewModel,
 ) {
     when (item) {
-        NavBarItem.HOME -> HomeFilterAssemblerSubscription(accountViewModel)
+        NavBarItem.HOME -> {
+            HomeFilterAssemblerSubscription(accountViewModel)
+        }
 
-        NavBarItem.MESSAGES -> ChatroomListFilterAssemblerSubscription(accountViewModel)
+        NavBarItem.MESSAGES -> {
+            ChatroomListFilterAssemblerSubscription(accountViewModel)
+        }
 
-        NavBarItem.VIDEO -> VideoFilterAssemblerSubscription(accountViewModel)
+        NavBarItem.VIDEO -> {
+            VideoFilterAssemblerSubscription(accountViewModel)
+        }
 
-        NavBarItem.DISCOVER -> DiscoveryFilterAssemblerSubscription(accountViewModel)
+        NavBarItem.DISCOVER -> {
+            DiscoveryFilterAssemblerSubscription(accountViewModel)
+        }
 
-        NavBarItem.COMMUNITIES -> CommunitiesListFilterAssemblerSubscription(accountViewModel)
+        NavBarItem.COMMUNITIES -> {
+            CommunitiesListFilterAssemblerSubscription(accountViewModel)
+        }
 
-        NavBarItem.ARTICLES -> ArticlesFilterAssemblerSubscription(accountViewModel)
+        NavBarItem.ARTICLES -> {
+            ArticlesFilterAssemblerSubscription(accountViewModel)
+        }
 
-        NavBarItem.PICTURES -> PicturesFilterAssemblerSubscription(accountViewModel)
+        NavBarItem.PICTURES -> {
+            PicturesFilterAssemblerSubscription(accountViewModel)
+        }
 
-        NavBarItem.WORKOUTS -> WorkoutsFilterAssemblerSubscription(accountViewModel)
+        NavBarItem.WORKOUTS -> {
+            WorkoutsFilterAssemblerSubscription(accountViewModel)
+        }
 
         // Both geocaching entries ride the same subscription: GeocacheFeedKinds fetches
         // listings, found logs and curation lists together, so the Hunts shortcut needs no
         // REQ of its own.
         NavBarItem.GEOCACHES,
         NavBarItem.GEOCACHE_HUNTS,
-        -> GeocachesFilterAssemblerSubscription(accountViewModel)
+        -> {
+            GeocachesFilterAssemblerSubscription(accountViewModel)
+        }
 
-        NavBarItem.GIT_REPOSITORIES -> GitRepositoriesFilterAssemblerSubscription(accountViewModel)
+        NavBarItem.GIT_REPOSITORIES -> {
+            GitRepositoriesFilterAssemblerSubscription(accountViewModel)
+        }
 
-        NavBarItem.HIGHLIGHTS -> HighlightsFilterAssemblerSubscription(accountViewModel)
+        NavBarItem.HIGHLIGHTS -> {
+            HighlightsFilterAssemblerSubscription(accountViewModel)
+        }
 
-        NavBarItem.CHESS -> ChessLobbyFilterAssemblerSubscription(accountViewModel)
+        NavBarItem.CHESS -> {
+            ChessLobbyFilterAssemblerSubscription(accountViewModel)
+        }
 
-        NavBarItem.SOFTWARE_APPS -> SoftwareAppsFilterAssemblerSubscription(accountViewModel)
+        NavBarItem.SOFTWARE_APPS -> {
+            SoftwareAppsFilterAssemblerSubscription(accountViewModel)
+        }
 
         // Napplets & nSites read directly from the local cache; their screens open the discovery
         // subscription themselves, so there's nothing to preload here.
@@ -129,7 +155,9 @@ private fun PreloadFor(
 
         NavBarItem.NSITES -> {}
 
-        NavBarItem.NIPS -> AllNipsSubscription(accountViewModel)
+        NavBarItem.NIPS -> {
+            AllNipsSubscription(accountViewModel)
+        }
 
         // The browser is a "new tab" launcher with no feed to preload.
         NavBarItem.BROWSER -> {}
@@ -143,64 +171,94 @@ private fun PreloadFor(
 
         NavBarItem.CALENDARS,
         NavBarItem.CALENDAR_COLLECTIONS,
-        -> CalendarsFilterAssemblerSubscription(accountViewModel)
+        -> {
+            CalendarsFilterAssemblerSubscription(accountViewModel)
+        }
 
-        NavBarItem.SHORTS -> ShortsFilterAssemblerSubscription(accountViewModel)
+        NavBarItem.SHORTS -> {
+            ShortsFilterAssemblerSubscription(accountViewModel)
+        }
 
         NavBarItem.MUSIC_TRACKS,
         NavBarItem.MUSIC_PLAYLISTS,
         // Same REQ fetches both kinds 36787 + 34139, so one subscription serves both
         // tabs no matter which one the user pinned.
-        -> MusicTracksFilterAssemblerSubscription(accountViewModel)
+        -> {
+            MusicTracksFilterAssemblerSubscription(accountViewModel)
+        }
 
-        NavBarItem.PODCAST_EPISODES -> PodcastEpisodesFilterAssemblerSubscription(accountViewModel)
+        NavBarItem.PODCAST_EPISODES -> {
+            PodcastEpisodesFilterAssemblerSubscription(accountViewModel)
+        }
 
-        NavBarItem.PODCASTS -> PodcastsFilterAssemblerSubscription(accountViewModel)
+        NavBarItem.PODCASTS -> {
+            PodcastsFilterAssemblerSubscription(accountViewModel)
+        }
 
-        NavBarItem.PUBLIC_CHATS -> PublicChatsFilterAssemblerSubscription(accountViewModel)
+        NavBarItem.PUBLIC_CHATS -> {
+            PublicChatsFilterAssemblerSubscription(accountViewModel)
+        }
 
         // Joined groups' state + recent-chat previews are kept live app-wide by the always-on
         // RelayGroupJoinedStatePreload + RelayGroupJoinedChatTailPreload (mounted at LoggedInPage), so pinning
         // this tab needs no extra preload.
-        NavBarItem.RELAY_GROUPS -> Unit
+        NavBarItem.RELAY_GROUPS -> {}
 
-        NavBarItem.CONCORD -> ConcordChannelSubscription(accountViewModel.dataSources().concordChannels, accountViewModel)
+        NavBarItem.CONCORD -> {
+            ConcordChannelSubscription(accountViewModel.dataSources().concordChannels, accountViewModel)
+        }
 
         // The Marmot list renders from local state alone — marmotGroupList.rooms plus
         // marmotManager.activeGroupIds() — and MarmotManager already owns a per-group
         // subscription for every group it restores or joins. There is no list-level REQ
         // to warm up, and adding one would duplicate those.
-        NavBarItem.MARMOT_GROUPS -> Unit
+        NavBarItem.MARMOT_GROUPS -> {}
 
         // Same as Marmot, for a different reason: a cordn group's messages never
         // arrive over a relay REQ at all. They are coordinator calls made by
         // CordnRuntime's sync loop, which is already running for every
         // coordinator this account holds -- there is no relay subscription a
         // list could warm up.
-        NavBarItem.CORDN_GROUPS -> Unit
+        NavBarItem.CORDN_GROUPS -> {}
 
-        NavBarItem.FOLLOW_PACKS -> FollowPacksFilterAssemblerSubscription(accountViewModel)
+        NavBarItem.FOLLOW_PACKS -> {
+            FollowPacksFilterAssemblerSubscription(accountViewModel)
+        }
 
-        NavBarItem.LIVE_STREAMS -> LiveStreamsFilterAssemblerSubscription(accountViewModel)
+        NavBarItem.LIVE_STREAMS -> {
+            LiveStreamsFilterAssemblerSubscription(accountViewModel)
+        }
 
-        NavBarItem.NESTS -> NestsFilterAssemblerSubscription(accountViewModel)
+        NavBarItem.NESTS -> {
+            NestsFilterAssemblerSubscription(accountViewModel)
+        }
 
-        NavBarItem.LONGS -> LongsFilterAssemblerSubscription(accountViewModel)
+        NavBarItem.LONGS -> {
+            LongsFilterAssemblerSubscription(accountViewModel)
+        }
 
-        NavBarItem.POLLS -> PollsFilterAssemblerSubscription(accountViewModel)
+        NavBarItem.POLLS -> {
+            PollsFilterAssemblerSubscription(accountViewModel)
+        }
 
-        NavBarItem.BADGES -> BadgesFilterAssemblerSubscription(accountViewModel)
+        NavBarItem.BADGES -> {
+            BadgesFilterAssemblerSubscription(accountViewModel)
+        }
 
-        NavBarItem.PRODUCTS -> ProductsFilterAssemblerSubscription(accountViewModel)
+        NavBarItem.PRODUCTS -> {
+            ProductsFilterAssemblerSubscription(accountViewModel)
+        }
 
-        NavBarItem.EMOJI_SETS -> BrowseEmojiSetsFilterAssemblerSubscription(accountViewModel)
+        NavBarItem.EMOJI_SETS -> {
+            BrowseEmojiSetsFilterAssemblerSubscription(accountViewModel)
+        }
 
         // Covered by AccountFilterAssemblerSubscription (always-on).
-        NavBarItem.NOTIFICATIONS -> Unit
+        NavBarItem.NOTIFICATIONS -> {}
 
         // Anonymous location channels — the pinned avatar carries no metadata, and the cell's
         // message subscription opens from the chat screen itself, so there's nothing to preload.
-        NavBarItem.GEOHASH_CHATS -> Unit
+        NavBarItem.GEOHASH_CHATS -> {}
 
         // No relay feed to preload (loaded by the destination screen on demand).
         NavBarItem.PROFILE,
@@ -220,7 +278,7 @@ private fun PreloadFor(
         // Local sessions on this computer, no relay feed.
         NavBarItem.CLAUDE_CODE,
         NavBarItem.ASSISTANT,
-        -> Unit
+        -> {}
     }
 }
 
@@ -258,31 +316,112 @@ private fun AccountFeedContentStates.feedsShownBy(
                 if (everything) add(homeEverything)
             }
         }
-        NavBarItem.MESSAGES -> listOf(dmKnown, dmNew)
-        NavBarItem.VIDEO -> listOf(videoFeed)
-        NavBarItem.DISCOVER -> listOf(discoverReads, discoverMarketplace, discoverDVMs, discoverFollowSets, discoverLive, discoverPublicChats, discoverCommunities)
-        NavBarItem.COMMUNITIES -> listOf(communitiesList)
-        NavBarItem.ARTICLES -> listOf(articlesFeed)
-        NavBarItem.PICTURES -> listOf(picturesFeed)
-        NavBarItem.WORKOUTS -> listOf(workoutsFeed)
-        NavBarItem.GEOCACHES, NavBarItem.GEOCACHE_HUNTS -> listOf(geocachesFeed, geocacheFindsFeed, geocacheMineFeed, geocacheHuntsFeed)
-        NavBarItem.GIT_REPOSITORIES -> listOf(gitRepositoriesFeed)
-        NavBarItem.HIGHLIGHTS -> listOf(highlightsFeed)
-        NavBarItem.CHESS -> listOf(chessLobbyFeed)
-        NavBarItem.SOFTWARE_APPS -> listOf(softwareAppsFeed)
-        NavBarItem.CALENDARS, NavBarItem.CALENDAR_COLLECTIONS -> listOf(calendarAppointmentsFeed, calendarCollectionsFeed)
-        NavBarItem.SHORTS -> listOf(shortsFeed)
-        NavBarItem.MUSIC_TRACKS, NavBarItem.MUSIC_PLAYLISTS -> listOf(musicTracksFeed, musicPlaylistsFeed)
-        NavBarItem.PODCAST_EPISODES -> listOf(podcastEpisodesFeed)
-        NavBarItem.PODCASTS -> listOf(podcastsFeed)
-        NavBarItem.PUBLIC_CHATS -> listOf(publicChatsFeed)
-        NavBarItem.FOLLOW_PACKS -> listOf(followPacksFeed)
-        NavBarItem.LIVE_STREAMS -> listOf(liveStreamsFeed)
-        NavBarItem.NESTS -> listOf(nestsFeed)
-        NavBarItem.LONGS -> listOf(longsFeed)
-        NavBarItem.POLLS -> listOf(pollsFeed, openPollsFeed, closedPollsFeed)
-        NavBarItem.BADGES -> listOf(badgesFeed)
-        NavBarItem.PRODUCTS -> listOf(productsFeed)
-        NavBarItem.EMOJI_SETS -> listOf(browseEmojiSetsFeed)
-        else -> emptyList()
+
+        NavBarItem.MESSAGES -> {
+            listOf(dmKnown, dmNew)
+        }
+
+        NavBarItem.VIDEO -> {
+            listOf(videoFeed)
+        }
+
+        NavBarItem.DISCOVER -> {
+            listOf(discoverReads, discoverMarketplace, discoverDVMs, discoverFollowSets, discoverLive, discoverPublicChats, discoverCommunities)
+        }
+
+        NavBarItem.COMMUNITIES -> {
+            listOf(communitiesList)
+        }
+
+        NavBarItem.ARTICLES -> {
+            listOf(articlesFeed)
+        }
+
+        NavBarItem.PICTURES -> {
+            listOf(picturesFeed)
+        }
+
+        NavBarItem.WORKOUTS -> {
+            listOf(workoutsFeed)
+        }
+
+        NavBarItem.GEOCACHES, NavBarItem.GEOCACHE_HUNTS -> {
+            listOf(geocachesFeed, geocacheFindsFeed, geocacheMineFeed, geocacheHuntsFeed)
+        }
+
+        NavBarItem.GIT_REPOSITORIES -> {
+            listOf(gitRepositoriesFeed)
+        }
+
+        NavBarItem.HIGHLIGHTS -> {
+            listOf(highlightsFeed)
+        }
+
+        NavBarItem.CHESS -> {
+            listOf(chessLobbyFeed)
+        }
+
+        NavBarItem.SOFTWARE_APPS -> {
+            listOf(softwareAppsFeed)
+        }
+
+        NavBarItem.CALENDARS, NavBarItem.CALENDAR_COLLECTIONS -> {
+            listOf(calendarAppointmentsFeed, calendarCollectionsFeed)
+        }
+
+        NavBarItem.SHORTS -> {
+            listOf(shortsFeed)
+        }
+
+        NavBarItem.MUSIC_TRACKS, NavBarItem.MUSIC_PLAYLISTS -> {
+            listOf(musicTracksFeed, musicPlaylistsFeed)
+        }
+
+        NavBarItem.PODCAST_EPISODES -> {
+            listOf(podcastEpisodesFeed)
+        }
+
+        NavBarItem.PODCASTS -> {
+            listOf(podcastsFeed)
+        }
+
+        NavBarItem.PUBLIC_CHATS -> {
+            listOf(publicChatsFeed)
+        }
+
+        NavBarItem.FOLLOW_PACKS -> {
+            listOf(followPacksFeed)
+        }
+
+        NavBarItem.LIVE_STREAMS -> {
+            listOf(liveStreamsFeed)
+        }
+
+        NavBarItem.NESTS -> {
+            listOf(nestsFeed)
+        }
+
+        NavBarItem.LONGS -> {
+            listOf(longsFeed)
+        }
+
+        NavBarItem.POLLS -> {
+            listOf(pollsFeed, openPollsFeed, closedPollsFeed)
+        }
+
+        NavBarItem.BADGES -> {
+            listOf(badgesFeed)
+        }
+
+        NavBarItem.PRODUCTS -> {
+            listOf(productsFeed)
+        }
+
+        NavBarItem.EMOJI_SETS -> {
+            listOf(browseEmojiSetsFeed)
+        }
+
+        else -> {
+            emptyList()
+        }
     }

@@ -556,7 +556,7 @@ fun tagFacts(
     excerptCap: Int = 500,
 ): List<String> =
     when (deskKey) {
-        "calendar" ->
+        "calendar" -> {
             listOfNotNull(
                 "WHEN: ${calendarWhen(event)}",
                 event.tags
@@ -568,18 +568,26 @@ fun tagFacts(
                     .ifEmpty { null }
                     ?.let { "LOCATION: $it" },
             )
-        "classifieds" ->
+        }
+
+        "classifieds" -> {
             listOfNotNull(
                 priceOf(event)?.let { "PRICE: $it" },
                 tagLine(event, "status", 30)?.let { "STATUS: $it" },
                 tagLine(event, "condition", 60)?.let { "CONDITION: $it" },
             )
-        "highlights" ->
+        }
+
+        "highlights" -> {
             listOfNotNull(
                 body(event, excerptCap).ifEmpty { null }?.let { "EXCERPT: $it" },
                 "AUTHOR: ${highlightAuthor(event, profiles) ?: "not given"}",
                 "SOURCE: ${highlightSource(event) ?: "not given"}",
                 tagLine(event, "context", 400)?.let { "CONTEXT: $it" },
             )
-        else -> emptyList()
+        }
+
+        else -> {
+            emptyList()
+        }
     }

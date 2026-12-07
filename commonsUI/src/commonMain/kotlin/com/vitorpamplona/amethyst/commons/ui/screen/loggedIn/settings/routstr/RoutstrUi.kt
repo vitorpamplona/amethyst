@@ -82,18 +82,54 @@ fun routstrErrorText(
                 stringRes(Res.string.routstr_err_insufficient_plain)
             }
         }
-        RoutstrFailure.KEY_NOT_FOUND -> stringRes(Res.string.routstr_err_key_not_found)
-        RoutstrFailure.INVALID_KEY -> stringRes(Res.string.routstr_err_invalid_key)
-        RoutstrFailure.KEY_EXPIRED -> stringRes(Res.string.routstr_err_key_expired)
-        RoutstrFailure.UPSTREAM_UNAVAILABLE -> stringRes(Res.string.routstr_err_upstream)
-        RoutstrFailure.RATE_LIMITED -> stringRes(Res.string.routstr_err_rate)
-        RoutstrFailure.PAYMENT_SETTLEMENT_FAILED -> stringRes(Res.string.routstr_err_settlement)
-        RoutstrFailure.TOKEN_REJECTED -> stringRes(Res.string.routstr_err_token)
-        RoutstrFailure.NOT_FOUND -> stringRes(Res.string.routstr_err_not_found)
-        RoutstrFailure.UNEXPECTED -> stringRes(Res.string.routstr_err_unexpected)
-        RoutstrFailure.UNREACHABLE -> stringRes(Res.string.routstr_err_unreachable)
-        RoutstrFailure.UNSUPPORTED -> stringRes(Res.string.routstr_err_unsupported)
-        RoutstrFailure.HTTP -> stringRes(Res.string.routstr_err_http, error.status ?: 0)
+
+        RoutstrFailure.KEY_NOT_FOUND -> {
+            stringRes(Res.string.routstr_err_key_not_found)
+        }
+
+        RoutstrFailure.INVALID_KEY -> {
+            stringRes(Res.string.routstr_err_invalid_key)
+        }
+
+        RoutstrFailure.KEY_EXPIRED -> {
+            stringRes(Res.string.routstr_err_key_expired)
+        }
+
+        RoutstrFailure.UPSTREAM_UNAVAILABLE -> {
+            stringRes(Res.string.routstr_err_upstream)
+        }
+
+        RoutstrFailure.RATE_LIMITED -> {
+            stringRes(Res.string.routstr_err_rate)
+        }
+
+        RoutstrFailure.PAYMENT_SETTLEMENT_FAILED -> {
+            stringRes(Res.string.routstr_err_settlement)
+        }
+
+        RoutstrFailure.TOKEN_REJECTED -> {
+            stringRes(Res.string.routstr_err_token)
+        }
+
+        RoutstrFailure.NOT_FOUND -> {
+            stringRes(Res.string.routstr_err_not_found)
+        }
+
+        RoutstrFailure.UNEXPECTED -> {
+            stringRes(Res.string.routstr_err_unexpected)
+        }
+
+        RoutstrFailure.UNREACHABLE -> {
+            stringRes(Res.string.routstr_err_unreachable)
+        }
+
+        RoutstrFailure.UNSUPPORTED -> {
+            stringRes(Res.string.routstr_err_unsupported)
+        }
+
+        RoutstrFailure.HTTP -> {
+            stringRes(Res.string.routstr_err_http, error.status ?: 0)
+        }
     }
 }
 

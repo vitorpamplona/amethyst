@@ -309,7 +309,7 @@ class ContainerDisplayDriver(
 
     @Synchronized
     override fun close() {
-        shellIn?.runCatching { close() }
+        val _ = shellIn?.runCatching { close() }
         shell?.destroy()
         shell = null
         shellIn = null

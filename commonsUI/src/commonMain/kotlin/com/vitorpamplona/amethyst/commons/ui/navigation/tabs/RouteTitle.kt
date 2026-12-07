@@ -90,6 +90,7 @@ fun routeTitle(
                 return (info?.info?.bestName() ?: user.toBestDisplayName()).take(MAX_TITLE)
             }
         }
+
         is Route.Note -> {
             // A tab restored at start shows its note's first line as soon as the note arrives.
             val note = remember(route.id) { LocalCache.checkGetOrCreateNote(route.id) }
@@ -116,35 +117,61 @@ fun routeTitle(
                     }
             }
         }
+
+        // What the chat's top bar reads: the person in a 1:1, else the group's subject or its
+        // members' first names. Every chat tab read "Room" before.
+        is Route.Room -> {
+            return roomTitle(route, accountViewModel).take(MAX_TITLE)
+        }
+
         // The community's name, so two communities open side by side are told apart: their tabs
         // both read "Concord server" before.
-        is Route.ConcordServer -> concordCommunityName(route.communityId, accountViewModel)?.let { return it.take(MAX_TITLE) }
-        is Route.Hashtag -> return "#${route.hashtag}"
-        is Route.WikiTopic ->
+        is Route.ConcordServer -> {
+            concordCommunityName(route.communityId, accountViewModel)?.let { return it.take(MAX_TITLE) }
+        }
+
+        is Route.Hashtag -> {
+            return "#${route.hashtag}"
+        }
+
+        is Route.WikiTopic -> {
             return route.slug
                 .replace('-', ' ')
                 .replaceFirstChar { it.uppercaseChar() }
                 .take(MAX_TITLE)
-        is Route.Nip -> return stringRes(Res.string.nip_number, route.number)
-        is Route.Nips -> return stringRes(Res.string.nip_catalog_title)
+        }
+
+        is Route.Nip -> {
+            return stringRes(Res.string.nip_number, route.number)
+        }
+
+        is Route.Nips -> {
+            return stringRes(Res.string.nip_catalog_title)
+        }
+
         is Route.EventKind -> {
             knownKindName(route.kind)?.let { return it }
             val definitions = rememberNipsDefining(route.kind, accountViewModel)
             return remember(definitions) { NipsOnNostr.labelOf(route.kind, definitions) } ?: stringRes(Res.string.event_kind_title, route.kind)
         }
+
         // The page's own title as it loads, else its host.
-        is Route.WebPage ->
+        is Route.WebPage -> {
             return LocalAppPlatform.current
                 .platformScreenTitle(route)
                 ?.takeIf { it.isNotBlank() }
                 ?.take(MAX_TITLE) ?: BrowserChrome.displayHost(route.url)
-        is Route.WebApp ->
+        }
+
+        is Route.WebApp -> {
             return LocalAppPlatform.current
                 .platformScreenTitle(route)
                 ?.takeIf { it.isNotBlank() }
                 ?.take(MAX_TITLE) ?: BrowserChrome.displayHost(route.url)
+        }
+
         // The app's own name, else its identifier.
-        is Route.NostrApp ->
+        is Route.NostrApp -> {
             return LocalAppPlatform.current
                 .platformScreenTitle(route)
                 ?.takeIf { it.isNotBlank() }
@@ -152,19 +179,48 @@ fun routeTitle(
                 .substringAfter(':')
                 .substringAfter(':')
                 .ifBlank { spellOut("NostrApp") }
+        }
+
         // Its name alone ("Settings") is the same as All Settings'; the screen calls itself this.
-        is Route.Settings -> return stringRes(Res.string.application_preferences)
-        is Route.ClaudeCodePropose -> return stringRes(Res.string.claude_code_create_pr)
-        is Route.ClaudeCodeSettingsAssistant -> return stringRes(Res.string.amethyst_assistant)
+        is Route.Settings -> {
+            return stringRes(Res.string.application_preferences)
+        }
+
+        is Route.ClaudeCodePropose -> {
+            return stringRes(Res.string.claude_code_create_pr)
+        }
+
+        is Route.ClaudeCodeSettingsAssistant -> {
+            return stringRes(Res.string.amethyst_assistant)
+        }
+
         // Short enough for a tab: "Agentic Coding changes" was cut to "Agentic Coding chan…".
-        is Route.ClaudeCodeChanges -> return stringRes(Res.string.claude_code_changes)
-        is Route.ClaudeCodePullRequests -> return stringRes(Res.string.claude_code_pull_requests)
-        is Route.Devices -> return stringRes(Res.string.devices_title)
+        is Route.ClaudeCodeChanges -> {
+            return stringRes(Res.string.claude_code_changes)
+        }
+
+        is Route.ClaudeCodePullRequests -> {
+            return stringRes(Res.string.claude_code_pull_requests)
+        }
+
+        is Route.Devices -> {
+            return stringRes(Res.string.devices_title)
+        }
+
         // The screen's own title; spelled out, its name read "Nip46 connected apps".
-        is Route.Nip46ConnectedApps -> return stringRes(Res.string.nip46_signer_manage_apps)
+        is Route.Nip46ConnectedApps -> {
+            return stringRes(Res.string.nip46_signer_manage_apps)
+        }
+
         // The screens' own titles; spelled out, they read "Marmot devices settings".
-        is Route.MarmotDevicesSettings -> return stringRes(Res.string.marmot_devices_title)
-        is Route.MarmotDeviceLink -> return stringRes(if (route.asNewDevice) Res.string.marmot_link_title_new else Res.string.marmot_link_title_existing)
+        is Route.MarmotDevicesSettings -> {
+            return stringRes(Res.string.marmot_devices_title)
+        }
+
+        is Route.MarmotDeviceLink -> {
+            return stringRes(if (route.asNewDevice) Res.string.marmot_link_title_new else Res.string.marmot_link_title_existing)
+        }
+
         else -> {}
     }
     val section = NavBarCatalog.values.firstOrNull { it.resolveRoute(accountViewModel)::class == route::class }
@@ -173,6 +229,38 @@ fun routeTitle(
     // The coding-agent routes kept Claude's name, but the screen runs Codex too: "Agentic Coding changes".
     if (name.startsWith(AGENT_ROUTE_PREFIX)) return stringRes(Res.string.ai_code_title) + " " + spellOut(name.removePrefix(AGENT_ROUTE_PREFIX)).lowercase()
     return spellOut(name)
+}
+
+/**
+ * A private chat's name as `RenderRoomTopBar` writes it: the other person's name in a 1:1, and
+ * for a group its subject, else the first names of up to four members.
+ */
+@Composable
+private fun roomTitle(
+    route: Route.Room,
+    accountViewModel: AccountViewModel,
+): String {
+    val key = remember(route.id) { route.toKey() }
+    val members = remember(key) { key.users.toList() }
+    val users = remember(members) { members.take(4).mapNotNull { LocalCache.checkGetOrCreateUser(it) } }
+
+    if (members.size == 1) {
+        val user = users.firstOrNull() ?: return spellOut("Room")
+        val info by observeUserInfo(user, accountViewModel)
+        return info?.info?.bestName() ?: user.toBestDisplayName()
+    }
+
+    val room = remember(key) { accountViewModel.account.chatroomList.getOrCreatePrivateChatroom(key) }
+    val subject by room.subject.collectAsState()
+    subject?.ifBlank { null }?.let { return it.trim() }
+
+    // The same members in the same order for the life of the route, so one observer each.
+    val names =
+        users.map { user ->
+            val info by observeUserInfo(user, accountViewModel)
+            info?.info?.firstName() ?: user.pubkeyDisplayHex()
+        }
+    return names.joinToString(", ").ifBlank { spellOut("Room") }
 }
 
 /** A Concord community's folded name, else the name its list entry was saved with; null for one not joined. */
@@ -194,29 +282,70 @@ fun routeIcon(
     accountViewModel: AccountViewModel,
 ): MaterialSymbol =
     when (route) {
-        is Route.Hashtag -> MaterialSymbols.Tag
-        is Route.Search -> MaterialSymbols.Search
-        is Route.Profile -> MaterialSymbols.Person
-        is Route.Room -> MaterialSymbols.Mail
-        is Route.Note -> MaterialSymbols.AutoMirrored.Article
-        is Route.WebPage, is Route.WebApp -> MaterialSymbols.Language
+        is Route.Hashtag -> {
+            MaterialSymbols.Tag
+        }
+
+        is Route.Search -> {
+            MaterialSymbols.Search
+        }
+
+        is Route.Profile -> {
+            MaterialSymbols.Person
+        }
+
+        is Route.Room -> {
+            MaterialSymbols.Mail
+        }
+
+        is Route.Note -> {
+            MaterialSymbols.AutoMirrored.Article
+        }
+
+        is Route.WebPage, is Route.WebApp -> {
+            MaterialSymbols.Language
+        }
+
         // A second device view pinned to the dock wears the Devices panel's own icon.
-        is Route.Devices -> MaterialSymbols.PhoneAndroid
+        is Route.Devices -> {
+            MaterialSymbols.PhoneAndroid
+        }
+
         // Concord's screens: the community as the Concord section draws it, a channel as its #.
-        is Route.ConcordServer, is Route.ConcordMembers, is Route.Concords -> MaterialSymbols.Group
-        is Route.Concord -> MaterialSymbols.Tag
-        is Route.ConcordInviteLinks -> MaterialSymbols.Link
-        is Route.ConcordInvite -> MaterialSymbols.PersonAdd
-        is Route.ConcordEdit -> MaterialSymbols.Edit
-        is Route.ConcordCreate -> MaterialSymbols.GroupAdd
+        is Route.ConcordServer, is Route.ConcordMembers, is Route.Concords -> {
+            MaterialSymbols.Group
+        }
+
+        is Route.Concord -> {
+            MaterialSymbols.Tag
+        }
+
+        is Route.ConcordInviteLinks -> {
+            MaterialSymbols.Link
+        }
+
+        is Route.ConcordInvite -> {
+            MaterialSymbols.PersonAdd
+        }
+
+        is Route.ConcordEdit -> {
+            MaterialSymbols.Edit
+        }
+
+        is Route.ConcordCreate -> {
+            MaterialSymbols.GroupAdd
+        }
+
         // A site's globe, a napplet's grid, read off the coordinate's kind.
         is Route.NostrApp -> {
             val kind = route.coordinate.substringBefore(':').toIntOrNull()
             if (kind == RootSiteEvent.KIND || kind == NamedSiteEvent.KIND) MaterialSymbols.Language else MaterialSymbols.Apps
         }
-        else ->
+
+        else -> {
             NavBarCatalog.values.firstOrNull { it.resolveRoute(accountViewModel)::class == route::class }?.icon
                 ?: if (route::class.simpleName.orEmpty().contains("Settings")) MaterialSymbols.Settings else MaterialSymbols.Description
+        }
     }
 
 /** A link to what [route] shows (`nostr:`, or a web page's address), for a tab's Copy link; null when it shows nothing linkable. */
@@ -252,13 +381,17 @@ fun rememberRouteActivity(
                 remember(replies) { note.replies.size }
             }
         }
+
         is Route.Room -> {
             val room = remember(route.id) { accountViewModel.account.chatroomList.getOrCreatePrivateChatroom(route.toKey()) }
             var changes by remember(room) { mutableIntStateOf(0) }
             LaunchedEffect(room) { room.changesFlow().collect { changes++ } }
             changes
         }
-        else -> null
+
+        else -> {
+            null
+        }
     }
 
 /** "NewShortNote" to "New short note". */

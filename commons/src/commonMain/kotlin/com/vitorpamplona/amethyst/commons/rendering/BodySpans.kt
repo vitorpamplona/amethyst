@@ -110,28 +110,68 @@ object BodySpans {
         text: String,
     ): BodySpan =
         when (word) {
-            is ImageSegment -> BodySpan.Image(text, text)
-            is VideoSegment -> BodySpan.Video(text, text)
+            is ImageSegment -> {
+                BodySpan.Image(text, text)
+            }
+
+            is VideoSegment -> {
+                BodySpan.Video(text, text)
+            }
+
             is LinkSegment, is PdfSegment, is RelayUrlSegment, is RelayGroupLinkSegment,
             is ConcordInviteLinkSegment, is BuzzInviteLinkSegment, is BlossomUriSegment, is NowhereLinkSegment,
-            -> BodySpan.Link(text, text)
-            is SchemelessUrlSegment -> BodySpan.Link(text, "https://$text")
-            is EmailSegment -> BodySpan.Link(text, "mailto:$text")
-            is HashTagSegment -> BodySpan.Hashtag(text, word.hashtag)
-            is InvoiceSegment -> BodySpan.Payment(text, "lightning_invoice")
-            is WithdrawSegment -> BodySpan.Payment(text, "lnurl_withdraw")
-            is CashuSegment -> BodySpan.Payment(text, "cashu_token")
-            is ClinkOfferSegment -> BodySpan.Payment(text, "clink_offer")
-            is HashIndexUserSegment -> if (word.hex.isValid()) BodySpan.UserMention(text, word.hex) else BodySpan.Text(text)
+            -> {
+                BodySpan.Link(text, text)
+            }
+
+            is SchemelessUrlSegment -> {
+                BodySpan.Link(text, "https://$text")
+            }
+
+            is EmailSegment -> {
+                BodySpan.Link(text, "mailto:$text")
+            }
+
+            is HashTagSegment -> {
+                BodySpan.Hashtag(text, word.hashtag)
+            }
+
+            is InvoiceSegment -> {
+                BodySpan.Payment(text, "lightning_invoice")
+            }
+
+            is WithdrawSegment -> {
+                BodySpan.Payment(text, "lnurl_withdraw")
+            }
+
+            is CashuSegment -> {
+                BodySpan.Payment(text, "cashu_token")
+            }
+
+            is ClinkOfferSegment -> {
+                BodySpan.Payment(text, "clink_offer")
+            }
+
+            is HashIndexUserSegment -> {
+                if (word.hex.isValid()) BodySpan.UserMention(text, word.hex) else BodySpan.Text(text)
+            }
+
             // `#[n]` can point at an `e` tag (an id) or an `a` tag (a coordinate).
-            is HashIndexEventSegment ->
+            is HashIndexEventSegment -> {
                 when {
                     word.hex.isValid() -> BodySpan.EventMention(text, EventRef(eventId = word.hex))
                     Address.parse(word.hex) != null -> BodySpan.EventMention(text, EventRef(eventId = null, address = word.hex))
                     else -> BodySpan.Text(text)
                 }
-            is BechSegment -> bechSpan(text)
-            else -> BodySpan.Text(text)
+            }
+
+            is BechSegment -> {
+                bechSpan(text)
+            }
+
+            else -> {
+                BodySpan.Text(text)
+            }
         }
 
     /** A word can hold several `:code:`s and punctuation; each code that has an `emoji` tag becomes its own span. */

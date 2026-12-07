@@ -103,7 +103,7 @@ class ReleaseBundlesTest {
                 authorization = exchange.requestHeaders.getFirst("Authorization")
                 contentDigest = exchange.requestHeaders.getFirst("Content-Digest")
                 xSha256 = exchange.requestHeaders.getFirst("X-SHA-256")
-                exchange.requestBody.readBytes()
+                val _ = exchange.requestBody.readBytes()
                 val body = """{"url":"http://127.0.0.1:${server.address.port}/$returnedHash","sha256":"$returnedHash","size":1000,"uploaded":1}""".toByteArray()
                 exchange.sendResponseHeaders(200, body.size.toLong())
                 exchange.responseBody.use { it.write(body) }

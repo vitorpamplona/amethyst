@@ -504,7 +504,7 @@ object SendTraceScenario {
                         .toList()
                 }
             } finally {
-                runCatching { sub.unsubscribe() }
+                val _ = runCatching { sub.unsubscribe() }
             }
         }
 

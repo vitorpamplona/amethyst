@@ -348,11 +348,13 @@ private fun NearMeSection(onOpen: (String) -> Unit) {
                 }
             }
 
-            LocationResult.Loading ->
+            LocationResult.Loading -> {
                 Text(stringRes(Res.string.new_geohash_chat_locating), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
 
-            LocationResult.LackPermission ->
+            LocationResult.LackPermission -> {
                 Text(stringRes(Res.string.new_geohash_chat_location_unavailable), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

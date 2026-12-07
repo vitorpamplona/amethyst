@@ -198,14 +198,17 @@ fun ConcordInviteLinksScreen(
         Column(Modifier.fillMaxSize().padding(padding)) {
             outcome?.let { RevokeOutcome(it, onDismiss = { outcome = null }) }
             when (val current = state) {
-                is LinksState.Loading ->
+                is LinksState.Loading -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
                     }
+                }
 
-                is LinksState.Unreadable -> CenteredMessage(stringRes(Res.string.concord_invite_links_unreadable))
+                is LinksState.Unreadable -> {
+                    CenteredMessage(stringRes(Res.string.concord_invite_links_unreadable))
+                }
 
-                is LinksState.Loaded ->
+                is LinksState.Loaded -> {
                     if (current.links.isEmpty()) {
                         EmptyLinks(
                             canCreate = canCreate,
@@ -236,6 +239,7 @@ fun ConcordInviteLinksScreen(
                             }
                         }
                     }
+                }
             }
         }
     }

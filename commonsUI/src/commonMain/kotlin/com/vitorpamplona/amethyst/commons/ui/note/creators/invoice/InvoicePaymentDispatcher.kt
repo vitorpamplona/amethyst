@@ -123,7 +123,7 @@ fun InvoicePaymentDispatcher(
         sourceName = sourceName,
         onConfirm = {
             when (source) {
-                is PaymentSource.Nwc ->
+                is PaymentSource.Nwc -> {
                     accountViewModel.sendZapPaymentRequestFor(
                         bolt11 = bolt11,
                         zappedNote = null,
@@ -135,8 +135,9 @@ fun InvoicePaymentDispatcher(
                             }
                         },
                     )
+                }
 
-                is PaymentSource.ClinkDebit ->
+                is PaymentSource.ClinkDebit -> {
                     accountViewModel.payInvoiceViaClinkDebit(source.wallet.pointer, bolt11) { response ->
                         if (response?.isOk() == true) {
                             currentOnSuccess()
@@ -147,8 +148,9 @@ fun InvoicePaymentDispatcher(
                             )
                         }
                     }
+                }
 
-                is PaymentSource.Cashu ->
+                is PaymentSource.Cashu -> {
                     // Synchronous melt; one that paid but could not be recorded is a
                     // success too, so the dialog never invites a double payment.
                     accountViewModel.payInvoiceViaCashuMelt(bolt11) { outcome ->
@@ -158,6 +160,7 @@ fun InvoicePaymentDispatcher(
                             is CashuMeltOutcome.Unconfirmed -> scope.launch { currentOnError(outcome.failure.loadText()) }
                         }
                     }
+                }
             }
             onClear()
         },

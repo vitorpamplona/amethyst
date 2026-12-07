@@ -165,7 +165,7 @@ class CalendarSortKeysTest {
                 noteWithTimeSlot(id = "n$i", start = now + (i - 10) * 60L)
             }
         // Should not throw.
-        notes.sortedWith(upcomingFirstCalendarOrder(now))
+        val _ = notes.sortedWith(upcomingFirstCalendarOrder(now))
     }
 
     // ---- helpers ----

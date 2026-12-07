@@ -219,10 +219,10 @@ class CallMediaManager(
             screenSurfaceTextureHelper = null
             screenVideoTrack = null
             screenVideoSource = null
-            runCatching { capturer?.dispose() }
-            runCatching { helper?.dispose() }
-            runCatching { track?.dispose() }
-            runCatching { source?.dispose() }
+            val _ = runCatching { capturer?.dispose() }
+            val _ = runCatching { helper?.dispose() }
+            val _ = runCatching { track?.dispose() }
+            val _ = runCatching { source?.dispose() }
             if (cameraWasEnabledBeforeScreenShare) {
                 _isVideoEnabled.value = true
                 _localVideoTrackFlow.value = localVideoTrack
@@ -248,11 +248,12 @@ class CallMediaManager(
         val source = requireNotNull(screenVideoSource)
         stoppingScreenShare = true
         try {
-            screenCapturer?.let { capturer ->
-                runCatching { capturer.stopCapture() }
-                runCatching { capturer.dispose() }
-            }
-            screenSurfaceTextureHelper?.let { runCatching { it.dispose() } }
+            val _ =
+                screenCapturer?.let { capturer ->
+                    val _ = runCatching { capturer.stopCapture() }
+                    runCatching { capturer.dispose() }
+                }
+            screenSurfaceTextureHelper?.let { val _ = runCatching { it.dispose() } }
         } finally {
             screenCapturer = null
             screenSurfaceTextureHelper = null
@@ -277,16 +278,16 @@ class CallMediaManager(
 
     fun disposeScreenShareResources(resources: ScreenShareResources?) {
         resources ?: return
-        runCatching { resources.track.dispose() }
-        runCatching { resources.source.dispose() }
+        val _ = runCatching { resources.track.dispose() }
+        val _ = runCatching { resources.source.dispose() }
     }
 
     private fun recreateCameraResources() {
         val factory = peerConnectionFactory ?: return
         // RtpSender.setTrack may release the previous native track wrapper, so restore a fresh
         // camera track before binding it back to the senders.
-        runCatching { localVideoTrack?.dispose() }
-        runCatching { localVideoSource?.dispose() }
+        val _ = runCatching { localVideoTrack?.dispose() }
+        val _ = runCatching { localVideoSource?.dispose() }
         localVideoSource = factory.createVideoSource(false)
         localVideoTrack = factory.createVideoTrack("video0", localVideoSource)
     }

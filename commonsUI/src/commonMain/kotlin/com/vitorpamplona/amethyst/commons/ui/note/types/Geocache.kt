@@ -186,9 +186,15 @@ fun RenderGeocacheFoundLog(
                     val cache = listing
                     value =
                         when {
-                            !hasProof -> FoundLogProof.NONE
-                            cache == null -> FoundLogProof.UNKNOWN
-                            else ->
+                            !hasProof -> {
+                                FoundLogProof.NONE
+                            }
+
+                            cache == null -> {
+                                FoundLogProof.UNKNOWN
+                            }
+
+                            else -> {
                                 withContext(Dispatchers.Default) {
                                     if (GeocacheVerificationValidator.isValid(noteEvent, cache)) {
                                         FoundLogProof.VALID
@@ -196,6 +202,7 @@ fun RenderGeocacheFoundLog(
                                         FoundLogProof.INVALID
                                     }
                                 }
+                            }
                         }
                 }
 

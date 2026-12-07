@@ -307,7 +307,7 @@ fun RenderAppDefinition(
 
                         ClickableTextPrimary(
                             text = website.removePrefix("https://"),
-                            onClick = { website.let { runCatching { uri.openUri(it) } } },
+                            onClick = { website.let { val _ = runCatching { uri.openUri(it) } } },
                             modifier = Modifier.padding(top = 1.dp, bottom = 1.dp, start = 5.dp),
                         )
                     }
@@ -421,7 +421,7 @@ private fun SupportedNipsSection(nips: List<SupportedNipTag>) {
         modifier = Modifier.padding(top = 6.dp, bottom = 5.dp),
     ) {
         visible.forEach { nip ->
-            NipChip(nip.nip) { runCatching { uri.openUri(nip.url) } }
+            NipChip(nip.nip) { val _ = runCatching { uri.openUri(nip.url) } }
         }
         if (overflow > 0) {
             OverflowChip(overflow) { showAllSheet = true }
@@ -526,7 +526,7 @@ private fun AllNipsSheet(
                     scope.launch {
                         sheetState.hide()
                         onDismiss()
-                        runCatching { uri.openUri(target) }
+                        val _ = runCatching { uri.openUri(target) }
                     }
                 }
             }

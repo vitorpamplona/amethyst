@@ -282,22 +282,56 @@ private fun WebPage(
     fun onAction(action: BrowserChrome.Action) {
         when (action) {
             // What leaves the page asks it first (its beforeunload), as a browser does.
-            BrowserChrome.Action.BACK -> page.confirmLeave { page.goBack() }
-            BrowserChrome.Action.FORWARD -> page.confirmLeave { page.goForward() }
-            BrowserChrome.Action.RELOAD -> page.confirmLeave { page.reload() }
-            BrowserChrome.Action.STOP -> page.stop()
-            BrowserChrome.Action.FAVORITE -> toggleFavorite()
-            BrowserChrome.Action.SHARE -> IosBrowserFiles.share(page.currentUrl(), info.title)
-            BrowserChrome.Action.BACK_TO_APP -> page.confirmLeave { page.backToScope() }
-            BrowserChrome.Action.COPY_LINK -> copyLink()
+            BrowserChrome.Action.BACK -> {
+                page.confirmLeave { page.goBack() }
+            }
+
+            BrowserChrome.Action.FORWARD -> {
+                page.confirmLeave { page.goForward() }
+            }
+
+            BrowserChrome.Action.RELOAD -> {
+                page.confirmLeave { page.reload() }
+            }
+
+            BrowserChrome.Action.STOP -> {
+                page.stop()
+            }
+
+            BrowserChrome.Action.FAVORITE -> {
+                toggleFavorite()
+            }
+
+            BrowserChrome.Action.SHARE -> {
+                IosBrowserFiles.share(page.currentUrl(), info.title)
+            }
+
+            BrowserChrome.Action.BACK_TO_APP -> {
+                page.confirmLeave { page.backToScope() }
+            }
+
+            BrowserChrome.Action.COPY_LINK -> {
+                copyLink()
+            }
+
             BrowserChrome.Action.FIND_IN_PAGE -> {
                 consoleShowing = false
                 findOpen = true
             }
-            BrowserChrome.Action.DESKTOP_SITE -> page.setDesktopSite(!info.desktopSite)
-            BrowserChrome.Action.OPEN_IN_BROWSER_APP -> IosBrowserFiles.openInSystemBrowser(page.currentUrl())
+
+            BrowserChrome.Action.DESKTOP_SITE -> {
+                page.setDesktopSite(!info.desktopSite)
+            }
+
+            BrowserChrome.Action.OPEN_IN_BROWSER_APP -> {
+                IosBrowserFiles.openInSystemBrowser(page.currentUrl())
+            }
+
             // The page the user is looking at, not the one the tab was pinned with.
-            BrowserChrome.Action.OPEN_FULL_SCREEN -> nav.nav(Route.WebPage(page.currentUrl(), useTor, IosBrowserHost.newPageId()))
+            BrowserChrome.Action.OPEN_FULL_SCREEN -> {
+                nav.nav(Route.WebPage(page.currentUrl(), useTor, IosBrowserHost.newPageId()))
+            }
+
             BrowserChrome.Action.SWITCH_ACCOUNT -> {
                 val target =
                     if (presentation == BrowserChrome.Presentation.EMBEDDED) {
@@ -307,27 +341,44 @@ private fun WebPage(
                     }
                 accountSwitcher?.open(target)
             }
-            BrowserChrome.Action.TOR -> page.setNetworkMode(!useTor)
+
+            BrowserChrome.Action.TOR -> {
+                page.setNetworkMode(!useTor)
+            }
+
             // NIP-07 grants for a web page are kept per origin as `browser:<origin>`, as on Android.
-            BrowserChrome.Action.SITE_SETTINGS -> origin?.let { nav.nav(Route.ConnectedAppDetail(BrowserOriginPolicy.identityOf(it).coordinate)) }
+            BrowserChrome.Action.SITE_SETTINGS -> {
+                origin?.let { nav.nav(Route.ConnectedAppDetail(BrowserOriginPolicy.identityOf(it).coordinate)) }
+            }
+
             BrowserChrome.Action.CONSOLE -> {
                 if (!consoleShowing) findOpen = false
                 consoleShowing = !consoleShowing
             }
-            else -> Unit
+
+            else -> {}
         }
     }
 
     // Back closes, in order: the open pill, find, the console, then the page's history, then the screen.
     PlatformBackHandler(enabled = expanded || findOpen || consoleShowing || info.canGoBack) {
         when {
-            expanded -> expanded = false
+            expanded -> {
+                expanded = false
+            }
+
             findOpen -> {
                 findOpen = false
                 page.clearFind()
             }
-            consoleShowing -> consoleShowing = false
-            else -> page.confirmLeave { page.goBack() }
+
+            consoleShowing -> {
+                consoleShowing = false
+            }
+
+            else -> {
+                page.confirmLeave { page.goBack() }
+            }
         }
     }
 
@@ -338,8 +389,12 @@ private fun WebPage(
             Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(themeColor))
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 when (val current = state) {
-                    IosBrowserPage.State.Starting -> Unit
-                    IosBrowserPage.State.WaitingForTor -> NappletWaitingPane(stringRes(Res.string.tor_waiting))
+                    IosBrowserPage.State.Starting -> {}
+
+                    IosBrowserPage.State.WaitingForTor -> {
+                        NappletWaitingPane(stringRes(Res.string.tor_waiting))
+                    }
+
                     IosBrowserPage.State.Showing -> {
                         val view = webView
                         if (view != null) {
@@ -363,10 +418,11 @@ private fun WebPage(
                             )
                         }
                     }
-                    is IosBrowserPage.State.Failed ->
+
+                    is IosBrowserPage.State.Failed -> {
                         when (current.reason) {
                             // Tor is needed and not running: the shared proxy-down page, never a direct load.
-                            IosBrowserPage.Failure.ROUTE_BLOCKED ->
+                            IosBrowserPage.Failure.ROUTE_BLOCKED -> {
                                 PageLoadError(
                                     failure = PageLoadFailure.PROXY_DOWN,
                                     host = BrowserChrome.displayHost(currentUrl),
@@ -376,10 +432,17 @@ private fun WebPage(
                                     onRetry = page::retry,
                                     onSwitchTor = if (!OmniboxInput.isOnion(currentUrl) && !host.torWantedByOthers(page)) ({ page.setNetworkMode(false) }) else null,
                                 )
-                            IosBrowserPage.Failure.RENDERER_GONE ->
+                            }
+
+                            IosBrowserPage.Failure.RENDERER_GONE -> {
                                 NappletMessagePane(stringRes(Res.string.napplet_failed_page_gone, BrowserChrome.displayHost(currentUrl)), onRetry = page::reload)
-                            IosBrowserPage.Failure.ENGINE -> NappletMessagePane(stringRes(Res.string.napplet_desktop_failed_engine), onRetry = page::retry)
+                            }
+
+                            IosBrowserPage.Failure.ENGINE -> {
+                                NappletMessagePane(stringRes(Res.string.napplet_desktop_failed_engine), onRetry = page::retry)
+                            }
                         }
+                    }
                 }
             }
             Downloads(page)
@@ -443,7 +506,8 @@ private fun WebPage(
                         },
                     )
                 }
-                consoleShowing ->
+
+                consoleShowing -> {
                     ConsoleSheet(
                         lines = console,
                         onCopy = { lines -> IosBrowserFiles.copy(lines.joinToString("\n") { it.formatted() }) },
@@ -451,6 +515,7 @@ private fun WebPage(
                         onCopyLine = { IosBrowserFiles.copy(it.formatted()) },
                         onClose = { consoleShowing = false },
                     )
+                }
             }
         }
     }

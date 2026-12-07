@@ -99,7 +99,7 @@ fun rememberMessagesTabs(
                 MessagesTabItem(Res.string.known, ScrollStateKeys.MESSAGES_KNOWN, knownFeedContentState),
                 MessagesTabItem(Res.string.new_requests, ScrollStateKeys.MESSAGES_NEW, newFeedContentState),
             )
-        if (hasArchived) base.add(MessagesTabItem(Res.string.archived_chats_tab, ScrollStateKeys.MESSAGES_ARCHIVED, archivedFeed)) else base
+        if (hasArchived) base.adding(MessagesTabItem(Res.string.archived_chats_tab, ScrollStateKeys.MESSAGES_ARCHIVED, archivedFeed)) else base
     }
 }
 

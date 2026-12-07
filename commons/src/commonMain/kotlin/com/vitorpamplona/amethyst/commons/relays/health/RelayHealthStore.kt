@@ -308,7 +308,7 @@ class RelayHealthStore(
             scope.launch {
                 delay(PERSIST_DEBOUNCE_MS)
                 withContext(ioDispatcher) {
-                    runCatching { persistence.save(snapshotForPersist()) }
+                    val _ = runCatching { persistence.save(snapshotForPersist()) }
                 }
             }
     }
@@ -339,7 +339,7 @@ class RelayHealthStore(
         val flushScope = CoroutineScope(SupervisorJob() + ioDispatcher)
         flushScope.launch {
             try {
-                runCatching { persistence.save(finalSnapshot) }
+                val _ = runCatching { persistence.save(finalSnapshot) }
             } finally {
                 flushScope.cancel()
             }

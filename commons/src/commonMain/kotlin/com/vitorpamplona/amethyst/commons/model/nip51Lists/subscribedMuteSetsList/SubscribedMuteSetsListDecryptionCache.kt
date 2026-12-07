@@ -185,8 +185,14 @@ class SubscribedMuteSetsListDecryptionCache(
     ): Retry {
         val outcome =
             when (error) {
-                is SignerExceptions.TimedOutException -> Retry.Later
-                is SignerExceptions.RunningOnBackgroundWithoutAutomaticPermissionException -> Retry.InForeground
+                is SignerExceptions.TimedOutException -> {
+                    Retry.Later
+                }
+
+                is SignerExceptions.RunningOnBackgroundWithoutAutomaticPermissionException -> {
+                    Retry.InForeground
+                }
+
                 else -> {
                     decryption.cache = decryption.dontTryAgain
                     Retry.Stop
@@ -207,8 +213,14 @@ class SubscribedMuteSetsListDecryptionCache(
         if (!changed) return
         val version = MuteSetsLog.version(event)
         when (outcome) {
-            Retry.Later -> Log.w(MuteSetsLog.TAG, "Subscription list $version: the signer did not answer in time; asking again later", error)
-            Retry.InForeground -> Log.i(MuteSetsLog.TAG, "Subscription list $version: the signer app can only answer from the foreground; asking again once it can", error)
+            Retry.Later -> {
+                Log.w(MuteSetsLog.TAG, "Subscription list $version: the signer did not answer in time; asking again later", error)
+            }
+
+            Retry.InForeground -> {
+                Log.i(MuteSetsLog.TAG, "Subscription list $version: the signer app can only answer from the foreground; asking again once it can", error)
+            }
+
             else -> {
                 val why = if (error.isRefusal()) "the signer refused to decrypt it" else "the signer cannot decrypt it"
                 MuteSetsLog.failure("Subscription list $version: $why; not asking again for this version", error)

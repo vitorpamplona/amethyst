@@ -147,8 +147,14 @@ object DebitCommands {
                     Output.error("timeout", "no response from the debit service within ${timeoutMs / 1000}s")
                     124
                 }
-                Settle.BadReply -> Output.error("bad_response", "service reply was not a kind-21002 debit event")
-                is Settle.Replied -> emitDebit(outcome, debit.pubKey)
+
+                Settle.BadReply -> {
+                    Output.error("bad_response", "service reply was not a kind-21002 debit event")
+                }
+
+                is Settle.Replied -> {
+                    emitDebit(outcome, debit.pubKey)
+                }
             }
         }
     }

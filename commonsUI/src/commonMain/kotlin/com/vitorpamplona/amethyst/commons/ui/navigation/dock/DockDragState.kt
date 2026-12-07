@@ -136,8 +136,14 @@ class DockDragState internal constructor(
         fromWindow = false
         if (landed == null) return false
         when (landed.target) {
-            DropTarget.Window -> controller.popOut(id, screenOrigin())
-            DropTarget.Strip -> controller.fold(id)
+            DropTarget.Window -> {
+                controller.popOut(id, screenOrigin())
+            }
+
+            DropTarget.Strip -> {
+                controller.fold(id)
+            }
+
             else -> {
                 if (wasFromWindow) controller.update { it.dockBack(id) }
                 controller.move(id, landed.target)

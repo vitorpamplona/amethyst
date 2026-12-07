@@ -72,7 +72,7 @@ class HiddenWordsMatcherJvmTest {
         var found = 0
         repeat(2_000) { if (matcher.matches(text)) found++ }
 
-        val thread = Thread.currentThread().id
+        val thread = Thread.currentThread().threadId()
         val before = threads.getThreadAllocatedBytes(thread)
         repeat(10_000) { if (matcher.matches(text)) found++ }
         val allocated = threads.getThreadAllocatedBytes(thread) - before

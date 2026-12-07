@@ -111,31 +111,56 @@ sealed class NotificationItem(
          */
         fun classify(event: Event): NotificationItem? =
             when (event) {
-                is ReactionEvent -> Reaction(event, event.createdAt, event.content)
-                is RepostEvent, is GenericRepostEvent -> Repost(event, event.createdAt)
-                is ZapReceiptEvent -> Zap(event, event.createdAt, event.amount?.toLongValue())
+                is ReactionEvent -> {
+                    Reaction(event, event.createdAt, event.content)
+                }
+
+                is RepostEvent, is GenericRepostEvent -> {
+                    Repost(event, event.createdAt)
+                }
+
+                is ZapReceiptEvent -> {
+                    Zap(event, event.createdAt, event.amount?.toLongValue())
+                }
+
                 // Nutzaps, BOLT12 and on-chain zaps: zaps whose amount needs the payment proof.
-                is NutzapEvent, is Bolt12ZapEvent, is OnchainZapEvent -> Zap(event, event.createdAt, null)
+                is NutzapEvent, is Bolt12ZapEvent, is OnchainZapEvent -> {
+                    Zap(event, event.createdAt, null)
+                }
+
                 // A kind:1 that answers another note is a reply; one that only cites
                 // (mention-marked `e`, `q`, inline nostr: link) is a mention. "Answers" is
                 // what the app links as `Note.replyTo`: tagsWithoutCitations.
-                is TextNoteEvent ->
+                is TextNoteEvent -> {
                     if (event.tagsWithoutCitations().isNotEmpty()) {
                         Reply(event, event.createdAt)
                     } else {
                         Mention(event, event.createdAt)
                     }
+                }
+
                 // NIP-22 threaded comments are reply-shaped.
-                is CommentEvent -> Reply(event, event.createdAt)
+                is CommentEvent -> {
+                    Reply(event, event.createdAt)
+                }
+
                 // NIP-28 channel messages read like public mentions.
-                is ChannelMessageEvent -> Mention(event, event.createdAt)
+                is ChannelMessageEvent -> {
+                    Mention(event, event.createdAt)
+                }
+
                 // DMs (NIP-04 legacy + NIP-17 gift-wrap + rumor + file-header).
                 is EncryptedDmEvent,
                 is ChatMessageEvent,
                 is GiftWrapEvent,
                 is ChatMessageEncryptedFileHeaderEvent,
-                -> Dm(event, event.createdAt)
-                else -> null
+                -> {
+                    Dm(event, event.createdAt)
+                }
+
+                else -> {
+                    null
+                }
             }
     }
 }

@@ -154,12 +154,14 @@ open class GatedDeviceLocation<L>(
                     // exists to prevent. Consumers already see LackPermission from
                     // the StateFlow; the cache is internal and only decides whether
                     // Loading is emitted.
-                    Gate.NoPermission -> emit(LocationResult.LackPermission)
+                    Gate.NoPermission -> {
+                        emit(LocationResult.LackPermission)
+                    }
 
                     // Emit nothing: stateIn keeps the last value, so every
                     // synchronous .value reader still sees the last known geohash
                     // while the OS registration is released.
-                    Gate.Paused -> Unit
+                    Gate.Paused -> {}
 
                     Gate.Listen -> {
                         // Only when there is nothing cached. Emitting Loading on

@@ -104,6 +104,7 @@ object EmojiImportCommand {
                     truncated = small.size > EmojiArchiveLimits.MAX_IMAGES
                     images = small.take(EmojiArchiveLimits.MAX_IMAGES).map { ImageFile(it.name, it) }
                 }
+
                 EmojiImport.isZipFileName(source.name) -> {
                     if (source.length() > EmojiArchiveLimits.MAX_ARCHIVE_BYTES) {
                         return Output.error("bad_args", "${source.name} is over ${EmojiArchiveLimits.MAX_ARCHIVE_BYTES / (1024 * 1024)} MB")
@@ -119,12 +120,14 @@ object EmojiImportCommand {
                     tooLarge.addAll(archive.tooLarge)
                     truncated = archive.truncated
                 }
+
                 EmojiImport.isImageFileName(source.name) -> {
                     if (source.length() > EmojiArchiveLimits.MAX_ENTRY_BYTES) {
                         return Output.error("bad_args", "${source.name} is over ${EmojiArchiveLimits.MAX_ENTRY_BYTES / (1024 * 1024)} MB")
                     }
                     images = listOf(ImageFile(source.name, source))
                 }
+
                 else -> {
                     val parsed = EmojiImport.parseList(source.readText())
                     images = emptyList()

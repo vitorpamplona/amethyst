@@ -115,7 +115,10 @@ object GitProposeCommands {
         extra: Map<String, Any?>,
     ): Int =
         when (result) {
-            is GitProposalResult.Failed -> Output.error("push_failed", result.reason)
+            is GitProposalResult.Failed -> {
+                Output.error("push_failed", result.reason)
+            }
+
             is GitProposalResult.Published -> {
                 Output.emit(mapOf("event_id" to result.event.id, "kind" to result.event.kind, "servers" to result.servers) + extra)
                 0

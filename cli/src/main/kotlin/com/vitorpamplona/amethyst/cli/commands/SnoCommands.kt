@@ -79,6 +79,7 @@ object SnoCommands {
                 Output.emit(mapOf("valid" to false, "rule" to result.rule, "reason" to result.reason))
                 0
             }
+
             is SnoResult.Valid -> {
                 Output.emit(mapOf("valid" to true) + facts(result.payload))
                 0

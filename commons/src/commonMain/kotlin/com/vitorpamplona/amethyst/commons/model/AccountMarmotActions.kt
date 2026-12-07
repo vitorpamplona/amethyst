@@ -781,8 +781,14 @@ class AccountMarmotActions(
             .collect { relays ->
                 try {
                     when (devices.followRelays(relays.map { it.url })) {
-                        true -> Log.d("MarmotDbg") { "moved the device group to ${relays.map { it.url }}" }
-                        false -> Log.w("MarmotDbg") { "no relay confirmed moving the device group to ${relays.size} relay(s)" }
+                        true -> {
+                            Log.d("MarmotDbg") { "moved the device group to ${relays.map { it.url }}" }
+                        }
+
+                        false -> {
+                            Log.w("MarmotDbg") { "no relay confirmed moving the device group to ${relays.size} relay(s)" }
+                        }
+
                         null -> {}
                     }
                 } catch (e: Exception) {

@@ -374,17 +374,23 @@ class MarmotDevices(
         now: Long,
     ) {
         when (val event = session.receive(message, now)) {
-            is NewDevicePairing.Event.Ignored -> Log.d(TAG) { "new device ignored ${message.kind}: ${event.reason}" }
+            is NewDevicePairing.Event.Ignored -> {
+                Log.d(TAG) { "new device ignored ${message.kind}: ${event.reason}" }
+            }
+
             is NewDevicePairing.Event.Reveal -> {
                 publishPairing(event.reveal)
                 newDeviceState = session.code(now)?.let { code -> NewDeviceLinkState.Comparing(code.map(SasSymbol::of)) }
             }
+
             NewDevicePairing.Event.PeerConfirmed -> {}
+
             is NewDevicePairing.Event.Linked -> {
                 publishPairing(event.confirm)
                 groups.recordLink(event.link, now)
                 newDeviceState = NewDeviceLinkState.Joining
             }
+
             is NewDevicePairing.Event.Ended -> {
                 event.cancel?.let { publishPairing(it) }
                 groups.cancelLink(session.sessionId)
@@ -400,7 +406,10 @@ class MarmotDevices(
             val session = checkNotNull(newDevice) { "No link in progress" }
             val now = clock()
             when (val c = session.confirmMatch(now)) {
-                NewDevicePairing.Confirmation.Waiting -> newDeviceState = NewDeviceLinkState.WaitingForOtherDevice
+                NewDevicePairing.Confirmation.Waiting -> {
+                    newDeviceState = NewDeviceLinkState.WaitingForOtherDevice
+                }
+
                 is NewDevicePairing.Confirmation.Linked -> {
                     publishPairing(c.confirm)
                     groups.recordLink(c.link, now)
@@ -447,17 +456,22 @@ class MarmotDevices(
         if (t.unlinked || t.pendingLink != null) return
         val pairing = existingPairing()
         when (val event = pairing.receive(message, createdAt, now)) {
-            is ExistingDevicePairing.Event.Ignored -> Log.d(TAG) { "existing device ignored ${message.kind}: ${event.reason}" }
+            is ExistingDevicePairing.Event.Ignored -> {
+                Log.d(TAG) { "existing device ignored ${message.kind}: ${event.reason}" }
+            }
+
             is ExistingDevicePairing.Event.Requested -> {
                 val request = message as PairingMessage.Request
                 val prompt = Prompt(request, createdAt)
                 prompts[event.sessionId] = prompt
                 answer(pairing, prompt, now)
             }
+
             is ExistingDevicePairing.Event.CodeReady -> {
                 val prompt = prompts[event.sessionId] ?: return
                 prompt.state = comparingState(pairing, event.sessionId, now) ?: prompt.state
             }
+
             is ExistingDevicePairing.Event.Linked -> {
                 val prompt = prompts[event.link.sessionId] ?: return
                 prompt.state =
@@ -470,6 +484,7 @@ class MarmotDevices(
                         DeviceLinkPrompt.State.Ended(DeviceLinkEndReason.LINK_FAILED)
                     }
             }
+
             is ExistingDevicePairing.Event.Ended -> {
                 event.cancel?.let { publishPairing(it) }
                 prompts[event.sessionId]?.state = DeviceLinkPrompt.State.Ended(DeviceLinkEndReason.of(event.reason))

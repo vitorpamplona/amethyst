@@ -244,14 +244,35 @@ class AssistantChat(
 
     private fun onEvent(event: AgentEvent) {
         when (event) {
-            is AgentEvent.SessionStarted -> sessionId = event.sessionId
-            is AgentEvent.ReplyStarted -> _state.update { it.copy(streaming = "") }
-            is AgentEvent.ReplyDelta -> _state.update { it.copy(streaming = it.streaming + event.text) }
-            is AgentEvent.Reply -> _state.update { it.copy(items = it.items + replyItems(event.content), streaming = "") }
-            is AgentEvent.ToolResults -> _state.update { it.copy(items = withResults(it.items, event.content)) }
-            is AgentEvent.ApprovalRequested -> ask(event.request)
-            is AgentEvent.ApprovalWithdrawn -> _state.update { state -> withoutPending(state, event.requestId) }
-            is AgentEvent.TurnEnded ->
+            is AgentEvent.SessionStarted -> {
+                sessionId = event.sessionId
+            }
+
+            is AgentEvent.ReplyStarted -> {
+                _state.update { it.copy(streaming = "") }
+            }
+
+            is AgentEvent.ReplyDelta -> {
+                _state.update { it.copy(streaming = it.streaming + event.text) }
+            }
+
+            is AgentEvent.Reply -> {
+                _state.update { it.copy(items = it.items + replyItems(event.content), streaming = "") }
+            }
+
+            is AgentEvent.ToolResults -> {
+                _state.update { it.copy(items = withResults(it.items, event.content)) }
+            }
+
+            is AgentEvent.ApprovalRequested -> {
+                ask(event.request)
+            }
+
+            is AgentEvent.ApprovalWithdrawn -> {
+                _state.update { state -> withoutPending(state, event.requestId) }
+            }
+
+            is AgentEvent.TurnEnded -> {
                 _state.update {
                     val failure = event.failure?.takeIf { !event.interrupted }
                     it.copy(
@@ -261,7 +282,9 @@ class AssistantChat(
                         status = AssistantStatus.IDLE,
                     )
                 }
-            else -> Unit
+            }
+
+            else -> {}
         }
     }
 
@@ -395,7 +418,10 @@ class AssistantChat(
                             .trim()
                     if (text.isNotEmpty()) items = items + AssistantItem.Prompt(nextId(), text)
                 }
-                TranscriptEntry.Role.ASSISTANT -> items = items + replyItems(entry.content)
+
+                TranscriptEntry.Role.ASSISTANT -> {
+                    items = items + replyItems(entry.content)
+                }
             }
         }
         return items

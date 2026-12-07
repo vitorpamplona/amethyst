@@ -208,10 +208,16 @@ private suspend fun dispatch(argv: Array<String>): Int {
         val (matched, consumed) = extractGlobalFlag(a, argv, i)
         when (matched) {
             GlobalFlag.ACCOUNT -> accountFlag = consumed.value
+
             GlobalFlag.SECRET_BACKEND -> secretBackendFlag = consumed.value
+
             GlobalFlag.PASSPHRASE_FILE -> passphraseFileFlag = consumed.value
+
             GlobalFlag.JSON -> Output.mode = Output.Mode.JSON
-            GlobalFlag.VERBOSE -> Unit // level already applied in main(); just strip it here
+
+            // level already applied in main(); just strip it here
+            GlobalFlag.VERBOSE -> Unit
+
             null -> filteredArgs.add(a)
         }
         i += consumed.tokensConsumed
@@ -302,58 +308,214 @@ private suspend fun dispatch(argv: Array<String>): Int {
         }
 
     return when (head) {
-        "init" -> InitCommands.init(dataDir, Args(tail))
-        "create" -> CreateCommand.run(dataDir, tail)
-        "login" -> LoginCommand.run(dataDir, tail)
-        "logoff" -> LogoffCommand.run(dataDir, tail)
-        "whoami" -> InitCommands.whoami(dataDir)
-        "relay" -> RelayCommands.dispatch(dataDir, tail)
-        "marmot" -> marmotDispatch(dataDir, tail)
-        "relaygroup" -> RelayGroupCommands.dispatch(dataDir, tail)
-        "buzz" -> BuzzCommands.dispatch(dataDir, tail)
-        "dm" -> DmCommands.dispatch(dataDir, tail)
-        "geochat" -> GeochatCommands.dispatch(dataDir, tail)
-        "profile" -> ProfileCommands.dispatch(dataDir, tail)
-        "notes" -> NotesCommands.dispatch(dataDir, tail)
-        "delete" -> DeleteCommand.run(dataDir, tail)
-        "notifications" -> NotificationsCommand.run(dataDir, tail)
-        "pow" -> PowCommands.dispatch(dataDir, tail)
-        "nsite" -> NsiteCommands.dispatch(dataDir, tail)
-        "napplet" -> NappletCommands.dispatch(dataDir, tail)
-        "releases" -> ReleasesCommands.dispatch(dataDir, tail)
-        "chess" -> ChessCommands.dispatch(dataDir, tail)
-        "store" -> StoreCommands.dispatch(dataDir, tail)
-        "follow" -> FollowCommand.follow(dataDir, tail)
-        "unfollow" -> FollowCommand.unfollow(dataDir, tail)
-        "graperank" -> GrapeRankCommand.dispatch(dataDir, tail)
-        "search" -> SearchCommand.dispatch(dataDir, tail)
-        "zap" -> ZapCommand.dispatch(dataDir, tail)
-        "bolt12" -> Bolt12Commands.dispatch(dataDir, tail)
-        "offer" -> OfferCommands.dispatch(dataDir, tail)
-        "debit" -> DebitCommands.dispatch(dataDir, tail)
-        "event" -> EventCommand.run(dataDir, tail)
-        "publish" -> PublishCommand.run(dataDir, tail)
-        "fetch" -> FetchCommand.run(dataDir, tail)
-        "subscribe" -> SubscribeCommand.run(dataDir, tail)
-        "count" -> CountCommand.run(dataDir, tail)
-        "encrypt" -> EncryptCommand.run(dataDir, tail)
-        "decrypt" -> DecryptCommand.run(dataDir, tail)
-        "gift" -> GiftCommands.dispatch(dataDir, tail)
-        "outbox" -> OutboxCommand.run(dataDir, tail)
-        "blossom" -> BlossomCommands.dispatch(dataDir, tail)
-        "emoji" -> EmojiCommands.dispatch(dataDir, tail)
-        "muteset" -> MuteSetCommands.dispatch(dataDir, tail)
-        "sync" -> SyncCommand.run(dataDir, tail)
-        "git" -> GitCommands.dispatch(dataDir, tail)
-        "admin" -> AdminCommand.run(dataDir, tail)
-        "serve" -> ServeCommand.run(dataDir, tail)
-        "cashu" -> CashuCommands.dispatch(dataDir, tail)
-        "podcast" -> PodcastCommands.dispatch(dataDir, tail)
-        "podcast20" -> Podcast20Commands.dispatch(dataDir, tail)
-        "bunker" -> BunkerCommand.run(dataDir, tail)
-        "signer" -> SignerCommand.run(dataDir, tail)
-        "fof" -> FofCommand.dispatch(dataDir, tail)
-        "trust" -> TrustCommand.dispatch(dataDir, tail)
+        "init" -> {
+            InitCommands.init(dataDir, Args(tail))
+        }
+
+        "create" -> {
+            CreateCommand.run(dataDir, tail)
+        }
+
+        "login" -> {
+            LoginCommand.run(dataDir, tail)
+        }
+
+        "logoff" -> {
+            LogoffCommand.run(dataDir, tail)
+        }
+
+        "whoami" -> {
+            InitCommands.whoami(dataDir)
+        }
+
+        "relay" -> {
+            RelayCommands.dispatch(dataDir, tail)
+        }
+
+        "marmot" -> {
+            marmotDispatch(dataDir, tail)
+        }
+
+        "relaygroup" -> {
+            RelayGroupCommands.dispatch(dataDir, tail)
+        }
+
+        "buzz" -> {
+            BuzzCommands.dispatch(dataDir, tail)
+        }
+
+        "dm" -> {
+            DmCommands.dispatch(dataDir, tail)
+        }
+
+        "geochat" -> {
+            GeochatCommands.dispatch(dataDir, tail)
+        }
+
+        "profile" -> {
+            ProfileCommands.dispatch(dataDir, tail)
+        }
+
+        "notes" -> {
+            NotesCommands.dispatch(dataDir, tail)
+        }
+
+        "delete" -> {
+            DeleteCommand.run(dataDir, tail)
+        }
+
+        "notifications" -> {
+            NotificationsCommand.run(dataDir, tail)
+        }
+
+        "pow" -> {
+            PowCommands.dispatch(dataDir, tail)
+        }
+
+        "nsite" -> {
+            NsiteCommands.dispatch(dataDir, tail)
+        }
+
+        "napplet" -> {
+            NappletCommands.dispatch(dataDir, tail)
+        }
+
+        "releases" -> {
+            ReleasesCommands.dispatch(dataDir, tail)
+        }
+
+        "chess" -> {
+            ChessCommands.dispatch(dataDir, tail)
+        }
+
+        "store" -> {
+            StoreCommands.dispatch(dataDir, tail)
+        }
+
+        "follow" -> {
+            FollowCommand.follow(dataDir, tail)
+        }
+
+        "unfollow" -> {
+            FollowCommand.unfollow(dataDir, tail)
+        }
+
+        "graperank" -> {
+            GrapeRankCommand.dispatch(dataDir, tail)
+        }
+
+        "search" -> {
+            SearchCommand.dispatch(dataDir, tail)
+        }
+
+        "zap" -> {
+            ZapCommand.dispatch(dataDir, tail)
+        }
+
+        "bolt12" -> {
+            Bolt12Commands.dispatch(dataDir, tail)
+        }
+
+        "offer" -> {
+            OfferCommands.dispatch(dataDir, tail)
+        }
+
+        "debit" -> {
+            DebitCommands.dispatch(dataDir, tail)
+        }
+
+        "event" -> {
+            EventCommand.run(dataDir, tail)
+        }
+
+        "publish" -> {
+            PublishCommand.run(dataDir, tail)
+        }
+
+        "fetch" -> {
+            FetchCommand.run(dataDir, tail)
+        }
+
+        "subscribe" -> {
+            SubscribeCommand.run(dataDir, tail)
+        }
+
+        "count" -> {
+            CountCommand.run(dataDir, tail)
+        }
+
+        "encrypt" -> {
+            EncryptCommand.run(dataDir, tail)
+        }
+
+        "decrypt" -> {
+            DecryptCommand.run(dataDir, tail)
+        }
+
+        "gift" -> {
+            GiftCommands.dispatch(dataDir, tail)
+        }
+
+        "outbox" -> {
+            OutboxCommand.run(dataDir, tail)
+        }
+
+        "blossom" -> {
+            BlossomCommands.dispatch(dataDir, tail)
+        }
+
+        "emoji" -> {
+            EmojiCommands.dispatch(dataDir, tail)
+        }
+
+        "muteset" -> {
+            MuteSetCommands.dispatch(dataDir, tail)
+        }
+
+        "sync" -> {
+            SyncCommand.run(dataDir, tail)
+        }
+
+        "git" -> {
+            GitCommands.dispatch(dataDir, tail)
+        }
+
+        "admin" -> {
+            AdminCommand.run(dataDir, tail)
+        }
+
+        "serve" -> {
+            ServeCommand.run(dataDir, tail)
+        }
+
+        "cashu" -> {
+            CashuCommands.dispatch(dataDir, tail)
+        }
+
+        "podcast" -> {
+            PodcastCommands.dispatch(dataDir, tail)
+        }
+
+        "podcast20" -> {
+            Podcast20Commands.dispatch(dataDir, tail)
+        }
+
+        "bunker" -> {
+            BunkerCommand.run(dataDir, tail)
+        }
+
+        "signer" -> {
+            SignerCommand.run(dataDir, tail)
+        }
+
+        "fof" -> {
+            FofCommand.dispatch(dataDir, tail)
+        }
+
+        "trust" -> {
+            TrustCommand.dispatch(dataDir, tail)
+        }
+
         // `wot` overclaimed the whole web-of-trust concept for a cheap
         // single-hop follower count; renamed to `fof` (follows-of-follows).
         // Kept as a warning alias — the real WoT engine is `graperank`.
@@ -361,10 +523,23 @@ private suspend fun dispatch(argv: Array<String>): Int {
             System.err.println("[amy] `wot` is deprecated — use `fof` (follows-of-follows). The computed web of trust is `graperank`.")
             FofCommand.dispatch(dataDir, tail)
         }
-        "agent" -> AgentCommands.dispatch(dataDir, tail)
-        "schedule" -> ScheduleCommands.dispatch(dataDir, tail)
-        "concord" -> ConcordCommands.dispatch(dataDir, tail)
-        "cordn" -> CordnCommands.dispatch(dataDir, tail)
+
+        "agent" -> {
+            AgentCommands.dispatch(dataDir, tail)
+        }
+
+        "schedule" -> {
+            ScheduleCommands.dispatch(dataDir, tail)
+        }
+
+        "concord" -> {
+            ConcordCommands.dispatch(dataDir, tail)
+        }
+
+        "cordn" -> {
+            CordnCommands.dispatch(dataDir, tail)
+        }
+
         else -> {
             Output.error("bad_args", "unknown subcommand: $head")
             printVerbList()

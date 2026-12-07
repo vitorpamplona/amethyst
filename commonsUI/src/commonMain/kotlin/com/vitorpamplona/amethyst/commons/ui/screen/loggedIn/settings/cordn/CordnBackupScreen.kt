@@ -224,7 +224,8 @@ fun CordnBackupScreen(
                             error = null
                         },
                         label = { Text(stringRes(Res.string.cordn_backup_passphrase)) },
-                        visualTransformation = PasswordVisualTransformation(),
+                        // VisualTransformation is deprecated along with the value-based text fields this one still is.
+                        visualTransformation = @Suppress("DEPRECATION") PasswordVisualTransformation(),
                         // The dots are only half of it. Without the password
                         // keyboard type the IME treats this as ordinary prose:
                         // it offers the passphrase in the suggestion strip, in

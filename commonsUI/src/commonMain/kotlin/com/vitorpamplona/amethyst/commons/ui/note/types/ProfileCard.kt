@@ -354,13 +354,14 @@ private fun ProfileCardChips(
                 label = remember(website) { website.removePrefix("https://").removePrefix("http://").removeSuffix("/") },
                 color = MaterialTheme.colorScheme.primary,
                 onClick = {
-                    runCatching {
-                        if (website.contains("://")) {
-                            uri.openUri(website)
-                        } else {
-                            uri.openUri("http://$website")
+                    val _ =
+                        runCatching {
+                            if (website.contains("://")) {
+                                uri.openUri(website)
+                            } else {
+                                uri.openUri("http://$website")
+                            }
                         }
-                    }
                 },
             )
         }

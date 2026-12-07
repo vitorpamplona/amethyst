@@ -165,6 +165,8 @@ class GitDashboardViewModel(
             account.markAsRead(itemReadRoute(item), TimeUtils.now())
         }
 
+        // GitReplyEvent (kind 1622) is replaced by NIP-22 comments, but older repositories still carry it.
+        @Suppress("DEPRECATION")
         private fun isDashboardEvent(event: Event?): Boolean =
             event is GitIssueEvent ||
                 event is GitPullRequestEvent ||

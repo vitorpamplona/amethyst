@@ -373,6 +373,7 @@ private fun calendarDirectRoute(nip19: NAddress): Route? =
         CalendarTimeSlotEvent.KIND,
         CalendarDateSlotEvent.KIND,
         -> Route.CalendarEventDetail(nip19.kind, nip19.author, nip19.dTag)
+
         else -> null
     }
 

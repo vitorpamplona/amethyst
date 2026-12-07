@@ -133,7 +133,10 @@ object MuteSetActions {
                     held.add(check.word)
                     added.add(check.word)
                 }
-                is MuteSetWordCheck.Refused -> refused.add(word to check)
+
+                is MuteSetWordCheck.Refused -> {
+                    refused.add(word to check)
+                }
             }
         }
         if (added.isEmpty()) return AddWordsResult(null, added, refused)

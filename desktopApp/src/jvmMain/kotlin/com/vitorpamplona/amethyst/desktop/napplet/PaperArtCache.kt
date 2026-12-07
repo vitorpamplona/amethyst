@@ -109,18 +109,19 @@ class PaperArtCache(
 
     /** Drops what was used longest ago until the folder is under [maxBytes]. */
     fun trim() {
-        runCatching {
-            val now = System.currentTimeMillis()
-            // A temp file being written now stays; one a killed write left behind goes with the rest.
-            val files = dir.listFiles()?.filter { it.isFile && (!it.name.contains(TEMP_MARKER) || now - it.lastModified() > TOUCH_INTERVAL_MS) } ?: return
-            var total = files.sumOf { it.length() }
-            if (total <= maxBytes) return
-            files.sortedBy { it.lastModified() }.forEach { file ->
+        val _ =
+            runCatching {
+                val now = System.currentTimeMillis()
+                // A temp file being written now stays; one a killed write left behind goes with the rest.
+                val files = dir.listFiles()?.filter { it.isFile && (!it.name.contains(TEMP_MARKER) || now - it.lastModified() > TOUCH_INTERVAL_MS) } ?: return
+                var total = files.sumOf { it.length() }
                 if (total <= maxBytes) return
-                val length = file.length()
-                if (file.deleteOrWarn(TAG, "front page art")) total -= length
+                files.sortedBy { it.lastModified() }.forEach { file ->
+                    if (total <= maxBytes) return
+                    val length = file.length()
+                    if (file.deleteOrWarn(TAG, "front page art")) total -= length
+                }
             }
-        }
     }
 
     private fun fileFor(url: String) = File(dir, sha256(url.encodeToByteArray()).toHexKey())

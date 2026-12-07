@@ -83,8 +83,11 @@ fun chatTimestampWith(
     val millis = timeSeconds * 1000
     return when (calendarDaysAgo(millis, nowMillis, max = 6)) {
         0 -> timeOfDay(millis)
+
         1 -> yesterday + ", " + timeOfDay(millis)
+
         null -> if (isSameCalendarYear(millis, nowMillis)) chatMonthDayFormatter.format(millis) else chatYearMonthDayFormatter.format(millis)
+
         // 2 to 6 days ago
         else -> chatWeekdayFormatter.format(millis) + ", " + timeOfDay(millis)
     }

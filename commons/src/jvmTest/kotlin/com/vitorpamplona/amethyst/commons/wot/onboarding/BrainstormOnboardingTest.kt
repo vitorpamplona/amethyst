@@ -67,16 +67,22 @@ class BrainstormOnboardingTest {
         ): TrustProviderHttpResponse {
             calls.add("GET $url")
             return when {
-                url.contains("/authChallenge/") -> TrustProviderHttpResponse(200, """{"code":200,"message":null,"data":{"challenge":"abc123"}}""")
+                url.contains("/authChallenge/") -> {
+                    TrustProviderHttpResponse(200, """{"code":200,"message":null,"data":{"challenge":"abc123"}}""")
+                }
 
-                url.contains("/setup/") -> setup?.let { TrustProviderHttpResponse(200, it) } ?: TrustProviderHttpResponse(404, "")
+                url.contains("/setup/") -> {
+                    setup?.let { TrustProviderHttpResponse(200, it) } ?: TrustProviderHttpResponse(404, "")
+                }
 
                 url.endsWith("/user/history") -> {
                     authHeader = headers["Authorization"]
                     TrustProviderHttpResponse(200, """{"code":200,"data":{"pubkey":"x","ta_pubkey":"7D7FFD720B907FE597A7F454AFE02F2DC1ECA440BAA029E9117B1C3209839377","last_time_calculated_graperank":$calculated}}""")
                 }
 
-                else -> TrustProviderHttpResponse(404, "")
+                else -> {
+                    TrustProviderHttpResponse(404, "")
+                }
             }
         }
 
@@ -92,9 +98,13 @@ class BrainstormOnboardingTest {
                     TrustProviderHttpResponse(200, """{"code":200,"data":{"token":"jwt-token"}}""")
                 }
 
-                url.endsWith("/user/graperank") -> TrustProviderHttpResponse(graperankStatus, """{"detail":"The last triggered Graperank was too recent"}""")
+                url.endsWith("/user/graperank") -> {
+                    TrustProviderHttpResponse(graperankStatus, """{"detail":"The last triggered Graperank was too recent"}""")
+                }
 
-                else -> TrustProviderHttpResponse(404, "")
+                else -> {
+                    TrustProviderHttpResponse(404, "")
+                }
             }
         }
     }

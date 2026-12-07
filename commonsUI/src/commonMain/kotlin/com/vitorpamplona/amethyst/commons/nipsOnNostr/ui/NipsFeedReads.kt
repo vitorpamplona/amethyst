@@ -42,8 +42,14 @@ internal fun feedNotes(feedState: FeedContentState): Pair<List<Note>, Boolean> {
             val loaded by current.feed.collectAsStateWithLifecycle()
             loaded.list to false
         }
-        is FeedState.Loading -> emptyList<Note>() to true
-        else -> emptyList<Note>() to false
+
+        is FeedState.Loading -> {
+            emptyList<Note>() to true
+        }
+
+        else -> {
+            emptyList<Note>() to false
+        }
     }
 }
 

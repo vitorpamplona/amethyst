@@ -1024,8 +1024,9 @@ class CordnRuntime(
         when (delivery) {
             // `delivered` carries the media key of the message's own epoch,
             // which is what opens its attachments after the next Commit.
-            is CordnGroupManager.Delivery.Message ->
+            is CordnGroupManager.Delivery.Message -> {
                 groups.add(coordinatorPubKey, delivery.gid, delivery.delivered)
+            }
 
             // The rest still get a room. A group whose history we cannot
             // read, or that only moved an epoch, is a group we are in —
@@ -1034,7 +1035,9 @@ class CordnRuntime(
             is CordnGroupManager.Delivery.Undecryptable,
             is CordnGroupManager.Delivery.EpochAdvanced,
             is CordnGroupManager.Delivery.Echo,
-            -> groups.getOrCreate(coordinatorPubKey, delivery.gid)
+            -> {
+                groups.getOrCreate(coordinatorPubKey, delivery.gid)
+            }
 
             // A change of ours settled after the call that made it returned
             // (its post or confirmation failed, and the screen already said

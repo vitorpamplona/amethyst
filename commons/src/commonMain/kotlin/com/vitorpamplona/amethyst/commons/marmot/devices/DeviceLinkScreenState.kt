@@ -114,19 +114,38 @@ object DeviceLinkScreen {
         move: Boolean,
     ): DeviceLinkScreenState =
         when (val s = snapshot.newDevice) {
-            null ->
+            null -> {
                 when {
                     startFailed -> DeviceLinkScreenState.StartFailed
                     snapshot.linked && !move -> DeviceLinkScreenState.AlreadyLinked
                     else -> DeviceLinkScreenState.Starting
                 }
-            NewDeviceLinkState.WaitingForAnswer -> DeviceLinkScreenState.WaitingForAnswer
-            is NewDeviceLinkState.Comparing -> DeviceLinkScreenState.Comparing(s.code, canConfirm = true, sessionId = null)
-            NewDeviceLinkState.WaitingForOtherDevice -> DeviceLinkScreenState.WaitingForOtherDevice
-            NewDeviceLinkState.Joining -> DeviceLinkScreenState.Joining
+            }
+
+            NewDeviceLinkState.WaitingForAnswer -> {
+                DeviceLinkScreenState.WaitingForAnswer
+            }
+
+            is NewDeviceLinkState.Comparing -> {
+                DeviceLinkScreenState.Comparing(s.code, canConfirm = true, sessionId = null)
+            }
+
+            NewDeviceLinkState.WaitingForOtherDevice -> {
+                DeviceLinkScreenState.WaitingForOtherDevice
+            }
+
+            NewDeviceLinkState.Joining -> {
+                DeviceLinkScreenState.Joining
+            }
+
             // A move is done once it is made, not when its first Commit went out.
-            NewDeviceLinkState.Linked -> if (snapshot.moving) DeviceLinkScreenState.Joining else DeviceLinkScreenState.Linked(snapshot.remainingChats?.takeIf { it > 0 })
-            is NewDeviceLinkState.Ended -> if (startFailed) DeviceLinkScreenState.StartFailed else DeviceLinkScreenState.Ended(s.reason)
+            NewDeviceLinkState.Linked -> {
+                if (snapshot.moving) DeviceLinkScreenState.Joining else DeviceLinkScreenState.Linked(snapshot.remainingChats?.takeIf { it > 0 })
+            }
+
+            is NewDeviceLinkState.Ended -> {
+                if (startFailed) DeviceLinkScreenState.StartFailed else DeviceLinkScreenState.Ended(s.reason)
+            }
         }
 
     private fun existingDevice(
@@ -172,6 +191,7 @@ object DeviceLinkScreen {
             DeviceLinkScreenState.CompetingRequests,
             is DeviceLinkScreenState.RateLimited,
             -> true
+
             else -> false
         }
 }

@@ -210,7 +210,7 @@ fun MultiSetCompose(
             // Render the lone zap/nutzap as a full note (author picture on the left,
             // the zap card as its body) by reusing NoteCompose on the receipt note,
             // instead of dropping the bare activity card into the feed.
-            singleZap != null ->
+            singleZap != null -> {
                 NoteCompose(
                     baseNote = singleZap.response,
                     routeForLastRead = null,
@@ -220,8 +220,9 @@ fun MultiSetCompose(
                     accountViewModel = accountViewModel,
                     nav = nav,
                 )
+            }
 
-            singleNutzap != null ->
+            singleNutzap != null -> {
                 NoteCompose(
                     baseNote = singleNutzap,
                     routeForLastRead = null,
@@ -231,6 +232,7 @@ fun MultiSetCompose(
                     accountViewModel = accountViewModel,
                     nav = nav,
                 )
+            }
 
             else -> {
                 Galeries(multiSetCard, backgroundColor, accountViewModel, nav)

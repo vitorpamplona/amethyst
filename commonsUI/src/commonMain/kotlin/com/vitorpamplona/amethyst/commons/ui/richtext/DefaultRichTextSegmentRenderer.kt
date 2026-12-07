@@ -170,10 +170,14 @@ open class DefaultRichTextSegmentRenderer(
             // previews, reported notes, profile bios, channel headers): a one-line label with a copy
             // button instead of hundreds of bech32 characters.
             is InvoiceSegment -> if (canPreview) MayBeInvoicePreview(segment.segmentText, accountViewModel) else CompactInvoiceLabel(segment.segmentText)
+
             is WithdrawSegment -> if (canPreview) MayBeWithdrawal(segment.segmentText, accountViewModel) else CompactWithdrawalLabel(segment.segmentText)
+
             // Cashu + Clink decode locally (network only on tap), so they render in both modes.
             is CashuSegment -> CashuPreview(segment.segmentText, accountViewModel)
+
             is ClinkOfferSegment -> ClinkOfferPreview(segment.offer, accountViewModel, nav)
+
             else -> Text(segment.segmentText)
         }
     }
@@ -209,21 +213,33 @@ open class DefaultRichTextSegmentRenderer(
         modifier: Modifier,
     ) {
         when (segment) {
-            is RelayUrlSegment -> ClickableRelayUrl(segment.segmentText, nav)
-            is RelayGroupLinkSegment ->
+            is RelayUrlSegment -> {
+                ClickableRelayUrl(segment.segmentText, nav)
+            }
+
+            is RelayGroupLinkSegment -> {
                 if (canPreview) {
                     RelayGroupCard(segment.segmentText, accountViewModel, nav)
                 } else {
                     ClickableRelayGroupLink(segment.segmentText, nav)
                 }
-            is ConcordInviteLinkSegment ->
+            }
+
+            is ConcordInviteLinkSegment -> {
                 if (canPreview) {
                     ConcordInviteCard(segment.segmentText, accountViewModel, nav)
                 } else {
                     ClickableConcordInviteLink(segment.segmentText, nav)
                 }
-            is BuzzInviteLinkSegment -> ClickableBuzzInviteLink(segment.segmentText, nav)
-            else -> Text(segment.segmentText)
+            }
+
+            is BuzzInviteLinkSegment -> {
+                ClickableBuzzInviteLink(segment.segmentText, nav)
+            }
+
+            else -> {
+                Text(segment.segmentText)
+            }
         }
     }
 

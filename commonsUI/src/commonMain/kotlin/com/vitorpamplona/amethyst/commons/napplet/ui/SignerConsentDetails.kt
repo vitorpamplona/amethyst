@@ -103,19 +103,25 @@ suspend fun listChange(
     if (account == null) return null
     val current: Set<HexKey> =
         when (kind) {
-            ContactListEvent.KIND ->
+            ContactListEvent.KIND -> {
                 account.kind3FollowList
                     .getFollowListEvent()
                     ?.tags
                     ?.taggedUserIds()
                     ?.toSet()
-            MuteListEvent.KIND ->
+            }
+
+            MuteListEvent.KIND -> {
                 account.muteList
                     .getMuteList()
                     ?.tags
                     ?.taggedUserIds()
                     ?.toSet()
-            else -> return null
+            }
+
+            else -> {
+                return null
+            }
         } ?: return ListChange(loadStringRes(Res.string.consent_list_unknown), warning = true)
 
     val next = tags.taggedUserIds().toSet()
@@ -262,8 +268,12 @@ suspend fun signRequestSummary(
                 loadStringRes(Res.string.napplet_op_relay_login_to, relay.removePrefix("wss://").removePrefix("ws://").trimEnd('/'))
             }
         }
-        MetadataEvent.KIND -> loadStringRes(Res.string.napplet_op_update_profile)
-        BlossomAuthorizationEvent.KIND ->
+
+        MetadataEvent.KIND -> {
+            loadStringRes(Res.string.napplet_op_update_profile)
+        }
+
+        BlossomAuthorizationEvent.KIND -> {
             when (tags.firstOrNull { it.size > 1 && it[0] == "t" }?.get(1)) {
                 "upload", "media" -> loadStringRes(Res.string.napplet_op_blossom_upload)
                 "delete" -> loadStringRes(Res.string.napplet_op_blossom_delete)
@@ -271,6 +281,8 @@ suspend fun signRequestSummary(
                 "get" -> loadStringRes(Res.string.napplet_op_blossom_get)
                 else -> loadStringRes(Res.string.napplet_op_blossom)
             }
+        }
+
         HTTPAuthorizationEvent.KIND -> {
             val url = tags.firstOrNull { it.size > 1 && it[0] == "u" }?.get(1)
             val method = tags.firstOrNull { it.size > 1 && it[0] == "method" }?.get(1)?.uppercase()
@@ -280,7 +292,10 @@ suspend fun signRequestSummary(
                 loadStringRes(Res.string.napplet_op_http_auth, method ?: "?", url.removePrefix("https://").removePrefix("http://"))
             }
         }
-        else -> null
+
+        else -> {
+            null
+        }
     }
 
 private fun ProfileField.label() =

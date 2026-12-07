@@ -56,7 +56,9 @@ object MarmotKeyPackageRelays {
         when {
             // Relays the user named for KeyPackages: never add ones they did not choose.
             keyPackageList.isNotEmpty() -> Choice(keyPackageList + nip65Write.orEmpty() + otherChosen, provisional = false)
+
             nip65Write != null -> Choice(nip65Write + otherChosen, provisional = false)
+
             else -> Choice(defaults + otherChosen, provisional = true)
         }
 

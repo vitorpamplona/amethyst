@@ -168,7 +168,7 @@ object RelayGroupAdminCache {
         if (size > MAX_GROUPS) {
             val oldestFirst = entries.iterator()
             repeat(size - MAX_GROUPS) {
-                oldestFirst.next()
+                val _ = oldestFirst.next()
                 oldestFirst.remove()
             }
         }

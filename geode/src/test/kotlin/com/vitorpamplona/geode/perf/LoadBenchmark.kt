@@ -132,7 +132,7 @@ class LoadBenchmark {
                         "target=$target opened=${opened.get()} eosed=${gotEose.get()} " +
                             "active=${server.activeSessionCount} elapsedMs=${opens.inWholeMilliseconds}",
                     )
-                    sockets.forEach { runCatching { it.cancel() } }
+                    sockets.forEach { val _ = runCatching { it.cancel() } }
                     if (gotEose.get() < target) {
                         println("  --> degradation at $target; stopping ramp-up")
                         return@runBenchmarkServer
@@ -214,7 +214,7 @@ class LoadBenchmark {
                         "active=${server.activeSessionCount} elapsedMs=${opens.inWholeMilliseconds} " +
                         "heapMb=$heapMb",
                 )
-                sockets.forEach { runCatching { it.cancel() } }
+                sockets.forEach { val _ = runCatching { it.cancel() } }
                 check(gotEose.get() == target.toLong()) {
                     "expected $target EOSE but got ${gotEose.get()} — connection scaling regression"
                 }

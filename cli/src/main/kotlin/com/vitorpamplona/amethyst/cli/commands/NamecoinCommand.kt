@@ -162,55 +162,77 @@ object NamecoinCommand {
                 )
                 0
             }
-            is NamecoinResolveOutcome.NameNotFound ->
+
+            is NamecoinResolveOutcome.NameNotFound -> {
                 Output.error("not_found", "Namecoin name does not exist: ${outcome.name}")
-            is NamecoinResolveOutcome.NoNostrField ->
+            }
+
+            is NamecoinResolveOutcome.NoNostrField -> {
                 Output.error(
                     "no_nostr_field",
                     "Namecoin name has no Nostr field: ${outcome.name}",
                 )
-            is NamecoinResolveOutcome.MalformedRecord ->
+            }
+
+            is NamecoinResolveOutcome.MalformedRecord -> {
                 Output.error(
                     "malformed_record",
                     outcome.error,
                     extra = mapOf("namecoin_name" to outcome.name),
                 )
-            is NamecoinResolveOutcome.ServersUnreachable ->
+            }
+
+            is NamecoinResolveOutcome.ServersUnreachable -> {
                 Output.error("servers_unreachable", outcome.message)
-            is NamecoinResolveOutcome.InvalidIdentifier ->
+            }
+
+            is NamecoinResolveOutcome.InvalidIdentifier -> {
                 Output.error("invalid_identifier", outcome.identifier)
-            is NamecoinResolveOutcome.ImportFailed ->
+            }
+
+            is NamecoinResolveOutcome.ImportFailed -> {
                 Output.error(
                     "import_failed",
                     "import of ${outcome.target} failed: ${describe(outcome.cause)}",
                     extra = mapOf("namecoin_name" to outcome.name, "target" to outcome.target),
                 )
-            is NamecoinResolveOutcome.DelegationFailed ->
+            }
+
+            is NamecoinResolveOutcome.DelegationFailed -> {
                 Output.error(
                     "delegation_failed",
                     "delegation to ${outcome.target} failed: ${describe(outcome.cause)}",
                     extra = mapOf("namecoin_name" to outcome.name, "target" to outcome.target),
                 )
-            is NamecoinResolveOutcome.CyclicReference ->
+            }
+
+            is NamecoinResolveOutcome.CyclicReference -> {
                 Output.error(
                     "cyclic_reference",
                     "references loop: ${outcome.path.joinToString(" -> ")}",
                     extra = mapOf("namecoin_name" to outcome.name),
                 )
-            is NamecoinResolveOutcome.LookupBudgetExhausted ->
+            }
+
+            is NamecoinResolveOutcome.LookupBudgetExhausted -> {
                 Output.error(
                     "lookup_budget_exhausted",
                     "references need more than ${outcome.limit} lookups",
                     extra = mapOf("namecoin_name" to outcome.name),
                 )
-            is NamecoinResolveOutcome.DepthLimitExceeded ->
+            }
+
+            is NamecoinResolveOutcome.DepthLimitExceeded -> {
                 Output.error(
                     "depth_limit_exceeded",
                     "references nest deeper than ${outcome.limit}",
                     extra = mapOf("namecoin_name" to outcome.name),
                 )
-            NamecoinResolveOutcome.Timeout ->
+            }
+
+            NamecoinResolveOutcome.Timeout -> {
                 Output.error("timeout", "lookup timed out after ${timeoutSecs}s")
+            }
         }
     }
 

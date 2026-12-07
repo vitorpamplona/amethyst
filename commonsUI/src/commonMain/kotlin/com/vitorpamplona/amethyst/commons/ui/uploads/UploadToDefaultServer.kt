@@ -106,12 +106,17 @@ suspend fun uploadToDefaultServerWithMetadata(
             when (state.error) {
                 // The only cancel on this path is a metadata strip that failed: say so, since the
                 // user turned stripping on and would otherwise not know why nothing uploaded.
-                UploadError.UPLOAD_CANCELLED ->
+                UploadError.UPLOAD_CANCELLED -> {
                     onError(loadStringRes(Res.string.metadata_strip_failed_title), loadStringRes(Res.string.metadata_strip_failed_upload_cancelled))
-                UploadError.AVIF_METADATA_STRIP_FAILED ->
+                }
+
+                UploadError.AVIF_METADATA_STRIP_FAILED -> {
                     onError(loadStringRes(Res.string.metadata_strip_failed_title), loadStringRes(state.errorResource, *state.params))
-                else ->
+                }
+
+                else -> {
                     onError(loadStringRes(Res.string.failed_to_upload_media_no_details), loadStringRes(state.errorResource, *state.params))
+                }
             }
             null
         }

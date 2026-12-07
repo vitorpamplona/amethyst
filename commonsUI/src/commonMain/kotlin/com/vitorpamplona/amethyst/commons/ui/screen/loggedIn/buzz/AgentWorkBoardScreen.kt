@@ -394,10 +394,18 @@ private fun LazyItemScope.WorkCard(
                         item.detail?.takeIf { it.isNotBlank() }?.let { WorkingLine(it, accent) }
                         RunningBar(accent)
                     }
-                    AgentWorkState.SHIPPED -> ResultLine(item.result)
-                    AgentWorkState.CLOSED -> item.detail?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant) }
-                    AgentWorkState.QUEUED -> Unit
-                    AgentWorkState.NEEDS_APPROVAL -> Unit
+
+                    AgentWorkState.SHIPPED -> {
+                        ResultLine(item.result)
+                    }
+
+                    AgentWorkState.CLOSED -> {
+                        item.detail?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant) }
+                    }
+
+                    AgentWorkState.QUEUED -> {}
+
+                    AgentWorkState.NEEDS_APPROVAL -> {}
                 }
 
                 // Jobs carry upvote priority + a cancel affordance; workflow runs don't.

@@ -732,13 +732,27 @@ private fun StatusMark(row: ClaudeSessionRow) {
     val terminal = row.openElsewhere
     Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
         when {
-            status == ChatStatus.WORKING || status == ChatStatus.STARTING ->
+            status == ChatStatus.WORKING || status == ChatStatus.STARTING -> {
                 CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-            status == ChatStatus.NEEDS_APPROVAL -> FilledMark(MaterialSymbols.HourglassEmpty, MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError)
-            row.lastTurnFailed -> FilledMark(MaterialSymbols.Warning, MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError)
-            row.needsYou -> FilledMark(MaterialSymbols.Check, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
-            status == ChatStatus.READY -> Box(Modifier.size(10.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
-            terminal != null ->
+            }
+
+            status == ChatStatus.NEEDS_APPROVAL -> {
+                FilledMark(MaterialSymbols.HourglassEmpty, MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError)
+            }
+
+            row.lastTurnFailed -> {
+                FilledMark(MaterialSymbols.Warning, MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError)
+            }
+
+            row.needsYou -> {
+                FilledMark(MaterialSymbols.Check, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
+            }
+
+            status == ChatStatus.READY -> {
+                Box(Modifier.size(10.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+            }
+
+            terminal != null -> {
                 HoverTooltip(stringRes(Res.string.claude_code_open_elsewhere_warning)) {
                     when (terminal.status) {
                         TERMINAL_BUSY -> CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.tertiary)
@@ -746,7 +760,11 @@ private fun StatusMark(row: ClaudeSessionRow) {
                         else -> Box(Modifier.size(10.dp).background(MaterialTheme.colorScheme.tertiary, CircleShape))
                     }
                 }
-            else -> Box(Modifier.size(10.dp).border(1.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape))
+            }
+
+            else -> {
+                Box(Modifier.size(10.dp).border(1.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape))
+            }
         }
     }
 }
@@ -772,26 +790,51 @@ internal const val TERMINAL_WAITING = "waiting"
 @Composable
 private fun statusLabel(row: ClaudeSessionRow): Pair<String, Color>? =
     when (row.appStatus) {
-        ChatStatus.STARTING -> stringRes(Res.string.claude_code_status_starting) to MaterialTheme.colorScheme.primary
-        ChatStatus.WORKING -> stringRes(Res.string.claude_code_status_working) to MaterialTheme.colorScheme.primary
-        ChatStatus.NEEDS_APPROVAL -> stringRes(if (row.asking) Res.string.claude_code_status_asks else Res.string.claude_code_status_needs_approval) to MaterialTheme.colorScheme.error
-        ChatStatus.READY, ChatStatus.ENDED, ChatStatus.NOT_STARTED, null ->
+        ChatStatus.STARTING -> {
+            stringRes(Res.string.claude_code_status_starting) to MaterialTheme.colorScheme.primary
+        }
+
+        ChatStatus.WORKING -> {
+            stringRes(Res.string.claude_code_status_working) to MaterialTheme.colorScheme.primary
+        }
+
+        ChatStatus.NEEDS_APPROVAL -> {
+            stringRes(if (row.asking) Res.string.claude_code_status_asks else Res.string.claude_code_status_needs_approval) to MaterialTheme.colorScheme.error
+        }
+
+        ChatStatus.READY, ChatStatus.ENDED, ChatStatus.NOT_STARTED, null -> {
             when {
-                row.lastTurnFailed -> stringRes(Res.string.claude_code_status_failed) to MaterialTheme.colorScheme.error
+                row.lastTurnFailed -> {
+                    stringRes(Res.string.claude_code_status_failed) to MaterialTheme.colorScheme.error
+                }
+
                 // The turn ended, but the agent still waits on its own background work.
-                row.appStatus == ChatStatus.READY && row.backgroundTasks > 0 ->
+                row.appStatus == ChatStatus.READY && row.backgroundTasks > 0 -> {
                     pluralStringRes(Res.plurals.claude_code_status_background, row.backgroundTasks, row.backgroundTasks) to MaterialTheme.colorScheme.primary
-                row.needsYou -> stringRes(Res.string.claude_code_status_finished) to MaterialTheme.colorScheme.primary
-                row.appStatus == ChatStatus.READY -> stringRes(Res.string.claude_code_status_your_turn) to MaterialTheme.colorScheme.primary
-                row.openElsewhere != null ->
+                }
+
+                row.needsYou -> {
+                    stringRes(Res.string.claude_code_status_finished) to MaterialTheme.colorScheme.primary
+                }
+
+                row.appStatus == ChatStatus.READY -> {
+                    stringRes(Res.string.claude_code_status_your_turn) to MaterialTheme.colorScheme.primary
+                }
+
+                row.openElsewhere != null -> {
                     when (row.openElsewhere?.status) {
                         TERMINAL_BUSY -> stringRes(Res.string.claude_code_status_terminal_busy)
                         TERMINAL_IDLE -> stringRes(Res.string.claude_code_status_terminal_idle)
                         TERMINAL_WAITING -> stringRes(Res.string.claude_code_status_terminal_waiting)
                         else -> stringRes(Res.string.claude_code_status_in_terminal)
                     } to MaterialTheme.colorScheme.tertiary
-                else -> null
+                }
+
+                else -> {
+                    null
+                }
             }
+        }
     }
 
 @Composable

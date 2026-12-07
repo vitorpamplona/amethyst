@@ -316,8 +316,11 @@ abstract class FlowProgressForegroundService<T> : Service() {
     private fun buildNotification(content: Content): Notification {
         val style =
             when (val bar = content.bar) {
-                is Bar.Indeterminate -> NotificationCompat.ProgressStyle().setProgressIndeterminate(true)
-                is Bar.Determinate ->
+                is Bar.Indeterminate -> {
+                    NotificationCompat.ProgressStyle().setProgressIndeterminate(true)
+                }
+
+                is Bar.Determinate -> {
                     if (bar.fraction.isFinite() && bar.fraction in 0.0..1.0) {
                         NotificationCompat
                             .ProgressStyle()
@@ -326,11 +329,14 @@ abstract class FlowProgressForegroundService<T> : Service() {
                     } else {
                         NotificationCompat.ProgressStyle().setProgressIndeterminate(true)
                     }
-                is Bar.Segmented ->
+                }
+
+                is Bar.Segmented -> {
                     NotificationCompat
                         .ProgressStyle()
                         .setProgressSegments(List(bar.total.coerceAtLeast(1)) { NotificationCompat.ProgressStyle.Segment(1) })
                         .setProgress(bar.done)
+                }
             }
 
         val builder =

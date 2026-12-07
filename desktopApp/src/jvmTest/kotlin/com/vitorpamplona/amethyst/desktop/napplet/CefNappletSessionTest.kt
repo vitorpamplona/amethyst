@@ -1047,7 +1047,9 @@ class CefNappletSessionTest {
             val packets = AtomicInteger()
             thread(isDaemon = true) {
                 val buffer = ByteArray(2048)
-                while (!stun.isClosed) runCatching { stun.receive(DatagramPacket(buffer, buffer.size)).also { packets.incrementAndGet() } }
+                while (!stun.isClosed) {
+                    val _ = runCatching { stun.receive(DatagramPacket(buffer, buffer.size)).also { packets.incrementAndGet() } }
+                }
             }
             try {
                 val probe =
@@ -1086,7 +1088,9 @@ class CefNappletSessionTest {
             val turn = ServerSocket(0, 50, address)
             val connections = AtomicInteger()
             thread(isDaemon = true) {
-                while (!turn.isClosed) runCatching { turn.accept().also { connections.incrementAndGet() }.close() }
+                while (!turn.isClosed) {
+                    val _ = runCatching { turn.accept().also { connections.incrementAndGet() }.close() }
+                }
             }
             runtime.engine.router.route = DesktopSocksRouter.Route.Direct
             try {

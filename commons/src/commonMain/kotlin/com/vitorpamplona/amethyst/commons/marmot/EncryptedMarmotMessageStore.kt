@@ -247,7 +247,7 @@ class EncryptedMarmotMessageStore(
                 val current = expiriesFor(nostrGroupId)
                 if (current.containsKey(innerEventId)) return@withLock
                 log.append(expiriesFile(nostrGroupId), "$innerEventId $expiresAtSecs")
-                expiries[nostrGroupId] = current.put(innerEventId, expiresAtSecs)
+                expiries[nostrGroupId] = current.putting(innerEventId, expiresAtSecs)
             } catch (e: Exception) {
                 Log.e(TAG, "recordExpiry($nostrGroupId) FAILED: ${e.message}", e)
             }

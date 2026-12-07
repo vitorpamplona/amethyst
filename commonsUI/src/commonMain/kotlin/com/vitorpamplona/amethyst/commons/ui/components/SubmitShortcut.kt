@@ -121,11 +121,18 @@ fun Modifier.sendOnEnter(
             }
         when (action) {
             // Still seen by the latch, so a released Enter re-arms it.
-            EnterKeyAction.PASS -> latch.handle(event, { false }, { false }, {})
-            EnterKeyAction.SEND -> latch.handle(event, { true }, { currentIsActive.value() }, { currentOnSend.value() })
-            EnterKeyAction.PICK_OR_SEND ->
+            EnterKeyAction.PASS -> {
+                latch.handle(event, { false }, { false }, {})
+            }
+
+            EnterKeyAction.SEND -> {
+                latch.handle(event, { true }, { currentIsActive.value() }, { currentOnSend.value() })
+            }
+
+            EnterKeyAction.PICK_OR_SEND -> {
                 // Picking fires once per press like sending, so holding Enter never picks and then sends.
                 latch.handle(event, { true }, { true }, { if (!currentOnPick.value() && currentIsActive.value()) currentOnSend.value() })
+            }
         }
     }
 }

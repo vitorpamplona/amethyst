@@ -129,10 +129,13 @@ fun main(args: Array<String>) {
     }
     when (args.firstOrNull()?.takeUnless { it.startsWith("--") }) {
         "import" -> runImport(args.copyOfRange(1, args.size))
+
         "export" -> runExport(args.copyOfRange(1, args.size))
+
         // Explicit `relay` verb or no verb at all → serve. A bare `geode --port …`
         // (no verb) stays valid so existing invocations don't change.
         "relay" -> serve(args.copyOfRange(1, args.size))
+
         else -> serve(args)
     }
 }
@@ -505,12 +508,12 @@ private fun serve(args: Array<String>) {
             // `relay.close()` (which closes the SQLite store). The mirror
             // and maintenance go first: stop touching the store before the
             // queue and store beneath them shut down.
-            runCatching { maintenanceScope.cancel() }
-            runCatching { mirror?.close() }
+            val _ = runCatching { maintenanceScope.cancel() }
+            val _ = runCatching { mirror?.close() }
             // After the mirror, so the final flush carries the last bands.
-            runCatching { syncCoverage?.close() }
-            runCatching { server.stop() }
-            runCatching { relay.close() }
+            val _ = runCatching { syncCoverage?.close() }
+            val _ = runCatching { server.stop() }
+            val _ = runCatching { relay.close() }
         },
     )
 
@@ -623,10 +626,12 @@ private fun parseArgs(args: Array<String>): Args {
                     opts[a.substring(0, eq)] = a.substring(eq + 1)
                     i += 1
                 }
+
                 a in BOOLEAN_FLAGS -> {
                     flags += a
                     i += 1
                 }
+
                 else -> {
                     val next = args.getOrNull(i + 1)
                     if (next != null && !next.startsWith("--")) {

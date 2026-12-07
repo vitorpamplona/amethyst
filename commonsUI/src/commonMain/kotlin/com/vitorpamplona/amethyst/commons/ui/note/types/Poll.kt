@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalLocaleList
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -673,10 +674,11 @@ fun measure100PercentWidthModifier(textStyle: TextStyle): Modifier {
     val fontFamilyResolver = LocalFontFamilyResolver.current
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
+    val localeList = LocalLocaleList.current
 
-    return remember(fontFamilyResolver, density, textStyle) {
+    return remember(fontFamilyResolver, density, textStyle, localeList) {
         val widthPx =
-            TextMeasurer(fontFamilyResolver, density, layoutDirection, 1)
+            TextMeasurer(fontFamilyResolver, localeList, density, layoutDirection, 1)
                 .measure("100%", style = textStyle.copy(fontWeight = FontWeight.Bold))
                 .size
                 .width

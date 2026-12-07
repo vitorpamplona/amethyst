@@ -112,13 +112,20 @@ fun channelMessageTemplate(
             val parent = reply?.toEventHint<ChannelMessageEvent>()
             val channelEvent = channel.event
             when {
-                parent != null ->
+                parent != null -> {
                     ChannelMessageEvent.reply(message, parent) {
                         notify(parent.toPTag())
                         textTags(geohash)
                     }
-                channelEvent != null -> ChannelMessageEvent.message(message, EventHintBundle(channelEvent, relay)) { textTags(geohash) }
-                else -> ChannelMessageEvent.message(message, ETag(channel.idHex, relay)) { textTags(geohash) }
+                }
+
+                channelEvent != null -> {
+                    ChannelMessageEvent.message(message, EventHintBundle(channelEvent, relay)) { textTags(geohash) }
+                }
+
+                else -> {
+                    ChannelMessageEvent.message(message, ETag(channel.idHex, relay)) { textTags(geohash) }
+                }
             }
         }
 
@@ -126,26 +133,36 @@ fun channelMessageTemplate(
             val parent = reply?.toEventHint<LiveActivitiesChatMessageEvent>()
             val activity = channel.info
             when {
-                parent != null ->
+                parent != null -> {
                     LiveActivitiesChatMessageEvent.reply(message, parent) {
                         notify(parent.toPTag())
                         textTags()
                     }
-                activity != null -> LiveActivitiesChatMessageEvent.message(message, EventHintBundle(activity, relay)) { textTags() }
-                else -> LiveActivitiesChatMessageEvent.message(message, channel.toATag()) { textTags() }
+                }
+
+                activity != null -> {
+                    LiveActivitiesChatMessageEvent.message(message, EventHintBundle(activity, relay)) { textTags() }
+                }
+
+                else -> {
+                    LiveActivitiesChatMessageEvent.message(message, channel.toATag()) { textTags() }
+                }
             }
         }
 
-        is EphemeralChatChannel -> EphemeralChatEvent.build(message, channel.roomId.relayUrl, channel.roomId.id) { textTags() }
+        is EphemeralChatChannel -> {
+            EphemeralChatEvent.build(message, channel.roomId.relayUrl, channel.roomId.id) { textTags() }
+        }
 
         // Bitchat kind 20000, signed and mined with the cell's anonymous identity by the sender.
-        is GeohashChatChannel ->
+        is GeohashChatChannel -> {
             GeohashChatEvent.build(message, channel.geohash, nickname = nickname, teleported = teleported) {
                 textTags()
                 reply?.idHex?.let { add(arrayOf("e", it, "", "reply")) }
             }
+        }
 
-        is RelayGroupChannel ->
+        is RelayGroupChannel -> {
             if (BuzzRelayDialect.isBuzz(channel.groupId.relayUrl)) {
                 // Buzz's own kind-9 shape: NIP-10 marked thread tags, the parent's root resolved
                 // when the parent is itself a reply, and a `p` for everyone cited in the body.
@@ -180,7 +197,10 @@ fun channelMessageTemplate(
                     }
                 }
             }
+        }
 
-        else -> null
+        else -> {
+            null
+        }
     }
 }

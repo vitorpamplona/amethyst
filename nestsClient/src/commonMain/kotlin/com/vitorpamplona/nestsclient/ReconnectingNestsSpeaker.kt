@@ -294,7 +294,7 @@ suspend fun connectReconnectingNestsSpeaker(
         // Unwind: cancel the orchestrator + close any speaker that
         // managed to open before the failure surfaced.
         orchestrator.cancel()
-        runCatching { activeSpeaker.value?.close() }
+        val _ = runCatching { activeSpeaker.value?.close() }
         throw NestsException(firstReady.reason, firstReady.cause)
     }
 
@@ -384,13 +384,13 @@ private class ReconnectingSpeakerHandle(
      */
     override suspend fun recycleSession() {
         val current = activeSpeaker.value ?: return
-        runCatching { current.close() }
+        val _ = runCatching { current.close() }
     }
 
     override suspend fun close() {
         orchestrator.cancel()
-        runCatching { activeBroadcast?.close() }
-        runCatching { activeSpeaker.value?.close() }
+        val _ = runCatching { activeBroadcast?.close() }
+        val _ = runCatching { activeSpeaker.value?.close() }
         if (mutableState.value !is NestsSpeakerState.Closed) {
             mutableState.value = NestsSpeakerState.Closed
         }
@@ -548,7 +548,7 @@ private class ReissuingBroadcastHandle(
                 return
             }
         if (closed) {
-            runCatching { newPublisher.close() }
+            val _ = runCatching { newPublisher.close() }
             return
         }
 
@@ -570,12 +570,12 @@ private class ReissuingBroadcastHandle(
                         // the orchestrator's normal Failed-handling
                         // path recycles the session. Same shape the
                         // legacy `startBroadcasting`-internal path uses.
-                        runCatching { hotSwap.reportBroadcastTerminalFailure() }
+                        val _ = runCatching { hotSwap.reportBroadcastTerminalFailure() }
                     },
                     onLevel = onLevel,
                 )
             } catch (t: Throwable) {
-                runCatching { newPublisher.close() }
+                val _ = runCatching { newPublisher.close() }
                 throw t
             }
             // Apply current mute intent (a setMuted that arrived before
@@ -600,7 +600,9 @@ private class ReissuingBroadcastHandle(
             // new one. This is the order that matters: if we closed
             // first, the capture loop's next send would race the swap
             // and might see the closed publisher.
-            if (old != null) runCatching { old.close() }
+            if (old != null) {
+                val _ = runCatching { old.close() }
+            }
         }
 
         // The audio publisher is now live on this session. Flip the
@@ -653,7 +655,9 @@ private class ReissuingBroadcastHandle(
             // is about to be torn down by the orchestrator anyway, but
             // graceful Announce(Ended) keeps the relay book-keeping
             // clean.
-            if (priorCatalogPublisher != null) runCatching { priorCatalogPublisher.close() }
+            if (priorCatalogPublisher != null) {
+                val _ = runCatching { priorCatalogPublisher.close() }
+            }
         }
 
         try {
@@ -689,7 +693,7 @@ private class ReissuingBroadcastHandle(
                 null
             } ?: return
         if (closed) {
-            runCatching { handle.close() }
+            val _ = runCatching { handle.close() }
             return
         }
         try {
@@ -700,7 +704,7 @@ private class ReissuingBroadcastHandle(
             awaitCancellation()
         } finally {
             if (liveHandle.load() === handle) liveHandle.store(null)
-            runCatching { handle.close() }
+            val _ = runCatching { handle.close() }
         }
     }
 
@@ -732,11 +736,11 @@ private class ReissuingBroadcastHandle(
         // emit-on-subscribe hook itself doesn't need shutdown: it
         // only fires inside [PublisherStateImpl.registerInboundSubscription],
         // and closing the publisher prevents any further hook fires.
-        hotSwapCatalogPublisher?.let { runCatching { it.close() } }
+        hotSwapCatalogPublisher?.let { val _ = runCatching { it.close() } }
         hotSwapCatalogPublisher = null
-        hotSwapBroadcaster?.let { runCatching { it.stop() } }
+        hotSwapBroadcaster?.let { val _ = runCatching { it.stop() } }
         hotSwapBroadcaster = null
-        liveHandle.exchange(null)?.let { runCatching { it.close() } }
+        liveHandle.exchange(null)?.let { val _ = runCatching { it.close() } }
         onClose(this)
     }
 }

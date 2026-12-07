@@ -93,21 +93,37 @@ object CliJson {
     fun toJsonElement(value: Any?): JsonElement =
         when (value) {
             null -> JsonNull
+
             is JsonElement -> value
+
             is String -> JsonPrimitive(value)
+
             is Boolean -> JsonPrimitive(value)
+
             is Int, is Long, is Short, is Byte -> JsonPrimitive((value as Number).toLong())
+
             is Number -> JsonPrimitive(value)
+
             is Char -> JsonPrimitive(value.toString())
+
             is Enum<*> -> JsonPrimitive(value.name)
+
             is ByteArray -> JsonPrimitive(Base64.getEncoder().encodeToString(value))
+
             is Map<*, *> -> JsonObject(value.entries.associate { (k, v) -> k.toString() to toJsonElement(v) })
+
             is Iterable<*> -> JsonArray(value.map { toJsonElement(it) })
+
             is Array<*> -> JsonArray(value.map { toJsonElement(it) })
+
             is IntArray -> JsonArray(value.map { JsonPrimitive(it.toLong()) })
+
             is LongArray -> JsonArray(value.map { JsonPrimitive(it) })
+
             is Sequence<*> -> JsonArray(value.map { toJsonElement(it) }.toList())
+
             is File, is UUID, is URI -> JsonPrimitive(value.toString())
+
             // Anything else is a bug in the command that built the result. Failing beats writing
             // the object's toString(), which for a data class can include a key it holds.
             else -> throw IllegalArgumentException("amy cannot write a ${value::class.java.name} as JSON; put a map, list or scalar in the result")
@@ -119,14 +135,24 @@ object CliJson {
      */
     fun toPlain(value: JsonElement): Any? =
         when (value) {
-            is JsonNull -> null
-            is JsonObject -> value.mapValues { toPlain(it.value) }
-            is JsonArray -> value.map { toPlain(it) }
-            is JsonPrimitive ->
+            is JsonNull -> {
+                null
+            }
+
+            is JsonObject -> {
+                value.mapValues { toPlain(it.value) }
+            }
+
+            is JsonArray -> {
+                value.map { toPlain(it) }
+            }
+
+            is JsonPrimitive -> {
                 when {
                     value.isString -> value.content
                     else -> value.booleanOrNull ?: value.longOrNull ?: bigOrDouble(value.content)
                 }
+            }
         }
 
     private fun bigOrDouble(text: String): Any =

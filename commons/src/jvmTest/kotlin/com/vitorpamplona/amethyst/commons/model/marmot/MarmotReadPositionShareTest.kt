@@ -61,7 +61,6 @@ class MarmotReadPositionShareTest {
                     every { it.isDeviceGroup(any()) } returns false
                     coEvery { it.markRead(chat, any(), any(), any()) } answers {
                         shared.complete(Triple(secondArg<Long>(), thirdArg<Long>(), arg<String>(3)))
-                        Unit
                     }
                 }
             val room = mockk<MarmotGroupChatroom>().also { every { it.readPositionAt(any()) } returns position }

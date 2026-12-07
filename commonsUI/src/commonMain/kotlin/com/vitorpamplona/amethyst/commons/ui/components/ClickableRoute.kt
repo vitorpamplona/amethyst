@@ -132,7 +132,7 @@ private fun LoadAndDisplayEvent(
                 suffix = additionalChars,
                 maxLines = 1,
                 onClick = {
-                    runCatching { uri.openUri(njumpLink(externalLink)) }
+                    val _ = runCatching { uri.openUri(njumpLink(externalLink)) }
                 },
             )
         }
@@ -159,7 +159,7 @@ fun DisplayEvent(
                 suffix = additionalChars,
                 maxLines = 1,
                 onClick = {
-                    runCatching { uri.openUri(externalLink) }
+                    val _ = runCatching { uri.openUri(externalLink) }
                 },
             )
         }
@@ -255,7 +255,7 @@ private fun DisplayAddress(
             suffix = additionalChars,
             maxLines = 1,
             onClick = {
-                runCatching { uri.openUri(njumpLink(originalNip19)) }
+                val _ = runCatching { uri.openUri(njumpLink(originalNip19)) }
             },
         )
     }
@@ -292,7 +292,7 @@ fun DisplayUser(
             suffix = additionalChars,
             maxLines = 1,
             onClick = {
-                runCatching { uri.openUri(njumpLink(originalNip19)) }
+                val _ = runCatching { uri.openUri(njumpLink(originalNip19)) }
             },
         )
     }

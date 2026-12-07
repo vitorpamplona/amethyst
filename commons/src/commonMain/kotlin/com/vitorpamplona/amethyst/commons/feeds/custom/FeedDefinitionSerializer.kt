@@ -187,9 +187,17 @@ object FeedDefinitionSerializer {
                 )
             }
 
-            "global" -> FeedSource.Global
-            "following" -> FeedSource.Following
-            else -> null
+            "global" -> {
+                FeedSource.Global
+            }
+
+            "following" -> {
+                FeedSource.Following
+            }
+
+            else -> {
+                null
+            }
         }
     }
 

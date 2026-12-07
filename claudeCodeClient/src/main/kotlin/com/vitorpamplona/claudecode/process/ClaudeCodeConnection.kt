@@ -115,9 +115,18 @@ class ClaudeCodeConnection(
 
     private suspend fun handle(message: ClaudeMessage) {
         when (message) {
-            is ClaudeMessage.Init -> capabilities = message.capabilities.toSet()
-            is ClaudeMessage.ControlResponse -> pending.remove(message.requestId)?.complete(message)
-            is ClaudeMessage.ControlCancel -> openPrompts.remove(message.requestId)
+            is ClaudeMessage.Init -> {
+                capabilities = message.capabilities.toSet()
+            }
+
+            is ClaudeMessage.ControlResponse -> {
+                pending.remove(message.requestId)?.complete(message)
+            }
+
+            is ClaudeMessage.ControlCancel -> {
+                openPrompts.remove(message.requestId)
+            }
+
             is ClaudeMessage.ControlRequest -> {
                 val permission = message.permission
                 if (permission != null) {
@@ -131,6 +140,7 @@ class ClaudeCodeConnection(
                     writeQuietly(ClaudeInput.controlError(message.requestId, "Not supported by this client: ${message.subtype}"))
                 }
             }
+
             else -> {}
         }
     }

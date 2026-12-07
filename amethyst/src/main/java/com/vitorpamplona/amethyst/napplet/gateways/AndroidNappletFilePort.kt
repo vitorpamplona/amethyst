@@ -157,7 +157,7 @@ class AndroidNappletFilePort(
                     writeFully(channel, data, start)
                 } catch (e: IOException) {
                     // All or nothing: take back what part of it landed.
-                    runCatching { channel.truncate(start) }
+                    val _ = runCatching { channel.truncate(start) }
                     throw e
                 }
                 return start + data.size

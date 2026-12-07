@@ -278,14 +278,16 @@ private fun SettingsCategoryCard(category: SettingsCategory) {
 @Composable
 private fun SettingsEntryRow(entry: SettingsEntry) {
     when (val icon = entry.icon) {
-        is SettingsIcon.Symbol ->
+        is SettingsIcon.Symbol -> {
             SettingsItem(
                 title = entry.titleRes,
                 icon = icon.symbol,
                 isDanger = entry.isDanger,
                 onClick = entry.onClick,
             )
-        is SettingsIcon.Painter ->
+        }
+
+        is SettingsIcon.Painter -> {
             SettingsItem(
                 title = entry.titleRes,
                 iconPainter = icon.iconPainter,
@@ -293,6 +295,7 @@ private fun SettingsEntryRow(entry: SettingsEntry) {
                 isDanger = entry.isDanger,
                 onClick = entry.onClick,
             )
+        }
     }
 }
 

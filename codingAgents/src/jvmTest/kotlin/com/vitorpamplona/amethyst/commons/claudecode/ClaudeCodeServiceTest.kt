@@ -257,8 +257,10 @@ class ClaudeCodeServiceTest {
         override suspend fun write(line: String) {
             val id = Regex("\"request_id\":\"([^\"]+)\"").find(line)?.groupValues?.get(1)
             when {
-                line.contains("\"subtype\":\"initialize\"") ->
+                line.contains("\"subtype\":\"initialize\"") -> {
                     out.trySend("""{"type":"control_response","response":{"subtype":"success","request_id":"$id","response":{}}}""")
+                }
+
                 line.contains("\"type\":\"user\"") -> {
                     out.trySend("""{"type":"system","subtype":"init","cwd":"/work","session_id":"s-ask","permissionMode":"default","tools":["Write"]}""")
                     out.trySend("""{"type":"control_request","request_id":"p1","request":{"subtype":"can_use_tool","tool_name":"Write","input":{"file_path":"/work/a.txt","content":"hi"},"tool_use_id":"t1"}}""")

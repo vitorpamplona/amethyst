@@ -249,9 +249,13 @@ private fun RelayAuthPromptDialog(
             .ifEmpty { threadFaces }
     val who =
         when (primary?.kind) {
-            AuthPurposeKind.POST_VENUE, AuthPurposeKind.READ_VENUE ->
+            AuthPurposeKind.POST_VENUE, AuthPurposeKind.READ_VENUE -> {
                 primary.venues.firstOrNull()?.let { rememberVenueLabel(it, primary.kind, prompt.relayUrl, accountViewModel) }
-            else -> counterpartyLabel(faces, accountViewModel)
+            }
+
+            else -> {
+                counterpartyLabel(faces, accountViewModel)
+            }
         }
 
     AlertDialog(
@@ -536,30 +540,51 @@ private fun reasonFor(
     isMyOwnRelay: Boolean,
 ): String =
     when (kind) {
-        AuthPurposeKind.SEND_DM -> stringRes(Res.string.relay_auth_why_send_dm, who ?: "")
-        AuthPurposeKind.NOTIFY_INBOX -> stringRes(Res.string.relay_auth_why_notify_inbox, who ?: "")
-        AuthPurposeKind.READ_OUTBOX -> stringRes(Res.string.relay_auth_why_read_outbox, who ?: "")
-        AuthPurposeKind.POST_VENUE -> stringRes(Res.string.relay_auth_why_post_venue, who ?: "")
-        AuthPurposeKind.READ_VENUE -> stringRes(Res.string.relay_auth_why_read_venue, who ?: "")
-        AuthPurposeKind.MY_INBOX -> stringRes(Res.string.relay_auth_why_my_inbox)
+        AuthPurposeKind.SEND_DM -> {
+            stringRes(Res.string.relay_auth_why_send_dm, who ?: "")
+        }
+
+        AuthPurposeKind.NOTIFY_INBOX -> {
+            stringRes(Res.string.relay_auth_why_notify_inbox, who ?: "")
+        }
+
+        AuthPurposeKind.READ_OUTBOX -> {
+            stringRes(Res.string.relay_auth_why_read_outbox, who ?: "")
+        }
+
+        AuthPurposeKind.POST_VENUE -> {
+            stringRes(Res.string.relay_auth_why_post_venue, who ?: "")
+        }
+
+        AuthPurposeKind.READ_VENUE -> {
+            stringRes(Res.string.relay_auth_why_read_venue, who ?: "")
+        }
+
+        AuthPurposeKind.MY_INBOX -> {
+            stringRes(Res.string.relay_auth_why_my_inbox)
+        }
+
         // Name the conversation by who is in it — but only when that name is a real one. Splicing the
         // unloaded placeholder in gives "your conversation with someone you haven't loaded yet", which
         // is longer than the vague version and no more informative, so it falls back instead.
-        AuthPurposeKind.THREAD ->
+        AuthPurposeKind.THREAD -> {
             if (who.isNullOrBlank() || who.startsWith(stringRes(Res.string.relay_auth_someone_unloaded))) {
                 stringRes(Res.string.relay_auth_why_thread)
             } else {
                 stringRes(Res.string.relay_auth_why_thread_with, who)
             }
+        }
+
         // No attributable purpose. If it is the user's own relay we can at least say that much,
         // which is the only way MY_OWN_RELAY is ever reachable — the deriver is account-agnostic
         // (one shared socket, many accounts) so it cannot know whose relay this is.
-        else ->
+        else -> {
             if (isMyOwnRelay) {
                 stringRes(Res.string.relay_auth_why_my_own_relay)
             } else {
                 stringRes(Res.string.relay_auth_why_other)
             }
+        }
     }
 
 /** "Also holding back: …" — every other live purpose, as one line rather than stacked sections. */
@@ -649,14 +674,21 @@ private fun rememberVenueLabel(
         remember(venueId, kind, relayUrl) {
             LocalCache.getRelayGroupChannelIfExists(GroupId(venueId, relayUrl))
                 ?: when {
-                    venueId.length == 64 ->
+                    venueId.length == 64 -> {
                         if (kind == AuthPurposeKind.POST_VENUE) {
                             LocalCache.getOrCreatePublicChatChannel(venueId)
                         } else {
                             LocalCache.getPublicChatChannelIfExists(venueId)
                         }
-                    venueId.startsWith("30311:") -> Address.parse(venueId)?.let { LocalCache.getOrCreateLiveChannel(it) }
-                    else -> null
+                    }
+
+                    venueId.startsWith("30311:") -> {
+                        Address.parse(venueId)?.let { LocalCache.getOrCreateLiveChannel(it) }
+                    }
+
+                    else -> {
+                        null
+                    }
                 }
         }
 

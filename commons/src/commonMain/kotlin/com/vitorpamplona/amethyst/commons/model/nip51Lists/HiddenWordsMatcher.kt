@@ -105,8 +105,10 @@ class HiddenWordsMatcher private constructor(
             val pattern = foldedPattern(term)
             when {
                 pattern == null -> others.add(term)
+
                 // An empty term never matches here; the old scan threw on one. Words are never empty.
                 pattern.isEmpty() -> Unit
+
                 else -> patterns.add(pattern to term)
             }
         }

@@ -339,11 +339,13 @@ class CachePruner(
 
                 toBeRemoved.forEach { note ->
                     when (val ev = note.event) {
-                        is BaseDMGroupEvent ->
+                        is BaseDMGroupEvent -> {
                             if (giftWrapFloor != null) {
                                 val outerUntil = note.rumorHost?.createdAt ?: ev.createdAt
                                 if (outerUntil < giftWrapFloor) note.relays.forEach { giftWrapPruned.mergeMax(it, outerUntil) }
                             }
+                        }
+
                         is EncryptedDmEvent -> {
                             val until = ev.createdAt
                             if (accountNip04Floor != null && until < accountNip04Floor) note.relays.forEach { accountNip04Pruned.mergeMax(it, until) }

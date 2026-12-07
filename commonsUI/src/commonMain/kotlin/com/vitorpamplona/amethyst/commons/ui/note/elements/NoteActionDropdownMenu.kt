@@ -247,13 +247,22 @@ private fun Submenu(
                                     .onPreviewKeyEvent {
                                         if (it.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                                         when (it.key) {
-                                            Key.DirectionDown -> focusManager.moveFocus(FocusDirection.Next)
-                                            Key.DirectionUp -> focusManager.moveFocus(FocusDirection.Previous)
+                                            Key.DirectionDown -> {
+                                                focusManager.moveFocus(FocusDirection.Next)
+                                            }
+
+                                            Key.DirectionUp -> {
+                                                focusManager.moveFocus(FocusDirection.Previous)
+                                            }
+
                                             awayFromSubmenu -> {
                                                 onClose()
                                                 true
                                             }
-                                            else -> false
+
+                                            else -> {
+                                                false
+                                            }
                                         }
                                     },
                         )

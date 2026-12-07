@@ -390,12 +390,17 @@ compose.desktop {
         nativeDistributions {
             appResourcesRootDir.set(syncAppResources.map { project.layout.buildDirectory.dir("appResources").get() })
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb, TargetFormat.Rpm)
-            // Output of ./gradlew suggestRuntimeModules (+ java.management already present)
+            // The packaged app's jlinked runtime has only these modules; `:desktopApp:run` uses the
+            // full JDK, so a missing one shows only in the package, as a NoClassDefFoundError
+            // (#5052). verifyRuntimeModules (below) fails packaging when the jars use one the list
+            // lacks; a module loaded by name or as a service it cannot see.
             modules(
                 "java.instrument",   // Runtime instrumentation (agent/profiler hooks)
                 "java.management",   // Required by kmp-tor TorRuntime
+                "java.net.http",     // HttpClient (coding-agent proxies, device drivers)
                 "java.prefs",        // java.util.prefs (desktop persistence)
                 "java.sql",          // JDBC metadata (Jackson, SQLite driver)
+                "jdk.net",           // dbus-java's unix sockets (Linux keyring): peer credentials
                 "jdk.security.auth", // JAAS authentication callbacks
                 "jdk.unsupported",   // sun.misc.Unsafe (secp256k1-kmp-jni-jvm, JNA)
                 "jdk.localedata",    // CLDR data for the shared app's date and number formatters
@@ -588,6 +593,55 @@ tasks.withType<AbstractJLinkTask>().configureEach {
         check(archive != null) { "-Xshare:dump wrote no classes.jsa into $imageDir:\n$output" }
         logger.lifecycle("Runtime class archive: $archive (${archive.length() / 1024 / 1024} MB)")
     }
+}
+
+// --- The runtime's modules ---
+//
+// jdeps reads the app's jars and fails packaging when one needs a JDK module the image lacks
+// (gradle/jlink-runtime-modules.gradle.kts, #5052). Each image is checked before the packages built
+// from it: the release image before the release packages. Both check the jars before ProGuard,
+// which only removes code.
+apply(from = rootProject.file("gradle/jlink-runtime-modules.gradle.kts"))
+
+@Suppress("UNCHECKED_CAST")
+val missingRuntimeModules = extra["missingRuntimeModules"] as (String, File, Iterable<File>, File) -> Map<String, Set<String>>
+
+/**
+ * Modules jdeps finds that the app runs without: Lucene's SIMD path falls back to scalar code, and
+ * error_prone's annotations name javax.lang.model types that nothing loads at run time.
+ */
+val optionalRuntimeModules = setOf("jdk.incubator.vector", "java.compiler")
+
+/** `verifyRuntimeModules` for `createRuntimeImage`, `verifyReleaseRuntimeModules` for the release one. */
+fun registerRuntimeModulesCheck(variant: String) =
+    tasks.register("verify${variant}RuntimeModules") {
+        group = "verification"
+        description = "Fail if a jar the desktop app ships needs a JDK module create${variant}RuntimeImage leaves out."
+        val runtimeImage = tasks.named<AbstractJLinkTask>("create${variant}RuntimeImage")
+        val image = runtimeImage.flatMap { it.destinationDir }
+        val jdk = runtimeImage.flatMap { it.javaHome }
+        val jars: FileCollection = files(tasks.named("jar"), configurations.getByName("runtimeClasspath"))
+        inputs.file(image.map { it.file("release") }).withPropertyName("runtimeRelease")
+        inputs.files(jars).withPropertyName("jars").withNormalizer(ClasspathNormalizer::class.java)
+        val marker = layout.buildDirectory.file("verify-${variant.lowercase()}runtime-modules.ok")
+        outputs.file(marker)
+        doLast {
+            val jdeps = File(jdk.get(), if (System.getProperty("os.name").startsWith("Windows")) "bin/jdeps.exe" else "bin/jdeps").absolutePath
+            val missing = missingRuntimeModules(jdeps, image.get().asFile, jars, temporaryDir) - optionalRuntimeModules
+            if (missing.isNotEmpty()) {
+                throw GradleException(
+                    "The packaged app's runtime lacks JDK modules its jars use; add them to modules(...) in nativeDistributions:\n" +
+                        missing.entries.joinToString("\n") { (module, users) -> "  $module  (used by ${users.joinToString(", ")})" },
+                )
+            }
+            marker.get().asFile.writeText("every JDK module the desktop jars use is in the runtime\n")
+        }
+    }
+
+val verifyRuntimeModules = registerRuntimeModulesCheck("")
+val verifyReleaseRuntimeModules = registerRuntimeModulesCheck("Release")
+tasks.withType<AbstractJPackageTask>().configureEach {
+    dependsOn(if ("Release" in name) verifyReleaseRuntimeModules else verifyRuntimeModules)
 }
 
 // --- GStreamer in the .rpm (Linux) ---

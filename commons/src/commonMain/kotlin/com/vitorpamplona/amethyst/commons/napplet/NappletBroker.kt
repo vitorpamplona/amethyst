@@ -224,13 +224,17 @@ class NappletBroker(
                 // Grants nothing by itself (a keyboard action binding, an fs read or write of what a
                 // pick handed over): declared is enough; it never prompts.
                 !request.asksConsent -> true
+
                 // Cosmetic capabilities (theme) never prompt.
                 !capability.requiresConsent -> true
+
                 // A standing allow short-circuits, except for per-use capabilities (e.g. payments).
                 ledger.decide(identity, capability) == PermissionDecision.ALLOW && !capability.requiresPerUseConsent -> true
+
                 // Signing / encryption: one prompt, the signer's. A standing capability DENY was already
                 // honored above; per-use capabilities keep their own prompt.
                 signerPromptDecides && !capability.requiresPerUseConsent -> true
+
                 else -> authorizeWithConsent(identity, capability, request)
             }
 
@@ -272,8 +276,14 @@ class NappletBroker(
             consentLock.withLock {
                 if (!capability.requiresPerUseConsent) {
                     when (ledger.decide(identity, capability)) {
-                        PermissionDecision.DENY -> return@withLock false
-                        PermissionDecision.ALLOW -> return@withLock true
+                        PermissionDecision.DENY -> {
+                            return@withLock false
+                        }
+
+                        PermissionDecision.ALLOW -> {
+                            return@withLock true
+                        }
+
                         PermissionDecision.ASK -> {}
                     }
                 }
@@ -337,7 +347,9 @@ class NappletBroker(
         files: NappletFsSession?,
     ): NappletResponse =
         when (request) {
-            is NappletRequest.GetPublicKey -> NappletResponse.PublicKey(signer.pubKey)
+            is NappletRequest.GetPublicKey -> {
+                NappletResponse.PublicKey(signer.pubKey)
+            }
 
             is NappletRequest.ThemeGet -> {
                 val gateway = theme ?: return NappletResponse.Unsupported("theme.get")
@@ -353,11 +365,15 @@ class NappletBroker(
 
             // The napplet supplies an unsigned template; the shell signs and publishes it.
             // created_at comes from the host, never the applet, so it cannot backdate.
-            is NappletRequest.Publish -> signAndPublish(request.kind, request.tags, request.content)
+            is NappletRequest.Publish -> {
+                signAndPublish(request.kind, request.tags, request.content)
+            }
 
             // NIP-07 signEvent: sign as the user (honoring the app's created_at) and return it WITHOUT
             // publishing — the web app sends it to relays itself. pubkey is still fixed by the signer.
-            is NappletRequest.SignEvent -> NappletResponse.Published(signer.sign(request.createdAt, request.kind, request.tags, request.content), emptyList())
+            is NappletRequest.SignEvent -> {
+                NappletResponse.Published(signer.sign(request.createdAt, request.kind, request.tags, request.content), emptyList())
+            }
 
             is NappletRequest.PublishEncrypted -> {
                 val ciphertext =
@@ -376,7 +392,9 @@ class NappletBroker(
                 NappletResponse.Text(ciphertext)
             }
 
-            is NappletRequest.Nip44Decrypt -> NappletResponse.Text(signer.nip44Decrypt(request.ciphertext, request.peer))
+            is NappletRequest.Nip44Decrypt -> {
+                NappletResponse.Text(signer.nip44Decrypt(request.ciphertext, request.peer))
+            }
 
             is NappletRequest.QueryEvents -> {
                 val gateway = relay ?: return NappletResponse.Unsupported("relay.query")
@@ -481,9 +499,13 @@ class NappletBroker(
 
             // Keyboard actions are acknowledged (with the honored binding) so SDK napplets'
             // registerAction() resolves; the host binds the key and pushes keys.action when triggered.
-            is NappletRequest.RegisterAction -> NappletResponse.ActionRegistered(request.actionId, request.binding)
+            is NappletRequest.RegisterAction -> {
+                NappletResponse.ActionRegistered(request.actionId, request.binding)
+            }
 
-            is NappletRequest.UnregisterAction -> NappletResponse.Done
+            is NappletRequest.UnregisterAction -> {
+                NappletResponse.Done
+            }
 
             is NappletRequest.PayInvoice -> {
                 val gateway = wallet ?: return NappletResponse.Unsupported("value.payInvoice")
@@ -514,19 +536,24 @@ class NappletBroker(
                 NappletResponse.ResourceItems(
                     request.urls.map { url ->
                         when (val fetched = gateway.fetch(url, identity.coordinate)) {
-                            is NappletResourceResult.Success ->
+                            is NappletResourceResult.Success -> {
                                 NappletResponse.ResourceItem(
                                     url = url,
                                     resource = NappletResponse.Bytes(fetched.resource.bytes, fetched.resource.contentType),
                                 )
-                            is NappletResourceResult.Failure ->
+                            }
+
+                            is NappletResourceResult.Failure -> {
                                 NappletResponse.ResourceItem(url = url, error = fetched.error, message = fetched.message)
+                            }
                         }
                     },
                 )
             }
 
-            is NappletRequest.Fs -> executeFiles(identity, request, files)
+            is NappletRequest.Fs -> {
+                executeFiles(identity, request, files)
+            }
 
             is NappletRequest.UploadBlob -> {
                 val gateway = upload ?: return NappletResponse.Unsupported("upload.upload")
@@ -540,9 +567,13 @@ class NappletBroker(
                 done
             }
 
-            is NappletRequest.CommonEncodeNip19 -> NappletCommonNip19.encode(request)
+            is NappletRequest.CommonEncodeNip19 -> {
+                NappletCommonNip19.encode(request)
+            }
 
-            is NappletRequest.CommonDecodeNip19 -> NappletCommonNip19.decode(request.value)
+            is NappletRequest.CommonDecodeNip19 -> {
+                NappletCommonNip19.decode(request.value)
+            }
 
             is NappletRequest.CommonGetProfile -> {
                 val reader = outbox ?: return NappletResponse.Unsupported("common.getProfile")
@@ -563,7 +594,9 @@ class NappletBroker(
             }
 
             // Turned into a Publish in handle() before it gets here.
-            is NappletRequest.CommonAction -> NappletResponse.Unsupported("common")
+            is NappletRequest.CommonAction -> {
+                NappletResponse.Unsupported("common")
+            }
 
             is NappletRequest.UploadInfo -> {
                 val gateway = upload ?: return NappletResponse.Unsupported("upload.info")
@@ -775,6 +808,7 @@ class NappletBroker(
                     }
                     true
                 }
+
                 AppConnectResult.Blocked -> {
                     sl.setPolicy(signerCoordinateFor(identity), AppSignerPolicy.PARANOID)
                     // Every capability, not only those declared today: "Block" is about the app, and a
@@ -784,6 +818,7 @@ class NappletBroker(
                     }
                     false
                 }
+
                 AppConnectResult.Cancelled -> {
                     cancelledUntil[identity.coordinate] = nowMillis() + CANCEL_REPROMPT_COOLDOWN_MS
                     false
@@ -824,8 +859,12 @@ class NappletBroker(
                     sl.updateLastUsed(coordinate)
                     true
                 }
+
                 // An explicit DENY on the broad op is final — a narrow grant never overrides it.
-                NostrOpDecision.DENY -> false
+                NostrOpDecision.DENY -> {
+                    false
+                }
+
                 NostrOpDecision.ASK -> {
                     if (narrowOp != null && isNarrowAllowed(sl, coordinate, narrowOp)) {
                         sl.updateLastUsed(coordinate)

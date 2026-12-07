@@ -372,7 +372,10 @@ private fun TabIcon(
 ) {
     val pictureOf =
         when (route) {
-            is Route.Profile -> route.id
+            is Route.Profile -> {
+                route.id
+            }
+
             is Route.Note -> {
                 // Follows the note, so a tab restored before its note arrived gets the author's picture.
                 val note = remember(route.id) { LocalCache.checkGetOrCreateNote(route.id) }
@@ -386,7 +389,10 @@ private fun TabIcon(
                     null
                 }
             }
-            else -> null
+
+            else -> {
+                null
+            }
         }
     if (pictureOf != null) {
         LoadUser(pictureOf) { user ->

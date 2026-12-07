@@ -78,9 +78,18 @@ object NappletSocks5 {
         if (head[0].toInt() != VERSION) return null
         val host =
             when (head[3].toInt()) {
-                ATYP_IPV4 -> NappletIpLiterals.format(io.readFully(4))
-                ATYP_IPV6 -> NappletIpLiterals.format(io.readFully(16))
-                ATYP_DOMAIN -> io.readFully(io.readFully(1)[0].toInt() and 0xFF).decodeToString()
+                ATYP_IPV4 -> {
+                    NappletIpLiterals.format(io.readFully(4))
+                }
+
+                ATYP_IPV6 -> {
+                    NappletIpLiterals.format(io.readFully(16))
+                }
+
+                ATYP_DOMAIN -> {
+                    io.readFully(io.readFully(1)[0].toInt() and 0xFF).decodeToString()
+                }
+
                 else -> {
                     io.write(reply(REPLY_ADDRESS_UNSUPPORTED))
                     return null
@@ -127,8 +136,14 @@ object NappletSocks5 {
         val literal = NappletIpLiterals.parse(target.host)
         val address =
             when (literal?.size) {
-                4 -> byteArrayOf(ATYP_IPV4.toByte()) + literal
-                16 -> byteArrayOf(ATYP_IPV6.toByte()) + literal
+                4 -> {
+                    byteArrayOf(ATYP_IPV4.toByte()) + literal
+                }
+
+                16 -> {
+                    byteArrayOf(ATYP_IPV6.toByte()) + literal
+                }
+
                 else -> {
                     val name = target.host.encodeToByteArray()
                     require(name.size in 1..255) { "A SOCKS name is 1 to 255 bytes" }
@@ -189,7 +204,10 @@ object NappletIpLiterals {
     /** `a.b.c.d` for 4 bytes, RFC 5952 text for 16 (lowercase, the longest zero run as `::`). */
     fun format(address: ByteArray): String =
         when (address.size) {
-            4 -> address.joinToString(".") { (it.toInt() and 0xFF).toString() }
+            4 -> {
+                address.joinToString(".") { (it.toInt() and 0xFF).toString() }
+            }
+
             16 -> {
                 val groups = IntArray(8) { ((address[it * 2].toInt() and 0xFF) shl 8) or (address[it * 2 + 1].toInt() and 0xFF) }
                 var bestStart = -1
@@ -215,7 +233,10 @@ object NappletIpLiterals {
                         groups.drop(bestStart + bestLength).joinToString(":") { it.toString(16) }
                 }
             }
-            else -> throw IllegalArgumentException("An IP address is 4 or 16 bytes")
+
+            else -> {
+                throw IllegalArgumentException("An IP address is 4 or 16 bytes")
+            }
         }
 
     /** The bytes of a canonical dotted IPv4 or an IPv6 literal (brackets allowed), or null when [text] is neither. */

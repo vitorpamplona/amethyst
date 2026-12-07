@@ -127,7 +127,7 @@ fun GitPullRequestChanges(
     LaunchedEffect(headCommit, mergeBase) { if (requested && state == ChangesState.Idle) load() }
 
     when (val s = state) {
-        ChangesState.Idle ->
+        ChangesState.Idle -> {
             // A bordered "Files changed" bar, the shape the diff takes once it loads, rather than
             // a button: the diff is fetched on demand, so its stats aren't known until then.
             Row(
@@ -150,8 +150,9 @@ fun GitPullRequestChanges(
                 )
                 Icon(MaterialSymbols.ChevronRight, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.grayText)
             }
+        }
 
-        ChangesState.Loading ->
+        ChangesState.Loading -> {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -160,8 +161,9 @@ fun GitPullRequestChanges(
                 CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
                 Text(stringRes(Res.string.git_pr_loading_changes), style = MaterialTheme.typography.bodySmall)
             }
+        }
 
-        is ChangesState.Loaded ->
+        is ChangesState.Loaded -> {
             if (s.patch.hasDiff) {
                 Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
                     GitDiffView(s.patch, Modifier.fillMaxWidth(), review?.onLineClick, review?.lineAnnotations, review?.hasAnnotations ?: { _, _ -> false })
@@ -174,8 +176,9 @@ fun GitPullRequestChanges(
                     modifier = Modifier.padding(top = 12.dp),
                 )
             }
+        }
 
-        ChangesState.Failed ->
+        ChangesState.Failed -> {
             FilledTonalButton(
                 onClick = { load() },
                 modifier = Modifier.padding(top = 8.dp).then(GitCardButtonHeight),
@@ -184,6 +187,7 @@ fun GitPullRequestChanges(
                 Icon(MaterialSymbols.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                 Text(stringRes(Res.string.git_pr_changes_retry), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 6.dp))
             }
+        }
     }
 }
 

@@ -46,9 +46,15 @@ class EventRef(
                 return EventRef(input, Filter(ids = listOf(code.lowercase()), limit = 1), emptySet(), null)
             }
             return when (val entity = Nip19Parser.uriToRoute(code)?.entity) {
-                is NNote -> EventRef(input, Filter(ids = listOf(entity.hex), limit = 1), emptySet(), null)
-                is NEvent -> EventRef(input, Filter(ids = listOf(entity.hex), limit = 1), entity.relay.toSet(), entity.author)
-                is NAddress ->
+                is NNote -> {
+                    EventRef(input, Filter(ids = listOf(entity.hex), limit = 1), emptySet(), null)
+                }
+
+                is NEvent -> {
+                    EventRef(input, Filter(ids = listOf(entity.hex), limit = 1), entity.relay.toSet(), entity.author)
+                }
+
+                is NAddress -> {
                     EventRef(
                         input,
                         Filter(
@@ -62,7 +68,11 @@ class EventRef(
                         entity.relay.toSet(),
                         entity.author,
                     )
-                else -> throw IllegalArgumentException("not an event reference: '$input' (expects a 64-hex id, note1…, nevent1… or naddr1…)")
+                }
+
+                else -> {
+                    throw IllegalArgumentException("not an event reference: '$input' (expects a 64-hex id, note1…, nevent1… or naddr1…)")
+                }
             }
         }
     }

@@ -97,11 +97,26 @@ class AndroidAppRunnerTest {
                     )
                     ok()
                 }
-                line.endsWith("devices -l") -> ok("List of devices attached\nemulator-5554 device model:sdk\n")
-                line.endsWith("getprop sys.boot_completed") -> ok("1")
-                line.endsWith("getprop ro.product.cpu.abilist") -> ok("x86_64,arm64-v8a\n")
-                line.contains(" install ") -> ok("Success\n")
-                else -> ok("Events injected: 1\n")
+
+                line.endsWith("devices -l") -> {
+                    ok("List of devices attached\nemulator-5554 device model:sdk\n")
+                }
+
+                line.endsWith("getprop sys.boot_completed") -> {
+                    ok("1")
+                }
+
+                line.endsWith("getprop ro.product.cpu.abilist") -> {
+                    ok("x86_64,arm64-v8a\n")
+                }
+
+                line.contains(" install ") -> {
+                    ok("Success\n")
+                }
+
+                else -> {
+                    ok("Events injected: 1\n")
+                }
             }
         }
 

@@ -72,16 +72,22 @@ object EmulatorDiscovery {
     ): List<File> {
         val roots =
             when {
-                os.startsWith("Mac", ignoreCase = true) -> listOf(File(home, "Library/Caches/TemporaryItems"))
-                os.startsWith("Windows", ignoreCase = true) ->
+                os.startsWith("Mac", ignoreCase = true) -> {
+                    listOf(File(home, "Library/Caches/TemporaryItems"))
+                }
+
+                os.startsWith("Windows", ignoreCase = true) -> {
                     listOfNotNull(env["LOCALAPPDATA"]?.let { File(it, "Temp") }, File(home, "AppData/Local/Temp"), File(tmp))
-                else ->
+                }
+
+                else -> {
                     listOfNotNull(
                         env["XDG_RUNTIME_DIR"]?.takeIf { it.isNotBlank() }?.let(::File),
                         File(home, ".android"),
                         File(tmp, "android-$user"),
                         File(tmp),
                     )
+                }
             }
         return roots.map { File(it, "avd/running") }.distinctBy { it.absolutePath }
     }

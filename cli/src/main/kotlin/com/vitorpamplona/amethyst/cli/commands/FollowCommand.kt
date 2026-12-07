@@ -115,19 +115,22 @@ object FollowCommand {
 
             val newEvent: ContactListEvent? =
                 when (op) {
-                    FollowOp.FOLLOW ->
+                    FollowOp.FOLLOW -> {
                         FollowActions.buildFollow(
                             signer = ctx.signer,
                             pubkeyToFollow = target,
                             currentContactList = latest,
                             relayHint = targetRelayHint,
                         )
-                    FollowOp.UNFOLLOW ->
+                    }
+
+                    FollowOp.UNFOLLOW -> {
                         FollowActions.buildUnfollow(
                             signer = ctx.signer,
                             pubkeyToUnfollow = target,
                             currentContactList = latest,
                         )
+                    }
                 }
 
             // No-op cases: already following / not following.

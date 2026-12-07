@@ -24,7 +24,7 @@ import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuild
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.isSuccess
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.coroutines.CancellationException
 import kotlinx.io.readByteArray
 
@@ -40,7 +40,7 @@ actual suspend fun IRoleBasedHttpClientBuilder.fetchPreviewText(url: String): St
             if (declared != null && declared > MAX_BYTES) return@execute null
             response
                 .bodyAsChannel()
-                .readRemaining(MAX_BYTES)
+                .readBuffer(MAX_BYTES)
                 .readByteArray()
                 .decodeToString()
         }

@@ -84,10 +84,13 @@ object CodeHighlighter {
                 val end = highlight.location.end.coerceIn(start, len)
                 if (start == end) return@forEach
                 when (highlight) {
-                    is ColorHighlight ->
+                    is ColorHighlight -> {
                         addStyle(SpanStyle(color = Color(0xFF000000L or (highlight.rgb.toLong() and 0xFFFFFF))), start, end)
-                    is BoldHighlight ->
+                    }
+
+                    is BoldHighlight -> {
                         addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, end)
+                    }
                 }
             }
         }

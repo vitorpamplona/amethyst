@@ -127,9 +127,18 @@ fun RenderAuction(
         MarketCardBody {
             MarketKindLabel(MaterialSymbols.Gavel, stringRes(Res.string.marketplace_auction)) {
                 when (times.phase) {
-                    AuctionPhase.LIVE -> MarketBadge(stringRes(Res.string.marketplace_auction_live_chip))
-                    AuctionPhase.UPCOMING -> MarketBadge(stringRes(Res.string.marketplace_auction_scheduled_chip))
-                    AuctionPhase.ENDED -> MarketBadge(stringRes(Res.string.marketplace_auction_ended_chip), warning = true)
+                    AuctionPhase.LIVE -> {
+                        MarketBadge(stringRes(Res.string.marketplace_auction_live_chip))
+                    }
+
+                    AuctionPhase.UPCOMING -> {
+                        MarketBadge(stringRes(Res.string.marketplace_auction_scheduled_chip))
+                    }
+
+                    AuctionPhase.ENDED -> {
+                        MarketBadge(stringRes(Res.string.marketplace_auction_ended_chip), warning = true)
+                    }
+
                     AuctionPhase.UNSCHEDULED -> {}
                 }
             }

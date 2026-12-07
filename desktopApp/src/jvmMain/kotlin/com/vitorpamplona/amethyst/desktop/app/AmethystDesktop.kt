@@ -296,14 +296,14 @@ fun main(args: Array<String>) {
     Runtime.getRuntime().addShutdownHook(
         Thread {
             // Removes the NIP-5F socket, so the next signer to start does not find a stale one.
-            runCatching { modules.localSignerServer.stop() }
-            runCatching { modules.flushUiPrefs() }
-            runCatching { modules.flushAccountSettings() }
-            runCatching { modules.flushMarmotReceivedState() }
+            val _ = runCatching { modules.localSignerServer.stop() }
+            val _ = runCatching { modules.flushUiPrefs() }
+            val _ = runCatching { modules.flushAccountSettings() }
+            val _ = runCatching { modules.flushMarmotReceivedState() }
             // Releases the native video and audio engines before the JVM goes.
             GlobalMediaPlayer.shutdown()
             modules.torManager.stopSync()
-            runCatching { nappletHost.shutdown() }
+            val _ = runCatching { nappletHost.shutdown() }
         },
     )
 
@@ -427,7 +427,10 @@ fun main(args: Array<String>) {
         var explainTray by remember { mutableStateOf(false) }
         val keepRunningInBackground: () -> Boolean = {
             when (BackgroundCloseRules.onClose(signerRunning, trayIcon != null)) {
-                BackgroundClose.QUIT -> false
+                BackgroundClose.QUIT -> {
+                    false
+                }
+
                 BackgroundClose.TRAY -> {
                     quitScope.launch {
                         if (withContext(Dispatchers.IO) { SystemTrayHost.showing() }) {
@@ -478,7 +481,11 @@ fun main(args: Array<String>) {
                         Desktop.getDesktop().isSupported(Desktop.Action.APP_EVENT_REOPENED) &&
                         Desktop.getDesktop().addAppEventListener(reopen).let { true }
                 }.getOrDefault(false)
-            onDispose { if (listening) runCatching { Desktop.getDesktop().removeAppEventListener(reopen) } }
+            onDispose {
+                if (listening) {
+                    val _ = runCatching { Desktop.getDesktop().removeAppEventListener(reopen) }
+                }
+            }
         }
 
         // The updater quits through here, as the Quit menu does: windows close, then the JVM exits.
@@ -745,7 +752,7 @@ fun main(args: Array<String>) {
     }
 
     // Every window is closed: the Quit menu, the updater, the last window's close button.
-    runCatching { nappletHost.shutdown() }
+    val _ = runCatching { nappletHost.shutdown() }
     exitProcess(0)
 }
 

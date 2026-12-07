@@ -78,7 +78,7 @@ object StoreFactory {
                 .trim()
                 .lowercase()
         return when {
-            key in SQLITE_BACKEND_KEYWORDS ->
+            key in SQLITE_BACKEND_KEYWORDS -> {
                 EventStore(
                     // `--db` wins; else the configured file unless the operator
                     // asked for an in-memory db (events vanish on restart).
@@ -88,6 +88,7 @@ object StoreFactory {
                     numReaders = config.database.readers ?: 4,
                     extraPragmas = extraPragmas,
                 )
+            }
 
             key in FS_BACKEND_KEYWORDS -> {
                 // `in_memory` is a SQLite concept — the FS store always needs
@@ -105,7 +106,9 @@ object StoreFactory {
                 )
             }
 
-            else -> loadCustom(config.database.backend.trim(), relay, strategy)
+            else -> {
+                loadCustom(config.database.backend.trim(), relay, strategy)
+            }
         }
     }
 

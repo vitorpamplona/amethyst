@@ -875,7 +875,10 @@ class FrontPagePrinter(
                         refresh()
                         ObserverStatus.Published(now())
                     }
-                    is ObserverPublishResult.Failed -> ObserverStatus.Failed(result.reason)
+
+                    is ObserverPublishResult.Failed -> {
+                        ObserverStatus.Failed(result.reason)
+                    }
                 }
             _observer.value = status
             status
@@ -1263,10 +1266,14 @@ fun scheduledOutcomeOf(ended: FrontPageRun?): ScheduledOutcome =
     when {
         // The press was taken: nothing was started.
         ended == null -> ScheduledOutcome.BUSY
+
         ended is FrontPageRun.Done && ended.result is PrintResult.Printed -> ScheduledOutcome.PRINTED
+
         ended == FrontPageRun.Cancelled -> ScheduledOutcome.CANCELLED
+
         // The page was dropped: another device's claim won before it was kept.
         ended == FrontPageRun.Idle -> ScheduledOutcome.LOST_CLAIM
+
         else -> ScheduledOutcome.FAILED
     }
 

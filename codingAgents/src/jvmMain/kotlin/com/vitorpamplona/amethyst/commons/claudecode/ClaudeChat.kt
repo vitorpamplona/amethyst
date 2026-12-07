@@ -981,25 +981,30 @@ class ClaudeChat internal constructor(
                     scope.launch { if (!renameLive(name)) Log.w(TAG) { "Could not name the session $name" } }
                 }
             }
+
             is AgentEvent.Reply -> {
                 transcript.addAssistantBlocks(event.content)
                 streamBuffer.setLength(0)
                 val used = event.contextTokens
                 publish { it.copy(streamingText = "", contextTokens = used ?: it.contextTokens) }
             }
+
             is AgentEvent.ToolResults -> {
                 transcript.addUserBlocks(event.content, typedByUser = false)
                 publish { it }
             }
+
             is AgentEvent.Subagent -> {
                 // A subagent's own messages go inside the call that started it.
                 if (event.fromAgent) transcript.addSubagentAssistant(event.toolUseId, event.content) else transcript.addSubagentUser(event.toolUseId, event.content)
                 publish { it }
             }
+
             AgentEvent.ReplyStarted -> {
                 streamBuffer.setLength(0)
                 publish { it.copy(streamingText = "") }
             }
+
             is AgentEvent.ReplyDelta -> {
                 // Many small deltas a second: each would re-lay the whole reply out.
                 streamBuffer.append(event.text)
@@ -1010,6 +1015,7 @@ class ClaudeChat internal constructor(
                     publish { it.copy(streamingText = text) }
                 }
             }
+
             is AgentEvent.ApprovalRequested -> {
                 val asked = event.request
                 // A call to one of this chat's own tools: say what it would do, from the tool itself.
@@ -1036,27 +1042,38 @@ class ClaudeChat internal constructor(
                     )
                 }
             }
+
             is AgentEvent.ApprovalWithdrawn -> {
                 publish { state ->
                     val left = state.pendingPermissions.filter { it.requestId != event.requestId }
                     state.copy(pendingPermissions = left, status = if (left.isEmpty() && state.status == ChatStatus.NEEDS_APPROVAL) ChatStatus.WORKING else state.status)
                 }
             }
-            is AgentEvent.Activity -> publish { it.copy(activity = event.text) }
-            is AgentEvent.ContextUsage -> publish { it.copy(contextTokens = event.tokens ?: it.contextTokens, contextWindow = event.window ?: it.contextWindow) }
+
+            is AgentEvent.Activity -> {
+                publish { it.copy(activity = event.text) }
+            }
+
+            is AgentEvent.ContextUsage -> {
+                publish { it.copy(contextTokens = event.tokens ?: it.contextTokens, contextWindow = event.window ?: it.contextWindow) }
+            }
+
             is AgentEvent.PlanUpdated -> {
                 transcript.setPlan(event.steps)
                 publish { it }
             }
+
             is AgentEvent.SubagentRunning -> {
                 transcript.setSubagentRunning(event.toolUseId, event.running)
                 publish { it }
             }
+
             is AgentEvent.BackgroundTasks -> {
                 publish { it.copy(backgroundTasks = event.tasks) }
                 // The sessions list shows whether a finished turn still waits on these.
                 onSessionChanged()
             }
+
             is AgentEvent.TurnEnded -> {
                 when {
                     event.interrupted -> transcript.addNotice(NoticeKind.INTERRUPTED)

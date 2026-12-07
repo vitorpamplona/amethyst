@@ -47,16 +47,23 @@ import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 fun Event.hasEncryptedContent(): Boolean =
     when (this) {
         is EncryptedDmEvent -> true
+
         is DraftWrapEvent -> true
+
         is SealEvent -> true
+
         is GiftWrapEvent -> true
+
         is ZapRequestEvent -> isPrivateZap()
+
         // Every NIP-51 list keeps its private members as a NIP-44 payload in `content`. The two
         // base classes cover all ~30 list kinds, present and future, which is the point: naming
         // them one at a time is how kind 30005 came to print its own ciphertext on screen.
         // A list with no private members carries an empty `content`, and the guard below skips it.
         is PrivateTagArrayEvent -> content.isNotEmpty()
+
         is PrivateReplaceableTagArrayEvent -> content.isNotEmpty()
+
         else -> false
     }
 

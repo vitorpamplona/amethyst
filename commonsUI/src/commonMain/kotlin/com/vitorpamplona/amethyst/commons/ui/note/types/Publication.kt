@@ -354,15 +354,22 @@ private fun ObservedSectionRow(
             // An index may list another index (a part holding chapters), and NKBIP-01 lets it
             // list long-form, wiki and spec events as sections too.
             is PublicationIndexEvent -> event.titleOrIdentifier()
+
             is PublicationContentEvent -> event.titleOrIdentifier()
+
             is LongFormContentEvent -> event.title()
+
             is WikiArticleEvent -> event.title()
+
             // A bookshelf directory lists whatever it likes, including another directory, so the
             // row has to name the library kinds too -- otherwise a nested entry falls through to
             // the section placeholder and reads "Untitled section", which it is not.
             is BookshelfDirectoryEvent -> event.titleOrIdentifier()
+
             is LearningResourceEvent -> event.titleOrIdentifier()
+
             is BlossomPieceIndexEvent -> event.titleOrIdentifier()
+
             else -> null
         } ?: ref.title ?: ref.fallbackTitle()
 

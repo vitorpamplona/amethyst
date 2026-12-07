@@ -188,23 +188,71 @@ class ReadingToolServer(
         arguments: JsonObject,
     ): HostToolResult =
         when (tool) {
-            LIST_FEEDS -> HostToolResult(listFeeds())
-            READ_FEED -> readFeed(arguments)
-            READ_BOOKMARKS -> readBookmarks(arguments)
-            READ_PINNED -> readNotes("Pinned notes", PinnedNotesFeedFilter(account).feed(), limitOf(arguments), load = true)
-            READ_LISTS -> readLists(arguments, private = false)
-            READ_FOLLOWS -> HostToolResult(readFollows(arguments))
-            READ_FOLLOWERS -> readFollowers(arguments)
-            READ_ARTICLES -> readScreenFeed(screenFeed("articles"), arguments)
-            READ_LIVE -> readScreenFeed(screenFeed("live"), arguments) { (it.event as? LiveActivitiesEvent)?.status() == StatusTag.STATUS.LIVE }
-            READ_COMMUNITIES -> HostToolResult(readCommunities())
-            READ_CALENDAR -> readScreenFeed(screenFeed("calendar"), arguments)
-            READ_ZAPS_RECEIVED -> readZaps(arguments, received = true, private = false)
-            READ_ZAPS_SENT -> readZaps(arguments, received = false, private = false)
-            READ_MUTES -> HostToolResult(readMutes(arguments))
-            READ_MY_NOTES -> readMyNotes(arguments)
-            READ_MENTIONS -> readMentions(arguments, private = false)
-            READ_PRIVATE ->
+            LIST_FEEDS -> {
+                HostToolResult(listFeeds())
+            }
+
+            READ_FEED -> {
+                readFeed(arguments)
+            }
+
+            READ_BOOKMARKS -> {
+                readBookmarks(arguments)
+            }
+
+            READ_PINNED -> {
+                readNotes("Pinned notes", PinnedNotesFeedFilter(account).feed(), limitOf(arguments), load = true)
+            }
+
+            READ_LISTS -> {
+                readLists(arguments, private = false)
+            }
+
+            READ_FOLLOWS -> {
+                HostToolResult(readFollows(arguments))
+            }
+
+            READ_FOLLOWERS -> {
+                readFollowers(arguments)
+            }
+
+            READ_ARTICLES -> {
+                readScreenFeed(screenFeed("articles"), arguments)
+            }
+
+            READ_LIVE -> {
+                readScreenFeed(screenFeed("live"), arguments) { (it.event as? LiveActivitiesEvent)?.status() == StatusTag.STATUS.LIVE }
+            }
+
+            READ_COMMUNITIES -> {
+                HostToolResult(readCommunities())
+            }
+
+            READ_CALENDAR -> {
+                readScreenFeed(screenFeed("calendar"), arguments)
+            }
+
+            READ_ZAPS_RECEIVED -> {
+                readZaps(arguments, received = true, private = false)
+            }
+
+            READ_ZAPS_SENT -> {
+                readZaps(arguments, received = false, private = false)
+            }
+
+            READ_MUTES -> {
+                HostToolResult(readMutes(arguments))
+            }
+
+            READ_MY_NOTES -> {
+                readMyNotes(arguments)
+            }
+
+            READ_MENTIONS -> {
+                readMentions(arguments, private = false)
+            }
+
+            READ_PRIVATE -> {
                 when (privateWhatOf(arguments.string("what"))) {
                     PrivateWhat.LISTS -> readLists(arguments, private = true)
                     PrivateWhat.MENTIONS -> readMentions(arguments, private = true)
@@ -212,8 +260,15 @@ class ReadingToolServer(
                     PrivateWhat.ZAPS_SENT -> readZaps(arguments, received = false, private = true)
                     null -> HostToolResult("`what` is one of ${PrivateWhat.entries.joinToString { it.word }}.", isError = true)
                 }
-            READ_TRUST -> readTrust(arguments)
-            else -> HostToolResult("No tool named $tool", isError = true)
+            }
+
+            READ_TRUST -> {
+                readTrust(arguments)
+            }
+
+            else -> {
+                HostToolResult("No tool named $tool", isError = true)
+            }
         }
 
     // ---- feeds ----
@@ -956,18 +1011,54 @@ class ReadingToolServer(
         ): TopFilter? {
             val value = text.trim().removePrefix("nostr:")
             return when {
-                value.equals("global", true) -> TopFilter.Global
-                value.equals("all_follows", true) -> TopFilter.AllFollows
-                value.equals("all_people_follows", true) -> TopFilter.AllUserFollows
-                value.equals("follows", true) -> TopFilter.DefaultFollows
-                value.equals("around_me", true) -> TopFilter.AroundMe
-                value.equals("mine", true) -> TopFilter.Mine
-                value.equals("all_algo_feeds", true) -> TopFilter.AllFavoriteAlgoFeeds
-                value.equals("mute_list", true) -> TopFilter.MuteList(muteListAddress)
-                value.startsWith("#") && value.length > 1 -> TopFilter.Hashtag(value.drop(1).lowercase())
-                value.startsWith("geohash:", true) && value.length > 8 -> TopFilter.Geohash(value.drop(8).lowercase())
-                value.startsWith("custom:", true) && value.length > 7 -> TopFilter.CustomFeed(value.drop(7))
-                value.startsWith("wss://", true) || value.startsWith("ws://", true) -> RelayUrlNormalizer.normalizeOrNull(value)?.let { TopFilter.Relay(it.url) }
+                value.equals("global", true) -> {
+                    TopFilter.Global
+                }
+
+                value.equals("all_follows", true) -> {
+                    TopFilter.AllFollows
+                }
+
+                value.equals("all_people_follows", true) -> {
+                    TopFilter.AllUserFollows
+                }
+
+                value.equals("follows", true) -> {
+                    TopFilter.DefaultFollows
+                }
+
+                value.equals("around_me", true) -> {
+                    TopFilter.AroundMe
+                }
+
+                value.equals("mine", true) -> {
+                    TopFilter.Mine
+                }
+
+                value.equals("all_algo_feeds", true) -> {
+                    TopFilter.AllFavoriteAlgoFeeds
+                }
+
+                value.equals("mute_list", true) -> {
+                    TopFilter.MuteList(muteListAddress)
+                }
+
+                value.startsWith("#") && value.length > 1 -> {
+                    TopFilter.Hashtag(value.drop(1).lowercase())
+                }
+
+                value.startsWith("geohash:", true) && value.length > 8 -> {
+                    TopFilter.Geohash(value.drop(8).lowercase())
+                }
+
+                value.startsWith("custom:", true) && value.length > 7 -> {
+                    TopFilter.CustomFeed(value.drop(7))
+                }
+
+                value.startsWith("wss://", true) || value.startsWith("ws://", true) -> {
+                    RelayUrlNormalizer.normalizeOrNull(value)?.let { TopFilter.Relay(it.url) }
+                }
+
                 value.startsWith("naddr1") -> {
                     val address = (Nip19Parser.uriToRoute(value)?.entity as? NAddress)?.address() ?: return null
                     when (address.kind) {
@@ -977,7 +1068,10 @@ class ReadingToolServer(
                         else -> TopFilter.PeopleList(address)
                     }
                 }
-                else -> null
+
+                else -> {
+                    null
+                }
             }
         }
 

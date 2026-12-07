@@ -257,6 +257,7 @@ object ZapCommand {
                 val settled = if (settleWith != null) settleEntry(ctx, settleWith, result.invoice, timeoutMs) else emptyMap()
                 Output.emit(base + settled)
             }
+
             is LightningAddressResolver.Result.Error -> {
                 Output.error("invoice_failed", result.message)
             }
@@ -275,9 +276,15 @@ object ZapCommand {
         timeoutMs: Long,
     ): Map<String, Any?> =
         when (val outcome = DebitCommands.settle(ctx, debit, timeoutMs) { it.payInvoice(bolt11, null) }) {
-            DebitCommands.Settle.Timeout -> mapOf("paid" to false, "pay_error" to "no response from the debit service")
-            DebitCommands.Settle.BadReply -> mapOf("paid" to false, "pay_error" to "debit reply was not a kind-21002 event")
-            is DebitCommands.Settle.Replied ->
+            DebitCommands.Settle.Timeout -> {
+                mapOf("paid" to false, "pay_error" to "no response from the debit service")
+            }
+
+            DebitCommands.Settle.BadReply -> {
+                mapOf("paid" to false, "pay_error" to "debit reply was not a kind-21002 event")
+            }
+
+            is DebitCommands.Settle.Replied -> {
                 if (outcome.response.isOk()) {
                     mapOf("paid" to true, "preimage" to outcome.response.preimage, "debit_request_id" to outcome.requestId)
                 } else {
@@ -287,6 +294,7 @@ object ZapCommand {
                         "debit_request_id" to outcome.requestId,
                     )
                 }
+            }
         }
 
     /**
@@ -333,8 +341,9 @@ object ZapCommand {
                         if (settleWith != null) entry.putAll(settleEntry(ctx, settleWith, result.invoice, timeoutMs))
                     }
 
-                    is LightningAddressResolver.Result.Error ->
+                    is LightningAddressResolver.Result.Error -> {
                         entry["invoice_error"] = result.message
+                    }
                 }
                 entry
             }

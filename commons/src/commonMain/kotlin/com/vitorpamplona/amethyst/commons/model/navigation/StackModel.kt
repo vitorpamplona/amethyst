@@ -67,17 +67,27 @@ class StackModel(
             return
         }
         when (kind) {
-            NavRequest.Kind.Push -> push(request.route)
+            NavRequest.Kind.Push -> {
+                push(request.route)
+            }
+
             NavRequest.Kind.Drawer -> {
                 finishComposer(request.origin)
                 push(request.route, drawerRoot = true)
             }
-            NavRequest.Kind.Section -> switchTab(request.route)
+
+            NavRequest.Kind.Section -> {
+                switchTab(request.route)
+            }
+
             NavRequest.Kind.Restart -> {
                 finishComposer(request.origin)
                 newStack(request.route)
             }
-            is NavRequest.Kind.Replace -> popUpTo(request.route, kind.klass)
+
+            is NavRequest.Kind.Replace -> {
+                popUpTo(request.route, kind.klass)
+            }
         }
     }
 

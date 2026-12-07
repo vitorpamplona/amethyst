@@ -122,10 +122,17 @@ class UploadOrchestrator(
             //      caller-requested preset.
             val reencode =
                 when {
-                    preCompressed != null -> ReencodeResult.Reencoded(preCompressed)
-                    bypassReencode || quality == null ->
+                    preCompressed != null -> {
+                        ReencodeResult.Reencoded(preCompressed)
+                    }
+
+                    bypassReencode || quality == null -> {
                         ReencodeResult.PassThrough(ImageReencoder.PassReason.BypassByUser)
-                    else -> ImageReencoder.reencode(file, quality)
+                    }
+
+                    else -> {
+                        ImageReencoder.reencode(file, quality)
+                    }
                 }
             val afterReencode =
                 when (reencode) {

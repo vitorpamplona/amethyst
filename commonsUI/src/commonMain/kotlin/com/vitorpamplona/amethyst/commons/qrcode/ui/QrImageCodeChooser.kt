@@ -160,7 +160,7 @@ fun QrImageCodeChooser(
 @Composable
 private fun codeLabel(payload: ScannedPayload): String =
     when (payload) {
-        is ScannedPayload.Nostr ->
+        is ScannedPayload.Nostr -> {
             when (payload.entity) {
                 is NPub, is NProfile -> stringRes(Res.string.qr_scanner_label_profile)
                 is NNote, is NEvent, is NAddress, is NEmbed -> stringRes(Res.string.qr_scanner_label_note)
@@ -168,14 +168,41 @@ private fun codeLabel(payload: ScannedPayload): String =
                 is NSec -> stringRes(Res.string.qr_scanner_label_nsec)
                 else -> stringRes(Res.string.qr_scanner_label_nostr)
             }
+        }
 
-        is ScannedPayload.HexKey -> stringRes(Res.string.qr_scanner_label_hex_key)
-        is ScannedPayload.PrivateKey -> stringRes(Res.string.qr_scanner_label_nsec)
-        is ScannedPayload.WalletConnect -> stringRes(Res.string.qr_scanner_label_wallet)
-        is ScannedPayload.Bunker -> stringRes(Res.string.qr_scanner_label_bunker)
-        is ScannedPayload.NostrConnect -> stringRes(Res.string.qr_scanner_label_signer)
-        is ScannedPayload.Lightning -> stringRes(Res.string.qr_scanner_label_lightning)
-        is ScannedPayload.Cashu -> stringRes(Res.string.qr_scanner_label_cashu)
-        is ScannedPayload.Web -> stringRes(Res.string.qr_scanner_label_web)
-        is ScannedPayload.Unknown -> stringRes(Res.string.qr_scanner_label_text)
+        is ScannedPayload.HexKey -> {
+            stringRes(Res.string.qr_scanner_label_hex_key)
+        }
+
+        is ScannedPayload.PrivateKey -> {
+            stringRes(Res.string.qr_scanner_label_nsec)
+        }
+
+        is ScannedPayload.WalletConnect -> {
+            stringRes(Res.string.qr_scanner_label_wallet)
+        }
+
+        is ScannedPayload.Bunker -> {
+            stringRes(Res.string.qr_scanner_label_bunker)
+        }
+
+        is ScannedPayload.NostrConnect -> {
+            stringRes(Res.string.qr_scanner_label_signer)
+        }
+
+        is ScannedPayload.Lightning -> {
+            stringRes(Res.string.qr_scanner_label_lightning)
+        }
+
+        is ScannedPayload.Cashu -> {
+            stringRes(Res.string.qr_scanner_label_cashu)
+        }
+
+        is ScannedPayload.Web -> {
+            stringRes(Res.string.qr_scanner_label_web)
+        }
+
+        is ScannedPayload.Unknown -> {
+            stringRes(Res.string.qr_scanner_label_text)
+        }
     }

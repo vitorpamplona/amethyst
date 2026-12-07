@@ -78,9 +78,12 @@ import okio.IOException
 fun mediaLoadFailureOf(throwable: Throwable?): MediaLoadFailure =
     when {
         throwable == null -> MediaLoadFailure.UNKNOWN
+
         throwable is HttpException -> MediaLoadFailure.fromHttpStatus(throwable.response.code)
+
         // Android's ImageDecoder.DecodeException is an IOException too, but the bytes arrived.
         throwable is IOException && throwable::class.simpleName?.contains("Decode") != true -> MediaLoadFailure.UNREACHABLE
+
         else -> MediaLoadFailure.NOT_MEDIA
     }
 
@@ -110,38 +113,49 @@ private fun failureWords(
     host: String,
 ): FailureWords =
     when (failure) {
-        MediaLoadFailure.GONE ->
+        MediaLoadFailure.GONE -> {
             FailureWords(
                 MaterialSymbols.HideImage,
                 stringRes(if (animated) Res.string.media_failed_gone_gif else Res.string.media_failed_gone_image),
                 stringRes(Res.string.media_failed_gone_detail, host),
             )
-        MediaLoadFailure.UNREACHABLE ->
+        }
+
+        MediaLoadFailure.UNREACHABLE -> {
             FailureWords(
                 MaterialSymbols.CloudOff,
                 stringRes(Res.string.media_failed_unreachable, host),
                 stringRes(Res.string.media_failed_unreachable_detail),
             )
-        MediaLoadFailure.REFUSED ->
+        }
+
+        MediaLoadFailure.REFUSED -> {
             FailureWords(
                 MaterialSymbols.Lock,
                 stringRes(Res.string.media_failed_refused, host),
                 stringRes(Res.string.media_failed_refused_detail),
             )
-        MediaLoadFailure.PAYMENT_REQUIRED ->
+        }
+
+        MediaLoadFailure.PAYMENT_REQUIRED -> {
             FailureWords(MaterialSymbols.Lock, stringRes(Res.string.media_failed_payment, host), null)
-        MediaLoadFailure.NOT_MEDIA ->
+        }
+
+        MediaLoadFailure.NOT_MEDIA -> {
             FailureWords(
                 MaterialSymbols.BrokenImage,
                 stringRes(if (animated) Res.string.media_failed_not_media_gif else Res.string.media_failed_not_media_image),
                 host,
             )
-        MediaLoadFailure.UNKNOWN ->
+        }
+
+        MediaLoadFailure.UNKNOWN -> {
             FailureWords(
                 MaterialSymbols.BrokenImage,
                 stringRes(if (animated) Res.string.media_failed_unknown_gif else Res.string.media_failed_unknown_image),
                 host,
             )
+        }
     }
 
 /** Below this a card drops its detail line and button; below [TILE_MIN] it keeps only the icon. */
@@ -182,7 +196,7 @@ fun MediaFailureCard(
         if (blossomOpener != null) {
             blossomOpener.open(url) { _, _ -> }
         } else {
-            runCatching { uriHandler.openUri(url) }
+            val _ = runCatching { uriHandler.openUri(url) }
         }
     }
     val action: Pair<String, () -> Unit> =

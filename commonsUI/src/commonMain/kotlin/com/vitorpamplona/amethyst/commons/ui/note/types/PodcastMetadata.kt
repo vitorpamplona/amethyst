@@ -191,7 +191,7 @@ fun RenderPodcastMetadata(
             if (fundingUrls.isNotEmpty() && !makeItShort) {
                 val uriHandler = LocalUriHandler.current
                 Button(
-                    onClick = { runCatching { uriHandler.openUri(fundingUrls.first()) } },
+                    onClick = { val _ = runCatching { uriHandler.openUri(fundingUrls.first()) } },
                     modifier = Modifier.fillMaxWidth().padding(top = Size5dp),
                 ) {
                     Icon(
@@ -215,7 +215,7 @@ fun RenderPodcastMetadata(
                     verticalArrangement = Arrangement.spacedBy(Size5dp),
                 ) {
                     websites.forEach { website ->
-                        PodcastLinkChip(website, MaterialSymbols.Public) { runCatching { uriHandler.openUri(website) } }
+                        PodcastLinkChip(website, MaterialSymbols.Public) { val _ = runCatching { uriHandler.openUri(website) } }
                     }
                 }
             }

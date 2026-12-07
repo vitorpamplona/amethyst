@@ -64,16 +64,27 @@ object DecodeCommand {
 
         val result: Map<String, Any?> =
             when (entity) {
-                is NPub -> mapOf("type" to "npub", "pubkey" to entity.hex)
-                is NSec -> mapOf("type" to "nsec", "private_key" to entity.hex, "pubkey" to entity.toPubKeyHex())
-                is NNote -> mapOf("type" to "note", "id" to entity.hex)
-                is NProfile ->
+                is NPub -> {
+                    mapOf("type" to "npub", "pubkey" to entity.hex)
+                }
+
+                is NSec -> {
+                    mapOf("type" to "nsec", "private_key" to entity.hex, "pubkey" to entity.toPubKeyHex())
+                }
+
+                is NNote -> {
+                    mapOf("type" to "note", "id" to entity.hex)
+                }
+
+                is NProfile -> {
                     mapOf(
                         "type" to "nprofile",
                         "pubkey" to entity.hex,
                         "relays" to entity.relay.map { it.url },
                     )
-                is NEvent ->
+                }
+
+                is NEvent -> {
                     mapOf(
                         "type" to "nevent",
                         "id" to entity.hex,
@@ -81,7 +92,9 @@ object DecodeCommand {
                         "kind" to entity.kind,
                         "relays" to entity.relay.map { it.url },
                     )
-                is NAddress ->
+                }
+
+                is NAddress -> {
                     mapOf(
                         "type" to "naddr",
                         "kind" to entity.kind,
@@ -89,9 +102,19 @@ object DecodeCommand {
                         "identifier" to entity.dTag,
                         "relays" to entity.relay.map { it.url },
                     )
-                is NRelay -> mapOf("type" to "nrelay", "relays" to entity.relay)
-                is NEmbed -> mapOf("type" to "nembed", "event" to CliJson.parse(entity.event.toJson()))
-                else -> return Output.error("bad_args", "unsupported entity type")
+                }
+
+                is NRelay -> {
+                    mapOf("type" to "nrelay", "relays" to entity.relay)
+                }
+
+                is NEmbed -> {
+                    mapOf("type" to "nembed", "event" to CliJson.parse(entity.event.toJson()))
+                }
+
+                else -> {
+                    return Output.error("bad_args", "unsupported entity type")
+                }
             }
 
         Output.emit(result)

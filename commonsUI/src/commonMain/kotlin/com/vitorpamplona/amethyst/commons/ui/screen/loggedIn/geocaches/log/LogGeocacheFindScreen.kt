@@ -237,28 +237,34 @@ fun LogGeocacheFindScreen(
                 )
             } else {
                 when (model.scanOutcome.value) {
-                    ScanOutcome.VERIFIED ->
+                    ScanOutcome.VERIFIED -> {
                         ProofStamp(
                             text = stringRes(Res.string.geocache_log_proof_verified),
                             color = rememberGeocachePalette().proven,
                             glyph = "🔐",
                             celebrate = true,
                         )
-                    ScanOutcome.NOT_A_KEY ->
+                    }
+
+                    ScanOutcome.NOT_A_KEY -> {
                         ProofStamp(
                             text = stringRes(Res.string.geocache_log_proof_bad_code),
                             color = MaterialTheme.colorScheme.error,
                             glyph = "⚠️",
                             celebrate = false,
                         )
-                    ScanOutcome.WRONG_CACHE ->
+                    }
+
+                    ScanOutcome.WRONG_CACHE -> {
                         ProofStamp(
                             text = stringRes(Res.string.geocache_log_proof_wrong_cache),
                             color = MaterialTheme.colorScheme.error,
                             glyph = "⚠️",
                             celebrate = false,
                         )
-                    ScanOutcome.NONE -> Unit
+                    }
+
+                    ScanOutcome.NONE -> {}
                 }
 
                 OutlinedButton(onClick = { scanning = true }) {

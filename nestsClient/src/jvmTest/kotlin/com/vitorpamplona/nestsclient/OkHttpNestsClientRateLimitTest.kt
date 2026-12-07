@@ -298,7 +298,7 @@ private class TinyHttpServer : AutoCloseable {
 
     override fun close() {
         running.set(false)
-        runCatching { socket.close() }
-        runCatching { acceptor.join(1_000) }
+        val _ = runCatching { socket.close() }
+        val _ = runCatching { acceptor.join(1_000) }
     }
 }

@@ -340,14 +340,24 @@ private fun Medal(
             contentAlignment = Alignment.Center,
         ) {
             when (outcome.perspective) {
-                Perspective.DRAW ->
+                Perspective.DRAW -> {
                     Row(horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
                         ChessKing(Color.WHITE, Modifier.size(32.dp))
                         ChessKing(Color.BLACK, Modifier.size(32.dp))
                     }
-                Perspective.LOST -> ChessKing(myColor ?: Color.WHITE, Modifier.size(40.dp).rotate(tipDegrees))
-                Perspective.WON -> ChessKing(myColor ?: outcome.winner ?: Color.WHITE, Modifier.size(42.dp))
-                Perspective.SPECTATOR -> ChessKing(outcome.winner ?: Color.WHITE, Modifier.size(42.dp))
+                }
+
+                Perspective.LOST -> {
+                    ChessKing(myColor ?: Color.WHITE, Modifier.size(40.dp).rotate(tipDegrees))
+                }
+
+                Perspective.WON -> {
+                    ChessKing(myColor ?: outcome.winner ?: Color.WHITE, Modifier.size(42.dp))
+                }
+
+                Perspective.SPECTATOR -> {
+                    ChessKing(outcome.winner ?: Color.WHITE, Modifier.size(42.dp))
+                }
             }
         }
     }

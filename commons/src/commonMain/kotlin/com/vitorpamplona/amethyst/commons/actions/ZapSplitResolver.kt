@@ -101,16 +101,18 @@ object ZapSplitResolver {
 
         val raw: List<Recipient?> =
             when {
-                splits.isNotEmpty() ->
+                splits.isNotEmpty() -> {
                     splits.map { setup ->
                         when (setup) {
-                            is ZapSplitSetupLnAddress ->
+                            is ZapSplitSetupLnAddress -> {
                                 Recipient(
                                     lnAddress = setup.lnAddress,
                                     pubkey = null,
                                     weight = setup.weight,
                                     relay = null,
                                 )
+                            }
+
                             is ZapSplitSetup -> {
                                 val ln = lookupLnAddress(setup.pubKeyHex)
                                 if (ln != null) {
@@ -126,8 +128,9 @@ object ZapSplitResolver {
                             }
                         }
                     }
+                }
 
-                zappedEvent is LiveActivitiesEvent && zappedEvent.hasHost() ->
+                zappedEvent is LiveActivitiesEvent && zappedEvent.hasHost() -> {
                     zappedEvent.hosts().map { host ->
                         val ln = lookupLnAddress(host.pubKey)
                         if (ln != null) {
@@ -141,6 +144,7 @@ object ZapSplitResolver {
                             null
                         }
                     }
+                }
 
                 zappedEvent is AppDefinitionEvent -> {
                     val appLn = zappedEvent.appMetaData()?.lnAddress()

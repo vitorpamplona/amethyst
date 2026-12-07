@@ -134,8 +134,11 @@ class GitMergeViewModel(
             wasHidden = (current as? GitMergeUiState.Merging)?.hidden == true
             when {
                 wasHidden && (outcome != null || failure != null) -> GitMergeUiState.Idle
+
                 outcome != null -> GitMergeUiState.Done(outcome)
+
                 failure != null -> GitMergeUiState.Error(failure)
+
                 // A signer that refused before anything was pushed: ready to try again.
                 else -> GitMergeUiState.Checked(ready)
             }

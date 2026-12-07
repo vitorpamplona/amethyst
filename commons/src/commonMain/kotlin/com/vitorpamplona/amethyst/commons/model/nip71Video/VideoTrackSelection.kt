@@ -69,9 +69,11 @@ fun VideoEvent.selectVideoTrack(): VideoMeta? {
     val selected =
         when {
             hls.isEmpty() -> candidates.first()
+
             // Nothing declares a resolution, so there is no ladder to compare: fall back to tag
             // order, where the master-first convention puts the manifest first.
             hls.none { it.dimension != null } -> hls.first()
+
             // maxByOrNull keeps the first of equal maxima, which is the master under that same
             // convention, since it advertises the top rung of its own ladder.
             else -> hls.maxByOrNull { it.pixelCount() } ?: hls.first()

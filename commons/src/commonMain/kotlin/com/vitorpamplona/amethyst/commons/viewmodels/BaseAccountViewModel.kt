@@ -2981,9 +2981,13 @@ open class BaseAccountViewModel(
     ) {
         val relays = account.marmot.marmotGroupRelays(nostrGroupId).toList()
         when (icon) {
-            is MarmotGroupIconChange.Keep -> Unit
-            is MarmotGroupIconChange.Clear -> manager.setGroupImage(nostrGroupId, null, relays)
-            is MarmotGroupIconChange.Set ->
+            is MarmotGroupIconChange.Keep -> {}
+
+            is MarmotGroupIconChange.Clear -> {
+                manager.setGroupImage(nostrGroupId, null, relays)
+            }
+
+            is MarmotGroupIconChange.Set -> {
                 manager.setGroupImage(
                     nostrGroupId,
                     GroupBlossomImageV1(
@@ -2995,6 +2999,7 @@ open class BaseAccountViewModel(
                     ),
                     relays,
                 )
+            }
         }
     }
 

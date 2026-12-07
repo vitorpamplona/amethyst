@@ -186,9 +186,18 @@ object NappletEmbedContract {
     ) {
         val name =
             when (state) {
-                NappletSessionState.Loading -> "LOADING"
-                NappletSessionState.WaitingForTor -> "WAITING_FOR_TOR"
-                NappletSessionState.Showing -> "SHOWING"
+                NappletSessionState.Loading -> {
+                    "LOADING"
+                }
+
+                NappletSessionState.WaitingForTor -> {
+                    "WAITING_FOR_TOR"
+                }
+
+                NappletSessionState.Showing -> {
+                    "SHOWING"
+                }
+
                 is NappletSessionState.Failed -> {
                     data.putString(KEY_SESSION_FAILURE, state.reason.name)
                     "FAILED"

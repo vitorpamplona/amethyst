@@ -135,8 +135,8 @@ internal fun LockScreen(
                     }
                 }
                 // Ask straight away: the user came here to get in.
-                LaunchedEffect(Unit) { unlock() }
-                Button(onClick = { unlock() }, enabled = prompter.available) {
+                LaunchedEffect(Unit) { val _ = unlock() }
+                Button(onClick = { val _ = unlock() }, enabled = prompter.available) {
                     Text(text = stringRes(Res.string.privacy_lock_unlock))
                 }
             }
@@ -164,7 +164,7 @@ private fun PasswordUnlock(
     }
     val waiting = secondsLeft > 0
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
+    LaunchedEffect(Unit) { val _ = runCatching { focusRequester.requestFocus() } }
 
     val submit = {
         if (!waiting && !checking && password.isNotEmpty()) {
@@ -220,7 +220,8 @@ private fun PasswordUnlock(
                     null
                 }
             },
-        visualTransformation = PasswordVisualTransformation(),
+        // VisualTransformation is deprecated along with the value-based text fields this one still is.
+        visualTransformation = @Suppress("DEPRECATION") PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { submit() }),
         modifier = Modifier.widthIn(max = 320.dp).focusRequester(focusRequester),

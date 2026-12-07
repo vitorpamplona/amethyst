@@ -907,10 +907,14 @@ private fun WalletCard(
                             )
                         }
 
-                        hideBalance -> BalanceDots(pulsing = false)
+                        hideBalance -> {
+                            BalanceDots(pulsing = false)
+                        }
 
                         // Never a false 0: until the wallet answers, pulse.
-                        walletInfo.balanceSats == null -> BalanceDots(pulsing = true)
+                        walletInfo.balanceSats == null -> {
+                            BalanceDots(pulsing = true)
+                        }
 
                         else -> {
                             val formattedBalance =

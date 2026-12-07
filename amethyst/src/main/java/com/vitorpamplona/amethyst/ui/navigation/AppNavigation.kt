@@ -170,9 +170,13 @@ internal fun NavigateIfIntentRequested(
             Snapshot.withoutReadObservation {
                 when (target) {
                     ShareTarget.HIGHLIGHT -> isBaseRoute<Route.NewHighlight>(nav)
+
                     ShareTarget.DIRECT_MESSAGE -> isBaseRoute<Route.ShareToDM>(nav)
+
                     ShareTarget.NEW_POST -> isBaseRoute<Route.NewShortNote>(nav)
+
                     ShareTarget.PICTURE, ShareTarget.SHORT_VIDEO, ShareTarget.VIDEO -> false
+
                     // Always re-runs: the route carries the image, so a second share of a different
                     // picture must decode that one rather than sit on the previous result.
                     ShareTarget.SCAN_QR -> false
@@ -202,15 +206,32 @@ internal fun NavigateIfIntentRequested(
                     ),
                 )
             }
+
             // The single-file composers take the first URI: only the media targets declare
             // SEND_MULTIPLE, so anything else can only be carrying one.
-            ShareTarget.DIRECT_MESSAGE -> nav.newStack(Route.ShareToDM(message = message, attachment = attachments.firstOrNull()))
-            ShareTarget.PICTURE -> nav.navToSharedFeed(Route.Pictures(attachments = attachments, message = message))
-            ShareTarget.SHORT_VIDEO -> nav.navToSharedFeed(Route.Shorts(attachments = attachments, message = message))
-            ShareTarget.VIDEO -> nav.navToSharedFeed(Route.Video(attachments = attachments, message = message))
-            ShareTarget.NEW_POST -> nav.newStack(Route.NewShortNote(message = message, attachment = attachments.firstOrNull()))
-            ShareTarget.SCAN_QR ->
+            ShareTarget.DIRECT_MESSAGE -> {
+                nav.newStack(Route.ShareToDM(message = message, attachment = attachments.firstOrNull()))
+            }
+
+            ShareTarget.PICTURE -> {
+                nav.navToSharedFeed(Route.Pictures(attachments = attachments, message = message))
+            }
+
+            ShareTarget.SHORT_VIDEO -> {
+                nav.navToSharedFeed(Route.Shorts(attachments = attachments, message = message))
+            }
+
+            ShareTarget.VIDEO -> {
+                nav.navToSharedFeed(Route.Video(attachments = attachments, message = message))
+            }
+
+            ShareTarget.NEW_POST -> {
+                nav.newStack(Route.NewShortNote(message = message, attachment = attachments.firstOrNull()))
+            }
+
+            ShareTarget.SCAN_QR -> {
                 attachments.firstOrNull()?.let { nav.newStack(Route.ScanQrImage(it)) }
+            }
         }
 
         // Consume the launch intent so a later recomposition can't re-fire
@@ -289,7 +310,7 @@ internal fun NavigateIfIntentRequested(
                         // they always navigate: the route carries the attachment, so the composer opens
                         // on the newly shared file even when the feed itself is already on screen.
                         when (target) {
-                            ShareTarget.HIGHLIGHT ->
+                            ShareTarget.HIGHLIGHT -> {
                                 if (!isBaseRoute<Route.NewHighlight>(nav)) {
                                     val parsed = message?.let { SharedHighlightParser.parse(it) }
                                     nav.newStack(
@@ -301,22 +322,35 @@ internal fun NavigateIfIntentRequested(
                                         ),
                                     )
                                 }
+                            }
 
-                            ShareTarget.DIRECT_MESSAGE ->
+                            ShareTarget.DIRECT_MESSAGE -> {
                                 if (!isBaseRoute<Route.ShareToDM>(nav)) {
                                     nav.newStack(Route.ShareToDM(message = message, attachment = attachment))
                                 }
+                            }
 
-                            ShareTarget.PICTURE -> nav.navToSharedFeed(Route.Pictures(attachments = attachments, message = message))
-                            ShareTarget.SHORT_VIDEO -> nav.navToSharedFeed(Route.Shorts(attachments = attachments, message = message))
-                            ShareTarget.VIDEO -> nav.navToSharedFeed(Route.Video(attachments = attachments, message = message))
+                            ShareTarget.PICTURE -> {
+                                nav.navToSharedFeed(Route.Pictures(attachments = attachments, message = message))
+                            }
 
-                            ShareTarget.NEW_POST ->
+                            ShareTarget.SHORT_VIDEO -> {
+                                nav.navToSharedFeed(Route.Shorts(attachments = attachments, message = message))
+                            }
+
+                            ShareTarget.VIDEO -> {
+                                nav.navToSharedFeed(Route.Video(attachments = attachments, message = message))
+                            }
+
+                            ShareTarget.NEW_POST -> {
                                 if (!consumesSharesInPlace(nav) && (message != null || attachment != null)) {
                                     nav.newStack(Route.NewShortNote(message = message, attachment = attachment))
                                 }
+                            }
 
-                            ShareTarget.SCAN_QR -> attachment?.let { nav.newStack(Route.ScanQrImage(it)) }
+                            ShareTarget.SCAN_QR -> {
+                                attachment?.let { nav.newStack(Route.ScanQrImage(it)) }
+                            }
                         }
                     } else {
                         val uri = intent.data?.toString()

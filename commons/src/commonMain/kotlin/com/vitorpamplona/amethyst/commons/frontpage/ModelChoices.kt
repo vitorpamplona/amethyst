@@ -150,11 +150,16 @@ object ModelChoices {
             joined.joinToString(" ") { word ->
                 when {
                     word.lowercase() in UPPER -> word.uppercase()
+
                     word.lowercase() in CASED -> CASED.getValue(word.lowercase())
+
                     // OpenAI's reasoning models are written lower case: o3, o4-mini.
                     O_SERIES.matches(word) -> word.lowercase()
+
                     SIZE.matches(word) -> word.uppercase()
+
                     word.first().isLetter() -> word.replaceFirstChar { it.uppercaseChar() }
+
                     else -> word
                 }
             }
@@ -254,7 +259,7 @@ class ModelCatalog(
         val vendors = HashMap<String, String>()
         entries.forEach { entry ->
             if (words.isNotEmpty() && !words.all { it in entry.haystack }) return@forEach
-            vendors.getOrPut(entry.label) { entry.vendor }
+            val _ = vendors.getOrPut(entry.label) { entry.vendor }
             groups.getOrPut(entry.label) { mutableListOf() } += entry.choice
         }
         val known = groups.filterKeys { it.isNotEmpty() }.map { (label, models) -> ModelVendorGroup(vendors.getValue(label), label, models) }

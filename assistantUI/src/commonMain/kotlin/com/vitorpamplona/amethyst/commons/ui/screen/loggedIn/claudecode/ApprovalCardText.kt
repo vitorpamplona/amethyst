@@ -317,22 +317,28 @@ fun approvalCardText(card: ApprovalCard): String = card.lines.map { cardText(it)
 @Composable
 private fun cardText(text: CardText): String =
     when (text) {
-        is CardText.Verbatim -> text.text
+        is CardText.Verbatim -> {
+            text.text
+        }
+
         is CardText.Text -> {
             val args = text.args.map { cardText(it) }
             stringRes(text.key.resource(), *args.toTypedArray())
         }
+
         is CardText.Count -> {
             val args = text.args.map { cardText(it) }
             // The plural form follows the count; a count past Int's range takes the form of the largest.
             pluralStringRes(text.key.resource(), text.count.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(), NumberFormat.getIntegerInstance().format(text.count), *args.toTypedArray())
         }
-        is CardText.Items ->
+
+        is CardText.Items -> {
             if (text.items.isEmpty()) {
                 stringRes(CardKey.NONE.resource())
             } else {
                 text.items.map { cardText(it) }.joinToString(", ")
             }
+        }
     }
 
 /** The string resource of each card sentence. Exhaustive: a new [CardKey] without one doesn't build. */

@@ -102,12 +102,18 @@ object X509Summary {
     ): String? {
         val bytes = der.copyOfRange(value.start, value.end)
         return when (value.tag) {
-            UTF8_STRING, PRINTABLE_STRING, IA5_STRING, T61_STRING -> bytes.decodeToString()
+            UTF8_STRING, PRINTABLE_STRING, IA5_STRING, T61_STRING -> {
+                bytes.decodeToString()
+            }
+
             BMP_STRING -> {
                 val chars = CharArray(bytes.size / 2) { i -> (((bytes[2 * i].toInt() and 0xFF) shl 8) or (bytes[2 * i + 1].toInt() and 0xFF)).toChar() }
                 chars.concatToString()
             }
-            else -> null
+
+            else -> {
+                null
+            }
         }
     }
 
@@ -126,11 +132,15 @@ object X509Summary {
                     val yy = digits.substring(0, 2).toIntOrNull() ?: return null
                     (if (yy >= 50) 1900 + yy else 2000 + yy) to digits.substring(2)
                 }
+
                 GENERALIZED_TIME -> {
                     if (digits.length != 14) return null
                     (digits.substring(0, 4).toIntOrNull() ?: return null) to digits.substring(4)
                 }
-                else -> return null
+
+                else -> {
+                    return null
+                }
             }
         val month = rest.substring(0, 2).toIntOrNull() ?: return null
         val day = rest.substring(2, 4).toIntOrNull() ?: return null

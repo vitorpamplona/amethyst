@@ -127,23 +127,38 @@ internal fun toolLabel(
     call: ChatItem.ToolCall,
 ): String =
     when (view) {
-        is ToolView.Command -> view.command.lineSequence().first()
-        is ToolView.FileRead ->
+        is ToolView.Command -> {
+            view.command.lineSequence().first()
+        }
+
+        is ToolView.FileRead -> {
             when {
                 view.fromLine != null && view.toLine != null -> view.path + "  " + stringRes(Res.string.claude_code_tool_lines, view.fromLine!!, view.toLine!!)
                 view.fromLine != null -> view.path + "  " + stringRes(Res.string.claude_code_tool_from_line, view.fromLine!!)
                 else -> view.path
             }
-        is ToolView.Search -> view.scope?.let { stringRes(Res.string.claude_code_tool_search_in, view.pattern, it) } ?: view.pattern
-        is ToolView.Web -> view.target
-        is ToolView.FileChange -> view.path
+        }
+
+        is ToolView.Search -> {
+            view.scope?.let { stringRes(Res.string.claude_code_tool_search_in, view.pattern, it) } ?: view.pattern
+        }
+
+        is ToolView.Web -> {
+            view.target
+        }
+
+        is ToolView.FileChange -> {
+            view.path
+        }
+
         // An in-app tool's arguments, plainly: `theme DARK`.
-        is ToolView.Raw, null ->
+        is ToolView.Raw, null -> {
             if (call.name.startsWith("mcp__")) {
                 ToolViews.argumentsLine(call.input)
             } else {
                 call.summary ?: ""
             }
+        }
     }
 
 /**
@@ -225,12 +240,16 @@ private fun ToolBody(
             CodeBlock("$ " + view.command)
             call.result?.takeIf { it.isNotBlank() }?.let { CodeBlock(it.take(RESULT_SHOWN), resultColor) }
         }
+
         is ToolView.FileChange -> {
             if (!call.isError) FileChangeDiff(view)
             call.result?.takeIf { call.isError }?.let { CodeBlock(it.take(RESULT_SHOWN), resultColor) }
         }
-        is ToolView.FileRead, is ToolView.Search, is ToolView.Web ->
+
+        is ToolView.FileRead, is ToolView.Search, is ToolView.Web -> {
             call.result?.takeIf { it.isNotBlank() }?.let { CodeBlock(it.take(RESULT_SHOWN), resultColor) }
+        }
+
         is ToolView.Raw, null -> {
             ToolSectionLabel(stringRes(Res.string.claude_code_tool_input))
             CodeBlock(call.input)
@@ -263,7 +282,11 @@ private fun SubagentBody(
                     ToolCallRow(item, cwd, running)
                 }
             }
-            is ChatItem.AssistantText -> ChatMarkdown(item.text, onLink, Modifier.fillMaxWidth().padding(vertical = 2.dp), style = style, textStyle = MaterialTheme.typography.bodySmall)
+
+            is ChatItem.AssistantText -> {
+                ChatMarkdown(item.text, onLink, Modifier.fillMaxWidth().padding(vertical = 2.dp), style = style, textStyle = MaterialTheme.typography.bodySmall)
+            }
+
             else -> {}
         }
     }

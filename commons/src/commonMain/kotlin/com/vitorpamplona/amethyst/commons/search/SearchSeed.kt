@@ -95,9 +95,13 @@ object SearchSeed {
 fun TopFilter.asSearchQuery(mePubkeyHex: HexKey?): SearchQuery =
     when (this) {
         is TopFilter.Hashtag -> SearchSeed.byHashtag(tag)
+
         is TopFilter.Geohash -> SearchSeed.byGeohash(tag)
+
         is TopFilter.Mine -> mePubkeyHex?.let { SearchSeed.byAuthor(it) } ?: SearchQuery.EMPTY
+
         // A community's own address, asked with `#a` — the tag its posts carry.
         is TopFilter.Community -> SearchQuery(addrs = persistentListOf(address.toValue()))
+
         else -> SearchQuery.EMPTY
     }

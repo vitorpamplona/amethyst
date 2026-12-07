@@ -420,17 +420,30 @@ fun MediaStudio(
                         contentAlignment = Alignment.Center,
                     ) {
                         when (tool) {
-                            StudioTool.QUALITY -> QualityTool(current, previews, cropped, uploader)
-                            StudioTool.TRIM -> TrimTool(current, uploader, trimSession, enabled = !isUploading)
-                            StudioTool.CROP ->
+                            StudioTool.QUALITY -> {
+                                QualityTool(current, previews, cropped, uploader)
+                            }
+
+                            StudioTool.TRIM -> {
+                                TrimTool(current, uploader, trimSession, enabled = !isUploading)
+                            }
+
+                            StudioTool.CROP -> {
                                 CropTool(
                                     current,
                                     aspect = cropAspects[current] ?: CropAspect.FREE,
                                     enabled = !isUploading,
                                     onAspect = { cropAspects[current] = it },
                                 )
-                            StudioTool.ALT -> AltTool(current)
-                            StudioTool.PRIVACY -> PrivacyTool(current, uploader.videoCompression, showSensitive, privacyExtras)
+                            }
+
+                            StudioTool.ALT -> {
+                                AltTool(current)
+                            }
+
+                            StudioTool.PRIVACY -> {
+                                PrivacyTool(current, uploader.videoCompression, showSensitive, privacyExtras)
+                            }
                         }
                     }
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -569,13 +582,16 @@ private fun StudioPreview(
             )
         }
 
-        media.isVideo() == true -> VideoPreview(item, uploader)
+        media.isVideo() == true -> {
+            VideoPreview(item, uploader)
+        }
 
-        else ->
+        else -> {
             FilePreviewPlaceholder(
                 icon = fileSymbol(media),
                 label = uploader.displayName(media.uri) ?: media.mimeType ?: "",
             )
+        }
     }
 }
 
@@ -810,7 +826,7 @@ private fun Thumbnail(
     ) {
         val media = item.media
         when {
-            media.isImage() == true ->
+            media.isImage() == true -> {
                 CroppedImage(
                     media.uri.toString(),
                     item.options.crop,
@@ -820,8 +836,15 @@ private fun Thumbnail(
                     onAspect = { item.displayAspectRatio = it },
                     animated = media.isAnimated(),
                 )
-            media.isVideo() == true -> rememberVideoThumbnail(media)?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-            else -> Icon(fileSymbol(media), contentDescription = null)
+            }
+
+            media.isVideo() == true -> {
+                rememberVideoThumbnail(media)?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+            }
+
+            else -> {
+                Icon(fileSymbol(media), contentDescription = null)
+            }
         }
         when (state) {
             is UploadingState.Error -> Icon(MaterialSymbols.ErrorOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
@@ -936,19 +959,27 @@ private fun QualityTool(
     val support = uploader.videoCompression
     val isVideo = media.isVideo() == true
     when {
-        isVideo && support == VideoCompressionSupport.NeedsFfmpeg ->
+        isVideo && support == VideoCompressionSupport.NeedsFfmpeg -> {
             Text(stringRes(Res.string.video_compression_needs_ffmpeg), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+        }
 
-        media.isGif() ->
+        media.isGif() -> {
             SwitchRow(stringRes(Res.string.convert_gif_to_mp4_label), stringRes(Res.string.media_studio_gif_description), item.options.convertGifToMp4, MaterialSymbols.Movie) {
                 item.options = item.options.copy(convertGifToMp4 = it)
             }
+        }
 
-        isVideo -> VideoQuality(item, uploader)
+        isVideo -> {
+            VideoQuality(item, uploader)
+        }
 
-        media.isCompressible() -> ImageQuality(item, cropped.sourceFor(item), previews, uploader)
+        media.isCompressible() -> {
+            ImageQuality(item, cropped.sourceFor(item), previews, uploader)
+        }
 
-        else -> Text(stringRes(Res.string.media_studio_no_options), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else -> {
+            Text(stringRes(Res.string.media_studio_no_options), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

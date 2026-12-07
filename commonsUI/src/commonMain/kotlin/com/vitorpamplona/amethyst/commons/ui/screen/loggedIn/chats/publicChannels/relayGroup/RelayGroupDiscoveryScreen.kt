@@ -196,10 +196,13 @@ fun RelayGroupDiscoveryScreen(
                                 contentType = { _, entry -> entry::class },
                             ) { _, entry ->
                                 when (entry) {
-                                    is RelayRailEntry.Header ->
+                                    is RelayRailEntry.Header -> {
                                         RelayRailHeader(entry.relay, entry.groupCount, Modifier.animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut), accountViewModel, nav)
-                                    is RelayRailEntry.GroupRow ->
+                                    }
+
+                                    is RelayRailEntry.GroupRow -> {
                                         RelayGroupRailRow(entry.note, entry.isFirst, entry.isLast, Modifier.animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut), follows.authors, accountViewModel, nav)
+                                    }
                                 }
                             }
                         }
@@ -616,7 +619,7 @@ private fun RelayGroupPreviewLine(
 @Composable
 private fun RelayGroupStatusPill(channel: RelayGroupChannel) {
     when {
-        channel.hasLivekit() ->
+        channel.hasLivekit() -> {
             Surface(shape = RoundedCornerShape(6.dp), color = RelayGroupLiveColor.copy(alpha = 0.16f)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -632,12 +635,18 @@ private fun RelayGroupStatusPill(channel: RelayGroupChannel) {
                     )
                 }
             }
+        }
+
         // `closed` alone doesn't mean invite-only on Buzz (it stamps every channel); only badge it
         // where membership is actually required to participate.
-        channel.requiresMembershipToPost() && channel.isClosed() ->
+        channel.requiresMembershipToPost() && channel.isClosed() -> {
             TonalTextPill(stringRes(Res.string.relay_group_badge_invite_only))
-        channel.isPrivate() ->
+        }
+
+        channel.isPrivate() -> {
             TonalTextPill(stringRes(Res.string.relay_group_badge_private))
+        }
+
         else -> {}
     }
 }

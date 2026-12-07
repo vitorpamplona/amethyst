@@ -108,7 +108,7 @@ fun MarmotDevicesPrompts(
     val request = attention.linkRequest
     val signIn = attention.signIn
     when {
-        attention.unlinked ->
+        attention.unlinked -> {
             AlertDialog(
                 onDismissRequest = onUnlinkedSeen,
                 icon = { Icon(symbol = MaterialSymbols.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
@@ -116,7 +116,9 @@ fun MarmotDevicesPrompts(
                 text = { Text(stringRes(Res.string.marmot_devices_unlinked_body)) },
                 confirmButton = { TextButton(onClick = onUnlinkedSeen) { Text(stringRes(Res.string.dismiss)) } },
             )
-        request != null ->
+        }
+
+        request != null -> {
             AlertDialog(
                 onDismissRequest = {},
                 icon = { Icon(symbol = MaterialSymbols.PhonelinkLock, contentDescription = null) },
@@ -125,7 +127,9 @@ fun MarmotDevicesPrompts(
                 confirmButton = { TextButton(onClick = { onCompare(request) }) { Text(stringRes(Res.string.marmot_link_request_compare)) } },
                 dismissButton = { TextButton(onClick = { onIgnore(request) }) { Text(stringRes(Res.string.marmot_link_request_ignore)) } },
             )
-        signIn != null ->
+        }
+
+        signIn != null -> {
             AlertDialog(
                 onDismissRequest = {},
                 icon = { Icon(symbol = MaterialSymbols.Security, contentDescription = null) },
@@ -136,5 +140,6 @@ fun MarmotDevicesPrompts(
                     TextButton(onClick = { onSignInNotMe(signIn) }) { Text(stringRes(Res.string.marmot_sign_in_not_me), color = MaterialTheme.colorScheme.error) }
                 },
             )
+        }
     }
 }

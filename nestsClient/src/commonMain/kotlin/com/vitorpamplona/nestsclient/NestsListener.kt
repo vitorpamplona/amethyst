@@ -254,7 +254,7 @@ class DefaultNestsListener internal constructor(
 
     override suspend fun close() {
         if (state.value is NestsListenerState.Closed) return
-        runCatching { session.close() }
+        val _ = runCatching { session.close() }
         mutableState.value = NestsListenerState.Closed
     }
 }

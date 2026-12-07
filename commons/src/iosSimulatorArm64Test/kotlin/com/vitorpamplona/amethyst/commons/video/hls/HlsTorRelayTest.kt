@@ -141,18 +141,45 @@ class HlsTorRelayTest {
             }
 
             // What the AVPlayer test opens: a media playlist whose segment is relative.
-            cdn to "/av/low.m3u8" -> FakeHlsServer.Answer("#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:2,\nlow1.ts\n#EXT-X-ENDLIST\n", "application/vnd.apple.mpegurl")
+            cdn to "/av/low.m3u8" -> {
+                FakeHlsServer.Answer("#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:2,\nlow1.ts\n#EXT-X-ENDLIST\n", "application/vnd.apple.mpegurl")
+            }
 
-            cdn to "/big.ts" -> FakeHlsServer.Answer(ByteArray(8 * 1024 * 1024), "video/mp2t")
+            cdn to "/big.ts" -> {
+                FakeHlsServer.Answer(ByteArray(8 * 1024 * 1024), "video/mp2t")
+            }
 
-            cdn to "/live/keys/k.bin" -> FakeHlsServer.Answer(ByteArray(16) { it.toByte() })
-            cdn to "/live/low/init.mp4" -> FakeHlsServer.Answer("INIT".encodeToByteArray(), "video/mp4")
-            cdn to "/live/audio/a1.aac" -> FakeHlsServer.Answer("AUDIO".encodeToByteArray(), "audio/aac")
-            cdn to "/redirect.m3u8" -> FakeHlsServer.Answer(ByteArray(0), status = 302, headers = listOf("Location" to "http://$edge/moved/index.m3u8"))
-            cdn to "/drm.m3u8" -> FakeHlsServer.Answer("#EXTM3U\n#EXT-X-KEY:METHOD=SAMPLE-AES,URI=\"skd://key\"\n#EXTINF:2,\ns.ts\n", "application/vnd.apple.mpegurl")
-            edge to "/hd/index.m3u8" -> FakeHlsServer.Answer("#EXTM3U\n#EXTINF:2,\nhd1.ts\n#EXT-X-ENDLIST\n", "application/vnd.apple.mpegurl")
-            edge to "/moved/index.m3u8" -> FakeHlsServer.Answer("#EXTM3U\n#EXTINF:2,\nrel.ts\n", "application/vnd.apple.mpegurl")
-            else -> if (hit.path.endsWith(".ts")) FakeHlsServer.Answer("0123456789".encodeToByteArray(), "video/mp2t") else null
+            cdn to "/live/keys/k.bin" -> {
+                FakeHlsServer.Answer(ByteArray(16) { it.toByte() })
+            }
+
+            cdn to "/live/low/init.mp4" -> {
+                FakeHlsServer.Answer("INIT".encodeToByteArray(), "video/mp4")
+            }
+
+            cdn to "/live/audio/a1.aac" -> {
+                FakeHlsServer.Answer("AUDIO".encodeToByteArray(), "audio/aac")
+            }
+
+            cdn to "/redirect.m3u8" -> {
+                FakeHlsServer.Answer(ByteArray(0), status = 302, headers = listOf("Location" to "http://$edge/moved/index.m3u8"))
+            }
+
+            cdn to "/drm.m3u8" -> {
+                FakeHlsServer.Answer("#EXTM3U\n#EXT-X-KEY:METHOD=SAMPLE-AES,URI=\"skd://key\"\n#EXTINF:2,\ns.ts\n", "application/vnd.apple.mpegurl")
+            }
+
+            edge to "/hd/index.m3u8" -> {
+                FakeHlsServer.Answer("#EXTM3U\n#EXTINF:2,\nhd1.ts\n#EXT-X-ENDLIST\n", "application/vnd.apple.mpegurl")
+            }
+
+            edge to "/moved/index.m3u8" -> {
+                FakeHlsServer.Answer("#EXTM3U\n#EXTINF:2,\nrel.ts\n", "application/vnd.apple.mpegurl")
+            }
+
+            else -> {
+                if (hit.path.endsWith(".ts")) FakeHlsServer.Answer("0123456789".encodeToByteArray(), "video/mp2t") else null
+            }
         }
 
     @Test
@@ -377,6 +404,8 @@ class HlsTorRelayTest {
                 val output = socket.openWriteChannel(autoFlush = true)
                 val input = socket.openReadChannel()
                 output.writeFully("GET $path HTTP/1.1\r\nHost: $host\r\nConnection: close\r\n\r\n".encodeToByteArray())
+                // readLine() would not end a line at a lone CR, as this does.
+                @Suppress("DEPRECATION")
                 return input
                     .readUTF8Line()
                     ?.split(' ')

@@ -49,13 +49,20 @@ object ConcordAccessDrain {
         adopt: suspend (ByteArray) -> Boolean,
     ): Boolean =
         when (ConcordChannelAccess.accessVerdict(delivery, channelIdHex, signer.pubKey.lowercase(), heldEpoch, trusted)) {
-            AccessVerdict.WAIT -> false
-            AccessVerdict.NOT_FOR_ME, AccessVerdict.STALE -> true
-            AccessVerdict.OPEN ->
+            AccessVerdict.WAIT -> {
+                false
+            }
+
+            AccessVerdict.NOT_FOR_ME, AccessVerdict.STALE -> {
+                true
+            }
+
+            AccessVerdict.OPEN -> {
                 when (val opened = ConcordChannelAccess.openAccessFor(delivery, signer, channelIdHex)) {
                     AccessOpening.Refused -> true
                     AccessOpening.SignerUnavailable -> false
                     is AccessOpening.Key -> adopt(opened.key)
                 }
+            }
         }
 }

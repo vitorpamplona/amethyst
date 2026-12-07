@@ -336,6 +336,8 @@ private fun SizeButton(state: DrawingEditorState) {
                             }
                         drawPath(path, ink, style = Stroke(stroke, cap = StrokeCap.Round))
                     }
+                    // Deprecated: the SliderState overload holds the value differently: not a drop-in.
+                    @Suppress("DEPRECATION")
                     Slider(
                         value = state.width,
                         onValueChange = { state.width = it },

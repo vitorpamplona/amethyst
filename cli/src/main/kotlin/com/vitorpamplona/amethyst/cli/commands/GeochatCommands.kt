@@ -276,7 +276,7 @@ object GeochatCommands {
 
         val directory = GeoRelayDirectory()
         if (!noFetch) {
-            runCatching { GeoRelayCsvLoader { LocalOnly.httpClient() }.refresh(directory) }
+            val _ = runCatching { GeoRelayCsvLoader { LocalOnly.httpClient() }.refresh(directory) }
         }
         return directory.closestRelays(geohash)
     }

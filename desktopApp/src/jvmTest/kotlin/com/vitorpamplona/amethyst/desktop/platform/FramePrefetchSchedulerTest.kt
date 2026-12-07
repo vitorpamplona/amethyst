@@ -131,7 +131,6 @@ class FramePrefetchSchedulerTest {
                     val scheduler = FramePrefetchScheduler(compositionScope, frameIntervalNanos = { 1_000 * ms }, afterFrame = { frames++ })
                     scheduler.scheduleLowPriorityPrefetch(request("low"))
                     scheduler.scheduleHighPriorityPrefetch(request("high", moreWorkTimes = 1))
-                    scheduler
                 }
             }
         try {
@@ -162,7 +161,6 @@ class FramePrefetchSchedulerTest {
                             }
                         },
                     )
-                    scheduler
                 }
             }
         try {

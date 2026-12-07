@@ -142,9 +142,12 @@ class NappletSiteServer(
         return try {
             when {
                 url == origins.shellUrl -> if (mainFrameNavigation) shell() else notFound()
+
                 url == appOrigin || url.startsWith("$appOrigin/") -> appResource(url, acceptsHtml)
+
                 // A napplet or webxdc app has no network; a site is a normal web app.
                 profile.allowsOffOrigin -> null
+
                 else -> notFound()
             }
         } catch (e: IOException) {

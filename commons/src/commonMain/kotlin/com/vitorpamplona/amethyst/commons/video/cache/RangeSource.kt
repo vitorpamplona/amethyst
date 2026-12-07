@@ -96,9 +96,13 @@ sealed class RangeAnswer {
                     Bytes(0L, head.contentLength?.takeIf { identity && it >= 0 })
                 }
 
-                416 -> PastEnd(head.contentRange?.let { parseUnsatisfiedRange(it) })
+                416 -> {
+                    PastEnd(head.contentRange?.let { parseUnsatisfiedRange(it) })
+                }
 
-                else -> Failed(head.status)
+                else -> {
+                    Failed(head.status)
+                }
             }
 
         /** `bytes 100-199/1000` as (100, 1000); a total of `*` (unknown) as (100, null). */

@@ -233,9 +233,16 @@ private fun parseRequest(event: DvmRequestEvent): DvmRequestInfo {
     val params = LinkedHashMap<String, MutableList<String>>()
     event.tags.dvmParams().forEach { (key, values) ->
         when (key) {
-            "user" -> values.filterTo(users) { it.isValid() }
-            "users" -> values.forEach { value -> HEX64.findAll(value).mapTo(users) { it.value.lowercase() } }
-            in PLUMBING_PARAMS -> Unit
+            "user" -> {
+                values.filterTo(users) { it.isValid() }
+            }
+
+            "users" -> {
+                values.forEach { value -> HEX64.findAll(value).mapTo(users) { it.value.lowercase() } }
+            }
+
+            in PLUMBING_PARAMS -> {}
+
             else -> {
                 val value =
                     when (key) {
@@ -267,19 +274,33 @@ private fun parseRequest(event: DvmRequestEvent): DvmRequestInfo {
 private fun dvmParamLabel(key: String): String =
     when (key) {
         "language" -> stringRes(Res.string.language)
+
         "model" -> stringRes(Res.string.kc_dvm_param_model)
+
         "max_results" -> stringRes(Res.string.kc_dvm_param_max_results)
+
         "max_tokens" -> stringRes(Res.string.kc_dvm_param_max_tokens)
+
         "temperature" -> stringRes(Res.string.kc_dvm_param_temperature)
+
         "length" -> stringRes(Res.string.kc_dvm_param_length)
+
         "size" -> stringRes(Res.string.kc_dvm_param_size)
+
         "ratio" -> stringRes(Res.string.kc_dvm_param_ratio)
+
         "negative_prompt" -> stringRes(Res.string.kc_dvm_param_negative_prompt)
+
         "pow" -> stringRes(Res.string.kc_dvm_param_pow)
+
         "range" -> stringRes(Res.string.kc_dvm_param_range)
+
         "since" -> stringRes(Res.string.kc_dvm_param_since)
+
         "until" -> stringRes(Res.string.kc_dvm_param_until)
+
         "group" -> stringRes(Res.string.kc_dvm_param_group)
+
         // Any other param is a DVM-specific protocol word, shown as the DVM wrote it.
         else -> key
     }

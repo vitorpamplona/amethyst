@@ -146,11 +146,18 @@ private fun cashuAmountLabel(
 ): Pair<String, String> {
     val unit = token.unit
     return when (unit) {
-        null, "sat" -> formatGrouped(token.totalAmount) to satsLabel
-        "usd", "eur" ->
+        null, "sat" -> {
+            formatGrouped(token.totalAmount) to satsLabel
+        }
+
+        "usd", "eur" -> {
             formatDecimal(token.totalAmount / 100.0, maxFractionDigits = 2, minFractionDigits = 2) to
                 unit.uppercase()
-        else -> formatGrouped(token.totalAmount) to unit
+        }
+
+        else -> {
+            formatGrouped(token.totalAmount) to unit
+        }
     }
 }
 

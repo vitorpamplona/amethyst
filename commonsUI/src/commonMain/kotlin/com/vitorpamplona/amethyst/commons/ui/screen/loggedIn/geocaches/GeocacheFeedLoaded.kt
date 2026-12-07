@@ -189,12 +189,13 @@ private fun GeocacheFeedRow(
     nav: INav,
 ) {
     when (val event = note.event) {
-        is GeocacheListingEvent ->
+        is GeocacheListingEvent -> {
             Box(Modifier.clickable { nav.nav(Route.GeocacheDetail(event.address())) }) {
                 RenderGeocache(note, accountViewModel)
             }
+        }
 
-        is GeocacheFoundLogEvent ->
+        is GeocacheFoundLogEvent -> {
             Box(
                 Modifier.clickable {
                     // A find's row leads to the cache, not to the log: "which cache was that?"
@@ -204,11 +205,13 @@ private fun GeocacheFeedRow(
             ) {
                 RenderGeocacheFoundLog(note, accountViewModel)
             }
+        }
 
-        is GeocacheCurationListEvent ->
+        is GeocacheCurationListEvent -> {
             GeocacheHuntRow(note, event, accountViewModel, nav)
+        }
 
-        else -> Unit
+        else -> {}
     }
 }
 

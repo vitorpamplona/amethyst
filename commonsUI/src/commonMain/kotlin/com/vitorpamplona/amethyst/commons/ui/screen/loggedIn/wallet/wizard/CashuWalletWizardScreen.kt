@@ -190,19 +190,23 @@ fun CashuWalletWizardScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 when (state) {
-                    is WizardState.Idle ->
+                    is WizardState.Idle -> {
                         BusyState(stringRes(Res.string.cashu_wizard_searching), null)
+                    }
 
-                    is WizardState.Crawling ->
+                    is WizardState.Crawling -> {
                         CrawlingState(state)
+                    }
 
-                    is WizardState.Analyzing ->
+                    is WizardState.Analyzing -> {
                         BusyState(stringRes(Res.string.cashu_wizard_analyzing), null)
+                    }
 
-                    is WizardState.NoWallet ->
+                    is WizardState.NoWallet -> {
                         NoWalletContent(onCreate = { nav.nav(Route.CashuWalletCreated) })
+                    }
 
-                    is WizardState.Single ->
+                    is WizardState.Single -> {
                         SingleContent(
                             wallet = state.wallet,
                             adoptState = adoptState,
@@ -210,8 +214,9 @@ fun CashuWalletWizardScreen(
                             onUse = { viewModel.adoptAsMain(state.wallet, recoverFunds = true) },
                             onDone = { nav.popBack() },
                         )
+                    }
 
-                    is WizardState.Multiple ->
+                    is WizardState.Multiple -> {
                         MultipleContent(
                             main = state.main,
                             others = state.others,
@@ -222,12 +227,14 @@ fun CashuWalletWizardScreen(
                             onRecoverOld = { viewModel.recoverOldWallet(it) },
                             onDone = { nav.popBack() },
                         )
+                    }
 
-                    is WizardState.Error ->
+                    is WizardState.Error -> {
                         ErrorContent(
                             message = state.message,
                             onRetry = { viewModel.startDiscovery() },
                         )
+                    }
                 }
             }
         }
@@ -407,12 +414,13 @@ private fun SingleContent(
             }
         }
 
-        is AdoptState.Working ->
+        is AdoptState.Working -> {
             Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(8.dp))
                 Text(stringRes(Res.string.cashu_wizard_adopting))
             }
+        }
 
         is AdoptState.Error -> {
             ErrorLine(adoptState.message)
@@ -422,10 +430,11 @@ private fun SingleContent(
             }
         }
 
-        is AdoptState.Idle ->
+        is AdoptState.Idle -> {
             Button(onClick = onUse, modifier = Modifier.fillMaxWidth()) {
                 Text(stringRes(Res.string.cashu_wizard_use_wallet))
             }
+        }
     }
 }
 
@@ -472,12 +481,13 @@ private fun MultipleContent(
     WalletCard(main)
     Spacer(Modifier.height(12.dp))
     when (adoptState) {
-        is AdoptState.Working ->
+        is AdoptState.Working -> {
             Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(8.dp))
                 Text(stringRes(Res.string.cashu_wizard_adopting))
             }
+        }
 
         is AdoptState.Done -> {
             val recoveredCount = countUpSats(adoptState.recoveredSats)
@@ -498,10 +508,11 @@ private fun MultipleContent(
             }
         }
 
-        is AdoptState.Idle ->
+        is AdoptState.Idle -> {
             Button(onClick = onSetMain, modifier = Modifier.fillMaxWidth()) {
                 Text(stringRes(Res.string.cashu_wizard_set_main))
             }
+        }
     }
 
     if (others.isNotEmpty()) {
@@ -608,7 +619,7 @@ private fun OldWalletCard(
             )
             Spacer(Modifier.height(6.dp))
             when (recoveryState) {
-                is RecoveryState.Working ->
+                is RecoveryState.Working -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(8.dp))
@@ -617,12 +628,15 @@ private fun OldWalletCard(
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
+                }
 
-                is RecoveryState.Done ->
+                is RecoveryState.Done -> {
                     SuccessLine(stringRes(Res.string.cashu_wizard_recovered, countUpSats(recoveryState.recoveredSats)))
+                }
 
-                is RecoveryState.Error ->
+                is RecoveryState.Error -> {
                     ErrorLine(recoveryState.message)
+                }
 
                 null -> {
                     val hasFunds = wallet.totalRecoverableSats > 0

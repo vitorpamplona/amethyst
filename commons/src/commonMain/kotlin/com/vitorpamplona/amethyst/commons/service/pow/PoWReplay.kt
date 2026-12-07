@@ -55,7 +55,7 @@ sealed class PoWReplay {
         difficulty: Int,
     ): PersistedPoWJob =
         when (this) {
-            is Broadcast ->
+            is Broadcast -> {
                 PersistedPoWJob(
                     id = id,
                     accountPubkey = accountPubkey,
@@ -66,8 +66,9 @@ sealed class PoWReplay {
                     extraEventsJson = extras.map { it.toJson() },
                     createdAtSec = TimeUtils.now(),
                 )
+            }
 
-            is ToRelays ->
+            is ToRelays -> {
                 PersistedPoWJob(
                     id = id,
                     accountPubkey = accountPubkey,
@@ -78,8 +79,9 @@ sealed class PoWReplay {
                     relayUrls = relays.map { it.url },
                     createdAtSec = TimeUtils.now(),
                 )
+            }
 
-            is Schedule ->
+            is Schedule -> {
                 PersistedPoWJob(
                     id = id,
                     accountPubkey = accountPubkey,
@@ -91,5 +93,6 @@ sealed class PoWReplay {
                     publishAtSec = publishAtSec,
                     createdAtSec = TimeUtils.now(),
                 )
+            }
         }
 }

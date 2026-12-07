@@ -171,7 +171,7 @@ fun LoadingReplyNote(
             ) {
                 Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
                     when {
-                        stalledOut ->
+                        stalledOut -> {
                             // Stalled-out: same red "…" the per-relay dialog and history card use for unreachable.
                             Text(
                                 "…",
@@ -179,7 +179,9 @@ fun LoadingReplyNote(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.error,
                             )
-                        isExhausted ->
+                        }
+
+                        isExhausted -> {
                             // Genuinely searched everything and it isn't there.
                             Text(
                                 "✕",
@@ -187,7 +189,11 @@ fun LoadingReplyNote(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                        else -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        }
+
+                        else -> {
+                            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        }
                     }
                 }
                 Spacer(Modifier.width(14.dp))

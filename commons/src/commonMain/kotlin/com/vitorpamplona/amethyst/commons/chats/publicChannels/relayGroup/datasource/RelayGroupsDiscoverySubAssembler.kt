@@ -67,11 +67,17 @@ class RelayGroupsDiscoverySubAssembler(
         // bounces through Global (which pulls the whole directory) — the reported bug.
         val (follows, alreadyQueried) =
             when (feedSettings) {
-                is AllFollowsTopNavPerRelayFilterSet ->
+                is AllFollowsTopNavPerRelayFilterSet -> {
                     feedSettings.set.values.flatMapTo(HashSet<HexKey>()) { it.authors.orEmpty() } to feedSettings.set.keys
-                is AuthorsTopNavPerRelayFilterSet ->
+                }
+
+                is AuthorsTopNavPerRelayFilterSet -> {
                     feedSettings.set.values.flatMapTo(HashSet<HexKey>()) { it.authors } to feedSettings.set.keys
-                else -> return base
+                }
+
+                else -> {
+                    return base
+                }
             }
         if (follows.isEmpty()) return base
 

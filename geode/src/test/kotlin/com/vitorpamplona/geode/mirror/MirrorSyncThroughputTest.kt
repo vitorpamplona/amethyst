@@ -324,7 +324,10 @@ class MirrorSyncThroughputTest {
                             // because each page is bounded (see below).
                             handoff.trySendBlocking(ev)
                         }
-                        text.startsWith("[\"EOSE\"") -> pageDone.trySend(Unit)
+
+                        text.startsWith("[\"EOSE\"") -> {
+                            pageDone.trySend(Unit)
+                        }
                     }
                 }
             }
@@ -419,8 +422,14 @@ class MirrorSyncThroughputTest {
             if (!raw.startsWith("[\"NEG-MSG\"") && !raw.startsWith("[\"NEG-ERR\"") && !raw.startsWith("[\"NOTICE\"")) continue
             rounds++
             when (val msg = OptimizedJsonMapper.fromJsonToMessage(raw)) {
-                is NegErrMessage -> error("NEG-ERR from strfry: ${msg.reason}")
-                is NoticeMessage -> continue
+                is NegErrMessage -> {
+                    error("NEG-ERR from strfry: ${msg.reason}")
+                }
+
+                is NoticeMessage -> {
+                    continue
+                }
+
                 is NegMsgMessage -> {
                     val r = session.processMessage(msg.message)
                     needIds += r.needIds
@@ -430,6 +439,7 @@ class MirrorSyncThroughputTest {
                     }
                     ws.send(OptimizedJsonMapper.toJson(r.nextCmd!!))
                 }
+
                 else -> {}
             }
         }

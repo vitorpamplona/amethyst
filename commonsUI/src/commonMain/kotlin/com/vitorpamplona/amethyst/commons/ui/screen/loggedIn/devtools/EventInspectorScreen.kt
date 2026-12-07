@@ -132,14 +132,17 @@ private fun PastedEventInspector(nav: INav) {
     when (result) {
         EventInspectResult.Empty -> {}
 
-        is EventInspectResult.Unparseable ->
+        is EventInspectResult.Unparseable -> {
             DevToolsCheckRow(
                 MaterialSymbols.ErrorOutline,
                 stringRes(Res.string.devtools_event_unparseable, result.message),
                 MaterialTheme.colorScheme.error,
             )
+        }
 
-        is EventInspectResult.Parsed -> PastedEventDetails(result.inspection, nav)
+        is EventInspectResult.Parsed -> {
+            PastedEventDetails(result.inspection, nav)
+        }
     }
 }
 
@@ -241,17 +244,22 @@ private fun noteFor(
 
     val head = context.arrayHead ?: return null
     return when (context.index) {
-        pubkeyIndex(head) -> names[context.value]
+        pubkeyIndex(head) -> {
+            names[context.value]
+        }
 
-        1 ->
+        1 -> {
             when (head) {
                 "k", "K" -> context.value.toIntOrNull()?.let { kinds[it] }
                 "a", "A" -> Address.parse(context.value)?.let { listOfNotNull(kinds[it.kind], names[it.pubKeyHex]).joinToString(" \u00B7 ") }
                 in TIMESTAMP_TAGS -> context.value.toLongOrNull()?.let { formatDate(it, timeOfDay) }
                 else -> null
             }
+        }
 
-        else -> null
+        else -> {
+            null
+        }
     }
 }
 

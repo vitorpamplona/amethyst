@@ -404,10 +404,11 @@ internal fun TransactionItem(
 
         Column(modifier = Modifier.weight(1f)) {
             when (val title = labels.title) {
-                is TransactionRowLabels.Title.User ->
+                is TransactionRowLabels.Title.User -> {
                     TransactionUserName(title.pubkeyHex, title.name, accountViewModel)
+                }
 
-                is TransactionRowLabels.Title.Literal ->
+                is TransactionRowLabels.Title.Literal -> {
                     Text(
                         text = title.text,
                         style = MaterialTheme.typography.bodyMedium,
@@ -415,6 +416,7 @@ internal fun TransactionItem(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                }
             }
 
             labels.subtitle?.let {
@@ -536,11 +538,15 @@ private fun TransactionItemDetails(
     val counterparty =
         when (val title = labels.title) {
             // The profile name, as the row above shows it; the zap request's name is only a fallback.
-            is TransactionRowLabels.Title.User ->
+            is TransactionRowLabels.Title.User -> {
                 observeUserNameByHex(title.pubkeyHex, accountViewModel)
                     .takeUnless { it == title.pubkeyHex.take(8) && title.name != null }
                     ?: title.name.orEmpty()
-            is TransactionRowLabels.Title.Literal -> title.text
+            }
+
+            is TransactionRowLabels.Title.Literal -> {
+                title.text
+            }
         }
     val note = remember(tx) { tx.displayDescription() ?: tx.parsedMetadata()?.displayComment() }
     val feeSats = (tx.fees_paid ?: 0L) / 1000L

@@ -177,7 +177,7 @@ class NestMoqLiteBroadcaster(
             capture.start()
         } catch (t: Throwable) {
             stopped = true
-            runCatching { capture.stop() }
+            val _ = runCatching { capture.stop() }
             throw t
         }
         job =
@@ -408,7 +408,7 @@ class NestMoqLiteBroadcaster(
                                     // [stop] — we don't release the mic
                                     // ourselves to avoid double-stop
                                     // races with a concurrent caller.
-                                    runCatching { onTerminalFailure() }
+                                    val _ = runCatching { onTerminalFailure() }
                                     return@launch
                                 }
                             }
@@ -421,7 +421,7 @@ class NestMoqLiteBroadcaster(
                     // because a swap-then-EOF would otherwise FIN a
                     // group on a publisher that didn't open it.
                     if (framesInCurrentGroup > 0) {
-                        runCatching { lastPublisher.endGroup() }
+                        val _ = runCatching { lastPublisher.endGroup() }
                     }
                 } catch (ce: CancellationException) {
                     throw ce
@@ -489,9 +489,9 @@ class NestMoqLiteBroadcaster(
         if (stopped) return
         stopped = true
         job?.cancelAndJoin()
-        runCatching { capture.stop() }
-        runCatching { encoder.release() }
-        runCatching { publisher.close() }
+        val _ = runCatching { capture.stop() }
+        val _ = runCatching { encoder.release() }
+        val _ = runCatching { publisher.close() }
     }
 
     companion object {

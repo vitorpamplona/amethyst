@@ -150,12 +150,21 @@ fun writerFailureSentence(
     providerSaid: String = "",
 ): String =
     when {
-        failure == WriterFailure.LOW_BALANCE && shortfallSats != null ->
+        failure == WriterFailure.LOW_BALANCE && shortfallSats != null -> {
             pluralStringRes(Res.plurals.front_page_fail_low_balance_sats, shortfallSats.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), formatGrouped(shortfallSats))
-        failure == WriterFailure.SPEND_LIMIT && resumesAt != null ->
+        }
+
+        failure == WriterFailure.SPEND_LIMIT && resumesAt != null -> {
             stringRes(Res.string.front_page_fail_spend_limit_until, formatResumesAt(resumesAt))
-        failure == WriterFailure.HTTP -> withProviderSaid(stringRes(failure.sentenceRes(), status ?: 0), providerSaid)
-        else -> stringRes(failure.sentenceRes())
+        }
+
+        failure == WriterFailure.HTTP -> {
+            withProviderSaid(stringRes(failure.sentenceRes(), status ?: 0), providerSaid)
+        }
+
+        else -> {
+            stringRes(failure.sentenceRes())
+        }
     }
 
 /** An error we have no words of our own for: the provider's own, under ours, say why. */

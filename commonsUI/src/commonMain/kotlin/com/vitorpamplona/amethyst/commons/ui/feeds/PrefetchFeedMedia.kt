@@ -418,7 +418,10 @@ private class WarmTargets {
     fun harvest(state: RichTextViewerState) {
         state.mediaList.forEach { media ->
             when (media) {
-                is MediaUrlImage -> image(media.url)
+                is MediaUrlImage -> {
+                    image(media.url)
+                }
+
                 is MediaUrlVideo -> {
                     video(media.url, media.mimeType)
                     media.artworkUri?.let { poster ->
@@ -545,6 +548,7 @@ private fun renderedTextBody(ev: Event): String? =
     when (ev) {
         // displayedNoteText adds a subject line, as RenderTextEvent does.
         is TextNoteEvent, is CommentEvent -> ev.content
+
         else -> null
     }
 
@@ -588,25 +592,26 @@ private fun PlatformContext.prefetchImage(
 ) {
     // Not laid out yet: nothing to size it to, and the next visible range warms it.
     if (box.isEmpty) return
-    runCatching {
-        val loader = SingletonImageLoader.get(this)
-        loader.memoryCache?.get(MemoryCache.Key(url))?.let { cached ->
-            val sampled = cached.extras[IS_SAMPLED_EXTRA] as? Boolean ?: true
-            if (box.isCoveredBy(cached.image.width, cached.image.height, sampled)) {
-                CaptureAspectRatio(url, videoUrlForDims).record(cached.image.width, cached.image.height)
-                return
+    val _ =
+        runCatching {
+            val loader = SingletonImageLoader.get(this)
+            loader.memoryCache?.get(MemoryCache.Key(url))?.let { cached ->
+                val sampled = cached.extras[IS_SAMPLED_EXTRA] as? Boolean ?: true
+                if (box.isCoveredBy(cached.image.width, cached.image.height, sampled)) {
+                    CaptureAspectRatio(url, videoUrlForDims).record(cached.image.width, cached.image.height)
+                    return
+                }
             }
+            loader.enqueue(
+                ImageRequest
+                    .Builder(this)
+                    .data(url)
+                    .size(box.width, box.height)
+                    .scale(if (box.fill) Scale.FILL else Scale.FIT)
+                    .listener(CaptureAspectRatio(url, videoUrlForDims))
+                    .build(),
+            )
         }
-        loader.enqueue(
-            ImageRequest
-                .Builder(this)
-                .data(url)
-                .size(box.width, box.height)
-                .scale(if (box.fill) Scale.FILL else Scale.FIT)
-                .listener(CaptureAspectRatio(url, videoUrlForDims))
-                .build(),
-        )
-    }
 }
 
 /** Coil's flag on a memory-cache value that was decoded smaller than the original (its constant is internal). */

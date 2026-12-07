@@ -40,7 +40,10 @@ suspend fun route(
     help: String? = null,
 ): Int {
     when (tail.firstOrNull()) {
-        null -> return Output.error("bad_args", usage)
+        null -> {
+            return Output.error("bad_args", usage)
+        }
+
         "--help", "-h", "help" -> {
             System.err.println(help ?: usage)
             return 0

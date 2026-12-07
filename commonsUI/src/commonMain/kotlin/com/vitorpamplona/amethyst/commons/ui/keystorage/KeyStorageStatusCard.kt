@@ -89,21 +89,27 @@ fun KeyStorageStatusCard(modifier: Modifier = Modifier) {
                     modifier = Modifier.weight(1f),
                 )
                 when (val current = status) {
-                    is KeyStorageStatus.KeyringUnreachable ->
+                    is KeyStorageStatus.KeyringUnreachable -> {
                         FilledTonalButton(onClick = { scope.launch { controller.retry(Route.AccountBackup) } }, contentPadding = ActionPadding) {
                             Text(stringRes(Res.string.key_storage_try_again))
                         }
-                    is KeyStorageStatus.PasswordFile ->
+                    }
+
+                    is KeyStorageStatus.PasswordFile -> {
                         if (current.hasPassword && !current.unlocked) {
                             FilledTonalButton(onClick = { scope.launch { controller.unlock(Route.AccountBackup) } }, contentPadding = ActionPadding) {
                                 Text(stringRes(Res.string.key_storage_unlock))
                             }
                         }
-                    KeyStorageStatus.NotKept ->
+                    }
+
+                    KeyStorageStatus.NotKept -> {
                         FilledTonalButton(onClick = { scope.launch { controller.saveKeys() } }, contentPadding = ActionPadding) {
                             Text(stringRes(Res.string.key_storage_save_keys))
                         }
-                    else -> Unit
+                    }
+
+                    else -> {}
                 }
             }
             (status as? KeyStorageStatus.KeyringUnreachable)?.let { KeyStorageErrorDetails(it.detail) }

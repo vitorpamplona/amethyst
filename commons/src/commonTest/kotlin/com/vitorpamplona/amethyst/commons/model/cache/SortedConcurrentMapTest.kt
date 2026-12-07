@@ -145,8 +145,14 @@ class SortedConcurrentMapTest {
                     map.put(key, value)
                     reference[key] = value
                 }
-                2 -> assertEquals(reference.remove(key), map.remove(key))
-                else -> assertEquals(reference[key], map.get(key))
+
+                2 -> {
+                    assertEquals(reference.remove(key), map.remove(key))
+                }
+
+                else -> {
+                    assertEquals(reference[key], map.get(key))
+                }
             }
         }
 

@@ -223,25 +223,32 @@ class NappletLiveSubscriptions<K : Any>(
                                 }
                             }
                         }
-                        Delivery.Attended ->
+
+                        Delivery.Attended -> {
                             while (sub.heldEncrypted.isNotEmpty() && attendance.isAttended(owner)) {
                                 val held = sub.heldEncrypted.removeFirst()
                                 NappletRelayCleartext.forDelivery(held.event, account.signer, mayDecrypt)?.let {
                                     push(eventPush(it, held.relay))
                                 }
                             }
-                        Delivery.Eose -> if (!outbox) push(NappletProtocolJson.encodeRelayEose(nappletSubId))
-                        is Delivery.Closed ->
+                        }
+
+                        Delivery.Eose -> {
+                            if (!outbox) push(NappletProtocolJson.encodeRelayEose(nappletSubId))
+                        }
+
+                        is Delivery.Closed -> {
                             if (outbox) {
                                 // Every relay refused it: the napplet hears it ended, and it ends here too.
                                 push(NappletProtocolJson.encodeOutboxClosed(nappletSubId, delivery.reason))
                                 lock.withLock { if (liveSubs[key] === sub) liveSubs.remove(key) }
                                 sub.deliveries.close()
-                                runCatching { sub.client.unsubscribe(sub.clientSubId) }
+                                val _ = runCatching { sub.client.unsubscribe(sub.clientSubId) }
                                 break
                             } else {
                                 push(NappletProtocolJson.encodeRelayClosed(nappletSubId, delivery.reason))
                             }
+                        }
                     }
                 }
             }
@@ -278,7 +285,7 @@ class NappletLiveSubscriptions<K : Any>(
                 }
             }
 
-        runCatching { sub.client.subscribe(sub.clientSubId, relays.associateWith { filters }, listener) }
+        val _ = runCatching { sub.client.subscribe(sub.clientSubId, relays.associateWith { filters }, listener) }
     }
 
     /** [owner] is being looked at again: its subscriptions deliver the encrypted events they held. */
@@ -303,7 +310,7 @@ class NappletLiveSubscriptions<K : Any>(
             // so a page closing ids it never opened can't grow this without bound.
             if (closedAt.size > MAX_CLOSED_REMEMBERED) {
                 closedAt.keys.iterator().let {
-                    it.next()
+                    val _ = it.next()
                     it.remove()
                 }
             }
@@ -334,7 +341,7 @@ class NappletLiveSubscriptions<K : Any>(
     private fun stop(sub: LiveSub) {
         sub.deliveries.close()
         sub.deliveryJob?.cancel()
-        runCatching { sub.client.unsubscribe(sub.clientSubId) }
+        val _ = runCatching { sub.client.unsubscribe(sub.clientSubId) }
     }
 
     private companion object {

@@ -102,30 +102,32 @@ object FfmpegProcesses : ProcessRunner {
             val stderrTail = StringBuilder()
             val stdoutReader =
                 thread(name = "ffmpeg-stdout", isDaemon = true) {
-                    runCatching {
-                        process.inputStream.bufferedReader().useLines { lines ->
-                            lines.forEach {
-                                lastOutputAt.set(System.nanoTime())
-                                onStdoutLine(it)
-                            }
-                        }
-                    }
-                }
-            val stderrReader =
-                thread(name = "ffmpeg-stderr", isDaemon = true) {
-                    runCatching {
-                        process.errorStream.bufferedReader().use { reader ->
-                            val buffer = CharArray(1024)
-                            while (true) {
-                                val n = reader.read(buffer)
-                                if (n < 0) break
-                                synchronized(stderrTail) {
-                                    stderrTail.append(buffer, 0, n)
-                                    if (stderrTail.length > STDERR_TAIL_CHARS) stderrTail.delete(0, stderrTail.length - STDERR_TAIL_CHARS)
+                    val _ =
+                        runCatching {
+                            process.inputStream.bufferedReader().useLines { lines ->
+                                lines.forEach {
+                                    lastOutputAt.set(System.nanoTime())
+                                    onStdoutLine(it)
                                 }
                             }
                         }
-                    }
+                }
+            val stderrReader =
+                thread(name = "ffmpeg-stderr", isDaemon = true) {
+                    val _ =
+                        runCatching {
+                            process.errorStream.bufferedReader().use { reader ->
+                                val buffer = CharArray(1024)
+                                while (true) {
+                                    val n = reader.read(buffer)
+                                    if (n < 0) break
+                                    synchronized(stderrTail) {
+                                        stderrTail.append(buffer, 0, n)
+                                        if (stderrTail.length > STDERR_TAIL_CHARS) stderrTail.delete(0, stderrTail.length - STDERR_TAIL_CHARS)
+                                    }
+                                }
+                            }
+                        }
                 }
             var stalled = false
             try {

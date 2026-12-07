@@ -105,7 +105,7 @@ class HoldOpenWhileTest {
             assertFalse(stacks.close(held.id), "a background tab closed while its screen was posting")
             assertTrue(held in stacks.stack)
 
-            composer!!.posting = false
+            composer.posting = false
             assertTrue(stacks.close(held.id))
             // Closed for good: its ViewModel is cleared and takes the hold with it.
             frames()

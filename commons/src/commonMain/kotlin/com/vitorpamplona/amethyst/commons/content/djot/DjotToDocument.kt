@@ -172,6 +172,7 @@ class DjotToDocument(
                 when (node) {
                     // A section is the heading and what follows it: its blocks, in place.
                     is Section -> out.addAll(blocks(node.children))
+
                     else -> block(node)?.let { out.add(it) }
                 }
             }
@@ -180,23 +181,52 @@ class DjotToDocument(
 
         fun block(node: AstNode): Block? =
             when (node) {
-                is Para -> inlines(node.children).takeIf { it.isNotEmpty() }?.let { Paragraph(it) }
-                is DjotHeading ->
+                is Para -> {
+                    inlines(node.children).takeIf { it.isNotEmpty() }?.let { Paragraph(it) }
+                }
+
+                is DjotHeading -> {
                     Heading(
                         level = node.level.coerceIn(1, 6),
                         inlines = inlines(node.children),
                         anchor = MarkdownChunks.anchorOf(getStringContent(node)),
                     )
-                is DjotThematicBreak -> ThematicBreak
-                is DjotDiv -> Div(blocks(node.children), classes(node), attributes(node))
-                is BlockQuote -> Quote(blocks(node.children))
+                }
+
+                is DjotThematicBreak -> {
+                    ThematicBreak
+                }
+
+                is DjotDiv -> {
+                    Div(blocks(node.children), classes(node), attributes(node))
+                }
+
+                is BlockQuote -> {
+                    Quote(blocks(node.children))
+                }
+
                 // `{.json}` before a fence is how some authors name its language in Djot.
-                is DjotCodeBlock -> CodeBlock(node.text.removeSuffix("\n"), node.lang ?: classes(node).singleOrNull())
-                is RawBlock -> null
-                is BulletList -> ListBlock(node.children.map { item(it) }, ordered = false, tight = node.tight)
-                is OrderedList -> ListBlock(node.children.map { item(it) }, ordered = true, start = (node.start ?: 1L).toInt(), tight = node.tight)
-                is TaskList -> ListBlock(node.children.map { ListItem(blocks(it.children), checked = it.checkbox == "checked") }, ordered = false, tight = node.tight)
-                is DjotDefinitionList ->
+                is DjotCodeBlock -> {
+                    CodeBlock(node.text.removeSuffix("\n"), node.lang ?: classes(node).singleOrNull())
+                }
+
+                is RawBlock -> {
+                    null
+                }
+
+                is BulletList -> {
+                    ListBlock(node.children.map { item(it) }, ordered = false, tight = node.tight)
+                }
+
+                is OrderedList -> {
+                    ListBlock(node.children.map { item(it) }, ordered = true, start = (node.start ?: 1L).toInt(), tight = node.tight)
+                }
+
+                is TaskList -> {
+                    ListBlock(node.children.map { ListItem(blocks(it.children), checked = it.checkbox == "checked") }, ordered = false, tight = node.tight)
+                }
+
+                is DjotDefinitionList -> {
                     DefinitionList(
                         node.children.map { item ->
                             val term = item.children.filterIsInstance<Term>().firstOrNull()
@@ -204,8 +234,15 @@ class DjotToDocument(
                             Definition(term?.let { inlines(it.children) } ?: emptyList(), definition?.let { blocks(it.children) } ?: emptyList())
                         },
                     )
-                is DjotTable -> table(node)
-                else -> null
+                }
+
+                is DjotTable -> {
+                    table(node)
+                }
+
+                else -> {
+                    null
+                }
             }
 
         fun item(node: DjotListItem) = ListItem(blocks(node.children))
@@ -272,40 +309,103 @@ class DjotToDocument(
 
             nodes.forEach { node ->
                 when (node) {
-                    is Str -> pending.append(node.text)
-                    is NonBreakingSpace -> pending.append('\u00A0')
-                    is SmartPunctuation -> pending.append(smart(node.type, node.text))
+                    is Str -> {
+                        pending.append(node.text)
+                    }
+
+                    is NonBreakingSpace -> {
+                        pending.append('\u00A0')
+                    }
+
+                    is SmartPunctuation -> {
+                        pending.append(smart(node.type, node.text))
+                    }
+
                     // `:alias:`: a custom emoji when the event names one, the alias as written otherwise.
-                    is Symb -> pending.append(':').append(node.alias).append(':')
-                    is DjotSoftBreak -> add(SoftBreak)
-                    is DjotHardBreak -> add(HardBreak)
-                    is Verbatim -> add(Code(node.text))
+                    is Symb -> {
+                        pending.append(':').append(node.alias).append(':')
+                    }
+
+                    is DjotSoftBreak -> {
+                        add(SoftBreak)
+                    }
+
+                    is DjotHardBreak -> {
+                        add(HardBreak)
+                    }
+
+                    is Verbatim -> {
+                        add(Code(node.text))
+                    }
+
                     is RawInline -> {}
-                    is InlineMath -> add(Math(node.text))
-                    is DisplayMath -> add(Math(node.text, display = true))
-                    is Url -> add(if (inLink) Text(node.text) else Link(node.text, listOf(Text(node.text))))
-                    is Email -> add(if (inLink) Text(node.text) else Link("mailto:" + node.text, listOf(Text(node.text))))
-                    is DjotFootnoteReference -> add(FootnoteReference(node.text, footnoteNumber(node.text)))
-                    is Emph -> add(Emphasis(inlines(node.children, inLink)))
-                    is DjotStrong -> add(Strong(inlines(unwrapSame(node), inLink)))
-                    is Delete -> add(Strikethrough(inlines(node.children, inLink)))
-                    is Mark -> add(Highlight(inlines(node.children, inLink)))
-                    is DjotInsert -> add(Insert(inlines(node.children, inLink)))
-                    is DjotSuperscript -> add(Superscript(inlines(node.children, inLink)))
-                    is DjotSubscript -> add(Subscript(inlines(node.children, inLink)))
-                    is DjotSpan -> add(Span(inlines(node.children, inLink), classes(node), attributes(node)))
+
+                    is InlineMath -> {
+                        add(Math(node.text))
+                    }
+
+                    is DisplayMath -> {
+                        add(Math(node.text, display = true))
+                    }
+
+                    is Url -> {
+                        add(if (inLink) Text(node.text) else Link(node.text, listOf(Text(node.text))))
+                    }
+
+                    is Email -> {
+                        add(if (inLink) Text(node.text) else Link("mailto:" + node.text, listOf(Text(node.text))))
+                    }
+
+                    is DjotFootnoteReference -> {
+                        add(FootnoteReference(node.text, footnoteNumber(node.text)))
+                    }
+
+                    is Emph -> {
+                        add(Emphasis(inlines(node.children, inLink)))
+                    }
+
+                    is DjotStrong -> {
+                        add(Strong(inlines(unwrapSame(node), inLink)))
+                    }
+
+                    is Delete -> {
+                        add(Strikethrough(inlines(node.children, inLink)))
+                    }
+
+                    is Mark -> {
+                        add(Highlight(inlines(node.children, inLink)))
+                    }
+
+                    is DjotInsert -> {
+                        add(Insert(inlines(node.children, inLink)))
+                    }
+
+                    is DjotSuperscript -> {
+                        add(Superscript(inlines(node.children, inLink)))
+                    }
+
+                    is DjotSubscript -> {
+                        add(Subscript(inlines(node.children, inLink)))
+                    }
+
+                    is DjotSpan -> {
+                        add(Span(inlines(node.children, inLink), classes(node), attributes(node)))
+                    }
+
                     is DoubleQuoted -> {
                         pending.append('\u201C')
                         flush()
                         out.addAll(inlines(node.children, inLink))
                         pending.append('\u201D')
                     }
+
                     is SingleQuoted -> {
                         pending.append('\u2018')
                         flush()
                         out.addAll(inlines(node.children, inLink))
                         pending.append('\u2019')
                     }
+
                     is DjotLink -> {
                         val target = target(node.destination, node.reference)
                         val label = inlines(node.children, inLink = true)
@@ -317,6 +417,7 @@ class DjotToDocument(
                             add(Link(target, label))
                         }
                     }
+
                     is DjotImage -> {
                         val target = target(node.destination, node.reference)
                         val alt = getStringContent(Para(node.children.toMutableList()))

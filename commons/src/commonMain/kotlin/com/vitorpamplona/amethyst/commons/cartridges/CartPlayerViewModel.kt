@@ -112,10 +112,12 @@ class CartPlayerViewModel(
             val hash = sha256(bytes).toHexKey()
             when (CartIntegrity.of(hash, expectedSha256) { CartLoader.isCart(bytes) }) {
                 CartIntegrity.VERIFIED, CartIntegrity.UNRECORDED -> {}
+
                 CartIntegrity.DIFFERENT_CART -> {
                     Log.w(TAG) { "The cart at $url does not match its hash (expected $expectedSha256, got $hash, ${bytes.size} bytes); playing it with a warning" }
                     _differentFile.value = DifferentFile(hostOf(url), playable = true)
                 }
+
                 CartIntegrity.DIFFERENT_FILE -> {
                     Log.w(TAG) { "The file at $url does not match its hash (expected $expectedSha256, got $hash) and is not a cart" }
                     _differentFile.value = DifferentFile(hostOf(url), playable = false)

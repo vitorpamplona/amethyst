@@ -145,15 +145,25 @@ private fun resolveIconBlob(event: Event?): IconBlob? =
         // Checked here, not assumed from LocalCache: decrypted rumors (NIP-59, Marmot, Concord) are
         // stored unsigned yet marked verified, and one can become the addressable manifest. Runs once
         // per event inside remember(event). The blob itself is then hash-checked and decoded.
-        is NappletManifest ->
+        is NappletManifest -> {
             if (event.isValid() && event.verify()) {
                 event.icon()?.let { IconBlob(PathTag("/icon", it.hash), event.servers(), event.pubKey, (event as? NamedNappletEvent)?.identifier() ?: "", it.mimeType) }
             } else {
                 null
             }
-        is RootSiteEvent -> event.iconBlob()?.let { IconBlob(it, event.servers(), event.pubKey, "") }
-        is NamedSiteEvent -> event.iconBlob()?.let { IconBlob(it, event.servers(), event.pubKey, event.identifier()) }
-        else -> null
+        }
+
+        is RootSiteEvent -> {
+            event.iconBlob()?.let { IconBlob(it, event.servers(), event.pubKey, "") }
+        }
+
+        is NamedSiteEvent -> {
+            event.iconBlob()?.let { IconBlob(it, event.servers(), event.pubKey, event.identifier()) }
+        }
+
+        else -> {
+            null
+        }
     }
 
 /**

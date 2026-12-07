@@ -418,14 +418,21 @@ internal fun SourceRow(
     // (e.g. the Lightning explanation) wraps instead of clipping.
     val subtitle =
         when (source) {
-            is ReloadSource.Mint ->
+            is ReloadSource.Mint -> {
                 if (source.canCover) {
                     stringRes(Res.string.reload_mint_available, sats(source.balanceSats))
                 } else {
                     stringRes(Res.string.reload_mint_not_enough)
                 }
-            is ReloadSource.LightningWallet -> stringRes(Res.string.reload_mint_lightning_desc)
-            ReloadSource.LightningExternal -> stringRes(Res.string.reload_mint_lightning_desc)
+            }
+
+            is ReloadSource.LightningWallet -> {
+                stringRes(Res.string.reload_mint_lightning_desc)
+            }
+
+            ReloadSource.LightningExternal -> {
+                stringRes(Res.string.reload_mint_lightning_desc)
+            }
         }
 
     Card(

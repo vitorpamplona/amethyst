@@ -89,14 +89,17 @@ class IosCallAudioRouter : CallAudioRouter {
         val bluetooth = bluetoothInput()
         val ok =
             when (_audioRoute.value) {
-                AudioRoute.EARPIECE ->
+                AudioRoute.EARPIECE -> {
                     if (bluetooth != null) {
                         session.overrideOutputAudioPort(AVAudioSessionPortOverrideNone, null) && session.setPreferredInput(bluetooth, null)
                     } else {
                         session.overrideOutputAudioPort(AVAudioSessionPortOverrideSpeaker, null)
                     }
+                }
 
-                AudioRoute.BLUETOOTH -> session.overrideOutputAudioPort(AVAudioSessionPortOverrideSpeaker, null)
+                AudioRoute.BLUETOOTH -> {
+                    session.overrideOutputAudioPort(AVAudioSessionPortOverrideSpeaker, null)
+                }
 
                 AudioRoute.SPEAKER -> {
                     val builtInMic = session.availableInputs?.firstNotNullOfOrNull { port -> (port as? AVAudioSessionPortDescription)?.takeIf { it.portType == AVAudioSessionPortBuiltInMic } }

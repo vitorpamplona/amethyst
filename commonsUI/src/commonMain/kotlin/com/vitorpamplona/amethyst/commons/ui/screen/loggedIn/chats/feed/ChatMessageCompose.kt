@@ -643,10 +643,14 @@ private fun RenderReply(
                     is ChatMessageEvent, is ChatMessageEncryptedFileHeaderEvent -> {
                         { LoadingReplyNote(DmReplyProtocol.NIP17, accountViewModel) }
                     }
+
                     is EncryptedDmEvent -> {
                         { LoadingReplyNote(DmReplyProtocol.NIP04, accountViewModel) }
                     }
-                    else -> null
+
+                    else -> {
+                        null
+                    }
                 }
             ChatroomMessageCompose(
                 baseNote = replyNote,
@@ -677,12 +681,21 @@ fun NoteRow(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         when {
-            note.event is DraftWrapEvent -> RenderDraftEvent(note, canPreview, innerQuote, onWantsToReply, onWantsToEditDraft, bgColor, accountViewModel, nav)
-            note.event is ChatMessageEncryptedFileHeaderEvent -> RenderEncryptedFile(note, bgColor, accountViewModel, nav)
-            hasMip04Media(note.event) -> RenderMarmotEncryptedMedia(note, bgColor, accountViewModel, nav)
+            note.event is DraftWrapEvent -> {
+                RenderDraftEvent(note, canPreview, innerQuote, onWantsToReply, onWantsToEditDraft, bgColor, accountViewModel, nav)
+            }
+
+            note.event is ChatMessageEncryptedFileHeaderEvent -> {
+                RenderEncryptedFile(note, bgColor, accountViewModel, nav)
+            }
+
+            hasMip04Media(note.event) -> {
+                RenderMarmotEncryptedMedia(note, bgColor, accountViewModel, nav)
+            }
+
             // `encrypted-media-v2` is a separate branch because its imeta has
             // no `url` field for the NIP-92 parser above to anchor on.
-            hasEncryptedMediaV2(note.event) ->
+            hasEncryptedMediaV2(note.event) -> {
                 Column {
                     RenderEncryptedMediaV2(note, bgColor, accountViewModel, nav)
                     // The content of a media message is its caption (MDK and our own sender
@@ -691,9 +704,14 @@ fun NoteRow(
                         RenderRegularTextNote(note, canPreview, innerQuote, bgColor, accountViewModel, nav)
                     }
                 }
+            }
+
             // A poll renders like a poll anywhere else; its room, when it has one, carries the votes.
             // Quoted in a reply it is a preview, not a ballot.
-            note.event is PollEvent -> RenderPoll(note, innerQuote, canPreview, if (innerQuote) 0 else 1, bgColor, accountViewModel, nav)
+            note.event is PollEvent -> {
+                RenderPoll(note, innerQuote, canPreview, if (innerQuote) 0 else 1, bgColor, accountViewModel, nav)
+            }
+
             else -> {
                 // Concord, Buzz and Marmot all overlay edits on their messages (kinds 3302,
                 // 40003 and 1009): when one exists, render the winning edit's content instead of
@@ -703,13 +721,23 @@ fun NoteRow(
                 val edit = observeChatEdit(note)
                 val editEvent = edit?.event
                 when {
-                    editEvent is ConcordChatEditEvent -> RenderEditedNote(note, edit, canPreview, innerQuote, bgColor, accountViewModel, nav)
-                    editEvent is StreamMessageEditEvent -> RenderBuzzEditedNote(note, edit, canPreview, innerQuote, bgColor, accountViewModel, nav)
+                    editEvent is ConcordChatEditEvent -> {
+                        RenderEditedNote(note, edit, canPreview, innerQuote, bgColor, accountViewModel, nav)
+                    }
+
+                    editEvent is StreamMessageEditEvent -> {
+                        RenderBuzzEditedNote(note, edit, canPreview, innerQuote, bgColor, accountViewModel, nav)
+                    }
+
                     // A Marmot edit is a plain inner app event, not a typed
                     // class, so it is matched on its kind rather than its type.
-                    editEvent != null && editEvent.kind == MarmotAppEvent.KIND_EDIT ->
+                    editEvent != null && editEvent.kind == MarmotAppEvent.KIND_EDIT -> {
                         RenderEditedNote(note, edit, canPreview, innerQuote, bgColor, accountViewModel, nav)
-                    else -> RenderRegularTextNote(note, canPreview, innerQuote, bgColor, accountViewModel, nav)
+                    }
+
+                    else -> {
+                        RenderRegularTextNote(note, canPreview, innerQuote, bgColor, accountViewModel, nav)
+                    }
                 }
             }
         }

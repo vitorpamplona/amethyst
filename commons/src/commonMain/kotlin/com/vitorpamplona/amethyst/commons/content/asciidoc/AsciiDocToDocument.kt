@@ -240,11 +240,23 @@ class AsciiDocToDocument(
                 } ?: run {
                     val style = pending.style
                     when {
-                        style != null && style in ADMONITIONS -> out.add(Callout(style.lowercase(), listOf(Paragraph(paragraph(text, hardbreaks)))))
-                        style == "quote" || style == "verse" -> out.add(Quote(listOf(Paragraph(paragraph(text, hardbreaks || style == "verse")))))
-                        style == "source" || style == "listing" || style == "literal" -> out.add(CodeBlock(text.joinToString("\n"), pending.language))
+                        style != null && style in ADMONITIONS -> {
+                            out.add(Callout(style.lowercase(), listOf(Paragraph(paragraph(text, hardbreaks)))))
+                        }
+
+                        style == "quote" || style == "verse" -> {
+                            out.add(Quote(listOf(Paragraph(paragraph(text, hardbreaks || style == "verse")))))
+                        }
+
+                        style == "source" || style == "listing" || style == "literal" -> {
+                            out.add(CodeBlock(text.joinToString("\n"), pending.language))
+                        }
+
                         // A literal paragraph: indented lines are shown as written.
-                        text.first().startsWith(' ') || text.first().startsWith('\t') -> out.add(CodeBlock(dedent(text), null))
+                        text.first().startsWith(' ') || text.first().startsWith('\t') -> {
+                            out.add(CodeBlock(dedent(text), null))
+                        }
+
                         else -> {
                             pending.title?.let { out.add(Paragraph(listOf(Strong(inlines(it))))) }
                             out.add(Paragraph(paragraph(text, hardbreaks)))
@@ -285,25 +297,46 @@ class AsciiDocToDocument(
             val content = lines.subList(from, to.coerceAtMost(lines.size))
             val style = pending.style
             return when (delimiter[0]) {
-                '-' ->
+                '-' -> {
                     if (delimiter == "--") {
                         // An open block takes the style above it.
                         styled(style, blocks(from, to))
                     } else {
                         listOf(CodeBlock(content.joinToString("\n"), pending.language))
                     }
-                '.' -> listOf(CodeBlock(content.joinToString("\n")))
-                '+' -> listOf(CodeBlock(content.joinToString("\n")))
-                '_' ->
+                }
+
+                '.' -> {
+                    listOf(CodeBlock(content.joinToString("\n")))
+                }
+
+                '+' -> {
+                    listOf(CodeBlock(content.joinToString("\n")))
+                }
+
+                '_' -> {
                     if (style == "verse") {
                         listOf(Quote(listOf(Paragraph(paragraph(content, hardbreaks = true)))))
                     } else {
                         listOf(Quote(blocks(from, to)))
                     }
-                '=' -> listOf(styled(style, blocks(from, to)).let { if (it.size == 1) it[0] else Div(it, listOf("example")) })
-                '*' -> listOf(Div(blocks(from, to), listOf("sidebar")))
-                '|' -> listOfNotNull(table(content, pending))
-                else -> blocks(from, to)
+                }
+
+                '=' -> {
+                    listOf(styled(style, blocks(from, to)).let { if (it.size == 1) it[0] else Div(it, listOf("example")) })
+                }
+
+                '*' -> {
+                    listOf(Div(blocks(from, to), listOf("sidebar")))
+                }
+
+                '|' -> {
+                    listOfNotNull(table(content, pending))
+                }
+
+                else -> {
+                    blocks(from, to)
+                }
             }
         }
 

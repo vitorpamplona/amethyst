@@ -290,12 +290,14 @@ fun DrssListsScreen(
                 onDismiss = { dialog = null },
             )
         }
+
         is DrssListsDialog.Name -> {
             DrssNameDialog(current.initial, onDone = {
                 dialog = null
                 current.onDone(it)
             }, onDismiss = { dialog = null })
         }
+
         is DrssListsDialog.ConfirmDelete -> {
             AlertDialog(
                 onDismissRequest = { dialog = null },
@@ -309,12 +311,14 @@ fun DrssListsScreen(
                 dismissButton = { TextButton(onClick = { dialog = null }) { Text(stringRes(Res.string.drss_cancel)) } },
             )
         }
+
         is DrssListsDialog.Picture -> {
             DrssPictureDialog(current.initial, accountViewModel, onDone = {
                 dialog = null
                 current.onDone(it)
             }, onDismiss = { dialog = null })
         }
+
         null -> {}
     }
 }

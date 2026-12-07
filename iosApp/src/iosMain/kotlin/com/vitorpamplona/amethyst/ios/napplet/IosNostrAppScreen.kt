@@ -320,28 +320,53 @@ private fun BoxScope.AppPill(
     fun onAction(action: BrowserChrome.Action) {
         expanded = false
         when (action) {
-            BrowserChrome.Action.RELOAD, BrowserChrome.Action.STOP -> viewModel.retry()
-            BrowserChrome.Action.FAVORITE ->
+            BrowserChrome.Action.RELOAD, BrowserChrome.Action.STOP -> {
+                viewModel.retry()
+            }
+
+            BrowserChrome.Action.FAVORITE -> {
                 if (isFavorite) {
                     favoriteApps.remove(favoriteId)
                 } else {
                     favoriteApps.add(FavoriteApp.NostrApp(route.coordinate, title, TimeUtils.nowMillis()))
                 }
-            BrowserChrome.Action.OPEN_FULL_SCREEN -> nav.nav(Route.NostrApp(route.coordinate))
-            BrowserChrome.Action.SWITCH_ACCOUNT -> accountSwitcher?.open(Route.NostrApp(route.coordinate))
-            BrowserChrome.Action.TOR -> viewModel.setNetworkMode(!useTor)
-            BrowserChrome.Action.ACCESS_INFO -> accessShowing = true
-            BrowserChrome.Action.SITE_SETTINGS -> session?.let { nav.nav(Route.ConnectedAppDetail(it.launch.identity.coordinate)) }
-            BrowserChrome.Action.REPORT -> reportShowing = true
+            }
+
+            BrowserChrome.Action.OPEN_FULL_SCREEN -> {
+                nav.nav(Route.NostrApp(route.coordinate))
+            }
+
+            BrowserChrome.Action.SWITCH_ACCOUNT -> {
+                accountSwitcher?.open(Route.NostrApp(route.coordinate))
+            }
+
+            BrowserChrome.Action.TOR -> {
+                viewModel.setNetworkMode(!useTor)
+            }
+
+            BrowserChrome.Action.ACCESS_INFO -> {
+                accessShowing = true
+            }
+
+            BrowserChrome.Action.SITE_SETTINGS -> {
+                session?.let { nav.nav(Route.ConnectedAppDetail(it.launch.identity.coordinate)) }
+            }
+
+            BrowserChrome.Action.REPORT -> {
+                reportShowing = true
+            }
+
             BrowserChrome.Action.FIND_IN_PAGE -> {
                 consoleShowing = false
                 findOpen = true
             }
+
             BrowserChrome.Action.CONSOLE -> {
                 if (!consoleShowing) findOpen = false
                 consoleShowing = !consoleShowing
             }
-            else -> Unit
+
+            else -> {}
         }
     }
 
@@ -359,14 +384,24 @@ private fun BoxScope.AppPill(
         onExpandedChange = { expanded = it },
         onEvent = { event ->
             when (event) {
-                is BrowserPillEvent.Action -> onAction(event.action)
-                is BrowserPillEvent.TextZoom -> viewModel.setTextZoom(event.percent)
+                is BrowserPillEvent.Action -> {
+                    onAction(event.action)
+                }
+
+                is BrowserPillEvent.TextZoom -> {
+                    viewModel.setTextZoom(event.percent)
+                }
+
                 BrowserPillEvent.PageInfo -> {
                     expanded = false
                     if (session != null) accessShowing = true
                 }
-                BrowserPillEvent.Close -> nav.popBack()
-                else -> Unit
+
+                BrowserPillEvent.Close -> {
+                    nav.popBack()
+                }
+
+                else -> {}
             }
         },
         showClose = !embedded,
@@ -376,13 +411,19 @@ private fun BoxScope.AppPill(
     // Back closes the open pill, find and the console before it reaches the app's history.
     PlatformBackHandler(enabled = expanded || findOpen || consoleShowing) {
         when {
-            expanded -> expanded = false
+            expanded -> {
+                expanded = false
+            }
+
             findOpen -> {
                 findOpen = false
                 findQuery = ""
                 session?.clearFind()
             }
-            else -> consoleShowing = false
+
+            else -> {
+                consoleShowing = false
+            }
         }
     }
 
@@ -408,7 +449,8 @@ private fun BoxScope.AppPill(
                         },
                     )
                 }
-                consoleShowing ->
+
+                consoleShowing -> {
                     ConsoleSheet(
                         lines = console,
                         onCopy = { lines -> IosBrowserFiles.copy(lines.joinToString("\n") { it.formatted() }) },
@@ -416,6 +458,7 @@ private fun BoxScope.AppPill(
                         onCopyLine = { IosBrowserFiles.copy(it.formatted()) },
                         onClose = { consoleShowing = false },
                     )
+                }
             }
         }
     }
@@ -503,18 +546,24 @@ private fun NostrApp(
                 )
             }
         }
+
         is NappletSessionState.Loading -> {
             val download by session.download.collectAsState()
             NappletFetchingPane(download, title)
         }
-        is NappletSessionState.WaitingForTor -> NappletWaitingPane(stringRes(Res.string.tor_waiting))
-        is NappletSessionState.Failed ->
+
+        is NappletSessionState.WaitingForTor -> {
+            NappletWaitingPane(stringRes(Res.string.tor_waiting))
+        }
+
+        is NappletSessionState.Failed -> {
             when (current.reason) {
                 NappletFailure.UNREACHABLE -> NappletMessagePane(stringRes(Res.string.napplet_desktop_failed_fetch, title), onRetry = viewModel::retry)
                 NappletFailure.ENGINE -> NappletMessagePane(stringRes(Res.string.napplet_desktop_failed_engine), onRetry = viewModel::retry)
                 NappletFailure.RENDERER_GONE -> NappletMessagePane(stringRes(Res.string.napplet_failed_page_gone, title), onRetry = viewModel::retry)
                 NappletFailure.ROUTE_BLOCKED -> NappletMessagePane(stringRes(Res.string.napplet_failed_route_device, title), onRetry = viewModel::retry)
             }
+        }
     }
 
     // One question at a time, the oldest first, over the app.

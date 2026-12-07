@@ -74,7 +74,7 @@ internal object StaticSiteServe {
                 done.countDown()
             },
         )
-        runCatching { done.await() }
+        val _ = runCatching { done.await() }
         return 0
     }
 

@@ -270,7 +270,7 @@ internal object PlaywrightDriver {
 
             val exited = pwProc.waitFor(overallTimeoutSec.toLong(), TimeUnit.SECONDS)
             if (!exited) {
-                runCatching { pwProc.destroyForcibly() }
+                val _ = runCatching { pwProc.destroyForcibly() }
                 val tail = pwDrainer.tail()
                 throw IllegalStateException(
                     "Playwright did not exit within ${overallTimeoutSec}s.\n" +
@@ -286,9 +286,9 @@ internal object PlaywrightDriver {
                 exitCode = pwProc.exitValue(),
             )
         } finally {
-            runCatching { bunProc.destroy() }
+            val _ = runCatching { bunProc.destroy() }
             if (!bunProc.waitFor(3, TimeUnit.SECONDS)) {
-                runCatching { bunProc.destroyForcibly() }
+                val _ = runCatching { bunProc.destroyForcibly() }
             }
         }
     }

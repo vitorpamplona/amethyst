@@ -117,8 +117,13 @@ object MavenReleaseKeys {
                 }
             }
 
-            is ReleaseKeyLookup.None, ReleaseKeyLookup.NotADomain -> ReleaseKeyVerdict.NO_KEY
-            is ReleaseKeyLookup.Unreachable -> ReleaseKeyVerdict.UNKNOWN
+            is ReleaseKeyLookup.None, ReleaseKeyLookup.NotADomain -> {
+                ReleaseKeyVerdict.NO_KEY
+            }
+
+            is ReleaseKeyLookup.Unreachable -> {
+                ReleaseKeyVerdict.UNKNOWN
+            }
         }
 
     /** Walks [hostsFor] with [client]. */

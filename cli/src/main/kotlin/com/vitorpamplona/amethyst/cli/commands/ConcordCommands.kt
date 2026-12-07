@@ -676,13 +676,17 @@ object ConcordCommands {
             val expiresAtMs = expiresInSecs?.let { TimeUtils.nowMillis() + it * 1000 }
             val invite =
                 when (val draft = ConcordActions.draftDirectInvite(entryFor(sc), state, ctx.signer.pubKey, recipient, expiresAtMs)) {
-                    is ConcordDirectInviteDraft.Ready -> draft.invite
-                    is ConcordDirectInviteDraft.Refused ->
+                    is ConcordDirectInviteDraft.Ready -> {
+                        draft.invite
+                    }
+
+                    is ConcordDirectInviteDraft.Refused -> {
                         return when (draft.reason) {
                             ConcordDirectInviteSendResult.RECIPIENT_BANNED -> Output.error("recipient_banned", "this community has banned $recipient; their join would be refused")
                             ConcordDirectInviteSendResult.INVALID_RECIPIENT -> Output.error("bad_args", "'$to' is not a 32-byte pubkey").let { 2 }
                             else -> Output.error("not_member", "this account is banned from, or no longer holds, this community")
                         }
+                    }
                 }
             val wrap = ConcordActions.buildDirectInvite(ctx.signer, recipient, invite)
             // --relay, else their kind-10050 DM relays, else NIP-65 read relays, else the stock set
@@ -805,13 +809,23 @@ object ConcordCommands {
 
             fun done(extra: Map<String, Any?>) = mapOf("wrap_id" to opened.wrapId, "community_id" to opened.invite.communityId, "name" to opened.invite.name) + extra
             return when (val plan = ConcordDirectInviteInbox.acceptPlan(opened, heldSc?.let { entryFor(it) }, heldState, ctx.signer.pubKey)) {
-                DirectInviteAcceptPlan.Expired -> Output.error("expired", "this direct invite has expired and can no longer be joined")
-                DirectInviteAcceptPlan.Banned -> Output.error("banned", "this community has banned this account (CORD-04)")
-                DirectInviteAcceptPlan.RosterNotLoaded -> Output.error("control_plane_unreadable", "could not fold this community's Control Plane, so whether it has banned you is unknown — refusing to adopt")
+                DirectInviteAcceptPlan.Expired -> {
+                    Output.error("expired", "this direct invite has expired and can no longer be joined")
+                }
+
+                DirectInviteAcceptPlan.Banned -> {
+                    Output.error("banned", "this community has banned this account (CORD-04)")
+                }
+
+                DirectInviteAcceptPlan.RosterNotLoaded -> {
+                    Output.error("control_plane_unreadable", "could not fold this community's Control Plane, so whether it has banned you is unknown — refusing to adopt")
+                }
+
                 DirectInviteAcceptPlan.NothingNew -> {
                     Output.emit(done(mapOf("joined" to true, "already_member" to true, "catch_up" to false)))
                     0
                 }
+
                 is DirectInviteAcceptPlan.CatchUp -> {
                     // Re-applied to the record as stored NOW (the fold above took a while), never the
                     // snapshot the plan was computed from.
@@ -822,8 +836,12 @@ object ConcordCommands {
                     Output.emit(done(mapOf("joined" to true, "catch_up" to true, "channels" to added.map { mapOf("id" to it.channelId, "name" to it.name, "epoch" to it.epoch) })))
                     0
                 }
+
                 // The Join is attributed to the seal-verified sender, never the bundle's claim.
-                DirectInviteAcceptPlan.Join -> joinBundle(ctx, dataDir, opened.invite, emptySet(), inviteRef = "", inviteCreator = opened.sender, inviteLabel = opened.invite.label)
+                DirectInviteAcceptPlan.Join -> {
+                    joinBundle(ctx, dataDir, opened.invite, emptySet(), inviteRef = "", inviteCreator = opened.sender, inviteLabel = opened.invite.label)
+                }
+
                 // Readmitted at a newer epoch after a ban: the join re-checks the ban there, and the
                 // roots we already held stay banked so the history from before the ban reads.
                 DirectInviteAcceptPlan.Readmit -> {

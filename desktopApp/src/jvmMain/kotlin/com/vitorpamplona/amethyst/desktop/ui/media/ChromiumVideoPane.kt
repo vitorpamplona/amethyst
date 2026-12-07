@@ -80,8 +80,14 @@ fun ChromiumVideoPane(
     val state by session.state.collectAsState()
     LaunchedEffect(state) {
         when (state) {
-            is ChromiumMediaSession.State.Failed -> failed()
-            ChromiumMediaSession.State.Playing -> started()
+            is ChromiumMediaSession.State.Failed -> {
+                failed()
+            }
+
+            ChromiumMediaSession.State.Playing -> {
+                started()
+            }
+
             ChromiumMediaSession.State.Loading -> {}
         }
     }
@@ -114,13 +120,19 @@ fun ChromiumVideoPane(
                                 view.mouse(native, MouseEvent.MOUSE_PRESSED, x, y)
                                 event.changes.forEach { it.consume() }
                             }
+
                             PointerEventType.Release -> {
                                 view.mouse(native, MouseEvent.MOUSE_RELEASED, x, y)
                                 event.changes.forEach { it.consume() }
                             }
-                            PointerEventType.Move, PointerEventType.Enter ->
+
+                            PointerEventType.Move, PointerEventType.Enter -> {
                                 view.mouse(native, if (native.id == MouseEvent.MOUSE_DRAGGED) MouseEvent.MOUSE_DRAGGED else MouseEvent.MOUSE_MOVED, x, y)
-                            PointerEventType.Exit -> view.mouse(native, MouseEvent.MOUSE_EXITED, x, y)
+                            }
+
+                            PointerEventType.Exit -> {
+                                view.mouse(native, MouseEvent.MOUSE_EXITED, x, y)
+                            }
                         }
                     }
                 }

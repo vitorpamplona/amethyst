@@ -89,10 +89,19 @@ class McpHttpServer(
                         val answer = runBlocking { McpDispatcher.handle(server, message, gate) }
                         reply(exchange, 200, answer.toString())
                     }
+
                     // No server-to-client stream, and no session to end.
-                    "GET" -> reply(exchange, 405, null)
-                    "DELETE" -> reply(exchange, 200, null)
-                    else -> reply(exchange, 405, null)
+                    "GET" -> {
+                        reply(exchange, 405, null)
+                    }
+
+                    "DELETE" -> {
+                        reply(exchange, 200, null)
+                    }
+
+                    else -> {
+                        reply(exchange, 405, null)
+                    }
                 }
             } catch (e: IOException) {
                 // The client went away mid-call.

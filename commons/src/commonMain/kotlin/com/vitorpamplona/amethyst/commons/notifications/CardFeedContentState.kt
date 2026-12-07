@@ -77,6 +77,7 @@ import kotlinx.coroutines.launch
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.plusAssign
 
 @Stable
 class CardFeedContentState(
@@ -624,7 +625,7 @@ class CardFeedContentState(
 
     @OptIn(ExperimentalAtomicApi::class)
     fun clear() {
-        generation.addAndFetch(1L)
+        generation += 1L
         lastAccount = null
         lastNotes = null
     }

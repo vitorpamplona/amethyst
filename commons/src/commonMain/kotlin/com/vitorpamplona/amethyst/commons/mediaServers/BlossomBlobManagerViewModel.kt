@@ -225,7 +225,7 @@ class BlossomBlobManagerViewModel : ViewModel() {
             if (blobs != null) {
                 listCapable.add(server)
                 hashesByServer[server] = blobs.mapNotNull { it.sha256 }.toSet()
-                blobs.forEach { d -> d.sha256?.let { meta.getOrPut(it) { BlobMeta(d.url, d.size, d.type) } } }
+                blobs.forEach { d -> d.sha256?.let { val _ = meta.getOrPut(it) { BlobMeta(d.url, d.size, d.type) } } }
             }
         }
         val allHashes = meta.keys.toList()
@@ -237,11 +237,14 @@ class BlossomBlobManagerViewModel : ViewModel() {
                         servers.map { server ->
                             val state =
                                 when {
-                                    server in listCapable ->
+                                    server in listCapable -> {
                                         if (hash in hashesByServer[server].orEmpty()) PresenceState.PRESENT else PresenceState.MISSING
-                                    else ->
+                                    }
+
+                                    else -> {
                                         head[server to hash]?.let { if (it) PresenceState.PRESENT else PresenceState.MISSING }
                                             ?: PresenceState.PENDING
+                                    }
                                 }
                             ServerPresence(server, hostOf(server), state)
                         }
@@ -411,12 +414,16 @@ class BlossomBlobManagerViewModel : ViewModel() {
             val result = BlossomPaymentHandler.pay(account, pending.payment, pending.amountSats)
             val proof =
                 when (result) {
-                    is BlossomPaymentHandler.PayResult.Paid -> result.proof
+                    is BlossomPaymentHandler.PayResult.Paid -> {
+                        result.proof
+                    }
+
                     is BlossomPaymentHandler.PayResult.Refused -> {
                         setServerState(pending.hash, pending.target, PresenceState.MISSING)
                         _error.value = result.reason
                         return@launch
                     }
+
                     BlossomPaymentHandler.PayResult.TimedOut -> {
                         setServerState(pending.hash, pending.target, PresenceState.MISSING)
                         _error.value =
@@ -424,6 +431,7 @@ class BlossomBlobManagerViewModel : ViewModel() {
                             "Amethyst will not send this invoice again."
                         return@launch
                     }
+
                     BlossomPaymentHandler.PayResult.Unavailable -> {
                         setServerState(pending.hash, pending.target, PresenceState.MISSING)
                         _error.value = "Payment failed or was not confirmed by the wallet."

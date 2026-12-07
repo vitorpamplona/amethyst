@@ -156,7 +156,7 @@ class GrpcChannel(
                 val source = it.body.source()
                 val answer = readMessage(source)
                 // Draining the body is what makes the trailers readable.
-                while (readMessage(source) != null) Unit
+                while (readMessage(source) != null) {}
                 checkTrailers(it)
                 answer ?: throw GrpcException(GrpcException.UNKNOWN, "No message in the answer to $method")
             }

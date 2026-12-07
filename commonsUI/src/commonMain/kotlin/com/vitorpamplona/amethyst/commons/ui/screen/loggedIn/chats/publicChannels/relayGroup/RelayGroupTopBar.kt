@@ -590,8 +590,11 @@ private fun RoleBadge(membership: RelayGroupMembership) {
     val label =
         when (membership) {
             RelayGroupMembership.ADMIN -> stringRes(Res.string.relay_group_role_admin)
+
             RelayGroupMembership.MODERATOR -> stringRes(Res.string.relay_group_role_moderator)
+
             RelayGroupMembership.PENDING -> stringRes(Res.string.relay_group_pending)
+
             // A plain member needs no badge; the lack of a Join button already says it.
             RelayGroupMembership.MEMBER, RelayGroupMembership.NONE -> return
         }

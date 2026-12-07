@@ -226,22 +226,23 @@ class FetchRelayErrorsTest {
         }
 
         private fun serve(socket: Socket) {
-            runCatching {
-                val input = socket.getInputStream().bufferedReader()
-                val key =
-                    generateSequence { input.readLine() }
-                        .takeWhile { it.isNotEmpty() }
-                        .firstNotNullOfOrNull { line -> line.takeIf { it.startsWith("Sec-WebSocket-Key:", ignoreCase = true) }?.substringAfter(':')?.trim() }
-                val accept = Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-1").digest("${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11".toByteArray()))
-                socket.getOutputStream().write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: $accept\r\n\r\n".toByteArray())
-                socket.getOutputStream().flush()
-                input.readText()
-            }
+            val _ =
+                runCatching {
+                    val input = socket.getInputStream().bufferedReader()
+                    val key =
+                        generateSequence { input.readLine() }
+                            .takeWhile { it.isNotEmpty() }
+                            .firstNotNullOfOrNull { line -> line.takeIf { it.startsWith("Sec-WebSocket-Key:", ignoreCase = true) }?.substringAfter(':')?.trim() }
+                    val accept = Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-1").digest("${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11".toByteArray()))
+                    socket.getOutputStream().write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: $accept\r\n\r\n".toByteArray())
+                    socket.getOutputStream().flush()
+                    input.readText()
+                }
         }
 
         override fun close() {
             server.close()
-            synchronized(sockets) { sockets.forEach { runCatching { it.close() } } }
+            synchronized(sockets) { sockets.forEach { val _ = runCatching { it.close() } } }
         }
     }
 

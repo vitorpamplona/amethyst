@@ -95,9 +95,18 @@ class EditProfileFields {
 
         claims.forEach { claim ->
             when (claim) {
-                is TwitterIdentity -> twitter.value = claim.toProofUrl()
-                is GitHubIdentity -> github.value = claim.toProofUrl()
-                is MastodonIdentity -> mastodon.value = claim.toProofUrl()
+                is TwitterIdentity -> {
+                    twitter.value = claim.toProofUrl()
+                }
+
+                is GitHubIdentity -> {
+                    github.value = claim.toProofUrl()
+                }
+
+                is MastodonIdentity -> {
+                    mastodon.value = claim.toProofUrl()
+                }
+
                 else -> {} // skip unsupported
             }
         }

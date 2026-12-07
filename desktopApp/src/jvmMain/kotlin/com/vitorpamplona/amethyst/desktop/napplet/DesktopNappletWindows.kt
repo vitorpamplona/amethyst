@@ -197,18 +197,26 @@ private fun NappletWindow(
                 Box(Modifier.fillMaxWidth().weight(1f)) {
                     when (val current = state) {
                         // Chromium's own window, embedded: it draws over Compose, so nothing else goes here.
-                        is NappletSessionState.Showing -> session.component?.let { SwingPanel(factory = { it }, modifier = Modifier.fillMaxSize()) }
+                        is NappletSessionState.Showing -> {
+                            session.component?.let { SwingPanel(factory = { it }, modifier = Modifier.fillMaxSize()) }
+                        }
+
                         is NappletSessionState.Loading -> {
                             val download by session.download.collectAsState()
                             LoadingPane(host, download, session.launch.title)
                         }
-                        is NappletSessionState.WaitingForTor -> WaitingPane(stringRes(Res.string.tor_waiting))
-                        is NappletSessionState.Failed ->
+
+                        is NappletSessionState.WaitingForTor -> {
+                            WaitingPane(stringRes(Res.string.tor_waiting))
+                        }
+
+                        is NappletSessionState.Failed -> {
                             when (current.reason) {
                                 NappletFailure.UNREACHABLE -> MessagePane(stringRes(Res.string.napplet_desktop_failed_fetch, session.launch.title), onRetry = { host.reopen(session) })
                                 NappletFailure.ENGINE, NappletFailure.RENDERER_GONE -> EngineFailurePane(host.engine, onRetry = { host.reopen(session) })
                                 NappletFailure.ROUTE_BLOCKED -> MessagePane(stringRes(Res.string.napplet_desktop_failed_route, session.launch.title), onRetry = { host.reopen(session) })
                             }
+                        }
                     }
                 }
             }
@@ -290,7 +298,9 @@ internal fun SandboxToolbar(
                         stringRes(
                             when (session.launch.profile) {
                                 HostProfile.WEBSITE -> Res.string.browser_pill_access_nsite
+
                                 HostProfile.WEBXDC -> Res.string.browser_pill_access_webxdc
+
                                 // A front page never opens in a window of its own; named as the locked app it is.
                                 HostProfile.NAPPLET, HostProfile.PAPER -> Res.string.browser_pill_access_napplet
                             },
@@ -359,16 +369,23 @@ internal fun FindBar(
             modifier =
                 Modifier.weight(1f).focusRequester(focus).onPreviewKeyEvent { event ->
                     when {
-                        event.type != KeyEventType.KeyDown -> false
+                        event.type != KeyEventType.KeyDown -> {
+                            false
+                        }
+
                         event.key == Key.Enter -> {
                             onFind(query, !event.isShiftPressed, true)
                             true
                         }
+
                         event.key == Key.Escape -> {
                             onClose()
                             true
                         }
-                        else -> false
+
+                        else -> {
+                            false
+                        }
                     }
                 },
         )
@@ -519,14 +536,19 @@ internal fun ConsentWindows(
         }
         ConsentWindow(titleOf(question.app, question.info), raise = raise, onClose = { question.dismiss() }) {
             when (val info = question.info) {
-                is NappletConsentInfo -> NappletConsentCard(info, onDecision = { queues.capabilities.answer(question.token, it) })
-                is SignerConnectInfo ->
+                is NappletConsentInfo -> {
+                    NappletConsentCard(info, onDecision = { queues.capabilities.answer(question.token, it) })
+                }
+
+                is SignerConnectInfo -> {
                     SignerConnectCard(
                         info = info,
                         onConnect = { queues.connects.answer(question.token, AppConnectResult.Connected(it)) },
                         onBlock = { queues.connects.answer(question.token, AppConnectResult.Blocked) },
                         onCancel = { queues.connects.answer(question.token, AppConnectResult.Cancelled) },
                     )
+                }
+
                 is SignerConsentInfo -> {
                     if (batch.size <= 1) {
                         SignerConsentCard(info, accountViewModel, onGrant = { queues.signerOps.answer(question.token, it) })
@@ -652,10 +674,12 @@ internal fun LoadingPane(
                     LinearProgressIndicator(progress = { current.percent / 100f }, modifier = Modifier.fillMaxWidth())
                     Text(stringRes(Res.string.napplet_desktop_engine_downloading, "${current.percent}%"), textAlign = TextAlign.Center)
                 }
+
                 DesktopCefEngine.State.Starting -> {
                     CircularProgressIndicator()
                     Text(stringRes(Res.string.napplet_desktop_engine_starting), textAlign = TextAlign.Center)
                 }
+
                 else -> {
                     NappletDownloadIndicator(download, spinnerSize = 40.dp)
                     Text(stringRes(Res.string.napplet_desktop_fetching, title), textAlign = TextAlign.Center)

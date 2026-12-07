@@ -191,15 +191,28 @@ internal fun noteRefOf(text: String?): NoteRef? {
             null
         }
     return when (entity) {
-        is NAddress -> NoteRef.Addr(entity.address())
-        is NNote -> NoteRef.Id(entity.hex)
-        is NEvent -> NoteRef.Id(entity.hex)
-        null ->
+        is NAddress -> {
+            NoteRef.Addr(entity.address())
+        }
+
+        is NNote -> {
+            NoteRef.Id(entity.hex)
+        }
+
+        is NEvent -> {
+            NoteRef.Id(entity.hex)
+        }
+
+        null -> {
             when {
                 bare.length == 64 && Hex.isHex(bare) -> NoteRef.Id(bare.lowercase())
                 else -> Address.parse(bare)?.let { NoteRef.Addr(it) }
             }
-        else -> null
+        }
+
+        else -> {
+            null
+        }
     }
 }
 

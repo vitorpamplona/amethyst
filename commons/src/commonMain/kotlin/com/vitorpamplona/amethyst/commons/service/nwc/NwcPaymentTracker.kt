@@ -26,7 +26,7 @@ import com.vitorpamplona.quartz.nip47WalletConnect.events.NwcResponseEvent
 import com.vitorpamplona.quartz.utils.concurrent.ConcurrentMap
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.fetchAndIncrement
+import kotlin.concurrent.atomics.plusAssign
 
 /**
  * Tracks pending NIP-47 (Nostr Wallet Connect) payment requests awaiting responses.
@@ -121,7 +121,7 @@ class NwcPaymentTracker {
         if (requestId == null) return MatchResult.NoMatch
         val pending = awaitingRequests[requestId] ?: return MatchResult.NoMatch
         if (pending.expectedServicePubkey != responseAuthor) {
-            pending.spoofAttempts.fetchAndIncrement()
+            pending.spoofAttempts += 1
             return MatchResult.WrongAuthor(pending.expectedServicePubkey, responseAuthor)
         }
         // Author matches — atomically remove and return.

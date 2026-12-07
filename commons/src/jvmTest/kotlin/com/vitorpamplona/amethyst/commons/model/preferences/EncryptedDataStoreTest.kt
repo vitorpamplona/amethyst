@@ -243,13 +243,14 @@ class EncryptedDataStoreTest {
             val subject = store(scope)
             val marker = stringPreferencesKey("migrated")
 
-            runCatching {
-                subject.edit {
-                    put(key, "wallet")
-                    put(marker, "true")
-                    throw IllegalStateException("crash midway")
+            val _ =
+                runCatching {
+                    subject.edit {
+                        put(key, "wallet")
+                        put(marker, "true")
+                        throw IllegalStateException("crash midway")
+                    }
                 }
-            }
 
             val snapshot = subject.snapshot()
             assertNull(snapshot[marker])

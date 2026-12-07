@@ -182,16 +182,24 @@ class PostingToolServer(
                 val mode = if (tool == POST_WITH_OPTIONS) postModeOf(arguments) else PostMode.Public
                 val head =
                     when {
-                        mode is PostMode.Private ->
+                        mode is PostMode.Private -> {
                             phrase(
                                 CardKey.POST_PRIVATE,
                                 itemsOf(mode.recipients.map { pk -> account.cache.getOrCreateUser(pk).let { "${it.toBestDisplayName()} (${it.pubkeyNpub()})" } }),
                             )
-                        mode == PostMode.Anonymous -> phrase(CardKey.POST_ANONYMOUS)
-                        else -> publicHead(tool, arguments, quoted)
+                        }
+
+                        mode == PostMode.Anonymous -> {
+                            phrase(CardKey.POST_ANONYMOUS)
+                        }
+
+                        else -> {
+                            publicHead(tool, arguments, quoted)
+                        }
                     }
                 ApprovalCard(listOf(head, verbatim(options.text)) + options.cardLines())
             }
+
             POST_ZAP_POLL -> {
                 val min = arguments.long("min_sats")
                 val max = arguments.long("max_sats")
@@ -205,7 +213,11 @@ class PostingToolServer(
                         ),
                 )
             }
-            VOTE -> voteCard(arguments)
+
+            VOTE -> {
+                voteCard(arguments)
+            }
+
             GROUP_THREAD -> {
                 val ref = groupRefOf(arguments.string("relay"), arguments.string("group"))
                 cardOf(
@@ -214,7 +226,10 @@ class PostingToolServer(
                     verbatim(arguments.string("text").orEmpty()),
                 )
             }
-            else -> otherCard(tool, arguments)
+
+            else -> {
+                otherCard(tool, arguments)
+            }
         }
 
     /** A poll's options, numbered, one per line. */
@@ -245,14 +260,17 @@ class PostingToolServer(
                     arguments.string("summary")?.let { phrase(CardKey.WHAT_CHANGED, verbatim(it)) },
                 )
             }
-            POLL ->
+
+            POLL -> {
                 ApprovalCard(
                     listOf(
                         phrase(if (arguments.bool("multiple_choice") == true) CardKey.POST_POLL_MULTIPLE else CardKey.POST_POLL),
                         verbatim(arguments.string("question").orEmpty()),
                     ) + optionLines(arguments) + listOfNotNull(arguments.long("closes_in_hours")?.let { counted(CardCountKey.CLOSES_IN_HOURS, it) }),
                 )
-            ARTICLE ->
+            }
+
+            ARTICLE -> {
                 cardOf(
                     phrase(CardKey.POST_ARTICLE, verbatim(arguments.string("title").orEmpty())),
                     arguments.string("summary")?.let { phrase(CardKey.SUMMARY, verbatim(it)) },
@@ -261,7 +279,9 @@ class PostingToolServer(
                     verbatim(""),
                     verbatim(arguments.string("content").orEmpty()),
                 )
-            PICTURE ->
+            }
+
+            PICTURE -> {
                 ApprovalCard(
                     listOf(phrase(CardKey.POST_PICTURE)) +
                         arguments.strings("media").map(::verbatim) +
@@ -270,7 +290,12 @@ class PostingToolServer(
                             arguments.string("content_warning")?.let(::sensitiveLine),
                         ),
                 )
-            COMMENT -> cardOf(phrase(CardKey.COMMENT_ON, commentTargetCard(arguments)), verbatim(arguments.string("text").orEmpty()))
+            }
+
+            COMMENT -> {
+                cardOf(phrase(CardKey.COMMENT_ON, commentTargetCard(arguments)), verbatim(arguments.string("text").orEmpty()))
+            }
+
             HIGHLIGHT -> {
                 val source = arguments.string("url")?.let(::verbatim) ?: noteCard(cachedNote(arguments.string("note")))
                 cardOf(
@@ -279,12 +304,17 @@ class PostingToolServer(
                     arguments.string("comment")?.takeIf { it.isNotBlank() }?.let { phrase(CardKey.YOUR_COMMENT, verbatim(it)) },
                 )
             }
-            LIST_DRAFTS -> cardOf(counted(CardCountKey.LIST_DRAFTS, arguments.long("limit") ?: DEFAULT_LIMIT.toLong()))
+
+            LIST_DRAFTS -> {
+                cardOf(counted(CardCountKey.LIST_DRAFTS, arguments.long("limit") ?: DEFAULT_LIMIT.toLong()))
+            }
+
             DELETE_DRAFT -> {
                 val id = arguments.string("draft").orEmpty()
                 val text = draftNoteOf(id)?.let { (it.event as? DraftWrapEvent)?.let { e -> account.draftsDecryptionCache.preCachedDraft(e)?.content } }
                 cardOf(if (text != null) phrase(CardKey.DELETE_DRAFT_QUOTED, verbatim(id), verbatim(snippetOf(text))) else phrase(CardKey.DELETE_DRAFT, verbatim(id)))
             }
+
             CANCEL_SCHEDULED -> {
                 val id = arguments.string("id").orEmpty()
                 val post =
@@ -300,11 +330,15 @@ class PostingToolServer(
                     },
                 )
             }
+
             SET_STATUS -> {
                 val text = arguments.string("text")?.trim().orEmpty()
                 cardOf(if (text.isEmpty()) phrase(CardKey.CLEAR_STATUS) else phrase(CardKey.SET_STATUS, verbatim(text)))
             }
-            else -> null
+
+            else -> {
+                null
+            }
         }
 
     // --- Notes ---
@@ -333,8 +367,14 @@ class PostingToolServer(
             if (mode !is PostMode.Private && account.refusesPrivateNote(quoted, "quote")) return HostToolResult(AccountToolServer.PRIVATE_REFUSAL, isError = true)
         }
         return when (mode) {
-            is PostMode.Private -> sendPrivately(options, quoted, mode)
-            PostMode.Anonymous -> postAnonymously(options, quoted)
+            is PostMode.Private -> {
+                sendPrivately(options, quoted, mode)
+            }
+
+            PostMode.Anonymous -> {
+                postAnonymously(options, quoted)
+            }
+
             else -> {
                 val (template, missing) = noteTemplate(options, quoted)
                 broadcast(template, if (quoted != null) "Quoted" else "Posted", missing)
@@ -584,8 +624,14 @@ class PostingToolServer(
                 val labels = options.filter { it.first in codes }.joinToString(", ") { "“${it.second}”" }
                 HostToolResult("Voted $labels." + if (room != null) " The vote stays in the poll's room." else " Votes are public.")
             }
-            is ZapPollEvent -> zapVote(poll, event, wanted, arguments)
-            else -> HostToolResult("That note isn't a poll.", isError = true)
+
+            is ZapPollEvent -> {
+                zapVote(poll, event, wanted, arguments)
+            }
+
+            else -> {
+                HostToolResult("That note isn't a poll.", isError = true)
+            }
         }
     }
 
@@ -631,13 +677,17 @@ class PostingToolServer(
                 val label = pollChoices(options, wanted, matchCodes = false, single = true).codes?.firstOrNull()?.let { event.pollOptions()[it.toInt()] } ?: wanted.joinToString(", ")
                 cardOf(phrase(CardKey.VOTE_ZAP_POLL, verbatim(label), author, satsCard(arguments.long("sats"))), question)
             }
+
             is PollEvent -> {
                 val options = event.options().map { it.code to it.label }
                 val codes = pollChoices(options, wanted, matchCodes = true, single = event.pollType() == PollType.SINGLE_CHOICE).codes
                 val labels = codes?.let { c -> CardText.Items(options.filter { it.first in c }.map { quoted(it.second) }) } ?: itemsOf(wanted)
                 cardOf(phrase(if (poll.roomFor(account) != null) CardKey.VOTE_POLL_ROOM else CardKey.VOTE_POLL, labels, author), question)
             }
-            else -> cardOf(phrase(CardKey.VOTE_UNKNOWN_POLL, itemsOf(wanted)))
+
+            else -> {
+                cardOf(phrase(CardKey.VOTE_UNKNOWN_POLL, itemsOf(wanted)))
+            }
         }
     }
 
@@ -928,15 +978,20 @@ class PostingToolServer(
         val current = account.cache.getOrCreateAddressableNote(Address(UserStatusEvent.KIND, account.signer.pubKey, UserStatusEvent.GENERAL))
         val existing = (current.event as? UserStatusEvent)?.takeIf { it.content.isNotBlank() }
         return when {
-            text.isEmpty() && existing == null -> HostToolResult("There is no status to clear.")
+            text.isEmpty() && existing == null -> {
+                HostToolResult("There is no status to clear.")
+            }
+
             text.isEmpty() -> {
                 account.deleteStatus(current)
                 HostToolResult("Cleared your status.")
             }
+
             existing != null -> {
                 account.updateStatus(current, text)
                 HostToolResult("Status set to: $text")
             }
+
             else -> {
                 account.createStatus(text)
                 HostToolResult("Status set to: $text")

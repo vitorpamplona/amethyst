@@ -168,23 +168,51 @@ object ToolViews {
         pending: Boolean = false,
     ): ToolView =
         when (name) {
-            "Edit" -> edit(input, cwd, pending, listOf(input))
-            "MultiEdit" -> edit(input, cwd, pending, (input["edits"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty())
-            "Write" -> write(input, cwd, pending)
+            "Edit" -> {
+                edit(input, cwd, pending, listOf(input))
+            }
+
+            "MultiEdit" -> {
+                edit(input, cwd, pending, (input["edits"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty())
+            }
+
+            "Write" -> {
+                write(input, cwd, pending)
+            }
+
             // Codex's file changes: each file with its unified diff.
-            "ApplyPatch" -> applyPatch(input, cwd)
-            "Bash", "PowerShell" -> input.str("command")?.let { ToolView.Command(it, input.str("description")) }
-            "Read", "NotebookRead" ->
+            "ApplyPatch" -> {
+                applyPatch(input, cwd)
+            }
+
+            "Bash", "PowerShell" -> {
+                input.str("command")?.let { ToolView.Command(it, input.str("description")) }
+            }
+
+            "Read", "NotebookRead" -> {
                 (input.str("file_path") ?: input.str("notebook_path"))?.let { path ->
                     val offset = input.int("offset")
                     val limit = input.int("limit")
                     val from = offset ?: if (limit != null) 1 else null
                     ToolView.FileRead(relative(path, cwd), from, if (from != null && limit != null) from + limit - 1 else null)
                 }
-            "Grep", "Glob" -> input.str("pattern")?.let { ToolView.Search(it, (input.str("path") ?: input.str("glob"))?.let { p -> relative(p, cwd) }) }
-            "WebFetch" -> input.str("url")?.let { ToolView.Web(it) }
-            "WebSearch" -> input.str("query")?.let { ToolView.Web(it) }
-            else -> null
+            }
+
+            "Grep", "Glob" -> {
+                input.str("pattern")?.let { ToolView.Search(it, (input.str("path") ?: input.str("glob"))?.let { p -> relative(p, cwd) }) }
+            }
+
+            "WebFetch" -> {
+                input.str("url")?.let { ToolView.Web(it) }
+            }
+
+            "WebSearch" -> {
+                input.str("query")?.let { ToolView.Web(it) }
+            }
+
+            else -> {
+                null
+            }
         } ?: ToolView.Raw(input.toString())
 
     /**
@@ -423,8 +451,14 @@ object LineDiff {
                         i++
                         j++
                     }
-                    lcs[i + 1][j] >= lcs[i][j + 1] -> middle.add('-' to a[i++])
-                    else -> middle.add('+' to b[j++])
+
+                    lcs[i + 1][j] >= lcs[i][j + 1] -> {
+                        middle.add('-' to a[i++])
+                    }
+
+                    else -> {
+                        middle.add('+' to b[j++])
+                    }
                 }
             }
             while (i < a.size) middle.add('-' to a[i++])

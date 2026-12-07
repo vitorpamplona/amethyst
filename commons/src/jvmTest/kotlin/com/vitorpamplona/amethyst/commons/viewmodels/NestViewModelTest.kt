@@ -92,7 +92,7 @@ class NestViewModelTest {
     fun resetMainDispatcher() {
         // Belt-and-braces: if a test crashes before its finally runs, this
         // still tears down so the next test starts clean.
-        createdVms.forEach { runCatching { it.disconnect() } }
+        createdVms.forEach { val _ = runCatching { it.disconnect() } }
         createdVms.clear()
         Dispatchers.resetMain()
     }
@@ -110,7 +110,7 @@ class NestViewModelTest {
             try {
                 body()
             } finally {
-                createdVms.forEach { runCatching { it.disconnect() } }
+                createdVms.forEach { val _ = runCatching { it.disconnect() } }
                 createdVms.clear()
             }
         }

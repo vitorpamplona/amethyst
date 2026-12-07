@@ -57,9 +57,13 @@ sealed class TorProgressNotice {
             } else {
                 when (status) {
                     TorServiceStatus.Off -> Hidden
+
                     TorServiceStatus.Connecting -> Starting
+
                     is TorServiceStatus.Bootstrapping -> Downloading(if (permille >= 0) (permille / 10).coerceIn(0, 100) else null)
+
                     is TorServiceStatus.Active -> Ready
+
                     // Only the desktop backend reports Error, and it has no progress surface.
                     is TorServiceStatus.Error -> Hidden
                 }

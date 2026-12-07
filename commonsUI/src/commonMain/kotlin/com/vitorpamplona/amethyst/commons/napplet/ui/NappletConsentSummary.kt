@@ -175,7 +175,7 @@ class NappletConsentSummary(
         tags: Array<Array<String>>,
     ): Consequence? =
         when (kind) {
-            ContactListEvent.KIND ->
+            ContactListEvent.KIND -> {
                 diffOf(
                     current = account.kind3FollowList.getFollowListEvent()?.tags,
                     proposed = tags,
@@ -186,7 +186,9 @@ class NappletConsentSummary(
                     oneAdded = Res.string.napplet_consent_diff_follow_one,
                     oneRemoved = Res.string.napplet_consent_diff_unfollow_one,
                 )
-            AdvertisedRelayListEvent.KIND ->
+            }
+
+            AdvertisedRelayListEvent.KIND -> {
                 diffOf(
                     current = account.nip65RelayList.getNIP65RelayList()?.tags,
                     proposed = tags,
@@ -195,9 +197,11 @@ class NappletConsentSummary(
                     added = Res.plurals.napplet_consent_diff_relay_added,
                     removed = Res.plurals.napplet_consent_diff_relay_removed,
                 )
+            }
+
             // Public entries only: a mute list also carries encrypted ones, which are not in `tags`
             // and so cannot be diffed here.
-            MuteListEvent.KIND ->
+            MuteListEvent.KIND -> {
                 diffOf(
                     current = account.muteList.getMuteList()?.tags,
                     proposed = tags,
@@ -208,13 +212,19 @@ class NappletConsentSummary(
                     oneAdded = Res.string.napplet_consent_diff_mute_one,
                     oneRemoved = Res.string.napplet_consent_diff_unmute_one,
                 )
+            }
+
             // Deletions have no prior version to compare against — the tags are the whole request.
-            DeletionRequestEvent.KIND ->
+            DeletionRequestEvent.KIND -> {
                 pluralFor(Res.plurals.napplet_consent_effect_deletes, countTag(tags, "e") + countTag(tags, "a"))
                     ?.let { Consequence(it) }
+            }
+
             // Any other kind: nothing to add. "Carries N tags, check the JSON" asked users to read
             // JSON; Show Event is still there for those who want it.
-            else -> null
+            else -> {
+                null
+            }
         }
 
     /**
@@ -296,8 +306,14 @@ class NappletConsentSummary(
 
     private suspend fun summaryFor(request: NappletRequest): String =
         when (request) {
-            is NappletRequest.GetPublicKey -> loadStringRes(Res.string.napplet_consent_get_pubkey)
-            is NappletRequest.IdentityRead -> loadStringRes(Res.string.napplet_consent_identity_read)
+            is NappletRequest.GetPublicKey -> {
+                loadStringRes(Res.string.napplet_consent_get_pubkey)
+            }
+
+            is NappletRequest.IdentityRead -> {
+                loadStringRes(Res.string.napplet_consent_identity_read)
+            }
+
             is NappletRequest.Publish -> {
                 val preview = request.content.take(160).trim()
                 if (preview.isEmpty()) {
@@ -306,6 +322,7 @@ class NappletConsentSummary(
                     loadStringRes(Res.string.napplet_consent_publish_preview, request.kind) + "\n“$preview”"
                 }
             }
+
             is NappletRequest.SignEvent -> {
                 val preview = request.content.take(160).trim()
                 val described = signRequestSummary(request.kind, request.tags)
@@ -317,27 +334,49 @@ class NappletConsentSummary(
                     loadStringRes(Res.string.napplet_consent_sign, request.kind) + "\n“$preview”"
                 }
             }
-            is NappletRequest.PublishEncrypted -> loadStringRes(Res.string.napplet_consent_publish_encrypted)
+
+            is NappletRequest.PublishEncrypted -> {
+                loadStringRes(Res.string.napplet_consent_publish_encrypted)
+            }
+
             is NappletRequest.Nip44Encrypt -> {
                 val preview = request.plaintext.take(160).trim()
                 val summary = loadStringRes(Res.string.napplet_consent_nip44_encrypt, counterpartyLabel(request.peer))
                 if (preview.isEmpty()) summary else summary + "\n\u201C$preview\u201D"
             }
+
             // The ciphertext is meaningless to show, so name the counterparty instead — that is
             // the decision the user is actually making ("let this page read messages from X").
-            is NappletRequest.Nip44Decrypt -> loadStringRes(Res.string.napplet_consent_nip44_decrypt, counterpartyLabel(request.peer))
-            is NappletRequest.QueryEvents, is NappletRequest.Subscribe -> loadStringRes(Res.string.napplet_consent_query)
-            is NappletRequest.OutboxGetEvent, is NappletRequest.OutboxQuery, is NappletRequest.OutboxSubscribe, is NappletRequest.OutboxResolveRelays ->
+            is NappletRequest.Nip44Decrypt -> {
+                loadStringRes(Res.string.napplet_consent_nip44_decrypt, counterpartyLabel(request.peer))
+            }
+
+            is NappletRequest.QueryEvents, is NappletRequest.Subscribe -> {
+                loadStringRes(Res.string.napplet_consent_query)
+            }
+
+            is NappletRequest.OutboxGetEvent, is NappletRequest.OutboxQuery, is NappletRequest.OutboxSubscribe, is NappletRequest.OutboxResolveRelays -> {
                 loadStringRes(Res.string.napplet_consent_outbox_read)
+            }
+
             // The broker shows the template it signs; this is only reached if a host asks with the wrapper.
-            is NappletRequest.OutboxPublish -> summaryFor(request.template)
-            is NappletRequest.StorageGet, is NappletRequest.StorageSet, is NappletRequest.StorageRemove, is NappletRequest.StorageKeys ->
+            is NappletRequest.OutboxPublish -> {
+                summaryFor(request.template)
+            }
+
+            is NappletRequest.StorageGet, is NappletRequest.StorageSet, is NappletRequest.StorageRemove, is NappletRequest.StorageKeys -> {
                 loadStringRes(Res.string.napplet_consent_storage)
+            }
+
             is NappletRequest.NotifyCreate -> {
                 val preview = request.title.take(80).trim()
                 if (preview.isEmpty()) loadStringRes(Res.string.napplet_consent_notify) else loadStringRes(Res.string.napplet_consent_notify) + "\n“$preview”"
             }
-            is NappletRequest.NotifyList, is NappletRequest.NotifyDismiss -> loadStringRes(Res.string.napplet_consent_notify)
+
+            is NappletRequest.NotifyList, is NappletRequest.NotifyDismiss -> {
+                loadStringRes(Res.string.napplet_consent_notify)
+            }
+
             is NappletRequest.PayInvoice -> {
                 // getAmountInSats returns ZERO (not null, not a throw) for an amountless BOLT11, so a
                 // naive read renders "pay 0 sats" — telling the user a payment is free when the amount
@@ -349,17 +388,33 @@ class NappletConsentSummary(
                     loadStringRes(Res.string.napplet_consent_pay_no_amount)
                 }
             }
-            NappletRequest.ResourceInfo, is NappletRequest.ResourceBytes, is NappletRequest.ResourceBytesMany ->
+
+            NappletRequest.ResourceInfo, is NappletRequest.ResourceBytes, is NappletRequest.ResourceBytesMany -> {
                 loadStringRes(Res.string.napplet_consent_resource)
+            }
+
             // info and status never prompt; worded like an upload should one ever be shown.
-            is NappletRequest.UploadBlob, NappletRequest.UploadInfo, is NappletRequest.UploadStatus -> loadStringRes(Res.string.napplet_consent_upload)
+            is NappletRequest.UploadBlob, NappletRequest.UploadInfo, is NappletRequest.UploadStatus -> {
+                loadStringRes(Res.string.napplet_consent_upload)
+            }
+
             // Its actions reach the prompt as the event they publish; only its reads are asked as `common`.
-            is NappletRequest.Common -> loadStringRes(Res.string.napplet_consent_common)
-            is NappletRequest.FsPick ->
+            is NappletRequest.Common -> {
+                loadStringRes(Res.string.napplet_consent_common)
+            }
+
+            is NappletRequest.FsPick -> {
                 loadStringRes(if (request.kind == NappletRequest.FsPickKind.SAVE_FILE) Res.string.napplet_consent_fs_save else Res.string.napplet_consent_fs_open)
+            }
+
             // Only picks ask: the rest act on what a pick already handed over.
-            is NappletRequest.Fs -> ""
+            is NappletRequest.Fs -> {
+                ""
+            }
+
             // Resolved in the broker before consent (negotiation / shell-mediated / cosmetic); never shown.
-            is NappletRequest.RegisterAction, is NappletRequest.UnregisterAction, is NappletRequest.ThemeGet -> ""
+            is NappletRequest.RegisterAction, is NappletRequest.UnregisterAction, is NappletRequest.ThemeGet -> {
+                ""
+            }
         }
 }

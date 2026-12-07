@@ -75,10 +75,19 @@ object CashuSyncCommand {
     /** One settlement as plain values, for the JSON contract. */
     private fun CounterSettlement.describe(): Map<String, Any> =
         when (this) {
-            is CounterSettlement.AlreadySettled -> mapOf("keyset_id" to keysetId, "status" to "already_settled")
-            is CounterSettlement.Unsupported -> mapOf("keyset_id" to keysetId, "status" to "mint_has_no_restore")
-            is CounterSettlement.Trusted -> mapOf("keyset_id" to keysetId, "status" to "counter_too_far_to_scan")
-            is CounterSettlement.Settled ->
+            is CounterSettlement.AlreadySettled -> {
+                mapOf("keyset_id" to keysetId, "status" to "already_settled")
+            }
+
+            is CounterSettlement.Unsupported -> {
+                mapOf("keyset_id" to keysetId, "status" to "mint_has_no_restore")
+            }
+
+            is CounterSettlement.Trusted -> {
+                mapOf("keyset_id" to keysetId, "status" to "counter_too_far_to_scan")
+            }
+
+            is CounterSettlement.Settled -> {
                 mapOf(
                     "keyset_id" to keysetId,
                     "status" to "settled",
@@ -88,5 +97,6 @@ object CashuSyncCommand {
                     "unheld_proofs" to unheldProofs,
                     "unheld_sats" to unheldSats,
                 )
+            }
         }
 }

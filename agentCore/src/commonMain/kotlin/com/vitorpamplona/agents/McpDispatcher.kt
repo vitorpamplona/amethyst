@@ -51,7 +51,7 @@ object McpDispatcher {
         val method = (message["method"] as? JsonPrimitive)?.content
         val params = message["params"] as? JsonObject ?: JsonObject(emptyMap())
         return when (method) {
-            "initialize" ->
+            "initialize" -> {
                 result(id) {
                     // Speak whichever version the client asked for: this server's needs are the basics.
                     put("protocolVersion", params["protocolVersion"] ?: JsonPrimitive(DEFAULT_PROTOCOL))
@@ -64,7 +64,9 @@ object McpDispatcher {
                         },
                     )
                 }
-            "tools/list" ->
+            }
+
+            "tools/list" -> {
                 result(id) {
                     put(
                         "tools",
@@ -81,6 +83,8 @@ object McpDispatcher {
                         },
                     )
                 }
+            }
+
             "tools/call" -> {
                 val name = (params["name"] as? JsonPrimitive)?.content
                 val arguments = params["arguments"] as? JsonObject ?: JsonObject(emptyMap())
@@ -124,8 +128,14 @@ object McpDispatcher {
                     if (outcome.isError) put("isError", true)
                 }
             }
-            "ping" -> result(id) {}
-            else -> error(id, -32601, "Method not found: $method")
+
+            "ping" -> {
+                result(id) {}
+            }
+
+            else -> {
+                error(id, -32601, "Method not found: $method")
+            }
         }
     }
 
