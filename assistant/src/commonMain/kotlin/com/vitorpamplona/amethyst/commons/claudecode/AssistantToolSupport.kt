@@ -64,7 +64,7 @@ private const val TAG = "AssistantToolSupport"
 // ---- arguments ----
 
 /** A string argument; a number or a boolean given where a string goes is not one. */
-internal fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
 /** A whole-number argument, given as a number or as a string of one (`"5"`, `5.0`). */
 internal fun JsonObject.long(key: String): Long? = (this[key] as? JsonPrimitive)?.content?.toDoubleOrNull()?.toLong()

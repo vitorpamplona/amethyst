@@ -41,6 +41,8 @@ kotlin {
 dependencies {
     // Account, the git models, the relay client: everything this code builds on.
     api(project(":commons"))
+    // The Amethyst assistant's tools, cards, transcript and key backend, shared with Android.
+    api(project(":assistant"))
 
     // Drives the user's installed Claude Code and Codex CLIs (claudecode/). `api` because the
     // sessions' state hands out their types.

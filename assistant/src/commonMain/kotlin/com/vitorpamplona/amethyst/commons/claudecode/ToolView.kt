@@ -303,7 +303,7 @@ object ToolViews {
         return line
     }
 
-    internal fun lines(text: String): List<String> = if (text.isEmpty()) emptyList() else text.removeSuffix("\n").split('\n')
+    fun lines(text: String): List<String> = if (text.isEmpty()) emptyList() else text.removeSuffix("\n").split('\n')
 
     private fun readSmall(file: File): String? =
         try {
@@ -323,7 +323,7 @@ object ToolViews {
 }
 
 /** A line diff, written as unified-diff hunks with three lines of context. */
-internal object LineDiff {
+object LineDiff {
     class Result(
         val hunks: String,
         val added: Int,

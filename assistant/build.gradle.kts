@@ -1,0 +1,75 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+// `:assistant` is the headless Amethyst assistant: its tools (post, reply, zap, pay, read feeds,
+// change settings, message, navigate), the approval cards they show, the chat transcript, the
+// loop that runs it on the user's own AI key (OnlineAgentBackend), and AssistantChat, which runs
+// one conversation on any agent. Android runs it on the key; the desktop also on Claude Code or
+// Codex (`:codingAgents`). Its screen is in `:assistantUI`. Moved from `:codingAgents` with its
+// packages unchanged; see commons/plans/2026-12-07-assistant-everywhere.md.
+plugins {
+    alias(libs.plugins.kotlinMultiplatform)
+    alias(libs.plugins.androidKotlinMultiplatformLibrary)
+    // @StabilityInferred on these classes lets the screens treat them as stable, as in `:commons`.
+    alias(libs.plugins.jetbrainsComposeCompiler)
+    alias(libs.plugins.serialization)
+}
+
+kotlin {
+    jvm {
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_21)
+            // Desktop start-up, as in `:commons`'s jvm target: desktopApp/plans/2026-11-07-desktop-startup-performance.md
+            freeCompilerArgs.addAll("-Xlambdas=class", "-Xsam-conversions=class", "-Xstring-concat=inline")
+        }
+    }
+    android {
+        namespace = "com.vitorpamplona.amethyst.assistant"
+        compileSdk {
+            version =
+                release(libs.versions.android.compileSdk.get().toInt()) {
+                    minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+                }
+        }
+        minSdk =
+            libs.versions.android.minSdk
+                .get()
+                .toInt()
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_21)
+        }
+    }
+
+    sourceSets {
+        commonMain {
+            dependencies {
+                // Account, the feeds, the relay client: everything the tools act through.
+                api(project(":commons"))
+                // The agent protocol: tools, events, approvals, transcripts.
+                api(project(":agentCore"))
+                implementation(libs.quartz)
+                // The messages tools read the account's Marmot and cordn groups; `:commons` keeps
+                // both bindings as `implementation`.
+                implementation(libs.marmot)
+                implementation(libs.cordn)
+                implementation(libs.crypto)
+                implementation(libs.kotlinx.coroutines.core)
+                implementation(libs.kotlinx.serialization.json)
+                implementation(libs.jetbrains.compose.runtime)
+                implementation(libs.androidx.lifecycle.viewmodel)
+                implementation(libs.okio)
+                // Lists the headlines of the agent's front page (ObserverToolServer.sectionsOf);
+                // already `:commons`'s jvmAndroid dependency (MIT).
+                implementation(libs.jsoup)
+            }
+        }
+        jvmTest {
+            dependencies {
+                implementation(libs.kotlin.test)
+                implementation(libs.kotlinx.coroutines.test)
+                implementation(libs.okhttp)
+                // Tests that sign events with a real key.
+                implementation(libs.secp256k1.kmp.jni.jvm)
+            }
+        }
+    }
+}

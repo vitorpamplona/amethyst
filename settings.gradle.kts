@@ -101,6 +101,7 @@ include(":commons")
 include(":commonsUI")
 // The desktop's coding-agent and device screens: headless, then Compose. Out of :commons and
 // :commonsUI so the rest of the shared code (and amy) doesn't compile them.
+include(":assistant")
 include(":codingAgents")
 include(":codingAgentsUI")
 include(":iosApp")

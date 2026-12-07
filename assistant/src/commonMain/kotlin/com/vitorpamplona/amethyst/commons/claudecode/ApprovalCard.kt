@@ -75,43 +75,43 @@ interface ApprovalCards {
 }
 
 /** A card of [lines], the null ones (an optional line that doesn't apply) left out. */
-internal fun cardOf(vararg lines: CardText?): ApprovalCard = ApprovalCard(lines.filterNotNull())
+fun cardOf(vararg lines: CardText?): ApprovalCard = ApprovalCard(lines.filterNotNull())
 
-internal fun phrase(
+fun phrase(
     key: CardKey,
     vararg args: CardText,
 ): CardText = CardText.Text(key, args.toList())
 
-internal fun counted(
+fun counted(
     key: CardCountKey,
     count: Long,
     vararg args: CardText,
 ): CardText = CardText.Count(key, count, args.toList())
 
-internal fun counted(
+fun counted(
     key: CardCountKey,
     count: Int,
     vararg args: CardText,
 ): CardText = CardText.Count(key, count.toLong(), args.toList())
 
-internal fun verbatim(text: String): CardText = CardText.Verbatim(text)
+fun verbatim(text: String): CardText = CardText.Verbatim(text)
 
-internal fun itemsOf(items: List<String>): CardText = CardText.Items(items.map(::verbatim))
+fun itemsOf(items: List<String>): CardText = CardText.Items(items.map(::verbatim))
 
 /** How much of a note's text a card quotes. */
-internal const val CARD_SNIPPET = 80
+const val CARD_SNIPPET = 80
 
 /** The start of [text] on one line, as a card quotes it. */
-internal fun snippetOf(text: String): String = shorten(text, CARD_SNIPPET)
+fun snippetOf(text: String): String = shorten(text, CARD_SNIPPET)
 
 /** [text] in quotation marks, the locale's own. */
-internal fun quoted(text: String): CardText = phrase(CardKey.QUOTED, verbatim(text))
+fun quoted(text: String): CardText = phrase(CardKey.QUOTED, verbatim(text))
 
 /** An amount in sats, or "an unknown amount" when the call didn't say. */
-internal fun satsCard(sats: Long?): CardText = if (sats == null) phrase(CardKey.AMOUNT_UNKNOWN) else counted(CardCountKey.SATS, sats)
+fun satsCard(sats: Long?): CardText = if (sats == null) phrase(CardKey.AMOUNT_UNKNOWN) else counted(CardCountKey.SATS, sats)
 
 /** [name], or [fallback] when there is none. */
-internal fun nameOr(
+fun nameOr(
     name: String?,
     fallback: CardKey,
 ): CardText = name?.takeIf { it.isNotBlank() }?.let(::verbatim) ?: phrase(fallback)
@@ -120,7 +120,7 @@ internal fun nameOr(
  * A note the card is about: "Alice's note “gm”" when it's loaded, its id when only the id is
  * known, "a note" when nothing is.
  */
-internal fun noteCard(note: Note?): CardText {
+fun noteCard(note: Note?): CardText {
     if (note == null) return phrase(CardKey.A_NOTE)
     val event = note.event ?: return phrase(CardKey.NOTE_ID, verbatim(noteIdOf(note)))
     val snippet = verbatim(snippetOf(event.content))
@@ -129,7 +129,7 @@ internal fun noteCard(note: Note?): CardText {
 }
 
 /** "Comment: …" for a zap's `comment` argument, or null when there is none. */
-internal fun commentLine(arguments: JsonObject): CardText? = arguments.string("comment")?.takeIf { it.isNotBlank() }?.let { phrase(CardKey.COMMENT, verbatim(it)) }
+fun commentLine(arguments: JsonObject): CardText? = arguments.string("comment")?.takeIf { it.isNotBlank() }?.let { phrase(CardKey.COMMENT, verbatim(it)) }
 
 /** "Marked sensitive", with the reason when [reason] gives one. */
-internal fun sensitiveLine(reason: String): CardText = if (reason.isBlank()) phrase(CardKey.MARKED_SENSITIVE) else phrase(CardKey.MARKED_SENSITIVE_BECAUSE, verbatim(reason))
+fun sensitiveLine(reason: String): CardText = if (reason.isBlank()) phrase(CardKey.MARKED_SENSITIVE) else phrase(CardKey.MARKED_SENSITIVE_BECAUSE, verbatim(reason))
