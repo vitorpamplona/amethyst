@@ -1168,6 +1168,7 @@ listOf(
     "packageReleaseDistributionForCurrentOS",
     "packageReleaseUberJarForCurrentOS",
     "createReleaseDistributable",
+    "createReleaseDistributableImpl", // does the work since Compose 1.13; the one above only wraps it
     "runReleaseDistributable",
 ).forEach { name ->
     tasks.matching { it.name == name }.configureEach {
@@ -1269,8 +1270,10 @@ val signMacJarNatives = tasks.register("signMacJarNatives") {
 }
 
 // Must run after ProGuard writes the jars and before Compose assembles + signs
-// the .app, so wire it onto createReleaseDistributable (which the DMG packaging
-// depends on transitively).
-tasks.matching { it.name == "createReleaseDistributable" }.configureEach {
+// the .app. Since Compose 1.13, createReleaseDistributable is only a wrapper: the
+// jars are copied into the .app by createReleaseDistributableImpl, so the signing
+// hangs off that. (Wired onto the wrapper alone, it ran after the copy, and the
+// v1.22.0 DMG failed notarization on an unsigned jkeychain osxkeychain.so.)
+tasks.matching { it.name == "createReleaseDistributableImpl" || it.name == "createReleaseDistributable" }.configureEach {
     dependsOn(signMacJarNatives)
 }
