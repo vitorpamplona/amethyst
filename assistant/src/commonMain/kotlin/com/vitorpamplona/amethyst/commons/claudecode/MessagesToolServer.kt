@@ -861,8 +861,7 @@ class MessagesToolServer(
         text: String,
         reply: Note?,
     ): EventTemplate<out Event>? {
-        val buzz = channel is RelayGroupChannel && BuzzRelayDialect.isBuzz(channel.groupId.relayUrl)
-        val tagger = NewMessageTagger(text, listOfNotNull(reply?.author), listOfNotNull(reply), accountViewModel, userMentionsAsNames = buzz)
+        val tagger = NewMessageTagger(text, listOfNotNull(reply?.author), listOfNotNull(reply), accountViewModel)
         tagger.run()
         return channelMessageTemplate(
             channel = channel,

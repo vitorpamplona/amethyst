@@ -115,6 +115,33 @@ class EventFinderFilterAssemblyTest {
     }
 
     /**
+     * The empty-row placeholders of geohash, Marmot, NIP-29 and Concord chats are Notes whose id is
+     * a label, not an event id, and they never get an event. Asking relays for them sent
+     * `{"ids":["geohash-empty-drt3n"]}` to every relay ("Invalid id length").
+     */
+    @Test
+    fun `filterMissingEvents(keys) never asks relays for a non-event id`() {
+        val account =
+            object : StubAccount() {
+                override fun searchOnlyRelays() = setOf(relay2)
+
+                override fun followPlusAllMineWithSearchRelays() = setOf(relay1)
+            }
+        val placeholder = Note("geohash-empty-drt3n")
+        val child = Note("b".repeat(64))
+        child.replyTo = listOf(placeholder)
+
+        val filters =
+            filterMissingEvents(
+                StubCache(),
+                listOf(EventFinderQueryState(placeholder, account), EventFinderQueryState(child, account)),
+            )
+
+        assertTrue("no filter asks for the placeholder", filters.none { "geohash-empty-drt3n" in it.filter.ids.orEmpty() })
+        assertTrue("the real missing event is still asked for", filters.any { child.idHex in it.filter.ids.orEmpty() })
+    }
+
+    /**
      * The new default [ICacheProvider.checkGetOrCreateUser] must swallow a
      * malformed-key throw and return null (the event-finder follows pubkey hints
      * parsed out of arbitrary events, some of which are junk).
