@@ -85,7 +85,7 @@ class CodexBackend(
             slashCommands = false,
             editFromMessage = true,
             subagents = false,
-            hostTools = false,
+            hostTools = true,
             modes = listOf(PermissionMode.DEFAULT, PermissionMode.ACCEPT_EDITS, PermissionMode.PLAN),
             liveSessions = false,
             archive = true,

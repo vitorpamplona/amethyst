@@ -23,6 +23,9 @@ package com.vitorpamplona.codex
 import com.vitorpamplona.agents.AgentEvent
 import com.vitorpamplona.agents.AgentStartOptions
 import com.vitorpamplona.agents.ContentBlock
+import com.vitorpamplona.agents.HostTool
+import com.vitorpamplona.agents.HostToolResult
+import com.vitorpamplona.agents.HostToolServer
 import com.vitorpamplona.agents.LineTransport
 import com.vitorpamplona.agents.PermissionDecision
 import com.vitorpamplona.agents.PermissionMode
@@ -33,21 +36,30 @@ import com.vitorpamplona.agents.UserQuestion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.future.await
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
 import java.nio.file.Files
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
@@ -438,6 +450,105 @@ class CodexConnectionTest {
      * Against the real `codex app-server`: set CODEX_LIVE=1. Starts, renames, lists and deletes a
      * thread (no account needed), then sends a turn and checks it ends with an event either way.
      */
+    private val appTools =
+        object : HostToolServer {
+            override val name = "amethyst-test"
+            override val tools =
+                listOf(
+                    HostTool("read_thing", "Reads", JsonObject(mapOf("type" to JsonPrimitive("object")))),
+                    HostTool("post_thing", "Posts", JsonObject(mapOf("type" to JsonPrimitive("object")))),
+                )
+            val ran = CopyOnWriteArrayList<String>()
+
+            override suspend fun call(
+                tool: String,
+                arguments: JsonObject,
+            ): HostToolResult {
+                ran.add(tool)
+                return HostToolResult("did $tool")
+            }
+        }
+
+    /** Codex calling one of the app's tools, as its MCP client would. */
+    private suspend fun codexCalls(
+        server: JsonObject,
+        tool: String,
+    ): JsonObject {
+        val request =
+            HttpRequest
+                .newBuilder(URI(server["url"]!!.jsonPrimitive.content))
+                .header("Content-Type", "application/json")
+                .header("Authorization", server["http_headers"]!!.jsonObject["Authorization"]!!.jsonPrimitive.content)
+                .POST(HttpRequest.BodyPublishers.ofString("""{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"$tool","arguments":{"text":"gm"}}}"""))
+                .build()
+        val body =
+            HttpClient
+                .newHttpClient()
+                .sendAsync(request, HttpResponse.BodyHandlers.ofString())
+                .await()
+                .body()
+        return Json.parseToJsonElement(body).jsonObject["result"]!!.jsonObject
+    }
+
+    @Test
+    fun theAppsToolsReachCodexOverLoopbackAndAskTheUserFirst() =
+        runBlocking {
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            val server = server()
+            val codex = CodexConnection(server, scope)
+            codex.open(
+                AgentStartOptions(
+                    cwd = File("/w"),
+                    hostTools = listOf(appTools),
+                    onlyHostTools = true,
+                    preApprovedTools = listOf(appTools.qualifiedName("read_thing")),
+                ),
+            )
+            val start = server.written.first { it["method"]?.jsonPrimitive?.content == "thread/start" }["params"]!!.jsonObject
+            // Only the app's tools: nothing in the workspace may change.
+            assertEquals("read-only", start["sandbox"]!!.jsonPrimitive.content)
+            val config = start["config"]!!.jsonObject["mcp_servers.amethyst-test"]!!.jsonObject
+            assertTrue(config["url"]!!.jsonPrimitive.content.startsWith("http://127.0.0.1:"))
+            assertEquals(CodexModes.HOST_TOOLS_APPROVAL, config["default_tools_approval_mode"]!!.jsonPrimitive.content)
+
+            // A pre-approved tool just runs.
+            assertEquals(
+                "did read_thing",
+                codexCalls(config, "read_thing")["content"]!!
+                    .jsonArray[0]
+                    .jsonObject["text"]!!
+                    .jsonPrimitive.content,
+            )
+
+            // Any other waits for the user, who says no: Codex hears why, and the tool never ran.
+            val events = codex.events.filterIsInstance<AgentEvent.ApprovalRequested>()
+            val call = scope.async { codexCalls(config, "post_thing") }
+            val asked = withTimeout(5_000) { events.first() }.request
+            assertEquals(appTools.qualifiedName("post_thing"), asked.toolName)
+            assertEquals("gm", asked.input["text"]!!.jsonPrimitive.content)
+            codex.respond(asked, PermissionDecision.Deny("No posting today."))
+            val refused = withTimeout(5_000) { call.await() }
+            assertEquals(
+                "No posting today.",
+                refused["content"]!!
+                    .jsonArray[0]
+                    .jsonObject["text"]!!
+                    .jsonPrimitive.content,
+            )
+            assertEquals(listOf("read_thing"), appTools.ran.toList())
+
+            // Codex's own shell is not part of this chat: declined, the user not asked.
+            server.push("""{"id":"r9","method":"item/commandExecution/requestApproval","params":{"threadId":"t1","itemId":"c9","command":"rm -rf /"}}""")
+            withTimeout(5_000) {
+                while (server.written.none { it["id"]?.jsonPrimitive?.content == "r9" }) delay(20)
+            }
+            val reply = server.written.first { it["id"]?.jsonPrimitive?.content == "r9" }
+            assertEquals("decline", reply["result"]!!.jsonObject["decision"]!!.jsonPrimitive.content)
+
+            codex.kill()
+            scope.cancel()
+        }
+
     @Test
     fun liveCodex() {
         if (System.getenv("CODEX_LIVE") != "1") return

@@ -26,8 +26,10 @@ import com.vitorpamplona.agents.AgentInfo
 import com.vitorpamplona.agents.AgentStartOptions
 import com.vitorpamplona.agents.CommandGuard
 import com.vitorpamplona.agents.ContentBlock
+import com.vitorpamplona.agents.HostToolServer
 import com.vitorpamplona.agents.ImageInput
 import com.vitorpamplona.agents.LineTransport
+import com.vitorpamplona.agents.McpHttpServer
 import com.vitorpamplona.agents.ModelChoice
 import com.vitorpamplona.agents.PermissionDecision
 import com.vitorpamplona.agents.PermissionMode
@@ -35,6 +37,7 @@ import com.vitorpamplona.agents.PermissionRequest
 import com.vitorpamplona.agents.PermissionSuggestion
 import com.vitorpamplona.codex.CodexItems.long
 import com.vitorpamplona.codex.CodexItems.text
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -49,6 +52,7 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.IOException
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 /** How Codex runs commands for each of the chat's permission modes: its approval policy and its sandbox. */
@@ -59,6 +63,15 @@ object CodexModes {
             PermissionMode.DEFAULT -> "untrusted"
             else -> "on-request"
         }
+
+    /** The two approvals that touch the workspace: a command, a file change. */
+    val WORKSPACE_APPROVALS = setOf("item/commandExecution/requestApproval", "item/fileChange/requestApproval")
+
+    /** Codex runs the app's tools without asking: the app asks the user before each one runs. */
+    const val HOST_TOOLS_APPROVAL = "approve"
+
+    /** How long Codex waits on one app tool, approval card included. */
+    const val HOST_TOOL_TIMEOUT_SEC = 3600
 
     /** For `thread/start`, `thread/resume`, `thread/fork`. */
     fun sandbox(mode: PermissionMode) = if (mode == PermissionMode.PLAN) "read-only" else "workspace-write"
@@ -108,6 +121,9 @@ object CodexModes {
         return out
     }
 }
+
+/** What Codex hears when the user refuses an app tool, or the chat ends before they answer. */
+private const val HOST_TOOL_REFUSED = "The user declined this tool call."
 
 /**
  * One `codex app-server` process running one thread. [open] does the handshake and starts,
@@ -174,6 +190,23 @@ class CodexConnection(
     /** Questions waiting on the user: the chat row each one has, by the id the chat knows. */
     private val openQuestions = ConcurrentHashMap<String, String>()
 
+    /**
+     * The app's own tools ([AgentStartOptions.hostTools]), served to Codex over loopback HTTP:
+     * Codex reaches MCP servers only through its config, not in-process as Claude Code does.
+     */
+    @Volatile
+    private var hostServer: McpHttpServer? = null
+
+    /** [AgentStartOptions.onlyHostTools]: Codex's own commands and file edits are declined unasked. */
+    @Volatile
+    private var onlyHostTools = false
+
+    /** Host tools that run without asking: the start options' own, plus those the user allowed for the session. */
+    private val allowedHostTools = ConcurrentHashMap.newKeySet<String>()
+
+    /** Host tool calls waiting on the user, by the id the chat knows. Codex's call waits with them. */
+    private val hostApprovals = ConcurrentHashMap<String, CompletableDeferred<PermissionDecision>>()
+
     init {
         scope.launch {
             try {
@@ -210,14 +243,19 @@ class CodexConnection(
         if (options.probeOnly) return
         blocked = options.blockedCommands
         guard = options.commandGuard
+        onlyHostTools = options.onlyHostTools
+        allowedHostTools.addAll(options.preApprovedTools)
         val mode = options.permissionMode
+        // The app's tools are served on this machine's loopback, which a container can't reach.
+        val config = if (options.container == null) serveHostTools(options.hostTools) else emptyMap()
         val common =
             buildMap<String, JsonElement> {
                 put("cwd", JsonPrimitive(options.cwd.absolutePath))
                 put("approvalPolicy", JsonPrimitive(CodexModes.approvalPolicy(mode)))
-                put("sandbox", JsonPrimitive(CodexModes.sandbox(mode)))
+                put("sandbox", JsonPrimitive(if (onlyHostTools) "read-only" else CodexModes.sandbox(mode)))
                 options.model?.let { put("model", JsonPrimitive(it)) }
                 options.instructions?.let { put("developerInstructions", JsonPrimitive(it)) }
+                if (config.isNotEmpty()) put("config", JsonObject(config))
             }
         val resume = options.resumeSessionId
         val answer =
@@ -234,6 +272,72 @@ class CodexConnection(
         val id = thread.text("id") ?: throw IOException("Codex started no thread")
         threadId = id
         output.send(AgentEvent.SessionStarted(id, answer.text("model") ?: thread.text("model"), mode))
+    }
+
+    /**
+     * Starts [hostServer] for [servers] and returns the `config` overrides that point Codex at it:
+     * one `mcp_servers.<name>` entry each, keyed by dotted path as Codex's `-c` overrides are.
+     * Codex approves the calls itself ([CodexModes.HOST_TOOLS_APPROVAL]); the user is asked in [askHost].
+     */
+    private fun serveHostTools(servers: List<HostToolServer>): Map<String, JsonElement> {
+        if (servers.isEmpty()) return emptyMap()
+        val server = McpHttpServer(servers, ::askHost)
+        hostServer = server
+        return servers.associate { tools ->
+            "mcp_servers.${tools.name}" to
+                buildJsonObject {
+                    put("url", server.urlOf(tools))
+                    put("http_headers", buildJsonObject { put("Authorization", "Bearer ${server.token}") })
+                    put("default_tools_approval_mode", CodexModes.HOST_TOOLS_APPROVAL)
+                    // The call waits while the user reads the approval card.
+                    put("tool_timeout_sec", CodexModes.HOST_TOOL_TIMEOUT_SEC)
+                }
+        }
+    }
+
+    /**
+     * Asked by [hostServer] before each host tool runs: null runs it, a text refuses it. A tool
+     * not allowed up front waits for the user's answer to an [AgentEvent.ApprovalRequested].
+     */
+    private suspend fun askHost(
+        tool: String,
+        arguments: JsonObject,
+    ): String? {
+        if (tool in allowedHostTools) return null
+        val key = UUID.randomUUID().toString()
+        val answer = CompletableDeferred<PermissionDecision>()
+        hostApprovals[key] = answer
+        output.send(
+            AgentEvent.ApprovalRequested(
+                PermissionRequest(
+                    requestId = key,
+                    toolName = tool,
+                    displayName = null,
+                    description = null,
+                    title = null,
+                    input = arguments,
+                    toolUseId = null,
+                    decisionReason = null,
+                    blockedPath = null,
+                    suggestions = buildJsonArray { add(JsonPrimitive("acceptForSession")) },
+                    suppressAlwaysAllow = false,
+                    defaultToNo = false,
+                    agentId = null,
+                    parsedSuggestions = listOf(PermissionSuggestion.AddRules(listOf(PermissionSuggestion.Rule(tool, null)), "allow", "session")),
+                ),
+            ),
+        )
+        return when (val decision = answer.await()) {
+            is PermissionDecision.Allow -> {
+                if (decision.updatedPermissions != null) allowedHostTools.add(tool)
+                null
+            }
+            is PermissionDecision.Deny -> {
+                if (decision.interrupt) scope.launch { interrupt() }
+                decision.message
+            }
+            is PermissionDecision.Answer -> HOST_TOOL_REFUSED
+        }
     }
 
     private suspend fun models(): List<ModelChoice> =
@@ -311,6 +415,11 @@ class CodexConnection(
         val key = request.id.toString().trim('"')
         val params = request.params
         val itemId = params.text("itemId")
+        if (onlyHostTools && request.method in CodexModes.WORKSPACE_APPROVALS) {
+            // A chat with only the app's tools: Codex's shell and edits are not part of it.
+            rpc.reply(request.id, buildJsonObject { put("decision", "decline") })
+            return
+        }
         val asked =
             when (request.method) {
                 "item/commandExecution/requestApproval" -> {
@@ -397,6 +506,10 @@ class CodexConnection(
         request: PermissionRequest,
         decision: PermissionDecision,
     ) {
+        hostApprovals.remove(request.requestId)?.let {
+            it.complete(decision)
+            return
+        }
         val id = openApprovals.remove(request.requestId) ?: return
         val questions = request.questions
         if (questions != null) {
@@ -465,10 +578,23 @@ class CodexConnection(
 
     override suspend fun close(): Int? {
         transport.closeInput()
-        return transport.awaitExit()
+        val exit = transport.awaitExit()
+        stopHostTools()
+        return exit
     }
 
-    override fun kill() = transport.kill()
+    override fun kill() {
+        transport.kill()
+        stopHostTools()
+    }
+
+    /** Ends [hostServer]; a call still waiting on the user is refused, since nobody will answer it. */
+    private fun stopHostTools() {
+        hostApprovals.values.forEach { it.complete(PermissionDecision.Deny(HOST_TOOL_REFUSED)) }
+        hostApprovals.clear()
+        hostServer?.close()
+        hostServer = null
+    }
 
     override fun stderrTail(): String = transport.stderrTail()
 }

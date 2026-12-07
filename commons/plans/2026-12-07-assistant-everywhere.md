@@ -95,13 +95,19 @@ so:
 - `McpHttpServer` (agentCore `jvmMain`, the JDK's `HttpServer`): the host tools as a Streamable HTTP
   MCP server on `127.0.0.1`, a random port, behind a random bearer token, one per Codex connection,
   closed with it. JSON responses, no SSE: the tools return whole results.
-- `CodexConnection.open` passes it in `thread/start`'s `config` (`mcp_servers.<name>.url` and the
-  token header), and the assistant's instructions as `developerInstructions`.
+- `CodexConnection.open` passes it in `thread/start`'s `config`, a map of dotted-path overrides
+  (codex-rs `config/src/overrides.rs`): one `mcp_servers.<name>` entry per server with `url`,
+  `http_headers.Authorization`, `default_tools_approval_mode = "approve"` (codex-rs
+  `config/src/mcp_types.rs`, `AppToolApproval`) and a one-hour `tool_timeout_sec` so a call can
+  wait on the user. The assistant's instructions go as `developerInstructions`.
+- A Codex in a container gets no host tools: it can't reach the host's loopback.
 - **The approval gate is on our side.** Before a tool that is not pre-approved runs, the bridge asks
   the chat through the connection's own `AgentEvent.ApprovalRequested` and waits for `respond`, so
   every post and payment shows its card whatever Codex's own approval settings are.
 - With `onlyHostTools`, the connection declines Codex's command and file-change approvals and starts
   the thread read-only, so the assistant can't touch files.
+  Codex has no setting we found that removes its shell and patch tools outright; read-only plus
+  declining keeps them from changing anything.
 - `CodexBackend.capabilities.hostTools = true`.
 
 ## Steps
