@@ -4588,6 +4588,24 @@ class Account(
     }
 
     /**
+     * True when the thread screen leaves [reply] out: a muted or blocked author, a spammer, a
+     * muted thread, a hidden word or hashtag, sensitive content the user hides, or a stranger's
+     * reply that came [too fast][isTooFastReply].
+     */
+    fun isHiddenReply(
+        reply: Note,
+        hidden: LiveHiddenUsers = hiddenUsers.flow.value,
+    ): Boolean = reply.isHiddenFor(hidden) || isTooFastReply(reply)
+
+    /** The replies to [note] the thread screen shows, so a reply counter never counts one the user hid. */
+    fun visibleReplyCount(note: Note): Int {
+        val replies = note.replies
+        if (replies.isEmpty()) return 0
+        val hidden = hiddenUsers.flow.value
+        return replies.count { !isHiddenReply(it, hidden) }
+    }
+
+    /**
      * True if [note] is a Concord channel message whose author is banned in that
      * community's current fold. Bans are per-community (not global mutes), so they
      * are enforced here at read time — the same "filter, don't delete" approach the

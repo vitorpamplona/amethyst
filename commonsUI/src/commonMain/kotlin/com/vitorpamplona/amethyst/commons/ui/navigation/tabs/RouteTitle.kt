@@ -378,7 +378,7 @@ fun rememberRouteActivity(
                     .flow()
                     .replies.stateFlow
                     .collectAsState()
-                remember(replies) { note.replies.size }
+                remember(replies) { accountViewModel.account.visibleReplyCount(note) }
             }
         }
 

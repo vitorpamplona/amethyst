@@ -25,6 +25,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.User
@@ -224,11 +225,17 @@ fun observeNoteReplies(
     return flow.collectAsStateWithLifecycle()
 }
 
-@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
+/**
+ * Count of [note]'s replies the thread screen shows: replies [Account.isHiddenReply] leaves out
+ * (muted or blocked authors, spammers, hidden words, too-fast strangers…) are not counted. Recounts
+ * when a reply arrives and when any input of that rule changes: the hidden lists, the follow list
+ * (a follow's reply is never too fast) and the too-fast limit.
+ */
+@OptIn(FlowPreview::class)
 @Composable
 fun observeNoteReplyCount(
     note: Note,
-    account: UserFinderAccount = LocalUserFinderAccount.current,
+    account: Account,
     dataSource: EventFinderFilterAssembler = LocalEventFinder.current,
 ): State<Int> {
     // Subscribe in the relay for changes in this note.
@@ -236,16 +243,23 @@ fun observeNoteReplyCount(
 
     // Subscribe in the LocalCache for changes that arrive in the device
     val flow =
-        remember(note) {
-            note
-                .flow()
-                .replies.stateFlow
-                .sample(200)
-                .mapLatest { it.note.replies.size }
+        remember(note, account) {
+            combine(
+                note
+                    .flow()
+                    .replies.stateFlow
+                    .sample(200),
+                account.hiddenUsers.flow,
+                account.kind3FollowList.flow,
+                account.settings.syncedSettings.security.hideRepliesFasterThanSeconds,
+            ) { _, _, _, _ -> account.visibleReplyCount(note) }
                 .distinctUntilChanged()
+                .flowOn(Dispatchers.Default)
         }
 
-    return flow.collectAsStateWithLifecycle(note.replies.size)
+    // Counted up front, so the counter never shows the raw count and then slides down to this one.
+    val initial = remember(note, account) { account.visibleReplyCount(note) }
+    return flow.collectAsStateWithLifecycle(initial)
 }
 
 /**
