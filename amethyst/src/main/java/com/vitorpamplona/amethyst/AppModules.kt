@@ -33,6 +33,7 @@ import com.vitorpamplona.amethyst.commons.account.AccountSessionHooks
 import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
 import com.vitorpamplona.amethyst.commons.account.AccountState
 import com.vitorpamplona.amethyst.commons.account.EncryptedFileAccountStores
+import com.vitorpamplona.amethyst.commons.assistant.AssistantRuntime
 import com.vitorpamplona.amethyst.commons.browser.BrowserHistoryRegistry
 import com.vitorpamplona.amethyst.commons.browser.BrowserIconRegistry
 import com.vitorpamplona.amethyst.commons.connectedApps.DataStoreNostrSignerPermissionStore
@@ -494,6 +495,9 @@ class AppModules(
     // the user can review them in Settings and explicitly DM a report to the
     // developers. See amethyst/plans/2026-07-12-resource-usage-ledger.md.
     val foregroundTracker = ForegroundTracker()
+
+    /** The Amethyst assistant: one conversation, run on the user's own AI key (a phone has no agent program). */
+    val assistant by lazy { AssistantRuntime(File(appContext.filesDir, ASSISTANT_FOLDER), File(appContext.filesDir, ASSISTANT_SESSIONS_FOLDER)) }
 
     val resourceUsageStore = ResourceUsageStore(File(appContext.filesDir, ResourceUsageStore.FILE_NAME))
 
@@ -1777,6 +1781,8 @@ private fun androidCrashReportAssembler() =
     )
 
 private const val RELAY_HEALTH_FILE = "relay_health.json"
+private const val ASSISTANT_FOLDER = "assistant"
+private const val ASSISTANT_SESSIONS_FOLDER = "assistant-sessions"
 
 /** How Amethyst for Android introduces itself to a NIP-46 remote signer (its approval screen). */
 private val REMOTE_SIGNER_METADATA = BunkerClientMetadata(name = "Amethyst", url = "https://amethyst.social", image = "https://raw.githubusercontent.com/vitorpamplona/amethyst/refs/heads/main/icon.png")

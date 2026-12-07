@@ -563,6 +563,8 @@ dependencies {
     implementation(libs.cordn)
     implementation(project(":commons"))
     implementation(project(":commonsUI"))
+    // The Amethyst assistant, on the user's own AI key: commons/plans/2026-12-07-assistant-everywhere.md
+    implementation(project(":assistantUI"))
     implementation(project(":nestsClient"))
     // quic-kmp's QuicLog, which the app routes into Quartz's Log (QuicLogBridge).
     implementation(libs.quic)

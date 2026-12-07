@@ -38,17 +38,11 @@ import com.vitorpamplona.amethyst.commons.claudecode.AccountToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeChat
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
 import com.vitorpamplona.amethyst.commons.claudecode.OnlineAgentBackend
-import com.vitorpamplona.amethyst.commons.claudecode.SettingsToolServer
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.amethyst_assistant
-import com.vitorpamplona.amethyst.commons.settings.registry.AmethystSettings
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 
 /**
  * The Amethyst assistant: an agent whose only tools are Amethyst's settings and the user's
@@ -89,20 +83,6 @@ fun ClaudeCodeSettingsAssistantScreen(
 
 /** The settings tools for this account, opening screens through [nav]. */
 @Composable
-fun rememberSettingsTools(
-    accountViewModel: AccountViewModel,
-    nav: INav,
-): SettingsToolServer =
-    remember(accountViewModel, nav) {
-        SettingsToolServer(
-            registry = { AmethystSettings.registry(accountViewModel.settings.uiSettingsFlow, accountViewModel.account.settings) },
-            // Tools run off the main thread; navigation happens on it.
-            openScreen = { route -> uiScope.launch { nav.nav(route) } },
-        )
-    }
-
-/** Points the assistant's chats at this screen's account and navigation while it shows one. */
-@Composable
 fun BindAssistantTools(
     accountViewModel: AccountViewModel,
     nav: INav,
@@ -114,5 +94,3 @@ fun BindAssistantTools(
     val extraTools = rememberAssistantExtraTools(accountViewModel, nav)
     SideEffect { ClaudeCodeService.shared.bindAssistant(tools, accountTools, access, screenTools, extraTools) }
 }
-
-private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)

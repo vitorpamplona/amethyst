@@ -1,0 +1,410 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.assistant
+
+import androidx.compose.runtime.Immutable
+import com.vitorpamplona.agents.AgentBackend
+import com.vitorpamplona.agents.AgentConnection
+import com.vitorpamplona.agents.AgentEvent
+import com.vitorpamplona.agents.AgentStartOptions
+import com.vitorpamplona.agents.ContentBlock
+import com.vitorpamplona.agents.HostToolServer
+import com.vitorpamplona.agents.PermissionDecision
+import com.vitorpamplona.agents.PermissionRequest
+import com.vitorpamplona.agents.TranscriptEntry
+import com.vitorpamplona.amethyst.commons.claudecode.ApprovalCard
+import com.vitorpamplona.amethyst.commons.claudecode.ApprovalCards
+import com.vitorpamplona.quartz.utils.Log
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
+import java.io.File
+import java.io.IOException
+
+/** One row of the assistant's conversation. */
+@Immutable
+sealed interface AssistantItem {
+    val id: String
+
+    /** What the user asked. */
+    data class Prompt(
+        override val id: String,
+        val text: String,
+    ) : AssistantItem
+
+    /** What the assistant answered, in Markdown. */
+    data class Reply(
+        override val id: String,
+        val text: String,
+    ) : AssistantItem
+
+    /** A tool the assistant called: [tool] without its server prefix, and what it gave back once done. */
+    data class ToolCall(
+        override val id: String,
+        val tool: String,
+        val summary: String?,
+        val result: String? = null,
+        val isError: Boolean = false,
+    ) : AssistantItem {
+        val done: Boolean get() = result != null
+    }
+
+    /** Something the app says about the conversation: a turn that failed, a call the user declined. */
+    data class Notice(
+        override val id: String,
+        val text: String,
+        val isError: Boolean,
+    ) : AssistantItem
+}
+
+enum class AssistantStatus {
+    /** Waiting for the user. */
+    IDLE,
+
+    /** Starting the agent or loading the conversation. */
+    STARTING,
+
+    /** A turn is running. */
+    WORKING,
+
+    /** A tool call waits for the user's yes or no. */
+    NEEDS_APPROVAL,
+
+    /** No agent can run the assistant here: no AI key, and no Claude Code or Codex. */
+    NO_AGENT,
+}
+
+@Immutable
+data class AssistantChatState(
+    val items: List<AssistantItem> = emptyList(),
+    /** The reply being written, before it is whole. */
+    val streaming: String = "",
+    val pending: List<PermissionRequest> = emptyList(),
+    /** What each pending call would do, from the tool itself, by request id. */
+    val cards: Map<String, ApprovalCard> = emptyMap(),
+    /** [cards] for a tool that only describes itself in English. */
+    val notes: Map<String, String> = emptyMap(),
+    val status: AssistantStatus = AssistantStatus.STARTING,
+    /** Who runs it: "Claude Code", "Codex", "OpenRouter key". */
+    val agentName: String? = null,
+) {
+    val isBusy: Boolean get() = status == AssistantStatus.WORKING || status == AssistantStatus.NEEDS_APPROVAL || status == AssistantStatus.STARTING
+}
+
+/**
+ * The Amethyst assistant's conversation, on whichever agent [agent] picks when a turn starts: Claude
+ * Code or Codex where one is installed, else the user's own AI key ([com.vitorpamplona.amethyst.commons.claudecode.OnlineAgentBackend]).
+ *
+ * A small [com.vitorpamplona.amethyst.commons.claudecode.ClaudeChat] without files: one conversation,
+ * kept in [folder] (the agent saves it there; the newest one there is resumed), the app's [tools] and
+ * nothing else, and every call outside [preApproved] waiting for the user's answer.
+ */
+class AssistantChat(
+    private val folder: File,
+    private val agent: () -> AgentBackend?,
+    private val tools: List<HostToolServer>,
+    private val preApproved: List<String>,
+    private val instructions: String,
+    private val scope: CoroutineScope,
+) {
+    private val _state = MutableStateFlow(AssistantChatState())
+    val state: StateFlow<AssistantChatState> = _state.asStateFlow()
+
+    private val lock = Mutex()
+    private var connection: AgentConnection? = null
+    private var running: AgentBackend? = null
+    private var events: Job? = null
+    private var sessionId: String? = null
+    private var loaded = false
+    private var counter = 0L
+
+    private fun nextId() = "a" + counter++
+
+    /** Loads the last conversation, once, and says who would run the next turn. */
+    fun open() {
+        scope.launch {
+            lock.withLock {
+                if (loaded) {
+                    refreshAgent()
+                    return@withLock
+                }
+                val chosen = agent()
+                if (chosen == null) {
+                    _state.update { it.copy(status = AssistantStatus.NO_AGENT, agentName = null) }
+                    return@withLock
+                }
+                val history =
+                    withContext(Dispatchers.IO) {
+                        try {
+                            chosen.listSessions(folder.path).firstOrNull()?.let { info -> info.sessionId to chosen.transcript(info.sessionId) }
+                        } catch (e: IOException) {
+                            Log.w(TAG, "Could not read the assistant's last conversation", e)
+                            null
+                        }
+                    }
+                loaded = true
+                sessionId = history?.first
+                running = chosen.takeIf { history != null }
+                _state.update {
+                    it.copy(
+                        items = history?.second?.let(::itemsOf).orEmpty(),
+                        status = AssistantStatus.IDLE,
+                        agentName = chosen.displayName,
+                    )
+                }
+            }
+        }
+    }
+
+    /** Whether an agent can run it now; a key added meanwhile turns [AssistantStatus.NO_AGENT] back on. */
+    private fun refreshAgent() {
+        val chosen = agent()
+        _state.update {
+            when {
+                chosen == null && !it.isBusy -> it.copy(status = AssistantStatus.NO_AGENT, agentName = null)
+                chosen != null && it.status == AssistantStatus.NO_AGENT -> it.copy(status = AssistantStatus.IDLE, agentName = chosen.displayName)
+                else -> it
+            }
+        }
+    }
+
+    fun send(text: String) {
+        val prompt = text.trim()
+        if (prompt.isEmpty()) return
+        _state.update { it.copy(items = it.items + AssistantItem.Prompt(nextId(), prompt), status = AssistantStatus.WORKING) }
+        scope.launch {
+            try {
+                val open = lock.withLock { connected() }
+                if (open == null) {
+                    _state.update { it.copy(status = AssistantStatus.NO_AGENT, agentName = null) }
+                    return@launch
+                }
+                open.send(prompt)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                Log.w(TAG, "The assistant could not start", e)
+                fail(e.message ?: e.toString())
+            }
+        }
+    }
+
+    /** The open connection, or a new one on the agent [agent] picks now; null when there is none. */
+    private suspend fun connected(): AgentConnection? {
+        connection?.takeIf { it.isRunning }?.let { return it }
+        val chosen = agent() ?: return null
+        // A conversation saved by one agent goes on in the same agent; another starts a new one.
+        val resume = sessionId?.takeIf { running == null || running?.id == chosen.id }
+        val options =
+            AgentStartOptions(
+                cwd = folder,
+                resumeSessionId = resume,
+                hostTools = tools,
+                onlyHostTools = true,
+                preApprovedTools = preApproved,
+                instructions = instructions,
+            )
+        if (!folder.isDirectory && !folder.mkdirs()) Log.w(TAG) { "Could not create $folder" }
+        val started = withContext(Dispatchers.IO) { chosen.start(options, scope) }
+        connection = started
+        running = chosen
+        _state.update { it.copy(agentName = chosen.displayName) }
+        events?.cancel()
+        events = scope.launch { started.events.collect(::onEvent) }
+        return started
+    }
+
+    private fun onEvent(event: AgentEvent) {
+        when (event) {
+            is AgentEvent.SessionStarted -> sessionId = event.sessionId
+            is AgentEvent.ReplyStarted -> _state.update { it.copy(streaming = "") }
+            is AgentEvent.ReplyDelta -> _state.update { it.copy(streaming = it.streaming + event.text) }
+            is AgentEvent.Reply -> _state.update { it.copy(items = it.items + replyItems(event.content), streaming = "") }
+            is AgentEvent.ToolResults -> _state.update { it.copy(items = withResults(it.items, event.content)) }
+            is AgentEvent.ApprovalRequested -> ask(event.request)
+            is AgentEvent.ApprovalWithdrawn -> _state.update { state -> withoutPending(state, event.requestId) }
+            is AgentEvent.TurnEnded ->
+                _state.update {
+                    val failure = event.failure?.takeIf { !event.interrupted }
+                    it.copy(
+                        items = if (failure != null) it.items + AssistantItem.Notice(nextId(), failure, isError = true) else it.items,
+                        streaming = "",
+                        pending = emptyList(),
+                        status = AssistantStatus.IDLE,
+                    )
+                }
+            else -> Unit
+        }
+    }
+
+    private fun ask(asked: PermissionRequest) {
+        // A call to one of the app's tools: say what it would do, from the tool itself.
+        val own =
+            tools.firstNotNullOfOrNull { server ->
+                val prefix = server.qualifiedName("")
+                if (asked.toolName.startsWith(prefix)) server to asked.toolName.removePrefix(prefix) else null
+            }
+        val card = own?.let { (server, tool) -> (server as? ApprovalCards)?.card(tool, asked.input) }
+        val note = if (card == null) own?.let { (server, tool) -> server.describe(tool, asked.input) } else null
+        // A post or a payment is asked about each time: No by default.
+        val request =
+            if (own != null && own.first.alwaysAsks(own.second)) {
+                asked.copy(suggestions = JsonArray(emptyList()), parsedSuggestions = emptyList(), suppressAlwaysAllow = true, defaultToNo = true)
+            } else {
+                asked
+            }
+        _state.update {
+            it.copy(
+                pending = it.pending + request,
+                status = AssistantStatus.NEEDS_APPROVAL,
+                cards = if (card != null) it.cards + (request.requestId to card) else it.cards,
+                notes = if (note != null) it.notes + (request.requestId to note) else it.notes,
+            )
+        }
+    }
+
+    fun approve(request: PermissionRequest) = answer(request, PermissionDecision.Allow())
+
+    fun deny(request: PermissionRequest) = answer(request, PermissionDecision.Deny("The user declined this tool call."))
+
+    private fun answer(
+        request: PermissionRequest,
+        decision: PermissionDecision,
+    ) {
+        _state.update { withoutPending(it, request.requestId) }
+        scope.launch {
+            try {
+                connection?.respond(request, decision)
+            } catch (e: IOException) {
+                fail(e.message ?: e.toString())
+            }
+        }
+    }
+
+    /** Stops the running turn. */
+    fun interrupt() {
+        scope.launch {
+            try {
+                connection?.interrupt()
+            } catch (e: IOException) {
+                Log.w(TAG, "Could not stop the turn", e)
+            }
+        }
+    }
+
+    /** Ends this conversation; the next message starts a new one. */
+    fun startOver() {
+        scope.launch {
+            lock.withLock {
+                events?.cancel()
+                connection?.kill()
+                connection = null
+                sessionId = null
+                running = null
+                _state.update { AssistantChatState(status = if (agent() == null) AssistantStatus.NO_AGENT else AssistantStatus.IDLE, agentName = agent()?.displayName) }
+            }
+        }
+    }
+
+    /** Ends the agent; the conversation stays saved. */
+    fun close() {
+        events?.cancel()
+        connection?.kill()
+        connection = null
+    }
+
+    private fun fail(message: String) {
+        _state.update {
+            it.copy(
+                items = it.items + AssistantItem.Notice(nextId(), message, isError = true),
+                streaming = "",
+                pending = emptyList(),
+                status = AssistantStatus.IDLE,
+            )
+        }
+    }
+
+    private fun withoutPending(
+        state: AssistantChatState,
+        requestId: String,
+    ): AssistantChatState {
+        val left = state.pending.filter { it.requestId != requestId }
+        val status = if (left.isEmpty() && state.status == AssistantStatus.NEEDS_APPROVAL) AssistantStatus.WORKING else state.status
+        return state.copy(pending = left, status = status, cards = state.cards - requestId, notes = state.notes - requestId)
+    }
+
+    private fun replyItems(content: List<ContentBlock>): List<AssistantItem> =
+        content.mapNotNull { block ->
+            when (block) {
+                is ContentBlock.Text -> block.text.takeIf { it.isNotBlank() }?.let { AssistantItem.Reply(nextId(), it) }
+                is ContentBlock.ToolUse -> AssistantItem.ToolCall(block.id, toolLabel(block.name), block.summary)
+                else -> null
+            }
+        }
+
+    private fun withResults(
+        items: List<AssistantItem>,
+        content: List<ContentBlock>,
+    ): List<AssistantItem> {
+        val results = content.filterIsInstance<ContentBlock.ToolResult>().associateBy { it.toolUseId }
+        if (results.isEmpty()) return items
+        return items.map { item ->
+            val result = (item as? AssistantItem.ToolCall)?.let { results[it.id] }
+            if (result != null) item.copy(result = result.text, isError = result.isError) else item
+        }
+    }
+
+    private fun itemsOf(history: List<TranscriptEntry>): List<AssistantItem> {
+        var items = emptyList<AssistantItem>()
+        history.forEach { entry ->
+            when (entry.role) {
+                TranscriptEntry.Role.USER -> {
+                    items = withResults(items, entry.content)
+                    val text =
+                        entry.content
+                            .filterIsInstance<ContentBlock.Text>()
+                            .joinToString("\n") { it.text }
+                            .trim()
+                    if (text.isNotEmpty()) items = items + AssistantItem.Prompt(nextId(), text)
+                }
+                TranscriptEntry.Role.ASSISTANT -> items = items + replyItems(entry.content)
+            }
+        }
+        return items
+    }
+
+    companion object {
+        private const val TAG = "AssistantChat"
+
+        /** `mcp__amethyst_social__react_to_note` → `react_to_note`. */
+        fun toolLabel(name: String): String = if (name.startsWith("mcp__")) name.substringAfter("__").substringAfter("__") else name
+    }
+}
