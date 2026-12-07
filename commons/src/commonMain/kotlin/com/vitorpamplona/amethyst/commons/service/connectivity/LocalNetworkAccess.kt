@@ -18,7 +18,7 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.commons.service.http
+package com.vitorpamplona.amethyst.commons.service.connectivity
 
 import com.vitorpamplona.quartz.utils.Rfc3986
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,9 +31,10 @@ import kotlin.concurrent.Volatile
  *
  * Android 17 (API 37) Local Network Protection silently drops every connection to an address
  * on the device's Wi-Fi or Ethernet link until the user grants `ACCESS_LOCAL_NETWORK`: the
- * connect just times out, exactly like a relay that is switched off. The OkHttp event
- * listeners report those failures here (`onConnectFailed`, JVM and Android), and the shell
- * asks for the permission when one of them is a relay or media server the user configured.
+ * connect just times out, exactly like a relay that is switched off. Whatever opens the
+ * connection reports the failure here (today the OkHttp event listeners, through
+ * `onConnectFailed` in `service.http`), and the shell asks for the permission when one of
+ * the hosts is a relay or media server the user configured.
  *
  * The decision is made on the resolved address, not on the URL: a relay named
  * `relay.example.com` that the home DNS answers with `10.0.0.5` is blocked like a literal
@@ -76,14 +77,7 @@ object LocalNetworkAccess {
 fun firstBlockedHost(
     blocked: Set<String>,
     urls: Iterable<String>,
-): String? {
-    if (blocked.isEmpty()) return null
-    for (url in urls) {
-        val host = hostOrNull(url) ?: continue
-        if (host in blocked) return host
-    }
-    return null
-}
+): String? = urls.firstNotNullOfOrNull { url -> hostOrNull(url)?.takeIf { it in blocked } }
 
 private fun hostOrNull(url: String): String? =
     try {

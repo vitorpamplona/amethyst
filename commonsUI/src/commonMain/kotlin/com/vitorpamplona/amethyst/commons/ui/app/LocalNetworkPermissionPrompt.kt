@@ -37,8 +37,8 @@ import com.vitorpamplona.amethyst.commons.resources.local_network_permission_all
 import com.vitorpamplona.amethyst.commons.resources.local_network_permission_message
 import com.vitorpamplona.amethyst.commons.resources.local_network_permission_not_now
 import com.vitorpamplona.amethyst.commons.resources.local_network_permission_title
-import com.vitorpamplona.amethyst.commons.service.http.LocalNetworkAccess
-import com.vitorpamplona.amethyst.commons.service.http.firstBlockedHost
+import com.vitorpamplona.amethyst.commons.service.connectivity.LocalNetworkAccess
+import com.vitorpamplona.amethyst.commons.service.connectivity.firstBlockedHost
 import com.vitorpamplona.amethyst.commons.ui.components.rememberLocalNetworkPermission
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 
@@ -58,8 +58,9 @@ fun LocalNetworkPermissionPrompt(account: Account) {
 
     // Granted, here or in the system settings: the relays that timed out get dialed again now
     // instead of at the end of their backoff.
-    LaunchedEffect(permission.isGranted, blocked.isEmpty()) {
-        if (permission.isGranted && blocked.isNotEmpty()) {
+    val unblocked = permission.isGranted && blocked.isNotEmpty()
+    LaunchedEffect(unblocked) {
+        if (unblocked) {
             LocalNetworkAccess.clear()
             account.client.reconnect(ignoreRetryDelays = true)
         }

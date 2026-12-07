@@ -21,21 +21,18 @@
 package com.vitorpamplona.amethyst.commons.ui.components
 
 import android.Manifest
-import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
-
-// Android 17: the first release with Local Network Protection, and with the permission.
-private const val LOCAL_NETWORK_PROTECTION_SDK = 37
+import com.vitorpamplona.amethyst.commons.service.connectivity.hasLocalNetworkProtection
 
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
 actual fun rememberLocalNetworkPermission(): PlatformPermission {
     // A constant for the life of the process, so the composition never changes shape.
-    if (Build.VERSION.SDK_INT < LOCAL_NETWORK_PROTECTION_SDK) return AlwaysGrantedPermission
+    if (!hasLocalNetworkProtection) return AlwaysGrantedPermission
 
     val state = rememberPermissionState(Manifest.permission.ACCESS_LOCAL_NETWORK)
     return remember(state) {

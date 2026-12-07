@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.service.http
 
+import com.vitorpamplona.amethyst.commons.service.connectivity.LocalNetworkAccess
+import com.vitorpamplona.amethyst.commons.service.connectivity.firstBlockedHost
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Proxy
@@ -70,12 +72,14 @@ class LocalNetworkAccessTest {
     }
 
     @Test
-    fun aFailedLanConnectIsRecordedWhileThePlatformBlocksIt() {
+    fun aFailedLanConnectIsRecordedWhileThePlatformBlocksItUntilCleared() {
         LocalNetworkAccess.isBlockedByPlatform = { true }
 
         LocalNetworkAccess.onConnectFailed("relay.home.example", socket("10.0.0.5"), Proxy.NO_PROXY, noLinks)
-
         assertEquals(setOf("relay.home.example"), LocalNetworkAccess.blockedHosts.value)
+
+        LocalNetworkAccess.clear()
+        assertTrue(LocalNetworkAccess.blockedHosts.value.isEmpty())
     }
 
     @Test
@@ -107,15 +111,5 @@ class LocalNetworkAccessTest {
         assertEquals("fd00::7", firstBlockedHost(blocked, listOf("http://[fd00::7]:3355")))
         // A stranger's relay list or a note's image URL must not be able to raise the prompt.
         assertNull(firstBlockedHost(blocked, listOf("wss://relay.damus.io/", "https://blossom.example.com")))
-    }
-
-    @Test
-    fun clearForgetsEveryHost() {
-        LocalNetworkAccess.isBlockedByPlatform = { true }
-        LocalNetworkAccess.onConnectFailed("relay.home.example", socket("10.0.0.5"), Proxy.NO_PROXY, noLinks)
-
-        LocalNetworkAccess.clear()
-
-        assertTrue(LocalNetworkAccess.blockedHosts.value.isEmpty())
     }
 }

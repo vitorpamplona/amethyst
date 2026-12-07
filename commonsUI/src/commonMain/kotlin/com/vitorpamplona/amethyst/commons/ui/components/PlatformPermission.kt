@@ -30,3 +30,10 @@ interface PlatformPermission {
     /** Asks the user for the permission; [isGranted] updates when they answer. */
     fun launchRequest()
 }
+
+/** For a platform, or an OS version, that has no such permission to ask for. */
+object AlwaysGrantedPermission : PlatformPermission {
+    override val isGranted: Boolean = true
+
+    override fun launchRequest() = Unit
+}

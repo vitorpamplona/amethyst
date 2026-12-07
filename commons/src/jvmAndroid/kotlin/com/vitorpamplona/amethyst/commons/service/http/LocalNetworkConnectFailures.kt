@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.service.http
 
+import com.vitorpamplona.amethyst.commons.service.connectivity.LocalNetworkAccess
 import com.vitorpamplona.quartz.utils.Ipv4
 import com.vitorpamplona.quartz.utils.Ipv6
 import com.vitorpamplona.quartz.utils.Log
@@ -30,7 +31,7 @@ import java.net.Proxy
 import java.net.SocketException
 
 /** One address of one of the device's network interfaces, with the length of its prefix. */
-class LinkPrefix(
+internal class LinkPrefix(
     val address: ByteArray,
     val prefixLength: Int,
 )
@@ -41,7 +42,7 @@ class LinkPrefix(
  * costs nothing while connections succeed, and one lambda call when the permission is granted
  * or the OS has no such protection.
  */
-fun LocalNetworkAccess.onConnectFailed(
+internal fun LocalNetworkAccess.onConnectFailed(
     host: String,
     address: InetSocketAddress,
     proxy: Proxy,
@@ -62,7 +63,7 @@ fun LocalNetworkAccess.onConnectFailed(
  * Pixel 9a without the permission could not reach a `2001:…` address on its own Wi-Fi prefix
  * while a public one answered. Loopback is never blocked.
  */
-fun InetAddress.isOnLocalNetwork(links: () -> List<LinkPrefix> = ::deviceLinkPrefixes): Boolean {
+internal fun InetAddress.isOnLocalNetwork(links: () -> List<LinkPrefix> = ::deviceLinkPrefixes): Boolean {
     if (isLoopbackAddress) return false
     val bytes = address
     val isPrivateRange =
@@ -87,8 +88,27 @@ private fun LinkPrefix.contains(other: ByteArray): Boolean {
     return (address[wholeBytes].toInt() and mask) == (other[wholeBytes].toInt() and mask)
 }
 
-/** The prefixes of every interface that is up, loopback aside. Empty if they cannot be read. */
-fun deviceLinkPrefixes(): List<LinkPrefix> =
+private class LinkSnapshot(
+    val readAtNanos: Long,
+    val prefixes: List<LinkPrefix>,
+)
+
+// Reading the interfaces costs a few syscalls each. When a network drops, hundreds of relays
+// fail within the same second, so one reading serves them all.
+private const val LINK_SNAPSHOT_TTL_NANOS = 10_000_000_000L
+
+@Volatile
+private var linkSnapshot: LinkSnapshot? = null
+
+/** The prefixes of every interface that is up, loopback aside, at most ten seconds old. */
+internal fun deviceLinkPrefixes(): List<LinkPrefix> {
+    val now = System.nanoTime()
+    linkSnapshot?.let { if (now - it.readAtNanos < LINK_SNAPSHOT_TTL_NANOS) return it.prefixes }
+    return readDeviceLinkPrefixes().also { linkSnapshot = LinkSnapshot(now, it) }
+}
+
+/** Empty if the interfaces cannot be read. */
+private fun readDeviceLinkPrefixes(): List<LinkPrefix> =
     try {
         NetworkInterface
             .getNetworkInterfaces()

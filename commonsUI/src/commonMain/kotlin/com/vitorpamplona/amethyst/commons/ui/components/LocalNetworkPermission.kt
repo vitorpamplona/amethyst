@@ -29,10 +29,3 @@ import androidx.compose.runtime.Composable
  */
 @Composable
 expect fun rememberLocalNetworkPermission(): PlatformPermission
-
-/** For a platform, or an OS version, that has no such permission to ask for. */
-object AlwaysGrantedPermission : PlatformPermission {
-    override val isGranted: Boolean = true
-
-    override fun launchRequest() = Unit
-}
