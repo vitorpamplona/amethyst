@@ -33,6 +33,7 @@ import com.vitorpamplona.amethyst.commons.model.chats.isMinichatReply
 import com.vitorpamplona.amethyst.commons.model.textNoteModifications
 import com.vitorpamplona.amethyst.commons.relayClient.user.LocalUserFinderAccount
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderAccount
+import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
@@ -227,39 +228,20 @@ fun observeNoteReplies(
 
 /**
  * Count of [note]'s replies the thread screen shows: replies [Account.isHiddenReply] leaves out
- * (muted or blocked authors, spammers, hidden words, too-fast strangers…) are not counted. Recounts
- * when a reply arrives and when any input of that rule changes: the hidden lists, the follow list
- * (a follow's reply is never too fast) and the too-fast limit.
+ * (muted or blocked authors, spammers, hidden words, too-fast strangers…) are not counted. See
+ * [BaseAccountViewModel.createVisibleReplyCountFlow].
  */
-@OptIn(FlowPreview::class)
 @Composable
 fun observeNoteReplyCount(
     note: Note,
-    account: Account,
-    dataSource: EventFinderFilterAssembler = LocalEventFinder.current,
+    accountViewModel: BaseAccountViewModel,
+    dataSource: EventFinderFilterAssembler,
 ): State<Int> {
     // Subscribe in the relay for changes in this note.
-    EventFinderFilterAssemblerSubscription(note, account, dataSource)
+    EventFinderFilterAssemblerSubscription(note, accountViewModel.account, dataSource)
 
     // Subscribe in the LocalCache for changes that arrive in the device
-    val flow =
-        remember(note, account) {
-            combine(
-                note
-                    .flow()
-                    .replies.stateFlow
-                    .sample(200),
-                account.hiddenUsers.flow,
-                account.kind3FollowList.flow,
-                account.settings.syncedSettings.security.hideRepliesFasterThanSeconds,
-            ) { _, _, _, _ -> account.visibleReplyCount(note) }
-                .distinctUntilChanged()
-                .flowOn(Dispatchers.Default)
-        }
-
-    // Counted up front, so the counter never shows the raw count and then slides down to this one.
-    val initial = remember(note, account) { account.visibleReplyCount(note) }
-    return flow.collectAsStateWithLifecycle(initial)
+    return accountViewModel.createVisibleReplyCountFlow(note).collectAsStateWithLifecycle()
 }
 
 /**

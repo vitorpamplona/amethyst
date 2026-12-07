@@ -4594,15 +4594,13 @@ class Account(
      */
     fun isHiddenReply(
         reply: Note,
-        hidden: LiveHiddenUsers = hiddenUsers.flow.value,
+        hidden: LiveHiddenUsers,
     ): Boolean = reply.isHiddenFor(hidden) || isTooFastReply(reply)
 
     /** The replies to [note] the thread screen shows, so a reply counter never counts one the user hid. */
     fun visibleReplyCount(note: Note): Int {
-        val replies = note.replies
-        if (replies.isEmpty()) return 0
         val hidden = hiddenUsers.flow.value
-        return replies.count { !isHiddenReply(it, hidden) }
+        return note.replies.count { !isHiddenReply(it, hidden) }
     }
 
     /**

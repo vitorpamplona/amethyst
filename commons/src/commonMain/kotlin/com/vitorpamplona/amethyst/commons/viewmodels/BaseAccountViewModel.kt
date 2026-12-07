@@ -202,6 +202,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
@@ -221,6 +222,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -845,7 +847,7 @@ open class BaseAccountViewModel(
         val isFromLoggedIn = note.author?.pubkeyHex == userProfile().pubkeyHex
         val isFromLoggedInFollow = note.author?.let { followUsers.contains(it.pubkeyHex) } ?: true
         // A stranger's reply too fast to be a person's is hidden like a muted post: no warning card.
-        val isPostHidden = note.isHiddenFor(accountChoices) || account.isTooFastReply(note)
+        val isPostHidden = account.isHiddenReply(note, accountChoices)
         val isHiddenAuthor = note.author?.let { account.isHidden(it) } == true
 
         val noteEvent = note.event
@@ -963,6 +965,33 @@ open class BaseAccountViewModel(
                     note.relays.size > 3,
                 ).also {
                     noteMustShowExpandButtonFlows.put(note, it)
+                }
+
+    private val visibleReplyCountFlows = LruCache<Note, StateFlow<Int>>(300)
+
+    /**
+     * [Account.visibleReplyCount] of [note], redone when a reply arrives and when an input of
+     * [Account.isHiddenReply] changes: the hidden lists, the follow list (a follow's reply is never
+     * too fast) and the too-fast limit. Cached per note, so a card scrolled back into view does not
+     * count its replies again on the main thread.
+     */
+    @OptIn(FlowPreview::class)
+    fun createVisibleReplyCountFlow(note: Note): StateFlow<Int> =
+        visibleReplyCountFlows.get(note)
+            ?: combine(
+                // Cold wrapper, as in createMustShowExpandButtonFlows: re-resolves `flow()` on restart.
+                flow { emitAll(note.flow().replies.stateFlow) }.sample(200),
+                account.hiddenUsers.flow,
+                account.kind3FollowList.flow,
+                account.settings.syncedSettings.security.hideRepliesFasterThanSeconds,
+            ) { _, _, _, _ -> account.visibleReplyCount(note) }
+                .flowOn(Dispatchers.Default)
+                .stateIn(
+                    viewModelScope,
+                    SharingStarted.WhileSubscribed(10000, 10000),
+                    account.visibleReplyCount(note),
+                ).also {
+                    visibleReplyCountFlows.put(note, it)
                 }
 
     suspend fun calculateIfNoteWasZappedByAccount(

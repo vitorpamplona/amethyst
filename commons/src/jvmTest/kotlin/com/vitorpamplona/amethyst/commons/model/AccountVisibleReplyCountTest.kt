@@ -25,7 +25,6 @@ import com.vitorpamplona.amethyst.commons.muteSets.MuteSetScreenHarness
 import com.vitorpamplona.amethyst.commons.muteSets.awaitValue
 import com.vitorpamplona.amethyst.commons.muteSets.testAccount
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
@@ -100,6 +99,7 @@ class AccountVisibleReplyCountTest {
             val start = TimeUtils.now() - 3_600
             val rootEvent = author.sign<TextNoteEvent>(start, TextNoteEvent.KIND, emptyArray(), "a note")
             val root = consume(rootEvent)
+            assertEquals(0, account.visibleReplyCount(root))
 
             reply(mutedSpammer, rootEvent, start + 600, "Claim your ETH reward now")
             reply(wordSpammer, rootEvent, start + 1_200, "Verify here: https://ai.evmnest.cc/?ref=x")
@@ -110,13 +110,4 @@ class AccountVisibleReplyCountTest {
             assertEquals(3, root.replies.size)
             assertEquals(1, account.visibleReplyCount(root))
         }
-
-    @Test
-    fun aNoteWithoutRepliesCountsNone() {
-        val signer = NostrSignerInternal(keyPair)
-        val account = testAccount(AccountSettings(keyPair), signer, client, scope)
-        val root = consume(author.sign<TextNoteEvent>(TimeUtils.now(), TextNoteEvent.KIND, emptyArray(), "alone ${keyPair.pubKey.toHexKey()}"))
-
-        assertEquals(0, account.visibleReplyCount(root))
-    }
 }
