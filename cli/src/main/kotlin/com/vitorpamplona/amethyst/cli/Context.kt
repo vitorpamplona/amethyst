@@ -611,15 +611,26 @@ class Context(
      * [bootstrapRelays] when none is stored here: on a fresh machine "no list" and "not
      * fetched yet" look the same, and a NIP-FA or NIP-FB edit must read the user's real write
      * relays. Only the list is looked for there; the edit itself never uses those relays.
-     * [refresh] looks even when one is stored, for a caller that must not use a stale list.
      */
-    suspend fun ownWriteRelays(refresh: Boolean = false): Set<NormalizedRelayUrl> {
+    suspend fun ownWriteRelays(): Set<NormalizedRelayUrl> {
         val me = identity.pubKeyHex
-        if (refresh || relaysOf(me) == null) {
+        if (relaysOf(me) == null) {
             val filter = Filter(authors = listOf(me), kinds = listOf(AdvertisedRelayListEvent.KIND), limit = 1)
             drain(bootstrapRelays().associateWith { listOf(filter) })
         }
         return nip65WriteRelays()
+    }
+
+    /**
+     * Asks [bootstrapRelays] and [indexRelays] for this account's kind:10002 even when one is
+     * stored, for a caller that must not act on a stale list; the newest copy is then what
+     * [relaysOf] returns. False when no relay answered, so "could not check" never reads as the
+     * stored copy. `AMY_BOOTSTRAP_RELAYS` replaces the whole set, as in [bootstrapRelays].
+     */
+    suspend fun refreshOwnRelayList(): Boolean {
+        val filter = Filter(authors = listOf(identity.pubKeyHex), kinds = listOf(AdvertisedRelayListEvent.KIND), limit = 1)
+        val lookup = bootstrapOverride() ?: (bootstrapRelays() + indexRelays())
+        return drainResult(lookup.associateWith { listOf(filter) }).anyRelayServed
     }
 
     /**

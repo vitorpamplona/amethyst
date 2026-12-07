@@ -49,19 +49,22 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * The updater reads releases from the publisher's NIP-65 outbox, not only from its fixed relays:
  * a release that only the outbox relay holds is still found, through the kind:10002 the fixed
- * relay serves.
+ * relay (or, failing that, an index relay) serves.
  */
 class UpdateFromPublisherOutboxTest {
     private val publisher = NostrSignerSync()
     private val version = "9.0.0"
     private val target = UpdateTarget("linux-x86_64", listOf(DesktopPackage.APPIMAGE))
     private val fixedUrl = NormalizedRelayUrl("wss://fixed.test.invalid/")
+    private val indexUrl = NormalizedRelayUrl("wss://index.test.invalid/")
     private val outboxUrl = NormalizedRelayUrl("wss://outbox.test.invalid/")
 
     private fun releaseEvents(): List<Event> {
@@ -76,56 +79,95 @@ class UpdateFromPublisherOutboxTest {
         return listOf(asset, publisher.sign(Nip82ReleaseEvents.release(DesktopRelease.APP_ID, publisher.pubKey, version, "notes", listOf(asset), null)))
     }
 
-    /** Two in-process relays, told apart by URL: [fixedUrl] gets [fixed], anything else [outbox]. */
-    private class TwoRelays(
-        private val fixedUrl: NormalizedRelayUrl,
-        private val fixed: LaunchFixtureRelay,
-        private val outbox: LaunchFixtureRelay,
+    private fun relayListOf(signer: NostrSignerSync) = AdvertisedRelayListEvent.create(listOf(AdvertisedRelayInfo(outboxUrl, AdvertisedRelayType.BOTH)), signer)
+
+    /** In-process relays told apart by URL, recording which ones the client opened. */
+    private class Relays(
+        private val byUrl: Map<NormalizedRelayUrl, LaunchFixtureRelay>,
     ) : WebsocketBuilder {
+        val opened = mutableSetOf<NormalizedRelayUrl>()
+
         override fun build(
             url: NormalizedRelayUrl,
             out: WebSocketListener,
-        ): WebSocket = InProcessWebSocket(if (url == fixedUrl) fixed.server else outbox.server, out)
+        ): WebSocket {
+            synchronized(opened) { opened += url }
+            return InProcessWebSocket(byUrl.getValue(url).server, out)
+        }
     }
 
-    private fun findWith(fixedEvents: List<Event>): AvailableUpdate? =
+    private class Outcome(
+        val update: AvailableUpdate?,
+        val opened: Set<NormalizedRelayUrl>,
+    )
+
+    private fun check(
+        fixedEvents: List<Event>,
+        indexEvents: List<Event> = emptyList(),
+    ): Outcome =
         runBlocking {
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            val fixed = LaunchFixtureRelay.open(fixedEvents)
+            val index = LaunchFixtureRelay.open(indexEvents)
+            val outbox = LaunchFixtureRelay.open(releaseEvents())
             try {
-                LaunchFixtureRelay.open(fixedEvents).use { fixed ->
-                    LaunchFixtureRelay.open(releaseEvents()).use { outbox ->
-                        val client = NostrClient(TwoRelays(fixedUrl, fixed, outbox), parentScope = scope)
-                        Nip82UpdateSource(
-                            client = client,
-                            relays = listOf(fixedUrl.url),
-                            indexRelays = emptyList(),
-                            finder = Nip82UpdateFinder(publisher = publisher.pubKey),
-                            publisher = publisher.pubKey,
-                            idleTimeoutMs = 3_000,
-                        ).findUpdate("1.0.0", target)
-                    }
-                }
+                val relays = Relays(mapOf(fixedUrl to fixed, indexUrl to index, outboxUrl to outbox))
+                val client = NostrClient(relays, parentScope = scope)
+                val update =
+                    Nip82UpdateSource(
+                        client = client,
+                        relays = listOf(fixedUrl.url),
+                        indexRelays = listOf(indexUrl.url),
+                        finder = Nip82UpdateFinder(publisher = publisher.pubKey),
+                        publisher = publisher.pubKey,
+                        idleTimeoutMs = 3_000,
+                    ).findUpdate("1.0.0", target)
+                Outcome(update, synchronized(relays.opened) { relays.opened.toSet() })
             } finally {
+                fixed.close()
+                index.close()
+                outbox.close()
                 scope.cancel()
             }
         }
 
     @Test
     fun findsAReleaseOnlyThePublishersOutboxHolds() {
-        val relayList = AdvertisedRelayListEvent.create(listOf(AdvertisedRelayInfo(outboxUrl, AdvertisedRelayType.BOTH)), publisher)
-        val update = assertNotNull(findWith(listOf(relayList)))
-        assertEquals(version, update.version)
+        val outcome = check(fixedEvents = listOf(relayListOf(publisher)))
+        assertEquals(version, assertNotNull(outcome.update).version)
+        // The fixed relay had the list, so the indexers were never asked.
+        assertFalse(indexUrl in outcome.opened, "opened ${outcome.opened}")
+    }
+
+    @Test
+    fun asksTheIndexersWhenTheFixedRelaysLackTheList() {
+        val outcome = check(fixedEvents = emptyList(), indexEvents = listOf(relayListOf(publisher)))
+        assertEquals(version, assertNotNull(outcome.update).version)
+        assertTrue(indexUrl in outcome.opened)
     }
 
     @Test
     fun withoutARelayListOnlyTheFixedRelaysAreRead() {
-        assertNull(findWith(emptyList()))
+        val outcome = check(fixedEvents = emptyList())
+        assertNull(outcome.update)
+        assertFalse(outboxUrl in outcome.opened, "opened ${outcome.opened}")
     }
 
     @Test
     fun ignoresARelayListSignedBySomeoneElse() {
-        val impostor = NostrSignerSync()
-        val relayList = AdvertisedRelayListEvent.create(listOf(AdvertisedRelayInfo(outboxUrl, AdvertisedRelayType.BOTH)), impostor)
-        assertNull(findWith(listOf(relayList)))
+        assertNull(check(fixedEvents = listOf(relayListOf(NostrSignerSync()))).update)
+    }
+
+    /**
+     * A relay serves a list claiming the publisher's pubkey with someone else's signature. The
+     * relay's own author filter lets it through, so only the updater's signature check stops it.
+     */
+    @Test
+    fun ignoresAForgedRelayListWithThePublishersPubkey() {
+        val real = relayListOf(NostrSignerSync())
+        val forged = AdvertisedRelayListEvent(real.id, publisher.pubKey, real.createdAt, real.tags, real.content, real.sig)
+        val outcome = check(fixedEvents = listOf(forged))
+        assertNull(outcome.update)
+        assertFalse(outboxUrl in outcome.opened, "opened ${outcome.opened}")
     }
 }

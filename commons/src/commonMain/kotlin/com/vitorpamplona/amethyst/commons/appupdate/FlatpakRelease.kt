@@ -34,10 +34,11 @@ object FlatpakRelease {
     const val MIME_TYPE = "application/vnd.flatpak"
 
     /**
-     * The relay Orchard reads. The events also go to the publisher's NIP-65 outbox, which
-     * `amy releases publish` looks up; this is only the relay Orchard needs on top of it.
+     * Relays the events go to besides the publisher's NIP-65 outbox (which `amy releases publish`
+     * looks up): relay.orchard.rocks, the one Orchard reads first, then the ones the bundles went
+     * to before, so they stay there even when the outbox changes.
      */
-    val RELAYS = listOf("wss://relay.orchard.rocks")
+    val RELAYS = listOf("wss://relay.orchard.rocks", "wss://nos.lol", "wss://relay.primal.net")
 
     /** The Flatpak architectures, as NIP-82 platforms. */
     val PLATFORMS = listOf("linux-x86_64", "linux-aarch64")
