@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.devices.desktop
 
 import com.vitorpamplona.agents.ContainerExec
+import com.vitorpamplona.agents.start
 import com.vitorpamplona.amethyst.commons.claudecode.containers.ContainerRuntime
 import com.vitorpamplona.amethyst.commons.devices.AgentImages
 import com.vitorpamplona.amethyst.commons.devices.AgentShot

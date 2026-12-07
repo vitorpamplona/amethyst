@@ -36,6 +36,7 @@ import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.PermissionRequest
 import com.vitorpamplona.agents.SlashCommand
 import com.vitorpamplona.agents.TranscriptEntry
+import com.vitorpamplona.agents.fromFile
 import com.vitorpamplona.amethyst.commons.claudecode.containers.ContainerLaunch
 import com.vitorpamplona.amethyst.commons.claudecode.containers.SetupFailedException
 import com.vitorpamplona.quartz.utils.Log

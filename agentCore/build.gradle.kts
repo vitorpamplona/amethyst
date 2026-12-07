@@ -1,31 +1,52 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-// An unofficial Kotlin client for the Claude Code CLI: it starts the user's installed `claude`
-// in stream-json mode and speaks its control protocol (permission prompts, interrupt, rename),
-// and reads the CLI's own session files to list and replay sessions. It bundles nothing from
-// Anthropic. Kept free of Amethyst and Nostr types so it can move to its own repository.
+// What every coding agent the app drives has in common (the events, tools, approvals and
+// transcripts of `claudeCodeClient` and `codexClient`), and what the Amethyst assistant needs to
+// run on any of them. Kept free of Amethyst and Nostr types.
 plugins {
-    alias(libs.plugins.jetbrainsKotlinJvm)
+    alias(libs.plugins.kotlinMultiplatform)
+    alias(libs.plugins.androidKotlinMultiplatformLibrary)
     alias(libs.plugins.serialization)
 }
 
-// Built by the JDK Gradle runs on (JDK 25), as Java 21 bytecode, like the other modules: no
-// separate JDK 21 toolchain to install.
-java {
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
-}
-
+// Multiplatform so the Amethyst assistant can run on Android on the user's AI key: the protocol
+// types (events, tools, approvals, transcripts) are shared; starting processes, containers,
+// walking file trees and shrinking images with java.awt are the desktop's (jvmMain).
 kotlin {
-    compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_21)
+    jvm {
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_21)
+        }
     }
-}
+    android {
+        namespace = "com.vitorpamplona.agents"
+        compileSdk {
+            version =
+                release(libs.versions.android.compileSdk.get().toInt()) {
+                    minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+                }
+        }
+        minSdk =
+            libs.versions.android.minSdk
+                .get()
+                .toInt()
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_21)
+        }
+    }
 
-dependencies {
-    implementation(libs.kotlin.stdlib)
-    api(libs.kotlinx.coroutines.core)
-    api(libs.kotlinx.serialization.json)
-
-    testImplementation(libs.kotlin.test)
+    sourceSets {
+        commonMain {
+            dependencies {
+                implementation(libs.kotlin.stdlib)
+                api(libs.kotlinx.coroutines.core)
+                api(libs.kotlinx.serialization.json)
+            }
+        }
+        jvmTest {
+            dependencies {
+                implementation(libs.kotlin.test)
+            }
+        }
+    }
 }

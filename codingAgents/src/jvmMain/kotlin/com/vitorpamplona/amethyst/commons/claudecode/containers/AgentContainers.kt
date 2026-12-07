@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.claudecode.containers
 
 import androidx.compose.runtime.Immutable
 import com.vitorpamplona.agents.ContainerExec
+import com.vitorpamplona.agents.start
 import com.vitorpamplona.amethyst.commons.claudecode.AgentWorkspace
 import com.vitorpamplona.amethyst.commons.claudecode.AgentWorkspaces
 import com.vitorpamplona.amethyst.commons.claudecode.PushScope

@@ -21,6 +21,7 @@
 package com.vitorpamplona.claudecode
 
 import com.vitorpamplona.agents.ImageInput
+import com.vitorpamplona.agents.fromFile
 import com.vitorpamplona.claudecode.protocol.ClaudeInput
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject

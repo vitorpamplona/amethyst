@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.claudecode.containers
 
+import com.vitorpamplona.agents.start
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals

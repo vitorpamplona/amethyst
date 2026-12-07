@@ -31,6 +31,7 @@ import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.ProcessTransport
 import com.vitorpamplona.agents.TranscriptEntry
 import com.vitorpamplona.agents.putPathFirst
+import com.vitorpamplona.agents.start
 import com.vitorpamplona.codex.CodexItems.long
 import com.vitorpamplona.codex.CodexItems.text
 import kotlinx.coroutines.CoroutineScope

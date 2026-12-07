@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.claudecode
 
 import com.vitorpamplona.agents.AgentEvent
 import com.vitorpamplona.agents.ImageInput
+import com.vitorpamplona.agents.fromImage
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.UiSettingsFlow
 import com.vitorpamplona.amethyst.commons.settings.registry.AmethystSettings

@@ -20,10 +20,6 @@
  */
 package com.vitorpamplona.agents
 
-import java.io.IOException
-import java.util.UUID
-import java.util.concurrent.TimeUnit
-
 /**
  * Runs an agent inside a running container instead of on this machine: `docker exec -i` carries
  * the agent's stdin and stdout, so everything above the transport works as it does on the host.
@@ -94,45 +90,7 @@ data class ContainerExec(
     /** The docker client's environment for [command]: its own, plus the values `-e NAME` reads. */
     fun processEnvironment(variables: Map<String, String>): Map<String, String> = clientEnvironment + environment + variables
 
-    /**
-     * Starts [program] inside the container. When the returned process ends, killed or not, what
-     * it left running in the container is ended too.
-     */
-    fun start(
-        workDir: String,
-        variables: Map<String, String>,
-        program: List<String>,
-    ): Process {
-        val runId = UUID.randomUUID().toString()
-        val process =
-            ProcessBuilder(command(workDir, variables, program, runId))
-                .apply {
-                    environment().clear()
-                    environment().putAll(processEnvironment(variables))
-                }.start()
-        process.onExit().thenRunAsync { cleanup(runId) }
-        return process
-    }
-
-    private fun cleanup(runId: String) {
-        try {
-            val cleanup =
-                ProcessBuilder(cleanupCommand(runId))
-                    .redirectErrorStream(true)
-                    .redirectOutput(ProcessBuilder.Redirect.DISCARD)
-                    .apply {
-                        environment().clear()
-                        environment().putAll(clientEnvironment)
-                    }.start()
-            if (!cleanup.waitFor(CLEANUP_SECONDS, TimeUnit.SECONDS)) cleanup.destroyForcibly()
-        } catch (_: IOException) {
-            // The container is gone, or the client is: nothing of the run is left to end.
-        }
-    }
-
     companion object {
-        private const val CLEANUP_SECONDS = 30L
-
         /** Where run [runId] keeps its session id inside the container. */
         fun runFile(runId: String) = "/tmp/amethyst-run-$runId"
     }
