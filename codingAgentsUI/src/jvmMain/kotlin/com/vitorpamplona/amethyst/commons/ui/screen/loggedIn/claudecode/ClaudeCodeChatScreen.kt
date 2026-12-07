@@ -194,6 +194,7 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_error_start_fail
 import com.vitorpamplona.amethyst.commons.resources.claude_code_folder_gone
 import com.vitorpamplona.amethyst.commons.resources.claude_code_fork
 import com.vitorpamplona.amethyst.commons.resources.claude_code_fork_hint
+import com.vitorpamplona.amethyst.commons.resources.claude_code_fork_short
 import com.vitorpamplona.amethyst.commons.resources.claude_code_intro_question
 import com.vitorpamplona.amethyst.commons.resources.claude_code_jump_latest
 import com.vitorpamplona.amethyst.commons.resources.claude_code_loading_history
@@ -216,6 +217,7 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_notice_interrupt
 import com.vitorpamplona.amethyst.commons.resources.claude_code_notice_process_ended
 import com.vitorpamplona.amethyst.commons.resources.claude_code_notice_turn_failed
 import com.vitorpamplona.amethyst.commons.resources.claude_code_open_elsewhere_readonly
+import com.vitorpamplona.amethyst.commons.resources.claude_code_open_elsewhere_short
 import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_change_this
 import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_create_artifact
 import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_create_doc
@@ -1393,7 +1395,7 @@ private fun SettingsAssistantIntro(onStarter: (String) -> Unit) {
 
 /** What the user wrote: a quiet rounded block on the right, in the reply's own type. */
 @Composable
-private fun UserBubble(
+internal fun UserBubble(
     text: String,
     images: List<SentImage>,
     textStyle: TextStyle,
@@ -2015,40 +2017,40 @@ internal fun compactCount(n: Long): String =
         else -> "%.1fM".format(n / 1_000_000.0).replace(".0M", "M")
     }
 
-/** In place of the composer while a terminal holds the session: why, and the way to go on. */
+/**
+ * In place of the composer while a terminal holds the session: a short line and the way on, in one
+ * row at any width. Why it reads only, and what a fork does, are in their tooltips.
+ */
 @Composable
 private fun OpenElsewhereBar(onFork: () -> Unit) {
-    // Side by side on a wide window; stacked on a narrow one, where the text would wrap to a column.
-    val wide = LocalScreenLayout.current.isLargeScreen
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 8.dp),
     ) {
-        val note: @Composable (Modifier) -> Unit = { modifier ->
-            Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-                Icon(MaterialSymbols.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.grayText, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(stringRes(Res.string.claude_code_open_elsewhere_readonly), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText)
+        Row(Modifier.padding(start = CardPadding, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                HoverTooltip(stringRes(Res.string.claude_code_open_elsewhere_readonly)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(MaterialSymbols.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.grayText, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(InlineGap))
+                        Text(
+                            stringRes(Res.string.claude_code_open_elsewhere_short),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.grayText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
-        }
-        val fork: @Composable () -> Unit = {
-            FilledTonalButton(onClick = onFork) {
-                Icon(MaterialSymbols.ForkRight, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(InlineGap))
-                Text(stringRes(Res.string.claude_code_fork))
-            }
-        }
-        if (wide) {
-            Row(Modifier.padding(start = CardPadding, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                note(Modifier.weight(1f))
-                Spacer(Modifier.width(InlineGap))
-                fork()
-            }
-        } else {
-            Column(Modifier.padding(start = CardPadding, end = 8.dp, top = 12.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(InlineGap)) {
-                note(Modifier)
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { fork() }
+            Spacer(Modifier.width(InlineGap))
+            HoverTooltip(stringRes(Res.string.claude_code_fork)) {
+                FilledTonalButton(onClick = onFork) {
+                    Icon(MaterialSymbols.ForkRight, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(InlineGap))
+                    Text(stringRes(Res.string.claude_code_fork_short))
+                }
             }
         }
     }

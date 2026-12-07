@@ -45,6 +45,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.rememberDetailPaneS
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.unicodeEmoji.ui.EmojiPanelHost
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import kotlinx.coroutines.delay
 
 /**
  * A chat list that opens its chats beside itself when there is room, like the Messages screen.
@@ -121,13 +122,21 @@ fun PaneScopedChat(
 /**
  * When the pane shrinks to Compact (a window resize, a fold, the notification panel docking) while a
  * chat is open beside the list, opens that chat as a full screen instead of silently dropping it.
+ *
+ * With [settleMs], only a Compact layout that lasts that long does, for a screen that is laid out
+ * narrow for a moment on its way back (the effect leaves with the Compact layout, cancelling the
+ * wait). Its list must then clear [selection] when it opens something meanwhile, or the open chat
+ * lands on top of it. A chat selected while Compact opens the same way.
  */
 @Composable
 fun CollapseOpenChatToFullScreen(
     selection: MutableState<Route?>,
     nav: INav,
+    settleMs: Long = 0L,
 ) {
-    LaunchedEffect(selection) {
+    LaunchedEffect(selection, selection.value) {
+        if (selection.value == null) return@LaunchedEffect
+        if (settleMs > 0) delay(settleMs)
         val open = selection.value ?: return@LaunchedEffect
         selection.value = null
         nav.nav(open)

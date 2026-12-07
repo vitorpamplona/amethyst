@@ -10116,6 +10116,8 @@
     <string name="claude_code_context_tooltip">%1$s of %2$s tokens in use. Near full, Claude Code summarizes the conversation to go on.</string>
     <string name="claude_code_open_elsewhere_readonly">Another Claude Code has this session open. Messages from here would mix with its turns.</string>
     <string name="claude_code_fork">Fork into a new session</string>
+    <string name="claude_code_fork_short">Fork</string>
+    <string name="claude_code_open_elsewhere_short">Open in a terminal</string>
     <string name="claude_code_folder_gone">This session's folder is gone, so it can be read but not continued.</string>
     <string name="claude_code_fork_hint">A copy of the session. Your first message starts it as a session of its own; the original stays as it is.</string>
     <string name="claude_code_notify_needs_you">%1$s needs your approval</string>
