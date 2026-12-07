@@ -642,7 +642,6 @@ open class ChannelNewMessageViewModel :
                 pTags = listOfNotNull(replyTo.value?.author),
                 eTags = listOfNotNull(replyTo.value),
                 dao = accountViewModel,
-                userMentionsAsNames = isBuzzChannel,
             )
         tagger.run()
 

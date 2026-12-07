@@ -58,14 +58,13 @@ class ForumReplyNewMessageViewModel : ChannelNewMessageViewModel() {
 
         // Resolve `@`-mentions the same way the chat composer does: the tagger collects the cited
         // users (seeded with the reply target) so they land as `p` mention tags — without this, a
-        // named member was neither notified nor linked. The body keeps Buzz's plain `@Name` form.
+        // named member was neither notified nor linked. The body cites them as `nostr:` references.
         val tagger =
             NewMessageTagger(
                 message = message.text.toString(),
                 pTags = listOfNotNull(replyTo.value?.author),
                 eTags = listOfNotNull(replyTo.value),
                 dao = accountViewModel,
-                userMentionsAsNames = true,
             )
         tagger.run()
 
