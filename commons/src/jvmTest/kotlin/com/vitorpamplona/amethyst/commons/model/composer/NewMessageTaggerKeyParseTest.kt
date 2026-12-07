@@ -187,16 +187,17 @@ class NewMessageTaggerKeyParseTest {
     }
 
     @Test
-    fun userMentionsAsNamesWritesPlainAtNameAndStillTags() =
+    fun atMentionBecomesNostrUriAndTags() =
         runBlocking {
             val npub = "npub1gcxzte5zlkncx26j68ez60fzkvtkm9e0vrwdcvsjakxf9mu9qewqlfnj5z"
             val hex = "460c25e682fda7832b52d1f22d3d22b3176d972f60dcdc3212ed8c92ef85065c"
-            val user = dao.getOrCreateUser(hex)
+            dao.getOrCreateUser(hex)
 
-            val tagger = NewMessageTagger(message = "hi @$npub, there", dao = dao, userMentionsAsNames = true)
+            val tagger = NewMessageTagger(message = "hi @$npub, there", dao = dao)
             tagger.run()
 
-            assertEquals("hi @${user.toBestDisplayName()}, there", tagger.message)
+            assertTrue(tagger.message.startsWith("hi nostr:nprofile1"))
+            assertTrue(tagger.message.endsWith(", there"))
             assertEquals(listOf(hex), tagger.pTags?.map { it.pubkeyHex })
         }
 
