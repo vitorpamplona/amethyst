@@ -245,20 +245,26 @@ class EventNotificationConsumer(
 
         when (event) {
             is EncryptedDmEvent -> DirectMessageNotification.notify(applicationContext, account, event)
+
             is ChatMessageEvent -> DirectMessageNotification.notify(applicationContext, account, event)
+
             is ChatMessageEncryptedFileHeaderEvent -> DirectMessageNotification.notify(applicationContext, account, event)
 
             // Buzz DM messages (participant-routed; the predicate already scoped
             // these kinds to Buzz DMs addressed to me).
             is StreamMessageV2Event -> BuzzDmNotification.notify(applicationContext, account, event)
+
             is ChatEvent -> BuzzDmNotification.notify(applicationContext, account, event)
 
             is TextNoteEvent -> notifyTextNote(event, account)
+
             is CommentEvent -> notifyComment(event, account)
+
             is ChannelMessageEvent -> notifyChannelMessage(event, account)
 
             // NIP-64 chess is a debug-only feature for now; don't notify in release.
             is LiveChessGameAcceptEvent -> if (isDebug) post(account, ChessNotificationComposer.compose(account, event, Res.string.app_notification_chess_challenge_accepted))
+
             is LiveChessMoveEvent -> if (isDebug) post(account, ChessNotificationComposer.compose(account, event, Res.string.app_notification_chess_your_turn))
 
             // Zaps, reactions, reposts, badges, media, polls, articles and git.

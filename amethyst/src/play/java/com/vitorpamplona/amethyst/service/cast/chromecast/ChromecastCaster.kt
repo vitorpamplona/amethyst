@@ -22,11 +22,9 @@ package com.vitorpamplona.amethyst.service.cast.chromecast
 
 import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
@@ -55,6 +53,8 @@ import com.vitorpamplona.amethyst.commons.resources.cast_error_receiver_not_resp
 import com.vitorpamplona.amethyst.commons.resources.cast_error_receiver_not_responding_detail
 import com.vitorpamplona.amethyst.commons.resources.cast_error_unsupported_media
 import com.vitorpamplona.amethyst.commons.resources.cast_error_unsupported_media_detail
+import com.vitorpamplona.amethyst.commons.service.connectivity.hasLocalNetworkPermission
+import com.vitorpamplona.amethyst.commons.service.connectivity.hasLocalNetworkProtection
 import com.vitorpamplona.amethyst.service.cast.CastDevice
 import com.vitorpamplona.amethyst.service.cast.CastErrorMessage
 import com.vitorpamplona.amethyst.service.cast.CastRequest
@@ -95,9 +95,6 @@ private const val SESSION_END_TIMEOUT_MS = 5_000L
  * overshooting only delays an error message while undershooting aborts a slow but working load.
  */
 private const val LOAD_PROGRESS_TIMEOUT_MS = 20_000L
-
-/** Android 17 — the first release to enforce Local Network Protection. See [ChromecastCaster.localNetworkState]. */
-private const val LOCAL_NETWORK_PROTECTION_SDK = 37
 
 /**
  * Google Cast (Chromecast) caster.
@@ -521,10 +518,8 @@ class ChromecastCaster(
      * the single most important thing a discovery log can tell us apart from the route count.
      */
     private fun localNetworkState(): String {
-        if (Build.VERSION.SDK_INT < LOCAL_NETWORK_PROTECTION_SDK) return "lnp=n/a(sdk${Build.VERSION.SDK_INT})"
-        val granted =
-            ContextCompat.checkSelfPermission(appContext, Manifest.permission.ACCESS_LOCAL_NETWORK) ==
-                PackageManager.PERMISSION_GRANTED
+        if (!hasLocalNetworkProtection) return "lnp=n/a(sdk${Build.VERSION.SDK_INT})"
+        val granted = appContext.hasLocalNetworkPermission()
         return "lnp=sdk${Build.VERSION.SDK_INT} ACCESS_LOCAL_NETWORK=${if (granted) "GRANTED" else "DENIED"}"
     }
 
@@ -720,9 +715,10 @@ class ChromecastCaster(
     private fun buildLoadRequest(request: CastRequest): MediaLoadRequestData {
         val metadata = MediaMetadata(MediaMetadata.MEDIA_TYPE_MOVIE)
         request.title?.let { metadata.putString(MediaMetadata.KEY_TITLE, it) }
-        request.artworkUri?.let {
-            runCatching { metadata.addImage(WebImage(it.toUri())) }
-        }
+        val _ =
+            request.artworkUri?.let {
+                runCatching { metadata.addImage(WebImage(it.toUri())) }
+            }
         // A live HLS playlist has no #EXT-X-ENDLIST and no duration. Declaring it BUFFERED asks the
         // receiver for a seekable stream of known length, which it cannot resolve — the LG webOS
         // receiver sits in LOADING forever rather than reporting an error.

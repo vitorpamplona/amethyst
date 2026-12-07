@@ -130,7 +130,7 @@ class ScheduledPostWorker(
     override suspend fun doWork(): Result {
         val nowSec = System.currentTimeMillis() / 1000
         Log.d(TAG) { "doWork() ENTER nowSec=$nowSec runAttempt=$runAttemptCount tags=$tags" }
-        runCatching { Amethyst.instance.resourceUsage.add(UsageKeys.workerRuns("scheduledPost"), 1) }
+        val _ = runCatching { Amethyst.instance.resourceUsage.add(UsageKeys.workerRuns("scheduledPost"), 1) }
 
         return try {
             val appModules = Amethyst.instance

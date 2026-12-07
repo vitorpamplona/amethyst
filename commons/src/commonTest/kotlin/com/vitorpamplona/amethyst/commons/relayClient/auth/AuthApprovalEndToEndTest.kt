@@ -79,8 +79,14 @@ class AuthApprovalEndToEndTest {
         val relayFromTemplate = template.tags.firstNotNullOfOrNull(RelayTag::parse)
         assertEquals(relay, relayFromTemplate, "RelayAuthEvent.build must round-trip via RelayTag.parse")
         return when (val decision = policy.classify(relay)) {
-            AuthApprovalDecision.Allow -> signer.sign(template)
-            AuthApprovalDecision.Block -> null
+            AuthApprovalDecision.Allow -> {
+                signer.sign(template)
+            }
+
+            AuthApprovalDecision.Block -> {
+                null
+            }
+
             is AuthApprovalDecision.Pending -> {
                 val resolved = decision.pending.await()
                 if (resolved != AuthApprovalScope.ONCE) policy.recordDecision(relay, resolved)

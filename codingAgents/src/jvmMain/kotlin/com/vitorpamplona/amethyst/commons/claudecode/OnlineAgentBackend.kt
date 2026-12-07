@@ -565,13 +565,19 @@ class OnlineAgentConnection(
                 ),
             )
             when (val decision = answer.await()) {
-                is PermissionDecision.Allow -> decision.updatedInput?.let { arguments = it }
+                is PermissionDecision.Allow -> {
+                    decision.updatedInput?.let { arguments = it }
+                }
+
                 is PermissionDecision.Deny -> {
                     if (decision.interrupt) return null
                     return HostToolResult("The user declined. ${decision.message}".trim(), isError = true)
                 }
+
                 // Answers are for an agent's questions; these requests ask none, so one never approves a call.
-                is PermissionDecision.Answer -> return HostToolResult("The call wasn't approved.", isError = true)
+                is PermissionDecision.Answer -> {
+                    return HostToolResult("The call wasn't approved.", isError = true)
+                }
             }
         }
         return server.call(tool, arguments)
@@ -672,11 +678,13 @@ internal fun answered(messages: List<JsonObject>): List<JsonObject> {
                 pending = pending - message.str("tool_call_id").orEmpty()
                 out += message
             }
+
             // A tool's pictures sit between its result and the next call; they don't close the calls.
             "user" -> {
                 if (PICTURES !in message) closePending()
                 out += message
             }
+
             else -> {
                 closePending()
                 out += message

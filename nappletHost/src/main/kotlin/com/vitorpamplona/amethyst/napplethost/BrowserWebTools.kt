@@ -259,7 +259,7 @@ object BrowserWebTools {
         url: String,
     ) {
         val origin = BrowserChrome.originOf(url) ?: return
-        runCatching { webStorage(webView).deleteOrigin(origin) }
+        val _ = runCatching { webStorage(webView).deleteOrigin(origin) }
         val cookies = cookieManager(webView)
         val names =
             cookies

@@ -546,7 +546,7 @@ fun FrontPageScreen(
                         Icon(MaterialSymbols.Info, contentDescription = stringRes(Res.string.front_page_details))
                     }
                     if (!compactBar && canDownload) {
-                        IconButton(onClick = { page?.let(download) }) {
+                        IconButton(onClick = { download(page) }) {
                             Icon(MaterialSymbols.Download, contentDescription = stringRes(Res.string.front_page_download))
                         }
                     }
@@ -555,7 +555,7 @@ fun FrontPageScreen(
                             if (compactBar && canDownload) {
                                 MenuItem(MaterialSymbols.Download, stringRes(Res.string.front_page_download)) {
                                     close()
-                                    page?.let(download)
+                                    download(page)
                                 }
                             }
                             openPast?.let { PastEditionsItem(close, it) }
@@ -646,7 +646,7 @@ fun FrontPageScreen(
             ) {
                 Text(stringRes(Res.string.front_page_new_edition), style = MaterialTheme.typography.titleLarge)
                 when (gate) {
-                    FrontPageGate.READY ->
+                    FrontPageGate.READY -> {
                         PrintControls(
                             models,
                             run,
@@ -671,8 +671,10 @@ fun FrontPageScreen(
                             routstrNote = routstrNote,
                             editionSats = viewModel::editionSats,
                         )
+                    }
+
                     // A step removed since this paper printed: what the next one needs, as on the print view.
-                    FrontPageGate.NO_KEY, FrontPageGate.NO_LENS ->
+                    FrontPageGate.NO_KEY, FrontPageGate.NO_LENS -> {
                         SetupChecklist(
                             accountViewModel,
                             setup,
@@ -686,7 +688,11 @@ fun FrontPageScreen(
                                 nav.nav(Route.WebOfTrust)
                             },
                         )
-                    FrontPageGate.UNSUPPORTED -> Notice(stringRes(Res.string.front_page_unsupported))
+                    }
+
+                    FrontPageGate.UNSUPPORTED -> {
+                        Notice(stringRes(Res.string.front_page_unsupported))
+                    }
                 }
             }
         }
@@ -1109,7 +1115,7 @@ private fun ObserverLine(
     onRetry: () -> Unit,
 ) {
     when (status) {
-        ObserverStatus.AwaitingConsent ->
+        ObserverStatus.AwaitingConsent -> {
             Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1124,16 +1130,22 @@ private fun ObserverLine(
                     }
                 }
             }
-        ObserverStatus.Publishing ->
+        }
+
+        ObserverStatus.Publishing -> {
             StatusCard {
                 CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(8.dp))
                 Text(stringRes(Res.string.front_page_publishing), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        is ObserverStatus.Failed ->
+        }
+
+        is ObserverStatus.Failed -> {
             StatusCard {
                 ObserverFailed(status.reason, onAddServer, onRetry)
             }
+        }
+
         else -> {}
     }
 }
@@ -1310,18 +1322,23 @@ private fun ScheduleRow(
             style = MaterialTheme.typography.bodyLarge,
         )
         when (schedule.state) {
-            ScheduleState.NOT_SET_UP -> ScheduleNote(stringRes(Res.string.front_page_schedule_not_set_up), note, indent)
+            ScheduleState.NOT_SET_UP -> {
+                ScheduleNote(stringRes(Res.string.front_page_schedule_not_set_up), note, indent)
+            }
+
             ScheduleState.CANT_DECRYPT -> {
                 ScheduleNote(stringRes(if (schedule.retryable) Res.string.front_page_schedule_locked else Res.string.front_page_schedule_read_only), note, indent)
                 if (schedule.retryable) {
                     TextButton(onClick = actions.onRetryDecrypt, modifier = indent, colors = ButtonDefaults.textButtonColors(contentColor = ink)) { Text(stringRes(Res.string.try_again)) }
                 }
             }
+
             ScheduleState.UNREADABLE -> {
                 ScheduleNote(stringRes(Res.string.front_page_schedule_unreadable), note, indent)
                 schedule.words?.let { ScheduleNote(scheduleWords(it), note, indent) }
             }
-            else ->
+
+            else -> {
                 schedule.words?.let { words ->
                     val sentence = scheduleWords(words)
                     val editable = schedule.editableTime != null && !busy
@@ -1337,6 +1354,7 @@ private fun ScheduleRow(
                                 .padding(vertical = 12.dp),
                     )
                 }
+            }
         }
         if (lowBalance && schedule.enabled) {
             Row(indent, verticalAlignment = Alignment.CenterVertically) {
@@ -1456,7 +1474,7 @@ private fun RunnerPrints(
         ScheduleNote(stringRes(Res.string.front_page_assistant_prints), note, modifier)
         val uriHandler = LocalUriHandler.current
         TextButton(
-            onClick = { runCatching { uriHandler.openUri(BrainstormOnboarding.AI_MODEL_SETTINGS) } },
+            onClick = { val _ = runCatching { uriHandler.openUri(BrainstormOnboarding.AI_MODEL_SETTINGS) } },
             modifier = modifier,
             colors = ButtonDefaults.textButtonColors(contentColor = ink),
         ) { Text(stringRes(Res.string.front_page_assistant_ai_settings)) }
@@ -1541,9 +1559,18 @@ private fun scheduleWords(words: CronWords): String {
                 val days = words.time.weekdays?.takeIf { it.size in 1..6 }
                 val said =
                     when (days) {
-                        null -> stringRes(Res.string.front_page_schedule_daily, at)
-                        WEEKDAYS -> stringRes(Res.string.front_page_schedule_weekdays, at)
-                        WEEKEND -> stringRes(Res.string.front_page_schedule_weekends, at)
+                        null -> {
+                            stringRes(Res.string.front_page_schedule_daily, at)
+                        }
+
+                        WEEKDAYS -> {
+                            stringRes(Res.string.front_page_schedule_weekdays, at)
+                        }
+
+                        WEEKEND -> {
+                            stringRes(Res.string.front_page_schedule_weekends, at)
+                        }
+
                         else -> {
                             // A noon of each weekday this week, on this device's clock, named the platform's way.
                             val noon = FrontPageClock.todayAt(now, 12, 0)
@@ -1554,10 +1581,22 @@ private fun scheduleWords(words: CronWords): String {
                     }
                 said to words.zone
             }
-            is CronWords.TimesADay -> pluralStringRes(Res.plurals.front_page_schedule_times_a_day, words.times.size, words.times.size, words.times.joinToString(", ") { time(it.first, it.second) }) to words.zone
-            is CronWords.EveryHours -> pluralStringRes(Res.plurals.front_page_schedule_every_hours, words.hours, words.hours, words.minute.toString().padStart(2, '0')) to null
-            is CronWords.Monthly -> stringRes(Res.string.front_page_schedule_monthly, words.day, time(words.hour, words.minute)) to words.zone
-            is CronWords.Raw -> words.cron to null
+
+            is CronWords.TimesADay -> {
+                pluralStringRes(Res.plurals.front_page_schedule_times_a_day, words.times.size, words.times.size, words.times.joinToString(", ") { time(it.first, it.second) }) to words.zone
+            }
+
+            is CronWords.EveryHours -> {
+                pluralStringRes(Res.plurals.front_page_schedule_every_hours, words.hours, words.hours, words.minute.toString().padStart(2, '0')) to null
+            }
+
+            is CronWords.Monthly -> {
+                stringRes(Res.string.front_page_schedule_monthly, words.day, time(words.hour, words.minute)) to words.zone
+            }
+
+            is CronWords.Raw -> {
+                words.cron to null
+            }
         }
     return if (zone != null) stringRes(Res.string.front_page_schedule_in_zone, text, zone) else text
 }
@@ -1610,7 +1649,9 @@ private fun LastPrinted(
         when {
             // From the runner's own Observer site: it can't write the schedule's `ran` (NIP-FB, Runner).
             schedule.lastByRunner -> stringRes(Res.string.front_page_last_printed_by_assistant, span)
+
             by != null -> stringRes(Res.string.front_page_last_printed, by, span)
+
             else -> stringRes(Res.string.front_page_last_printed_ago, span)
         }
     ScheduleNote(line, color, modifier)
@@ -1835,12 +1876,16 @@ private fun BoxScope.PaperStatus(
         verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
     ) {
         when (status) {
-            InlineNappletStatus.LOADING -> CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.5.dp, color = Ink.copy(alpha = 0.6f))
+            InlineNappletStatus.LOADING -> {
+                CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.5.dp, color = Ink.copy(alpha = 0.6f))
+            }
+
             InlineNappletStatus.WAITING_FOR_TOR -> {
                 CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.5.dp, color = Ink.copy(alpha = 0.6f))
                 Text(stringRes(Res.string.tor_waiting), style = MaterialTheme.typography.titleMedium, color = Ink)
                 Text(stringRes(Res.string.front_page_tor_pictures), style = MaterialTheme.typography.bodySmall, color = Ink.copy(alpha = 0.7f), textAlign = TextAlign.Center)
             }
+
             InlineNappletStatus.NO_TOR, InlineNappletStatus.FAILED -> {
                 Text(
                     stringRes(if (status == InlineNappletStatus.NO_TOR) Res.string.front_page_no_tor else Res.string.front_page_show_failed),
@@ -1857,10 +1902,12 @@ private fun BoxScope.PaperStatus(
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink),
                 ) { Text(stringRes(Res.string.retry)) }
             }
+
             InlineNappletStatus.TOO_LARGE -> {
                 // Retrying can't shrink it; the Download can still open it in a browser.
                 Text(stringRes(Res.string.front_page_too_large), style = MaterialTheme.typography.titleMedium, color = Ink, textAlign = TextAlign.Center)
             }
+
             InlineNappletStatus.SHOWING -> {}
         }
     }
@@ -1995,14 +2042,28 @@ private fun RunStatus(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         when (run) {
             FrontPageRun.Idle, FrontPageRun.Cancelled -> {}
-            is FrontPageRun.Running -> Progress(run.step, log, onCancel)
-            is FrontPageRun.Failed -> Notice(failureText(run), error = true)
-            is FrontPageRun.Done ->
+
+            is FrontPageRun.Running -> {
+                Progress(run.step, log, onCancel)
+            }
+
+            is FrontPageRun.Failed -> {
+                Notice(failureText(run), error = true)
+            }
+
+            is FrontPageRun.Done -> {
                 when (val result = run.result) {
-                    is PrintResult.NotReady -> Notice(stringRes(Res.string.front_page_not_ready))
-                    is PrintResult.Refused -> Refused(result.violations)
+                    is PrintResult.NotReady -> {
+                        Notice(stringRes(Res.string.front_page_not_ready))
+                    }
+
+                    is PrintResult.Refused -> {
+                        Refused(result.violations)
+                    }
+
                     is PrintResult.Printed -> {}
                 }
+            }
         }
         // How an ended print went, step by step, for the reader who wants to know why.
         val ended = run is FrontPageRun.Failed || (run is FrontPageRun.Done && run.result !is PrintResult.Printed)

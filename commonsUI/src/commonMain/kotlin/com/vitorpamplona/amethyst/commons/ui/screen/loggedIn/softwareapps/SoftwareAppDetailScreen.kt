@@ -214,12 +214,16 @@ private fun SoftwareAppDetailBody(
     val threadState by threadViewModel.feedState.feedContent.collectAsStateWithLifecycle()
     val comments: List<Note> =
         when (val s = threadState) {
-            is FeedState.Loaded ->
+            is FeedState.Loaded -> {
                 s.feed
                     .collectAsStateWithLifecycle()
                     .value.list
                     .filter { it.idHex != note.idHex }
-            else -> emptyList()
+            }
+
+            else -> {
+                emptyList()
+            }
         }
 
     var showOlder by rememberSaveable(event.id) { mutableStateOf(false) }

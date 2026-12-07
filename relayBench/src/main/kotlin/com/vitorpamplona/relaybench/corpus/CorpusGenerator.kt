@@ -213,6 +213,7 @@ object CorpusGenerator {
                     }
                     noteSlots += idx
                 }
+
                 SlotType.REPLY -> {
                     slot.text = sentence()
                     slot.targetSlot = sampleNoteSlot()
@@ -220,10 +221,12 @@ object CorpusGenerator {
                         slots[slot.targetSlot].let { t -> if (t.type == SlotType.REPLY) t.rootSlot else slot.targetSlot }
                     noteSlots += idx
                 }
+
                 SlotType.REPOST, SlotType.REACTION, SlotType.ZAP -> {
                     slot.targetSlot = sampleNoteSlot()
                     if (effective == SlotType.REACTION) slot.text = REACTIONS[rng.nextInt(REACTIONS.size)]
                 }
+
                 else -> {}
             }
             slots += slot
@@ -237,7 +240,7 @@ object CorpusGenerator {
             val key = authorKeys[s.actor]
             val pub = authorHex[s.actor]
             return when (s.type) {
-                SlotType.PROFILE ->
+                SlotType.PROFILE -> {
                     sign(
                         key,
                         pub,
@@ -248,7 +251,9 @@ object CorpusGenerator {
                         emptyArray(),
                         """{"name":"user-${s.actor}","about":"synthetic relaybench profile ${s.actor}","picture":"https://example.com/${s.actor}.png"}""",
                     )
-                SlotType.CONTACTS ->
+                }
+
+                SlotType.CONTACTS -> {
                     sign(
                         key,
                         pub,
@@ -259,7 +264,9 @@ object CorpusGenerator {
                         s.follows.map { arrayOf("p", authorHex[it]) }.toTypedArray(),
                         "",
                     )
-                SlotType.ROOT_NOTE ->
+                }
+
+                SlotType.ROOT_NOTE -> {
                     sign(
                         key,
                         pub,
@@ -270,6 +277,8 @@ object CorpusGenerator {
                         s.hashtags.map { arrayOf("t", it) }.toTypedArray(),
                         if (s.hashtags.isEmpty()) s.text else s.text + " " + s.hashtags.joinToString(" ") { "#$it" },
                     )
+                }
+
                 SlotType.REPLY -> {
                     val root = events[s.rootSlot]!!
                     sign(
@@ -283,6 +292,7 @@ object CorpusGenerator {
                         s.text,
                     )
                 }
+
                 SlotType.REPOST -> {
                     val target = events[s.targetSlot]!!
                     sign(
@@ -296,6 +306,7 @@ object CorpusGenerator {
                         OptimizedJsonMapper.toJson(target),
                     )
                 }
+
                 SlotType.REACTION -> {
                     val target = events[s.targetSlot]!!
                     sign(
@@ -309,6 +320,7 @@ object CorpusGenerator {
                         s.text,
                     )
                 }
+
                 SlotType.ZAP -> {
                     val target = events[s.targetSlot]!!
                     val request =

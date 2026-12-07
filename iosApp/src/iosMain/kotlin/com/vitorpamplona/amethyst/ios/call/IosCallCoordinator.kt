@@ -256,9 +256,13 @@ class IosCallCoordinator(
         when (state.reason) {
             // Ended here (our buttons): an end action, as CallKit asks for a local hang-up.
             EndReason.HANGUP, EndReason.REJECTED -> kit.requestEnd(callId)
+
             EndReason.PEER_HANGUP, EndReason.PEER_REJECTED -> kit.reportEnded(callId, CallKitEndReason.REMOTE_ENDED)
+
             EndReason.TIMEOUT -> kit.reportEnded(callId, CallKitEndReason.UNANSWERED)
+
             EndReason.ERROR -> kit.reportEnded(callId, CallKitEndReason.FAILED)
+
             EndReason.ANSWERED_ELSEWHERE -> kit.reportEnded(callId, CallKitEndReason.ANSWERED_ELSEWHERE)
         }
     }

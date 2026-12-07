@@ -168,11 +168,15 @@ class LiveStreamTopZappersViewModel(
                 val sats = ev.amount()?.toLongValue() ?: return null
                 ZapContribution(note.idHex, request.pubKey, request.isAnonTagged(), sats)
             }
+
             is Bolt12ZapEvent -> {
                 val sats = ev.amount()?.div(1000) ?: return null
                 ZapContribution(note.idHex, ev.payer() ?: ev.pubKey, ev.isAnonymous(), sats)
             }
-            else -> null
+
+            else -> {
+                null
+            }
         }
 
     private fun contributionFromGoalZap(

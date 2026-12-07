@@ -179,7 +179,7 @@ object GitInitCommand {
             // Drain stdout on a side thread and bound the wait: a wedged git (a
             // hung filter/hook, a credential prompt) must not hang the CLI forever.
             val sb = StringBuilder()
-            val reader = thread(name = "git-out") { runCatching { sb.append(proc.inputStream.readBytes().decodeToString()) } }
+            val reader = thread(name = "git-out") { val _ = runCatching { sb.append(proc.inputStream.readBytes().decodeToString()) } }
             if (!proc.waitFor(GIT_TIMEOUT_SEC, TimeUnit.SECONDS)) {
                 proc.destroyForcibly()
                 reader.join(1_000)
@@ -201,6 +201,7 @@ object GitInitCommand {
                 val path = rest.substringAfter(':')
                 "https://$host/$path"
             }
+
             url.startsWith("ssh://git@") -> {
                 // ssh://git@host[:port]/owner/repo.git → https://host/owner/repo.git
                 // (drop the SSH port; carrying it into the https URL makes it unreachable).
@@ -210,6 +211,9 @@ object GitInitCommand {
                 val path = if (slash >= 0) rest.substring(slash) else ""
                 "https://${hostPort.substringBefore(':')}$path"
             }
-            else -> url
+
+            else -> {
+                url
+            }
         }
 }

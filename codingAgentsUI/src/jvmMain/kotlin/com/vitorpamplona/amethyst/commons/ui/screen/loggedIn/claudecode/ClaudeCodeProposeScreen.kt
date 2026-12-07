@@ -258,8 +258,10 @@ private fun ProposeForm(
                 stringRes(
                     when {
                         isUpdate -> Res.string.claude_code_propose_update_desc
+
                         // Patches carry their commits in the events: no remote to pick.
                         noGrasp && asPatches == null -> Res.string.claude_code_propose_desc_no_grasp
+
                         else -> Res.string.claude_code_propose_desc
                     },
                 ),

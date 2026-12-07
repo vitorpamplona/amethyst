@@ -258,10 +258,17 @@ private fun GeocacheFindBadge(
     val muted = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
 
     when {
-        !log.hasVerificationAttached() -> GeocacheChip(stringRes(Res.string.geocache_found_it), muted)
-        GeocacheVerificationValidator.isValid(log, listing) ->
+        !log.hasVerificationAttached() -> {
+            GeocacheChip(stringRes(Res.string.geocache_found_it), muted)
+        }
+
+        GeocacheVerificationValidator.isValid(log, listing) -> {
             GeocacheChip("🔐  " + stringRes(Res.string.geocache_verified_find), palette.wash(palette.proven), strong = true)
-        else -> GeocacheChip("⚠️  " + stringRes(Res.string.geocache_invalid_proof), muted, dim = true)
+        }
+
+        else -> {
+            GeocacheChip("⚠️  " + stringRes(Res.string.geocache_invalid_proof), muted, dim = true)
+        }
     }
 }
 
@@ -272,12 +279,16 @@ private fun GeocacheCommentBadge(comment: CommentEvent) {
     val label =
         when (comment.tags.declaredGeocacheLogType()) {
             GeocacheLogType.DNF -> stringRes(Res.string.geocache_log_type_dnf)
+
             GeocacheLogType.NOTE -> stringRes(Res.string.geocache_log_type_note)
+
             GeocacheLogType.MAINTENANCE -> stringRes(Res.string.geocache_log_type_maintenance)
+
             // The owner's own retirement note. The listing's `archived` type is what actually
             // takes the cache out of play, and the screen already says so at the top, so
             // repeating it on the comment row would be noise.
             GeocacheLogType.ARCHIVED -> stringRes(Res.string.geocache_archived)
+
             null -> return
         }
 

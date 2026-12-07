@@ -64,9 +64,13 @@ fun resolveNappletMeta(
         }?.ifBlank { null } ?: identifier.ifBlank { untitled }
     val iconUrl =
         when (match) {
-            is NappletManifest -> null // Current icons are verified blobs, never remote URLs.
+            // Current icons are verified blobs, never remote URLs.
+            is NappletManifest -> null
+
             is RootSiteEvent -> match.icon()
+
             is NamedSiteEvent -> match.icon()
+
             else -> null
         }?.ifBlank { null }
     return title to iconUrl

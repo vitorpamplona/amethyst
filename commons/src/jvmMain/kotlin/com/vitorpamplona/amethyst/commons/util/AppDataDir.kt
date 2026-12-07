@@ -33,11 +33,16 @@ val appDataDir: File
         val home = System.getProperty("user.home") ?: "."
         val os = System.getProperty("os.name").orEmpty().lowercase()
         return when {
-            os.contains("mac") || os.contains("darwin") ->
+            os.contains("mac") || os.contains("darwin") -> {
                 File(home, "Library/Application Support/Amethyst")
-            os.contains("win") ->
+            }
+
+            os.contains("win") -> {
                 File(System.getenv("APPDATA") ?: "$home\\AppData\\Roaming", "Amethyst")
-            else ->
+            }
+
+            else -> {
                 File(System.getenv("XDG_DATA_HOME")?.takeIf { it.isNotBlank() } ?: "$home/.local/share", "amethyst")
+            }
         }
     }

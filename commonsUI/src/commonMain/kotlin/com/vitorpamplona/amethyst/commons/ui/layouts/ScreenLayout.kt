@@ -237,7 +237,9 @@ fun decideNavigationStyle(
         windowWidthDp >= EXPANDED_WIDTH_DP &&
             windowWidthDp >= windowHeightDp &&
             windowHeightDp >= DOCK_MIN_WINDOW_HEIGHT_DP -> NavigationStyle.PERMANENT_DRAWER
+
         windowWidthDp >= MEDIUM_WIDTH_DP -> NavigationStyle.NAV_RAIL
+
         else -> NavigationStyle.BOTTOM_BAR
     }
 

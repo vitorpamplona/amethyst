@@ -1407,18 +1407,31 @@ class AccountConcordActions(
             }
         val result =
             when (val plan = ConcordDirectInviteInbox.acceptPlan(opened, held, heldState, account.signer.pubKey)) {
-                DirectInviteAcceptPlan.Expired -> ConcordInviteResult.Expired
-                DirectInviteAcceptPlan.Banned -> ConcordInviteResult.Banned
+                DirectInviteAcceptPlan.Expired -> {
+                    ConcordInviteResult.Expired
+                }
+
+                DirectInviteAcceptPlan.Banned -> {
+                    ConcordInviteResult.Banned
+                }
+
                 // No folded roster yet: whether it bans us is unknown, so the invite waits.
-                DirectInviteAcceptPlan.RosterNotLoaded -> ConcordInviteResult.NotReachable
-                DirectInviteAcceptPlan.NothingNew -> ConcordInviteResult.Joined(bundle.communityId)
+                DirectInviteAcceptPlan.RosterNotLoaded -> {
+                    ConcordInviteResult.NotReachable
+                }
+
+                DirectInviteAcceptPlan.NothingNew -> {
+                    ConcordInviteResult.Joined(bundle.communityId)
+                }
+
                 // Keys only, on the held base: no second Guestbook Join. Re-applied to the entry the
                 // List holds at write time, so a root imported meanwhile is never written back over.
                 is DirectInviteAcceptPlan.CatchUp -> {
                     val ok = writeConcordList { list -> list.update(plan.entry.id) { cur -> ConcordInviteVend.adoptCatchUp(cur, bundle, plan.channelIds) } }
                     if (ok) ConcordInviteResult.Joined(bundle.communityId) else ConcordInviteResult.NotReachable
                 }
-                DirectInviteAcceptPlan.Join, DirectInviteAcceptPlan.Readmit ->
+
+                DirectInviteAcceptPlan.Join, DirectInviteAcceptPlan.Readmit -> {
                     joinValidatedConcordInvite(
                         bundle = bundle,
                         servedBy = emptySet(),
@@ -1428,6 +1441,7 @@ class AccountConcordActions(
                         inviteLabel = bundle.label,
                         readmitting = held?.takeIf { plan == DirectInviteAcceptPlan.Readmit },
                     )
+                }
             }
         if (result is ConcordInviteResult.Joined) directInviteInbox.resolve(opened.wrapId)
         return result
@@ -1480,14 +1494,21 @@ class AccountConcordActions(
                 // A minichat reply is a kind-1111 thread comment (carrying encrypted image imetas when
                 // the user attached media); an inline reply is a kind-9 message quoting the parent; a
                 // fresh post is a plain kind-9 message.
-                parent != null && replyMode == ReplyMode.MINICHAT && imetas.isNotEmpty() ->
+                parent != null && replyMode == ReplyMode.MINICHAT && imetas.isNotEmpty() -> {
                     ConcordActions.buildChannelImageReply(account.signer, channelKey, channelIdHex, plane.epoch, parent, body, imetas, TimeUtils.now(), emojiTags, timer)
-                parent != null && replyMode == ReplyMode.MINICHAT ->
+                }
+
+                parent != null && replyMode == ReplyMode.MINICHAT -> {
                     ConcordActions.buildChannelReply(account.signer, channelKey, channelIdHex, plane.epoch, parent, body, TimeUtils.now(), emojiTags, timer)
-                parent != null ->
+                }
+
+                parent != null -> {
                     ConcordActions.buildChannelInlineReply(account.signer, channelKey, channelIdHex, plane.epoch, parent, body, TimeUtils.now(), emojiTags, timer)
-                else ->
+                }
+
+                else -> {
                     ConcordActions.buildChannelMessage(account.signer, channelKey, channelIdHex, plane.epoch, body, TimeUtils.now(), emojiTags, timer)
+                }
             }
         sendConcordChannelWrap(entry, channelKey, wrap)
         return true

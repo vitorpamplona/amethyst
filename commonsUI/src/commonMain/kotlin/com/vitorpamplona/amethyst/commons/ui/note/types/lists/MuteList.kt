@@ -73,13 +73,23 @@ fun RenderMuteList(
         backgroundColor = backgroundColor,
     ) { mute ->
         when (mute) {
-            is UserTag -> key(mute.pubKey) { UserMemberRow(mute.pubKey, accountViewModel, nav) }
-            is HashtagTag -> key(mute.hashtag) { HashtagMemberRow(mute.hashtag, nav) }
-            is WordTag -> key(mute.word) { LabelMemberRow(mute.word) }
-            is EventTag ->
+            is UserTag -> {
+                key(mute.pubKey) { UserMemberRow(mute.pubKey, accountViewModel, nav) }
+            }
+
+            is HashtagTag -> {
+                key(mute.hashtag) { HashtagMemberRow(mute.hashtag, nav) }
+            }
+
+            is WordTag -> {
+                key(mute.word) { LabelMemberRow(mute.word) }
+            }
+
+            is EventTag -> {
                 key(mute.eventId) {
                     MutedThreadRow(mute.eventId, quotesLeft, backgroundColor, accountViewModel, nav)
                 }
+            }
         }
     }
 }

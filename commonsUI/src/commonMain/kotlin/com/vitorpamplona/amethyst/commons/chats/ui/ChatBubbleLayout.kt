@@ -617,7 +617,7 @@ private fun rememberChatPress(
                     onClick = {
                         // Only inner-quote bubbles do anything on tap (scroll to the quoted
                         // message); a normal bubble tap is a no-op.
-                        currentOnClick()
+                        val _ = currentOnClick()
                     },
                     onLongClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)

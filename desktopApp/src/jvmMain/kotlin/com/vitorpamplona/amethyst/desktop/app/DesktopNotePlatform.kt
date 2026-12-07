@@ -389,7 +389,11 @@ object DesktopNotePlatform : NotePlatform {
                                     scope.launch { if (AnimatedImageProbe.probe(url, diskCacheKey)) animated = true }
                                 }
                             }
-                            is AsyncImagePainter.State.Error -> failure = mediaLoadFailureOf(state.result.throwable)
+
+                            is AsyncImagePainter.State.Error -> {
+                                failure = mediaLoadFailureOf(state.result.throwable)
+                            }
+
                             else -> {}
                         }
                         loadState = state

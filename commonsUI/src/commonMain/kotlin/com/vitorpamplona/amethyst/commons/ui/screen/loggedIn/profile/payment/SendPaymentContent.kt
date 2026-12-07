@@ -382,7 +382,9 @@ fun SendPaymentContent(
                 }
             }
 
-            is PaymentFlowStage.InProgress -> ProgressCard(stage)
+            is PaymentFlowStage.InProgress -> {
+                ProgressCard(stage)
+            }
 
             is PaymentFlowStage.Success -> {
                 ResultCard(
@@ -637,10 +639,14 @@ private fun AmountSection(
                     supportText != null -> {
                         { Text(supportText) }
                     }
+
                     locked -> {
                         { Text(stringRes(Res.string.send_payment_fixed_price)) }
                     }
-                    else -> null
+
+                    else -> {
+                        null
+                    }
                 },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),

@@ -557,14 +557,17 @@ private fun dragCrop(
             left += dx
             top += dy
         }
+
         CropHandle.TOP_RIGHT -> {
             right += dx
             top += dy
         }
+
         CropHandle.BOTTOM_LEFT -> {
             left += dx
             bottom += dy
         }
+
         else -> {
             right += dx
             bottom += dy

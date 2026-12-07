@@ -159,11 +159,16 @@ class KindVariantCollector {
             val text = content.trim()
             return when {
                 text.isEmpty() -> ContentFormat.EMPTY
+
                 text.startsWith("{") && text.endsWith("}") -> ContentFormat.JSON_OBJECT
+
                 text.startsWith("[") && text.endsWith("]") -> ContentFormat.JSON_ARRAY
+
                 // NIP-04 carries its IV after "?iv="; NIP-44 v2 is one unbroken base64 payload.
                 "?iv=" in text -> ContentFormat.ENCRYPTED
+
                 text.length >= 64 && BASE64.matches(text) -> ContentFormat.ENCRYPTED
+
                 else -> ContentFormat.TEXT
             }
         }

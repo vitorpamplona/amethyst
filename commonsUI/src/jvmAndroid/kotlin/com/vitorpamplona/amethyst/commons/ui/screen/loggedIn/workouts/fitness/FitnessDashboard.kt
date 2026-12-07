@@ -228,11 +228,21 @@ private fun goalLabel(
     insights: FitnessInsights.Insights,
 ): String =
     when (kind) {
-        GoalKind.ACTIVE_MINUTES -> stringRes(Res.string.my_fitness_goal_active_minutes)
-        GoalKind.WORKOUTS -> stringRes(Res.string.my_fitness_workouts)
-        GoalKind.ACTIVE_DAYS -> stringRes(Res.string.my_fitness_active_days)
-        GoalKind.DISTANCE ->
+        GoalKind.ACTIVE_MINUTES -> {
+            stringRes(Res.string.my_fitness_goal_active_minutes)
+        }
+
+        GoalKind.WORKOUTS -> {
+            stringRes(Res.string.my_fitness_workouts)
+        }
+
+        GoalKind.ACTIVE_DAYS -> {
+            stringRes(Res.string.my_fitness_active_days)
+        }
+
+        GoalKind.DISTANCE -> {
             stringRes(Res.string.my_fitness_goal_distance, insights.goals.distance?.let { stringRes(it.exercise.labelRes()) } ?: "")
+        }
     }
 
 @Composable
@@ -241,16 +251,21 @@ private fun goalValue(
     miles: Boolean,
 ): String =
     when (progress.kind) {
-        GoalKind.ACTIVE_MINUTES ->
+        GoalKind.ACTIVE_MINUTES -> {
             stringRes(Res.string.my_fitness_progress_of, progress.current.toLong().toString(), stringRes(Res.string.my_fitness_minutes_value, progress.target.toInt()))
-        GoalKind.WORKOUTS, GoalKind.ACTIVE_DAYS ->
+        }
+
+        GoalKind.WORKOUTS, GoalKind.ACTIVE_DAYS -> {
             stringRes(Res.string.my_fitness_progress_of, progress.current.toInt().toString(), progress.target.toInt().toString())
-        GoalKind.DISTANCE ->
+        }
+
+        GoalKind.DISTANCE -> {
             stringRes(
                 Res.string.my_fitness_progress_of,
                 formatDistanceValue(progress.current, miles),
                 "${formatDistanceValue(progress.target, miles)} ${distanceUnit(miles)}",
             )
+        }
     }
 
 @Composable

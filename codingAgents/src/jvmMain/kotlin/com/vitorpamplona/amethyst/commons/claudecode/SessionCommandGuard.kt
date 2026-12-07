@@ -67,44 +67,85 @@ object SessionCommandGuard : CommandGuard {
                         if (first.startsWith(GIT_CONFIG)) return changesGuardConfig(first)
                         words.drop(1)
                     }
+
                     name == "env" -> {
                         var i = 1
                         while (i < words.size && (words[i].startsWith("-") || ASSIGNMENT.matches(words[i]))) {
                             val option = words[i]
                             when {
-                                option == "-" || option == "-i" || option == "--ignore-environment" ->
+                                option == "-" || option == "-i" || option == "--ignore-environment" -> {
                                     return "env -i drops the push guard's configuration; this session may not run it."
-                                option == "-S" || option == "--split-string" -> return refusal(words.drop(i + 1).joinToString(" "), depth + 1)
+                                }
+
+                                option == "-S" || option == "--split-string" -> {
+                                    return refusal(words.drop(i + 1).joinToString(" "), depth + 1)
+                                }
+
                                 option == "-u" || option == "--unset" -> {
                                     if (words.getOrNull(i + 1).orEmpty().startsWith(GIT_CONFIG)) return changesGuardConfig(words[i + 1])
                                     i++
                                 }
-                                option.startsWith("--unset=") -> if (option.removePrefix("--unset=").startsWith(GIT_CONFIG)) return changesGuardConfig(option)
-                                option.startsWith("-u") && !option.startsWith("--") -> if (option.substring(2).startsWith(GIT_CONFIG)) return changesGuardConfig(option)
-                                option == "-C" || option == "--chdir" -> i++
-                                option.startsWith(GIT_CONFIG) -> return changesGuardConfig(option)
+
+                                option.startsWith("--unset=") -> {
+                                    if (option.removePrefix("--unset=").startsWith(GIT_CONFIG)) return changesGuardConfig(option)
+                                }
+
+                                option.startsWith("-u") && !option.startsWith("--") -> {
+                                    if (option.substring(2).startsWith(GIT_CONFIG)) return changesGuardConfig(option)
+                                }
+
+                                option == "-C" || option == "--chdir" -> {
+                                    i++
+                                }
+
+                                option.startsWith(GIT_CONFIG) -> {
+                                    return changesGuardConfig(option)
+                                }
                             }
                             i++
                         }
                         words.drop(i)
                     }
-                    name == "unset" -> return words.drop(1).firstOrNull { it.startsWith(GIT_CONFIG) }?.let(::changesGuardConfig)
+
+                    name == "unset" -> {
+                        return words.drop(1).firstOrNull { it.startsWith(GIT_CONFIG) }?.let(::changesGuardConfig)
+                    }
+
                     name in DECLARERS -> {
                         val args = words.drop(1)
                         // `export -n` / `declare +x` stop passing a variable on, as unsetting it would.
                         val unexports = args.any { (it.startsWith("-") && 'n' in it) || it.startsWith("+") }
                         return args.firstOrNull { it.startsWith(GIT_CONFIG) && ('=' in it || unexports) }?.let(::changesGuardConfig)
                     }
-                    name in WRAPPERS -> words.drop(1).dropWhile { it.startsWith("-") || it.toDoubleOrNull() != null }
+
+                    name in WRAPPERS -> {
+                        words.drop(1).dropWhile { it.startsWith("-") || it.toDoubleOrNull() != null }
+                    }
+
                     name in SHELLS -> {
                         val script = words.indexOfFirst { it.startsWith("-") && !it.startsWith("--") && 'c' in it }
                         return if (script >= 0 && script + 1 < words.size) refusal(words[script + 1], depth + 1) else null
                     }
-                    name == "eval" -> return refusal(words.drop(1).joinToString(" "), depth + 1)
-                    name == "git" -> return gitRefusal(words.drop(1))
-                    name == "gh" -> return ghRefusal(words.drop(1))
-                    name == "ngit" -> return ngitRefusal(words.drop(1))
-                    else -> return null
+
+                    name == "eval" -> {
+                        return refusal(words.drop(1).joinToString(" "), depth + 1)
+                    }
+
+                    name == "git" -> {
+                        return gitRefusal(words.drop(1))
+                    }
+
+                    name == "gh" -> {
+                        return ghRefusal(words.drop(1))
+                    }
+
+                    name == "ngit" -> {
+                        return ngitRefusal(words.drop(1))
+                    }
+
+                    else -> {
+                        return null
+                    }
                 }
         }
     }
@@ -180,16 +221,41 @@ object SessionCommandGuard : CommandGuard {
         val command = words.getOrNull(0)
         val sub = words.getOrNull(1)
         return when {
-            command == "api" -> ghApiRefusal(args.drop(args.indexOf("api") + 1))
-            command == "release" -> "Releases are the user's to publish."
-            command == "secret" || command == "variable" -> "The repository's ${command}s are the user's to manage."
-            command == "pr" && sub in setOf("merge", "review", "close") -> "gh pr $sub is the user's to do from the app."
-            command == "pr" && sub == "edit" && args.any { it == "-B" || it == "--base" || it.startsWith("--base=") || (it.startsWith("-B") && !it.startsWith("--")) } ->
+            command == "api" -> {
+                ghApiRefusal(args.drop(args.indexOf("api") + 1))
+            }
+
+            command == "release" -> {
+                "Releases are the user's to publish."
+            }
+
+            command == "secret" || command == "variable" -> {
+                "The repository's ${command}s are the user's to manage."
+            }
+
+            command == "pr" && sub in setOf("merge", "review", "close") -> {
+                "gh pr $sub is the user's to do from the app."
+            }
+
+            command == "pr" && sub == "edit" && args.any { it == "-B" || it == "--base" || it.startsWith("--base=") || (it.startsWith("-B") && !it.startsWith("--")) } -> {
                 "Changing a pull request's base branch is the user's to do."
-            command == "repo" && sub in setOf("edit", "delete", "rename", "archive", "unarchive", "sync", "create", "fork") -> "gh repo $sub is the user's to do."
-            command == "workflow" && sub in setOf("run", "enable", "disable") -> "gh workflow $sub is the user's to do."
-            command == "run" && sub in setOf("cancel", "rerun", "delete") -> "gh run $sub is the user's to do."
-            else -> null
+            }
+
+            command == "repo" && sub in setOf("edit", "delete", "rename", "archive", "unarchive", "sync", "create", "fork") -> {
+                "gh repo $sub is the user's to do."
+            }
+
+            command == "workflow" && sub in setOf("run", "enable", "disable") -> {
+                "gh workflow $sub is the user's to do."
+            }
+
+            command == "run" && sub in setOf("cancel", "rerun", "delete") -> {
+                "gh run $sub is the user's to do."
+            }
+
+            else -> {
+                null
+            }
         }
     }
 
@@ -285,16 +351,23 @@ object SessionCommandGuard : CommandGuard {
         fun parseExpansions() {
             while (i < s.length && !tooDeep) {
                 when {
-                    s[i] == '\\' -> i += 2
+                    s[i] == '\\' -> {
+                        i += 2
+                    }
+
                     s.startsWith("$(", i) -> {
                         i += 2
                         parseList(')')
                     }
+
                     s[i] == '`' -> {
                         i++
                         parseList('`')
                     }
-                    else -> i++
+
+                    else -> {
+                        i++
+                    }
                 }
             }
         }
@@ -330,6 +403,7 @@ object SessionCommandGuard : CommandGuard {
                         nesting--
                         return
                     }
+
                     c == '\\' -> {
                         if (i + 1 < s.length && s[i + 1] != '\n') {
                             word.append(s[i + 1])
@@ -337,63 +411,78 @@ object SessionCommandGuard : CommandGuard {
                         }
                         i += 2
                     }
+
                     c == '\'' -> {
                         val end = s.indexOf('\'', i + 1).let { if (it < 0) s.length else it }
                         word.append(s, i + 1, end)
                         inWord = true
                         i = end + 1
                     }
+
                     c == '"' -> {
                         i++
                         readDoubleQuoted(word)
                         inWord = true
                     }
+
                     s.startsWith("$(", i) -> {
                         i += 2
                         parseList(')')
                         word.append("$()")
                         inWord = true
                     }
+
                     c == '`' -> {
                         i++
                         parseList('`')
                         word.append("``")
                         inWord = true
                     }
-                    c == '#' && !inWord -> while (i < s.length && s[i] != '\n') i++
+
+                    c == '#' && !inWord -> {
+                        while (i < s.length && s[i] != '\n') i++
+                    }
+
                     s.startsWith("$'", i) -> {
                         i += 2
                         readAnsiCQuoted(word)
                         inWord = true
                     }
+
                     // A here-string: the next word, read as any other.
                     s.startsWith("<<<", i) -> {
                         endWord()
                         i += 3
                     }
+
                     s.startsWith("<<", i) -> {
                         endWord()
                         i += 2
                         readHeredocStart()
                     }
+
                     c == '(' -> {
                         endCommand()
                         i++
                         parseList(')')
                     }
+
                     c == '\n' -> {
                         endCommand()
                         i++
                         readHeredocBodies()
                     }
+
                     c == ')' || c in ";&|" -> {
                         endCommand()
                         i++
                     }
+
                     c.isWhitespace() -> {
                         endWord()
                         i++
                     }
+
                     else -> {
                         word.append(c)
                         inWord = true
@@ -413,20 +502,24 @@ object SessionCommandGuard : CommandGuard {
                         i++
                         return
                     }
+
                     c == '\\' && i + 1 < s.length && s[i + 1] in "\"\\$`\n" -> {
                         if (s[i + 1] != '\n') word.append(s[i + 1])
                         i += 2
                     }
+
                     s.startsWith("$(", i) -> {
                         i += 2
                         parseList(')')
                         word.append("$()")
                     }
+
                     c == '`' -> {
                         i++
                         parseList('`')
                         word.append("``")
                     }
+
                     else -> {
                         word.append(c)
                         i++
@@ -444,10 +537,12 @@ object SessionCommandGuard : CommandGuard {
                         i++
                         return
                     }
+
                     c == '\\' && i + 1 < s.length -> {
                         word.append(s[i + 1])
                         i += 2
                     }
+
                     else -> {
                         word.append(c)
                         i++
@@ -472,11 +567,13 @@ object SessionCommandGuard : CommandGuard {
                         delimiter.append(s, i + 1, end)
                         i = end + 1
                     }
+
                     '\\' -> {
                         quoted = true
                         if (i + 1 < s.length) delimiter.append(s[i + 1])
                         i += 2
                     }
+
                     else -> {
                         delimiter.append(c)
                         i++

@@ -58,12 +58,13 @@ object NappletConsentCoordinator {
     // A launch the system refuses (from the background) is no failure of the request: it waits, and the
     // dialog comes back with the app.
     private fun show(context: Context) {
-        runCatching {
-            context.startActivity(
-                Intent(context, NappletConsentActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            )
-        }
+        val _ =
+            runCatching {
+                context.startActivity(
+                    Intent(context, NappletConsentActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                )
+            }
     }
 
     /** Called by [NappletConsentActivity] with the user's decision. */

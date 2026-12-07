@@ -62,12 +62,17 @@ fun ChessGameSnapshot.moveTemplate(
     val opponent = opponentPubkey.orEmpty()
     val head = state.headEventId
     return when {
-        engine.isCheckmate() ->
+        engine.isCheckmate() -> {
             JesterEvent.buildEndMove(gameId, head, san, engine.getFen(), history, opponent, winnerResult(myColor), GameTermination.CHECKMATE)
-        engine.isStalemate() ->
+        }
+
+        engine.isStalemate() -> {
             JesterEvent.buildEndMove(gameId, head, san, engine.getFen(), history, opponent, GameResult.DRAW, GameTermination.STALEMATE)
-        else ->
+        }
+
+        else -> {
             JesterEvent.buildMove(gameId, head, san, engine.getFen(), history, opponent, drawOffered = offerDraw && opponent.isNotEmpty())
+        }
     }
 }
 

@@ -2406,7 +2406,6 @@
     <string name="light">வெளிச்சம்</string>
     <string name="live_streams">நேரடி ஒளிபரப்புகள்</string>
     <string name="local_section">உள்ளூர் Relays</string>
-    <string name="local_section_explainer">இந்த சாதனத்தில் இயங்கும் relays பட்டியல்.</string>
     <string name="login_with_a_private_key_to_be_able_to_boost_posts">குறிப்புகளை உயர்த்த ஒரு தனிப்பட்ட சாவியுடன் உள்நுழைக</string>
     <string name="login_with_a_private_key_to_be_able_to_follow">நீங்கள் பொது விசையைப் பயன்படுத்துகிறீர்கள், பொது விசைகள் படிக்க மட்டுமே பயன்படும். பின்தொடர முடியுமாறு தனிப்பட்ட விசையுடன் உள்நுழைக</string>
     <string name="login_with_a_private_key_to_be_able_to_hide_word">நீங்கள் பொது விசையைப் பயன்படுத்துகிறீர்கள், பொது விசைகள் படிக்க மட்டுமே பயன்படும். ஒரு வார்த்தை அல்லது வாக்கியத்தை மறைக்க தனிப்பட்ட விசையுடன் உள்நுழைக</string>

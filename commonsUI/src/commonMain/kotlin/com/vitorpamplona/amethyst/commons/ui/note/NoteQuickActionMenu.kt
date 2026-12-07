@@ -420,7 +420,7 @@ fun CardBody(
         copyNoteTextAction(
             accountViewModel = accountViewModel,
             onCopied = {
-                showToast(Res.string.copied_note_text_to_clipboard)
+                val _ = showToast(Res.string.copied_note_text_to_clipboard)
                 onDismiss()
             },
             onDismiss = onDismiss,
@@ -442,7 +442,7 @@ fun CardBody(
                 note.author?.let {
                     scope.launch {
                         clipboardManager.setText(it.toNostrUri())
-                        showToast(Res.string.copied_user_id_to_clipboard)
+                        val _ = showToast(Res.string.copied_user_id_to_clipboard)
                         onDismiss()
                     }
                 }
@@ -454,7 +454,7 @@ fun CardBody(
             ) {
                 scope.launch {
                     clipboardManager.setText(note.toNostrUri())
-                    showToast(Res.string.copied_note_id_to_clipboard)
+                    val _ = showToast(Res.string.copied_note_id_to_clipboard)
                     onDismiss()
                 }
             }
@@ -648,14 +648,21 @@ fun deletionRequestBody(
     accountViewModel: AccountViewModel,
 ): StringResource =
     when (note.roomFor(accountViewModel.account)) {
-        is ConcordChannel -> Res.string.quick_action_request_deletion_alert_body_channel
-        null ->
+        is ConcordChannel -> {
+            Res.string.quick_action_request_deletion_alert_body_channel
+        }
+
+        null -> {
             if (note.isPrivateRumor()) {
                 Res.string.quick_action_request_deletion_alert_body_private
             } else {
                 Res.string.quick_action_request_deletion_alert_body
             }
-        else -> Res.string.quick_action_request_deletion_alert_body_group
+        }
+
+        else -> {
+            Res.string.quick_action_request_deletion_alert_body_group
+        }
     }
 
 @Composable

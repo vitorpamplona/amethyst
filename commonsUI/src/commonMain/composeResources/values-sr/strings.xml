@@ -2452,7 +2452,6 @@
     <string name="light">Svetlo</string>
     <string name="live_streams">Uživo prenosi</string>
     <string name="local_section">Lokalni Relay-i</string>
-    <string name="local_section_explainer">Lista relay-a koji rade na ovom uređaju.</string>
     <string name="login_with_a_private_key_to_be_able_to_boost_posts">Користите јавни кључ и јавни кључеви су само за читање. Пријавите се са приватним кључем да бисте могли да појачате постове</string>
     <string name="login_with_a_private_key_to_be_able_to_follow">Koristite javni ključ koji je samo za čitanje. Prijavite se privatnim ključem da biste mogli da pratite korisnike</string>
     <string name="login_with_a_private_key_to_be_able_to_hide_word">Koristite javni ključ koji je samo za čitanje. Prijavite se privatnim ključem da biste mogli da sakrijete reč ili rečenicu</string>

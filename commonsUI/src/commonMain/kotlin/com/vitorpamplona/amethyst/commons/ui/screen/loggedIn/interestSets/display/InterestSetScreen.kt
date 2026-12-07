@@ -228,6 +228,8 @@ private fun HashtagRow(
     onDelete: () -> Unit,
     onToggle: () -> Unit,
 ) {
+    // Deprecated: the replacement overload takes ListItemShapes and ListItemElevation: not a drop-in.
+    @Suppress("DEPRECATION")
     ListItem(
         headlineContent = { Text("#$hashtag") },
         leadingContent = {

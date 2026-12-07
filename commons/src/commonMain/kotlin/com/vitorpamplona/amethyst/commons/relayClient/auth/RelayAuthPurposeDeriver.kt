@@ -149,7 +149,10 @@ object RelayAuthPurposeDeriver {
                 when (explained?.purpose?.toAuthPurposeKind()) {
                     // Declared and self-contained: nobody else's identity is involved, so there is
                     // nothing to collect — the flag alone drives the wording.
-                    AuthPurposeKind.MY_INBOX -> readsMyInbox = true
+                    AuthPurposeKind.MY_INBOX -> {
+                        readsMyInbox = true
+                    }
+
                     // The notes are what makes the sentence nameable. The assembler either declares
                     // them (entityIds) or, as ReactionsFilterAssembler does, only puts them in the
                     // `e` tags — take whichever we get so the prompt can say whose conversation.
@@ -158,6 +161,7 @@ object RelayAuthPurposeDeriver {
                         explained.entityIds?.let(readThreadNotes::addAll)
                         filter.tags?.get("e")?.let(readThreadNotes::addAll)
                     }
+
                     // Declared, but the *who*/*what* still comes from the filter. Prefer the entity
                     // ids the assembler named over sniffing tags, and fall back when it named none.
                     //
@@ -169,13 +173,17 @@ object RelayAuthPurposeDeriver {
                         val declared = explained.entityIds.orEmpty().ifEmpty { filter.venueTags() }
                         if (declared.isNotEmpty()) readVenues.addAll(declared) else inferFromShape(filter)
                     }
+
                     AuthPurposeKind.READ_OUTBOX -> {
                         val declared = filter.authors.orEmpty()
                         if (declared.isNotEmpty()) readAuthors.addAll(declared) else unattributedRead = true
                     }
+
                     // No declared purpose (a plain Filter, or one whose purpose says nothing about
                     // identity): infer from tag shape exactly as before.
-                    else -> inferFromShape(filter)
+                    else -> {
+                        inferFromShape(filter)
+                    }
                 }
             }
         }

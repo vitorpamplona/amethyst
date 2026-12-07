@@ -138,23 +138,36 @@ fun GitFileViewer(
 
     val bytes = result
     when {
-        bytes == null -> GitLoadingBox(stringRes(Res.string.git_repo_code_loading), modifier)
-        bytes.isFailure -> GitMessageBox(MaterialSymbols.ErrorOutline, stringRes(Res.string.git_repo_file_load_error), modifier)
+        bytes == null -> {
+            GitLoadingBox(stringRes(Res.string.git_repo_code_loading), modifier)
+        }
+
+        bytes.isFailure -> {
+            GitMessageBox(MaterialSymbols.ErrorOutline, stringRes(Res.string.git_repo_file_load_error), modifier)
+        }
+
         else -> {
             val data = bytes.getOrThrow()
             when {
-                isMarkdownFile(entry.name) ->
+                isMarkdownFile(entry.name) -> {
                     MarkdownFile(data.decodeToString(), accountViewModel, nav, modifier)
-                isImageFile(entry.name) ->
+                }
+
+                isImageFile(entry.name) -> {
                     ImageFile(data, entry.name, modifier)
-                isProbablyBinary(data) ->
+                }
+
+                isProbablyBinary(data) -> {
                     GitMessageBox(
                         symbol = MaterialSymbols.Description,
                         text = stringRes(Res.string.git_repo_binary_file, humanSize(data.size)),
                         modifier = modifier,
                     )
-                else ->
+                }
+
+                else -> {
                     HighlightedCode(data.decodeToString(), entry.name, modifier, blame.takeIf { blamePath != null }, loadingBlame = blamePath != null && blameResult == null)
+                }
             }
         }
     }

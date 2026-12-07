@@ -66,7 +66,7 @@ object NappletNotificationStore {
             // grow this process-wide store forever. Drops the oldest beyond the cap.
             val iterator = bucket.map.keys.iterator()
             while (bucket.map.size > MAX_PER_NAPPLET && iterator.hasNext()) {
-                iterator.next()
+                val _ = iterator.next()
                 iterator.remove()
             }
         }

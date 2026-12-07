@@ -84,19 +84,38 @@ sealed interface InstallChannel {
     val method: UpdateMethod
         get() =
             when (this) {
-                Development -> UpdateMethod.DownloadPage
-                is MacApp ->
+                Development -> {
+                    UpdateMethod.DownloadPage
+                }
+
+                is MacApp -> {
                     when {
                         homebrew -> UpdateMethod.PackageManager("Homebrew", "brew upgrade --cask amethyst-nostr")
                         translocated -> UpdateMethod.MoveToApplications
                         parentWritable -> UpdateMethod.SelfInstall
                         else -> UpdateMethod.DownloadPage
                     }
-                is WindowsMsi -> UpdateMethod.SystemInstaller
-                is PortableFolder -> if (parentWritable) UpdateMethod.SelfInstall else UpdateMethod.DownloadPage
-                is AppImage -> if (dirWritable) UpdateMethod.SelfInstall else UpdateMethod.DownloadPage
-                is SystemPackage -> UpdateMethod.SystemInstaller
-                is Flatpak -> UpdateMethod.PackageManager("Flatpak", "flatpak update $appId")
+                }
+
+                is WindowsMsi -> {
+                    UpdateMethod.SystemInstaller
+                }
+
+                is PortableFolder -> {
+                    if (parentWritable) UpdateMethod.SelfInstall else UpdateMethod.DownloadPage
+                }
+
+                is AppImage -> {
+                    if (dirWritable) UpdateMethod.SelfInstall else UpdateMethod.DownloadPage
+                }
+
+                is SystemPackage -> {
+                    UpdateMethod.SystemInstaller
+                }
+
+                is Flatpak -> {
+                    UpdateMethod.PackageManager("Flatpak", "flatpak update $appId")
+                }
             }
 
     /** The release files this channel can apply; none when it only tells about a new version. */
@@ -193,10 +212,14 @@ sealed interface InstallChannel {
                             ?.takeIf { probe.env["APPDIR"]?.takeIf(String::isNotBlank)?.let { mount -> launcher.isInside(File(mount)) } == true }
                             ?.let(::File)
                     when {
-                        flatpakId != null || probe.exists("/.flatpak-info") ->
+                        flatpakId != null || probe.exists("/.flatpak-info") -> {
                             Flatpak(flatpakId ?: "com.vitorpamplona.amethyst.Amethyst", platform)
-                        appImage != null ->
+                        }
+
+                        appImage != null -> {
                             AppImage(appImage, platform, appImage.parentFile?.let(probe.canWrite) == true)
+                        }
+
                         else -> {
                             // <appDir>/bin/Amethyst
                             val appDir = launcher.parentFile?.parentFile ?: return Development

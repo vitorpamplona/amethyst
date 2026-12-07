@@ -116,7 +116,7 @@ suspend fun connectNestsListener(
         try {
             MoqLiteSession.client(webTransport, scope)
         } catch (t: Throwable) {
-            runCatching { webTransport.close(0, "moq-lite session init failed") }
+            val _ = runCatching { webTransport.close(0, "moq-lite session init failed") }
             state.value = NestsListenerState.Failed("moq-lite session init failed: ${t.message}", t)
             return failedListener(state)
         }
@@ -263,7 +263,7 @@ suspend fun connectNestsSpeaker(
         try {
             MoqLiteSession.client(webTransport, scope)
         } catch (t: Throwable) {
-            runCatching { webTransport.close(0, "moq-lite session init failed") }
+            val _ = runCatching { webTransport.close(0, "moq-lite session init failed") }
             state.value = NestsSpeakerState.Failed("moq-lite session init failed: ${t.message}", t)
             return failedSpeaker(state)
         }

@@ -293,7 +293,8 @@ object OfferCommands {
             // offer is priced by the service, so its price is approved with --max-amount.
             when (val checked = OfferInvoiceAmount.check(offer, amount, bolt11)) {
                 is OfferInvoiceAmount.Matches -> {}
-                is OfferInvoiceAmount.NeedsApproval ->
+
+                is OfferInvoiceAmount.NeedsApproval -> {
                     if (maxAmount == null || checked.sats > maxAmount) {
                         return Output.error(
                             "needs_approval",
@@ -301,15 +302,27 @@ object OfferCommands {
                             mapOf("invoice_sats" to checked.sats, "max_sats" to maxAmount),
                         )
                     }
-                is OfferInvoiceAmount.WrongAmount ->
+                }
+
+                is OfferInvoiceAmount.WrongAmount -> {
                     return Output.error(
                         "wrong_amount",
                         "the service sent an invoice for ${checked.invoiceSats} sats instead of ${checked.expectedSats}; nothing was paid",
                         mapOf("invoice_sats" to checked.invoiceSats, "expected_sats" to checked.expectedSats),
                     )
-                OfferInvoiceAmount.NoAmount -> return Output.error("wrong_amount", "the service sent an invoice with no amount; nothing was paid")
-                OfferInvoiceAmount.NotWholeSats -> return Output.error("wrong_amount", "the service sent an invoice for a fraction of a sat; nothing was paid")
-                OfferInvoiceAmount.Unreadable -> return Output.error("bad_response", "the service sent an invoice that could not be decoded; nothing was paid")
+                }
+
+                OfferInvoiceAmount.NoAmount -> {
+                    return Output.error("wrong_amount", "the service sent an invoice with no amount; nothing was paid")
+                }
+
+                OfferInvoiceAmount.NotWholeSats -> {
+                    return Output.error("wrong_amount", "the service sent an invoice for a fraction of a sat; nothing was paid")
+                }
+
+                OfferInvoiceAmount.Unreadable -> {
+                    return Output.error("bad_response", "the service sent an invoice that could not be decoded; nothing was paid")
+                }
             }
 
             // 2. settle the invoice through the debit service (shared with `debit pay`).
@@ -318,8 +331,12 @@ object OfferCommands {
                     Output.error("timeout", "no response from the debit service within ${timeoutMs / 1000}s")
                     124
                 }
-                DebitCommands.Settle.BadReply -> Output.error("bad_response", "debit reply was not a kind-21002 event")
-                is DebitCommands.Settle.Replied ->
+
+                DebitCommands.Settle.BadReply -> {
+                    Output.error("bad_response", "debit reply was not a kind-21002 event")
+                }
+
+                is DebitCommands.Settle.Replied -> {
                     if (outcome.response.isOk()) {
                         Output.emit(
                             mapOf(
@@ -340,6 +357,7 @@ object OfferCommands {
                             DebitCommands.gfyExtra(outcome.response),
                         )
                     }
+                }
             }
         }
     }

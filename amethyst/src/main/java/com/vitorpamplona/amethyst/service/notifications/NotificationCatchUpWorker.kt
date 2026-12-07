@@ -123,7 +123,7 @@ class NotificationCatchUpWorker(
 
     override suspend fun doWork(): Result {
         Log.d(TAG, "Starting notification catch-up")
-        runCatching { Amethyst.instance.resourceUsage.add(UsageKeys.workerRuns("notificationCatchUp"), 1) }
+        val _ = runCatching { Amethyst.instance.resourceUsage.add(UsageKeys.workerRuns("notificationCatchUp"), 1) }
 
         return try {
             // If the foreground service should be running but isn't, restart it

@@ -263,16 +263,35 @@ object ScheduleCommands {
                 Output.emit(row(dTag, sent.event, outcome.task, now) + ("changed" to true) + sent.fields())
                 0
             }
+
             ScheduleEdit.Unchanged -> {
                 Output.emit(row(dTag, null, current, now) + ("changed" to false))
                 0
             }
-            ScheduleEdit.Unreachable -> noQuorum(relays, "answered; nothing was written")
-            ScheduleEdit.NotAccepted -> Output.error("no_quorum", "not more than half of your ${relays.size} write relay(s) accepted the edit; other devices may not see it", sent.fields())
-            ScheduleEdit.Unreadable -> Output.error("decrypt_failed", "task $dTag holds content this signer can't read; not overwriting it")
-            ScheduleEdit.CannotSign -> Output.error("signer_error", "the signer refused or failed")
-            ScheduleEdit.NoWriteRelays -> Output.error("no_relays", "no NIP-65 write relays")
-            ScheduleEdit.NotExpressible, ScheduleEdit.NoZone -> Output.error("bad_args", "the schedule can't be said in its zone")
+
+            ScheduleEdit.Unreachable -> {
+                noQuorum(relays, "answered; nothing was written")
+            }
+
+            ScheduleEdit.NotAccepted -> {
+                Output.error("no_quorum", "not more than half of your ${relays.size} write relay(s) accepted the edit; other devices may not see it", sent.fields())
+            }
+
+            ScheduleEdit.Unreadable -> {
+                Output.error("decrypt_failed", "task $dTag holds content this signer can't read; not overwriting it")
+            }
+
+            ScheduleEdit.CannotSign -> {
+                Output.error("signer_error", "the signer refused or failed")
+            }
+
+            ScheduleEdit.NoWriteRelays -> {
+                Output.error("no_relays", "no NIP-65 write relays")
+            }
+
+            ScheduleEdit.NotExpressible, ScheduleEdit.NoZone -> {
+                Output.error("bad_args", "the schedule can't be said in its zone")
+            }
         }
 
     private suspend fun delete(
@@ -288,11 +307,26 @@ object ScheduleCommands {
                     Output.emit(mapOf("d" to dTag, "deleted" to true, "event_id" to outcome.deletion.id, "target" to outcome.target.id, "address" to outcome.target.address().toValue()) + sent.fields())
                     0
                 }
-                ScheduleDeletion.NotFound -> Output.error("not_found", "no task $dTag")
-                ScheduleDeletion.Unreachable -> noQuorum(relays, "answered; nothing was sent")
-                is ScheduleDeletion.NotAccepted -> noQuorum(relays, "accepted the deletion ${outcome.deletion.id}")
-                ScheduleDeletion.CannotSign -> Output.error("signer_error", "the signer refused or failed")
-                ScheduleDeletion.NoWriteRelays -> Output.error("no_relays", "no NIP-65 write relays")
+
+                ScheduleDeletion.NotFound -> {
+                    Output.error("not_found", "no task $dTag")
+                }
+
+                ScheduleDeletion.Unreachable -> {
+                    noQuorum(relays, "answered; nothing was sent")
+                }
+
+                is ScheduleDeletion.NotAccepted -> {
+                    noQuorum(relays, "accepted the deletion ${outcome.deletion.id}")
+                }
+
+                ScheduleDeletion.CannotSign -> {
+                    Output.error("signer_error", "the signer refused or failed")
+                }
+
+                ScheduleDeletion.NoWriteRelays -> {
+                    Output.error("no_relays", "no NIP-65 write relays")
+                }
             }
         }
     }

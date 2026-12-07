@@ -58,9 +58,15 @@ class AccountIdentityReader(
         argument: String?,
     ): String? =
         when (method) {
-            "getProfile" -> profileJson()
-            "getFollows" -> jsonStringArray(account.kind3FollowList.flow.value.authors)
-            "getMutes" ->
+            "getProfile" -> {
+                profileJson()
+            }
+
+            "getFollows" -> {
+                jsonStringArray(account.kind3FollowList.flow.value.authors)
+            }
+
+            "getMutes" -> {
                 jsonStringArray(
                     // PUBLIC mutes only — the decrypted flow (muteList.flow) also holds the user's
                     // private mutes, which a napplet must never see. Read the event's plaintext tags.
@@ -71,7 +77,9 @@ class AccountIdentityReader(
                         ?.map { it.pubKey }
                         .orEmpty(),
                 )
-            "getBlocked" ->
+            }
+
+            "getBlocked" -> {
                 jsonStringArray(
                     // PUBLIC blocks only, for the same reason as getMutes.
                     account.blockPeopleList
@@ -79,11 +87,27 @@ class AccountIdentityReader(
                         ?.publicUsersIdSet()
                         .orEmpty(),
                 )
-            "getRelays" -> relaysJson()
-            "getList" -> listJson(argument)
-            "getZaps" -> zapsJson()
-            "getBadges" -> badgesJson()
-            else -> null
+            }
+
+            "getRelays" -> {
+                relaysJson()
+            }
+
+            "getList" -> {
+                listJson(argument)
+            }
+
+            "getZaps" -> {
+                zapsJson()
+            }
+
+            "getBadges" -> {
+                badgesJson()
+            }
+
+            else -> {
+                null
+            }
         }
 
     private fun jsonStringArray(items: Iterable<String>): String = buildJsonArray { items.forEach { add(it) } }.toString()

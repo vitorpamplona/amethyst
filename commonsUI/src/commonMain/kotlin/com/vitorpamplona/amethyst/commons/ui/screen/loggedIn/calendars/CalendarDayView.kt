@@ -165,14 +165,24 @@ private fun DayRow(
     val timeFormatter = rememberTimeOfDayFormatter()
     val timeLabel =
         when {
-            view.isAllDay -> stringRes(Res.string.calendar_all_day)
-            startSeconds != null && visibleEpochDay > (range?.first ?: visibleEpochDay) ->
+            view.isAllDay -> {
+                stringRes(Res.string.calendar_all_day)
+            }
+
+            startSeconds != null && visibleEpochDay > (range?.first ?: visibleEpochDay) -> {
                 // Continuation day of a multi-day timed event — the "9:00 AM" of day 1 is
                 // misleading on day 2 since the event has been ongoing overnight. Show a
                 // continuation marker so the user reads it as "still happening".
                 stringRes(Res.string.calendar_continues)
-            startSeconds != null -> formatTimeOfDay(startSeconds, timeFormatter)
-            else -> "—"
+            }
+
+            startSeconds != null -> {
+                formatTimeOfDay(startSeconds, timeFormatter)
+            }
+
+            else -> {
+                "—"
+            }
         }
 
     Row(

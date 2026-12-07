@@ -167,13 +167,20 @@ class CordnContext(
         if (requested == null) {
             if (relays.isNotEmpty()) throw CordnArgException("--relay needs --coordinator to belong to")
             return when (known.size) {
-                0 -> throw CordnArgException("no coordinator known yet: amy cordn coordinator add --coordinator PK --relay URL")
-                1 -> known.single()
-                else ->
+                0 -> {
+                    throw CordnArgException("no coordinator known yet: amy cordn coordinator add --coordinator PK --relay URL")
+                }
+
+                1 -> {
+                    known.single()
+                }
+
+                else -> {
                     throw CordnArgException(
                         "several coordinators known, name one with --coordinator: " +
                             known.joinToString(", ") { it.pubKey.take(8) },
                     )
+                }
             }
         }
 

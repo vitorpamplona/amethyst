@@ -102,13 +102,18 @@ fun RenderProduct(
                 state.price?.let { MarketPrice(it) }
                 when (val quantity = state.quantity) {
                     null -> {}
-                    0 -> MarketBadge(stringRes(Res.string.marketplace_out_of_stock), warning = true)
-                    else ->
+
+                    0 -> {
+                        MarketBadge(stringRes(Res.string.marketplace_out_of_stock), warning = true)
+                    }
+
+                    else -> {
                         Text(
                             text = pluralStringRes(Res.plurals.marketplace_in_stock, quantity, quantity),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.grayText,
                         )
+                    }
                 }
             }
 

@@ -171,7 +171,9 @@ class PowJobRestorer(
                 )
             }
 
-            else -> Log.w(TAG) { "Unknown replay type '${record.replayType}' for PoW job ${record.id}; dropping" }
+            else -> {
+                Log.w(TAG) { "Unknown replay type '${record.replayType}' for PoW job ${record.id}; dropping" }
+            }
         }
     }
 

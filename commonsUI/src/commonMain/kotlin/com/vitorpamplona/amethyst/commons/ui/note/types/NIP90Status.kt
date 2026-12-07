@@ -103,10 +103,15 @@ private class DvmStatusLook(
 private fun dvmStatusLook(status: String?): DvmStatusLook =
     when (status) {
         DvmFeedback.PAYMENT_REQUIRED -> DvmStatusLook(stringRes(Res.string.kc_dvm_status_payment_required), KindTone.Money, MaterialSymbols.Paid)
+
         DvmFeedback.PROCESSING -> DvmStatusLook(stringRes(Res.string.kc_dvm_status_processing), KindTone.Primary, MaterialSymbols.HourglassTop)
+
         DvmFeedback.ERROR -> DvmStatusLook(stringRes(Res.string.kc_dvm_status_error), KindTone.Negative, MaterialSymbols.Error)
+
         DvmFeedback.SUCCESS -> DvmStatusLook(stringRes(Res.string.kc_dvm_status_success), KindTone.Positive, MaterialSymbols.CheckCircle)
+
         DvmFeedback.PARTIAL -> DvmStatusLook(stringRes(Res.string.kc_dvm_status_partial), KindTone.Warning, MaterialSymbols.HourglassBottom)
+
         // A status the spec does not define: the provider's own word, made readable.
         else -> DvmStatusLook(status?.let { readableToken(it) } ?: stringRes(Res.string.kc_dvm_feedback_title), KindTone.Neutral, MaterialSymbols.Assistant)
     }
@@ -146,8 +151,11 @@ fun RenderDvmStatus(
                     CompactInvoiceLabel(feedback.bolt11)
                 }
             }
+
             // No invoice: NIP-90 lets the customer zap this event instead.
-            feedback.amountMsats != null -> KindCardField(stringRes(Res.string.kc_dvm_label_amount), kindCardMsats(feedback.amountMsats))
+            feedback.amountMsats != null -> {
+                KindCardField(stringRes(Res.string.kc_dvm_label_amount), kindCardMsats(feedback.amountMsats))
+            }
         }
 
         if (feedback.encrypted) {

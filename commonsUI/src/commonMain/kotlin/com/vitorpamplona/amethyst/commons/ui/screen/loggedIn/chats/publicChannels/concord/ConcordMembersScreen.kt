@@ -490,14 +490,20 @@ private fun MemberBadge(
     val label =
         when {
             membership == ConcordMembership.BANNED -> stringRes(Res.string.concord_role_banned)
+
             departure == GuestbookAction.KICK -> stringRes(Res.string.concord_role_kicked)
+
             departure == GuestbookAction.LEAVE -> stringRes(Res.string.concord_role_left)
+
             membership == ConcordMembership.OWNER -> stringRes(Res.string.concord_role_owner)
+
             // Show the actual granted role ("Admin", "Moderator", or a custom role) rather than a
             // one-size-fits-all badge; fall back to the generic "Admin" label if a role-holder's
             // role name somehow didn't resolve.
             roleName != null -> roleName
+
             membership == ConcordMembership.ADMIN -> stringRes(Res.string.concord_role_admin)
+
             else -> return
         }
     val container =

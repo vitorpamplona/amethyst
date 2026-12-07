@@ -49,8 +49,14 @@ class MarmotEmojiUploadCache {
     ) = lock.withLock {
         val current = byGroup[nostrGroupId]
         when {
-            current == null || current.first < epoch -> byGroup[nostrGroupId] = epoch to mutableMapOf(url to reference)
-            current.first == epoch -> current.second[url] = reference
+            current == null || current.first < epoch -> {
+                byGroup[nostrGroupId] = epoch to mutableMapOf(url to reference)
+            }
+
+            current.first == epoch -> {
+                current.second[url] = reference
+            }
+
             // An upload that finished after the group moved on: nothing can send it any more.
             else -> {}
         }

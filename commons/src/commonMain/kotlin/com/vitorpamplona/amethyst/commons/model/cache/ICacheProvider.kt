@@ -238,13 +238,23 @@ interface ICacheProvider {
      */
     fun consume(nip19: Entity) {
         when (nip19) {
-            is NSec -> getOrCreateUser(nip19.toPubKeyHex())
-            is NPub -> getOrCreateUser(nip19.hex)
+            is NSec -> {
+                getOrCreateUser(nip19.toPubKeyHex())
+            }
+
+            is NPub -> {
+                getOrCreateUser(nip19.hex)
+            }
+
             is NProfile -> {
                 nip19.relay.forEach { relayHints.addKey(nip19.hex, it) }
                 getOrCreateUser(nip19.hex)
             }
-            is NNote -> checkGetOrCreateNote(nip19.hex)
+
+            is NNote -> {
+                checkGetOrCreateNote(nip19.hex)
+            }
+
             is NEvent -> {
                 nip19.relay.forEach { relayHints.addEvent(nip19.hex, it) }
                 val note = checkGetOrCreateNote(nip19.hex)
@@ -252,12 +262,17 @@ interface ICacheProvider {
                     nip19.author?.let { note.author = checkGetOrCreateUser(it) }
                 }
             }
-            is NEmbed -> consumeEmbedded(nip19.event)
+
+            is NEmbed -> {
+                consumeEmbedded(nip19.event)
+            }
+
             is NAddress -> {
                 val aTag = nip19.aTag()
                 nip19.relay.forEach { relayHints.addAddress(aTag, it) }
                 getOrCreateAddressableNote(nip19.address())
             }
+
             else -> {}
         }
     }

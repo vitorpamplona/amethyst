@@ -184,12 +184,25 @@ class AvAmethystPlayer(
         get() {
             val current = item ?: return PlaybackState.IDLE
             return when {
-                failure != null -> PlaybackState.IDLE
-                ended -> PlaybackState.ENDED
-                current.status == AVPlayerItemStatusReadyToPlay ->
+                failure != null -> {
+                    PlaybackState.IDLE
+                }
+
+                ended -> {
+                    PlaybackState.ENDED
+                }
+
+                current.status == AVPlayerItemStatusReadyToPlay -> {
                     if (avPlayer.timeControlStatus == AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate) PlaybackState.BUFFERING else PlaybackState.READY
-                current.status == AVPlayerItemStatusFailed -> PlaybackState.IDLE
-                else -> PlaybackState.BUFFERING
+                }
+
+                current.status == AVPlayerItemStatusFailed -> {
+                    PlaybackState.IDLE
+                }
+
+                else -> {
+                    PlaybackState.BUFFERING
+                }
             }
         }
 

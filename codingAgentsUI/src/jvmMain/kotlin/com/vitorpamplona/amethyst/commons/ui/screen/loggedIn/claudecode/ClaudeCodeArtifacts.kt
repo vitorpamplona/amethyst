@@ -174,22 +174,34 @@ private fun kindLabel(kind: PublishedArtifact.Kind): String =
 @Composable
 private fun statusLabel(artifact: PublishedArtifact): String =
     when (artifact.change) {
-        PublishedArtifact.Change.CREATED ->
+        PublishedArtifact.Change.CREATED -> {
             stringRes(if (artifact.kind == PublishedArtifact.Kind.PAGE) Res.string.claude_code_artifact_published else Res.string.claude_code_artifact_created)
-        PublishedArtifact.Change.UPDATED ->
+        }
+
+        PublishedArtifact.Change.UPDATED -> {
             artifact.version?.let { stringRes(Res.string.claude_code_artifact_updated_version, it) } ?: stringRes(Res.string.claude_code_artifact_updated)
-        PublishedArtifact.Change.OPENED -> stringRes(Res.string.claude_code_artifact_on_claude)
+        }
+
+        PublishedArtifact.Change.OPENED -> {
+            stringRes(Res.string.claude_code_artifact_on_claude)
+        }
     }
 
 /** Where it stands, in a list headed "On claude.ai": "Published", "Version 2". */
 @Composable
 private fun shortStatus(artifact: PublishedArtifact): String =
     when (artifact.change) {
-        PublishedArtifact.Change.CREATED ->
+        PublishedArtifact.Change.CREATED -> {
             stringRes(if (artifact.kind == PublishedArtifact.Kind.PAGE) Res.string.claude_code_artifact_list_published else Res.string.claude_code_artifact_list_created)
-        PublishedArtifact.Change.UPDATED ->
+        }
+
+        PublishedArtifact.Change.UPDATED -> {
             artifact.version?.let { stringRes(Res.string.claude_code_artifact_list_version, it) } ?: stringRes(Res.string.claude_code_artifact_list_updated)
-        PublishedArtifact.Change.OPENED -> stringRes(Res.string.claude_code_artifact_list_shown)
+        }
+
+        PublishedArtifact.Change.OPENED -> {
+            stringRes(Res.string.claude_code_artifact_list_shown)
+        }
     }
 
 /** A chat row for a call that put something on claude.ai: the card, or one line under an earlier card. */
@@ -205,9 +217,12 @@ internal fun PublishedRow(
     val running = !row.call.isDone
     when {
         // The approval card under the chat shows what it would publish: here it is one line, as a pending edit is.
-        running && waitingForApproval -> PublishedLine(artifact, LineState.WAITING)
+        running && waitingForApproval -> {
+            PublishedLine(artifact, LineState.WAITING)
+        }
+
         // A page published again: a line from the start, so no card shows up and folds away.
-        row.repeat ->
+        row.repeat -> {
             PublishedLine(
                 artifact,
                 if (!running) {
@@ -218,7 +233,11 @@ internal fun PublishedRow(
                     LineState.STOPPED
                 },
             )
-        else -> ArtifactCard(row.call, artifact, cwd, turnLive)
+        }
+
+        else -> {
+            ArtifactCard(row.call, artifact, cwd, turnLive)
+        }
     }
 }
 
@@ -270,12 +289,25 @@ internal fun ArtifactCard(
                 val status =
                     when {
                         // A call the user stopped never gets a result: it says so rather than spin.
-                        running && !turnLive -> stringRes(Res.string.claude_code_artifact_stopped)
-                        running && artifact.kind == PublishedArtifact.Kind.PAGE -> stringRes(Res.string.claude_code_artifact_publishing)
-                        running -> stringRes(Res.string.claude_code_artifact_creating)
-                        url == null ->
+                        running && !turnLive -> {
+                            stringRes(Res.string.claude_code_artifact_stopped)
+                        }
+
+                        running && artifact.kind == PublishedArtifact.Kind.PAGE -> {
+                            stringRes(Res.string.claude_code_artifact_publishing)
+                        }
+
+                        running -> {
+                            stringRes(Res.string.claude_code_artifact_creating)
+                        }
+
+                        url == null -> {
                             stringRes(if (artifact.kind == PublishedArtifact.Kind.PAGE) Res.string.claude_code_artifact_no_link else Res.string.claude_code_artifact_no_link_created)
-                        else -> kindLabel(artifact.kind) + " · " + statusLabel(artifact)
+                        }
+
+                        else -> {
+                            kindLabel(artifact.kind) + " · " + statusLabel(artifact)
+                        }
                     }
                 Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 artifact.description?.let {
@@ -395,16 +427,30 @@ private fun PublishedLine(
     val makes = artifact.kind != PublishedArtifact.Kind.PAGE && artifact.change == PublishedArtifact.Change.CREATED
     val text =
         when (state) {
-            LineState.WAITING -> stringRes(if (makes) Res.string.claude_code_artifact_waiting_create_line else Res.string.claude_code_artifact_waiting_publish_line, title)
-            LineState.RUNNING -> stringRes(if (makes) Res.string.claude_code_artifact_creating_line else Res.string.claude_code_artifact_publishing_line, title)
-            LineState.STOPPED -> stringRes(Res.string.claude_code_artifact_stopped_line, title)
-            LineState.DONE ->
+            LineState.WAITING -> {
+                stringRes(if (makes) Res.string.claude_code_artifact_waiting_create_line else Res.string.claude_code_artifact_waiting_publish_line, title)
+            }
+
+            LineState.RUNNING -> {
+                stringRes(if (makes) Res.string.claude_code_artifact_creating_line else Res.string.claude_code_artifact_publishing_line, title)
+            }
+
+            LineState.STOPPED -> {
+                stringRes(Res.string.claude_code_artifact_stopped_line, title)
+            }
+
+            LineState.DONE -> {
                 when (artifact.change) {
-                    PublishedArtifact.Change.OPENED -> stringRes(Res.string.claude_code_artifact_opened_line, title)
-                    else ->
+                    PublishedArtifact.Change.OPENED -> {
+                        stringRes(Res.string.claude_code_artifact_opened_line, title)
+                    }
+
+                    else -> {
                         artifact.version?.let { stringRes(Res.string.claude_code_artifact_updated_line_version, title, it) }
                             ?: stringRes(Res.string.claude_code_artifact_updated_line, title)
+                    }
                 }
+            }
         }
     Column {
         Row(

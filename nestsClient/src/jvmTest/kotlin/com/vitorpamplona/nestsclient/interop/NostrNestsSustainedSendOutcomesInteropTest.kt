@@ -220,10 +220,10 @@ class NostrNestsSustainedSendOutcomesInteropTest {
                     )
                 }
             } finally {
-                runCatching { subscription.unsubscribe() }
-                runCatching { publisher.close() }
-                runCatching { speakerWt.close(0, "test done") }
-                runCatching { listener.close() }
+                val _ = runCatching { subscription.unsubscribe() }
+                val _ = runCatching { publisher.close() }
+                val _ = runCatching { speakerWt.close(0, "test done") }
+                val _ = runCatching { listener.close() }
                 supervisor.cancelAndJoin()
             }
             Unit
@@ -511,10 +511,10 @@ class NostrNestsSustainedSendOutcomesInteropTest {
             )
         } finally {
             for (listener in listeners) {
-                runCatching { listener.close() }
+                val _ = runCatching { listener.close() }
             }
-            runCatching { publisher.close() }
-            runCatching { speakerWt.close(0, "test done") }
+            val _ = runCatching { publisher.close() }
+            val _ = runCatching { speakerWt.close(0, "test done") }
             supervisor.cancelAndJoin()
         }
     }

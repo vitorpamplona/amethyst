@@ -226,7 +226,7 @@ private fun ShareNoteAsQrScreenContent(
     }
 }
 
-/**
+/*
  * Raises the screen to full brightness and prevents it sleeping while the QR is displayed,
  * restoring both on exit.
  *

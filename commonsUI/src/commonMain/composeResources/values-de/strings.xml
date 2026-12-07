@@ -4522,7 +4522,6 @@
     <string name="light">Hell</string>
     <string name="live_streams">Live-Streams</string>
     <string name="local_section">Lokale Relays</string>
-    <string name="local_section_explainer">Liste der Relays, die auf diesem Gerät laufen.</string>
     <string name="location_change_place">Ort auf der Karte ändern</string>
     <string name="location_channels">Standort-Kanäle</string>
     <string name="location_pick_on_map">Wähle einen Ort auf der Karte</string>

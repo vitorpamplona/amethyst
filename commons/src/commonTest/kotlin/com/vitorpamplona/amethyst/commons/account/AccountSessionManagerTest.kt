@@ -265,7 +265,10 @@ class AccountSessionManagerTest {
                 ?.map { it.relayUrl }
                 ?.toSet(),
         )
+        // relays() is deprecated for dropping local relays, which this checks it still does.
+        @Suppress("DEPRECATION")
         assertEquals(local, account.backupDMRelayList?.relays()?.toSet())
+        @Suppress("DEPRECATION")
         assertEquals(local, account.backupKeyPackageRelayList?.relays()?.toSet())
     }
 

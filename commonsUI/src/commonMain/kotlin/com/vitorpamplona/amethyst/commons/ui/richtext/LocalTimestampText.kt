@@ -99,17 +99,41 @@ private fun formatLocalTimestamp(
 ): String {
     val millis = timestamp.unixSeconds * 1000
     return when (timestamp.style) {
-        LocalTimestamp.Style.SHORT_TIME -> formatDateTime(millis, DateTimeStyle.NONE, DateTimeStyle.SHORT)
-        LocalTimestamp.Style.LONG_TIME -> formatDateTime(millis, DateTimeStyle.NONE, DateTimeStyle.MEDIUM)
-        LocalTimestamp.Style.SHORT_DATE -> formatDateTime(millis, DateTimeStyle.SHORT, DateTimeStyle.NONE)
-        LocalTimestamp.Style.LONG_DATE -> formatDateTime(millis, DateTimeStyle.LONG, DateTimeStyle.NONE)
-        LocalTimestamp.Style.SHORT_DATE_TIME -> formatDateTime(millis, DateTimeStyle.LONG, DateTimeStyle.SHORT)
+        LocalTimestamp.Style.SHORT_TIME -> {
+            formatDateTime(millis, DateTimeStyle.NONE, DateTimeStyle.SHORT)
+        }
+
+        LocalTimestamp.Style.LONG_TIME -> {
+            formatDateTime(millis, DateTimeStyle.NONE, DateTimeStyle.MEDIUM)
+        }
+
+        LocalTimestamp.Style.SHORT_DATE -> {
+            formatDateTime(millis, DateTimeStyle.SHORT, DateTimeStyle.NONE)
+        }
+
+        LocalTimestamp.Style.LONG_DATE -> {
+            formatDateTime(millis, DateTimeStyle.LONG, DateTimeStyle.NONE)
+        }
+
+        LocalTimestamp.Style.SHORT_DATE_TIME -> {
+            formatDateTime(millis, DateTimeStyle.LONG, DateTimeStyle.SHORT)
+        }
+
         // The platform styles stop at LONG, which spells the month out but drops
         // the weekday; that is the closest predefined form on every target.
-        LocalTimestamp.Style.LONG_DATE_TIME -> formatDateTime(millis, DateTimeStyle.LONG, DateTimeStyle.SHORT)
-        LocalTimestamp.Style.COMPACT_DATE_TIME -> formatDateTime(millis, DateTimeStyle.SHORT, DateTimeStyle.SHORT)
-        LocalTimestamp.Style.COMPACT_DATE_TIME_SECONDS -> formatDateTime(millis, DateTimeStyle.SHORT, DateTimeStyle.MEDIUM)
-        LocalTimestamp.Style.RELATIVE ->
+        LocalTimestamp.Style.LONG_DATE_TIME -> {
+            formatDateTime(millis, DateTimeStyle.LONG, DateTimeStyle.SHORT)
+        }
+
+        LocalTimestamp.Style.COMPACT_DATE_TIME -> {
+            formatDateTime(millis, DateTimeStyle.SHORT, DateTimeStyle.SHORT)
+        }
+
+        LocalTimestamp.Style.COMPACT_DATE_TIME_SECONDS -> {
+            formatDateTime(millis, DateTimeStyle.SHORT, DateTimeStyle.MEDIUM)
+        }
+
+        LocalTimestamp.Style.RELATIVE -> {
             if (abs(timestamp.unixSeconds - now) < TimeUtils.ONE_MINUTE) {
                 stringRes(Res.string.now)
             } else if (abs(timestamp.unixSeconds - now) >= TimeUtils.ONE_MONTH) {
@@ -121,6 +145,7 @@ private fun formatLocalTimestamp(
             } else {
                 agoTemplate.replace("%1\$s", timeAgoNoDot(timestamp.unixSeconds))
             }
+        }
     }
 }
 

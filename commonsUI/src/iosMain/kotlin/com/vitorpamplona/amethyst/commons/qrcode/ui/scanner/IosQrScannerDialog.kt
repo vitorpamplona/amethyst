@@ -366,7 +366,7 @@ private fun CameraScanner(
             payload = payload,
             onDismiss = { state.dismissRejection(nowMs()) },
             onOpenLink = { url ->
-                runCatching { uriHandler.openUri(url) }
+                val _ = runCatching { uriHandler.openUri(url) }
                 state.dismissRejection(nowMs())
                 currentOnDismiss()
             },
@@ -459,7 +459,7 @@ private class QrCamera {
     /** Wires and starts the session; false when there is no camera to read from. */
     fun start(): Boolean {
         val camera = device ?: return false
-        val input = AVCaptureDeviceInput.deviceInputWithDevice(camera, error = null) as? AVCaptureDeviceInput ?: return false
+        val input = AVCaptureDeviceInput.deviceInputWithDevice(camera, error = null) ?: return false
         session.beginConfiguration()
         if (session.canSetSessionPreset(AVCaptureSessionPreset1280x720)) session.sessionPreset = AVCaptureSessionPreset1280x720
         if (!session.canAddInput(input) || !session.canAddOutput(output)) {

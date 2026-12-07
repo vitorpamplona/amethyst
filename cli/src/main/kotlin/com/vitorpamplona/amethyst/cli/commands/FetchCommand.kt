@@ -556,22 +556,31 @@ object FetchCommand {
                             author = entity.author
                             Filter(ids = listOf(entity.hex), limit = 1)
                         }
-                        is NNote -> Filter(ids = listOf(entity.hex), limit = 1)
+
+                        is NNote -> {
+                            Filter(ids = listOf(entity.hex), limit = 1)
+                        }
+
                         is NAddress -> {
                             hintRelays.addAll(entity.relay)
                             author = entity.author
                             Filter(kinds = listOf(entity.kind), authors = listOf(entity.author), tags = mapOf("d" to listOf(entity.dTag)), limit = 1)
                         }
+
                         is NProfile -> {
                             hintRelays.addAll(entity.relay)
                             author = entity.hex
                             Filter(authors = listOf(entity.hex), kinds = listOf(0), limit = 1)
                         }
+
                         is NPub -> {
                             author = entity.hex
                             Filter(authors = listOf(entity.hex), kinds = listOf(0), limit = 1)
                         }
-                        else -> return Output.error("bad_args", "unsupported code for fetch: $codeArg")
+
+                        else -> {
+                            return Output.error("bad_args", "unsupported code for fetch: $codeArg")
+                        }
                     }
             }
 

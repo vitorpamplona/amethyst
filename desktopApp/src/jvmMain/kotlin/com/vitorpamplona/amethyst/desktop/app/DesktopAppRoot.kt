@@ -191,11 +191,11 @@ class DesktopAppRoot(
             state = state,
             title = window.title,
             icon = IconResources.adaptedBitmapPainter,
-            onPreviewKeyEvent = { navigator.handleShortcut(it, onQuit = { quit() }) },
+            onPreviewKeyEvent = { navigator.handleShortcut(it, onQuit = { val _ = quit() }) },
         ) {
             val focused = LocalWindowInfo.current.isWindowFocused
             windows.ScreenWindowEffects(window, this.window, state, focused)
-            frameScope?.DesktopMenuBar(navigator, onQuit = { quit() }, installAppMenu = false)
+            frameScope?.DesktopMenuBar(navigator, onQuit = { val _ = quit() }, installAppMenu = false)
 
             val snackbars = (LocalAppPlatform.current as? DesktopAppPlatform)?.snackbarHostState
             Box(Modifier.fillMaxSize()) {
@@ -232,10 +232,10 @@ class DesktopAppRoot(
             state = state,
             title = window.title,
             icon = IconResources.adaptedBitmapPainter,
-            onPreviewKeyEvent = { navigator.handleShortcut(it, onQuit = { quit() }) },
+            onPreviewKeyEvent = { navigator.handleShortcut(it, onQuit = { val _ = quit() }) },
         ) {
             windows.PanelWindowEffects(window, this.window, state)
-            frameScope?.DesktopMenuBar(navigator, onQuit = { quit() }, installAppMenu = false)
+            frameScope?.DesktopMenuBar(navigator, onQuit = { val _ = quit() }, installAppMenu = false)
             val dock = LocalDockController.current
             val frame = this.window
             val drag = remember(frame, dock, window.id) { if (dock != null) Modifier.panelWindowDrag(frame, window.id, windows, dock) else Modifier }
@@ -364,11 +364,14 @@ class DesktopAppRoot(
                         // A new stack, like a deep link above and a tapped Android notification.
                         NotificationClickRules.routeFor(plan.target, account)?.let { nav.newStack(it) }
                     }
-                    is NotificationClickPlan.SwitchAndOpen ->
+
+                    is NotificationClickPlan.SwitchAndOpen -> {
                         sessionManager.checkAndSwitchUserSync(plan.account.hexToByteArray().toNpub()) { switched ->
                             plan.target?.let { NotificationClickRules.routeFor(it, switched) }
                         }
-                    NotificationClickPlan.ShowOnly -> Unit
+                    }
+
+                    NotificationClickPlan.ShowOnly -> {}
                 }
             }
         }

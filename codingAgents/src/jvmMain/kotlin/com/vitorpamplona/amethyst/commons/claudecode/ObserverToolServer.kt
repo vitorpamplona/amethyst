@@ -145,6 +145,7 @@ class ObserverToolServer(
                     if (task()?.let { FrontPageParams.publishing(it).publishes } == true) phrase(CardKey.OBSERVER_GOES_PUBLIC) else null,
                 )
             }
+
             PUBLISH -> {
                 val pending = publishable(printer.editions.value)
                 val prefs = prefs()
@@ -153,8 +154,12 @@ class ObserverToolServer(
                     if (prefs.publish && !prefs.noticeSeen) phrase(CardKey.OBSERVER_PUBLISH_TURNS_ON) else null,
                 )
             }
+
             // The print's progress is the model's English (progressText); the card says what stopping costs.
-            CANCEL -> cardOf(phrase(CardKey.OBSERVER_CANCEL))
+            CANCEL -> {
+                cardOf(phrase(CardKey.OBSERVER_CANCEL))
+            }
+
             SET_SCHEDULE -> {
                 val enabled = arguments.bool("enabled")
                 val time = arguments.string("time")?.let(::clockOf)
@@ -170,6 +175,7 @@ class ObserverToolServer(
                     if (enabled == true) phrase(CardKey.OBSERVER_SCHEDULE_PRIVATE) else null,
                 )
             }
+
             SET_MODEL -> {
                 val model = arguments.string("model")?.trim()?.takeIf { it.isNotEmpty() }
                 val effort = arguments.string("effort")?.let(::effortOf)
@@ -180,7 +186,10 @@ class ObserverToolServer(
                     phrase(CardKey.OBSERVER_SAVED_IN_SCHEDULE),
                 )
             }
-            else -> null
+
+            else -> {
+                null
+            }
         }
     }
 
@@ -340,9 +349,18 @@ class ObserverToolServer(
 
     private fun scheduleLine(view: MorningScheduleView): String =
         when (view.state) {
-            ScheduleState.LOADING -> "Schedule: not read yet."
-            ScheduleState.NOT_SET_UP -> "Schedule: none. The user can turn on a morning edition on The Observer."
-            ScheduleState.CANT_DECRYPT -> "Schedule: the signer hasn't opened it (open The Observer to unlock it)."
+            ScheduleState.LOADING -> {
+                "Schedule: not read yet."
+            }
+
+            ScheduleState.NOT_SET_UP -> {
+                "Schedule: none. The user can turn on a morning edition on The Observer."
+            }
+
+            ScheduleState.CANT_DECRYPT -> {
+                "Schedule: the signer hasn't opened it (open The Observer to unlock it)."
+            }
+
             else -> {
                 val next =
                     view.cron?.takeIf { view.enabled && !view.settingsOnly }?.let { cron ->
@@ -617,14 +635,26 @@ class ObserverToolServer(
         ): String {
             val since = job?.takeIf { it.running }?.startedAt?.let { " (started ${elapsed(now - it)} ago)" } ?: ""
             return when (run) {
-                FrontPageRun.Idle -> if (observer == ObserverStatus.Publishing) "Publishing the new edition to the Observer site." else "Nothing is printing."
-                FrontPageRun.Cancelled -> "The last print was cancelled."
-                is FrontPageRun.Running ->
+                FrontPageRun.Idle -> {
+                    if (observer == ObserverStatus.Publishing) "Publishing the new edition to the Observer site." else "Nothing is printing."
+                }
+
+                FrontPageRun.Cancelled -> {
+                    "The last print was cancelled."
+                }
+
+                is FrontPageRun.Running -> {
                     "Printing$since: " +
                         when (val step = run.step) {
-                            PrintStep.Probe -> "checking that the user's rankings are ready."
-                            is PrintStep.Pull -> "reading posts, desk ${step.desksDone} of ${step.desksTotal}, ${step.events} posts so far."
-                            is PrintStep.Write ->
+                            PrintStep.Probe -> {
+                                "checking that the user's rankings are ready."
+                            }
+
+                            is PrintStep.Pull -> {
+                                "reading posts, desk ${step.desksDone} of ${step.desksTotal}, ${step.events} posts so far."
+                            }
+
+                            is PrintStep.Write -> {
                                 "the AI is " +
                                     when (step.phase) {
                                         WritePhase.PLANNING -> "planning the page"
@@ -634,21 +664,36 @@ class ObserverToolServer(
                                         WritePhase.ALL_AT_ONCE -> "writing the page"
                                     } + (if (step.round > 1) " (repair round ${step.round})" else "") +
                                     (if (step.chars > 0) ", ${step.chars} characters so far" else "") + "."
-                            is PrintStep.Check -> "checking quotes, pictures and links."
+                            }
+
+                            is PrintStep.Check -> {
+                                "checking quotes, pictures and links."
+                            }
                         }
-                is FrontPageRun.Done ->
+                }
+
+                is FrontPageRun.Done -> {
                     when (val result = run.result) {
-                        is PrintResult.Printed ->
+                        is PrintResult.Printed -> {
                             "The last print finished: “${result.headline ?: "untitled"}”." +
                                 when (observer) {
                                     ObserverStatus.AwaitingConsent -> " It is kept on this device; publish_observer puts it on the public site, once the user agrees."
                                     ObserverStatus.Publishing -> " Publishing it to the Observer site now."
                                     else -> ""
                                 }
-                        is PrintResult.NotReady -> "The last print stopped: the user's rankings aren't ready yet. Try again later."
-                        is PrintResult.Refused -> "The last print failed its checks (${plural(result.violations.size, "problem")}): nothing was kept. Printing again usually works."
+                        }
+
+                        is PrintResult.NotReady -> {
+                            "The last print stopped: the user's rankings aren't ready yet. Try again later."
+                        }
+
+                        is PrintResult.Refused -> {
+                            "The last print failed its checks (${plural(result.violations.size, "problem")}): nothing was kept. Printing again usually works."
+                        }
                     }
-                is FrontPageRun.Failed ->
+                }
+
+                is FrontPageRun.Failed -> {
                     "The last print failed: " +
                         run.failure.name
                             .lowercase()
@@ -657,6 +702,7 @@ class ObserverToolServer(
                         (run.providerSaid.takeIf { it.isNotBlank() }?.let { ": $it" } ?: "") +
                         (run.shortfallSats?.let { ", $it sats short" } ?: "") +
                         (run.resumesAt?.let { ", the key works again ${dateOf(it)}" } ?: "") + "."
+                }
             }
         }
 

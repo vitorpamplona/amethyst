@@ -399,6 +399,7 @@ class RemoteImeView(
                 )
                 true
             }
+
             android.R.id.cut -> {
                 if (selectionStart == selectionEnd) return false
                 // Copy it ourselves (the page's synthetic cut event can't reach the system clipboard), then let
@@ -409,7 +410,10 @@ class RemoteImeView(
                 bridge?.sendImeOp(buildJsonObject { put("type", "ime.cut") }.toString())
                 true
             }
-            else -> super.onTextContextMenuItem(id)
+
+            else -> {
+                super.onTextContextMenuItem(id)
+            }
         }
     }
 
@@ -538,14 +542,30 @@ class RemoteImeView(
                 InputType.TYPE_NULL
             } else {
                 when (focus.inputType) {
-                    "password" -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
-                    "email" -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS
-                    "url" -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-                    "number" -> InputType.TYPE_CLASS_NUMBER
-                    "tel" -> InputType.TYPE_CLASS_PHONE
-                    else ->
+                    "password" -> {
+                        InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
+                    }
+
+                    "email" -> {
+                        InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS
+                    }
+
+                    "url" -> {
+                        InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+                    }
+
+                    "number" -> {
+                        InputType.TYPE_CLASS_NUMBER
+                    }
+
+                    "tel" -> {
+                        InputType.TYPE_CLASS_PHONE
+                    }
+
+                    else -> {
                         InputType.TYPE_CLASS_TEXT or
                             (if (focus.multiline) InputType.TYPE_TEXT_FLAG_MULTI_LINE else InputType.TYPE_TEXT_VARIATION_NORMAL)
+                    }
                 }
             }
         imeOptions = imeActionFor(focus.enterKeyHint, focus.multiline, focus.inputType, focus.hasNext) or EditorInfo.IME_FLAG_NO_FULLSCREEN or EditorInfo.IME_FLAG_NO_EXTRACT_UI
@@ -625,18 +645,40 @@ internal fun imeActionFor(
     hasNext: Boolean,
 ): Int =
     when (enterKeyHint) {
-        "go" -> EditorInfo.IME_ACTION_GO
-        "search" -> EditorInfo.IME_ACTION_SEARCH
-        "send" -> EditorInfo.IME_ACTION_SEND
-        "next" -> EditorInfo.IME_ACTION_NEXT
-        "previous" -> EditorInfo.IME_ACTION_PREVIOUS
-        "done" -> EditorInfo.IME_ACTION_DONE
-        "enter" -> EditorInfo.IME_ACTION_NONE
-        else ->
+        "go" -> {
+            EditorInfo.IME_ACTION_GO
+        }
+
+        "search" -> {
+            EditorInfo.IME_ACTION_SEARCH
+        }
+
+        "send" -> {
+            EditorInfo.IME_ACTION_SEND
+        }
+
+        "next" -> {
+            EditorInfo.IME_ACTION_NEXT
+        }
+
+        "previous" -> {
+            EditorInfo.IME_ACTION_PREVIOUS
+        }
+
+        "done" -> {
+            EditorInfo.IME_ACTION_DONE
+        }
+
+        "enter" -> {
+            EditorInfo.IME_ACTION_NONE
+        }
+
+        else -> {
             when {
                 multiline -> EditorInfo.IME_ACTION_NONE
                 inputType == "search" -> EditorInfo.IME_ACTION_SEARCH
                 hasNext -> EditorInfo.IME_ACTION_NEXT
                 else -> EditorInfo.IME_ACTION_GO
             }
+        }
     }

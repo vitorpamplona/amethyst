@@ -136,7 +136,9 @@ fun FrontPagePrintJobContent(
                 when (val end = job.end) {
                     // The one moving indicator while it runs: the bar below only fills while the desks are read.
                     null -> CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = scheme.primary)
+
                     is PrintJobEnd.Ready -> Icon(MaterialSymbols.CheckCircle, contentDescription = null, tint = scheme.allGoodColor, modifier = Modifier.size(18.dp), filled = true)
+
                     else -> Icon(MaterialSymbols.Error, contentDescription = null, tint = scheme.error, modifier = Modifier.size(18.dp), filled = true)
                 }
             }
@@ -152,7 +154,9 @@ fun FrontPagePrintJobContent(
                 )
                 when (val end = job.end) {
                     null -> ElapsedText(job.startedAt, stringRes(Res.string.front_page_job_tap_to_open))
+
                     is PrintJobEnd.Ready -> DetailText(end.headline?.takeIf { it.isNotBlank() } ?: stringRes(Res.string.front_page_job_tap_to_open))
+
                     // Why, in a sentence of its own: never a fragment glued into the headline.
                     else -> DetailText(printEndShort(end) ?: stringRes(Res.string.front_page_job_tap_to_open))
                 }
@@ -221,9 +225,15 @@ private fun headline(job: FrontPagePrintJob): String =
 @Composable
 fun printStageText(stage: PrintJobStage): String =
     when (stage) {
-        PrintJobStage.Probe -> stringRes(Res.string.front_page_banner_probe)
-        is PrintJobStage.Reading -> stringRes(Res.string.front_page_banner_pull, stage.done, stage.total)
-        is PrintJobStage.Writing ->
+        PrintJobStage.Probe -> {
+            stringRes(Res.string.front_page_banner_probe)
+        }
+
+        is PrintJobStage.Reading -> {
+            stringRes(Res.string.front_page_banner_pull, stage.done, stage.total)
+        }
+
+        is PrintJobStage.Writing -> {
             when {
                 stage.phase == WritePhase.PLANNING -> stringRes(Res.string.front_page_step_planning)
                 stage.round > 1 -> stringRes(Res.string.front_page_banner_fix)
@@ -232,6 +242,13 @@ fun printStageText(stage: PrintJobStage): String =
                 stage.phase == WritePhase.WRITING && stage.section != null -> stringRes(Res.string.front_page_step_writing_section, stage.section!!)
                 else -> stringRes(Res.string.front_page_banner_write)
             }
-        PrintJobStage.Checking -> stringRes(Res.string.front_page_banner_check)
-        PrintJobStage.Publishing -> stringRes(Res.string.front_page_banner_publish)
+        }
+
+        PrintJobStage.Checking -> {
+            stringRes(Res.string.front_page_banner_check)
+        }
+
+        PrintJobStage.Publishing -> {
+            stringRes(Res.string.front_page_banner_publish)
+        }
     }

@@ -284,24 +284,29 @@ fun AndroidNotificationCategorySettings() {
 @Composable
 private fun ChannelStatusBadge(status: NotificationChannels.ChannelStatus) {
     when (status) {
-        NotificationChannels.ChannelStatus.ON ->
+        NotificationChannels.ChannelStatus.ON -> {
             StatusChip(
                 label = stringRes(Res.string.notification_channel_status_on),
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             )
-        NotificationChannels.ChannelStatus.SILENT ->
+        }
+
+        NotificationChannels.ChannelStatus.SILENT -> {
             StatusChip(
                 label = stringRes(Res.string.notification_channel_status_silent),
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        NotificationChannels.ChannelStatus.OFF ->
+        }
+
+        NotificationChannels.ChannelStatus.OFF -> {
             StatusChip(
                 label = stringRes(Res.string.notification_channel_status_off),
                 containerColor = MaterialTheme.colorScheme.errorContainer,
                 contentColor = MaterialTheme.colorScheme.onErrorContainer,
             )
+        }
     }
 }
 

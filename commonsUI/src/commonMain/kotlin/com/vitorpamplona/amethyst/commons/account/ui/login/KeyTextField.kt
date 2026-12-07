@@ -128,8 +128,9 @@ fun KeyTextField(
                 }
             }
         },
+        // VisualTransformation is deprecated along with the value-based text fields this one still is.
         visualTransformation =
-            if (showCharsKey) VisualTransformation.None else PasswordVisualTransformation(),
+            @Suppress("DEPRECATION") if (showCharsKey) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardActions = KeyboardActions(onGo = { onLogin() }),
     )
 }

@@ -111,16 +111,24 @@ class AuthCoordinator(
 
                     val approve =
                         when (account.relayAuthLedger.decide(context, firstParty)) {
-                            RelayAuthVerdict.ALLOW -> true
-                            RelayAuthVerdict.DENY -> false
-                            RelayAuthVerdict.ASK ->
+                            RelayAuthVerdict.ALLOW -> {
+                                true
+                            }
+
+                            RelayAuthVerdict.DENY -> {
+                                false
+                            }
+
+                            RelayAuthVerdict.ASK -> {
                                 when {
                                     // A non-[interactive] pass is an automatic re-auth off an
                                     // `auth-required:` CLOSED (e.g. a Concord channel-plane REQ refused
                                     // because the connection AUTHed before the control plane folded in
                                     // its channel stream keys). It never raises a dialog: only identities
                                     // already approved (ledger ALLOWs, session grants, stream keys) re-send.
-                                    !interactive -> false
+                                    !interactive -> {
+                                        false
+                                    }
 
                                     // On a relay that hosts our Concord planes, the derived stream-key AUTHs
                                     // ride this same answer and must not wait on a dialog. The account's
@@ -139,8 +147,11 @@ class AuthCoordinator(
                                     // (relay, account) pair. In practice this rarely means two dialogs: for
                                     // everything except reading a follow, isFirstParty already drops every
                                     // account without its own reason to be on this relay.
-                                    else -> applyChoice(account, relayUrl, prompt(account, relayUrl, context))
+                                    else -> {
+                                        applyChoice(account, relayUrl, prompt(account, relayUrl, context))
+                                    }
                                 }
+                            }
                         }
 
                     if (approve) {
@@ -198,10 +209,12 @@ class AuthCoordinator(
                 account.relayAuthLedger.grantForSession(relayUrl.url)
                 true
             }
+
             UserAuthChoice.ALWAYS_ALLOW -> {
                 account.relayAuthLedger.setDecision(relayUrl.url, RelayAuthDecision.ALLOW)
                 true
             }
+
             UserAuthChoice.ALWAYS_ALLOW_EVERYWHERE -> {
                 // No per-relay decision is stored: the policy already answers this relay, and an
                 // exception on top of it would survive a later switch back to "decide per relay". The UI
@@ -209,15 +222,20 @@ class AuthCoordinator(
                 applyPolicyEverywhere(account.pubKey, RelayAuthPolicy.ALWAYS)
                 true
             }
+
             UserAuthChoice.BLOCK -> {
                 account.relayAuthLedger.setDecision(relayUrl.url, RelayAuthDecision.DENY)
                 false
             }
+
             UserAuthChoice.NEVER_ALLOW_EVERYWHERE -> {
                 applyPolicyEverywhere(account.pubKey, RelayAuthPolicy.NEVER)
                 false
             }
-            UserAuthChoice.DISMISS -> false
+
+            UserAuthChoice.DISMISS -> {
+                false
+            }
         }
 
     /**

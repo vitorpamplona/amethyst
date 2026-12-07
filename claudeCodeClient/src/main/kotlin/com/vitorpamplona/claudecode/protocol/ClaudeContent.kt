@@ -40,16 +40,27 @@ object ClaudeContent {
     fun parse(element: JsonElement): ContentBlock {
         val obj = element as? JsonObject ?: return ContentBlock.Other(null, element)
         return when (val type = obj.string("type")) {
-            "text" -> ContentBlock.Text(obj.string("text") ?: "")
-            "thinking" -> ContentBlock.Thinking(obj.string("thinking") ?: "")
-            "redacted_thinking" -> ContentBlock.Thinking("")
-            "tool_use", "server_tool_use" ->
+            "text" -> {
+                ContentBlock.Text(obj.string("text") ?: "")
+            }
+
+            "thinking" -> {
+                ContentBlock.Thinking(obj.string("thinking") ?: "")
+            }
+
+            "redacted_thinking" -> {
+                ContentBlock.Thinking("")
+            }
+
+            "tool_use", "server_tool_use" -> {
                 ContentBlock.ToolUse(
                     id = obj.string("id") ?: "",
                     name = obj.string("name") ?: "",
                     input = obj["input"] as? JsonObject ?: JsonObject(emptyMap()),
                 )
-            "tool_result" ->
+            }
+
+            "tool_result" -> {
                 ContentBlock.ToolResult(
                     toolUseId = obj.string("tool_use_id") ?: "",
                     text = toolResultText(obj["content"]),
@@ -61,8 +72,15 @@ object ClaudeContent {
                             .filter { it.string("type") == "image" }
                             .map { image(it) },
                 )
-            "image" -> image(obj)
-            else -> ContentBlock.Other(type, obj)
+            }
+
+            "image" -> {
+                image(obj)
+            }
+
+            else -> {
+                ContentBlock.Other(type, obj)
+            }
         }
     }
 
@@ -80,15 +98,25 @@ object ClaudeContent {
     /** A tool result's text: a string, or the text blocks of an array (its images are kept apart, see [parse]). */
     private fun toolResultText(content: JsonElement?): String =
         when (content) {
-            null -> ""
-            is JsonPrimitive -> if (content.isString) content.content else content.toString()
-            is JsonArray ->
+            null -> {
+                ""
+            }
+
+            is JsonPrimitive -> {
+                if (content.isString) content.content else content.toString()
+            }
+
+            is JsonArray -> {
                 content
                     .filter { (it as? JsonObject)?.string("type") != "image" }
                     .joinToString("\n") { block ->
                         val obj = block as? JsonObject
                         if (obj?.string("type") == "text") obj.string("text") ?: "" else block.toString()
                     }
-            is JsonObject -> content.toString()
+            }
+
+            is JsonObject -> {
+                content.toString()
+            }
         }
 }

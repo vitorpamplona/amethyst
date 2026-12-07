@@ -80,9 +80,18 @@ class OsScheduler(
         if (isNoOp) return
         try {
             when (os) {
-                HostOs.MAC -> unregisterMac()
-                HostOs.WINDOWS -> unregisterWindows()
-                HostOs.LINUX -> unregisterLinux()
+                HostOs.MAC -> {
+                    unregisterMac()
+                }
+
+                HostOs.WINDOWS -> {
+                    unregisterWindows()
+                }
+
+                HostOs.LINUX -> {
+                    unregisterLinux()
+                }
+
                 HostOs.UNKNOWN -> {}
             }
         } catch (e: Exception) {

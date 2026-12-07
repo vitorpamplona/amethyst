@@ -337,10 +337,15 @@ internal object StatusReport {
                     // The store supersedes replaceables, so each of these is
                     // normally a single row — keep the newest anyway.
                     is MetadataEvent -> if (isNewer(event, profile)) profile = event
+
                     is ContactListEvent -> if (isNewer(event, contacts)) contacts = event
+
                     is AdvertisedRelayListEvent -> if (isNewer(event, relayList)) relayList = event
+
                     is DmRelayListEvent -> if (isNewer(event, dmInbox)) dmInbox = event
+
                     is CashuWalletEvent -> wallet = true
+
                     else -> Unit
                 }
             }
@@ -403,8 +408,10 @@ internal object StatusReport {
         val storage = secretStorageLabel(identity.secret)
         return when {
             identity.secret != null -> SignerInfo("local", storage, true, null)
+
             // Pre-secret-store data-dirs kept the key inline; still signable.
             identity.privKeyHex != null || identity.nsec != null -> SignerInfo("local", "legacy-plaintext", true, null)
+
             else -> SignerInfo("read-only", null, false, null)
         }
     }

@@ -80,20 +80,45 @@ class DecryptedMediaFiles(
         url: String,
     ): String =
         when (mimeType?.substringBefore(';')?.trim()?.lowercase()) {
-            "video/mp4" -> "mp4"
-            "video/quicktime" -> "mov"
-            "video/webm" -> "webm"
-            "audio/mp4", "audio/x-m4a", "audio/m4a" -> "m4a"
-            "audio/aac" -> "aac"
-            "audio/mpeg", "audio/mp3" -> "mp3"
-            "audio/ogg", "audio/opus" -> "ogg"
-            "audio/wav", "audio/x-wav" -> "wav"
-            else ->
+            "video/mp4" -> {
+                "mp4"
+            }
+
+            "video/quicktime" -> {
+                "mov"
+            }
+
+            "video/webm" -> {
+                "webm"
+            }
+
+            "audio/mp4", "audio/x-m4a", "audio/m4a" -> {
+                "m4a"
+            }
+
+            "audio/aac" -> {
+                "aac"
+            }
+
+            "audio/mpeg", "audio/mp3" -> {
+                "mp3"
+            }
+
+            "audio/ogg", "audio/opus" -> {
+                "ogg"
+            }
+
+            "audio/wav", "audio/x-wav" -> {
+                "wav"
+            }
+
+            else -> {
                 url
                     .substringBefore('?')
                     .substringAfterLast('/')
                     .substringAfterLast('.', "mp4")
                     .takeIf { it.length in 2..4 } ?: "mp4"
+            }
         }
 
     companion object {

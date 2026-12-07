@@ -370,6 +370,7 @@ private fun ThreadRow(
             title = event.title()?.takeIf { it.isNotBlank() } ?: untitled
             preview = event.content.replace('\n', ' ').trim()
         }
+
         is ForumPostEvent -> {
             val body = event.body().trim()
             title = body.substringBefore('\n').trim().ifEmpty { untitled }
@@ -377,6 +378,7 @@ private fun ThreadRow(
             // first line) avoids duplicating the first line when it had trailing spaces before the \n.
             preview = body.substringAfter('\n', "").replace('\n', ' ').trim()
         }
+
         else -> {
             title = untitled
             preview = ""

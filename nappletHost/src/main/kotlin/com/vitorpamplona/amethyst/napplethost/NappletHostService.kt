@@ -161,7 +161,7 @@ class NappletHostService : Service() {
         tabs.values.toList().forEach(::closeTab)
         tabs.clear()
         if (brokerBound) {
-            runCatching { unbindService(brokerConnection) }
+            val _ = runCatching { unbindService(brokerConnection) }
             brokerBound = false
         }
         super.onDestroy()
@@ -183,7 +183,11 @@ class NappletHostService : Service() {
                 }
                 replyWithAdapter(tab)
             }
-            NappletEmbedContract.MSG_BACK -> tabFor(msg)?.liveWebView()?.let { if (it.canGoBack()) it.goBack() }
+
+            NappletEmbedContract.MSG_BACK -> {
+                tabFor(msg)?.liveWebView()?.let { if (it.canGoBack()) it.goBack() }
+            }
+
             NappletEmbedContract.MSG_RELOAD -> {
                 val tab = tabFor(msg) ?: return true
                 // The client re-reads Tor's port on a retry: it may have come up (or moved) since the tab was made.
@@ -201,45 +205,64 @@ class NappletHostService : Service() {
                     tab.liveWebView()?.reload()
                 }
             }
+
             // onPause()/onResume() are per-WebView (pause/resume THIS surface's JS/DOM). Do NOT call
             // pauseTimers()/resumeTimers(): they are process-global and would freeze/thaw every WebView in
             // `:napplet` (the browser embed + other napplets), whose lifecycles are independent of this one.
-            NappletEmbedContract.MSG_CLOSE_SESSION -> tabFor(msg)?.let(::closeTab)
-            NappletEmbedContract.MSG_PAUSE ->
+            NappletEmbedContract.MSG_CLOSE_SESSION -> {
+                tabFor(msg)?.let(::closeTab)
+            }
+
+            NappletEmbedContract.MSG_PAUSE -> {
                 tabFor(msg)?.let {
                     it.paused = true
                     it.liveWebView()?.onPause()
                     it.session?.setAttended(it.mayAct)
                 }
-            NappletEmbedContract.MSG_RESUME ->
+            }
+
+            NappletEmbedContract.MSG_RESUME -> {
                 tabFor(msg)?.let {
                     it.paused = false
                     it.liveWebView()?.onResume()
                     it.session?.setAttended(it.mayAct)
                 }
-            NappletEmbedContract.MSG_SET_ATTENDED ->
+            }
+
+            NappletEmbedContract.MSG_SET_ATTENDED -> {
                 tabFor(msg)?.let {
                     it.attended = msg.data?.getBoolean(NappletEmbedContract.KEY_ATTENDED, false) ?: false
                     it.session?.setAttended(it.mayAct)
                 }
+            }
+
             NappletEmbedContract.MSG_IME_OP -> {
                 val tab = tabFor(msg) ?: return true
                 val payload = msg.data?.getString(NappletEmbedContract.KEY_IME_PAYLOAD) ?: return true
                 // The proxy can belong to a page that has already gone away; that must not crash the sandbox.
                 tab.session?.postToShell(payload)
             }
-            NappletEmbedContract.MSG_MAGNIFIER_REQUEST -> onMagnifierRequest(msg)
+
+            NappletEmbedContract.MSG_MAGNIFIER_REQUEST -> {
+                onMagnifierRequest(msg)
+            }
+
             NappletEmbedContract.MSG_FIND -> {
                 val wv = tabFor(msg)?.liveWebView() ?: return true
                 val query = msg.data?.getString(NappletEmbedContract.KEY_FIND_QUERY).orEmpty()
                 if (query.isEmpty()) wv.clearMatches() else wv.findAllAsync(query)
             }
-            NappletEmbedContract.MSG_FIND_NEXT -> tabFor(msg)?.liveWebView()?.findNext(msg.data?.getBoolean(NappletEmbedContract.KEY_FIND_FORWARD, true) ?: true)
+
+            NappletEmbedContract.MSG_FIND_NEXT -> {
+                tabFor(msg)?.liveWebView()?.findNext(msg.data?.getBoolean(NappletEmbedContract.KEY_FIND_FORWARD, true) ?: true)
+            }
+
             NappletEmbedContract.MSG_SET_TEXT_ZOOM -> {
                 val tab = tabFor(msg) ?: return true
                 tab.textZoom = msg.data?.getInt(NappletEmbedContract.KEY_TEXT_ZOOM, tab.textZoom) ?: tab.textZoom
                 tab.liveWebView()?.let { BrowserWebTools.setTextZoom(it, tab.textZoom) }
             }
+
             NappletEmbedContract.MSG_FILE_CHOOSER_RESULT -> {
                 val tab = tabFor(msg) ?: return true
                 val data = msg.data ?: return true
@@ -249,7 +272,10 @@ class NappletHostService : Service() {
                 val uris = data.getStringArray(NappletEmbedContract.KEY_FILE_CHOOSER_URIS)?.map(String::toUri)
                 tab.fileChooser.deliver(id, uris?.toTypedArray())
             }
-            else -> return false
+
+            else -> {
+                return false
+            }
         }
         return true
     }
@@ -368,24 +394,33 @@ class NappletHostService : Service() {
             tab.toClient(Message.obtain(null, NappletEmbedContract.MSG_SESSION_STATE).apply { data = Bundle().also { NappletEmbedContract.putSessionState(it, state) } })
             when (state) {
                 // The files are being fetched (a webxdc archive can take a while): the client shows its spinner.
-                NappletSessionState.Loading, NappletSessionState.WaitingForTor -> pushLoadState(tab, isLoading = true)
+                NappletSessionState.Loading, NappletSessionState.WaitingForTor -> {
+                    pushLoadState(tab, isLoading = true)
+                }
+
                 NappletSessionState.Showing -> {}
-                is NappletSessionState.Failed ->
+
+                is NappletSessionState.Failed -> {
                     when (state.reason) {
                         // Fail closed: Tor wanted and not running, or a WebView that can't take WebRTC away.
                         // The client's Retry sends the port once Tor is up.
-                        NappletFailure.ROUTE_BLOCKED, NappletFailure.ENGINE -> reportRouteBlocked(tab)
+                        NappletFailure.ROUTE_BLOCKED, NappletFailure.ENGINE -> {
+                            reportRouteBlocked(tab)
+                        }
+
                         // No server returned the files: the client's retry builds the tab again, with a new download.
                         NappletFailure.UNREACHABLE -> {
                             tab.loadFailed = true
                             pushLoadState(tab, isLoading = false)
                         }
+
                         // The view is gone; the client's MSG_RELOAD rebuilds it in the same surface.
                         NappletFailure.RENDERER_GONE -> {
                             tab.loadFailed = true
                             pushLoadState(tab, isLoading = false, rendererGone = true)
                         }
                     }
+                }
             }
         }
 

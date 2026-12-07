@@ -74,6 +74,8 @@ fun ChannelNamePreview() {
 
             HorizontalDivider(thickness = DividerThickness)
 
+            // Deprecated: the replacement overload takes ListItemShapes and ListItemElevation: not a drop-in.
+            @Suppress("DEPRECATION")
             ListItem(
                 headlineContent = {
                     Row(verticalAlignment = Alignment.CenterVertically) {

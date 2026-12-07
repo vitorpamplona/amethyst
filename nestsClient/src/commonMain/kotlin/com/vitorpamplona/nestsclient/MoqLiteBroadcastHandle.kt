@@ -73,8 +73,8 @@ internal class MoqLiteBroadcastHandle(
             // Even on cancel, run the rest of cleanup before rethrowing
             // — broadcaster.stop already cancels its own job, so the
             // mic + encoder + publisher are owed their close paths.
-            runCatching { catalogPublisher.close() }
-            runCatching { publisher.close() }
+            val _ = runCatching { catalogPublisher.close() }
+            val _ = runCatching { publisher.close() }
             parent.broadcastClosed(this)
             throw ce
         } catch (_: Throwable) {
@@ -86,7 +86,7 @@ internal class MoqLiteBroadcastHandle(
         try {
             publisher.close()
         } catch (ce: kotlinx.coroutines.CancellationException) {
-            runCatching { catalogPublisher.close() }
+            val _ = runCatching { catalogPublisher.close() }
             parent.broadcastClosed(this)
             throw ce
         } catch (_: Throwable) {

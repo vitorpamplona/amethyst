@@ -167,18 +167,26 @@ private fun NostrApp(
         HorizontalDivider()
         Box(Modifier.fillMaxWidth().weight(1f)) {
             when (val current = state) {
-                is NappletSessionState.Showing -> OffscreenPage(view, Modifier.fillMaxSize(), wheelNeedsFocus = false)
+                is NappletSessionState.Showing -> {
+                    OffscreenPage(view, Modifier.fillMaxSize(), wheelNeedsFocus = false)
+                }
+
                 is NappletSessionState.Loading -> {
                     val download by session.download.collectAsState()
                     LoadingPane(host, download, title)
                 }
-                is NappletSessionState.WaitingForTor -> WaitingPane(stringRes(Res.string.tor_waiting))
-                is NappletSessionState.Failed ->
+
+                is NappletSessionState.WaitingForTor -> {
+                    WaitingPane(stringRes(Res.string.tor_waiting))
+                }
+
+                is NappletSessionState.Failed -> {
                     when (current.reason) {
                         NappletFailure.UNREACHABLE -> MessagePane(stringRes(Res.string.napplet_desktop_failed_fetch, title), onRetry = viewModel::retry)
                         NappletFailure.ENGINE, NappletFailure.RENDERER_GONE -> EngineFailurePane(host.engine, onRetry = viewModel::retry)
                         NappletFailure.ROUTE_BLOCKED -> MessagePane(stringRes(Res.string.napplet_desktop_failed_route, title), onRetry = viewModel::retry)
                     }
+                }
             }
         }
     }

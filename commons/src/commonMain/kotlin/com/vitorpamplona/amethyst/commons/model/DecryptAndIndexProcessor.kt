@@ -125,7 +125,9 @@ class EventProcessor(
             is CallHangupEvent,
             is CallRejectEvent,
             is CallRenegotiateEvent,
-            -> callManager?.onSignalingEvent(event)
+            -> {
+                callManager?.onSignalingEvent(event)
+            }
 
             is ChatroomKeyable -> {
                 // A DM protocol turned off in Settings › Messages never reaches the rooms; admit checks
@@ -135,15 +137,25 @@ class EventProcessor(
                 }
             }
 
-            is DraftWrapEvent -> draftHandler.add(event, eventNote, publicNote)
+            is DraftWrapEvent -> {
+                draftHandler.add(event, eventNote, publicNote)
+            }
 
-            is GroupEvent -> groupEventHandler.add(event, eventNote, publicNote)
+            is GroupEvent -> {
+                groupEventHandler.add(event, eventNote, publicNote)
+            }
 
-            is GiftWrapEvent -> giftWrapHandler.add(event, eventNote, publicNote)
+            is GiftWrapEvent -> {
+                giftWrapHandler.add(event, eventNote, publicNote)
+            }
 
-            is SealEvent -> sealHandler.add(event, eventNote, publicNote)
+            is SealEvent -> {
+                sealHandler.add(event, eventNote, publicNote)
+            }
 
-            is ZapRequestEvent -> zapRequest.add(event, eventNote, publicNote)
+            is ZapRequestEvent -> {
+                zapRequest.add(event, eventNote, publicNote)
+            }
         }
     }
 
@@ -469,7 +481,7 @@ private suspend fun processMarmotWelcomeFlow(
             // notification; the device-group runtime sends the first Commit.
             Log.d("MarmotDbg") { "processMarmotWelcomeFlow: joined the device group ${result.nostrGroupId.take(8)}…" }
             account.marmotGroupList.notifyGroupChanged(result.nostrGroupId)
-            account.marmotDevices?.afterIngest()
+            account.marmotDevices.afterIngest()
             // The link consumed this device's published KeyPackage: replace it, announced in the
             // roster now that the first Commit is out.
             if (result.needsKeyPackageRotation) account.marmot.publishMarmotKeyPackages()

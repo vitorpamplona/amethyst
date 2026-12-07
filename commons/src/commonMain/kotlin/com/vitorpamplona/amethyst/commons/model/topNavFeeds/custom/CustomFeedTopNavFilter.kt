@@ -84,14 +84,27 @@ class CustomFeedTopNavFilter(
 
     override fun toPerRelayFlow(cache: ICacheProvider): Flow<CustomFeedTopNavPerRelayFilterSet> =
         when {
-            source == null -> MutableStateFlow(CustomFeedTopNavPerRelayFilterSet(emptyMap()))
-            authorsByOutbox != null ->
+            source == null -> {
+                MutableStateFlow(CustomFeedTopNavPerRelayFilterSet(emptyMap()))
+            }
+
+            authorsByOutbox != null -> {
                 combine(OutboxRelayLoader().toAuthorsPerRelayFlow(authorsByOutbox, cache) { it }, blockedRelays) { perRelay, blocked ->
                     byOutbox(perRelay.minus(blocked))
                 }
-            ownRelays.isNotEmpty() -> MutableStateFlow(everywhere(ownRelays))
-            proxyRelays.isNotEmpty() -> MutableStateFlow(everywhere(proxyRelays))
-            else -> followsRelays.map { everywhere(it) }
+            }
+
+            ownRelays.isNotEmpty() -> {
+                MutableStateFlow(everywhere(ownRelays))
+            }
+
+            proxyRelays.isNotEmpty() -> {
+                MutableStateFlow(everywhere(proxyRelays))
+            }
+
+            else -> {
+                followsRelays.map { everywhere(it) }
+            }
         }
 
     override fun startValue(cache: ICacheProvider): CustomFeedTopNavPerRelayFilterSet =

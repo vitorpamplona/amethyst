@@ -434,7 +434,7 @@ class NappletBrokerService : Service() {
                             }
                         }
                 }
-            runCatching { replyTo.send(reply) }
+            val _ = runCatching { replyTo.send(reply) }
             return true
         }
 
@@ -528,7 +528,7 @@ class NappletBrokerService : Service() {
                     Message.obtain(null, NappletIpc.MSG_BROWSER_TOKEN).apply {
                         this.data = Bundle().apply { putString(NappletIpc.KEY_BROWSER_ORIGIN, origin) }
                     }
-                runCatching { replyTo.send(refusal) }
+                val _ = runCatching { replyTo.send(refusal) }
                 return true
             }
             val token = NappletLaunchRegistry.register(identity, NappletCapability.WEBSITE_CAPABILITIES, mintAccount.pubKey, browserOrigin = true)
@@ -540,7 +540,7 @@ class NappletBrokerService : Service() {
                             putString(NappletIpc.KEY_LAUNCH_TOKEN, token)
                         }
                 }
-            runCatching { replyTo.send(response) }
+            val _ = runCatching { replyTo.send(response) }
             return true
         }
 
@@ -566,7 +566,7 @@ class NappletBrokerService : Service() {
                     Message.obtain(null, NappletIpc.MSG_TOKEN_UNKNOWN).apply {
                         this.data = Bundle().apply { putString(NappletIpc.KEY_LAUNCH_TOKEN, launchToken) }
                     }
-                runCatching { replyTo.send(unknown) }
+                val _ = runCatching { replyTo.send(unknown) }
             }
             return true
         }

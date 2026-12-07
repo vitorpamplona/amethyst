@@ -105,8 +105,14 @@ fun InLineIconRenderer(
                 wordsInOrder.forEachIndexed { idx, value ->
                     withStyle(style) {
                         when (value) {
-                            is CustomEmoji.TextType -> append(value.text)
-                            is CustomEmoji.ImageUrlType -> appendInlineContent("inlineContent$idx", "[icon]")
+                            is CustomEmoji.TextType -> {
+                                append(value.text)
+                            }
+
+                            is CustomEmoji.ImageUrlType -> {
+                                appendInlineContent("inlineContent$idx", "[icon]")
+                            }
+
                             else -> {}
                         }
                     }
@@ -400,8 +406,14 @@ fun ClickableInLineIconRenderer(
                 wordsInOrder.forEachIndexed { idx, value ->
                     withLink(LinkAnnotation.Clickable("link", linkStyles) { currentOnClick() }) {
                         when (value) {
-                            is CustomEmoji.TextType -> append(value.text)
-                            is CustomEmoji.ImageUrlType -> appendInlineContent("inlineContent$idx", "[icon]")
+                            is CustomEmoji.TextType -> {
+                                append(value.text)
+                            }
+
+                            is CustomEmoji.ImageUrlType -> {
+                                appendInlineContent("inlineContent$idx", "[icon]")
+                            }
+
                             else -> {}
                         }
                     }

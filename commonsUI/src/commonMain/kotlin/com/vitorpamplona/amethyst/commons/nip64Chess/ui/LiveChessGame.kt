@@ -406,14 +406,22 @@ private fun GameStatusLine(
 
     val claimable by rememberClaimable(game)
     when {
-        canPlay && game.canAcceptDraw ->
+        canPlay && game.canAcceptDraw -> {
             StatusAction(stringRes(Res.string.chess_draw_offered_to_you), stringRes(Res.string.chess_accept_draw), onAcceptDraw)
+        }
+
         canPlay && claimable -> {
             val days = ((TimeUtils.now() - (game.state.lastMoveAt ?: TimeUtils.now())) / 86_400L).toInt()
             StatusAction(pluralStringRes(Res.plurals.chess_opponent_inactive_days, days, days), stringRes(Res.string.chess_claim_win), onClaimAbandonment)
         }
-        drawOfferArmed -> StatusNote(stringRes(Res.string.chess_draw_offer_armed))
-        game.drawOfferedBy != null && game.drawOfferedBy == game.myColor -> StatusNote(stringRes(Res.string.chess_draw_offer_sent))
+
+        drawOfferArmed -> {
+            StatusNote(stringRes(Res.string.chess_draw_offer_armed))
+        }
+
+        game.drawOfferedBy != null && game.drawOfferedBy == game.myColor -> {
+            StatusNote(stringRes(Res.string.chess_draw_offer_sent))
+        }
     }
 }
 

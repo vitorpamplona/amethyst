@@ -397,12 +397,18 @@ fun WorkoutDisplay(
         }
 
         when (heroKind) {
-            HeroKind.DISTANCE ->
+            HeroKind.DISTANCE -> {
                 WorkoutHero(distance!!.value.trimmed(), distance.unit, stringRes(Res.string.workout_distance))
-            HeroKind.STEPS ->
+            }
+
+            HeroKind.STEPS -> {
                 WorkoutHero(steps!!.toString(), null, stringRes(Res.string.workout_steps))
-            HeroKind.DURATION ->
+            }
+
+            HeroKind.DURATION -> {
                 WorkoutHero(DurationTag.formatTime(duration!!), null, stringRes(Res.string.workout_duration))
+            }
+
             HeroKind.NONE -> {}
         }
 

@@ -148,7 +148,8 @@ class IosNappletFilePort : NappletFilePort {
                         if (!data.asNSData().writeToURL(entry.file, atomically = true)) throw NappletFsException(NappletFsError.IO_ERROR)
                         data.size.toLong()
                     }
-                    NappletFsWriteMode.Append ->
+
+                    NappletFsWriteMode.Append -> {
                         withWriter(entry.file) { file ->
                             val start = file.seekToEndOfFile()
                             try {
@@ -159,12 +160,15 @@ class IosNappletFilePort : NappletFilePort {
                             }
                             sizeAt(path)
                         }
-                    is NappletFsWriteMode.Patch ->
+                    }
+
+                    is NappletFsWriteMode.Patch -> {
                         withWriter(entry.file) { file ->
                             file.seekToFileOffset(mode.offset.toULong())
                             file.writeData(data.asNSData())
                             sizeAt(path)
                         }
+                    }
                 }
             }
         }

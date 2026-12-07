@@ -156,7 +156,7 @@ class Context(
     private val dnsStore =
         SurgeDnsStore(dataDir.dnsCacheFile, surgeDns).also {
             // Best-effort warm start (~25KB read); a corrupt/missing blob just means a cold cache.
-            runCatching { it.load() }
+            val _ = runCatching { it.load() }
         }
 
     // Internal (not private) so [CashuContext] can reuse the shared instance
@@ -619,6 +619,18 @@ class Context(
             drain(bootstrapRelays().associateWith { listOf(filter) })
         }
         return nip65WriteRelays()
+    }
+
+    /**
+     * Asks [bootstrapRelays] and [indexRelays] for this account's kind:10002 even when one is
+     * stored, for a caller that must not act on a stale list; the newest copy is then what
+     * [relaysOf] returns. False when no relay answered, so "could not check" never reads as the
+     * stored copy. `AMY_BOOTSTRAP_RELAYS` replaces the whole set, as in [bootstrapRelays].
+     */
+    suspend fun refreshOwnRelayList(): Boolean {
+        val filter = Filter(authors = listOf(identity.pubKeyHex), kinds = listOf(AdvertisedRelayListEvent.KIND), limit = 1)
+        val lookup = bootstrapOverride() ?: (bootstrapRelays() + indexRelays())
+        return drainResult(lookup.associateWith { listOf(filter) }).anyRelayServed
     }
 
     /**
@@ -1146,7 +1158,7 @@ class Context(
         // Persist the DNS cache (shared dir, account-independent) so the next run's
         // connection storm starts with every known host pre-resolved. Best-effort:
         // a failed save must never break the run it is summarizing.
-        runCatching { dnsStore.save() }
+        val _ = runCatching { dnsStore.save() }
         (signer as? NostrSignerRemote)?.let {
             try {
                 it.closeSubscription()

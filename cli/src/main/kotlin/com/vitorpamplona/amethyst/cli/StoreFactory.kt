@@ -81,11 +81,13 @@ object StoreFactory {
                 dataDir.eventsDbFile.parentFile?.mkdirs()
                 EventStore(dbName = dataDir.eventsDbFile.absolutePath, relay = null)
             }
-            StoreBackend.FS ->
+
+            StoreBackend.FS -> {
                 FsEventStore(
                     root = Path(dataDir.eventsDir.absolutePath),
                     eventToJson = { KiteWriter.toPrettyJson(it) },
                 )
+            }
         }
 
     /**
@@ -99,16 +101,18 @@ object StoreFactory {
      */
     fun openExistingShared(rootBase: File): IEventStore? =
         when (backend()) {
-            StoreBackend.SQLITE ->
+            StoreBackend.SQLITE -> {
                 DataDir
                     .sharedEventsDbFile(rootBase)
                     .takeIf { it.isFile }
                     ?.let { EventStore(dbName = it.absolutePath, relay = null) }
+            }
 
-            StoreBackend.FS ->
+            StoreBackend.FS -> {
                 DataDir
                     .sharedEventsDir(rootBase)
                     .takeIf { it.isDirectory }
                     ?.let { FsEventStore(root = Path(it.absolutePath), eventToJson = { KiteWriter.toPrettyJson(it) }) }
+            }
         }
 }

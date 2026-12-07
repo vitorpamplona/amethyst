@@ -435,27 +435,34 @@ fun ClaudeCodeChatScreen(
                     switching = true
                     true
                 }
+
                 // Questions wait: Esc dismisses them, unless the user has started answering. Enter
                 // belongs to the card's own fields.
                 pending?.questions != null && event.key == Key.Escape -> {
                     if (questionForm?.hasInput != true) viewModel.dismissQuestions(pending)
                     true
                 }
+
                 // An approval waits: Esc denies; Enter, with nothing typed, gives the default answer.
                 pending != null && pending.questions == null && event.key == Key.Escape -> {
                     viewModel.deny(pending)
                     true
                 }
+
                 pending != null && pending.questions == null && event.key == Key.Enter && !event.isShiftPressed && composerText.text.isBlank() -> {
                     if (pending.defaultToNo) viewModel.deny(pending) else viewModel.approve(pending, always = false)
                     true
                 }
+
                 // Otherwise Esc stops the turn, as in the terminal.
                 pending == null && event.key == Key.Escape && state.isBusy -> {
                     viewModel.interrupt()
                     true
                 }
-                else -> false
+
+                else -> {
+                    false
+                }
             }
         }
 
@@ -713,7 +720,9 @@ fun ClaudeCodeChatScreen(
                                         when {
                                             // Open questions hold the turn: a message now is the reply to them, not the next prompt.
                                             asking != null && images.isEmpty() && !text.startsWith("/") -> viewModel.answerQuestions(asking, PermissionDecision.Answer(emptyMap(), reply = text))
+
                                             images.isEmpty() -> viewModel.send(text)
+
                                             else -> viewModel.send(text, images.map { it.input }, images.map { it.file })
                                         }
                                     },
@@ -769,6 +778,7 @@ internal fun rememberChatLinks(nav: INav?): (String) -> Unit {
                 when {
                     // GitHub sends /issues/N on to the pull request when N is one.
                     gitHub != null && tag.isNotEmpty() && tag.all { it.isDigit() } -> uriHandler.openUri("https://github.com/$gitHub/issues/$tag")
+
                     nav != null -> nav.nav(Route.Hashtag(tag))
                 }
             }
@@ -963,30 +973,45 @@ private fun Messages(
                     val turnLive = turnRunning || state.status == ChatStatus.NEEDS_APPROVAL
                     val rowContent: @Composable (ChatRow) -> Unit = { row ->
                         when (row) {
-                            is ChatRow.ToolGroup -> ToolGroupRow(row, state.cwd, turnRunning)
-                            is ChatRow.Published ->
+                            is ChatRow.ToolGroup -> {
+                                ToolGroupRow(row, state.cwd, turnRunning)
+                            }
+
+                            is ChatRow.Published -> {
                                 PublishedRow(
                                     row,
                                     state.cwd,
                                     turnLive,
                                     waitingForApproval = state.pendingPermissions.any { it.toolUseId == row.call.toolUseId },
                                 )
-                            is ChatRow.Single ->
+                            }
+
+                            is ChatRow.Single -> {
                                 when (val item = row.item) {
                                     // A new turn: more room above it than between the parts of a reply.
-                                    is ChatItem.UserText ->
+                                    is ChatItem.UserText -> {
                                         Box(Modifier.padding(top = GroupGap - PartGap)) {
                                             UserBubble(item.text, item.images, textStyle, onLink, onEditFrom?.let { edit -> { edit(item) } }, onOpenImage)
                                         }
-                                    is ChatItem.AssistantText -> ChatMarkdown(item.text, onLink, Modifier.fillMaxWidth(), style = markdownStyle, textStyle = textStyle, codeBlocks = true)
-                                    is ChatItem.ToolCall ->
+                                    }
+
+                                    is ChatItem.AssistantText -> {
+                                        ChatMarkdown(item.text, onLink, Modifier.fillMaxWidth(), style = markdownStyle, textStyle = textStyle, codeBlocks = true)
+                                    }
+
+                                    is ChatItem.ToolCall -> {
                                         when (ToolKind.of(item.name)) {
                                             ToolKind.EDIT -> FileChangeRow(item, state.cwd, turnRunning)
                                             ToolKind.QUESTION -> QuestionCallRow(item, waiting = busy)
                                             else -> ToolCallRow(item, state.cwd, turnRunning)
                                         }
-                                    is ChatItem.Notice -> NoticeRow(item, onRetry = onRetry?.takeIf { !busy && item === state.items.lastOrNull() })
+                                    }
+
+                                    is ChatItem.Notice -> {
+                                        NoticeRow(item, onRetry = onRetry?.takeIf { !busy && item === state.items.lastOrNull() })
+                                    }
                                 }
+                            }
                         }
                     }
                     val newSince = state.newSince
@@ -1080,20 +1105,28 @@ private fun ProposalActivity(
                 val event = reply.event ?: return@filter false
                 if (event.pubKey == me || reply.idHex in reviewed) return@filter false
                 if (event.pubKey !in trusted && !accountViewModel.account.isFollowing(event.pubKey)) return@filter false
+                // GitReplyEvent (kind 1622) is replaced by NIP-22 comments, but older repositories still carry it.
+                @Suppress("DEPRECATION")
                 when (event) {
                     is CommentEvent, is GitReplyEvent -> event.content.isNotBlank()
+
                     // A verdict counts when it asks for something or says why.
                     is GitReviewEvent -> event.content.isNotBlank() || event.verdict() in ACTIONABLE_VERDICTS
+
                     else -> false
                 }
             }
         }
 
     when (status) {
-        is GitStatusAppliedEvent ->
+        is GitStatusAppliedEvent -> {
             ActionBanner(stringRes(Res.string.claude_code_proposal_merged), stringRes(Res.string.claude_code_remove_worktree), onRemoveWorktree)
-        is GitStatusClosedEvent ->
+        }
+
+        is GitStatusClosedEvent -> {
             ActionBanner(stringRes(Res.string.claude_code_proposal_closed), stringRes(Res.string.claude_code_view_proposal)) { nav.nav(Route.Note(proposalId)) }
+        }
+
         else -> {}
     }
     if (comments.isNotEmpty()) {
@@ -1144,7 +1177,10 @@ private fun reviewItem(note: Note): ReviewItem {
     val location = (event as? CommentEvent)?.gitCodeLocation()
     val heading =
         when {
-            event is GitReviewEvent && event.verdict() != null -> stringRes(Res.string.claude_code_review_verdict, name, verdictLabel(event.verdict()!!))
+            event is GitReviewEvent && event.verdict() != null -> {
+                stringRes(Res.string.claude_code_review_verdict, name, verdictLabel(event.verdict()!!))
+            }
+
             location != null -> {
                 val start = location.startLine ?: location.endLine ?: 0
                 val end = location.endLine ?: start
@@ -1156,7 +1192,10 @@ private fun reviewItem(note: Note): ReviewItem {
                     lines,
                 )
             }
-            else -> stringRes(Res.string.claude_code_review_general, name)
+
+            else -> {
+                stringRes(Res.string.claude_code_review_general, name)
+            }
         }
     return ReviewItem(
         id = note.idHex,
@@ -1438,12 +1477,19 @@ private fun ToolGroupRow(
             pluralStringRes(
                 when (kind) {
                     ToolKind.COMMAND -> Res.plurals.claude_code_tool_group_command
+
                     ToolKind.READ -> Res.plurals.claude_code_tool_group_read
+
                     ToolKind.EDIT -> Res.plurals.claude_code_tool_group_edit
+
                     ToolKind.SEARCH -> Res.plurals.claude_code_tool_group_search
+
                     ToolKind.WEB -> Res.plurals.claude_code_tool_group_web
+
                     ToolKind.AGENT -> Res.plurals.claude_code_tool_group_agent
+
                     ToolKind.SETTINGS -> Res.plurals.claude_code_tool_group_settings
+
                     // Left out of the rows (the task card shows them); counted as other tools if one slips in.
                     ToolKind.PLAN, ToolKind.QUESTION, ToolKind.OTHER -> Res.plurals.claude_code_tool_group_other
                 },
@@ -1509,11 +1555,20 @@ private fun NoticeRow(
     onRetry: (() -> Unit)?,
 ) {
     when (notice.kind) {
-        NoticeKind.INTERRUPTED -> CenterNote(stringRes(Res.string.claude_code_notice_interrupted))
-        NoticeKind.CLEARED -> CenterNote(stringRes(Res.string.claude_code_notice_cleared))
-        NoticeKind.CLI_NOTE -> CenterNote(notice.detail ?: "")
+        NoticeKind.INTERRUPTED -> {
+            CenterNote(stringRes(Res.string.claude_code_notice_interrupted))
+        }
+
+        NoticeKind.CLEARED -> {
+            CenterNote(stringRes(Res.string.claude_code_notice_cleared))
+        }
+
+        NoticeKind.CLI_NOTE -> {
+            CenterNote(notice.detail ?: "")
+        }
+
         // An error is not a stop the user chose: it says so in the error's colors, and offers a retry.
-        NoticeKind.TURN_FAILED, NoticeKind.PROCESS_ENDED ->
+        NoticeKind.TURN_FAILED, NoticeKind.PROCESS_ENDED -> {
             Banner(
                 text =
                     if (notice.kind == NoticeKind.TURN_FAILED) {
@@ -1525,6 +1580,7 @@ private fun NoticeRow(
                 modifier = Modifier,
                 onAction = { onRetry?.invoke() },
             )
+        }
     }
 }
 
@@ -1593,7 +1649,10 @@ private fun alwaysLabel(request: PermissionRequest): String? {
     if (request.suppressAlwaysAllow) return null
     val suggestion = request.parsedSuggestions.firstOrNull() ?: return null
     return when (suggestion) {
-        is PermissionSuggestion.SetMode -> suggestion.mode?.let { stringRes(Res.string.claude_code_allow_mode, modeLabel(it)) }
+        is PermissionSuggestion.SetMode -> {
+            suggestion.mode?.let { stringRes(Res.string.claude_code_allow_mode, modeLabel(it)) }
+        }
+
         is PermissionSuggestion.AddRules -> {
             val rules = suggestion.rules.joinToString(", ")
             if (rules.isEmpty()) {
@@ -1604,8 +1663,14 @@ private fun alwaysLabel(request: PermissionRequest): String? {
                 stringRes(Res.string.claude_code_allow_rule_project, rules)
             }
         }
-        is PermissionSuggestion.AddDirectories -> stringRes(Res.string.claude_code_allow_dirs, suggestion.directories.joinToString(", ") { folderName(it) })
-        is PermissionSuggestion.Other -> null
+
+        is PermissionSuggestion.AddDirectories -> {
+            stringRes(Res.string.claude_code_allow_dirs, suggestion.directories.joinToString(", ") { folderName(it) })
+        }
+
+        is PermissionSuggestion.Other -> {
+            null
+        }
     }
 }
 
@@ -1641,10 +1706,19 @@ private fun PermissionCard(
                 Text(
                     when {
                         // A post, an upload or a payment from the assistant: it acts as the user, not on a setting.
-                        described != null && (request.toolName.startsWith(ACCOUNT_TOOLS_PREFIX) || AssistantTools.isAssistantTool(request.toolName)) -> stringRes(Res.string.amethyst_assistant_permission_act, LocalAgentName.current)
-                        described != null && request.toolName.startsWith(SCREEN_TOOLS_PREFIX) -> stringRes(Res.string.amethyst_assistant_permission_screen, LocalAgentName.current)
-                        described != null -> stringRes(Res.string.claude_code_permission_setting)
-                        publishing != null ->
+                        described != null && (request.toolName.startsWith(ACCOUNT_TOOLS_PREFIX) || AssistantTools.isAssistantTool(request.toolName)) -> {
+                            stringRes(Res.string.amethyst_assistant_permission_act, LocalAgentName.current)
+                        }
+
+                        described != null && request.toolName.startsWith(SCREEN_TOOLS_PREFIX) -> {
+                            stringRes(Res.string.amethyst_assistant_permission_screen, LocalAgentName.current)
+                        }
+
+                        described != null -> {
+                            stringRes(Res.string.claude_code_permission_setting)
+                        }
+
+                        publishing != null -> {
                             stringRes(
                                 when {
                                     publishing.kind == PublishedArtifact.Kind.DOCUMENT -> Res.string.claude_code_permission_create_doc
@@ -1654,11 +1728,20 @@ private fun PermissionCard(
                                 },
                                 LocalAgentName.current,
                             )
-                        view is ToolView.FileChange ->
+                        }
+
+                        view is ToolView.FileChange -> {
                             // The diff below names the file: the question needn't say it again.
                             stringRes(if (view.newFile) Res.string.claude_code_permission_create_this else Res.string.claude_code_permission_change_this, LocalAgentName.current)
-                        view is ToolView.Command -> stringRes(Res.string.claude_code_permission_run, LocalAgentName.current)
-                        else -> stringRes(Res.string.claude_code_permission_title, LocalAgentName.current, request.displayName ?: request.toolName)
+                        }
+
+                        view is ToolView.Command -> {
+                            stringRes(Res.string.claude_code_permission_run, LocalAgentName.current)
+                        }
+
+                        else -> {
+                            stringRes(Res.string.claude_code_permission_title, LocalAgentName.current, request.displayName ?: request.toolName)
+                        }
                     },
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
@@ -1666,18 +1749,28 @@ private fun PermissionCard(
                 )
             }
             when {
-                described != null ->
+                described != null -> {
                     Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
                         Text(described, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(12.dp))
                     }
-                publishing != null -> PublishPreview(publishing, cwd)
-                view is ToolView.FileChange ->
+                }
+
+                publishing != null -> {
+                    PublishPreview(publishing, cwd)
+                }
+
+                view is ToolView.FileChange -> {
                     Box(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) { FileChangeDiff(view) }
+                }
+
                 view is ToolView.Command -> {
                     view.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText) }
                     CodeBlock("$ " + view.command, maxHeight = 200)
                 }
-                else -> CodeBlock(ToolViews.relative(request.summary, File(cwd)), maxHeight = 160)
+
+                else -> {
+                    CodeBlock(ToolViews.relative(request.summary, File(cwd)), maxHeight = 160)
+                }
             }
             request.decisionReason?.takeIf { it.isNotBlank() }?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText)
@@ -1775,37 +1868,48 @@ internal fun Composer(
                 .focusRequester(focusRequester)
                 .onPreviewKeyEvent { event ->
                     when {
-                        event.type != KeyEventType.KeyDown -> false
+                        event.type != KeyEventType.KeyDown -> {
+                            false
+                        }
+
                         // The command menu: arrows move, Tab or Enter takes the command (Enter sends
                         // one already typed in full), Esc closes it.
                         showMenu && event.key == Key.DirectionDown -> {
                             selected = (selected + 1) % matches.size
                             true
                         }
+
                         showMenu && event.key == Key.DirectionUp -> {
                             selected = (selected - 1 + matches.size) % matches.size
                             true
                         }
+
                         showMenu && event.key == Key.Escape -> {
                             dismissedFor = typed
                             true
                         }
+
                         showMenu && (event.key == Key.Tab || (event.key == Key.Enter && !event.isShiftPressed)) &&
                             !(event.key == Key.Enter && typed == "/" + matches[selected.coerceIn(0, matches.lastIndex)].name) -> {
                             pick(matches[selected.coerceIn(0, matches.lastIndex)])
                             true
                         }
+
                         // Enter sends; Shift+Enter is a new line.
                         event.key == Key.Enter && !event.isShiftPressed -> {
                             send()
                             true
                         }
+
                         // Pasting a screenshot or image files attaches them; pasting text goes on as usual.
                         event.key == Key.V && (event.isCtrlPressed || event.isMetaPressed) && attachments.clipboardHasImage() -> {
                             scope.launch { attachments.pasteFromClipboard() }
                             true
                         }
-                        else -> false
+
+                        else -> {
+                            false
+                        }
                     }
                 },
         shape = EditFieldBorder,
@@ -2228,22 +2332,40 @@ private fun ErrorBanner(
 ) {
     val action = onRetry?.let { stringRes(Res.string.try_again) }
     when (error) {
-        ChatError.NotInstalled -> Banner(stringRes(Res.string.claude_code_not_installed), action) { onRetry?.invoke() }
-        is ChatError.StartFailed -> Banner(stringRes(Res.string.claude_code_error_start_failed, LocalAgentName.current, error.message ?: ""), action) { onRetry?.invoke() }
-        ChatError.FolderGone -> Banner(stringRes(Res.string.claude_code_folder_gone))
-        ChatError.HeldElsewhere -> Banner(stringRes(Res.string.claude_code_open_elsewhere_readonly))
-        is ChatError.CloneFailed -> Banner(stringRes(Res.string.claude_code_workspace_clone_failed, error.message ?: ""))
-        is ChatError.SetupFailed ->
+        ChatError.NotInstalled -> {
+            Banner(stringRes(Res.string.claude_code_not_installed), action) { onRetry?.invoke() }
+        }
+
+        is ChatError.StartFailed -> {
+            Banner(stringRes(Res.string.claude_code_error_start_failed, LocalAgentName.current, error.message ?: ""), action) { onRetry?.invoke() }
+        }
+
+        ChatError.FolderGone -> {
+            Banner(stringRes(Res.string.claude_code_folder_gone))
+        }
+
+        ChatError.HeldElsewhere -> {
+            Banner(stringRes(Res.string.claude_code_open_elsewhere_readonly))
+        }
+
+        is ChatError.CloneFailed -> {
+            Banner(stringRes(Res.string.claude_code_workspace_clone_failed, error.message ?: ""))
+        }
+
+        is ChatError.SetupFailed -> {
             Column {
                 Banner(stringRes(Res.string.claude_code_setup_failed), stringRes(Res.string.claude_code_setup_retry), onAction = onRetrySetup)
                 if (error.log.isNotBlank()) Box(Modifier.padding(horizontal = 16.dp)) { CodeBlock(error.log, maxHeight = 200) }
                 TextButton(onClick = onSkipSetup, modifier = Modifier.padding(horizontal = 16.dp)) { Text(stringRes(Res.string.claude_code_setup_skip)) }
             }
-        is ChatError.Exited ->
+        }
+
+        is ChatError.Exited -> {
             Column {
                 Banner(stringRes(Res.string.claude_code_error_exited, LocalAgentName.current, error.code?.toString() ?: "?"))
                 if (error.stderr.isNotBlank()) Box(Modifier.padding(horizontal = 16.dp)) { CodeBlock(error.stderr, maxHeight = 160) }
             }
+        }
     }
 }
 
@@ -2283,11 +2405,15 @@ internal fun chatImages(items: List<ChatItem>): List<SentImage> {
     fun collect(list: List<ChatItem>) {
         list.forEach { item ->
             when (item) {
-                is ChatItem.UserText -> item.images.forEach { image -> image.file?.let { all.putIfAbsent(it, image) } }
+                is ChatItem.UserText -> {
+                    item.images.forEach { image -> image.file?.let { all.putIfAbsent(it, image) } }
+                }
+
                 is ChatItem.ToolCall -> {
                     item.images.forEach { image -> image.file?.let { all.putIfAbsent(it, image) } }
                     collect(item.subagent)
                 }
+
                 else -> {}
             }
         }

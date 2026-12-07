@@ -157,11 +157,11 @@ class NostrNestsUnsubscribeInteropTest {
                 }
                 InteropDebug.checkpoint(scope, "A=${resA.size} frames, B=${resB.size} frames")
 
-                runCatching { subB.unsubscribe() }
-                runCatching { listenerA.close() }
-                runCatching { listenerB.close() }
-                runCatching { broadcast.close() }
-                runCatching { speaker.close() }
+                val _ = runCatching { subB.unsubscribe() }
+                val _ = runCatching { listenerA.close() }
+                val _ = runCatching { listenerB.close() }
+                val _ = runCatching { broadcast.close() }
+                val _ = runCatching { speaker.close() }
             } finally {
                 capture.stop()
                 supervisor.cancelAndJoin()

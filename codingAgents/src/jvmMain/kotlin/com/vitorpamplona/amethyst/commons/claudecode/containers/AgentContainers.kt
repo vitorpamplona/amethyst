@@ -163,7 +163,7 @@ class AgentContainers(
                 // A setup that ran before for this environment, unchanged and recent: its saved image, no script to run.
                 val setupImage = setupImageTag(runtime, env, base)
                 val cached = setupImage != null && (runtime.imageCreatedAt(setupImage)?.let { System.currentTimeMillis() - it < SETUP_CACHE_MS } == true)
-                val image = if (cached) setupImage!! else base
+                val image = if (cached) setupImage else base
                 val setup =
                     when {
                         env.setupScript.isBlank() || cached -> SetupState.NONE

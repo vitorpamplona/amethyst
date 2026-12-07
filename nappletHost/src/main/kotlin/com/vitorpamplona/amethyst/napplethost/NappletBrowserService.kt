@@ -240,7 +240,7 @@ class NappletBrowserService : Service() {
         }
         tabs.clear()
         if (brokerBound) {
-            runCatching { unbindService(brokerConnection) }
+            val _ = runCatching { unbindService(brokerConnection) }
             brokerBound = false
         }
         super.onDestroy()
@@ -287,6 +287,7 @@ class NappletBrowserService : Service() {
                 }
                 replyWithAdapter(tab)
             }
+
             NappletBrowserContract.MSG_NAVIGATE -> {
                 val tab = tabFor(msg) ?: return true
                 refreshProxyPort(tab, msg)
@@ -301,7 +302,11 @@ class NappletBrowserService : Service() {
                     claimRoute(tab) { if (tab.webView === wv) wv.loadUrl(url) }
                 }
             }
-            NappletBrowserContract.MSG_CLOSE_SESSION -> tabFor(msg)?.let(::closeTab)
+
+            NappletBrowserContract.MSG_CLOSE_SESSION -> {
+                tabFor(msg)?.let(::closeTab)
+            }
+
             NappletBrowserContract.MSG_SET_ATTENDED -> {
                 val tab = tabFor(msg) ?: return true
                 tab.attended = msg.data?.getBoolean(NappletBrowserContract.KEY_ENABLED, false) ?: false
@@ -312,18 +317,29 @@ class NappletBrowserService : Service() {
                     held.send.forEach { (origin, request) -> dispatchToBroker(tab, origin, request) }
                 }
             }
-            NappletBrowserContract.MSG_PAUSE ->
+
+            NappletBrowserContract.MSG_PAUSE -> {
                 tabFor(msg)?.let {
                     it.paused = true
                     it.webView?.onPause()
                 }
-            NappletBrowserContract.MSG_RESUME ->
+            }
+
+            NappletBrowserContract.MSG_RESUME -> {
                 tabFor(msg)?.let {
                     it.paused = false
                     it.webView?.onResume()
                 }
-            NappletBrowserContract.MSG_FORWARD -> tabFor(msg)?.webView?.let { if (it.canGoForward()) it.goForward() }
-            NappletBrowserContract.MSG_STOP -> tabFor(msg)?.webView?.stopLoading()
+            }
+
+            NappletBrowserContract.MSG_FORWARD -> {
+                tabFor(msg)?.webView?.let { if (it.canGoForward()) it.goForward() }
+            }
+
+            NappletBrowserContract.MSG_STOP -> {
+                tabFor(msg)?.webView?.stopLoading()
+            }
+
             NappletBrowserContract.MSG_FIND -> {
                 val tab = tabFor(msg) ?: return true
                 val wv = tab.webView ?: return true
@@ -336,29 +352,38 @@ class NappletBrowserService : Service() {
                     wv.findAllAsync(query)
                 }
             }
-            NappletBrowserContract.MSG_FIND_NEXT -> tabFor(msg)?.webView?.findNext(msg.data?.getBoolean(NappletBrowserContract.KEY_FIND_FORWARD, true) ?: true)
+
+            NappletBrowserContract.MSG_FIND_NEXT -> {
+                tabFor(msg)?.webView?.findNext(msg.data?.getBoolean(NappletBrowserContract.KEY_FIND_FORWARD, true) ?: true)
+            }
+
             NappletBrowserContract.MSG_SET_DESKTOP -> {
                 val tab = tabFor(msg) ?: return true
                 tab.desktopSite = msg.data?.getBoolean(NappletBrowserContract.KEY_ENABLED, false) ?: false
                 tab.webView?.let { BrowserWebTools.setDesktopMode(it, tab.desktopSite) }
             }
+
             NappletBrowserContract.MSG_SET_TEXT_ZOOM -> {
                 val tab = tabFor(msg) ?: return true
                 tab.textZoom = msg.data?.getInt(NappletBrowserContract.KEY_TEXT_ZOOM, BrowserChrome.DEFAULT_TEXT_ZOOM) ?: BrowserChrome.DEFAULT_TEXT_ZOOM
                 tab.webView?.let { BrowserWebTools.setTextZoom(it, tab.textZoom) }
             }
+
             NappletBrowserContract.MSG_BACK_TO_SCOPE -> {
                 val tab = tabFor(msg) ?: return true
                 tab.webView?.let { BrowserWebTools.backToScope(it, msg.data?.getString(NappletBrowserContract.KEY_URL) ?: tab.url) }
             }
+
             NappletBrowserContract.MSG_CLEAR_SITE_DATA -> {
                 val tab = tabFor(msg) ?: return true
                 tab.webView?.let { wv -> wv.url?.let { BrowserWebTools.clearSiteData(this, wv, it) } }
             }
+
             NappletBrowserContract.MSG_CLEAR_ALL_SITE_DATA -> {
                 val tab = tabFor(msg) ?: return true
                 tab.webView?.let { BrowserWebTools.clearAllSiteData(this, it) }
             }
+
             NappletBrowserContract.MSG_PAGE_INFO_REQUEST -> {
                 val tab = tabFor(msg) ?: return true
                 val wv = tab.webView ?: return true
@@ -371,6 +396,7 @@ class NappletBrowserService : Service() {
                     }
                 }
             }
+
             NappletBrowserContract.MSG_JS_DIALOG_RESULT -> {
                 val tab = tabFor(msg) ?: return true
                 val data = msg.data ?: return true
@@ -383,6 +409,7 @@ class NappletBrowserService : Service() {
                     else -> result.confirm()
                 }
             }
+
             NappletBrowserContract.MSG_PERMISSION_RESULT -> {
                 val tab = tabFor(msg) ?: return true
                 val data = msg.data ?: return true
@@ -395,6 +422,7 @@ class NappletBrowserService : Service() {
                         .toSet(),
                 )
             }
+
             NappletBrowserContract.MSG_DOWNLOAD_CONSENT_RESULT -> {
                 val data = msg.data ?: return true
                 val pending = pendingDownloads.remove(data.getLong(NappletBrowserContract.KEY_DOWNLOAD_ID)) ?: return true
@@ -403,19 +431,28 @@ class NappletBrowserService : Service() {
                 tab.downloadCooldown.answered(pending.origin, allowed)
                 if (allowed) pending.offer.save(this)
             }
-            NappletBrowserContract.MSG_EXIT_FULLSCREEN -> tabFor(msg)?.let { exitFullscreen(it) }
+
+            NappletBrowserContract.MSG_EXIT_FULLSCREEN -> {
+                tabFor(msg)?.let { exitFullscreen(it) }
+            }
+
             NappletBrowserContract.MSG_RELOAD -> {
                 val tab = tabFor(msg) ?: return true
                 refreshProxyPort(tab, msg)
                 // A renderer death destroyed this tab's WebView: rebuild it on the page it was showing.
                 if (tab.webView == null) rebuildWebView(tab, tab.recoverUrl ?: tab.url) else claimRoute(tab) { tab.webView?.reload() }
             }
-            NappletBrowserContract.MSG_BACK -> tabFor(msg)?.webView?.let { if (it.canGoBack()) it.goBack() }
+
+            NappletBrowserContract.MSG_BACK -> {
+                tabFor(msg)?.webView?.let { if (it.canGoBack()) it.goBack() }
+            }
+
             NappletBrowserContract.MSG_IME_OP -> {
                 val tab = tabFor(msg) ?: return true
                 val payload = msg.data?.getString(NappletBrowserContract.KEY_IME_PAYLOAD) ?: return true
-                runCatching { tab.bridge.currentProxy?.postMessage(payload) }
+                val _ = runCatching { tab.bridge.currentProxy?.postMessage(payload) }
             }
+
             NappletBrowserContract.MSG_SET_TOR -> {
                 val tab = tabFor(msg) ?: return true
                 tab.useTor = msg.data?.getBoolean(NappletBrowserContract.KEY_USE_TOR, false) ?: false
@@ -425,7 +462,11 @@ class NappletBrowserService : Service() {
                 // immediately would re-fetch through the old route.
                 claimRoute(tab) { tab.webView?.reload() }
             }
-            NappletBrowserContract.MSG_MAGNIFIER_REQUEST -> onMagnifierRequest(msg)
+
+            NappletBrowserContract.MSG_MAGNIFIER_REQUEST -> {
+                onMagnifierRequest(msg)
+            }
+
             NappletBrowserContract.MSG_FILE_CHOOSER_RESULT -> {
                 val tab = tabFor(msg) ?: return true
                 val data = msg.data ?: return true
@@ -435,7 +476,10 @@ class NappletBrowserService : Service() {
                 val uris = data.getStringArray(NappletBrowserContract.KEY_FILE_CHOOSER_URIS)?.map(String::toUri)
                 tab.fileChooser.deliver(id, uris?.toTypedArray())
             }
-            else -> return false
+
+            else -> {
+                return false
+            }
         }
         return true
     }
@@ -1129,7 +1173,11 @@ class NappletBrowserService : Service() {
                 if (tab.attended) BrowserWebTools.share(this, envelope.stringOrNull("title"), envelope.stringOrNull("text"), envelope.stringOrNull("url"))
                 return
             }
-            "browser.themeColor" -> return
+
+            "browser.themeColor" -> {
+                return
+            }
+
             "browser.download" -> {
                 offerInlineDownload(tab, origin, envelope)
                 return
@@ -1432,19 +1480,22 @@ class NappletBrowserService : Service() {
                 // one site's answer (a signature, a decryption) to the next.
                 val (pageId, proxy) = tab.bridge.resolve(brokerId) ?: return true
                 val result = (parseJsonObjectOrNull(payload) ?: JsonObject(emptyMap())).withString("id", pageId)
-                runCatching { proxy.postMessage(result.toString()) }
+                val _ = runCatching { proxy.postMessage(result.toString()) }
             }
+
             NappletIpc.MSG_PUSH -> {
                 val payload = data.getString(NappletIpc.KEY_PAYLOAD) ?: return true
                 // Dropped when it is for a subscription a replaced document opened.
                 val push = parseJsonObjectOrNull(payload)?.let { tab.bridge.resolvePush(it) } ?: return true
-                runCatching { tab.bridge.currentProxy?.postMessage(push.toString()) }
+                val _ = runCatching { tab.bridge.currentProxy?.postMessage(push.toString()) }
             }
+
             NappletIpc.MSG_TOKEN_UNKNOWN -> {
                 // The broker no longer knows this token (evicted): forget it so the origin re-mints.
                 val token = data.getString(NappletIpc.KEY_LAUNCH_TOKEN) ?: return true
                 tab.originTokens.values.removeAll { it == token }
             }
+
             NappletIpc.MSG_BROWSER_TOKEN -> {
                 val origin = data.getString(NappletIpc.KEY_BROWSER_ORIGIN) ?: return true
                 val token = data.getString(NappletIpc.KEY_LAUNCH_TOKEN)
@@ -1460,7 +1511,10 @@ class NappletBrowserService : Service() {
                     sendToBroker(queued)
                 }
             }
-            else -> return false
+
+            else -> {
+                return false
+            }
         }
         return true
     }

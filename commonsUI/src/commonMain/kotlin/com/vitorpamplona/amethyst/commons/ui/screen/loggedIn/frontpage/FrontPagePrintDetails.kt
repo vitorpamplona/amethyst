@@ -231,27 +231,90 @@ fun PrintDetails(
 private fun logLine(entry: PrintLogEntry): String {
     fun n(i: Int) = entry.numbers.getOrElse(i) { 0 }
     return when (entry.kind) {
-        PrintLogKind.ASKED -> stringRes(Res.string.front_page_log_asked, entry.detail.orEmpty())
-        PrintLogKind.PROBE -> stringRes(Res.string.front_page_step_probe)
-        PrintLogKind.PLANNING -> stringRes(Res.string.front_page_step_planning)
-        PrintLogKind.PLANNED -> stringRes(Res.string.front_page_log_planned, n(0), entry.detail.orEmpty())
-        PrintLogKind.PLAN_FAILED -> stringRes(Res.string.front_page_log_plan_failed)
-        PrintLogKind.READ -> stringRes(Res.string.front_page_log_read, n(0), formatGrouped(n(1).toLong()))
-        PrintLogKind.REQUEST_SENT -> stringRes(Res.string.front_page_log_request_sent, n(0))
-        PrintLogKind.FIRST_BYTE -> stringRes(Res.string.front_page_log_first_byte)
-        PrintLogKind.THINKING -> stringRes(Res.string.front_page_log_thinking)
-        PrintLogKind.WRITING -> stringRes(Res.string.front_page_log_writing)
-        PrintLogKind.ALL_AT_ONCE -> stringRes(Res.string.front_page_log_all_at_once)
-        PrintLogKind.SECTION -> stringRes(Res.string.front_page_log_section, entry.detail.orEmpty())
-        PrintLogKind.WRITTEN -> stringRes(Res.string.front_page_log_written, formatGrouped(n(0).toLong()))
-        PrintLogKind.QUOTES -> stringRes(Res.string.front_page_log_quotes, n(0), n(1))
-        PrintLogKind.REPAIR -> stringRes(Res.string.front_page_log_repair, n(0))
-        PrintLogKind.PASSED -> stringRes(Res.string.front_page_log_passed)
-        PrintLogKind.REFUSED -> stringRes(Res.string.front_page_log_refused, n(0))
-        PrintLogKind.NOT_READY -> stringRes(Res.string.front_page_reason_not_ready)
-        PrintLogKind.PUBLISHING -> stringRes(Res.string.front_page_publishing)
-        PrintLogKind.PUBLISHED -> stringRes(Res.string.front_page_log_published)
-        PrintLogKind.PUBLISH_FAILED -> stringRes(Res.string.front_page_publish_failed)
+        PrintLogKind.ASKED -> {
+            stringRes(Res.string.front_page_log_asked, entry.detail.orEmpty())
+        }
+
+        PrintLogKind.PROBE -> {
+            stringRes(Res.string.front_page_step_probe)
+        }
+
+        PrintLogKind.PLANNING -> {
+            stringRes(Res.string.front_page_step_planning)
+        }
+
+        PrintLogKind.PLANNED -> {
+            stringRes(Res.string.front_page_log_planned, n(0), entry.detail.orEmpty())
+        }
+
+        PrintLogKind.PLAN_FAILED -> {
+            stringRes(Res.string.front_page_log_plan_failed)
+        }
+
+        PrintLogKind.READ -> {
+            stringRes(Res.string.front_page_log_read, n(0), formatGrouped(n(1).toLong()))
+        }
+
+        PrintLogKind.REQUEST_SENT -> {
+            stringRes(Res.string.front_page_log_request_sent, n(0))
+        }
+
+        PrintLogKind.FIRST_BYTE -> {
+            stringRes(Res.string.front_page_log_first_byte)
+        }
+
+        PrintLogKind.THINKING -> {
+            stringRes(Res.string.front_page_log_thinking)
+        }
+
+        PrintLogKind.WRITING -> {
+            stringRes(Res.string.front_page_log_writing)
+        }
+
+        PrintLogKind.ALL_AT_ONCE -> {
+            stringRes(Res.string.front_page_log_all_at_once)
+        }
+
+        PrintLogKind.SECTION -> {
+            stringRes(Res.string.front_page_log_section, entry.detail.orEmpty())
+        }
+
+        PrintLogKind.WRITTEN -> {
+            stringRes(Res.string.front_page_log_written, formatGrouped(n(0).toLong()))
+        }
+
+        PrintLogKind.QUOTES -> {
+            stringRes(Res.string.front_page_log_quotes, n(0), n(1))
+        }
+
+        PrintLogKind.REPAIR -> {
+            stringRes(Res.string.front_page_log_repair, n(0))
+        }
+
+        PrintLogKind.PASSED -> {
+            stringRes(Res.string.front_page_log_passed)
+        }
+
+        PrintLogKind.REFUSED -> {
+            stringRes(Res.string.front_page_log_refused, n(0))
+        }
+
+        PrintLogKind.NOT_READY -> {
+            stringRes(Res.string.front_page_reason_not_ready)
+        }
+
+        PrintLogKind.PUBLISHING -> {
+            stringRes(Res.string.front_page_publishing)
+        }
+
+        PrintLogKind.PUBLISHED -> {
+            stringRes(Res.string.front_page_log_published)
+        }
+
+        PrintLogKind.PUBLISH_FAILED -> {
+            stringRes(Res.string.front_page_publish_failed)
+        }
+
         PrintLogKind.FAILED -> {
             val failure = WriterFailure.entries.firstOrNull { it.name == entry.detail } ?: WriterFailure.UNREACHABLE
             if (failure == WriterFailure.HTTP) stringRes(failure.sentenceRes(), n(0)) else stringRes(failure.sentenceRes())

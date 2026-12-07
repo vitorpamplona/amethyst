@@ -18,12 +18,15 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common
 
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -35,7 +38,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class RelayListAutoSaverTest {
-    private fun CoroutineScope.launcher(): (suspend () -> Unit) -> Unit = { save -> launch { runCatching { save() } } }
+    private fun CoroutineScope.launcher(): (suspend () -> Unit) -> Unit = { save -> launch { val _ = runCatching { save() } } }
 
     @Test
     fun burstOfEditsFlushesOnceAfterTheyStop() =

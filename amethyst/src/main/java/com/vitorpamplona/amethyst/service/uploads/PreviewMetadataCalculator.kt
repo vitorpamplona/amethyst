@@ -146,7 +146,7 @@ object PreviewMetadataCalculator {
         decode: (BitmapFactory.Options) -> Bitmap?,
     ): PreviewHashes {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        decode(bounds)
+        val _ = decode(bounds)
         val options = createBitmapOptions().apply { inSampleSize = sampleSizeForHashes(bounds.outWidth, bounds.outHeight) }
         val bitmap = decode(options)
         val hashes = processBitmap(bitmap)

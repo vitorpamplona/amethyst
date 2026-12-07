@@ -250,12 +250,12 @@ class FakeBidiStream internal constructor(
         // contract. Subsequent reset/finish/write are silently
         // dropped to keep the wire frame stable in the eyes of any
         // test that reads `lastResetCode`.
-        myResetCell?.compareAndSet(NO_CODE, errorCode)
+        val _ = myResetCell?.compareAndSet(NO_CODE, errorCode)
         write.close()
     }
 
     override suspend fun stopSending(errorCode: Long) {
-        myStopSendingCell?.compareAndSet(NO_CODE, errorCode)
+        val _ = myStopSendingCell?.compareAndSet(NO_CODE, errorCode)
         // The peer's send half is our receive half; close it so a
         // collector sees end-of-flow.
         read.close()
@@ -315,7 +315,7 @@ class FakeReadStream internal constructor(
         // record the code without closing so a test that asserts
         // `incoming().toList()` post-stopSending still sees any
         // bytes the publisher had already enqueued.
-        stopSendingCell?.compareAndSet(NO_CODE, errorCode)
+        val _ = stopSendingCell?.compareAndSet(NO_CODE, errorCode)
     }
 
     /**
@@ -378,7 +378,7 @@ class ChannelWriteStream internal constructor(
         // First-call-wins. We close the channel so the peer's
         // receive flow ends — same shape as `finish` but with a
         // typed error code recorded for the peer to introspect.
-        resetCell?.compareAndSet(NO_CODE, errorCode)
+        val _ = resetCell?.compareAndSet(NO_CODE, errorCode)
         channel.close()
     }
 

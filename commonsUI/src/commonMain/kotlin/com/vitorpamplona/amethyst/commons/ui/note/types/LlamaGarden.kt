@@ -220,7 +220,7 @@ private fun ModelTorrentActions(
         }
 
         view.huggingFaceUrl?.let { url ->
-            CardAction(MaterialSymbols.AutoMirrored.OpenInNew, Res.string.llama_garden_hugging_face) { runCatching { uriHandler.openUri(url) } }
+            CardAction(MaterialSymbols.AutoMirrored.OpenInNew, Res.string.llama_garden_hugging_face) { val _ = runCatching { uriHandler.openUri(url) } }
         }
 
         // The account's mining queue shows its own progress while the request is mined.
@@ -315,7 +315,7 @@ private fun CardUrl(url: String) {
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(8.dp))
-                .clickable(enabled = target != null) { target?.let { runCatching { uriHandler.openUri(it) } } }
+                .clickable(enabled = target != null) { target?.let { val _ = runCatching { uriHandler.openUri(it) } } }
                 .padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -119,6 +119,8 @@ fun CompactSearchField(
     modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    // Deprecated: the TextFieldState overload holds text and selection differently: not a drop-in.
+    @Suppress("DEPRECATION")
     BasicTextField(
         value = query,
         onValueChange = onQueryChange,

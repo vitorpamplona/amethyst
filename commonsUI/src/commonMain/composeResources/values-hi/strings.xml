@@ -4549,7 +4549,6 @@
     <string name="light">प्रकाशवान</string>
     <string name="live_streams">वर्तमानप्रवाह</string>
     <string name="local_section">स्थानीय पुनःप्रसारक</string>
-    <string name="local_section_explainer">पुनःप्रसारकों की सूची जो इस यन्त्र पर चल रहे हैं।</string>
     <string name="location_change_place">मानचित्र पर स्थल परिवर्तन करें</string>
     <string name="location_channels">स्थानीय प्रणालियाँ</string>
     <string name="location_pick_on_map">मानचित्र पर एक स्थल चुनें</string>

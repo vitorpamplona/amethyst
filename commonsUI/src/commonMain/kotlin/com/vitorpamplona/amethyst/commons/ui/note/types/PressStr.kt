@@ -829,7 +829,7 @@ private fun WebsiteChip(
             modifier
                 .clip(CircleShape)
                 // runCatching: the handler throws when no app takes the link, and the URL is the publisher's.
-                .clickable { runCatching { uriHandler.openUri(url) } }
+                .clickable { val _ = runCatching { uriHandler.openUri(url) } }
                 .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                 .padding(start = 8.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
     ) {
@@ -951,7 +951,7 @@ private fun rememberFileOpener(
                     reading = true
                 } else if (current != null) {
                     // The handler throws when no app takes the scheme (`ipfs:`, `magnet:`, a typo).
-                    runCatching { uriHandler.openUri(current.url) }
+                    val _ = runCatching { uriHandler.openUri(current.url) }
                 }
             }
         }

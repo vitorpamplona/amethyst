@@ -797,11 +797,15 @@ private fun FlowRowDiff(
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         if (before != null) DiffChip(clip(before), tones.removed, struck = true)
         when {
-            after == null -> StatusTag(stringRes(Res.string.backup_review_gone), tones.removed)
+            after == null -> {
+                StatusTag(stringRes(Res.string.backup_review_gone), tones.removed)
+            }
+
             before == null -> {
                 DiffChip(clip(after), tones.added, struck = false)
                 StatusTag(stringRes(Res.string.backup_review_new_tag), tones.added)
             }
+
             else -> {
                 Text("→", color = MaterialTheme.colorScheme.placeholderText)
                 DiffChip(clip(after), tones.added, struck = false)
@@ -1238,9 +1242,18 @@ private fun GroupTileContent(
             }
         }
         when (tile.state) {
-            LaneState.DROPPED -> StatusTag(stringRes(Res.string.backup_review_left_tag), tones.removed, Modifier.align(Alignment.TopEnd))
-            LaneState.ADDED -> StatusTag(stringRes(Res.string.backup_review_new_tag), tones.added, Modifier.align(Alignment.TopEnd))
-            LaneState.DEMOTED -> StatusTag(stringRes(Res.string.backup_review_renamed_tag), tones.changed, Modifier.align(Alignment.TopEnd))
+            LaneState.DROPPED -> {
+                StatusTag(stringRes(Res.string.backup_review_left_tag), tones.removed, Modifier.align(Alignment.TopEnd))
+            }
+
+            LaneState.ADDED -> {
+                StatusTag(stringRes(Res.string.backup_review_new_tag), tones.added, Modifier.align(Alignment.TopEnd))
+            }
+
+            LaneState.DEMOTED -> {
+                StatusTag(stringRes(Res.string.backup_review_renamed_tag), tones.changed, Modifier.align(Alignment.TopEnd))
+            }
+
             LaneState.KEPT -> {}
         }
     }

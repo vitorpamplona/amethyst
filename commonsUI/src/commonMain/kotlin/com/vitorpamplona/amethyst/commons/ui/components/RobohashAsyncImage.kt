@@ -151,10 +151,13 @@ fun RobohashFallbackAsyncImage(
             AnimatedImageAutoPlay((state as? AsyncImagePainter.State.Success)?.result?.image, autoPlayGif)
 
             when (state) {
-                is AsyncImagePainter.State.Success -> SubcomposeAsyncImageContent()
+                is AsyncImagePainter.State.Success -> {
+                    SubcomposeAsyncImageContent()
+                }
+
                 is AsyncImagePainter.State.Loading,
                 is AsyncImagePainter.State.Error,
-                ->
+                -> {
                     Image(
                         painter = fallbackPainter,
                         contentDescription = contentDescription,
@@ -164,6 +167,8 @@ fun RobohashFallbackAsyncImage(
                         alpha = alpha,
                         colorFilter = colorFilter,
                     )
+                }
+
                 else -> {}
             }
         }

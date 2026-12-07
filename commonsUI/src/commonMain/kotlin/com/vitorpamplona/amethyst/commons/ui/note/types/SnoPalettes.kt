@@ -73,15 +73,25 @@ fun WithSnoPalette(
     }
 
     when (val entity = remember(ref.bech32) { Nip19Parser.uriToRoute(ref.bech32)?.entity }) {
-        is NEvent -> LoadPaletteNote(entity.hex, accountViewModel, content)
-        is NNote -> LoadPaletteNote(entity.hex, accountViewModel, content)
-        is NAddress ->
+        is NEvent -> {
+            LoadPaletteNote(entity.hex, accountViewModel, content)
+        }
+
+        is NNote -> {
+            LoadPaletteNote(entity.hex, accountViewModel, content)
+        }
+
+        is NAddress -> {
             LoadAddressableNote(entity.address()) { note ->
                 content(remember(note?.event) { note?.event?.let { SnoPaletteEventReader.read(it) } })
             }
+        }
+
         // A reference the parser accepted as well-formed but that names nothing
         // this client can look up. The built-in, as an unresolved one always is.
-        else -> content(null)
+        else -> {
+            content(null)
+        }
     }
 }
 

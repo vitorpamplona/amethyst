@@ -255,7 +255,10 @@ class ChatTranscript(
     fun addAssistantBlocks(blocks: List<ContentBlock>) {
         blocks.forEach { block ->
             when (block) {
-                is ContentBlock.Text -> if (block.text.isNotBlank()) add(ChatItem.AssistantText(nextId++, block.text))
+                is ContentBlock.Text -> {
+                    if (block.text.isNotBlank()) add(ChatItem.AssistantText(nextId++, block.text))
+                }
+
                 is ContentBlock.ToolUse -> {
                     toolRows[block.id] = items.size
                     add(
@@ -270,6 +273,7 @@ class ChatTranscript(
                         ),
                     )
                 }
+
                 // Reasoning comes back empty by default, and a tool's own blocks need no row.
                 else -> {}
             }
@@ -291,21 +295,33 @@ class ChatTranscript(
         var imagesShown = images.isEmpty()
         blocks.forEach { block ->
             when (block) {
-                is ContentBlock.ToolResult -> attachResult(block)
+                is ContentBlock.ToolResult -> {
+                    attachResult(block)
+                }
+
                 is ContentBlock.Text -> {
                     val text = block.text.trim()
                     when {
                         text.isEmpty() -> {}
-                        text.startsWith("[Request interrupted") -> add(ChatItem.Notice(nextId++, NoticeKind.INTERRUPTED))
+
+                        text.startsWith("[Request interrupted") -> {
+                            add(ChatItem.Notice(nextId++, NoticeKind.INTERRUPTED))
+                        }
+
                         // Slash-command wrappers and reminders the CLI stores as user text.
                         text.startsWith("<") -> {}
+
                         typedByUser -> {
                             add(ChatItem.UserText(nextId++, text, if (imagesShown) emptyList() else images))
                             imagesShown = true
                         }
-                        else -> add(ChatItem.Notice(nextId++, NoticeKind.CLI_NOTE, text))
+
+                        else -> {
+                            add(ChatItem.Notice(nextId++, NoticeKind.CLI_NOTE, text))
+                        }
                     }
                 }
+
                 else -> {}
             }
         }
@@ -422,7 +438,9 @@ enum class ToolKind {
             when {
                 // The settings assistant's change is its edit: on a row of its own, like a file's.
                 toolName == SETTINGS_CHANGE -> EDIT
+
                 toolName.startsWith(SETTINGS_PREFIX) -> SETTINGS
+
                 else -> ofBuiltIn(toolName)
             }
 
@@ -432,14 +450,22 @@ enum class ToolKind {
         private fun ofBuiltIn(toolName: String): ToolKind =
             when (toolName) {
                 "Bash", "PowerShell", "BashOutput", "KillShell", "Monitor" -> COMMAND
+
                 "Read", "NotebookRead" -> READ
+
                 "Edit", "Write", "MultiEdit", "NotebookEdit", "ApplyPatch" -> EDIT
+
                 "Grep", "Glob", "LS", "ToolSearch" -> SEARCH
+
                 "WebFetch", "WebSearch" -> WEB
+
                 "Task", "Agent", "Workflow" -> AGENT
+
                 "TaskCreate", "TaskUpdate", "TaskList", "TaskGet", "TodoWrite" -> PLAN
+
                 // Claude Code's, and the row Codex's client keeps for its own.
                 "AskUserQuestion", "request_user_input" -> QUESTION
+
                 else -> OTHER
             }
     }
@@ -459,8 +485,14 @@ fun List<ChatItem>.toChatRows(): List<ChatRow> {
     fun flush() {
         when (run.size) {
             0 -> {}
-            1 -> rows.add(ChatRow.Single(run[0]))
-            else -> rows.add(ChatRow.ToolGroup(run.toList()))
+
+            1 -> {
+                rows.add(ChatRow.Single(run[0]))
+            }
+
+            else -> {
+                rows.add(ChatRow.ToolGroup(run.toList()))
+            }
         }
         run.clear()
     }

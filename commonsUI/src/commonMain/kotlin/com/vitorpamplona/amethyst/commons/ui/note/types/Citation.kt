@@ -214,9 +214,11 @@ private fun provenanceOf(event: CitationEvent): String? {
                     event.editor()?.let { add("ed. $it") }
                 }
 
-                is PromptCitationEvent -> event.llm()?.let { add(it) }
+                is PromptCitationEvent -> {
+                    event.llm()?.let { add(it) }
+                }
 
-                else -> Unit
+                else -> {}
             }
 
             event.publishedBy()?.let { add(it) }

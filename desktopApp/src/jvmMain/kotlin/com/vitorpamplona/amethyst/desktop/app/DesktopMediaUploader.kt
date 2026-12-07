@@ -235,7 +235,7 @@ class DesktopMediaUploader(
                             hashBeforeEncryption = null,
                             notices = result.notices,
                         ),
-                    ).also { if (it is UploadingState.Finished) mirror(url, result.blossom.sha256 ?: result.metadata.sha256, result.blossom.size ?: result.metadata.size, result.metadata.mimeType, result.server ?: server.baseUrl, server, account, forcedSigner) }
+                    ).also { mirror(url, result.blossom.sha256 ?: result.metadata.sha256, result.blossom.size ?: result.metadata.size, result.metadata.mimeType, result.server ?: server.baseUrl, server, account, forcedSigner) }
             }
         } catch (e: Exception) {
             failed(progress, e)
@@ -289,7 +289,7 @@ class DesktopMediaUploader(
                             hashBeforeEncryption = result.metadata.sha256,
                             notices = result.notices,
                         ),
-                    ).also { if (it is UploadingState.Finished) mirror(url, result.encryptedHash, result.encryptedSize.toLong(), ENCRYPTED_CONTENT_TYPE, result.server ?: server.baseUrl, server, account, forcedSigner) }
+                    ).also { mirror(url, result.encryptedHash, result.encryptedSize.toLong(), ENCRYPTED_CONTENT_TYPE, result.server ?: server.baseUrl, server, account, forcedSigner) }
             }
         } catch (e: Exception) {
             failed(progress, e)
@@ -424,11 +424,15 @@ class DesktopMediaUploader(
         val result =
             when {
                 isGif && convertGifToMp4 -> videoCompressor.convertGif(source, onProgress)
+
                 isVideo && quality != CompressorQuality.UNCOMPRESSED -> videoCompressor.compress(source, quality, useH265, onProgress)
+
                 // The dialog promised a strip; without an encode only the remux can keep it.
                 isVideo && stripMetadata -> VideoCompressionResult.Original(videoCompressor.strip(source))
+
                 // Sound keeps its tags (artist, title, a phone's location) unless ffmpeg drops them.
                 isAudio(mime) && stripMetadata -> VideoCompressionResult.Original(videoCompressor.stripAudio(source))
+
                 else -> return null
             }
         when (result) {
@@ -474,7 +478,10 @@ class DesktopMediaUploader(
             prepareVideo(source, mime, quality, useH265, stripMetadata, convertGifToMp4, compressingProgress(progress, progressCeiling))
                 ?: return block(source, false)
         return when (result) {
-            is VideoCompressionResult.Compressed -> usingTemp(result.file) { block(it, true) }
+            is VideoCompressionResult.Compressed -> {
+                usingTemp(result.file) { block(it, true) }
+            }
+
             is VideoCompressionResult.Original -> {
                 val stripped = result.stripped
                 if (stripped == null) {

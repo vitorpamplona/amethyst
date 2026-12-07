@@ -167,35 +167,40 @@ fun DisplayResourceUsageAlert(
 @Composable
 private fun reasonDescription(alert: ResourceUsageAlerts.Alert): String =
     when (alert.reason) {
-        ResourceUsageAlerts.Reason.BACKGROUND_MOBILE_DATA ->
+        ResourceUsageAlerts.Reason.BACKGROUND_MOBILE_DATA -> {
             stringRes(
                 Res.string.resource_usage_reason_bg_data,
                 ResourceUsageReportAssembler.formatBytes(alert.value),
             )
+        }
 
-        ResourceUsageAlerts.Reason.BACKGROUND_MOBILE_CONNECTION_TIME ->
+        ResourceUsageAlerts.Reason.BACKGROUND_MOBILE_CONNECTION_TIME -> {
             stringRes(
                 Res.string.resource_usage_reason_conn_time,
                 ResourceUsageReportAssembler.formatConnHours(alert.value),
             )
+        }
 
-        ResourceUsageAlerts.Reason.WAKELOCK_TIME ->
+        ResourceUsageAlerts.Reason.WAKELOCK_TIME -> {
             stringRes(
                 Res.string.resource_usage_reason_wakelock,
                 ResourceUsageReportAssembler.formatDurationMs(alert.value),
             )
+        }
 
-        ResourceUsageAlerts.Reason.PROCESS_CHURN ->
+        ResourceUsageAlerts.Reason.PROCESS_CHURN -> {
             pluralStringRes(
                 Res.plurals.resource_usage_reason_churn,
                 alert.value.toInt(),
                 alert.value.toInt(),
             )
+        }
 
-        ResourceUsageAlerts.Reason.RECONNECT_CHURN ->
+        ResourceUsageAlerts.Reason.RECONNECT_CHURN -> {
             pluralStringRes(
                 Res.plurals.resource_usage_reason_reconnects,
                 alert.value.toInt(),
                 alert.value.toInt(),
             )
+        }
     }

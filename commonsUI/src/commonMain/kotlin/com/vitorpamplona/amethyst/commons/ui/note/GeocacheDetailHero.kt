@@ -101,9 +101,13 @@ fun GeocacheDetailHero(
                     }
                 }
 
-                point != null -> map(point.first, point.second, accent, emoji, 1f, HERO_RATIO)
+                point != null -> {
+                    map(point.first, point.second, accent, emoji, 1f, HERO_RATIO)
+                }
 
-                else -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
+                else -> {
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
+                }
             }
 
             // A bottom-up scrim so white text survives a bright photo. Only painted where the

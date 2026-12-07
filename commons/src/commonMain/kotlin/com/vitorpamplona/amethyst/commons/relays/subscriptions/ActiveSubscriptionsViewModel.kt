@@ -224,7 +224,7 @@ fun aggregateSubscriptions(filtersByRelay: Map<NormalizedRelayUrl, List<Filter>>
                     val key = EntityKey(entityId, scopeKey)
                     tally.entities.getOrPut(key) { mutableListOf() }.add(relay)
                     detailOf[explained.purpose to key] = explained.purposeDetail
-                    explained.scope?.let { scopeOf.getOrPut(explained.purpose to key) { it } }
+                    explained.scope?.let { val _ = scopeOf.getOrPut(explained.purpose to key) { it } }
                 }
             }
         }

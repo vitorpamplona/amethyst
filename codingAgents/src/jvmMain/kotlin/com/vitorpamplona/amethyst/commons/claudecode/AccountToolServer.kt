@@ -77,25 +77,70 @@ class AccountToolServer(
     ): HostToolResult {
         if (tool in ALWAYS_ASK && !account.isWriteable()) return readOnlyRefusal()
         return when (tool) {
-            GET_NOTE -> note(arguments)?.let { HostToolResult(explain(it)) } ?: unknownNote(arguments.string("note"))
-            POST -> post(arguments.string("text"))
-            REPLY -> reply(arguments)
-            UPLOAD -> upload(arguments)
-            ZAP -> zap(arguments)
-            PAY -> pay(arguments.string("invoice"))
-            WALLET -> HostToolResult(walletStatus())
+            GET_NOTE -> {
+                note(arguments)?.let { HostToolResult(explain(it)) } ?: unknownNote(arguments.string("note"))
+            }
+
+            POST -> {
+                post(arguments.string("text"))
+            }
+
+            REPLY -> {
+                reply(arguments)
+            }
+
+            UPLOAD -> {
+                upload(arguments)
+            }
+
+            ZAP -> {
+                zap(arguments)
+            }
+
+            PAY -> {
+                pay(arguments.string("invoice"))
+            }
+
+            WALLET -> {
+                HostToolResult(walletStatus())
+            }
+
             SYNC -> {
                 accountViewModel.eventSync.start()
                 HostToolResult("Relay sync started. It copies your events to your outbox, mentions to your inbox and DMs to your DM relays. Ask ${RELAY_SYNC_STATUS_NAME} for progress.")
             }
-            SYNC_STATUS -> HostToolResult(syncStatus(accountViewModel.eventSync.syncState.value))
-            SEARCH_NOTES -> searchNotes(arguments)
-            SEARCH_PEOPLE -> searchPeople(arguments)
-            READ_THREAD -> readThread(arguments)
-            READ_PROFILE -> readProfile(arguments)
-            READ_FEED -> readFeed(arguments, notifications = false)
-            READ_NOTIFICATIONS -> readFeed(arguments, notifications = true)
-            else -> HostToolResult("No tool named $tool", isError = true)
+
+            SYNC_STATUS -> {
+                HostToolResult(syncStatus(accountViewModel.eventSync.syncState.value))
+            }
+
+            SEARCH_NOTES -> {
+                searchNotes(arguments)
+            }
+
+            SEARCH_PEOPLE -> {
+                searchPeople(arguments)
+            }
+
+            READ_THREAD -> {
+                readThread(arguments)
+            }
+
+            READ_PROFILE -> {
+                readProfile(arguments)
+            }
+
+            READ_FEED -> {
+                readFeed(arguments, notifications = false)
+            }
+
+            READ_NOTIFICATIONS -> {
+                readFeed(arguments, notifications = true)
+            }
+
+            else -> {
+                HostToolResult("No tool named $tool", isError = true)
+            }
         }
     }
 
@@ -105,8 +150,14 @@ class AccountToolServer(
         arguments: JsonObject,
     ): ApprovalCard? =
         when (tool) {
-            POST -> cardOf(phrase(CardKey.POST_PUBLICLY), verbatim(arguments.string("text").orEmpty()))
-            REPLY -> cardOf(phrase(CardKey.REPLY_PUBLICLY, noteCard(cachedNote(arguments.string("note")))), verbatim(arguments.string("text").orEmpty()))
+            POST -> {
+                cardOf(phrase(CardKey.POST_PUBLICLY), verbatim(arguments.string("text").orEmpty()))
+            }
+
+            REPLY -> {
+                cardOf(phrase(CardKey.REPLY_PUBLICLY, noteCard(cachedNote(arguments.string("note")))), verbatim(arguments.string("text").orEmpty()))
+            }
+
             UPLOAD -> {
                 val file = arguments.string("path")?.let(::File)
                 val name = nameOr(file?.name, CardKey.A_FILE)
@@ -114,6 +165,7 @@ class AccountToolServer(
                 val kb = file?.takeIf { it.isFile }?.length()?.div(1024)
                 cardOf(if (kb != null) counted(CardCountKey.UPLOAD_SIZED, kb, name, server) else phrase(CardKey.UPLOAD, name, server))
             }
+
             ZAP -> {
                 val note = cachedNote(arguments.string("note"))
                 cardOf(
@@ -121,13 +173,20 @@ class AccountToolServer(
                     commentLine(arguments),
                 )
             }
+
             PAY -> {
                 val invoice = arguments.string("invoice").orEmpty()
                 val sats = runCatching { LnInvoiceUtil.getAmountInSats(invoice) }.getOrNull()
                 cardOf(phrase(CardKey.PAY_INVOICE, satsCard(sats?.toLong())))
             }
-            SYNC -> cardOf(phrase(CardKey.SYNC_EVENTS))
-            else -> null
+
+            SYNC -> {
+                cardOf(phrase(CardKey.SYNC_EVENTS))
+            }
+
+            else -> {
+                null
+            }
         }
 
     private suspend fun post(text: String?): HostToolResult {
@@ -181,12 +240,15 @@ class AccountToolServer(
                 uploader = accountViewModel.mediaUploader,
             )
         return when (result) {
-            is UploadingState.Finished ->
+            is UploadingState.Finished -> {
                 when (val done = result.result) {
                     is UploadOrchestrator.OrchestratorResult.ServerResult -> HostToolResult("Uploaded: ${done.url}\nPut this link in a post to share it.")
-                    else -> HostToolResult("The upload finished without a link.", isError = true)
                 }
-            is UploadingState.Error -> HostToolResult("The upload failed: ${result.error.name.lowercase().replace('_', ' ')} ${result.params.joinToString(" ")}".trim(), isError = true)
+            }
+
+            is UploadingState.Error -> {
+                HostToolResult("The upload failed: ${result.error.name.lowercase().replace('_', ' ')} ${result.params.joinToString(" ")}".trim(), isError = true)
+            }
         }
     }
 
@@ -335,13 +397,22 @@ class AccountToolServer(
 
     private fun syncStatus(state: EventSync.SyncState): String =
         when (state) {
-            EventSync.SyncState.Idle -> "No relay sync has run since the app started."
-            is EventSync.SyncState.Running ->
+            EventSync.SyncState.Idle -> {
+                "No relay sync has run since the app started."
+            }
+
+            is EventSync.SyncState.Running -> {
                 "Running: ${state.relaysCompleted.value} of ${state.totalRelays.value} relays read, " +
                     "${state.eventsReceived.value} events found, ${state.eventsSent.value} sent, ${state.eventsAccepted.value} accepted."
-            is EventSync.SyncState.Done ->
+            }
+
+            is EventSync.SyncState.Done -> {
                 "Done in ${state.durationMs / 1000} s: ${state.totalEventsReceived} events found, ${state.totalEventsSent} sent, ${state.totalEventsAccepted} accepted."
-            is EventSync.SyncState.Error -> "It stopped: ${state.message}"
+            }
+
+            is EventSync.SyncState.Error -> {
+                "It stopped: ${state.message}"
+            }
         }
 
     private fun explain(note: Note): String {

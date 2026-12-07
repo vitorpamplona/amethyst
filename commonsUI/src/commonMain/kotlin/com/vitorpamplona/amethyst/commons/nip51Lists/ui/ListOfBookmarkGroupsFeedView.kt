@@ -142,6 +142,8 @@ fun DefaultBookmarkList(
 ) {
     val bookmarkState by defaultBookmarks.bookmarks.collectAsStateWithLifecycle()
 
+    // Deprecated: the replacement overload takes ListItemShapes and ListItemElevation: not a drop-in.
+    @Suppress("DEPRECATION")
     ListItem(
         modifier = Modifier.clickable(onClick = openDefaultBookmarks),
         headlineContent = {
@@ -186,6 +188,8 @@ fun PinnedNotesList(
 ) {
     val pinState by pinnedNotes.pinnedNotesList.collectAsStateWithLifecycle()
 
+    // Deprecated: the replacement overload takes ListItemShapes and ListItemElevation: not a drop-in.
+    @Suppress("DEPRECATION")
     ListItem(
         modifier = Modifier.clickable(onClick = openPinnedNotes),
         headlineContent = {
@@ -230,6 +234,8 @@ fun RepositoriesBookmarkList(
 ) {
     val repositoryAddresses by repositories.repositoryAddressSet.collectAsStateWithLifecycle()
 
+    // Deprecated: the replacement overload takes ListItemShapes and ListItemElevation: not a drop-in.
+    @Suppress("DEPRECATION")
     ListItem(
         modifier = Modifier.clickable(onClick = openRepositories),
         headlineContent = {
@@ -278,6 +284,8 @@ fun PodcastsBookmarkList(
     val podcastCount =
         (bookmarkState.public + bookmarkState.private).count { isPodcastEvent(it.event) }
 
+    // Deprecated: the replacement overload takes ListItemShapes and ListItemElevation: not a drop-in.
+    @Suppress("DEPRECATION")
     ListItem(
         modifier = Modifier.clickable(onClick = openPodcasts),
         headlineContent = {
@@ -322,6 +330,8 @@ fun OldBookmarkList(
 ) {
     val bookmarkState by oldBookmarks.bookmarks.collectAsStateWithLifecycle()
 
+    // Deprecated: the replacement overload takes ListItemShapes and ListItemElevation: not a drop-in.
+    @Suppress("DEPRECATION")
     ListItem(
         modifier = Modifier.clickable(onClick = openOldBookmarks),
         headlineContent = {

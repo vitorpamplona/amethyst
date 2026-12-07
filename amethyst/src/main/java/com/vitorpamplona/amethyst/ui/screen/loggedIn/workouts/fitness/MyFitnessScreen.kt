@@ -141,9 +141,11 @@ fun MyFitnessScreen(
         // scroll: padding the Surface instead left the bars' strips empty once they slid away.
         Surface(modifier = Modifier.fillMaxSize()) {
             when (val current = state) {
-                MyFitnessViewModel.State.Loading -> CenteredBox { CircularProgressIndicator() }
+                MyFitnessViewModel.State.Loading -> {
+                    CenteredBox { CircularProgressIndicator() }
+                }
 
-                is MyFitnessViewModel.State.Ready ->
+                is MyFitnessViewModel.State.Ready -> {
                     if (current.insights.isEmpty) {
                         // Nothing logged yet. Offering Health Connect is the useful thing to do
                         // when it could fill the screen; otherwise just say the log is empty.
@@ -200,6 +202,7 @@ fun MyFitnessScreen(
                             )
                         }
                     }
+                }
             }
         }
     }

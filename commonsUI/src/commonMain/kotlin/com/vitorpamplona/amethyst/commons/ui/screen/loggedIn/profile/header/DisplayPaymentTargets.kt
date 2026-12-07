@@ -58,15 +58,19 @@ fun inAppPaymentRouteFor(
 ): Route.SendPayment? {
     val type = target.type.trim().lowercase()
     return when {
-        type in PaymentTargetTypes.LIGHTNING_TYPES ->
+        type in PaymentTargetTypes.LIGHTNING_TYPES -> {
             Route.SendPayment(userHex, ProfilePaymentMethod.LIGHTNING.routeKey, lnAddressOverride = target.authority)
+        }
 
         type in PaymentTargetTypes.BITCOIN_TYPES &&
             LocalCache.onchainBackend != null &&
-            SegwitAddress.isPayableMainnetAddress(target.authority.trim()) ->
+            SegwitAddress.isPayableMainnetAddress(target.authority.trim()) -> {
             Route.SendPayment(userHex, ProfilePaymentMethod.ONCHAIN.routeKey, btcAddressOverride = target.authority.trim())
+        }
 
-        else -> null
+        else -> {
+            null
+        }
     }
 }
 
@@ -157,46 +161,86 @@ fun paymentTargetStyleFor(rawType: String): PaymentTargetStyle {
     val type = rawType.trim().lowercase()
     val walletIcon = MaterialSymbols.AccountBalanceWallet
     return when (type) {
-        "bitcoin", "btc", "onchain" ->
+        "bitcoin", "btc", "onchain" -> {
             PaymentTargetStyle(MaterialSymbols.CurrencyBitcoin, BitcoinOrange, "BITCOIN")
-        "bip352" ->
+        }
+
+        "bip352" -> {
             PaymentTargetStyle(MaterialSymbols.CurrencyBitcoin, BitcoinOrange, "SILENT PAYMENT")
-        "bip353" ->
+        }
+
+        "bip353" -> {
             PaymentTargetStyle(MaterialSymbols.CurrencyBitcoin, BitcoinOrange, "BIP-353")
-        "lightning", "ln" ->
+        }
+
+        "lightning", "ln" -> {
             PaymentTargetStyle(MaterialSymbols.Bolt, BitcoinOrange, "LIGHTNING")
-        "lnurl" ->
+        }
+
+        "lnurl" -> {
             PaymentTargetStyle(MaterialSymbols.Bolt, BitcoinOrange, "LNURL")
-        "liquid" ->
+        }
+
+        "liquid" -> {
             PaymentTargetStyle(MaterialSymbols.CurrencyBitcoin, BitcoinOrange, "LIQUID")
-        "ethereum", "eth" ->
+        }
+
+        "ethereum", "eth" -> {
             PaymentTargetStyle(walletIcon, ETHEREUM_PURPLE, "ETHEREUM")
-        "monero", "xmr" ->
+        }
+
+        "monero", "xmr" -> {
             PaymentTargetStyle(walletIcon, MONERO_ORANGE, "MONERO")
-        "dash" ->
+        }
+
+        "dash" -> {
             PaymentTargetStyle(walletIcon, DASH_BLUE, "DASH")
-        "zcash", "zec" ->
+        }
+
+        "zcash", "zec" -> {
             PaymentTargetStyle(walletIcon, ZCASH_YELLOW, "ZCASH")
-        "bitcoincash", "bch" ->
+        }
+
+        "bitcoincash", "bch" -> {
             PaymentTargetStyle(walletIcon, BITCOINCASH_GREEN, "BITCOINCASH")
-        "litecoin", "ltc" ->
+        }
+
+        "litecoin", "ltc" -> {
             PaymentTargetStyle(walletIcon, LITECOIN_STEEL_BLUE, "LITECOIN")
-        "dogecoin", "doge" ->
+        }
+
+        "dogecoin", "doge" -> {
             PaymentTargetStyle(walletIcon, DOGECOIN_SAND, "DOGECOIN")
-        "solana", "sol" ->
+        }
+
+        "solana", "sol" -> {
             PaymentTargetStyle(walletIcon, SOLANA_PURPLE, "SOLANA")
-        "tron", "trx" ->
+        }
+
+        "tron", "trx" -> {
             PaymentTargetStyle(walletIcon, TRON_RED, "TRON")
-        "cashme", "cashapp" ->
+        }
+
+        "cashme", "cashapp" -> {
             PaymentTargetStyle(walletIcon, CASHAPP_LIME, "CASH APP")
-        "nano", "xno" ->
+        }
+
+        "nano", "xno" -> {
             PaymentTargetStyle(walletIcon, NANO_BLUE, "NANO")
-        "revolut" ->
+        }
+
+        "revolut" -> {
             PaymentTargetStyle(walletIcon, REVOLUT_BLUE, "REVOLUT")
-        "venmo" ->
+        }
+
+        "venmo" -> {
             PaymentTargetStyle(walletIcon, VENMO_BLUE, "VENMO")
-        "paypal" ->
+        }
+
+        "paypal" -> {
             PaymentTargetStyle(walletIcon, PAYPAL_DEEP_BLUE, "PAYPAL")
+        }
+
         else -> {
             val label = rawType.trim().ifEmpty { "PAY" }.uppercase()
             PaymentTargetStyle(walletIcon, GENERIC_TARGET_COLOR, label)

@@ -93,7 +93,9 @@ internal class IosBrowserGeolocation {
                 when (didFailWithError.code) {
                     // kCLErrorLocationUnknown: no fix yet, and Core Location keeps trying.
                     LOCATION_UNKNOWN -> Unit
+
                     DENIED -> fail(Fix.Error(PERMISSION_DENIED, "User denied Geolocation"))
+
                     else -> deliver(Fix.Error(POSITION_UNAVAILABLE, "Position unavailable"), toWatches = false)
                 }
             }

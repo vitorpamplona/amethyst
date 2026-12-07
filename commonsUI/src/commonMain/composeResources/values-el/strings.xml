@@ -2380,7 +2380,6 @@
     <string name="light">Φωτεινό</string>
     <string name="live_streams">Ζωντανές Μεταδόσεις</string>
     <string name="local_section">Τοπικά Relay</string>
-    <string name="local_section_explainer">Λίστα relay που εκτελούνται σε αυτήν τη συσκευή.</string>
     <string name="login_with_a_private_key_to_be_able_to_boost_posts">Συνδεθείτε με το "Μυστικό Κλειδί" σας για να προωθείτε δημοσιεύσεις</string>
     <string name="login_with_a_private_key_to_be_able_to_follow">Συνδεθείτε με το "Μυστικό Κλειδί" σας για να ακολουθήσετε κάποιον</string>
     <string name="login_with_a_private_key_to_be_able_to_hide_word">Συνδεθείτε με το "Μυστικό Κλειδί" σας ώστε να μπορείτε να αποκλείετε ανεπιθύμητες λέξεις ή φράσεις</string>

@@ -613,7 +613,10 @@ private fun RepositoriesChip(
     val first = repos.firstOrNull()
     val label =
         when {
-            first == null -> stringRes(Res.string.claude_code_add_repository)
+            first == null -> {
+                stringRes(Res.string.claude_code_add_repository)
+            }
+
             else -> {
                 val name = candidates.firstOrNull { NostrWorkspaces.normalize(it.url) == NostrWorkspaces.normalize(first) }?.label ?: AgentWorkspaces.ownerAndName(first)
                 if (repos.size > 1) stringRes(Res.string.claude_code_repos_chip_more, name, repos.size - 1) else name
@@ -660,7 +663,8 @@ private fun ContainerDetails(
                     onValueChange = { token = it },
                     placeholder = stringRes(Res.string.claude_code_container_token),
                     modifier = Modifier.weight(1f),
-                    visualTransformation = PasswordVisualTransformation(),
+                    // VisualTransformation is deprecated along with the value-based text fields this one still is.
+                    visualTransformation = @Suppress("DEPRECATION") PasswordVisualTransformation(),
                 )
                 TextButton(enabled = token.isNotBlank(), onClick = {
                     scope.launch {

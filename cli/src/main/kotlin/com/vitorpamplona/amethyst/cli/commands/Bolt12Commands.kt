@@ -96,11 +96,15 @@ object Bolt12Commands {
                 val fields = Bolt12ZapActions.decodeOffer(raw) ?: return Output.error("decode_failed", "not a parseable BOLT12 offer")
                 Output.emit(mapOf("type" to "offer") + fields)
             }
+
             Bolt12Bech32.isPayerProof(canonical) -> {
                 val fields = Bolt12ZapActions.decodeProof(raw) ?: return Output.error("decode_failed", "not a parseable BOLT12 payer proof")
                 Output.emit(mapOf("type" to "payer_proof") + fields)
             }
-            else -> return Output.error("bad_args", "not a BOLT12 offer (lno1…) or payer proof (lnp1…)")
+
+            else -> {
+                return Output.error("bad_args", "not a BOLT12 offer (lno1…) or payer proof (lnp1…)")
+            }
         }
         return 0
     }
@@ -124,7 +128,7 @@ object Bolt12Commands {
                     ?: return Output.error("not_found", "no kind:9736 event $eventId in local store; sync or fetch first")
 
             when (val result = Bolt12ZapActions.validate(zap)) {
-                is Bolt12ZapValidation.Valid ->
+                is Bolt12ZapValidation.Valid -> {
                     Output.emit(
                         buildMap {
                             put("event_id", zap.id)
@@ -138,9 +142,11 @@ object Bolt12Commands {
                             result.zappedEventId?.let { put("zapped_event_id", it) }
                         },
                     )
+                }
 
-                is Bolt12ZapValidation.Invalid ->
+                is Bolt12ZapValidation.Invalid -> {
                     Output.emit(mapOf("event_id" to zap.id, "valid" to false, "reason" to result.reason.name))
+                }
             }
             return 0
         }

@@ -36,6 +36,8 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.minusAssign
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.coroutines.cancellation.CancellationException
 
 sealed class SigningOpState {
@@ -78,7 +80,7 @@ object GlobalSigningStatus {
     private val activeCount = AtomicInt(0)
 
     fun onPending() {
-        activeCount.addAndFetch(1)
+        activeCount += 1
         globalState = SigningOpState.Pending
     }
 
@@ -90,7 +92,7 @@ object GlobalSigningStatus {
     }
 
     fun onError(message: String) {
-        activeCount.addAndFetch(-1)
+        activeCount -= 1
         globalState = SigningOpState.Error(message)
     }
 }

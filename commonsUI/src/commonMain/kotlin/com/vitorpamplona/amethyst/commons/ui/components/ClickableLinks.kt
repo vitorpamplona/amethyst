@@ -61,7 +61,7 @@ fun ClickableUrl(
     LongPressCopyText(
         displayText = displayText,
         copyValue = targetUrl,
-        onClick = { runCatching { uriHandler.openUri(targetUrl) } },
+        onClick = { val _ = runCatching { uriHandler.openUri(targetUrl) } },
         modifier = modifier.pointerHoverIcon(PointerIcon.Hand),
         style = if (underline) style.copy(textDecoration = TextDecoration.Underline) else style,
         maxLines = 1,
@@ -92,7 +92,7 @@ fun ClickableEmail(
         modifier =
             modifier.pointerHoverIcon(PointerIcon.Hand).clickable {
                 // '%' is legal in an address but starts an escape in a mailto: URI (RFC 6068).
-                runCatching { uriHandler.openUri("mailto:" + display.replace("%", "%25")) }
+                val _ = runCatching { uriHandler.openUri("mailto:" + display.replace("%", "%25")) }
             },
     )
 }
@@ -116,7 +116,7 @@ fun ClickablePhone(
         textDecoration = if (underline) TextDecoration.Underline else null,
         modifier =
             modifier.pointerHoverIcon(PointerIcon.Hand).clickable {
-                runCatching { uriHandler.openUri("tel:$display") }
+                val _ = runCatching { uriHandler.openUri("tel:$display") }
             },
     )
 }

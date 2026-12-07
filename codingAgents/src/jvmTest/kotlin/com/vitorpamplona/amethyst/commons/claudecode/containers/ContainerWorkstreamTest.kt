@@ -181,9 +181,9 @@ class ContainerWorkstreamTest {
                 assertNull(first.state.value.error, "${first.state.value.error}")
                 val ws = service.agentWorkspaces.list().single()
                 made += ws.container!!.name
-                assertEquals(SetupState.DONE, ws.container!!.setup)
-                assertEquals("set-up", runtime.exec(ws.container!!.name, listOf("cat", "/opt/marker")).output.trim())
-                val cachedTag = assertNotNull(ws.container!!.setupImage)
+                assertEquals(SetupState.DONE, ws.container.setup)
+                assertEquals("set-up", runtime.exec(ws.container.name, listOf("cat", "/opt/marker")).output.trim())
+                val cachedTag = assertNotNull(ws.container.setupImage)
                 assertTrue(runtime.imageExists(cachedTag))
 
                 fun curl(
@@ -197,11 +197,11 @@ class ContainerWorkstreamTest {
                 }
                 // Limited: the package registries through the proxy; anything else refused there; no way around it.
                 assertEquals("200", curl(ws, "https://pypi.org/simple/"))
-                val refused = runtime.exec(ws.container!!.name, listOf("env") + containers.execEnvironment(ws).map { "${it.key}=${it.value}" } + listOf("curl", "-sS", "--max-time", "20", "https://example.com"))
+                val refused = runtime.exec(ws.container.name, listOf("env") + containers.execEnvironment(ws).map { "${it.key}=${it.value}" } + listOf("curl", "-sS", "--max-time", "20", "https://example.com"))
                 assertTrue(!refused.ok && "403" in refused.output, refused.output)
                 assertTrue(curl(ws, "https://pypi.org/simple/", direct = true).let { it == "000" || it.isEmpty() }, "a direct connection got out")
                 // gh, logged in by the proxy: the real GitHub API through the app's CA, merges refused there.
-                val gh = { args: String -> runtime.exec(ws.container!!.name, listOf("env") + containers.execEnvironment(ws).map { "${it.key}=${it.value}" } + listOf("sh", "-c", "gh $args 2>&1"), timeoutSeconds = 60) }
+                val gh = { args: String -> runtime.exec(ws.container.name, listOf("env") + containers.execEnvironment(ws).map { "${it.key}=${it.value}" } + listOf("sh", "-c", "gh $args 2>&1"), timeoutSeconds = 60) }
                 val zen = gh("api zen")
                 assertTrue(zen.ok && zen.output.isNotBlank(), zen.output)
                 val merge = gh("api -X PUT repos/o/lib/pulls/1/merge")
@@ -215,9 +215,9 @@ class ContainerWorkstreamTest {
                 assertNull(second.state.value.error, "${second.state.value.error}")
                 val ws2 = service.agentWorkspaces.list().first { it.id != ws.id }
                 made += ws2.container!!.name
-                assertEquals(SetupState.NONE, ws2.container!!.setup)
-                assertEquals(cachedTag, ws2.container!!.image)
-                assertEquals("set-up", runtime.exec(ws2.container!!.name, listOf("cat", "/opt/marker")).output.trim())
+                assertEquals(SetupState.NONE, ws2.container.setup)
+                assertEquals(cachedTag, ws2.container.image)
+                assertEquals("set-up", runtime.exec(ws2.container.name, listOf("cat", "/opt/marker")).output.trim())
 
                 // Full opens the network at the next start, on the running container.
                 containers.environments.save(containers.environments.get(envId).copy(network = NetworkLevel.FULL))

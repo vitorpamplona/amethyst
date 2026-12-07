@@ -132,12 +132,13 @@ fun ConnectedAppsScreen(
     ) { padding ->
         val current = items
         when {
-            current == null ->
+            current == null -> {
                 Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
+            }
 
-            current.isEmpty() ->
+            current.isEmpty() -> {
                 Box(Modifier.fillMaxSize().padding(padding).padding(32.dp), contentAlignment = Alignment.Center) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -157,6 +158,7 @@ fun ConnectedAppsScreen(
                         )
                     }
                 }
+            }
 
             else -> {
                 val untitled = stringRes(Res.string.napplet_untitled)
@@ -216,7 +218,10 @@ private fun ConnectedAppCard(
             val url = remember(entry.coordinate) { entry.coordinate.substringAfter(':', "") }
             BrowserAppCard(url = url, entry = entry, onClick = onClick)
         }
-        else -> NappletAppCard(author = author, entry = entry, untitled = untitled, onClick = onClick)
+
+        else -> {
+            NappletAppCard(author = author, entry = entry, untitled = untitled, onClick = onClick)
+        }
     }
 }
 
@@ -272,9 +277,13 @@ private fun NappletAppCard(
         }?.ifBlank { null } ?: identifier.ifBlank { untitled }
     val iconUrl =
         when (event) {
-            is NappletManifest -> null // The verified local icon model is resolved separately.
+            // The verified local icon model is resolved separately.
+            is NappletManifest -> null
+
             is RootSiteEvent -> event.icon()
+
             is NamedSiteEvent -> event.icon()
+
             else -> null
         }?.ifBlank { null }
 

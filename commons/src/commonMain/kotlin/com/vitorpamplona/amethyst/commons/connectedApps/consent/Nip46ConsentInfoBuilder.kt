@@ -101,8 +101,10 @@ object Nip46ConsentInfoBuilder {
         val rawData =
             when {
                 request is BunkerRequestSign -> KiteWriter.toPrettyJson(request.event)
+
                 // Only worth a "show more" toggle when the preview actually truncated it.
                 plaintext != null && plaintext.length > PREVIEW_MAX_CHARS -> plaintext
+
                 else -> ""
             }
 

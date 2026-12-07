@@ -231,10 +231,12 @@ class NavBackStacks private constructor(
                                 model.windows.map { it.toEntry() },
                             )
                         }
+
                         is SavedModel.Tabs -> {
                             require(model.tabs.any { it.id !in model.detached })
                             TabsModel(ids, model.tabs.map { it.toEntry() }, model.activeId, model.openers, model.pinned, model.detached, model.overlays.map { it.toEntry() })
                         }
+
                         is SavedModel.Windows -> {
                             require(model.sections.isNotEmpty())
                             WindowsModel(ids, model.sections.map { it.toEntry() }, model.activeId, model.windows.map { it.toEntry() }, model.openers)

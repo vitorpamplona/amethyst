@@ -70,11 +70,11 @@ import com.vitorpamplona.quartz.nip61Nutzaps.nutzap.NutzapEvent
 import com.vitorpamplona.quartz.nip87Ecash.recommendation.MintRecommendationEvent
 import com.vitorpamplona.quartz.utils.BigDecimal
 import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.Secp256k1InstanceKotlin
 import com.vitorpamplona.quartz.utils.compareToValue
 import com.vitorpamplona.quartz.utils.concurrent.ConcurrentMap
 import com.vitorpamplona.quartz.utils.concurrent.ConcurrentSet
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
-import com.vitorpamplona.quartz.utils.secp256k1.Secp256k1
 import com.vitorpamplona.quartz.utils.toLongValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -364,8 +364,8 @@ class CashuWalletState(
     /** Read the wallet's P2PK pubkey (33-byte compressed hex). */
     suspend fun p2pkPubkeyHex(): String? {
         val priv = walletPrivkeyHex() ?: return null
-        return Secp256k1
-            .pubKeyCompress(Secp256k1.pubkeyCreate(priv.hexToByteArray()))
+        return Secp256k1InstanceKotlin
+            .compressedPubKeyFor(priv.hexToByteArray())
             .toHexKey()
     }
 
@@ -658,15 +658,20 @@ class CashuWalletState(
             .onSuccess { settlement ->
                 if (settlement != null) settledThisSession[mint] = true
                 when (settlement) {
-                    is CounterSettlement.Settled ->
+                    is CounterSettlement.Settled -> {
                         Log.i("CashuWallet") {
                             "Counter at $mint settled: ${settlement.slotsSkipped} slot(s) skipped, " +
                                 "${settlement.unheldSats} sats unspent on signed slots and not held (Recover from seed claims them)"
                         }
+                    }
+
                     // Nothing to scan with: the kind:17375 could not be decrypted. The
                     // refresh retries it with an activity in front.
-                    null -> Log.i("CashuWallet") { "Counter at $mint not settled yet: no wallet seed" }
-                    else -> Unit
+                    null -> {
+                        Log.i("CashuWallet") { "Counter at $mint not settled yet: no wallet seed" }
+                    }
+
+                    else -> {}
                 }
             }.onFailure { Log.w("CashuWallet", "Could not settle the NUT-13 counter at $mint", it) }
     }
@@ -814,12 +819,15 @@ class CashuWalletState(
             is CashuWalletEvent, is CashuTokenEvent, is CashuSpendingHistoryEvent,
             is CashuMintQuoteEvent, is NutzapInfoEvent,
             -> event.pubKey == pubKey
+
             // Inbound nutzaps: addressed to us, possibly authored by someone
             // else. Match by the recipient `#p` tag.
             is NutzapEvent -> event.tags.any { it.size >= 2 && it[0] == "p" && it[1] == pubKey }
+
             // NIP-87 mint recommendations: only our own, and only cashu-
             // scoped (the kind:38000 namespace covers fedimint too).
             is MintRecommendationEvent -> event.pubKey == pubKey && event.isCashuRecommendation()
+
             else -> false
         }
 
@@ -842,6 +850,7 @@ class CashuWalletState(
                         dirtyWallet = true
                     }
                 }
+
                 is NutzapInfoEvent -> {
                     val current = nutzapInfoEventInternal
                     if (current == null || event.createdAt > current.createdAt) {
@@ -849,18 +858,23 @@ class CashuWalletState(
                         dirtyNutzapInfo = true
                     }
                 }
+
                 is CashuTokenEvent -> {
                     if (tokenEvents.putIfAbsent(event.id, event) == null) dirtyTokens = true
                 }
+
                 is CashuSpendingHistoryEvent -> {
                     if (historyEvents.putIfAbsent(event.id, event) == null) dirtyHistory = true
                 }
+
                 is CashuMintQuoteEvent -> {
                     if (quoteEvents.putIfAbsent(event.id, event) == null) dirtyQuotes = true
                 }
+
                 is NutzapEvent -> {
                     if (nutzapEvents.putIfAbsent(event.id, event) == null) dirtyNutzaps = true
                 }
+
                 is MintRecommendationEvent -> {
                     // kind:38000 is parameterized-replaceable — keep only the
                     // newest event per (pubKey, dTag). Our isRelevantEvent
@@ -875,7 +889,8 @@ class CashuWalletState(
                         dirtyRecommendations = true
                     }
                 }
-                else -> Unit
+
+                else -> {}
             }
         }
 
@@ -2010,7 +2025,7 @@ class CashuWalletState(
                 .sumOf { it.content.totalAmount() }
         val required = meltQuote.amount + meltQuote.feeReserve
         if (sourceBalance < required) {
-            runCatching { ops.cancelMintQuote(mintFlow.quoteEvent) }
+            val _ = runCatching { ops.cancelMintQuote(mintFlow.quoteEvent) }
             throw IllegalStateException("$sourceMintUrl has $sourceBalance sat — needs $required to move $sats")
         }
 

@@ -265,33 +265,81 @@ private class TextBuilder(
 
     private fun inline(inline: Inline) {
         when (inline) {
-            is TextInline -> append(inline.text)
-            is SoftBreak -> append(" ")
-            is HardBreak -> append("\n")
-            is Emphasis -> builder.withFormat(RichTextString.Format.Italic) { inlines(inline.children) }
-            is Strong -> builder.withFormat(RichTextString.Format.Bold) { inlines(inline.children) }
-            is Strikethrough -> builder.withFormat(RichTextString.Format.Strikethrough) { inlines(inline.children) }
-            is Superscript -> builder.withFormat(RichTextString.Format.Superscript) { inlines(inline.children) }
-            is Subscript -> builder.withFormat(RichTextString.Format.Subscript) { inlines(inline.children) }
-            is Insert -> builder.withFormat(RichTextString.Format.Underline) { inlines(inline.children) }
+            is TextInline -> {
+                append(inline.text)
+            }
+
+            is SoftBreak -> {
+                append(" ")
+            }
+
+            is HardBreak -> {
+                append("\n")
+            }
+
+            is Emphasis -> {
+                builder.withFormat(RichTextString.Format.Italic) { inlines(inline.children) }
+            }
+
+            is Strong -> {
+                builder.withFormat(RichTextString.Format.Bold) { inlines(inline.children) }
+            }
+
+            is Strikethrough -> {
+                builder.withFormat(RichTextString.Format.Strikethrough) { inlines(inline.children) }
+            }
+
+            is Superscript -> {
+                builder.withFormat(RichTextString.Format.Superscript) { inlines(inline.children) }
+            }
+
+            is Subscript -> {
+                builder.withFormat(RichTextString.Format.Subscript) { inlines(inline.children) }
+            }
+
+            is Insert -> {
+                builder.withFormat(RichTextString.Format.Underline) { inlines(inline.children) }
+            }
+
             is Highlight -> {
                 val style = builder.withAnnotatedString { pushStyle(SpanStyle(background = highlight)) }
                 inlines(inline.children)
                 builder.withAnnotatedString { pop(style) }
             }
-            is Code -> code(inline.code)
-            is Link -> link(inline)
-            is Image -> image(inline)
-            is Math ->
+
+            is Code -> {
+                code(inline.code)
+            }
+
+            is Link -> {
+                link(inline)
+            }
+
+            is Image -> {
+                image(inline)
+            }
+
+            is Math -> {
                 if (inline.display) {
                     equation(MathSegment("$$" + inline.latex + "$$", inline.latex, true))
                 } else {
                     equation(MathSegment("$" + inline.latex + "$", inline.latex, false))
                 }
-            is FootnoteReference -> footnote(inline.number)
-            is NostrInline -> nostr(inline.segment)
+            }
+
+            is FootnoteReference -> {
+                footnote(inline.number)
+            }
+
+            is NostrInline -> {
+                nostr(inline.segment)
+            }
+
             // An inline this renderer does not know: its children, so no text is lost.
-            is InlineContainer -> inlines(inline.children)
+            is InlineContainer -> {
+                inlines(inline.children)
+            }
+
             else -> {}
         }
     }
@@ -320,8 +368,10 @@ private class TextBuilder(
         val hashtag = fragmentHashtagOrNull(link.destination)
         when {
             hashtag != null -> linked("nostr:hashtag?id=$hashtag") { inlines(link.children) }
+
             // A link whose text is its own address previews like a bare one.
             label == link.destination && context.canPreview && link.destination.startsWith("http") -> linkPreview(link.destination)
+
             else -> linked(link.destination) { inlines(link.children) }
         }
     }
@@ -403,22 +453,35 @@ private class TextBuilder(
                 }
                 segment.extras?.let { append(it) }
             }
+
             is NipMentionSegment -> {
                 val extras = segment.extras
                 val mention = if (extras != null) segment.segmentText.removeSuffix(extras) else segment.segmentText
                 linkedWithListener(mention) { interactions.onClickNip(segment.number) }
                 extras?.let { append(it) }
             }
-            is EmailSegment -> linked("mailto:" + segment.segmentText) { append(segment.segmentText) }
-            is PhoneSegment -> linked("tel:" + segment.segmentText) { append(segment.segmentText) }
-            is SchemelessUrlSegment -> linked("https://" + segment.segmentText) { append(segment.segmentText) }
-            is LinkSegment ->
+
+            is EmailSegment -> {
+                linked("mailto:" + segment.segmentText) { append(segment.segmentText) }
+            }
+
+            is PhoneSegment -> {
+                linked("tel:" + segment.segmentText) { append(segment.segmentText) }
+            }
+
+            is SchemelessUrlSegment -> {
+                linked("https://" + segment.segmentText) { append(segment.segmentText) }
+            }
+
+            is LinkSegment -> {
                 if (context.canPreview) {
                     linkPreview(segment.segmentText)
                 } else {
                     linked(segment.segmentText) { append(segment.segmentText) }
                 }
-            is ImageSegment, is VideoSegment, is PdfSegment, is Base64Segment, is BlossomUriSegment ->
+            }
+
+            is ImageSegment, is VideoSegment, is PdfSegment, is Base64Segment, is BlossomUriSegment -> {
                 if (context.canPreview) {
                     fullWidth {
                         ProvideMediaBleed(LocalMediaBleed.current) { segments.Media(segment, state, Modifier) }
@@ -426,26 +489,60 @@ private class TextBuilder(
                 } else {
                     linked(segment.segmentText) { append(segment.segmentText) }
                 }
-            is EmojiSegment -> inlineSized { RenderCustomEmoji(segment.segmentText, state.customEmoji) }
-            is MathSegment -> equation(segment)
-            is BechSegment ->
+            }
+
+            is EmojiSegment -> {
+                inlineSized { RenderCustomEmoji(segment.segmentText, state.customEmoji) }
+            }
+
+            is MathSegment -> {
+                equation(segment)
+            }
+
+            is BechSegment -> {
                 if (segment.isUser() || !context.canPreview || context.quotesLeft <= 0) {
                     inlineFit { segments.NostrEntity(segment.segmentText, context.canPreview, context.quotesLeft, Modifier) }
                 } else {
                     fullWidth { segments.NostrEntity(segment.segmentText, context.canPreview, context.quotesLeft, Modifier) }
                 }
-            is HashIndexUserSegment -> inlineFit { segments.UserMention(segment.hex, segment.extras, Modifier) }
-            is HashIndexEventSegment -> fullWidth { segments.QuotedEvent(segment.hex, segment.extras, context.canPreview, context.quotesLeft, Modifier) }
-            is InvoiceSegment, is CashuSegment, is ClinkOfferSegment, is WithdrawSegment ->
+            }
+
+            is HashIndexUserSegment -> {
+                inlineFit { segments.UserMention(segment.hex, segment.extras, Modifier) }
+            }
+
+            is HashIndexEventSegment -> {
+                fullWidth { segments.QuotedEvent(segment.hex, segment.extras, context.canPreview, context.quotesLeft, Modifier) }
+            }
+
+            is InvoiceSegment, is CashuSegment, is ClinkOfferSegment, is WithdrawSegment -> {
                 fullWidth { segments.Payment(segment, Modifier) }
-            is RelayUrlSegment, is RelayGroupLinkSegment, is ConcordInviteLinkSegment, is BuzzInviteLinkSegment ->
+            }
+
+            is RelayUrlSegment, is RelayGroupLinkSegment, is ConcordInviteLinkSegment, is BuzzInviteLinkSegment -> {
                 inlineFit { segments.RelayLink(segment, Modifier) }
-            is NowhereLinkSegment -> fullWidth { segments.NowhereLink(segment, context.canPreview, Modifier) }
-            is WebxdcSegment -> fullWidth { WebxdcPostCard(segment.app, segment.postUri, null) }
-            is TimestampSegment -> inlineFit { LocalTimestampText(segment) }
+            }
+
+            is NowhereLinkSegment -> {
+                fullWidth { segments.NowhereLink(segment, context.canPreview, Modifier) }
+            }
+
+            is WebxdcSegment -> {
+                fullWidth { WebxdcPostCard(segment.app, segment.postUri, null) }
+            }
+
+            is TimestampSegment -> {
+                inlineFit { LocalTimestampText(segment) }
+            }
+
             // The emoji and, once tapped, its message: two pieces, stacked in the one slot.
-            is SecretEmoji -> fullWidth { Column { segments.SecretMessage(segment, state, context.canPreview, context.quotesLeft, Modifier) } }
-            else -> append(segment.segmentText)
+            is SecretEmoji -> {
+                fullWidth { Column { segments.SecretMessage(segment, state, context.canPreview, context.quotesLeft, Modifier) } }
+            }
+
+            else -> {
+                append(segment.segmentText)
+            }
         }
     }
 

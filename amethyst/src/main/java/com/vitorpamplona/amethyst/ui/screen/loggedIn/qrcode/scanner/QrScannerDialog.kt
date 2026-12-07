@@ -302,7 +302,7 @@ private fun QrCameraScanner(
         onDispose {
             analysisExecutor.shutdown()
             frames.close()
-            runCatching { provider?.unbindAll() }
+            val _ = runCatching { provider?.unbindAll() }
         }
     }
 
@@ -391,12 +391,12 @@ private fun QrCameraScanner(
     // so the auto-zoom sweep and a pinch cannot fight over the camera control.
     LaunchedEffect(camera, cameraOpens) {
         val control = camera?.cameraControl ?: return@LaunchedEffect
-        snapshotFlow { state.torchOn }.collect { runCatching { control.enableTorch(it) } }
+        snapshotFlow { state.torchOn }.collect { val _ = runCatching { control.enableTorch(it) } }
     }
 
     LaunchedEffect(camera, cameraOpens) {
         val control = camera?.cameraControl ?: return@LaunchedEffect
-        snapshotFlow { state.zoomRatio }.collect { runCatching { control.setZoomRatio(it) } }
+        snapshotFlow { state.zoomRatio }.collect { val _ = runCatching { control.setZoomRatio(it) } }
     }
 
     // A flip between landscape and reverse landscape keeps the view's size, so nothing above
@@ -442,9 +442,18 @@ private fun QrCameraScanner(
         if (decoder != null) {
             scope.launch {
                 when (val outcome = QrImageImport.outcome(context, uri, decoder)) {
-                    ImageCodesOutcome.NothingFound -> state.notice = noCodeInImage
-                    is ImageCodesOutcome.OnlyPartial -> state.notice = QrImageImport.partialProgressText(outcome.captured, outcome.total)
-                    is ImageCodesOutcome.Open -> submit(outcome.text)
+                    ImageCodesOutcome.NothingFound -> {
+                        state.notice = noCodeInImage
+                    }
+
+                    is ImageCodesOutcome.OnlyPartial -> {
+                        state.notice = QrImageImport.partialProgressText(outcome.captured, outcome.total)
+                    }
+
+                    is ImageCodesOutcome.Open -> {
+                        submit(outcome.text)
+                    }
+
                     is ImageCodesOutcome.Choose -> {
                         state.imageCodesNote = QrImageImport.partialNote(outcome.partial)
                         state.imageCodes = outcome.texts.map(::classifyScannedPayload)
@@ -529,7 +538,7 @@ private fun QrCameraScanner(
             payload = payload,
             onDismiss = { state.dismissRejection(SystemClock.elapsedRealtime()) },
             onOpenLink = { url ->
-                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
+                val _ = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
                 state.dismissRejection(SystemClock.elapsedRealtime())
                 currentOnDismiss()
             },
@@ -612,15 +621,16 @@ private fun focusAt(
     tap: Offset,
 ) {
     val control = camera?.cameraControl ?: return
-    runCatching {
-        val point = previewView.meteringPointFactory.createPoint(tap.x, tap.y)
-        control.startFocusAndMetering(
-            FocusMeteringAction
-                .Builder(point, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE)
-                .setAutoCancelDuration(FOCUS_AUTO_CANCEL_SECONDS, TimeUnit.SECONDS)
-                .build(),
-        )
-    }
+    val _ =
+        runCatching {
+            val point = previewView.meteringPointFactory.createPoint(tap.x, tap.y)
+            control.startFocusAndMetering(
+                FocusMeteringAction
+                    .Builder(point, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE)
+                    .setAutoCancelDuration(FOCUS_AUTO_CANCEL_SECONDS, TimeUnit.SECONDS)
+                    .build(),
+            )
+        }
 }
 
 /**
@@ -649,10 +659,11 @@ internal fun copyToClipboard(
     context: Context,
     text: String,
 ) {
-    runCatching {
-        val clipboard = context.getSystemService(ClipboardManager::class.java)
-        clipboard?.setPrimaryClip(ClipData.newPlainText("", text))
-    }
+    val _ =
+        runCatching {
+            val clipboard = context.getSystemService(ClipboardManager::class.java)
+            clipboard?.setPrimaryClip(ClipData.newPlainText("", text))
+        }
 }
 
 /**

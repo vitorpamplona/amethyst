@@ -738,7 +738,7 @@ internal object CordnGroupCommands {
         undecryptable: MutableList<Map<String, Any?>>,
     ) {
         when (this) {
-            is CordnGroupManager.Delivery.Message ->
+            is CordnGroupManager.Delivery.Message -> {
                 messages +=
                     mapOf(
                         "gid" to gid,
@@ -753,17 +753,24 @@ internal object CordnGroupCommands {
                         "created_at" to received.envelope.createdAt,
                         "content" to received.envelope.content,
                     )
+            }
 
-            is CordnGroupManager.Delivery.EpochAdvanced ->
+            is CordnGroupManager.Delivery.EpochAdvanced -> {
                 epochs += mapOf("gid" to gid, "cursor" to cursor, "epoch" to epoch)
+            }
 
-            is CordnGroupManager.Delivery.Echo -> echoes += mapOf("gid" to gid, "cursor" to cursor)
+            is CordnGroupManager.Delivery.Echo -> {
+                echoes += mapOf("gid" to gid, "cursor" to cursor)
+            }
 
             // Our own Commit's echo, after another member's Commit won its epoch.
-            is CordnGroupManager.Delivery.CommitLost -> echoes += mapOf("gid" to gid, "cursor" to cursor, "commit_lost" to true)
+            is CordnGroupManager.Delivery.CommitLost -> {
+                echoes += mapOf("gid" to gid, "cursor" to cursor, "commit_lost" to true)
+            }
 
-            is CordnGroupManager.Delivery.Undecryptable ->
+            is CordnGroupManager.Delivery.Undecryptable -> {
                 undecryptable += mapOf("gid" to gid, "cursor" to cursor, "reason" to reason)
+            }
         }
     }
 

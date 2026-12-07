@@ -182,16 +182,18 @@ object StoreCommands {
                     store.scrub()
                     Output.emit(mapOf("ok" to true))
                 }
+
                 // SQLite indexes are written in the same transaction as the
                 // event, so they can't drift the way the FS `idx/` tree can —
                 // there is nothing to rebuild.
-                else ->
+                else -> {
                     Output.emit(
                         mapOf(
                             "ok" to true,
                             "note" to "scrub is a no-op for the sqlite backend (indexes update transactionally)",
                         ),
                     )
+                }
             }
             0
         }
@@ -202,7 +204,9 @@ object StoreCommands {
                 // FS: drop dangling idx/ postings. SQLite: VACUUM to rebuild
                 // the file and hand freed pages back to the OS.
                 is FsEventStore -> store.compact()
+
                 is EventStore -> store.store.vacuum()
+
                 else -> Unit
             }
             Output.emit(mapOf("ok" to true))

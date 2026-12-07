@@ -112,6 +112,8 @@ fun PeopleListAndUserItem(
     onAddUserToList: (shouldBePrivateMember: Boolean) -> Unit,
     onRemoveUser: () -> Unit,
 ) {
+    // Deprecated: the replacement overload takes ListItemShapes and ListItemElevation: not a drop-in.
+    @Suppress("DEPRECATION")
     ListItem(
         modifier = modifier.clickable(onClick = onClick),
         headlineContent = {

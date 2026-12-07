@@ -351,15 +351,25 @@ private fun ConfirmationPill(
         val confirmations = tx?.confirmations ?: -1
         val (label, color) =
             when {
-                tx == null -> stringRes(Res.string.onchain_zap_verifying) to orange.copy(alpha = 0.75f)
-                confirmations <= 0 -> stringRes(Res.string.onchain_zap_in_mempool) to orange
-                confirmations < 6 -> stringRes(Res.string.onchain_zap_confirmed_conf, confirmations) to orange
-                else ->
+                tx == null -> {
+                    stringRes(Res.string.onchain_zap_verifying) to orange.copy(alpha = 0.75f)
+                }
+
+                confirmations <= 0 -> {
+                    stringRes(Res.string.onchain_zap_in_mempool) to orange
+                }
+
+                confirmations < 6 -> {
+                    stringRes(Res.string.onchain_zap_confirmed_conf, confirmations) to orange
+                }
+
+                else -> {
                     (
                         tx.blockHeight
                             ?.let { stringRes(Res.string.onchain_zap_confirmed_block, it) }
                             ?: stringRes(Res.string.onchain_zap_confirmed_conf, confirmations)
                     ) to MaterialTheme.colorScheme.primary
+                }
             }
 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

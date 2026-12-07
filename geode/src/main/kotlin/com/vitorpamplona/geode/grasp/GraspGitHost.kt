@@ -296,10 +296,19 @@ class GraspGitHost(
             val name = line.substringBefore(':').trim()
             val value = line.substringAfter(':', "").trim()
             when (name.lowercase()) {
-                "status" -> value.substringBefore(' ').toIntOrNull()?.let { status = HttpStatusCode.fromValue(it) }
-                "content-type" -> type = ContentType.parse(value)
+                "status" -> {
+                    value.substringBefore(' ').toIntOrNull()?.let { status = HttpStatusCode.fromValue(it) }
+                }
+
+                "content-type" -> {
+                    type = ContentType.parse(value)
+                }
+
                 "" -> {}
-                else -> call.response.header(name, value)
+
+                else -> {
+                    call.response.header(name, value)
+                }
             }
         }
         call.respondBytes(output.copyOfRange(end + skip, output.size), type, status)

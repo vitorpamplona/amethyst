@@ -96,7 +96,7 @@ fun ImageUrlWithDownloadButton(
         remember {
             Modifier
                 .fillMaxWidth()
-                .clickable { runCatching { uri.openUri(url) } }
+                .clickable { val _ = runCatching { uri.openUri(url) } }
         }
 
     Row(
@@ -188,7 +188,7 @@ fun DisplayUrlWithLoadingSymbol(
                     if (content.url.startsWith("blossom:")) {
                         blossomOpener.open(content.url, onError)
                     } else {
-                        runCatching { uri.openUri(content.url) }
+                        val _ = runCatching { uri.openUri(content.url) }
                     }
                 }
             } else {
@@ -239,9 +239,10 @@ fun DisplayUrlWithLoadingSymbol(
                 if (url.startsWith("blossom:")) {
                     blossomOpener.open(url, onError)
                 } else {
-                    runCatching {
-                        uri.openUri(url)
-                    }
+                    val _ =
+                        runCatching {
+                            uri.openUri(url)
+                        }
                 }
             }
         }

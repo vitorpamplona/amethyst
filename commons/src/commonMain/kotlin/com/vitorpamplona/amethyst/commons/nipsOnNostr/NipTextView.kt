@@ -384,7 +384,7 @@ internal fun plainPreview(markdown: String): String {
             line.startsWith("#") ||
                 line.startsWith("|") ||
                 line.startsWith(">") ||
-                line.startsWith("[") && line.contains("]:") ||
+                (line.startsWith("[") && line.contains("]:")) ||
                 SETEXT_UNDERLINE.matches(line) ||
                 STATUS_LINE.matches(line)
         if (isBlock) {

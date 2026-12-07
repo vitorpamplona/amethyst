@@ -137,14 +137,21 @@ fun RenderShippingOption(
             MarketKindLabel(MaterialSymbols.Public, stringRes(Res.string.open_markets_shipping_option))
             MarketTitle(state.title)
             when {
-                state.isFree -> MarketPrice(stringRes(Res.string.marketplace_shipping_free))
-                state.price != null -> MarketPrice(state.price)
-                else ->
+                state.isFree -> {
+                    MarketPrice(stringRes(Res.string.marketplace_shipping_free))
+                }
+
+                state.price != null -> {
+                    MarketPrice(state.price)
+                }
+
+                else -> {
                     Text(
                         text = stringRes(Res.string.open_markets_priced_by_seller),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.grayText,
                     )
+                }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

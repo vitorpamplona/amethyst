@@ -257,12 +257,18 @@ private fun BuzzChannelPreviewLine(
             // rather than "author: {json}". A plain chat message falls through to "author: message".
             val summary = buzzTimelinePreviewSummary(event, accountViewModel)
             when {
-                summary != null -> summary
+                summary != null -> {
+                    summary
+                }
+
                 author != null -> {
                     val authorName by observeUserName(author, accountViewModel)
                     observeChatPreviewText(lastNote, 80, authorPrefix = authorName)
                 }
-                else -> observeChatPreviewText(lastNote, 80)
+
+                else -> {
+                    observeChatPreviewText(lastNote, 80)
+                }
             }
         }
     Text(

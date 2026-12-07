@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalLocaleList
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
@@ -201,52 +202,96 @@ private fun RenderWord(
     val actions = LocalRichTextInteractions.current
 
     when (word) {
-        is RegularTextSegment -> Text(word.segmentText)
-        is EmojiSegment -> RenderCustomEmoji(word.segmentText, state.customEmoji)
-        is HashTagSegment -> HashTagText(word) { actions.onClickHashtag(word.hashtag) }
-        is NipMentionSegment -> NipMentionText(word) { actions.onClickNip(word.number) }
+        is RegularTextSegment -> {
+            Text(word.segmentText)
+        }
+
+        is EmojiSegment -> {
+            RenderCustomEmoji(word.segmentText, state.customEmoji)
+        }
+
+        is HashTagSegment -> {
+            HashTagText(word) { actions.onClickHashtag(word.hashtag) }
+        }
+
+        is NipMentionSegment -> {
+            NipMentionText(word) { actions.onClickNip(word.number) }
+        }
 
         // Presentation + CTA are platform-owned: each front end styles its own
         // clickable link/mail/phone and decides how to open it.
-        is EmailSegment -> renderer.Email(word.segmentText, Modifier)
-        is PhoneSegment -> renderer.Phone(word.segmentText, Modifier)
+        is EmailSegment -> {
+            renderer.Email(word.segmentText, Modifier)
+        }
+
+        is PhoneSegment -> {
+            renderer.Phone(word.segmentText, Modifier)
+        }
 
         // Divergent media — presentation and CTA are platform-owned.
-        is ImageSegment, is VideoSegment, is PdfSegment, is Base64Segment, is BlossomUriSegment ->
+        is ImageSegment, is VideoSegment, is PdfSegment, is Base64Segment, is BlossomUriSegment -> {
             ProvideMediaBleed(mediaBleed) { renderer.Media(word, state, Modifier) }
+        }
 
-        is MathSegment -> renderer.Equation(word, Modifier)
+        is MathSegment -> {
+            renderer.Equation(word, Modifier)
+        }
 
         // The post's author as the note knows it: a direct message's URI names its gift wrap's
         // throwaway key instead.
-        is WebxdcSegment -> WebxdcPostCard(word.app, word.postUri, authorPubKey)
+        is WebxdcSegment -> {
+            WebxdcPostCard(word.app, word.postUri, authorPubKey)
+        }
 
-        is LinkSegment ->
+        is LinkSegment -> {
             if (canPreview) {
                 // A link that previews as media or a card runs edge to edge with the post's media.
                 ProvideMediaBleed(mediaBleed) { renderer.LinkPreview(word.segmentText, Modifier) }
             } else {
                 renderer.Url(word.segmentText, word.segmentText, Modifier)
             }
+        }
 
-        is SchemelessUrlSegment ->
+        is SchemelessUrlSegment -> {
             renderer.Url("https://${word.segmentText}", word.segmentText, Modifier)
-        is NowhereLinkSegment -> renderer.NowhereLink(word, canPreview, Modifier)
+        }
 
-        is RelayUrlSegment, is RelayGroupLinkSegment, is ConcordInviteLinkSegment, is BuzzInviteLinkSegment ->
+        is NowhereLinkSegment -> {
+            renderer.NowhereLink(word, canPreview, Modifier)
+        }
+
+        is RelayUrlSegment, is RelayGroupLinkSegment, is ConcordInviteLinkSegment, is BuzzInviteLinkSegment -> {
             renderer.RelayLink(word, Modifier)
+        }
 
-        is InvoiceSegment, is WithdrawSegment, is CashuSegment, is ClinkOfferSegment ->
+        is InvoiceSegment, is WithdrawSegment, is CashuSegment, is ClinkOfferSegment -> {
             renderer.Payment(word, Modifier)
+        }
 
-        is HashIndexUserSegment -> renderer.UserMention(word.hex, word.extras, Modifier)
-        is HashIndexEventSegment -> renderer.QuotedEvent(word.hex, word.extras, canPreview, quotesLeft, Modifier)
-        is BechSegment -> renderer.NostrEntity(word.segmentText, canPreview, quotesLeft, Modifier)
-        is SecretEmoji -> renderer.SecretMessage(word, state, canPreview, quotesLeft, Modifier)
-        is TimestampSegment -> LocalTimestampText(word)
+        is HashIndexUserSegment -> {
+            renderer.UserMention(word.hex, word.extras, Modifier)
+        }
+
+        is HashIndexEventSegment -> {
+            renderer.QuotedEvent(word.hex, word.extras, canPreview, quotesLeft, Modifier)
+        }
+
+        is BechSegment -> {
+            renderer.NostrEntity(word.segmentText, canPreview, quotesLeft, Modifier)
+        }
+
+        is SecretEmoji -> {
+            renderer.SecretMessage(word, state, canPreview, quotesLeft, Modifier)
+        }
+
+        is TimestampSegment -> {
+            LocalTimestampText(word)
+        }
 
         // Unknown/other segments fall back to their raw text.
-        else -> Text(word.segmentText)
+        else -> {
+            Text(word.segmentText)
+        }
     }
 }
 
@@ -326,9 +371,10 @@ fun measureSpaceWidth(textStyle: TextStyle): Dp {
     val fontFamilyResolver = LocalFontFamilyResolver.current
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
-    return remember(fontFamilyResolver, density, layoutDirection, textStyle) {
+    val localeList = LocalLocaleList.current
+    return remember(fontFamilyResolver, density, layoutDirection, textStyle, localeList) {
         val widthPx =
-            TextMeasurer(fontFamilyResolver, density, layoutDirection, 1)
+            TextMeasurer(fontFamilyResolver, localeList, density, layoutDirection, 1)
                 .measure(" ", textStyle)
                 .size
                 .width

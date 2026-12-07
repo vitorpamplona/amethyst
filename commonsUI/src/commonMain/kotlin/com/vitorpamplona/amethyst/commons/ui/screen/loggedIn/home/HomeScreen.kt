@@ -517,8 +517,13 @@ fun DisplayLiveBubbles(
 
     when (val state = feedState) {
         is ChannelFeedState.Empty -> {}
+
         is ChannelFeedState.FeedError -> {}
-        is ChannelFeedState.Loaded -> DisplayLiveBubbles(state, accountViewModel, nav)
+
+        is ChannelFeedState.Loaded -> {
+            DisplayLiveBubbles(state, accountViewModel, nav)
+        }
+
         is ChannelFeedState.Loading -> {}
     }
 }

@@ -412,8 +412,9 @@ fun PasswordField(
                     }
                 }
             },
+        // VisualTransformation is deprecated along with the value-based text fields this one still is.
         visualTransformation =
-            if (showCharsPassword) VisualTransformation.None else PasswordVisualTransformation(),
+            @Suppress("DEPRECATION") if (showCharsPassword) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardActions = KeyboardActions(onGo = { onGo() }),
     )
 }

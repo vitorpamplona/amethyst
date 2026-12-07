@@ -194,12 +194,12 @@ class NostrNestsReconnectingSpeakerInteropTest {
                 val payloads = datagrams.map { it.payload.last().toInt() and 0xFF }.toSet()
                 assertEquals((0 until N_FRAMES).toSet(), payloads, "all unique frame indices round-tripped")
 
-                runCatching { subscription.unsubscribe() }
-                runCatching { listener.close() }
-                runCatching { broadcast.close() }
-                runCatching { reconnecting.close() }
+                val _ = runCatching { subscription.unsubscribe() }
+                val _ = runCatching { listener.close() }
+                val _ = runCatching { broadcast.close() }
+                val _ = runCatching { reconnecting.close() }
             } finally {
-                synchronized(capturesLock) { captures.forEach { runCatching { it.stop() } } }
+                synchronized(capturesLock) { captures.forEach { val _ = runCatching { it.stop() } } }
                 supervisor.cancelAndJoin()
             }
             Unit
@@ -337,8 +337,8 @@ class NostrNestsReconnectingSpeakerInteropTest {
                         "[$scope] pre-refresh frames did not arrive — wrapper=${InteropDebug.describe(reconnecting.state.value)}",
                     )
                 assertEquals(HALF_FRAMES, pre.size, "all pre-refresh frames must round-trip on the first session")
-                runCatching { firstSub.unsubscribe() }
-                runCatching { firstListener.close() }
+                val _ = runCatching { firstSub.unsubscribe() }
+                val _ = runCatching { firstListener.close() }
 
                 // Phase 2: wait for the proactive refresh to fire.
                 // The orchestrator's withTimeoutOrNull fires at
@@ -417,10 +417,10 @@ class NostrNestsReconnectingSpeakerInteropTest {
                     "expected ≥2 underlying speaker sessions (one before refresh, one after); got ${openCount.get()}",
                 )
 
-                runCatching { broadcast.close() }
-                runCatching { reconnecting.close() }
+                val _ = runCatching { broadcast.close() }
+                val _ = runCatching { reconnecting.close() }
             } finally {
-                synchronized(capturesLock) { captures.forEach { runCatching { it.stop() } } }
+                synchronized(capturesLock) { captures.forEach { val _ = runCatching { it.stop() } } }
                 supervisor.cancelAndJoin()
             }
             Unit

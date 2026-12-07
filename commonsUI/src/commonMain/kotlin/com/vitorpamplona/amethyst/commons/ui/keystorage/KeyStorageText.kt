@@ -64,15 +64,28 @@ fun keyStorageSymbol(status: KeyStorageStatus): MaterialSymbol =
 @Composable
 fun keyStorageDescription(status: KeyStorageStatus): String =
     when (status) {
-        KeyStorageStatus.Unknown -> stringRes(Res.string.key_storage_status_unknown)
-        is KeyStorageStatus.Keyring -> stringRes(Res.string.key_storage_status_keyring, keyringName(status.keyring))
+        KeyStorageStatus.Unknown -> {
+            stringRes(Res.string.key_storage_status_unknown)
+        }
+
+        is KeyStorageStatus.Keyring -> {
+            stringRes(Res.string.key_storage_status_keyring, keyringName(status.keyring))
+        }
+
         // Short, with no keyring name: anything longer wraps beside Try again on a phone.
-        is KeyStorageStatus.KeyringUnreachable -> stringRes(Res.string.key_storage_status_unreachable)
-        is KeyStorageStatus.PasswordFile ->
+        is KeyStorageStatus.KeyringUnreachable -> {
+            stringRes(Res.string.key_storage_status_unreachable)
+        }
+
+        is KeyStorageStatus.PasswordFile -> {
             when {
                 !status.hasPassword -> stringRes(Res.string.key_storage_status_password_new)
                 status.unlocked -> stringRes(Res.string.key_storage_status_password_unlocked)
                 else -> stringRes(Res.string.key_storage_status_password_locked)
             }
-        KeyStorageStatus.NotKept -> stringRes(Res.string.key_storage_status_not_kept)
+        }
+
+        KeyStorageStatus.NotKept -> {
+            stringRes(Res.string.key_storage_status_not_kept)
+        }
     }

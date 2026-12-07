@@ -64,9 +64,11 @@ data class PostNotSent(
                 reason =
                     when (e) {
                         is SignerExceptions.TimedOutException -> Reason.SignerTimedOut
+
                         is SignerExceptions.ManuallyUnauthorizedException,
                         is SignerExceptions.AutomaticallyUnauthorizedException,
                         -> Reason.SignerRefused
+
                         else -> Reason.SignerFailed
                     },
                 cause = e,

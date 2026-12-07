@@ -476,7 +476,7 @@ open class ChannelNewMessageViewModel :
                 PoWMiner.mine(template, pubKeyHex, 8, account.powMinerWorkers(), isActive = { started.elapsedNow() < 2.seconds })
             }.getOrDefault(template)
 
-        runCatching { account.signWithAndSendPrivately(mined, signer, relays) }
+        val _ = runCatching { account.signWithAndSendPrivately(mined, signer, relays) }
     }
 
     suspend fun sendDraftSync() {

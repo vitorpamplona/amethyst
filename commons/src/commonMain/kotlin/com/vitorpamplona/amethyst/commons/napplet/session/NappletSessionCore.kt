@@ -383,8 +383,14 @@ class NappletSessionCore(
         userGesture: Boolean,
     ): Boolean =
         when (val decision = NappletNavigationPolicy.decide(url, frame, userGesture, launch.profile, plan.origins)) {
-            NappletNavigation.Allow -> true
-            NappletNavigation.Cancel -> false
+            NappletNavigation.Allow -> {
+                true
+            }
+
+            NappletNavigation.Cancel -> {
+                false
+            }
+
             is NappletNavigation.OpenLink -> {
                 openLink(decision.url)
                 false

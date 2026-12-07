@@ -161,13 +161,21 @@ object NappletProtocolJson {
         return when (o.str("type")) {
             // NAP-INC gives a subscribe an id for its result; one sent without still subscribes.
             "inc.subscribe" -> NappletIncRequest.Subscribe(o.textOrNull("id").orEmpty(), o.textOrNull("topic") ?: return null)
+
             "inc.unsubscribe" -> NappletIncRequest.Unsubscribe(o.textOrNull("topic") ?: return null)
+
             "inc.emit" -> NappletIncRequest.Emit(o.textOrNull("topic") ?: return null, payload)
+
             "inc.channel.open" -> NappletIncRequest.ChannelOpen(o.textOrNull("id") ?: return null, o.textOrNull("target") ?: return null)
+
             "inc.channel.emit" -> NappletIncRequest.ChannelEmit(o.textOrNull("channelId") ?: return null, payload)
+
             "inc.channel.broadcast" -> NappletIncRequest.ChannelBroadcast(payload)
+
             "inc.channel.list" -> NappletIncRequest.ChannelList(o.textOrNull("id") ?: return null)
+
             "inc.channel.close" -> NappletIncRequest.ChannelClose(o.textOrNull("channelId") ?: return null)
+
             else -> null
         }
     }
@@ -195,10 +203,22 @@ object NappletProtocolJson {
                     hintAddress = hint?.textOrNull("address"),
                 )
             }
-            "intent.available" -> NappletIntentRequest.Available(o.textOrNull("id") ?: return null, o.textOrNull("archetype") ?: return null)
-            "intent.handlers" -> NappletIntentRequest.Handlers(o.textOrNull("id") ?: return null)
-            "intent.ready" -> NappletIntentRequest.Ready
-            else -> null
+
+            "intent.available" -> {
+                NappletIntentRequest.Available(o.textOrNull("id") ?: return null, o.textOrNull("archetype") ?: return null)
+            }
+
+            "intent.handlers" -> {
+                NappletIntentRequest.Handlers(o.textOrNull("id") ?: return null)
+            }
+
+            "intent.ready" -> {
+                NappletIntentRequest.Ready
+            }
+
+            else -> {
+                null
+            }
         }
     }
 
@@ -246,12 +266,16 @@ object NappletProtocolJson {
         buildJsonObject {
             put("type", "$requestType.result")
             when (requestType) {
-                "intent.invoke" ->
+                "intent.invoke" -> {
                     putJsonObject("result") {
                         put("ok", false)
                         put("error", error)
                     }
-                else -> put("error", error)
+                }
+
+                else -> {
+                    put("error", error)
+                }
             }
         }.toString()
 
@@ -459,12 +483,19 @@ object NappletProtocolJson {
     fun decodeRequest(envelopeJson: String): NappletRequest? {
         val o = json.parseToJsonElement(envelopeJson).jsonObject
         return when (o.str("type")) {
-            "theme.get" -> NappletRequest.ThemeGet
-            "identity.getPublicKey" -> NappletRequest.GetPublicKey
+            "theme.get" -> {
+                NappletRequest.ThemeGet
+            }
+
+            "identity.getPublicKey" -> {
+                NappletRequest.GetPublicKey
+            }
+
             "relay.publish" -> {
                 val t = o.eventTemplate()
                 NappletRequest.Publish(kind = t.kindOf(), tags = decodeTags(t), content = t.str("content") ?: "")
             }
+
             "relay.publishEncrypted" -> {
                 val t = o.eventTemplate()
                 NappletRequest.PublishEncrypted(
@@ -475,11 +506,16 @@ object NappletProtocolJson {
                     encryption = o.str("encryption") ?: "nip44",
                 )
             }
-            "relay.query" -> NappletRequest.QueryEvents(decodeFilterList(o))
+
+            "relay.query" -> {
+                NappletRequest.QueryEvents(decodeFilterList(o))
+            }
+
             "outbox.getEvent" -> {
                 val options = o.options()
                 NappletRequest.OutboxGetEvent(o.req("eventId"), options?.str("author"), options?.strList("relays").orEmpty(), options?.long("timeoutMs"))
             }
+
             "outbox.query" -> {
                 val options = o.options()
                 NappletRequest.OutboxQuery(
@@ -490,10 +526,12 @@ object NappletProtocolJson {
                     options?.long("timeoutMs"),
                 )
             }
+
             "outbox.subscribe" -> {
                 val options = o.options()
                 NappletRequest.OutboxSubscribe(decodeFilterList(o), options?.strList("authors").orEmpty(), options?.strList("relays").orEmpty())
             }
+
             "outbox.publish" -> {
                 val t = o.eventTemplate()
                 val options = o.options()
@@ -504,13 +542,18 @@ object NappletProtocolJson {
                     relays = options?.strList("relays").orEmpty(),
                 )
             }
+
             "outbox.resolveRelays" -> {
                 val target = o["target"]?.jsonObject
                 val authors = (target?.strList("authors").orEmpty() + listOfNotNull(target?.str("pubkey"))).distinct()
                 // An author's own relays are where they write; "read" asks for their inboxes.
                 NappletRequest.OutboxResolveRelays(authors, write = target?.str("direction") != "read")
             }
-            "relay.subscribe" -> NappletRequest.Subscribe(decodeFilterList(o))
+
+            "relay.subscribe" -> {
+                NappletRequest.Subscribe(decodeFilterList(o))
+            }
+
             "nostr.signEvent" -> {
                 // NIP-07 signEvent: sign-only, honoring the app-supplied created_at (fallback: now).
                 val t = o.eventTemplate()
@@ -521,32 +564,72 @@ object NappletProtocolJson {
                     createdAt = t["created_at"]?.jsonPrimitive?.long ?: TimeUtils.now(),
                 )
             }
+
             // NIP-07 nip44.encrypt/decrypt: crypto only, no publish. `peer` is the counterparty
             // pubkey the NIP-07 call names as its first argument.
-            "nostr.nip44Encrypt" -> NappletRequest.Nip44Encrypt(peer = o.req("peer"), plaintext = o.str("plaintext") ?: "")
-            "nostr.nip44Decrypt" -> NappletRequest.Nip44Decrypt(peer = o.req("peer"), ciphertext = o.str("ciphertext") ?: "")
-            "storage.get" -> NappletRequest.StorageGet(o.req("key"), o.storageScope())
-            "storage.set" -> NappletRequest.StorageSet(o.req("key"), o.req("value"), o.storageScope())
-            "storage.remove" -> NappletRequest.StorageRemove(o.req("key"), o.storageScope())
-            "storage.keys" -> NappletRequest.StorageKeys(o.storageScope())
-            "notify.create" -> NappletRequest.NotifyCreate(o.str("title") ?: "", o.str("body") ?: "")
-            "notify.list" -> NappletRequest.NotifyList
-            "notify.dismiss" -> NappletRequest.NotifyDismiss(o.str("notificationId") ?: o.str("id") ?: "")
+            "nostr.nip44Encrypt" -> {
+                NappletRequest.Nip44Encrypt(peer = o.req("peer"), plaintext = o.str("plaintext") ?: "")
+            }
+
+            "nostr.nip44Decrypt" -> {
+                NappletRequest.Nip44Decrypt(peer = o.req("peer"), ciphertext = o.str("ciphertext") ?: "")
+            }
+
+            "storage.get" -> {
+                NappletRequest.StorageGet(o.req("key"), o.storageScope())
+            }
+
+            "storage.set" -> {
+                NappletRequest.StorageSet(o.req("key"), o.req("value"), o.storageScope())
+            }
+
+            "storage.remove" -> {
+                NappletRequest.StorageRemove(o.req("key"), o.storageScope())
+            }
+
+            "storage.keys" -> {
+                NappletRequest.StorageKeys(o.storageScope())
+            }
+
+            "notify.create" -> {
+                NappletRequest.NotifyCreate(o.str("title") ?: "", o.str("body") ?: "")
+            }
+
+            "notify.list" -> {
+                NappletRequest.NotifyList
+            }
+
+            "notify.dismiss" -> {
+                NappletRequest.NotifyDismiss(o.str("notificationId") ?: o.str("id") ?: "")
+            }
+
             "keys.registerAction" -> {
                 val action = o.getValue("action").jsonObject
                 NappletRequest.RegisterAction(action.req("id"), action.str("label") ?: "", action.str("defaultKey"))
             }
-            "keys.unregisterAction" -> NappletRequest.UnregisterAction(o.req("actionId"))
-            "value.payInvoice" -> NappletRequest.PayInvoice(o.req("invoice"))
-            "resource.info" -> NappletRequest.ResourceInfo
-            "resource.bytes" ->
+
+            "keys.unregisterAction" -> {
+                NappletRequest.UnregisterAction(o.req("actionId"))
+            }
+
+            "value.payInvoice" -> {
+                NappletRequest.PayInvoice(o.req("invoice"))
+            }
+
+            "resource.info" -> {
+                NappletRequest.ResourceInfo
+            }
+
+            "resource.bytes" -> {
                 NappletRequest.ResourceBytes(
                     o.getValue("url").jsonPrimitive.let {
                         require(it.isString)
                         it.content
                     },
                 )
-            "resource.bytesMany" ->
+            }
+
+            "resource.bytesMany" -> {
                 NappletRequest.ResourceBytesMany(
                     o.getValue("urls").jsonArray.map { value ->
                         value.jsonPrimitive.let {
@@ -555,17 +638,41 @@ object NappletProtocolJson {
                         }
                     },
                 )
-            "fs.info" -> NappletRequest.FsInfo
-            "fs.pickFile" -> NappletRequest.FsPick(NappletRequest.FsPickKind.FILE, o.fsPickOptions())
-            "fs.pickFiles" -> NappletRequest.FsPick(NappletRequest.FsPickKind.FILES, o.fsPickOptions())
-            "fs.pickDirectory" -> NappletRequest.FsPick(NappletRequest.FsPickKind.DIRECTORY, o.fsPickOptions())
-            "fs.pickSaveFile" -> NappletRequest.FsPick(NappletRequest.FsPickKind.SAVE_FILE, o.fsPickOptions())
-            "fs.stat" -> NappletRequest.FsStat(o.text("path"))
-            "fs.list" -> NappletRequest.FsList(o.text("path"))
+            }
+
+            "fs.info" -> {
+                NappletRequest.FsInfo
+            }
+
+            "fs.pickFile" -> {
+                NappletRequest.FsPick(NappletRequest.FsPickKind.FILE, o.fsPickOptions())
+            }
+
+            "fs.pickFiles" -> {
+                NappletRequest.FsPick(NappletRequest.FsPickKind.FILES, o.fsPickOptions())
+            }
+
+            "fs.pickDirectory" -> {
+                NappletRequest.FsPick(NappletRequest.FsPickKind.DIRECTORY, o.fsPickOptions())
+            }
+
+            "fs.pickSaveFile" -> {
+                NappletRequest.FsPick(NappletRequest.FsPickKind.SAVE_FILE, o.fsPickOptions())
+            }
+
+            "fs.stat" -> {
+                NappletRequest.FsStat(o.text("path"))
+            }
+
+            "fs.list" -> {
+                NappletRequest.FsList(o.text("path"))
+            }
+
             "fs.read" -> {
                 val options = o.options()
                 NappletRequest.FsRead(o.text("path"), options?.integer("offset"), options?.integer("length"))
             }
+
             "fs.write" -> {
                 val options = o.options()
                 NappletRequest.FsWrite(
@@ -577,11 +684,27 @@ object NappletProtocolJson {
                     ifAbsent = options?.get("ifAbsent")?.let { (it as JsonPrimitive).booleanOrNull ?: throw IllegalArgumentException("ifAbsent") },
                 )
             }
-            "fs.mkdir" -> NappletRequest.FsMkdir(o.text("path"))
-            "fs.remove" -> NappletRequest.FsRemove(o.text("path"))
-            "fs.move" -> NappletRequest.FsMove(o.text("fromPath"), o.text("toPath"))
-            "fs.watch" -> NappletRequest.FsWatch(o.text("path"))
-            "fs.unwatch" -> NappletRequest.FsUnwatch(o.text("watchId"))
+
+            "fs.mkdir" -> {
+                NappletRequest.FsMkdir(o.text("path"))
+            }
+
+            "fs.remove" -> {
+                NappletRequest.FsRemove(o.text("path"))
+            }
+
+            "fs.move" -> {
+                NappletRequest.FsMove(o.text("fromPath"), o.text("toPath"))
+            }
+
+            "fs.watch" -> {
+                NappletRequest.FsWatch(o.text("path"))
+            }
+
+            "fs.unwatch" -> {
+                NappletRequest.FsUnwatch(o.text("watchId"))
+            }
+
             "upload.upload" -> {
                 // UploadUploadMessage: { type, id, request: { data, rail?, mimeType?, filename?, ... } }.
                 // The binding sends the Blob in `request.data` as base64 `request.dataBase64`.
@@ -593,6 +716,7 @@ object NappletProtocolJson {
                     rail = request.str("rail"),
                 )
             }
+
             "common.encodeNip19" -> {
                 val input = o.getValue("input").jsonObject
                 NappletRequest.CommonEncodeNip19(
@@ -607,16 +731,31 @@ object NappletProtocolJson {
                     relays = input.strList("relays") ?: emptyList(),
                 )
             }
-            "common.decodeNip19" -> NappletRequest.CommonDecodeNip19(o.text("value"))
-            "common.getProfile" -> NappletRequest.CommonGetProfile(o.text("target"))
-            "common.follows" -> NappletRequest.CommonFollows
-            "common.follow", "common.unfollow" ->
+
+            "common.decodeNip19" -> {
+                NappletRequest.CommonDecodeNip19(o.text("value"))
+            }
+
+            "common.getProfile" -> {
+                NappletRequest.CommonGetProfile(o.text("target"))
+            }
+
+            "common.follows" -> {
+                NappletRequest.CommonFollows
+            }
+
+            "common.follow", "common.unfollow" -> {
                 NappletRequest.CommonFollow(
                     // One npub or several.
                     pubkeys = o.strList("pubkeys") ?: listOfNotNull(o.optionalText("pubkeys")),
                     follow = o.str("type") == "common.follow",
                 )
-            "common.react" -> NappletRequest.CommonReact(o.text("targetEventId"), o.text("reaction"), o.optionalText("customEmojiHref"))
+            }
+
+            "common.react" -> {
+                NappletRequest.CommonReact(o.text("targetEventId"), o.text("reaction"), o.optionalText("customEmojiHref"))
+            }
+
             "common.report" -> {
                 val target = o.getValue("target").jsonObject
                 when (target.str("type")) {
@@ -625,8 +764,15 @@ object NappletProtocolJson {
                     else -> throw IllegalArgumentException("target.type is not event or pubkey")
                 }
             }
-            "upload.info" -> NappletRequest.UploadInfo
-            "upload.status" -> NappletRequest.UploadStatus(o.text("uploadId"))
+
+            "upload.info" -> {
+                NappletRequest.UploadInfo
+            }
+
+            "upload.status" -> {
+                NappletRequest.UploadStatus(o.text("uploadId"))
+            }
+
             else -> {
                 // Any other identity.* read (getProfile/getRelays/getFollows/getList/...) routes through
                 // a generic IdentityRead; the broker/gateway decides which are implemented.
@@ -675,6 +821,7 @@ object NappletProtocolJson {
                     put("ok", true)
                     put("pubkey", response.pubkey)
                 }
+
                 is NappletResponse.Published -> {
                     // Upstream resolves publish() to the signed NostrEvent; relays are an extra.
                     put("ok", true)
@@ -682,6 +829,7 @@ object NappletProtocolJson {
                     put("eventId", response.event.id)
                     put("relays", buildJsonArray { response.relays.forEach { add(it) } })
                 }
+
                 is NappletResponse.Events -> {
                     put("ok", true)
                     putJsonArray("events") {
@@ -690,36 +838,43 @@ object NappletProtocolJson {
                         }
                     }
                 }
+
                 is NappletResponse.ActionRegistered -> {
                     put("ok", true)
                     put("actionId", response.actionId)
                     response.binding?.let { put("binding", it) }
                 }
+
                 is NappletResponse.StorageValue -> {
                     put("ok", true)
                     put("value", response.value)
                 }
+
                 is NappletResponse.Text -> {
                     put("ok", true)
                     put("value", response.value)
                 }
+
                 is NappletResponse.Strings -> {
                     put("ok", true)
                     // storage.keys returns `keys`; other string-list reads use `values`.
                     val field = if (requestType == "storage.keys") "keys" else "values"
                     put(field, buildJsonArray { response.values.forEach { add(it) } })
                 }
+
                 is NappletResponse.Json -> {
                     put("ok", true)
                     // identity.* reads return method-specific fields (profile/relays/pubkeys/entries/...).
                     // The host already serialized the value; embed it (fall back to null if malformed).
                     put(identityResultField(requestType), runCatching { json.parseToJsonElement(response.raw) }.getOrDefault(JsonNull))
                 }
+
                 is NappletResponse.Bytes -> {
                     put("ok", true)
                     put("blob", Base64.encode(response.bytes))
                     put("mime", response.contentType)
                 }
+
                 is NappletResponse.ResourceInfo -> {
                     put("ok", true)
                     putJsonObject("info") {
@@ -735,6 +890,7 @@ object NappletProtocolJson {
                         put("maxUrls", response.maxUrls)
                     }
                 }
+
                 is NappletResponse.ResourceItems -> {
                     put("ok", true)
                     putJsonArray("items") {
@@ -752,23 +908,30 @@ object NappletProtocolJson {
                         }
                     }
                 }
+
                 is NappletResponse.ResourceFailure -> {
                     put("error", response.error)
                     response.message?.let { put("message", it) }
                 }
+
                 // Shaped by encodeUploadResponse / encodeCommonResponse for their domains; nothing else answers with these.
                 is NappletResponse.Uploaded, is NappletResponse.UploadInfo,
                 is NappletResponse.CommonEncoded, is NappletResponse.CommonDecoded, is NappletResponse.CommonProfile,
                 is NappletResponse.CommonFollowList, is NappletResponse.CommonUnchanged,
-                -> put("ok", true)
+                -> {
+                    put("ok", true)
+                }
+
                 is NappletResponse.CommonFailure -> {
                     put("ok", false)
                     put("error", response.error)
                 }
+
                 is NappletResponse.Paid -> {
                     put("ok", true)
                     put("preimage", response.preimage)
                 }
+
                 is NappletResponse.Theme -> {
                     put("ok", true)
                     putJsonObject("theme") {
@@ -779,10 +942,12 @@ object NappletProtocolJson {
                         }
                     }
                 }
+
                 is NappletResponse.NotifyCreated -> {
                     put("ok", true)
                     put("id", response.id)
                 }
+
                 is NappletResponse.NotifyListed -> {
                     put("ok", true)
                     put(
@@ -800,25 +965,31 @@ object NappletProtocolJson {
                         },
                     )
                 }
+
                 is NappletResponse.Done -> {
                     put("ok", true)
                 }
+
                 // Subscribe is acknowledged here, but the host streams pushes instead of sending this.
                 is NappletResponse.Subscribed -> {
                     put("ok", true)
                 }
+
                 is NappletResponse.OutboxSubscribed -> {
                     put("ok", true)
                 }
+
                 is NappletResponse.OutboxFound -> {
                     response.found?.let { put("result", relayEventResult(it)) }
                     if (response.incomplete) put("incomplete", true)
                     response.error?.let { put("error", it) }
                 }
+
                 is NappletResponse.OutboxEvents -> {
                     putJsonArray("events") { response.events.forEach { add(relayEventResult(it)) } }
                     if (response.incomplete) put("incomplete", true)
                 }
+
                 is NappletResponse.OutboxPublished -> {
                     put("ok", response.ok)
                     response.event?.let {
@@ -828,6 +999,7 @@ object NappletProtocolJson {
                     putJsonObject("relays") { response.relays.forEach { (url, accepted) -> put(url, accepted) } }
                     response.error?.let { put("error", it) }
                 }
+
                 is NappletResponse.OutboxPlan -> {
                     putJsonObject("plan") {
                         putJsonArray("relays") { response.plan.relays.forEach { add(it) } }
@@ -835,22 +1007,26 @@ object NappletProtocolJson {
                         if (response.plan.missingAuthors.isNotEmpty()) putJsonArray("missingAuthors") { response.plan.missingAuthors.forEach { add(it) } }
                     }
                 }
+
                 // Only an fs.* request gets one, and those go out through encodeFsResponse.
                 is NappletResponse.Fs -> {
                     put("ok", false)
                     put("error", "unsupported")
                 }
+
                 is NappletResponse.Denied -> {
                     put("ok", false)
                     put("error", "denied")
                     put("capability", response.capability.name)
                     put("reason", response.reason)
                 }
+
                 is NappletResponse.Unsupported -> {
                     put("ok", false)
                     put("error", "unsupported")
                     put("operation", response.operation)
                 }
+
                 is NappletResponse.Failed -> {
                     put("ok", false)
                     put("error", "failed")
@@ -872,20 +1048,30 @@ object NappletProtocolJson {
             when (response) {
                 // NAP-OUTBOX's own word for a refused publish.
                 is NappletResponse.Denied -> if (requestType == "outbox.publish") "publish denied" else "policy denied"
+
                 is NappletResponse.Unsupported -> "policy denied"
+
                 is NappletResponse.Failed -> response.reason
+
                 else -> return null
             }
         return buildJsonObject {
             put("type", "$requestType.result")
             when (requestType) {
-                "outbox.query" -> putJsonArray("events") {}
-                "outbox.publish" -> put("ok", false)
-                "outbox.resolveRelays" ->
+                "outbox.query" -> {
+                    putJsonArray("events") {}
+                }
+
+                "outbox.publish" -> {
+                    put("ok", false)
+                }
+
+                "outbox.resolveRelays" -> {
                     putJsonObject("plan") {
                         putJsonArray("relays") {}
                         put("source", OutboxRelayPlan.Source.POLICY.wire)
                     }
+                }
             }
             put("error", error)
         }.toString()
@@ -907,6 +1093,7 @@ object NappletProtocolJson {
                     put("value", response.value)
                     put("nip19Type", response.nip19Type)
                 }
+
                 is NappletResponse.CommonDecoded -> {
                     put("ok", true)
                     put("nip19Type", response.nip19Type)
@@ -914,6 +1101,7 @@ object NappletProtocolJson {
                     response.kind?.let { put("kind", it) }
                     if (response.relays.isNotEmpty()) putJsonArray("relays") { response.relays.forEach { add(it) } }
                 }
+
                 is NappletResponse.CommonProfile -> {
                     put("ok", true)
                     put("pubkey", response.pubkey)
@@ -922,15 +1110,18 @@ object NappletProtocolJson {
                     put("profile", event?.let { runCatching { json.parseToJsonElement(it.content) as? JsonObject }.getOrNull() } ?: JsonNull)
                     if (event != null) put("result", relayEventResult(OutboxEvent(event, emptyList())))
                 }
+
                 is NappletResponse.CommonFollowList -> {
                     put("ok", true)
                     putJsonArray("pubkeys") { response.pubkeys.forEach { add(it) } }
                 }
+
                 is NappletResponse.Published -> {
                     put("ok", true)
                     put("eventId", response.event.id)
                     put("event", json.parseToJsonElement(response.event.toJson()))
                 }
+
                 is NappletResponse.CommonUnchanged -> {
                     put("ok", true)
                     response.event?.let {
@@ -938,18 +1129,22 @@ object NappletProtocolJson {
                         put("event", json.parseToJsonElement(it.toJson()))
                     }
                 }
+
                 is NappletResponse.CommonFailure -> {
                     put("ok", false)
                     put("error", response.error)
                 }
+
                 is NappletResponse.Denied -> {
                     put("ok", false)
                     put("error", "user-denied")
                 }
+
                 is NappletResponse.Unsupported -> {
                     put("ok", false)
                     put("error", "unsupported")
                 }
+
                 else -> {
                     put("ok", false)
                     put("error", if (requestType in COMMON_ACTIONS) "publish-failed" else "unsupported")
@@ -969,11 +1164,13 @@ object NappletProtocolJson {
     ): String? {
         val body: JsonObject =
             when (response) {
-                is NappletResponse.Uploaded ->
+                is NappletResponse.Uploaded -> {
                     buildJsonObject {
                         put(if (requestType == "upload.status") "status" else "result", uploadRecord(response, withUpdatedAt = requestType == "upload.status"))
                     }
-                is NappletResponse.UploadInfo ->
+                }
+
+                is NappletResponse.UploadInfo -> {
                     buildJsonObject {
                         putJsonObject("info") {
                             putJsonArray("rails") {
@@ -986,10 +1183,23 @@ object NappletProtocolJson {
                             put("maxBytes", response.maxBytes)
                         }
                     }
-                is NappletResponse.Denied -> buildJsonObject { put("error", "policy denied") }
-                is NappletResponse.Unsupported -> buildJsonObject { put("error", "unsupported rail") }
-                is NappletResponse.Failed -> buildJsonObject { put("error", response.reason) }
-                else -> return null
+                }
+
+                is NappletResponse.Denied -> {
+                    buildJsonObject { put("error", "policy denied") }
+                }
+
+                is NappletResponse.Unsupported -> {
+                    buildJsonObject { put("error", "unsupported rail") }
+                }
+
+                is NappletResponse.Failed -> {
+                    buildJsonObject { put("error", response.reason) }
+                }
+
+                else -> {
+                    return null
+                }
             }
         return buildJsonObject {
             put("type", "$requestType.result")
@@ -1057,7 +1267,7 @@ object NappletProtocolJson {
         buildJsonObject {
             put("type", "$requestType.result")
             when (response) {
-                is NappletResponse.FsInfoResult ->
+                is NappletResponse.FsInfoResult -> {
                     putJsonObject("info") {
                         putJsonArray("roots") {
                             response.roots.forEach { root ->
@@ -1073,12 +1283,19 @@ object NappletProtocolJson {
                             put("maxWriteBytes", response.maxWriteBytes)
                         }
                     }
-                is NappletResponse.FsPicked ->
+                }
+
+                is NappletResponse.FsPicked -> {
                     putJsonObject("result") {
                         putJsonArray("entries") { response.entries.forEach { add(fsEntry(it)) } }
                     }
-                is NappletResponse.FsMetadata -> put("metadata", fsEntry(response.entry, withName = false))
-                is NappletResponse.FsReadResult ->
+                }
+
+                is NappletResponse.FsMetadata -> {
+                    put("metadata", fsEntry(response.entry, withName = false))
+                }
+
+                is NappletResponse.FsReadResult -> {
                     putJsonObject("result") {
                         put("data", Base64.encode(response.bytes))
                         put("offset", response.offset)
@@ -1086,16 +1303,32 @@ object NappletProtocolJson {
                         put("eof", response.eof)
                         response.size?.let { put("size", it) }
                     }
-                is NappletResponse.FsWritten ->
+                }
+
+                is NappletResponse.FsWritten -> {
                     putJsonObject("result") {
                         put("bytesWritten", response.bytesWritten)
                         response.size?.let { put("size", it) }
                     }
+                }
+
                 is NappletResponse.Done -> {}
-                is NappletResponse.FsFailure -> put("error", response.error)
-                is NappletResponse.Denied -> put("error", NappletFsError.PERMISSION_DENIED)
-                is NappletResponse.Unsupported -> put("error", NappletFsError.UNSUPPORTED)
-                else -> put("error", NappletFsError.IO_ERROR)
+
+                is NappletResponse.FsFailure -> {
+                    put("error", response.error)
+                }
+
+                is NappletResponse.Denied -> {
+                    put("error", NappletFsError.PERMISSION_DENIED)
+                }
+
+                is NappletResponse.Unsupported -> {
+                    put("error", NappletFsError.UNSUPPORTED)
+                }
+
+                else -> {
+                    put("error", NappletFsError.IO_ERROR)
+                }
             }
         }.toString()
 
@@ -1118,9 +1351,15 @@ object NappletProtocolJson {
 
     private fun decodeFilterList(o: JsonObject): List<Filter> {
         when (val filters = o["filters"]) {
-            is JsonArray -> return filters.map { decodeFilterObject(it.jsonObject) }
+            is JsonArray -> {
+                return filters.map { decodeFilterObject(it.jsonObject) }
+            }
+
             // NAP-OUTBOX takes one filter or a list in the same field.
-            is JsonObject -> return listOf(decodeFilterObject(filters))
+            is JsonObject -> {
+                return listOf(decodeFilterObject(filters))
+            }
+
             else -> {}
         }
         o["filter"]?.jsonObject?.let { return listOf(decodeFilterObject(it)) }
@@ -1188,7 +1427,9 @@ object NappletProtocolJson {
                         when (rule) {
                             // A bare string is accepted as an extension (".png") or a MIME type ("image/png").
                             is JsonPrimitive -> rule.takeIf { it.isString }?.content?.let { if (it.contains('/')) NappletFsAccept(mime = it) else NappletFsAccept(extension = it) }
+
                             is JsonObject -> NappletFsAccept(rule.optionalText("mime"), rule.optionalText("extension")).takeIf { it.mime != null || it.extension != null }
+
                             else -> null
                         }
                     }.orEmpty(),

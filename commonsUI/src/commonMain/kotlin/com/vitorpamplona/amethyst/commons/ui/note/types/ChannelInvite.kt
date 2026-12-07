@@ -220,7 +220,9 @@ private fun ChannelBanner(
             // Closed (invite-only) is the more actionable signal to somebody deciding whether to stay
             // than private is, so it wins when both are set.
             channel.isClosed() -> stringRes(Res.string.relay_group_badge_invite_only)
+
             channel.isPrivate() -> stringRes(Res.string.relay_group_badge_private)
+
             else -> null
         }
 

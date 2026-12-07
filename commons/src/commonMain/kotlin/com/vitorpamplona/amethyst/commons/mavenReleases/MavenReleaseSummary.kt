@@ -50,15 +50,25 @@ enum class KmpPlatform {
             when {
                 // Compose Multiplatform names its JVM target `desktop` and its iOS ones `uikit…`.
                 suffix == "jvm" || suffix == "desktop" -> JVM
+
                 suffix == "android" || suffix.startsWith("android-") || suffix.startsWith("androidnative") -> ANDROID
+
                 suffix.startsWith("ios") || suffix.startsWith("uikit") -> IOS
+
                 suffix.startsWith("macos") -> MACOS
+
                 suffix.startsWith("tvos") -> TVOS
+
                 suffix.startsWith("watchos") -> WATCHOS
+
                 suffix.startsWith("linux") -> LINUX
+
                 suffix.startsWith("mingw") -> WINDOWS
+
                 suffix == "js" -> JS
+
                 suffix.startsWith("wasm") -> WASM
+
                 else -> null
             }
     }

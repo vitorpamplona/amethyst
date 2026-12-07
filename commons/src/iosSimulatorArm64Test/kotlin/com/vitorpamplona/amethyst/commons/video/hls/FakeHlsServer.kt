@@ -88,9 +88,13 @@ class FakeHlsServer private constructor(
         try {
             val input = socket.openReadChannel()
             val output = socket.openWriteChannel(autoFlush = false)
+
+            // readLine() would not end a line at a lone CR, as this does.
+            @Suppress("DEPRECATION")
             val requestLine = input.readUTF8Line() ?: return
             val headers = HashMap<String, String>()
             while (true) {
+                @Suppress("DEPRECATION")
                 val line = input.readUTF8Line() ?: return
                 if (line.isEmpty()) break
                 headers[line.substringBefore(':').trim().lowercase()] = line.substringAfter(':').trim()

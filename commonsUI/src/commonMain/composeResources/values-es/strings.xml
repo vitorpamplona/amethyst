@@ -2431,7 +2431,6 @@
     <string name="light">Claro</string>
     <string name="live_streams">Transmisiones en vivo</string>
     <string name="local_section">Relés locales</string>
-    <string name="local_section_explainer">Lista de relés que se utilizan en este dispositivo.</string>
     <string name="login_with_a_private_key_to_be_able_to_boost_posts">Estás usando una clave pública, que es solo de lectura. Inicia sesión con una clave privada para poder impulsar publicaciones</string>
     <string name="login_with_a_private_key_to_be_able_to_follow">Estás usando una clave pública, que es solo de lectura. Inicia sesión con una clave privada para poder seguir a otros usuarios.</string>
     <string name="login_with_a_private_key_to_be_able_to_hide_word">Estás usando una clave pública, que es solo de lectura. Inicia sesión con una clave privada para poder ocultar una palabra o frase.</string>

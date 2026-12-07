@@ -839,12 +839,14 @@ private fun rememberPinnedVisual(
             val def = NavBarCatalog[entry.item]
             PinnedVisual.Glyph(def?.icon ?: MaterialSymbols.Apps, def?.let { stringRes(it.labelRes) } ?: "")
         }
+
         is BottomBarEntry.Favorite -> {
             val favorites by LocalAppServices.current.favoriteApps.favorites
                 .collectAsStateWithLifecycle()
             val app = favorites.firstOrNull { it.id == entry.favoriteId }
             if (app != null) PinnedVisual.Favorite(app) else PinnedVisual.Glyph(MaterialSymbols.Public, "")
         }
+
         is BottomBarEntry.PublicChat,
         is BottomBarEntry.RelayGroup,
         is BottomBarEntry.RelayServer,

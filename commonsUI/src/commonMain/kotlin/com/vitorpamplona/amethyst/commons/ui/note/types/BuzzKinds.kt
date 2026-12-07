@@ -301,8 +301,11 @@ private fun buzzStatusWord(raw: String?): String? {
 private fun buzzPresenceLabel(status: String): String =
     when (PresenceStatus.fromWire(status)) {
         PresenceStatus.ONLINE -> stringRes(Res.string.media_server_status_online)
+
         PresenceStatus.AWAY -> stringRes(Res.string.kc_buzz_presence_away)
+
         PresenceStatus.OFFLINE -> stringRes(Res.string.media_server_status_offline)
+
         // Other apps share kind 20001 with their own payloads; name the kind rather than print those.
         null -> buzzStatusWord(status) ?: stringRes(Res.string.kc_buzz_presence)
     }

@@ -240,7 +240,7 @@ class ChatroomListKnownFeedFilter(
                 emptyList()
             } else {
                 when (account.settings.relayGroupViewMode.value) {
-                    RelayGroupViewMode.INLINE ->
+                    RelayGroupViewMode.INLINE -> {
                         account.relayGroupList.liveRelayGroupList.value.mapNotNull { groupTag ->
                             val relay = RelayUrlNormalizer.normalizeOrNull(groupTag.relayUrl) ?: return@mapNotNull null
                             val channel = LocalCache.getOrCreateRelayGroupChannel(GroupId(groupTag.groupId, relay))
@@ -249,8 +249,9 @@ class ChatroomListKnownFeedFilter(
                             // above). Content kinds only — never a reaction/deletion as the "last message".
                             channel.newestTimelineNote(account) ?: channel.placeholderNote()
                         }
+                    }
 
-                    RelayGroupViewMode.GROUPED ->
+                    RelayGroupViewMode.GROUPED -> {
                         // One row per host relay (never duplicated), carrying the newest chat across ALL of
                         // that relay's joined groups so it lands in the newest-message spot among the DMs.
                         account.relayGroupList.liveRelayGroupList.value
@@ -263,6 +264,7 @@ class ChatroomListKnownFeedFilter(
                                         .maxByOrNull { it.createdAt() ?: 0L }
                                 RelayGroupServerRoomNote(relay, newest)
                             }
+                    }
                 }
             }
 
@@ -286,7 +288,7 @@ class ChatroomListKnownFeedFilter(
                     .filter { session -> session.entry.id !in hiddenConcordCommunities && account.isConcordCommunityOpened(session) }
                     .let { opened ->
                         when (account.settings.concordViewMode.value) {
-                            ConcordViewMode.INLINE ->
+                            ConcordViewMode.INLINE -> {
                                 opened.flatMap { session ->
                                     // Not folded yet (just joined, or its Control Plane never arrived): no
                                     // channels to list, so show the community itself. Skipping it made a
@@ -298,8 +300,9 @@ class ChatroomListKnownFeedFilter(
                                         channel.newestConcordNote(account) ?: channel.placeholderNote()
                                     }
                                 }
+                            }
 
-                            ConcordViewMode.GROUPED ->
+                            ConcordViewMode.GROUPED -> {
                                 // One row per joined community, carrying the newest message across ALL its channels.
                                 opened.map { session ->
                                     // An unfolded community still gets its row (see INLINE above).
@@ -313,6 +316,7 @@ class ChatroomListKnownFeedFilter(
                                             .maxByOrNull { it.createdAt() ?: 0L }
                                     ConcordServerRoomNote(session.entry.id, newest)
                                 }
+                            }
                         }
                     }
             }
@@ -512,14 +516,18 @@ class ChatroomListKnownFeedFilter(
      */
     private fun Note.concordRowKey(): String? =
         when (this) {
-            is ConcordServerRoomNote -> communityId
-            else ->
+            is ConcordServerRoomNote -> {
+                communityId
+            }
+
+            else -> {
                 inGatherers?.firstNotNullOfOrNull { it as? ConcordChannel }?.let { ch ->
                     when (account.settings.concordViewMode.value) {
                         ConcordViewMode.INLINE -> ch.channelId.toKey()
                         ConcordViewMode.GROUPED -> ch.channelId.communityId
                     }
                 }
+            }
         }
 
     /**
@@ -632,10 +640,14 @@ class ChatroomListKnownFeedFilter(
      */
     private fun Note.relayGroupRowKey(): String? =
         when (this) {
-            is RelayGroupServerRoomNote -> relay.url
-            else ->
+            is RelayGroupServerRoomNote -> {
+                relay.url
+            }
+
+            else -> {
                 event?.takeIf { it.isGroupScoped() }?.groupId()
                     ?: inGatherers?.firstNotNullOfOrNull { (it as? RelayGroupChannel)?.groupId?.id }
+            }
         }
 
     /**

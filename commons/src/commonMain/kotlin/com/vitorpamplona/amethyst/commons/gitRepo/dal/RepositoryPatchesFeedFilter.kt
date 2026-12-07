@@ -58,7 +58,9 @@ class RepositoryPatchesFeedFilter(
             when (event) {
                 // Only the first patch of a series gets a row; the rest are in its thread.
                 is GitPatchEvent -> event.isSeriesRoot() && isFiledUnder(event, coordinates)
+
                 is GitPullRequestEvent -> isFiledUnder(event, coordinates)
+
                 else -> false
             }
         if (!listed) return false

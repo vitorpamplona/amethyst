@@ -72,14 +72,15 @@ fun buildCallPermissions(isVideo: Boolean): Array<String> {
 }
 
 fun openAppSettings(context: Context) {
-    runCatching {
-        context.startActivity(
-            Intent(
-                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.fromParts("package", context.packageName, null),
-            ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) },
-        )
-    }
+    val _ =
+        runCatching {
+            context.startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", context.packageName, null),
+                ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) },
+            )
+        }
 }
 
 @Composable

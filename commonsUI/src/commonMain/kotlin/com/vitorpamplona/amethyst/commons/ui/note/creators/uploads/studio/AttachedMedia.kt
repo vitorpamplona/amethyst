@@ -205,7 +205,7 @@ fun AttachedMediaCard(
             .semantics { contentDescription = label },
     ) {
         when {
-            media.isImage() == true ->
+            media.isImage() == true -> {
                 CroppedImage(
                     // A trimmed GIF loops only the part that will be sent.
                     model = rememberTrimmedGif(item, uploader),
@@ -217,6 +217,8 @@ fun AttachedMediaCard(
                     modifier = Modifier.fillMaxSize(),
                     animated = media.isAnimated(),
                 )
+            }
+
             media.isVideo() == true -> {
                 // The first frame that will be sent, where the platform decodes frames (desktop has no thumbnail otherwise).
                 val decodesFrames = uploader != null && uploader.videoTrim
@@ -246,7 +248,10 @@ fun AttachedMediaCard(
                     )
                 }
             }
-            else -> FileRowContent(item, uploader, Modifier.fillMaxSize().padding(start = 12.dp, end = 48.dp))
+
+            else -> {
+                FileRowContent(item, uploader, Modifier.fillMaxSize().padding(start = 12.dp, end = 48.dp))
+            }
         }
 
         if (!locked && state !is UploadingState.Finished) {
@@ -282,13 +287,17 @@ fun AttachedMediaCard(
         }
 
         when (state) {
-            is UploadingState.Ready, is UploadingState.Error -> Unit
-            is UploadingState.Finished ->
+            is UploadingState.Ready, is UploadingState.Error -> {}
+
+            is UploadingState.Finished -> {
                 Icon(MaterialSymbols.CheckCircle, contentDescription = null, tint = Color(0xFF81C784), filled = true, modifier = Modifier.align(if (isPicture) Alignment.BottomEnd else Alignment.CenterEnd).padding(8.dp).size(24.dp))
-            else ->
+            }
+
+            else -> {
                 // The wheel says how far, the word what for: compressing, uploading, the server's checks.
                 // A file's row is one line tall: the word goes beside the wheel, not under it.
                 UploadProgressOverMedia(status, wheelSize = if (isPicture) 44.dp else 24.dp, inline = !isPicture)
+            }
         }
     }
 }

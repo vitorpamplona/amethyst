@@ -102,7 +102,7 @@ class AudioRecordCapture(
                 )
             }
         if (rec.state != AudioRecord.STATE_INITIALIZED) {
-            runCatching { rec.release() }
+            val _ = runCatching { rec.release() }
             throw AudioException(
                 AudioException.Kind.DeviceUnavailable,
                 "AudioRecord state=${rec.state} after construction (expected INITIALIZED)",
@@ -111,7 +111,7 @@ class AudioRecordCapture(
         try {
             rec.startRecording()
         } catch (t: Throwable) {
-            runCatching { rec.release() }
+            val _ = runCatching { rec.release() }
             throw AudioException(
                 AudioException.Kind.DeviceUnavailable,
                 "AudioRecord.startRecording() failed",
@@ -182,15 +182,15 @@ class AudioRecordCapture(
         // a session-id reference and the platform expects effect
         // teardown to precede the AudioRecord.release() that frees
         // the session.
-        runCatching { aec?.release() }
-        runCatching { ns?.release() }
-        runCatching { agc?.release() }
+        val _ = runCatching { aec?.release() }
+        val _ = runCatching { ns?.release() }
+        val _ = runCatching { agc?.release() }
         aec = null
         ns = null
         agc = null
         val rec = record ?: return
         record = null
-        runCatching { rec.stop() }
-        runCatching { rec.release() }
+        val _ = runCatching { rec.stop() }
+        val _ = runCatching { rec.release() }
     }
 }

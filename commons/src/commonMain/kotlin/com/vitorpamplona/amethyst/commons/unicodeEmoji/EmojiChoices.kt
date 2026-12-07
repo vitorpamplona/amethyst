@@ -86,11 +86,17 @@ class EmojiChoices private constructor(
                 val link = choice.customEmojiUrlOrNull()
                 val code = if (link == null) choice.bareShortcodeOrNull() else null
                 when {
-                    link != null -> links.add(link)
-                    code != null -> bare.add(code)
+                    link != null -> {
+                        links.add(link)
+                    }
+
+                    code != null -> {
+                        bare.add(code)
+                    }
+
                     else -> {
                         unicode.add(choice)
-                        byBase.getOrPut(choice.withoutVariationSelector()) { choice }
+                        val _ = byBase.getOrPut(choice.withoutVariationSelector()) { choice }
                     }
                 }
             }

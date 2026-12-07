@@ -70,10 +70,12 @@ fun List<ChatItem>.agentTasks(inputOf: (ChatItem.ToolCall) -> JsonObject? = { pa
                     when {
                         // Still running: no id yet, so nothing can update it.
                         result == null -> call.toolUseId
+
                         else -> CREATED_ID.find(result)?.groupValues?.get(1) ?: created.toString()
                     }
                 tasks[id] = AgentTask(id, subject, input.text("activeForm"), AgentTask.Status.PENDING)
             }
+
             TASK_UPDATE -> {
                 val id = input.text("taskId") ?: return@forEach
                 val task = tasks[id] ?: return@forEach
@@ -89,6 +91,7 @@ fun List<ChatItem>.agentTasks(inputOf: (ChatItem.ToolCall) -> JsonObject? = { pa
                         )
                 }
             }
+
             TODO_WRITE -> {
                 val todos = input["todos"] as? JsonArray ?: return@forEach
                 tasks.clear()

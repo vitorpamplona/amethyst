@@ -102,11 +102,13 @@ fun TileGeocacheMapTab(
                         val pin = geocachePin(mark.listing, found, palette)
                         MapMarker(mark.listing.address(), mark.lat, mark.lon, pin.color, pin.emoji, pin.alpha) { peek = mark.listing }
                     }
+
                     // Zoom into the cluster rather than picking one of its caches arbitrarily.
-                    is GeocacheMapMark.Cluster ->
+                    is GeocacheMapMark.Cluster -> {
                         MapMarker("cluster:${mark.lat},${mark.lon}", mark.lat, mark.lon, palette.live, mark.size.toString(), centered = true) {
                             state.centerOn(mark.lat, mark.lon, state.zoom + 2)
                         }
+                    }
                 }
             }
         }

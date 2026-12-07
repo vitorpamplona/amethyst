@@ -224,7 +224,7 @@ class MarmotGroupChatroom(
         epoch: Long,
     ) = syncLock.withLock {
         // Only for a message this room holds: reactions and deletions decrypt too, and are not one.
-        if (arrival.containsKey(noteId)) epochs = epochs.put(noteId, epoch)
+        if (arrival.containsKey(noteId)) epochs = epochs.putting(noteId, epoch)
     }
 
     /**
@@ -375,11 +375,11 @@ class MarmotGroupChatroom(
     fun addMessageSync(msg: Note): Boolean =
         syncLock.withLock {
             if (msg !in messages) {
-                messages = messages.add(msg)
+                messages = messages.adding(msg)
                 // A "message deleted" placeholder takes the place of the message it stands for.
                 val original = (msg as? MarmotDeletedMessageNote)?.deletedId
-                val order = original?.let { removedArrival[it] }?.also { removedArrival = removedArrival.remove(original) } ?: nextArrival++
-                arrival = arrival.put(msg.idHex, order)
+                val order = original?.let { removedArrival[it] }?.also { removedArrival = removedArrival.removing(original) } ?: nextArrival++
+                arrival = arrival.putting(msg.idHex, order)
                 msg.addGatherer(this)
                 // The group counts its polls' votes by its own rules, whatever the cache derived.
                 (msg.event as? PollEvent)?.let { msg.pollState().updatePolicy(pollTallyPolicy(it)) }
@@ -400,18 +400,18 @@ class MarmotGroupChatroom(
     fun removeMessageSync(msg: Note): Boolean =
         syncLock.withLock {
             if (msg in messages) {
-                messages = messages.remove(msg)
+                messages = messages.removing(msg)
                 msg.removeGatherer(this)
 
                 if (msg == newestMessage) {
                     newestMessage = messages.minWithOrNull(feedOrder)
                 }
                 arrival[msg.idHex]?.let { order ->
-                    removedArrival = removedArrival.put(msg.idHex, order)
-                    if (removedArrival.size > REMOVED_ARRIVALS_KEPT) removedArrival = removedArrival.remove(removedArrival.keys.first())
+                    removedArrival = removedArrival.putting(msg.idHex, order)
+                    if (removedArrival.size > REMOVED_ARRIVALS_KEPT) removedArrival = removedArrival.removing(removedArrival.keys.first())
                 }
-                arrival = arrival.remove(msg.idHex)
-                epochs = epochs.remove(msg.idHex)
+                arrival = arrival.removing(msg.idHex)
+                epochs = epochs.removing(msg.idHex)
 
                 changesFlow?.get()?.tryEmit(ListChange.Deletion(msg))
                 return@withLock true

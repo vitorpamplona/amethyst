@@ -93,13 +93,14 @@ fun ZapRaiserRequest(
                     ""
                 },
             onValueChange = {
-                runCatching {
-                    if (it.isEmpty()) {
-                        model.updateZapRaiserAmount(null)
-                    } else {
-                        model.updateZapRaiserAmount(it.toLongOrNull())
+                val _ =
+                    runCatching {
+                        if (it.isEmpty()) {
+                            model.updateZapRaiserAmount(null)
+                        } else {
+                            model.updateZapRaiserAmount(it.toLongOrNull())
+                        }
                     }
-                }
             },
             placeholder = {
                 Text(

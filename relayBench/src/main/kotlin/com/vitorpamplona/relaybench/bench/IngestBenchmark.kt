@@ -166,7 +166,10 @@ object IngestBenchmark {
                                 val node = runCatching { BenchJson.parse(raw) }.getOrNull() ?: continue
                                 if (node[1]?.asText() != subId) continue
                                 when (node[0]?.asText()) {
-                                    "EVENT" -> foundAt = System.nanoTime()
+                                    "EVENT" -> {
+                                        foundAt = System.nanoTime()
+                                    }
+
                                     "EOSE", "CLOSED" -> {
                                         prober.close(subId)
                                         if (foundAt != 0L) return@async foundAt

@@ -469,7 +469,7 @@ class Devices(
     }
 
     /** Stops what this app started, on every platform. */
-    fun shutdown() = backends.forEach { runCatching { it.shutdown() } }
+    fun shutdown() = backends.forEach { val _ = runCatching { it.shutdown() } }
 
     companion object {
         private const val TAG = "Devices"

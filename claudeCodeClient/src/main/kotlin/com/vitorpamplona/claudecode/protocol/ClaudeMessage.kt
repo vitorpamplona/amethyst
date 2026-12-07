@@ -207,9 +207,9 @@ sealed interface ClaudeMessage {
         fun parse(obj: JsonObject): ClaudeMessage {
             val sessionId = obj.string("session_id")
             return when (val type = obj.string("type")) {
-                "system" ->
+                "system" -> {
                     when (val subtype = obj.string("subtype")) {
-                        "init" ->
+                        "init" -> {
                             Init(
                                 sessionId = sessionId ?: "",
                                 cwd = obj.string("cwd"),
@@ -220,9 +220,18 @@ sealed interface ClaudeMessage {
                                 raw = obj,
                                 capabilities = obj.strings("capabilities"),
                             )
-                        "session_state_changed" -> SessionState(sessionId, obj.string("state") ?: "", obj)
-                        else -> System(subtype, sessionId, obj)
+                        }
+
+                        "session_state_changed" -> {
+                            SessionState(sessionId, obj.string("state") ?: "", obj)
+                        }
+
+                        else -> {
+                            System(subtype, sessionId, obj)
+                        }
                     }
+                }
+
                 "assistant" -> {
                     val message = obj.obj("message")
                     Assistant(
@@ -235,7 +244,8 @@ sealed interface ClaudeMessage {
                         raw = obj,
                     )
                 }
-                "user" ->
+
+                "user" -> {
                     User(
                         uuid = obj.string("uuid"),
                         sessionId = sessionId,
@@ -244,7 +254,9 @@ sealed interface ClaudeMessage {
                         isSynthetic = obj.boolean("isSynthetic") ?: false,
                         raw = obj,
                     )
-                "result" ->
+                }
+
+                "result" -> {
                     Result(
                         subtype = obj.string("subtype"),
                         isError = obj.boolean("is_error") ?: false,
@@ -257,11 +269,17 @@ sealed interface ClaudeMessage {
                         terminalReason = obj.string("terminal_reason"),
                         raw = obj,
                     )
-                "stream_event" -> StreamEvent(sessionId, obj.string("parent_tool_use_id"), obj.obj("event") ?: JsonObject(emptyMap()), obj)
+                }
+
+                "stream_event" -> {
+                    StreamEvent(sessionId, obj.string("parent_tool_use_id"), obj.obj("event") ?: JsonObject(emptyMap()), obj)
+                }
+
                 "control_request" -> {
                     val request = obj.obj("request") ?: JsonObject(emptyMap())
                     ControlRequest(obj.string("request_id") ?: "", request.string("subtype"), request, obj)
                 }
+
                 "control_response" -> {
                     val response = obj.obj("response") ?: JsonObject(emptyMap())
                     ControlResponse(
@@ -272,8 +290,14 @@ sealed interface ClaudeMessage {
                         raw = obj,
                     )
                 }
-                "control_cancel_request" -> ControlCancel(obj.string("request_id") ?: "", obj)
-                else -> Other(type, obj)
+
+                "control_cancel_request" -> {
+                    ControlCancel(obj.string("request_id") ?: "", obj)
+                }
+
+                else -> {
+                    Other(type, obj)
+                }
             }
         }
     }

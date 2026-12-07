@@ -127,7 +127,7 @@ object NsiteCommands {
 
     private fun describe(ev: Event): Map<String, Any?> =
         when (ev) {
-            is NamedSiteEvent ->
+            is NamedSiteEvent -> {
                 mapOf(
                     "kind" to ev.kind,
                     "d" to ev.identifier(),
@@ -138,7 +138,9 @@ object NsiteCommands {
                     "event_id" to ev.id,
                     "created_at" to ev.createdAt,
                 )
-            is RootSiteEvent ->
+            }
+
+            is RootSiteEvent -> {
                 mapOf(
                     "kind" to ev.kind,
                     "d" to null,
@@ -149,7 +151,11 @@ object NsiteCommands {
                     "event_id" to ev.id,
                     "created_at" to ev.createdAt,
                 )
-            else -> mapOf("kind" to ev.kind, "event_id" to ev.id)
+            }
+
+            else -> {
+                mapOf("kind" to ev.kind, "event_id" to ev.id)
+            }
         }
 
     /**
@@ -308,19 +314,25 @@ object NsiteCommands {
         identifier: String?,
     ): SiteManifest? =
         when (event) {
-            is NamedSiteEvent ->
+            is NamedSiteEvent -> {
                 if (event.identifier() == identifier) {
                     SiteManifest(event.kind, event.id, event.createdAt, event.paths(), event.servers())
                 } else {
                     null
                 }
-            is RootSiteEvent ->
+            }
+
+            is RootSiteEvent -> {
                 if (identifier == null) {
                     SiteManifest(event.kind, event.id, event.createdAt, event.paths(), event.servers())
                 } else {
                     null
                 }
-            else -> null
+            }
+
+            else -> {
+                null
+            }
         }
 
     /**

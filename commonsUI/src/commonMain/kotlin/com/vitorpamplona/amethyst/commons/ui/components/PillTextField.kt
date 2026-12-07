@@ -98,7 +98,8 @@ fun PillTextField(
     modifier: Modifier = Modifier,
     tone: PillTone = PillTone.Neutral,
     keyboardType: KeyboardType = KeyboardType.Text,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
+    // VisualTransformation is deprecated along with the value-based text fields this one still is.
+    @Suppress("DEPRECATION") visualTransformation: VisualTransformation = VisualTransformation.None,
     colors: PillColors = PillColors.onCard(),
     imeAction: ImeAction = ImeAction.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
@@ -118,6 +119,8 @@ fun PillTextField(
     )
     val shape = RoundedCornerShape(16.dp)
 
+    // Deprecated: the TextFieldState overload holds text and selection differently: not a drop-in.
+    @Suppress("DEPRECATION")
     BasicTextField(
         value = value,
         onValueChange = onValueChange,

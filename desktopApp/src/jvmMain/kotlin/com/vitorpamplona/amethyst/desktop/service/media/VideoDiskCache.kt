@@ -452,7 +452,7 @@ object VideoDiskCache {
 
         @Synchronized
         fun discard() {
-            runCatching { file?.close() }
+            val _ = runCatching { file?.close() }
             file = null
             data.delete()
             meta.delete()

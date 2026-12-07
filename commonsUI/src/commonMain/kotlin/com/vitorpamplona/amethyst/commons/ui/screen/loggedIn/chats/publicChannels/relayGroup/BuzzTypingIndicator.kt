@@ -136,14 +136,21 @@ private fun typingLabel(
     accountViewModel: AccountViewModel,
 ): String =
     when (typers.size) {
-        1 -> stringRes(Res.string.buzz_typing_one, rememberTypistName(typers[0], accountViewModel))
-        2 ->
+        1 -> {
+            stringRes(Res.string.buzz_typing_one, rememberTypistName(typers[0], accountViewModel))
+        }
+
+        2 -> {
             stringRes(
                 Res.string.buzz_typing_two,
                 rememberTypistName(typers[0], accountViewModel),
                 rememberTypistName(typers[1], accountViewModel),
             )
-        else -> stringRes(Res.string.buzz_typing_many)
+        }
+
+        else -> {
+            stringRes(Res.string.buzz_typing_many)
+        }
     }
 
 /** Three dots that bounce in a staggered wave — a lightweight, always-on micro-animation. */

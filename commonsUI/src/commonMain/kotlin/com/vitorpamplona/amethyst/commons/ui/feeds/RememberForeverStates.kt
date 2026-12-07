@@ -84,6 +84,8 @@ val LocalLazyListCacheWindow = staticCompositionLocalOf<LazyLayoutCacheWindow?> 
 @OptIn(ExperimentalFoundationApi::class)
 val FeedCacheWindow = LazyLayoutCacheWindow(aheadFraction = 1f, behindFraction = 0f)
 
+// The cacheWindow constructor is deprecated for a lazy list argument, which these remembered states can't take.
+@Suppress("DEPRECATION")
 @OptIn(ExperimentalFoundationApi::class)
 private fun newLazyListState(
     cacheWindow: LazyLayoutCacheWindow?,

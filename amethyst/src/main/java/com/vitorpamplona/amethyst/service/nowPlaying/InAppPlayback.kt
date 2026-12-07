@@ -67,12 +67,15 @@ object InAppPlaybackRegistry {
             val previous = current[key]
             when {
                 playback == null -> if (previous != null) current - key else current
+
                 // Live streams and some players report timeline/position changes every few
                 // seconds; keeping the same map avoids re-running everything downstream.
                 playback.isSameMoment(previous) -> current
+
                 // The same item with a corrected end keeps its place; a new item moves to the
                 // end, so iterating backwards visits the most recently started first.
                 previous?.callbackUri == playback.callbackUri -> current + (key to playback)
+
                 else -> (current - key) + (key to playback)
             }
         }

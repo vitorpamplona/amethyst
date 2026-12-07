@@ -279,7 +279,7 @@ class EmbeddedWebAppController(
         send(NappletBrowserContract.MSG_CLOSE_SESSION) {}
         tornDown = true
         if (bound) {
-            runCatching { appContext.unbindService(connection) }
+            val _ = runCatching { appContext.unbindService(connection) }
             bound = false
         }
         // Drop refs so an evicted controller doesn't pin the surface view or the remote messenger.
@@ -389,9 +389,12 @@ class EmbeddedWebAppController(
                 adapterDelivered = true
                 view.setAdapter(adapter)
             }
+
             // No adapter in hand and one was already spent on a previous (now disposed) view: the session
             // behind it is gone, so this view would stay blank forever. Re-create it.
-            adapterDelivered -> rearmSession()
+            adapterDelivered -> {
+                rearmSession()
+            }
             // else: the first session is still in flight; MSG_SESSION_READY will arm this view.
         }
     }
@@ -513,7 +516,7 @@ class EmbeddedWebAppController(
                         putString(NappletBrowserContract.KEY_WEBVIEW_PROFILE, NappletWebViewProfiles.current())
                     }
             }
-        runCatching { serviceMessenger?.send(msg) }
+        val _ = runCatching { serviceMessenger?.send(msg) }
         // Messenger keeps order, so these land after the CREATE and are stored on the new tab.
         if (textZoom != BrowserChrome.DEFAULT_TEXT_ZOOM) setTextZoom(textZoom)
         if (desktopSite) setDesktopSite(true)
@@ -542,6 +545,7 @@ class EmbeddedWebAppController(
                     pendingAdapter = adapter
                 }
             }
+
             NappletBrowserContract.MSG_URL_CHANGED -> {
                 val url = msg.data?.getString(NappletBrowserContract.KEY_URL).orEmpty()
                 val canGoBack = msg.data?.getBoolean(NappletBrowserContract.KEY_CAN_GO_BACK, false) ?: false
@@ -555,10 +559,12 @@ class EmbeddedWebAppController(
                 lastCanGoForward = canGoForward
                 onUrlChanged?.invoke(url, title, canGoBack, canGoForward)
             }
+
             NappletBrowserContract.MSG_IME_EVENT -> {
                 val payload = msg.data?.getString(NappletBrowserContract.KEY_IME_PAYLOAD) ?: return true
                 parseImeEvent(payload)?.let { event -> onImeEvent?.invoke(event) }
             }
+
             NappletBrowserContract.MSG_LOAD_STATE -> {
                 val isLoading = msg.data?.getBoolean(NappletBrowserContract.KEY_IS_LOADING, false) ?: false
                 val failed = msg.data?.getBoolean(NappletBrowserContract.KEY_LOAD_FAILED, false) ?: false
@@ -569,6 +575,7 @@ class EmbeddedWebAppController(
                     onLoadState(isLoading, failed, loadedUrl)
                 }
             }
+
             NappletBrowserContract.MSG_CONSOLE_LOG -> {
                 val level = msg.data?.getString(NappletBrowserContract.KEY_CONSOLE_LEVEL) ?: "LOG"
                 val message = msg.data?.getString(NappletBrowserContract.KEY_CONSOLE_MESSAGE).orEmpty()
@@ -576,6 +583,7 @@ class EmbeddedWebAppController(
                 val line = msg.data?.getInt(NappletBrowserContract.KEY_CONSOLE_LINE, 0) ?: 0
                 console.add(ConsoleLine(consoleLevelOf(level), message, source, line))
             }
+
             NappletBrowserContract.MSG_FILE_CHOOSER_REQUEST -> {
                 val data = msg.data ?: return true
                 val requestId = data.getLong(NappletBrowserContract.KEY_FILE_CHOOSER_ID)
@@ -595,10 +603,12 @@ class EmbeddedWebAppController(
                     }
                 }
             }
+
             NappletBrowserContract.MSG_FIND_RESULT -> {
                 val data = msg.data ?: return true
                 _findResult.value = FindResult(data.getInt(NappletBrowserContract.KEY_FIND_ACTIVE), data.getInt(NappletBrowserContract.KEY_FIND_TOTAL))
             }
+
             NappletBrowserContract.MSG_PAGE_INFO -> {
                 val data = msg.data ?: return true
                 pageCertificate.value =
@@ -610,6 +620,7 @@ class EmbeddedWebAppController(
                         )
                     }
             }
+
             NappletBrowserContract.MSG_JS_DIALOG -> {
                 val data = msg.data ?: return true
                 val id = data.getLong(NappletBrowserContract.KEY_DIALOG_ID)
@@ -634,6 +645,7 @@ class EmbeddedWebAppController(
                         offerBlock = data.getBoolean(NappletBrowserContract.KEY_DIALOG_OFFER_BLOCK, false),
                     )
             }
+
             NappletBrowserContract.MSG_PERMISSION_REQUEST -> {
                 val data = msg.data ?: return true
                 val id = data.getLong(NappletBrowserContract.KEY_PERMISSION_ID)
@@ -650,11 +662,16 @@ class EmbeddedWebAppController(
                     pendingPermission.value = EmbeddedPermissionRequest(id, origin, wanted)
                 }
             }
+
             NappletBrowserContract.MSG_PERMISSION_CANCEL -> {
                 val id = msg.data?.getLong(NappletBrowserContract.KEY_PERMISSION_ID)
                 if (pendingPermission.value?.id == id) pendingPermission.value = null
             }
-            NappletBrowserContract.MSG_ROUTE -> routedOverTor.value = msg.data?.getBoolean(NappletBrowserContract.KEY_USE_TOR, false) ?: false
+
+            NappletBrowserContract.MSG_ROUTE -> {
+                routedOverTor.value = msg.data?.getBoolean(NappletBrowserContract.KEY_USE_TOR, false) ?: false
+            }
+
             NappletBrowserContract.MSG_DOWNLOAD_CONSENT -> {
                 val data = msg.data ?: return true
                 val id = data.getLong(NappletBrowserContract.KEY_DOWNLOAD_ID)
@@ -675,11 +692,16 @@ class EmbeddedWebAppController(
                         risky = data.getBoolean(NappletBrowserContract.KEY_DOWNLOAD_RISKY, false),
                     )
             }
+
             NappletBrowserContract.MSG_DOWNLOAD_CANCEL -> {
                 val id = msg.data?.getLong(NappletBrowserContract.KEY_DOWNLOAD_ID)
                 if (pendingDownload.value?.id == id) pendingDownload.value = null
             }
-            NappletBrowserContract.MSG_FULLSCREEN -> isFullscreen.value = msg.data?.getBoolean(NappletBrowserContract.KEY_ENABLED, false) ?: false
+
+            NappletBrowserContract.MSG_FULLSCREEN -> {
+                isFullscreen.value = msg.data?.getBoolean(NappletBrowserContract.KEY_ENABLED, false) ?: false
+            }
+
             NappletBrowserContract.MSG_MAGNIFIER_FRAME -> {
                 val data = msg.data ?: return true
                 val bytes = data.getByteArray(NappletBrowserContract.KEY_MAG_BYTES) ?: return true
@@ -693,7 +715,10 @@ class EmbeddedWebAppController(
                     ),
                 )
             }
-            else -> return false
+
+            else -> {
+                return false
+            }
         }
         return true
     }
@@ -865,7 +890,7 @@ class EmbeddedWebAppController(
                         block()
                     }
             }
-        runCatching { serviceMessenger?.send(msg) }
+        val _ = runCatching { serviceMessenger?.send(msg) }
     }
 
     private companion object {

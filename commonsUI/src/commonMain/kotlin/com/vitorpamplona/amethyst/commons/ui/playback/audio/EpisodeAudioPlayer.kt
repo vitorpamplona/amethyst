@@ -123,8 +123,14 @@ fun EpisodeAudioPlayer(
                             player.seekTo(command.millis)
                             if (command.play) player.play()
                         }
-                        EpisodeCommand.Play -> player.play()
-                        EpisodeCommand.Pause -> player.pause()
+
+                        EpisodeCommand.Play -> {
+                            player.play()
+                        }
+
+                        EpisodeCommand.Pause -> {
+                            player.pause()
+                        }
                     }
                     report(player.playhead())
                 }

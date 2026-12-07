@@ -150,11 +150,15 @@ class TorNetworkSpikeTest {
                     for (frame in incoming) {
                         val text = (frame as? Frame.Text)?.readText() ?: continue
                         when {
-                            text.startsWith("[\"EVENT\"") -> events++
+                            text.startsWith("[\"EVENT\"") -> {
+                                events++
+                            }
+
                             text.startsWith("[\"EOSE\"") -> {
                                 outcome = "EOSE after $events events"
                                 break
                             }
+
                             text.startsWith("[\"CLOSED\"") || text.startsWith("[\"NOTICE\"") -> {
                                 outcome = "relay answered ${text.take(120)}"
                                 break

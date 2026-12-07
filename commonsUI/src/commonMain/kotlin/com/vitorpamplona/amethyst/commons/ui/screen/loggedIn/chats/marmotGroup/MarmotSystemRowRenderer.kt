@@ -133,22 +133,27 @@ class MarmotSystemRowRenderer(
         val actor = row.actor?.let { displayName(it) }
         val subject = row.subject?.let { displayName(it) }
         return when (row.systemType) {
-            MarmotSystemType.MEMBER_ADDED ->
+            MarmotSystemType.MEMBER_ADDED -> {
                 twoParty(subject, actor, Res.string.marmot_system_member_added, Res.string.marmot_system_member_added_passive)
+            }
 
-            MarmotSystemType.MEMBER_REMOVED ->
+            MarmotSystemType.MEMBER_REMOVED -> {
                 twoParty(subject, actor, Res.string.marmot_system_member_removed, Res.string.marmot_system_member_removed_passive)
+            }
 
-            MarmotSystemType.MEMBER_LEFT ->
+            MarmotSystemType.MEMBER_LEFT -> {
                 subject?.let { stringRes(Res.string.marmot_system_member_left, it) } ?: row.text
+            }
 
-            MarmotSystemType.ADMIN_ADDED ->
+            MarmotSystemType.ADMIN_ADDED -> {
                 twoParty(subject, actor, Res.string.marmot_system_admin_added, Res.string.marmot_system_admin_added_passive)
+            }
 
-            MarmotSystemType.ADMIN_REMOVED ->
+            MarmotSystemType.ADMIN_REMOVED -> {
                 twoParty(subject, actor, Res.string.marmot_system_admin_removed, Res.string.marmot_system_admin_removed_passive)
+            }
 
-            MarmotSystemType.GROUP_RENAMED ->
+            MarmotSystemType.GROUP_RENAMED -> {
                 row.name?.let { name ->
                     if (actor != null) {
                         stringRes(Res.string.marmot_system_group_renamed, actor, name)
@@ -156,14 +161,17 @@ class MarmotSystemRowRenderer(
                         stringRes(Res.string.marmot_system_group_renamed_passive, name)
                     }
                 } ?: row.text
+            }
 
-            MarmotSystemType.GROUP_AVATAR_CHANGED ->
+            MarmotSystemType.GROUP_AVATAR_CHANGED -> {
                 actor?.let { stringRes(Res.string.marmot_system_avatar_changed, it) }
                     ?: stringRes(Res.string.marmot_system_avatar_changed_passive)
+            }
 
-            MarmotSystemType.GROUP_DISBANDED ->
+            MarmotSystemType.GROUP_DISBANDED -> {
                 actor?.let { stringRes(Res.string.marmot_system_group_disbanded, it) }
                     ?: stringRes(Res.string.marmot_system_group_disbanded_passive)
+            }
         }
     }
 

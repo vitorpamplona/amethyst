@@ -108,8 +108,14 @@ fun rememberCaptureLoadingTracker(key: Any?): ((AsyncImagePainter.State) -> Unit
     return remember(key) {
         { state ->
             when (state) {
-                is AsyncImagePainter.State.Loading -> loading = true
-                is AsyncImagePainter.State.Success, is AsyncImagePainter.State.Error -> loading = false
+                is AsyncImagePainter.State.Loading -> {
+                    loading = true
+                }
+
+                is AsyncImagePainter.State.Success, is AsyncImagePainter.State.Error -> {
+                    loading = false
+                }
+
                 else -> {}
             }
         }

@@ -268,6 +268,7 @@ class OffscreenNappletView : OffscreenCefBrowser.Listener {
                 untyped = null
                 browser.forwardKey(event)
             }
+
             KeyEvent.KEY_PRESSED -> {
                 browser.forwardKey(named(event))
                 if (event.keyChar != KeyEvent.CHAR_UNDEFINED && !event.isControlDown && !event.isMetaDown) {
@@ -280,7 +281,10 @@ class OffscreenNappletView : OffscreenCefBrowser.Listener {
                     }
                 }
             }
-            else -> browser.forwardKey(named(event))
+
+            else -> {
+                browser.forwardKey(named(event))
+            }
         }
     }
 

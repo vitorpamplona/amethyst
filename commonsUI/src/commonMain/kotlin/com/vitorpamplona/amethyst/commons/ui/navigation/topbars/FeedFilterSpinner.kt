@@ -433,8 +433,14 @@ private fun FeedDefinition.notificationDescriptionRes(): StringResource? =
                 else -> null
             }
         }
-        is PeopleListName -> Res.string.follow_list_notifications_people_list_summary
-        else -> null
+
+        is PeopleListName -> {
+            Res.string.follow_list_notifications_people_list_summary
+        }
+
+        else -> {
+            null
+        }
     }
 
 @Composable

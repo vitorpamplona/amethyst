@@ -43,18 +43,31 @@ class OkHttpNappletHttpTest {
             createContext("/") { exchange ->
                 seenCookies += exchange.requestHeaders.getFirst("Cookie")
                 when (val path = exchange.requestURI.path) {
-                    "/fits" -> exchange.reply(200, "0123456789".encodeToByteArray())
-                    "/chunked-big" -> exchange.reply(200, ByteArray(50), chunked = true)
-                    "/declared-big" -> exchange.reply(200, ByteArray(11))
+                    "/fits" -> {
+                        exchange.reply(200, "0123456789".encodeToByteArray())
+                    }
+
+                    "/chunked-big" -> {
+                        exchange.reply(200, ByteArray(50), chunked = true)
+                    }
+
+                    "/declared-big" -> {
+                        exchange.reply(200, ByteArray(11))
+                    }
+
                     "/redirect" -> {
                         exchange.responseHeaders.add("Location", "/fits")
                         exchange.reply(302, ByteArray(0))
                     }
+
                     "/slow" -> {
                         Thread.sleep(2_000)
                         exchange.reply(200, ByteArray(1))
                     }
-                    else -> exchange.reply(404, "no $path".encodeToByteArray())
+
+                    else -> {
+                        exchange.reply(404, "no $path".encodeToByteArray())
+                    }
                 }
             }
             start()

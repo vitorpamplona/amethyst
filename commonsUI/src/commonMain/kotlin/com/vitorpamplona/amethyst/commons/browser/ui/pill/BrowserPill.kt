@@ -615,6 +615,8 @@ fun TextSizeControl(
                 ) {
                     Text("A", fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
                 }
+                // Deprecated: the SliderState overload holds the value differently: not a drop-in.
+                @Suppress("DEPRECATION")
                 Slider(
                     value = index.toFloat(),
                     onValueChange = { onChange(steps[it.toInt().coerceIn(0, steps.lastIndex)]) },
@@ -676,7 +678,8 @@ private fun PrivacyCard(
                         onClick = { onAction(Action.TOR) },
                     ) { Switch(checked = on, onCheckedChange = { onAction(Action.TOR) }) }
                 }
-                Action.SITE_SETTINGS ->
+
+                Action.SITE_SETTINGS -> {
                     GroupRow(
                         icon = { PillActionIcon(Action.SITE_SETTINGS, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 22.dp) },
                         iconContainer = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -684,7 +687,9 @@ private fun PrivacyCard(
                         supporting = permissionSummary(ui.sitePermissions),
                         onClick = { onAction(Action.SITE_SETTINGS) },
                     ) { Icon(MaterialSymbols.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-                Action.SITE_DATA ->
+                }
+
+                Action.SITE_DATA -> {
                     GroupRow(
                         icon = { PillActionIcon(Action.SITE_DATA, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 22.dp) },
                         iconContainer = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -692,7 +697,9 @@ private fun PrivacyCard(
                         supporting = stringRes(Res.string.browser_pill_site_data_desc),
                         onClick = { onAction(Action.SITE_DATA) },
                     ) { Icon(MaterialSymbols.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-                Action.ACCESS_INFO ->
+                }
+
+                Action.ACCESS_INFO -> {
                     GroupRow(
                         icon = { PillActionIcon(Action.ACCESS_INFO, tint = MaterialTheme.colorScheme.onPrimaryContainer, size = 22.dp, filled = true) },
                         iconContainer = MaterialTheme.colorScheme.primaryContainer,
@@ -700,7 +707,9 @@ private fun PrivacyCard(
                         supporting = stringRes(Res.string.browser_pill_access_desc),
                         onClick = { onAction(Action.ACCESS_INFO) },
                     ) { Icon(MaterialSymbols.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-                Action.REPORT ->
+                }
+
+                Action.REPORT -> {
                     GroupRow(
                         icon = { PillActionIcon(Action.REPORT, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 22.dp) },
                         iconContainer = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -708,7 +717,9 @@ private fun PrivacyCard(
                         supporting = stringRes(Res.string.browser_pill_report_desc),
                         onClick = { onAction(Action.REPORT) },
                     ) { Icon(MaterialSymbols.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-                else -> Unit
+                }
+
+                else -> {}
             }
         }
     }

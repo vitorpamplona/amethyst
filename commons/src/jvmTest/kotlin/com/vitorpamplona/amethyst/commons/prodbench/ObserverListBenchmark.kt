@@ -110,7 +110,7 @@ class ObserverListBenchmark {
         warmups: Int = 2,
         body: () -> Int,
     ): Double {
-        repeat(warmups) { body() }
+        repeat(warmups) { val _ = body() }
         val times = ArrayList<Double>(reps)
         repeat(reps) {
             val start = System.nanoTime()
@@ -213,7 +213,7 @@ class ObserverListBenchmark {
     ): Double {
         repeat(warmups) {
             elapsed.set(0)
-            body()
+            val _ = body()
         }
         val times = ArrayList<Double>(reps)
         repeat(reps) {
@@ -278,7 +278,7 @@ class ObserverListBenchmark {
         warmups: Int = 2,
         body: () -> Int,
     ): Double {
-        repeat(warmups) { body() }
+        repeat(warmups) { val _ = body() }
         val before = allocatedBytes()
         val ops = body()
         val bytes = (allocatedBytes() - before).toDouble() / ops
@@ -360,7 +360,7 @@ class ObserverListBenchmark {
             ): Double {
                 repeat(2) {
                     alloc.set(0)
-                    body()
+                    val _ = body()
                 }
                 alloc.set(0)
                 val ops = body()

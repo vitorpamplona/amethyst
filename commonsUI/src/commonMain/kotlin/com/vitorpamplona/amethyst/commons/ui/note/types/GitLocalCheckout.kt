@@ -130,10 +130,10 @@ internal fun GitLocalCheckoutSection(
                     }) { Text(stringRes(Res.string.git_checkout_copy_patch)) }
                 }
                 if (cloneUrl != null && opensInIde) {
-                    OutlinedButton(onClick = { runCatching { uriHandler.openUri(GitCheckoutCommands.vsCodeClone(cloneUrl)) } }) {
+                    OutlinedButton(onClick = { val _ = runCatching { uriHandler.openUri(GitCheckoutCommands.vsCodeClone(cloneUrl)) } }) {
                         Text(stringRes(Res.string.git_checkout_open_vscode))
                     }
-                    OutlinedButton(onClick = { runCatching { uriHandler.openUri(GitCheckoutCommands.jetBrainsClone(cloneUrl)) } }) {
+                    OutlinedButton(onClick = { val _ = runCatching { uriHandler.openUri(GitCheckoutCommands.jetBrainsClone(cloneUrl)) } }) {
                         Text(stringRes(Res.string.git_checkout_open_jetbrains))
                     }
                 }

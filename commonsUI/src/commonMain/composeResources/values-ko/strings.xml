@@ -2374,7 +2374,6 @@
     <string name="light">라이트</string>
     <string name="live_streams">라이브 스트림</string>
     <string name="local_section">로컬 Relay</string>
-    <string name="local_section_explainer">이 기기에서 실행 중인 relay 목록입니다.</string>
     <string name="login_with_a_private_key_to_be_able_to_boost_posts">공개 키로 로그인 중입니다. 공개 키는 읽기 전용입니다. 게시물을 부스트하려면 개인 키로 로그인하세요</string>
     <string name="login_with_a_private_key_to_be_able_to_follow">공개 키로 로그인 중입니다. 공개 키는 읽기 전용입니다. 팔로우하려면 개인 키로 로그인하세요</string>
     <string name="login_with_a_private_key_to_be_able_to_hide_word">공개 키로 로그인 중입니다. 공개 키는 읽기 전용입니다. 단어나 문장을 숨기려면 개인 키로 로그인하세요</string>

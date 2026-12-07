@@ -2431,7 +2431,6 @@
     <string name="light">উজ্জ্বল</string>
     <string name="live_streams">লাইভ স্ট্রিম</string>
     <string name="local_section">স্থানীয় Relay</string>
-    <string name="local_section_explainer">এই ডিভাইসে চলছে এমন relay-এর তালিকা।</string>
     <string name="login_with_a_private_key_to_be_able_to_boost_posts">পোস্টগুলি বুস্ট করতে ব্যক্তিগত চাবি দিয়ে লগ ইন করুন</string>
     <string name="login_with_a_private_key_to_be_able_to_follow">কাউকে অনুসরণ করতে ব্যক্তিগত চাবি দিয়ে লগইন করুন</string>
     <string name="login_with_a_private_key_to_be_able_to_hide_word">পোস্টগুলি বুস্ট করতে ব্যক্তিগত চাবি দিয়ে লগ ইন করুন</string>

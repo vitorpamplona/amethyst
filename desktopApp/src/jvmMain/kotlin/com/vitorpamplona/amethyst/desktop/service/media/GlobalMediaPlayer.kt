@@ -634,15 +634,18 @@ object GlobalMediaPlayer {
      */
     private fun pauseAside(player: VideoPlayerState) {
         savePosition(player)
-        runCatching {
-            player.volume = 0f
-            player.pause()
-        }
+        val _ =
+            runCatching {
+                player.volume = 0f
+                player.pause()
+            }
         if (player.isLoading) {
             scope.launch(Dispatchers.Main) {
                 withTimeoutOrNull(RETIRE_LOAD_TIMEOUT_MS) { snapshotFlow { player.isLoading }.first { !it } }
                 // Retired meanwhile: its own release pauses it, and it may be disposed by now.
-                if (player !== videoPlayer && player !in retiring) runCatching { player.pause() }
+                if (player !== videoPlayer && player !in retiring) {
+                    val _ = runCatching { player.pause() }
+                }
             }
         }
     }
@@ -663,13 +666,14 @@ object GlobalMediaPlayer {
                 .getOrNull() ?: return
         val streaming =
             MediaRelay.streamingUrl(url, sessionOf(engine)) ?: run {
-                runCatching { engine.dispose() }
+                val _ = runCatching { engine.dispose() }
                 return
             }
-        runCatching {
-            engine.volume = 0f
-            engine.playbackSpeed = 1f
-        }
+        val _ =
+            runCatching {
+                engine.volume = 0f
+                engine.playbackSpeed = 1f
+            }
         // Before the card can see it: one that sees it unheld counts its open from now.
         heldEngines.update { it + engine }
         synchronized(initLock) { keep(engine) }
@@ -762,7 +766,7 @@ object GlobalMediaPlayer {
         val undecodable = undecodableReason(url) ?: return
         if (player !== videoPlayer || _videoState.value.url != url) return
         Log.d(TAG) { "playing chromium url=$url ($undecodable)" }
-        runCatching { player.pause() }
+        val _ = runCatching { player.pause() }
         // Its engine would clear the error with its next report.
         startVideoSync(null, url)
         _videoState.update { if (it.url == url) it.copy(isBuffering = false, isPlaying = false, errorReason = undecodable) else it }
@@ -1491,12 +1495,12 @@ object GlobalMediaPlayer {
         shutDown = true
         videoSyncJob?.cancel()
         audioSyncJob?.cancel()
-        runCatching { closeChromiumAudio() }
-        synchronized(preparedAudio) { preparedAudio.values.toList().also { preparedAudio.clear() } }.forEach { runCatching { it.close() } }
-        runCatching { videoPlayer?.dispose() }
-        runCatching { audioPlayer?.release() }
+        val _ = runCatching { closeChromiumAudio() }
+        synchronized(preparedAudio) { preparedAudio.values.toList().also { preparedAudio.clear() } }.forEach { val _ = runCatching { it.close() } }
+        val _ = runCatching { videoPlayer?.dispose() }
+        val _ = runCatching { audioPlayer?.release() }
         // Their delayed release dies with the scope below.
-        synchronized(retiring) { retiring.toList().also { retiring.clear() } }.forEach { runCatching { it.dispose() } }
+        synchronized(retiring) { retiring.toList().also { retiring.clear() } }.forEach { val _ = runCatching { it.dispose() } }
         synchronized(initLock) {
             // The playing one may be a card's, disposed above.
             (warmEngines.values + cardEngines.values.map { it.engine }).filter { it !== videoPlayer }.also {
@@ -1505,7 +1509,7 @@ object GlobalMediaPlayer {
                 cardEngines.clear()
                 publishCards()
             }
-        }.forEach { runCatching { it.dispose() } }
+        }.forEach { val _ = runCatching { it.dispose() } }
         videoPlayer = null
         audioPlayer = null
         _videoState.value = MediaPlaybackState()
@@ -1654,10 +1658,11 @@ object GlobalMediaPlayer {
      */
     private fun retireVideoPlayer(player: VideoPlayerState) {
         savePosition(player)
-        runCatching {
-            player.volume = 0f
-            player.pause()
-        }
+        val _ =
+            runCatching {
+                player.volume = 0f
+                player.pause()
+            }
         // Its downloads stop now, not when it is disposed: an open still running fails fast instead
         // of finishing over the bandwidth the playing video needs. Unless its card has no poster
         // yet: then it gets up to POSTER_GRACE_MS to stream what the poster is made from.
@@ -1682,8 +1687,10 @@ object GlobalMediaPlayer {
         scope.launch(Dispatchers.Main) {
             delay(RETIRE_DELAY_MS)
             withTimeoutOrNull(RETIRE_LOAD_TIMEOUT_MS) { snapshotFlow { player.isLoading }.first { !it } }
-            runCatching { player.pause() }
-            if (retiring.remove(player)) runCatching { player.dispose() }
+            val _ = runCatching { player.pause() }
+            if (retiring.remove(player)) {
+                val _ = runCatching { player.dispose() }
+            }
         }
     }
 

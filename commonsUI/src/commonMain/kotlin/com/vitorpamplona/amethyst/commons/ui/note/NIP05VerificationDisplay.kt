@@ -317,7 +317,7 @@ fun DisplayStatusInner(
             Spacer(modifier = StdHorzSpacer)
             IconButton(
                 modifier = Size15Modifier,
-                onClick = { runCatching { uri.openUri(url.trim()) } },
+                onClick = { val _ = runCatching { uri.openUri(url.trim()) } },
             ) {
                 Icon(
                     symbol = MaterialSymbols.AutoMirrored.OpenInNew,
@@ -418,7 +418,7 @@ fun ObserveAndDisplayNIP05(
 
     ClickableTextPrimary(
         text = nip05State.nip05.domain,
-        onClick = { runCatching { uri.openUri("https://${nip05State.nip05.domain}") } },
+        onClick = { val _ = runCatching { uri.openUri("https://${nip05State.nip05.domain}") } },
         style = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.nip05, fontSize = Font14SP),
         maxLines = 1,
         overflow = TextOverflow.Visible,
@@ -447,7 +447,7 @@ fun DisplayNIP05(
 
     ClickableTextPrimary(
         text = nip05State.nip05.domain,
-        onClick = { runCatching { uri.openUri("https://${nip05State.nip05.domain}") } },
+        onClick = { val _ = runCatching { uri.openUri("https://${nip05State.nip05.domain}") } },
         style = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.nip05, fontSize = Font14SP),
         maxLines = 1,
         overflow = TextOverflow.Visible,

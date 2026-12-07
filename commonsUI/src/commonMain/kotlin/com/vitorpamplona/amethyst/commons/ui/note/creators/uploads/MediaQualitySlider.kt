@@ -157,6 +157,8 @@ fun MediaQualitySlider(
             modifier = Modifier.fillMaxWidth(),
         )
 
+        // Deprecated: the SliderState overload holds the value differently: not a drop-in.
+        @Suppress("DEPRECATION")
         Slider(
             value = VideoAwareSliderSteps.toDisplayedIndex(allSteps, platformPosition, videoMode).toFloat(),
             // Rounded, not truncated: a tick's value comes from the track geometry, and with four stops
@@ -390,8 +392,10 @@ private fun CompressionPreview(
             hint =
                 when {
                     !compresses -> stringRes(Res.string.media_compression_preview_uncompressed)
+
                     // The first level is still compressing: keep the line so the layout doesn't grow when it lands.
                     stats == null -> ""
+
                     else -> zoomLabel
                 },
             original = stats?.original,

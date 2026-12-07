@@ -2387,7 +2387,6 @@
     <string name="light">Chiaro</string>
     <string name="live_streams">Dirette</string>
     <string name="local_section">Relay locali</string>
-    <string name="local_section_explainer">Lista di relay in esecuzione su questo dispositivo.</string>
     <string name="login_with_a_private_key_to_be_able_to_boost_posts">Accedi con una chiave privata per poter condividere i post</string>
     <string name="login_with_a_private_key_to_be_able_to_follow">Accedi con una chiave privata per poter seguire</string>
     <string name="login_with_a_private_key_to_be_able_to_hide_word">Stai usando una chiave pubblica che è di sola lettura. Accedi con una chiave privata per poter nascondere una parola o una frase</string>

@@ -239,10 +239,10 @@ class NostrnestsProdAudioTransmissionTest {
                     )
                 }
 
-                runCatching { subscription.unsubscribe() }
-                runCatching { broadcast.close() }
-                runCatching { listener.close() }
-                runCatching { speaker.close() }
+                val _ = runCatching { subscription.unsubscribe() }
+                val _ = runCatching { broadcast.close() }
+                val _ = runCatching { listener.close() }
+                val _ = runCatching { speaker.close() }
             } finally {
                 capture.stop()
                 supervisor.cancelAndJoin()
@@ -357,10 +357,10 @@ class NostrnestsProdAudioTransmissionTest {
                     )
                 }
 
-                runCatching { subscription.unsubscribe() }
-                runCatching { broadcast.close() }
-                runCatching { listener.close() }
-                runCatching { speaker.close() }
+                val _ = runCatching { subscription.unsubscribe() }
+                val _ = runCatching { broadcast.close() }
+                val _ = runCatching { listener.close() }
+                val _ = runCatching { speaker.close() }
             } finally {
                 capture.stop()
                 supervisor.cancelAndJoin()
@@ -561,10 +561,10 @@ class NostrnestsProdAudioTransmissionTest {
                     )
                 }
 
-                runCatching { subscription.unsubscribe() }
-                runCatching { broadcast.close() }
-                runCatching { listener.close() }
-                runCatching { speaker.close() }
+                val _ = runCatching { subscription.unsubscribe() }
+                val _ = runCatching { broadcast.close() }
+                val _ = runCatching { listener.close() }
+                val _ = runCatching { speaker.close() }
             } finally {
                 capture.stop()
                 supervisor.cancelAndJoin()
@@ -745,10 +745,10 @@ class NostrnestsProdAudioTransmissionTest {
                     )
                 }
             } finally {
-                runCatching { subscription.unsubscribe() }
-                runCatching { publisher.close() }
-                runCatching { speakerWt.close(0, "test done") }
-                runCatching { listener.close() }
+                val _ = runCatching { subscription.unsubscribe() }
+                val _ = runCatching { publisher.close() }
+                val _ = runCatching { speakerWt.close(0, "test done") }
+                val _ = runCatching { listener.close() }
                 supervisor.cancelAndJoin()
             }
             Unit
@@ -1083,10 +1083,10 @@ class NostrnestsProdAudioTransmissionTest {
             )
         } finally {
             for (listener in listeners) {
-                runCatching { listener.close() }
+                val _ = runCatching { listener.close() }
             }
-            runCatching { publisher.close() }
-            runCatching { speakerWt.close(0, "test done") }
+            val _ = runCatching { publisher.close() }
+            val _ = runCatching { speakerWt.close(0, "test done") }
             supervisor.cancelAndJoin()
         }
     }

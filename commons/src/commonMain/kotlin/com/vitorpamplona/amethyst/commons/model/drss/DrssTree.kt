@@ -105,9 +105,18 @@ object DrssTree {
         val out = mutableSetOf<HexKey>()
         walk(root, cache).forEach { entry ->
             when (val event = eventOf(entry.address, cache)) {
-                is FollowSetEvent -> event.publicMembers().forEach { if (it is UserTag) out.add(it.pubKey) }
-                is StarterPackEvent -> out.addAll(event.followIdSet())
-                is DrssFeedListEvent -> out.addAll(event.feedKeys())
+                is FollowSetEvent -> {
+                    event.publicMembers().forEach { if (it is UserTag) out.add(it.pubKey) }
+                }
+
+                is StarterPackEvent -> {
+                    out.addAll(event.followIdSet())
+                }
+
+                is DrssFeedListEvent -> {
+                    out.addAll(event.feedKeys())
+                }
+
                 else -> {}
             }
         }

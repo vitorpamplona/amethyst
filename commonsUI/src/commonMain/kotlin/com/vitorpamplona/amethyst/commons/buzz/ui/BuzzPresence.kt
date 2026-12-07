@@ -63,7 +63,9 @@ fun PresenceDot(
     val color =
         when (rememberBuzzPresence(pubkey)) {
             PresenceStatus.ONLINE -> PresenceOnline
+
             PresenceStatus.AWAY -> PresenceAway
+
             // Offline / unknown: render nothing rather than a grey dot implying we track them.
             else -> return
         }

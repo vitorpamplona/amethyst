@@ -172,7 +172,10 @@ object NappletRequestRouter {
                 val subId = runCatching { NappletProtocolJson.readSubId(payload) }.getOrNull()
                 return if (subId != null) Outcome.CloseSubscription(subId) else Outcome.Ignore
             }
-            "resource.cancel" -> return Outcome.Ignore
+
+            "resource.cancel" -> {
+                return Outcome.Ignore
+            }
         }
 
         val request =

@@ -71,6 +71,8 @@ fun BookmarkGroupManagementItem(
     onAddBookmarkToGroup: (shouldBookmarkBePrivate: Boolean) -> Unit,
     onRemoveBookmarkFromGroup: () -> Unit,
 ) {
+    // Deprecated: the replacement overload takes ListItemShapes and ListItemElevation: not a drop-in.
+    @Suppress("DEPRECATION")
     ListItem(
         modifier = modifier.clickable(onClick = onClick),
         headlineContent = {

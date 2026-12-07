@@ -38,7 +38,7 @@ fun runKeyringSelfTest(): Int {
     val line = (if (result.ok) "PASS" else "FAIL") + " keyring=${result.keyring ?: "none"}: ${result.detail}"
     println("[keyring-self-test] $line")
     System.getenv("AMETHYST_SELF_TEST_REPORT")?.takeIf { it.isNotBlank() }?.let { path ->
-        runCatching { File(path).writeText(line + "\n") }
+        val _ = runCatching { File(path).writeText(line + "\n") }
     }
     return if (result.ok) 0 else 1
 }

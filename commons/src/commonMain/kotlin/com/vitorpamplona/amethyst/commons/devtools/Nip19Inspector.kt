@@ -115,7 +115,7 @@ object Nip19Inspector {
 
         val parsed = Nip19Parser.uriToRoute(trimmed) ?: return Nip19Inspection.Invalid
         return when (val entity = parsed.entity) {
-            is NPub ->
+            is NPub -> {
                 decoded(
                     "npub",
                     listOf(Nip19Row(Nip19Field.PUBLIC_KEY, entity.hex)),
@@ -124,6 +124,7 @@ object Nip19Inspector {
                         Nip19Encoding("nostr", "nostr:" + NPub.create(entity.hex)),
                     ),
                 )
+            }
 
             is NSec -> {
                 val pubKey = entity.toPubKeyHex()
@@ -138,14 +139,15 @@ object Nip19Inspector {
                 )
             }
 
-            is NNote ->
+            is NNote -> {
                 decoded(
                     "note",
                     listOf(Nip19Row(Nip19Field.EVENT_ID, entity.hex)),
                     listOf(Nip19Encoding("nevent", NEvent.create(entity.hex, null, null, emptyList()))),
                 )
+            }
 
-            is NEvent ->
+            is NEvent -> {
                 decoded(
                     "nevent",
                     buildList {
@@ -159,8 +161,9 @@ object Nip19Inspector {
                         entity.author?.let { add(Nip19Encoding("npub", NPub.create(it))) }
                     },
                 )
+            }
 
-            is NProfile ->
+            is NProfile -> {
                 decoded(
                     "nprofile",
                     buildList {
@@ -169,8 +172,9 @@ object Nip19Inspector {
                     },
                     listOf(Nip19Encoding("npub", NPub.create(entity.hex))),
                 )
+            }
 
-            is NAddress ->
+            is NAddress -> {
                 decoded(
                     "naddr",
                     buildList {
@@ -182,13 +186,15 @@ object Nip19Inspector {
                     },
                     listOf(Nip19Encoding("npub", NPub.create(entity.author))),
                 )
+            }
 
-            is NRelay ->
+            is NRelay -> {
                 decoded(
                     "nrelay",
                     entity.relay.map { Nip19Row(Nip19Field.RELAY, it) },
                     emptyList(),
                 )
+            }
 
             is NEmbed -> {
                 val event = entity.event
@@ -207,7 +213,9 @@ object Nip19Inspector {
                 )
             }
 
-            else -> Nip19Inspection.Invalid
+            else -> {
+                Nip19Inspection.Invalid
+            }
         }
     }
 

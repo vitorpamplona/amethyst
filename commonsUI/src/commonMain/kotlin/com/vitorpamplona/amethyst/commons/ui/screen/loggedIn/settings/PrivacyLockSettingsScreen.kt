@@ -185,12 +185,16 @@ private fun PrivacyLockSettingsBody(
             }
 
             prompter.usesPassword -> {
-                enableLock(lockScope)
+                val _ = enableLock(lockScope)
             }
 
             else -> {
                 // Proves the device can unlock before anything is locked behind it.
-                scope.launch { if (prompter.prompt() == PromptResult.Success) enableLock(lockScope) }
+                scope.launch {
+                    if (prompter.prompt() == PromptResult.Success) {
+                        val _ = enableLock(lockScope)
+                    }
+                }
             }
         }
         Unit
@@ -271,7 +275,7 @@ private fun PrivacyLockSettingsBody(
             },
             onDone = {
                 passwordDialog = null
-                enableAfterPassword?.let { enableLock(it) }
+                enableAfterPassword?.let { val _ = enableLock(it) }
                 enableAfterPassword = null
             },
         )
@@ -372,7 +376,8 @@ private fun PasswordField(
         onValueChange = onChange,
         label = { Text(stringRes(label)) },
         singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
+        // VisualTransformation is deprecated along with the value-based text fields this one still is.
+        visualTransformation = @Suppress("DEPRECATION") PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         modifier = Modifier.fillMaxWidth(),
     )

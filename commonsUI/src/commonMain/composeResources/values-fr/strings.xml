@@ -2574,7 +2574,6 @@
     <string name="light">Clair</string>
     <string name="live_streams">Diffusions en direct</string>
     <string name="local_section">Relais locaux</string>
-    <string name="local_section_explainer">Liste des relais qui sont en cours d'exécution sur cet appareil.</string>
     <string name="login_with_a_private_key_to_be_able_to_boost_posts">Connectez vous avec une clé privée pour pouvoir booster des posts</string>
     <string name="login_with_a_private_key_to_be_able_to_follow">Connectez-vous avec une clé privée pour Suivre</string>
     <string name="login_with_a_private_key_to_be_able_to_hide_word">Vous utilisez une clé publique et les clés publiques sont en lecture seule. Connectez-vous avec une clé privée pour pouvoir masquer un mot ou une phrase</string>

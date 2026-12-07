@@ -395,8 +395,8 @@ object BuzzAgentCommands {
                 Runtime.getRuntime().addShutdownHook(
                     Thread {
                         activeWorktrees.toList().forEach { (path, branch) ->
-                            runCatching { ProcessBuilder("git", "-C", worktreeBase, "worktree", "remove", "--force", path).start().waitFor() }
-                            runCatching { ProcessBuilder("git", "-C", worktreeBase, "branch", "-D", branch).start().waitFor() }
+                            val _ = runCatching { ProcessBuilder("git", "-C", worktreeBase, "worktree", "remove", "--force", path).start().waitFor() }
+                            val _ = runCatching { ProcessBuilder("git", "-C", worktreeBase, "branch", "-D", branch).start().waitFor() }
                         }
                     },
                 )
@@ -673,7 +673,7 @@ object BuzzAgentCommands {
                 // destroyForcibly, which closes the child's pipes and lets the readers finish.
                 val outDeferred = async { proc.inputStream.readBytes().decodeToString() }
                 val errDeferred = async { proc.errorStream.readBytes().decodeToString() }
-                launch { runCatching { proc.outputStream.use { it.write(input.encodeToByteArray()) } } }
+                launch { val _ = runCatching { proc.outputStream.use { it.write(input.encodeToByteArray()) } } }
 
                 val finished =
                     if (timeoutSecs > 0) {

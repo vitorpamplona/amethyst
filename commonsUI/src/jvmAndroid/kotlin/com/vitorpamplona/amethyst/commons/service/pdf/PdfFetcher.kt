@@ -53,7 +53,7 @@ object PdfFetcher {
             try {
                 open(snapshot)
             } catch (t: Throwable) {
-                runCatching { snapshot.close() }
+                val _ = runCatching { snapshot.close() }
                 throw t
             }
         }
@@ -93,7 +93,7 @@ object PdfFetcher {
 
             return editor.commitAndOpenSnapshot() ?: throw IOException("Unable to commit cache editor for $url")
         } catch (t: Throwable) {
-            runCatching { editor.abort() }
+            val _ = runCatching { editor.abort() }
             throw t
         }
     }

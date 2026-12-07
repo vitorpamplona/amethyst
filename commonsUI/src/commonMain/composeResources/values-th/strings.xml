@@ -2247,7 +2247,6 @@
     <string name="leave">ออก</string>
     <string name="light">สว่าง</string>
     <string name="local_section">รีเลย์ในพื้นที่ของคุณ</string>
-    <string name="local_section_explainer">รายการรีเลย์ที่กำลังทำงานอยู่ในอุปกรณ์นี้</string>
     <string name="login_with_a_private_key_to_be_able_to_boost_posts">เข้าสู่ระบบด้วย private key เพื่อบูสโพสต์</string>
     <string name="login_with_a_private_key_to_be_able_to_follow">เข้าสู่ระบบด้วย private key เพื่อติดตาม</string>
     <string name="login_with_a_private_key_to_be_able_to_hide_word">เข้าสู่ระบบด้วย private key เพื่อเพิ่มการซ่อนข้อความ</string>

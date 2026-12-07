@@ -123,7 +123,9 @@ class MuteSetEditorViewModel(
         adding.launchOnce(launchSigner) {
             when (val result = account.addWordToMuteSet(identifier, word)) {
                 is MuteSetEditResult.Signed -> if (wordToAdd == word) wordToAdd = ""
+
                 is MuteSetEditResult.WordRefused -> if (wordToAdd == word) refusal = result.reason
+
                 // Not in the cache, or nothing to change: there is nothing to tell the user.
                 MuteSetEditResult.NotFound, MuteSetEditResult.BlankTitle, MuteSetEditResult.Unchanged -> Unit
             }

@@ -94,7 +94,7 @@ class OffscreenHost(
                 handle(exchange)
             } catch (e: Exception) {
                 Log.w(TAG, "Off-screen window request failed", e)
-                runCatching { reply(exchange, 500, e.message ?: "failed") }
+                val _ = runCatching { reply(exchange, 500, e.message ?: "failed") }
             } finally {
                 exchange.close()
             }
@@ -151,7 +151,11 @@ class OffscreenHost(
                 exchange.sendResponseHeaders(200, bytes.size.toLong())
                 exchange.responseBody.write(bytes)
             }
-            "/size" -> reply(exchange, 200, "$width $height")
+
+            "/size" -> {
+                reply(exchange, 200, "$width $height")
+            }
+
             "/pointer" -> {
                 val x = query["x"]?.toFloatOrNull() ?: return reply(exchange, 400, "x")
                 val y = query["y"]?.toFloatOrNull() ?: return reply(exchange, 400, "y")
@@ -167,25 +171,30 @@ class OffscreenHost(
                     scene.sendPointerEvent(
                         type,
                         Offset(x, y),
-                        buttons = PointerButtons(isPrimaryPressed = pressed && type != PointerEventType.Move || (type == PointerEventType.Move && dragging)),
+                        buttons = PointerButtons(isPrimaryPressed = (pressed && type != PointerEventType.Move) || (type == PointerEventType.Move && dragging)),
                         button = if (type == PointerEventType.Move) null else PointerButton.Primary,
                     )
                     dragging = type == PointerEventType.Press || (dragging && type == PointerEventType.Move)
                 }
                 reply(exchange, 200, "ok")
             }
+
             "/key" -> {
                 val key = query["name"]?.let { DeviceKey.named(it) } ?: return reply(exchange, 400, "name")
                 val code = AWT_KEYS[key] ?: return reply(exchange, 400, "a desktop window has no ${key.name.lowercase()} key")
                 onUi { pressKey(code, if (key == DeviceKey.PASTE) AwtKeyEvent.CTRL_DOWN_MASK else 0) }
                 reply(exchange, 200, "ok")
             }
+
             "/type" -> {
                 val text = exchange.requestBody.readBytes().decodeToString()
                 onUi { text.forEach(::typeChar) }
                 reply(exchange, 200, "ok")
             }
-            else -> reply(exchange, 404, "no such path")
+
+            else -> {
+                reply(exchange, 404, "no such path")
+            }
         }
     }
 

@@ -256,13 +256,14 @@ fun DrawAdditionalInfo(
                     displayText = website.removePrefix("https://").removePrefix("http://").removeSuffix("/"),
                     copyValue = website,
                     onClick = {
-                        runCatching {
-                            if (website.contains("://")) {
-                                uri.openUri(website)
-                            } else {
-                                uri.openUri("http://$website")
+                        val _ =
+                            runCatching {
+                                if (website.contains("://")) {
+                                    uri.openUri(website)
+                                } else {
+                                    uri.openUri("http://$website")
+                                }
                             }
-                        }
                     },
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(vertical = 1.dp, horizontal = 5.dp),
@@ -357,7 +358,7 @@ fun DisplayNip05ProfileStatus(
                     displayText = displayValue,
                     copyValue = displayValue,
                     onClick = {
-                        runCatching { uri.openUri("https://${nip05State.nip05.domain}") }
+                        val _ = runCatching { uri.openUri("https://${nip05State.nip05.domain}") }
                     },
                     softWrap = true,
                     maxLines = 1,
@@ -409,7 +410,7 @@ fun IdentityClaimRow(
             LongPressCopyText(
                 displayText = identity.identity,
                 copyValue = identity.identity,
-                onClick = { runCatching { uri.openUri(identity.toProofUrl()) } },
+                onClick = { val _ = runCatching { uri.openUri(identity.toProofUrl()) } },
                 style = textStyle,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1,

@@ -679,7 +679,7 @@ class CashuWalletViewModel : ViewModel() {
                 _mintState.value = CashuMintFlowState.Completed(current.amountSats)
             } catch (e: Exception) {
                 if (isQuoteGoneError(e)) {
-                    runCatching { ops.cancelMintQuote(current.flow.quoteEvent) }
+                    val _ = runCatching { ops.cancelMintQuote(current.flow.quoteEvent) }
                     _mintState.value = CashuMintFlowState.Idle
                 } else {
                     _mintState.value = CashuMintFlowState.Error(describeMintError(e))
@@ -736,7 +736,7 @@ class CashuWalletViewModel : ViewModel() {
                 }
             } catch (e: Exception) {
                 if (isQuoteGoneError(e)) {
-                    runCatching { ops.cancelMintQuote(quoteEvent) }
+                    val _ = runCatching { ops.cancelMintQuote(quoteEvent) }
                     _mintState.value = CashuMintFlowState.Idle
                 } else {
                     _mintState.value = CashuMintFlowState.Error(describeMintError(e))

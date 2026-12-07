@@ -75,18 +75,34 @@ enum class DeviceLinkEndReason {
     companion object {
         fun of(reason: PairingEndReason): DeviceLinkEndReason =
             when (reason) {
-                PairingEndReason.UserCancelled -> CANCELLED
-                PairingEndReason.MismatchedCode -> CODES_DIFFER
-                PairingEndReason.MismatchedCommitment, PairingEndReason.MismatchedConfirm, PairingEndReason.InvalidKey -> VERIFICATION_FAILED
-                PairingEndReason.Timeout -> TIMED_OUT
-                PairingEndReason.AnsweredElsewhere -> ANSWERED_ELSEWHERE
-                is PairingEndReason.Cancelled ->
+                PairingEndReason.UserCancelled -> {
+                    CANCELLED
+                }
+
+                PairingEndReason.MismatchedCode -> {
+                    CODES_DIFFER
+                }
+
+                PairingEndReason.MismatchedCommitment, PairingEndReason.MismatchedConfirm, PairingEndReason.InvalidKey -> {
+                    VERIFICATION_FAILED
+                }
+
+                PairingEndReason.Timeout -> {
+                    TIMED_OUT
+                }
+
+                PairingEndReason.AnsweredElsewhere -> {
+                    ANSWERED_ELSEWHERE
+                }
+
+                is PairingEndReason.Cancelled -> {
                     when (reason.reason) {
                         CancelReason.MISMATCHED_CODE -> CODES_DIFFER
                         CancelReason.TIMEOUT -> TIMED_OUT
                         CancelReason.MISMATCHED_COMMITMENT -> VERIFICATION_FAILED
                         else -> CANCELLED_ELSEWHERE
                     }
+                }
             }
     }
 }

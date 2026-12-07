@@ -98,7 +98,7 @@ class ResourceUsageAccountant(
     private fun runPreFlushHooks() {
         inHookRun.set(true)
         try {
-            preFlushHooks.forEach { runCatching { it() } }
+            preFlushHooks.forEach { val _ = runCatching { it() } }
         } finally {
             inHookRun.set(false)
         }

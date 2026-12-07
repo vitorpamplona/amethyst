@@ -262,9 +262,13 @@ class AccountZapActions(
                             }
                         }
 
-                        is IErrorResponseLike -> onNotPaid(response.nwcErrorCode(), response.errorMessage())
+                        is IErrorResponseLike -> {
+                            onNotPaid(response.nwcErrorCode(), response.errorMessage())
+                        }
 
-                        else -> onError(Bolt12ZapFailure.PaidNoReceipt)
+                        else -> {
+                            onError(Bolt12ZapFailure.PaidNoReceipt)
+                        }
                     }
                 } catch (e: CancellationException) {
                     throw e

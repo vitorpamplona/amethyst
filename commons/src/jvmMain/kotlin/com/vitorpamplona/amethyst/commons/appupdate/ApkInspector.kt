@@ -104,7 +104,9 @@ object ApkInspector {
                 if (size < 8 || at + size > end) return null
                 when (u16(at)) {
                     STRING_POOL_TYPE -> poolAt = at
+
                     RESOURCE_MAP_TYPE -> resourceIds = IntArray((size - headerSize) / 4) { buf.getInt(at + headerSize + it * 4) }
+
                     // The first element is the root: <manifest>.
                     START_ELEMENT_TYPE -> return manifestAttribute(at + headerSize, resourceId)
                 }

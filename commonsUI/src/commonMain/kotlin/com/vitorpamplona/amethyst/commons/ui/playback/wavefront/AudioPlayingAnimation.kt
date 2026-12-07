@@ -73,13 +73,18 @@ fun AudioPlayingAnimation(
 
     when (style) {
         // CLASSIC keeps its compact fixed-height wave (it does not stretch to fill the square).
-        VisualizerStyle.CLASSIC -> FakeWaveformAnimation(mediaControllerState = controllerState, modifier = drawModifier)
+        VisualizerStyle.CLASSIC -> {
+            FakeWaveformAnimation(mediaControllerState = controllerState, modifier = drawModifier)
+        }
+
         VisualizerStyle.STATIC -> {
             // StaticRenderer ignores the flow and shows a frozen frame.
             val empty = remember { emptyFlow<Spectrum>() }
             AudioVisualizer(style = VisualizerStyle.STATIC, spectrum = empty, modifier = drawModifier.audioVisualizerHeight())
         }
-        VisualizerStyle.OFF -> Unit
+
+        VisualizerStyle.OFF -> {}
+
         VisualizerStyle.BARS,
         VisualizerStyle.WAVES,
         VisualizerStyle.RADIAL,

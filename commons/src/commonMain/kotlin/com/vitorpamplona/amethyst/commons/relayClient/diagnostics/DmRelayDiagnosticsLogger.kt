@@ -119,20 +119,23 @@ class DmRelayDiagnosticsLogger(
                 msg: Message,
             ) {
                 when (msg) {
-                    is AuthMessage ->
+                    is AuthMessage -> {
                         // The relay's NIP-42 challenge. Without it (and the AUTH/OK that follow) an
                         // auth-walled relay can never serve, so it's the first link to look for.
                         if (isDmRelay(relay)) Log.d(TAG) { "[+${at()}ms] AUTH challenge <- ${relay.url.url} '${msg.challenge.take(40)}'" }
+                    }
 
-                    is NoticeMessage ->
+                    is NoticeMessage -> {
                         if (isDmRelay(relay)) Log.d(TAG) { "[+${at()}ms] NOTICE <- ${relay.url.url} '${msg.message}'" }
+                    }
 
-                    is ClosedMessage ->
+                    is ClosedMessage -> {
                         if (msg.subId in dmSubIds) {
                             Log.d(TAG) { "[+${at()}ms] CLOSED <- ${relay.url.url} sub=${msg.subId} reason='${msg.message}'" }
                         }
+                    }
 
-                    is OkMessage ->
+                    is OkMessage -> {
                         if (msg.eventId in authEventIds) {
                             // The auth result: "accepted" means a syncFilters re-REQ should now be served;
                             // "REJECTED" means this relay will keep refusing and never serve our DMs.
@@ -140,6 +143,7 @@ class DmRelayDiagnosticsLogger(
                         } else if (!msg.success && isDmRelay(relay)) {
                             Log.d(TAG) { "[+${at()}ms] OK(fail) <- ${relay.url.url} '${msg.message}'" }
                         }
+                    }
 
                     else -> {}
                 }

@@ -656,10 +656,16 @@ private fun LazyItemScope.RunCard(
                         run.lastStep?.takeIf { it.isNotBlank() }?.let { WorkingLine(it, accent) }
                         if (run.state == WorkflowRunState.RUNNING || run.state == WorkflowRunState.APPROVED) RunningBar(accent)
                     }
-                    RunStyle.SHIPPED ->
+
+                    RunStyle.SHIPPED -> {
                         run.result?.takeIf { it.isNotBlank() }?.let { ResultLine(it) }
-                    RunStyle.CLOSED -> ClosedLine(run, scheme)
-                    RunStyle.GATE -> Unit
+                    }
+
+                    RunStyle.CLOSED -> {
+                        ClosedLine(run, scheme)
+                    }
+
+                    RunStyle.GATE -> {}
                 }
             }
         }

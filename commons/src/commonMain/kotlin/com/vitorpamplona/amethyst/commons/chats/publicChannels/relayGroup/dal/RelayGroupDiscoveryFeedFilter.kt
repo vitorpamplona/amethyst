@@ -146,14 +146,21 @@ class RelayGroupDiscoveryFeedFilter(
         val joined = if (isMine()) joinedGroupIds() else emptySet()
         return newItems.flatMapTo(HashSet()) { note ->
             when (note.event) {
-                is GroupMetadataEvent -> if (matches(note, byRelay, joined)) listOf(note) else emptyList()
+                is GroupMetadataEvent -> {
+                    if (matches(note, byRelay, joined)) listOf(note) else emptyList()
+                }
+
                 // A roster change (39001/39002) can newly qualify a group whose 39000 already
                 // arrived (a follow just became an admin/member). The roster note itself isn't a
                 // feed row, so re-test the group's metadata note and inject it if it now matches —
                 // otherwise the group would stay hidden (or frozen at 0 members) until a refresh.
-                is GroupAdminsEvent, is GroupMembersEvent ->
+                is GroupAdminsEvent, is GroupMembersEvent -> {
                     rosterMetadataNote(note)?.takeIf { matches(it, byRelay, joined) }?.let { listOf(it) } ?: emptyList()
-                else -> emptyList()
+                }
+
+                else -> {
+                    emptyList()
+                }
             }
         }
     }

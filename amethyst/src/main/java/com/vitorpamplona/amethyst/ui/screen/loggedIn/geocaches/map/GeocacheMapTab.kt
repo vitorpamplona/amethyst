@@ -192,8 +192,11 @@ fun GeocacheMapTab(
                 marks.forEach { mark ->
                     val geo = GeoPoint(mark.lat, mark.lon)
                     when (mark) {
-                        is GeocacheMapMark.Cache -> map.overlays.add(markerFor(map, mark.listing, geo, context, geocachePin(mark.listing, found, palette)) { peek = it })
-                        is GeocacheMapMark.Cluster ->
+                        is GeocacheMapMark.Cache -> {
+                            map.overlays.add(markerFor(map, mark.listing, geo, context, geocachePin(mark.listing, found, palette)) { peek = it })
+                        }
+
+                        is GeocacheMapMark.Cluster -> {
                             map.overlays.add(
                                 Marker(map).apply {
                                     position = geo
@@ -213,6 +216,7 @@ fun GeocacheMapTab(
                                     }
                                 },
                             )
+                        }
                     }
                 }
 

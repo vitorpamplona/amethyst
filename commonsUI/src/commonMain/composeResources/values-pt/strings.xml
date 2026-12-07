@@ -4523,7 +4523,6 @@
     <string name="light">Claro</string>
     <string name="live_streams">Transmissões ao vivo</string>
     <string name="local_section">Relés locais</string>
-    <string name="local_section_explainer">Lista de relés que estão sendo executados neste dispositivo.</string>
     <string name="location_change_place">Alterar lugar no mapa</string>
     <string name="location_channels">Canais de localização</string>
     <string name="location_pick_on_map">Escolher um lugar no mapa</string>

@@ -290,12 +290,21 @@ class ReloadMintViewModel : ViewModel() {
                     when {
                         // Already topped up (or the target already covers the send) —
                         // never move funds again on retry, just (re)send the zap.
-                        toppedUp || moveSats <= 0L -> sendNutzapAndFinish(note, s.sendSats, s.selectedTarget)
-                        source is ReloadSource.Mint -> rebalanceThenZap(source.mintUrl, s.selectedTarget, moveSats, note, s.sendSats)
-                        source is ReloadSource.LightningWallet ->
+                        toppedUp || moveSats <= 0L -> {
+                            sendNutzapAndFinish(note, s.sendSats, s.selectedTarget)
+                        }
+
+                        source is ReloadSource.Mint -> {
+                            rebalanceThenZap(source.mintUrl, s.selectedTarget, moveSats, note, s.sendSats)
+                        }
+
+                        source is ReloadSource.LightningWallet -> {
                             reloadFromLightningThenZap(s.selectedTarget, moveSats, walletUriFor(source.walletId), note, s.sendSats)
-                        source is ReloadSource.LightningExternal ->
+                        }
+
+                        source is ReloadSource.LightningExternal -> {
                             reloadFromLightningThenZap(s.selectedTarget, moveSats, null, note, s.sendSats)
+                        }
                     }
                 } catch (e: CancellationException) {
                     throw e // screen left mid-flow — don't mask as a Failed state
@@ -346,9 +355,10 @@ class ReloadMintViewModel : ViewModel() {
             setStatus(ReloadStatus.Working("Paying from your wallet", 0.35f))
             // Fire-and-forget: the mint-quote poll below is the source of truth for
             // whether the payment actually landed.
-            runCatching {
-                vm.account.zaps.sendNwcRequestToWallet(walletUri, PayInvoiceMethod.create(flow.invoice)) { }
-            }
+            val _ =
+                runCatching {
+                    vm.account.zaps.sendNwcRequestToWallet(walletUri, PayInvoiceMethod.create(flow.invoice)) { }
+                }
         } else {
             // No NWC — surface the invoice for an external wallet and keep polling.
             setStatus(ReloadStatus.AwaitingInvoice(flow.invoice, moveSats))

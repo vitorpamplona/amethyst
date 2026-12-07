@@ -43,15 +43,27 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
  */
 fun IFeedTopNavPerRelayFilterSet.toGroupConstraints(): Map<NormalizedRelayUrl, GroupDiscoveryConstraint> =
     when (this) {
-        is GlobalTopNavPerRelayFilterSet -> set.keys.associateWith { GroupDiscoveryConstraint.AllGroups }
-        is RelayTopNavPerRelayFilterSet -> mapOf(relayUrl to GroupDiscoveryConstraint.AllGroups)
-        is AuthorsTopNavPerRelayFilterSet ->
+        is GlobalTopNavPerRelayFilterSet -> {
+            set.keys.associateWith { GroupDiscoveryConstraint.AllGroups }
+        }
+
+        is RelayTopNavPerRelayFilterSet -> {
+            mapOf(relayUrl to GroupDiscoveryConstraint.AllGroups)
+        }
+
+        is AuthorsTopNavPerRelayFilterSet -> {
             set.mapValues { (_, f) -> GroupDiscoveryConstraint.ByPeople(f.authors) }
-        is HashtagTopNavPerRelayFilterSet ->
+        }
+
+        is HashtagTopNavPerRelayFilterSet -> {
             set.mapValues { (_, f) -> GroupDiscoveryConstraint.ByHashtags(f.hashtags) }
-        is LocationTopNavPerRelayFilterSet ->
+        }
+
+        is LocationTopNavPerRelayFilterSet -> {
             set.mapValues { (_, f) -> GroupDiscoveryConstraint.ByGeohashes(f.geotags) }
-        is AllFollowsTopNavPerRelayFilterSet ->
+        }
+
+        is AllFollowsTopNavPerRelayFilterSet -> {
             set.mapValues { (_, f) ->
                 val lenses =
                     buildList {
@@ -61,13 +73,25 @@ fun IFeedTopNavPerRelayFilterSet.toGroupConstraints(): Map<NormalizedRelayUrl, G
                     }
                 if (lenses.isEmpty()) GroupDiscoveryConstraint.AllGroups else GroupDiscoveryConstraint.AnyOf(lenses)
             }
+        }
+
         // Muted-authors is a "show me the muted" lens: keep groups where a muted user is the relay
         // key / an admin / a member (matching the #p roster REQ that fetches them).
-        is MutedAuthorsTopNavPerRelayFilterSet ->
+        is MutedAuthorsTopNavPerRelayFilterSet -> {
             set.mapValues { (_, f) -> GroupDiscoveryConstraint.ByPeople(f.authors) }
+        }
+
         // Community selections carry no group-hosting dimension; show every group the resolved
         // relays host (matching the broad directory REQ). Empty for DVM/anything with no relays.
-        is AllCommunitiesTopNavPerRelayFilterSet -> set.keys.associateWith { GroupDiscoveryConstraint.AllGroups }
-        is SingleCommunityTopNavPerRelayFilterSet -> set.keys.associateWith { GroupDiscoveryConstraint.AllGroups }
-        else -> emptyMap()
+        is AllCommunitiesTopNavPerRelayFilterSet -> {
+            set.keys.associateWith { GroupDiscoveryConstraint.AllGroups }
+        }
+
+        is SingleCommunityTopNavPerRelayFilterSet -> {
+            set.keys.associateWith { GroupDiscoveryConstraint.AllGroups }
+        }
+
+        else -> {
+            emptyMap()
+        }
     }

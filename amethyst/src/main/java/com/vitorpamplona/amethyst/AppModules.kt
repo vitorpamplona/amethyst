@@ -101,6 +101,7 @@ import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStore
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostWorkGate
 import com.vitorpamplona.amethyst.commons.service.call.CallSessionBridge
 import com.vitorpamplona.amethyst.commons.service.connectivity.ConnectivityStatus
+import com.vitorpamplona.amethyst.commons.service.connectivity.hasLocalNetworkProtection
 import com.vitorpamplona.amethyst.commons.service.connectivity.networkIdentityChanges
 import com.vitorpamplona.amethyst.commons.service.crashreports.CrashReportCache
 import com.vitorpamplona.amethyst.commons.service.crashreports.ReportAssembler
@@ -113,6 +114,7 @@ import com.vitorpamplona.amethyst.commons.service.http.DualHttpClientManager
 import com.vitorpamplona.amethyst.commons.service.http.DualHttpClientManagerForRelays
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.http.LocalBlossomMediaCallFactory
+import com.vitorpamplona.amethyst.commons.service.http.LocalNetworkRelayWatcher
 import com.vitorpamplona.amethyst.commons.service.http.OnionLocationCache
 import com.vitorpamplona.amethyst.commons.service.http.RoleBasedHttpClientBuilder
 import com.vitorpamplona.amethyst.commons.service.images.ImageDiskCacheReconciler
@@ -308,13 +310,26 @@ class AppModules(
             rootFilesDir = { appContext.filesDir.toOkioPath() },
             migrations = { name ->
                 when {
-                    name == AppPreferenceStores.SHARED_SETTINGS -> UiSettingsStore.migrations { LocalPreferences.loadSharedSettings() }
+                    name == AppPreferenceStores.SHARED_SETTINGS -> {
+                        UiSettingsStore.migrations { LocalPreferences.loadSharedSettings() }
+                    }
+
                     // One file per account, so the migration is per name rather than a constant.
-                    name.startsWith(CashuPreferences.FILE_PREFIX) ->
+                    name.startsWith(CashuPreferences.FILE_PREFIX) -> {
                         listOf(CashuPreferences.legacyMigration(appContext, name.removePrefix(CashuPreferences.FILE_PREFIX)))
-                    name == CALENDAR_REMINDER_SETTINGS_STORE -> calendarReminderSettingsMigrations(appContext)
-                    name == CALENDAR_REMINDER_LOG_STORE -> calendarReminderLogMigrations(appContext)
-                    else -> emptyList()
+                    }
+
+                    name == CALENDAR_REMINDER_SETTINGS_STORE -> {
+                        calendarReminderSettingsMigrations(appContext)
+                    }
+
+                    name == CALENDAR_REMINDER_LOG_STORE -> {
+                        calendarReminderLogMigrations(appContext)
+                    }
+
+                    else -> {
+                        emptyList()
+                    }
                 }
             },
         )
@@ -955,6 +970,14 @@ class AppModules(
 
     // Focused timeline for the DM / gift-wrap loading path (tag: DMPagination).
     // val dmDiagnostics = if (isDebug) DmRelayDiagnosticsLogger(client) else null
+
+    // Android 17 drops the socket of a relay on the user's LAN until they allow local network
+    // access; this is what notices, so the shell can ask (LocalNetworkPermissionPrompt).
+    init {
+        if (hasLocalNetworkProtection) {
+            client.addConnectionListener(LocalNetworkRelayWatcher(surgeDns::lookup, torEvaluatorFlow::shouldUseTorForRelay))
+        }
+    }
 
     // Per-relay cold-start census: connection outcome by cause, REQ/EOSE/CLOSED accounting,
     // and which relays actually carried the boot (tag: BootRelayDiag).
@@ -1626,7 +1649,7 @@ class AppModules(
         alwaysOnNotificationServiceManager.stop()
         // Best-effort flush before the scope is cancelled. Android rarely calls onTerminate in
         // production, but when it does we get one last chance to persist the cache.
-        runCatching { dnsStore.save() }
+        val _ = runCatching { dnsStore.save() }
         applicationIOScope.cancel("Application onTerminate $appContext")
         accountsCache.clear()
     }
@@ -1715,6 +1738,7 @@ class AppModules(
                     CachedRobohash.trimToSize(20)
                     nip11Cache.trimToSize(10)
                 }
+
                 level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> {
                     // Just backgrounded, no pressure yet: trim images but keep the
                     // parsed-text and avatar caches warm so resuming is instant.

@@ -47,8 +47,10 @@ enum class PermissionMode(
         fun fromWire(value: String?): PermissionMode? =
             when (value) {
                 null -> null
+
                 // The interactive CLI calls the default mode "manual" in places.
                 "manual", "normal" -> DEFAULT
+
                 else -> entries.firstOrNull { it.wire == value }
             }
     }

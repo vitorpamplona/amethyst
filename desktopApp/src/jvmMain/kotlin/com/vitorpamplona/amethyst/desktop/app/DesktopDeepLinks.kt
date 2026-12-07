@@ -254,7 +254,7 @@ object DesktopDeepLinks {
         } catch (e: IOException) {
             Log.w(TAG, "Could not import the URL scheme registration", e)
         } finally {
-            runCatching { Files.deleteIfExists(file) }
+            val _ = runCatching { Files.deleteIfExists(file) }
         }
     }
 
@@ -309,12 +309,13 @@ object DesktopDeepLinks {
 
     /** Asks the OS to surface the window; supported everywhere AWT is, ignored where it is not. */
     private fun bringToFront() {
-        runCatching {
-            val desktop = Desktop.getDesktop()
-            if (desktop.isSupported(Desktop.Action.APP_REQUEST_FOREGROUND)) {
-                desktop.requestForeground(true)
+        val _ =
+            runCatching {
+                val desktop = Desktop.getDesktop()
+                if (desktop.isSupported(Desktop.Action.APP_REQUEST_FOREGROUND)) {
+                    desktop.requestForeground(true)
+                }
             }
-        }
     }
 
     // --- The instance bus: how a second process hands its URI to the running app ---
@@ -384,7 +385,7 @@ object DesktopDeepLinks {
 
             Runtime.getRuntime().addShutdownHook(
                 Thread {
-                    runCatching { socket.close() }
+                    val _ = runCatching { socket.close() }
                     portFile.delete()
                 },
             )
@@ -402,7 +403,7 @@ object DesktopDeepLinks {
             }
         } catch (e: Exception) {
             server = null
-            runCatching { socket.close() }
+            val _ = runCatching { socket.close() }
             portFile.delete()
             throw e
         }
@@ -429,7 +430,7 @@ object DesktopDeepLinks {
         } catch (e: IOException) {
             Log.w(TAG, "Instance bus connection failed", e)
         } finally {
-            runCatching { conn.close() }
+            val _ = runCatching { conn.close() }
         }
     }
 }

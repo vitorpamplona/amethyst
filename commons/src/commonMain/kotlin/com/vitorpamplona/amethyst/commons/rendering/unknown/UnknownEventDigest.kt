@@ -209,18 +209,47 @@ class UnknownEventDigest(
                 val consumed =
                     when (tag[0]) {
                         // The deprecated NIP-31 description: neither shown nor listed with the other tags.
-                        "alt" -> true
-                        "title" -> v != null && title == null && true.also { title = v }
-                        "name" -> v != null && nameTag == null && true.also { nameTag = tag }
-                        "subject" -> v != null && subjectTag == null && true.also { subjectTag = tag }
-                        "summary" -> v != null && summary == null && true.also { summary = v }
-                        "description", "about" -> v != null && descriptionTag == null && true.also { descriptionTag = tag }
-                        "d" -> identifier == null && true.also { identifier = v }
-                        "image", "thumb", "picture", "banner", "cover" ->
+                        "alt" -> {
+                            true
+                        }
+
+                        "title" -> {
+                            v != null && title == null && true.also { title = v }
+                        }
+
+                        "name" -> {
+                            v != null && nameTag == null && true.also { nameTag = tag }
+                        }
+
+                        "subject" -> {
+                            v != null && subjectTag == null && true.also { subjectTag = tag }
+                        }
+
+                        "summary" -> {
+                            v != null && summary == null && true.also { summary = v }
+                        }
+
+                        "description", "about" -> {
+                            v != null && descriptionTag == null && true.also { descriptionTag = tag }
+                        }
+
+                        "d" -> {
+                            identifier == null && true.also { identifier = v }
+                        }
+
+                        "image", "thumb", "picture", "banner", "cover" -> {
                             v != null && v.isWebUrl() && media.addIfNew(DigestMedia(v, null, null, tag.getOrNull(2), null))
-                        "imeta" -> parseImeta(tag)?.let { media.addIfNew(it) } ?: false
-                        "p" -> v != null && Hex.isHex64(v) && true.also { people += DigestPerson(v, tag.getOrNull(3)?.ifBlank { null }) }
-                        "e", "q" ->
+                        }
+
+                        "imeta" -> {
+                            parseImeta(tag)?.let { media.addIfNew(it) } ?: false
+                        }
+
+                        "p" -> {
+                            v != null && Hex.isHex64(v) && true.also { people += DigestPerson(v, tag.getOrNull(3)?.ifBlank { null }) }
+                        }
+
+                        "e", "q" -> {
                             if (v != null && Hex.isHex64(v)) {
                                 events += DigestEventRef(v, tag.getOrNull(2)?.ifBlank { null }, tag.getOrNull(3)?.ifBlank { null }, isQuote = tag[0] == "q")
                                 true
@@ -228,27 +257,71 @@ class UnknownEventDigest(
                                 // `q` may carry an address.
                                 v?.let { Address.parse(it) }?.also { addresses += DigestAddressRef(it, tag.getOrNull(2)?.ifBlank { null }, null) } != null
                             }
-                        "a" -> v?.let { Address.parse(it) }?.also { addresses += DigestAddressRef(it, tag.getOrNull(2)?.ifBlank { null }, tag.getOrNull(3)?.ifBlank { null }) } != null
-                        "t" -> v != null && true.also { hashtags += v }
-                        "r", "u", "url", "web", "website" -> v != null && v.isWebUrl() && true.also { links += v }
-                        "k" -> v?.toIntOrNull()?.also { kinds += it } != null
+                        }
+
+                        "a" -> {
+                            v?.let { Address.parse(it) }?.also { addresses += DigestAddressRef(it, tag.getOrNull(2)?.ifBlank { null }, tag.getOrNull(3)?.ifBlank { null }) } != null
+                        }
+
+                        "t" -> {
+                            v != null && true.also { hashtags += v }
+                        }
+
+                        "r", "u", "url", "web", "website" -> {
+                            v != null && v.isWebUrl() && true.also { links += v }
+                        }
+
+                        "k" -> {
+                            v?.toIntOrNull()?.also { kinds += it } != null
+                        }
+
                         "relay", "relays" -> {
                             val urls = tag.drop(1).filter { it.startsWith("ws") }
                             relays += urls
                             urls.isNotEmpty()
                         }
-                        "published_at" -> publishedAt == null && v?.toLongOrNull()?.also { publishedAt = it } != null
-                        "start", "starts" -> startsAt == null && v?.toLongOrNull()?.also { startsAt = it } != null
-                        "end", "ends" -> endsAt == null && v?.toLongOrNull()?.also { endsAt = it } != null
-                        "expiration" -> expiration == null && v?.toLongOrNull()?.also { expiration = it } != null
+
+                        "published_at" -> {
+                            publishedAt == null && v?.toLongOrNull()?.also { publishedAt = it } != null
+                        }
+
+                        "start", "starts" -> {
+                            startsAt == null && v?.toLongOrNull()?.also { startsAt = it } != null
+                        }
+
+                        "end", "ends" -> {
+                            endsAt == null && v?.toLongOrNull()?.also { endsAt = it } != null
+                        }
+
+                        "expiration" -> {
+                            expiration == null && v?.toLongOrNull()?.also { expiration = it } != null
+                        }
+
                         // The most precise of the geohash prefixes an event carries.
-                        "g" -> v != null && true.also { if (geohash.let { g -> g == null || v.length > g.length }) geohash = v }
-                        "location" -> v != null && location == null && true.also { location = v }
-                        "content-warning" -> contentWarning == null && true.also { contentWarning = v ?: "" }
-                        "client" -> v != null && client == null && true.also { client = v }
+                        "g" -> {
+                            v != null && true.also { if (geohash.let { g -> g == null || v.length > g.length }) geohash = v }
+                        }
+
+                        "location" -> {
+                            v != null && location == null && true.also { location = v }
+                        }
+
+                        "content-warning" -> {
+                            contentWarning == null && true.also { contentWarning = v ?: "" }
+                        }
+
+                        "client" -> {
+                            v != null && client == null && true.also { client = v }
+                        }
+
                         // Drawn by every note row already (PoW, zap splits) or meant for relays (NIP-70).
-                        "nonce", "zap", "-" -> true
-                        else -> false
+                        "nonce", "zap", "-" -> {
+                            true
+                        }
+
+                        else -> {
+                            false
+                        }
                     }
                 if (!consumed) other += RawTag(tag[0], tag.drop(1))
             }

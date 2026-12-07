@@ -99,8 +99,11 @@ object ImageLoadStats {
                         ).append('\n')
                     when (result.dataSource) {
                         DataSource.MEMORY_CACHE -> memory++
+
                         DataSource.DISK -> disk++
+
                         DataSource.NETWORK -> network++
+
                         // Already in memory as bytes (a data: URI, a blurhash): no load to speak of.
                         DataSource.MEMORY -> memory++
                     }

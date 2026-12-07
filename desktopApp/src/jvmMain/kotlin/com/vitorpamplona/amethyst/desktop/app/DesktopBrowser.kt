@@ -70,7 +70,9 @@ object DesktopBrowser {
                 }
 
                 // macOS's `open` already handed the link over while answering.
-                true -> if (isMac) return true
+                true -> {
+                    if (isMac) return true
+                }
 
                 null -> {}
             }
@@ -140,9 +142,13 @@ object DesktopBrowser {
         if (!schemePattern.matches(scheme)) return false
         return try {
             when {
-                isMac -> run("open", uri) == 0
+                isMac -> {
+                    run("open", uri) == 0
+                }
 
-                isWindows -> run("reg", "query", "HKEY_CLASSES_ROOT\\$scheme", "/v", "URL Protocol") == 0
+                isWindows -> {
+                    run("reg", "query", "HKEY_CLASSES_ROOT\\$scheme", "/v", "URL Protocol") == 0
+                }
 
                 isLinux -> {
                     val process =
@@ -154,7 +160,9 @@ object DesktopBrowser {
                     handler.isNotBlank()
                 }
 
-                else -> null
+                else -> {
+                    null
+                }
             }
         } catch (e: Exception) {
             Log.w("DesktopBrowser") { "Could not look up a handler for $scheme: ${e::class.simpleName}" }

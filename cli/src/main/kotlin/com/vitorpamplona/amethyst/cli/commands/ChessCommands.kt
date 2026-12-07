@@ -245,11 +245,16 @@ object ChessCommands {
                 val game = loaded?.game
                 when {
                     game == null -> {}
+
                     game.isFinished || game.moveCount >= maxPlies -> {
                         Output.emit(summary(game) + mapOf("bot_moves" to played))
                         return 0
                     }
-                    game.myColor == null -> return Output.error("not_a_player", "this account holds no seat in $gameId")
+
+                    game.myColor == null -> {
+                        return Output.error("not_a_player", "this account holds no seat in $gameId")
+                    }
+
                     game.isMyTurn && game.moveCount > waitingForPly -> {
                         if (thinkMs > 0) delay(thinkMs)
                         val engine = ChessEngine()

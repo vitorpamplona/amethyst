@@ -840,10 +840,17 @@ private fun SendButton(
         Text(
             text =
                 when {
-                    sats != null && splitWays > 1 ->
+                    sats != null && splitWays > 1 -> {
                         pluralStringRes(Res.plurals.onchain_send_button_amount_split, splitWays, sats, splitWays)
-                    sats != null -> stringRes(Res.string.onchain_send_button_amount, sats)
-                    else -> stringRes(Res.string.send)
+                    }
+
+                    sats != null -> {
+                        stringRes(Res.string.onchain_send_button_amount, sats)
+                    }
+
+                    else -> {
+                        stringRes(Res.string.send)
+                    }
                 },
             fontWeight = FontWeight.SemiBold,
         )

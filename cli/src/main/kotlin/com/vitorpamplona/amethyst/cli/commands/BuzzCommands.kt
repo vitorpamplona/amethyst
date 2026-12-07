@@ -431,12 +431,25 @@ object BuzzCommands {
             val (claimCode, claimBody) = httpPost(http, claimUrl, claimReq, authEvent.toAuthToken())
             if (claimCode != 200) {
                 return when (BuzzInviteClaim.errorOf(claimBody)) {
-                    BuzzInviteClaim.ERROR_EXHAUSTED -> Output.error("exhausted", "this invite has no uses left; ask for a new one")
-                    BuzzInviteClaim.ERROR_EXPIRED -> Output.error("expired", "this invite has expired")
-                    BuzzInviteClaim.ERROR_INVALID -> Output.error("invalid", "this invite is not valid for this workspace (revoked, mistyped, or never minted here)")
-                    BuzzInviteClaim.ERROR_JOIN_POLICY_REQUIRED ->
+                    BuzzInviteClaim.ERROR_EXHAUSTED -> {
+                        Output.error("exhausted", "this invite has no uses left; ask for a new one")
+                    }
+
+                    BuzzInviteClaim.ERROR_EXPIRED -> {
+                        Output.error("expired", "this invite has expired")
+                    }
+
+                    BuzzInviteClaim.ERROR_INVALID -> {
+                        Output.error("invalid", "this invite is not valid for this workspace (revoked, mistyped, or never minted here)")
+                    }
+
+                    BuzzInviteClaim.ERROR_JOIN_POLICY_REQUIRED -> {
                         Output.error("policy_required", "this workspace requires accepting its terms + age attestation; re-run with --accept-policy to consent")
-                    else -> Output.error("claim_failed", "invite claim failed ($claimCode): $claimBody")
+                    }
+
+                    else -> {
+                        Output.error("claim_failed", "invite claim failed ($claimCode): $claimBody")
+                    }
                 }
             }
 

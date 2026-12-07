@@ -45,7 +45,7 @@ class BootRelayDiagnosticsSortTest {
     @Test
     fun aKeyReadPerComparisonBreaksTheSort() {
         assertFailsWith<IllegalArgumentException> {
-            repeat(20) { relays.sortedByDescending { it.load() } }
+            repeat(20) { val _ = relays.sortedByDescending { it.load() } }
         }
     }
 

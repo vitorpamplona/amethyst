@@ -147,9 +147,10 @@ fun ContentWarningGate(
         val context = LocalPlatformContext.current
         LaunchedEffect(preloadUrls) {
             preloadUrls.forEach { url ->
-                runCatching {
-                    SingletonImageLoader.get(context).enqueue(ImageRequest.Builder(context).data(url).build())
-                }
+                val _ =
+                    runCatching {
+                        SingletonImageLoader.get(context).enqueue(ImageRequest.Builder(context).data(url).build())
+                    }
             }
         }
     }

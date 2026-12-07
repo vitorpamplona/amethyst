@@ -536,7 +536,9 @@ class TrustNetworkState(
                 }
 
                 // Reached only with the catch-up's result in hand.
-                TrustNetworkSyncStatus.Kind.UPDATE -> error("the catch-up returned no result")
+                TrustNetworkSyncStatus.Kind.UPDATE -> {
+                    error("the catch-up returned no result")
+                }
 
                 TrustNetworkSyncStatus.Kind.FULL_CHECK -> {
                     fullCheck(relay, provider, current!!, ids!!, mayDownload, progress)

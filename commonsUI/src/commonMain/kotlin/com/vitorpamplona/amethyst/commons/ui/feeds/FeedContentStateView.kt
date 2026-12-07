@@ -121,13 +121,22 @@ fun RenderFeedContentState(
         animationSpec = tween(durationMillis = 100),
     ) { state ->
         when (state) {
-            is FeedState.Empty -> onEmpty()
-            is FeedState.FeedError -> onError(state.errorMessage)
+            is FeedState.Empty -> {
+                onEmpty()
+            }
+
+            is FeedState.FeedError -> {
+                onError(state.errorMessage)
+            }
+
             is FeedState.Loaded -> {
                 PrefetchLoadedFeedMedia(state, listState, accountViewModel, mediaAtNoteWidth = prefetchAtNoteWidth)
                 if (onLoaded != null) onLoaded(state) else FeedLoaded(state, listState, routeForLastRead, accountViewModel, nav)
             }
-            is FeedState.Loading -> onLoading()
+
+            is FeedState.Loading -> {
+                onLoading()
+            }
         }
     }
 }

@@ -347,6 +347,8 @@ private fun MyEmojiListRow(
     selectedPackCount: Int,
     onClick: () -> Unit,
 ) {
+    // Deprecated: the replacement overload takes ListItemShapes and ListItemElevation: not a drop-in.
+    @Suppress("DEPRECATION")
     ListItem(
         modifier = Modifier.clickable(onClick = onClick),
         headlineContent = {

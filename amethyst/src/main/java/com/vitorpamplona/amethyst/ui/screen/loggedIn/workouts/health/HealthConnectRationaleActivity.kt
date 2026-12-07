@@ -56,7 +56,7 @@ class HealthConnectRationaleActivity : AppCompatActivity() {
             AmethystTheme {
                 HealthConnectRationaleScreen(
                     onOpenPrivacyPolicy = {
-                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, PRIVACY_POLICY_URL.toUri())) }
+                        val _ = runCatching { startActivity(Intent(Intent.ACTION_VIEW, PRIVACY_POLICY_URL.toUri())) }
                     },
                     onClose = { finish() },
                 )

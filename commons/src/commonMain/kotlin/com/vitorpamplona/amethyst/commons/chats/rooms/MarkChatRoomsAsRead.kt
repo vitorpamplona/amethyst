@@ -132,18 +132,40 @@ private fun markEventRoomAsRead(
     createdAt: Long,
 ) {
     when (event) {
-        is IsInPublicChatChannel -> event.channelId()?.let { account.markAsRead("Channel/$it", createdAt) }
-        is ChannelCreateEvent -> account.markAsRead("Channel/${event.id}", createdAt)
-        is EphemeralChatEvent -> event.roomId()?.let { account.markAsRead("Channel/${it.toKey()}", createdAt) }
-        is ChatroomKeyable -> account.markAsRead(privateChatLastReadRoute(event.chatroomKey(account.signer.pubKey)), createdAt)
+        is IsInPublicChatChannel -> {
+            event.channelId()?.let { account.markAsRead("Channel/$it", createdAt) }
+        }
+
+        is ChannelCreateEvent -> {
+            account.markAsRead("Channel/${event.id}", createdAt)
+        }
+
+        is EphemeralChatEvent -> {
+            event.roomId()?.let { account.markAsRead("Channel/${it.toKey()}", createdAt) }
+        }
+
+        is ChatroomKeyable -> {
+            account.markAsRead(privateChatLastReadRoute(event.chatroomKey(account.signer.pubKey)), createdAt)
+        }
+
         is DraftWrapEvent -> {
             when (val inner = account.draftsDecryptionCache.preCachedDraft(event)) {
-                is IsInPublicChatChannel -> inner.channelId()?.let { account.markAsRead("Channel/$it", createdAt) }
-                is ChannelCreateEvent -> account.markAsRead("Channel/${inner.id}", createdAt)
-                is ChatroomKeyable -> account.markAsRead(privateChatLastReadRoute(inner.chatroomKey(account.signer.pubKey)), createdAt)
+                is IsInPublicChatChannel -> {
+                    inner.channelId()?.let { account.markAsRead("Channel/$it", createdAt) }
+                }
+
+                is ChannelCreateEvent -> {
+                    account.markAsRead("Channel/${inner.id}", createdAt)
+                }
+
+                is ChatroomKeyable -> {
+                    account.markAsRead(privateChatLastReadRoute(inner.chatroomKey(account.signer.pubKey)), createdAt)
+                }
+
                 else -> {}
             }
         }
+
         else -> {}
     }
 }

@@ -280,7 +280,7 @@ fun CashuWalletScreen(
         },
     ) { padding ->
         when {
-            walletEvent != null ->
+            walletEvent != null -> {
                 CashuWalletContent(
                     modifier = Modifier.padding(padding),
                     balanceSats = balanceSats,
@@ -304,20 +304,23 @@ fun CashuWalletScreen(
                         }
                     },
                 )
+            }
 
             // NIP-60 wallets are portable across clients — show a "looking
             // for your wallet" state until the relay subscription returns
             // anything (or times out). Without this, a user who created
             // their wallet in another app would see the Create CTA on
             // first launch and would clobber the remote kind:17375.
-            discovering ->
+            discovering -> {
                 DiscoveringCashuWallet(modifier = Modifier.padding(padding))
+            }
 
-            else ->
+            else -> {
                 EmptyCashuWallet(
                     modifier = Modifier.padding(padding),
                     onCreate = { nav.nav(Route.CashuWalletWizard) },
                 )
+            }
         }
     }
 

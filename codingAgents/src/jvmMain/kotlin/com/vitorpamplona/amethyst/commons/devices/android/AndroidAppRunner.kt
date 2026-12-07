@@ -138,8 +138,14 @@ object AndroidAppTargets {
                 val names = mutableListOf<String>()
                 Regex("""(\w+)\s*\{|\{|}""").findAll(block).forEach { m ->
                     when {
-                        m.value == "}" -> d--
-                        m.value == "{" -> d++
+                        m.value == "}" -> {
+                            d--
+                        }
+
+                        m.value == "{" -> {
+                            d++
+                        }
+
                         else -> {
                             if (d == 0) names += m.groupValues[1]
                             d++
