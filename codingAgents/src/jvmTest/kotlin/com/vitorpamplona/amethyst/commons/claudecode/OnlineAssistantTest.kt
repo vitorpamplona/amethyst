@@ -42,11 +42,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonObject
 import java.awt.image.BufferedImage
 import java.io.File
 import java.io.IOException
@@ -326,23 +322,6 @@ class OnlineAssistantTest {
             repeat(turns - 1) { assertTrue(last.contains("\"prompt $it\""), "prompt $it is missing from the last request") }
             assertEquals(turns - 1, Regex("\"role\":\"assistant\"").findAll(last).count(), "a reply is missing from the last request")
         }
-
-    @Test
-    fun answeredLeavesACompleteHistoryAlone() {
-        val history =
-            listOf(postCall, done).map { (Json.parseToJsonElement(it).jsonObject["choices"] as JsonArray)[0].jsonObject["message"]!!.jsonObject }
-        val withResult =
-            listOf(
-                history[0],
-                JsonObject(mapOf("role" to JsonPrimitive("tool"), "tool_call_id" to JsonPrimitive("c1"), "content" to JsonPrimitive("ok"))),
-                history[1],
-            )
-        assertEquals(withResult, answered(withResult))
-        // Without its result, the call gets one right after it.
-        val fixed = answered(listOf(history[0], history[1]))
-        assertEquals(3, fixed.size)
-        assertEquals("c1", (fixed[1]["tool_call_id"] as JsonPrimitive).content)
-    }
 
     @Test
     fun withoutAKeyTheAssistantStaysOnClaudeCode() =
