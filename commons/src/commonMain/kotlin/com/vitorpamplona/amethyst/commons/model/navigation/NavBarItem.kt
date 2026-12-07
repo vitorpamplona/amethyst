@@ -86,6 +86,7 @@ enum class NavBarItem {
     SETTINGS,
     FAVORITE_ALGO_FEEDS,
     CLAUDE_CODE,
+    ASSISTANT,
 }
 
 private val NavBarItemsByName = NavBarItem.entries.associateBy { it.name }
