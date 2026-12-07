@@ -20,16 +20,20 @@
  */
 package com.vitorpamplona.amethyst.commons.appupdate
 
+import com.vitorpamplona.amethyst.commons.defaults.DefaultIndexerRelayList
+import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
 import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.release.tags.AppIdTag
 import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.shared.PlatformTag
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip51Lists.releaseArtifactSet.ReleaseArtifactSetEvent
+import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 
 /** Somewhere the app learns about new versions. */
 interface UpdateSource {
@@ -42,7 +46,9 @@ interface UpdateSource {
 
 /**
  * The trusted source: NIP-82 releases and assets signed by [DesktopRelease.PUBLISHER], read from
- * [relays] through the app's own relay client (so they take its Tor routing).
+ * the publisher's NIP-65 write relays plus [relays], through the app's own relay client (so they
+ * take its Tor routing). The publisher's kind:10002 is looked up on [relays] and [indexRelays];
+ * when none is found, [relays] alone are read.
  *
  * Releases are asked for by app id and platform (`#i`, `#f`), as Zapstore does; then only the
  * chosen release's assets, by the ids it points to. Throws [UpdateSourceUnreachableException] when
@@ -51,6 +57,7 @@ interface UpdateSource {
 class Nip82UpdateSource(
     private val client: INostrClient,
     private val relays: List<String> = DesktopRelease.RELAYS,
+    private val indexRelays: List<String> = DefaultIndexerRelayList.map { it.url },
     private val finder: Nip82UpdateFinder = Nip82UpdateFinder(),
     private val appId: String = DesktopRelease.APP_ID,
     private val publisher: String = DesktopRelease.PUBLISHER,
@@ -60,7 +67,8 @@ class Nip82UpdateSource(
         currentVersion: String,
         target: UpdateTarget,
     ): AvailableUpdate? {
-        val targets = relays.mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }
+        val known = relays.mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }
+        val targets = (publisherOutbox(known) + known).distinct()
         if (targets.isEmpty()) return null
 
         val releaseFilter =
@@ -77,6 +85,27 @@ class Nip82UpdateSource(
         val assetIds = release.assets().map { it.eventId }.distinct()
         val assets = if (assetIds.isEmpty()) emptyList() else fetch(targets, Filter(ids = assetIds, authors = listOf(publisher)))
         return finder.update(release, target, assets)
+    }
+
+    /**
+     * The publisher's NIP-65 write relays, from its newest signed kind:10002 on [known] and
+     * [indexRelays]. Empty when none is found or nobody answered: the caller still has [known].
+     */
+    private suspend fun publisherOutbox(known: List<NormalizedRelayUrl>): List<NormalizedRelayUrl> {
+        val lookup = (known + indexRelays.mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }).distinct()
+        if (lookup.isEmpty()) return emptyList()
+        val filter = Filter(kinds = listOf(AdvertisedRelayListEvent.KIND), authors = listOf(publisher), limit = 1)
+        // Only the publisher's own signed lists: a relay cannot point the updater elsewhere.
+        val result =
+            client.fetchAllWithHooks(filters = lookup.associateWith { listOf(filter) }, idleTimeoutMs = idleTimeoutMs) { _, event ->
+                event is AdvertisedRelayListEvent && event.pubKey == publisher && event.verify()
+            }
+        return result.events
+            .map { it.second }
+            .filterIsInstance<AdvertisedRelayListEvent>()
+            .maxByOrNull { it.createdAt }
+            ?.dialableWriteRelays()
+            .orEmpty()
     }
 
     /** Fails when no relay answered: an empty list is "nothing there" only when one did. */

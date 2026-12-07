@@ -37,14 +37,11 @@ object AndroidRelease {
     /** Zapstore's Blossom server, where zsp mirrors APKs, icons and screenshots. */
     const val ZAPSTORE_BLOSSOM = "https://cdn.zapstore.dev"
 
-    /** The relay the Zapstore app reads, first, then the ones RELEASE_OPS.md fans out to. */
-    val RELAYS =
-        listOf(
-            "wss://relay.zapstore.dev",
-            "wss://nos.lol",
-            "wss://nostr.mom",
-            "wss://vitor.nostr1.com",
-        )
+    /**
+     * The relay the Zapstore app reads. The events also go to the publisher's NIP-65 outbox,
+     * which `amy releases publish` looks up; this is only the relay Zapstore needs on top of it.
+     */
+    val RELAYS = listOf("wss://relay.zapstore.dev")
 
     const val APK_MIME_TYPE = "application/vnd.android.package-archive"
 

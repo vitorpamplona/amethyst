@@ -611,10 +611,11 @@ class Context(
      * [bootstrapRelays] when none is stored here: on a fresh machine "no list" and "not
      * fetched yet" look the same, and a NIP-FA or NIP-FB edit must read the user's real write
      * relays. Only the list is looked for there; the edit itself never uses those relays.
+     * [refresh] looks even when one is stored, for a caller that must not use a stale list.
      */
-    suspend fun ownWriteRelays(): Set<NormalizedRelayUrl> {
+    suspend fun ownWriteRelays(refresh: Boolean = false): Set<NormalizedRelayUrl> {
         val me = identity.pubKeyHex
-        if (relaysOf(me) == null) {
+        if (refresh || relaysOf(me) == null) {
             val filter = Filter(authors = listOf(me), kinds = listOf(AdvertisedRelayListEvent.KIND), limit = 1)
             drain(bootstrapRelays().associateWith { listOf(filter) })
         }

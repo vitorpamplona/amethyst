@@ -131,6 +131,7 @@ class UpdateEndToEndTest {
                                     Nip82UpdateSource(
                                         client = nostr,
                                         relays = listOf(LaunchFixtureRelay.LAUNCH_TEST_RELAY_URL.url),
+                                        indexRelays = emptyList(),
                                         finder = Nip82UpdateFinder(publisher = publisher.pubKey),
                                         publisher = publisher.pubKey,
                                         idleTimeoutMs = 3_000,
