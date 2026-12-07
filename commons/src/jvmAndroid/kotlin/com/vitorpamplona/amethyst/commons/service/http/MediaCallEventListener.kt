@@ -97,6 +97,15 @@ class MediaCallEventListener(
         connectElapsedMs = (System.nanoTime() - connectStartNanos) / 1_000_000
     }
 
+    // A user's own media server on the LAN, dropped by Android 17: see [LocalNetworkAccess].
+    override fun connectFailed(
+        call: Call,
+        inetSocketAddress: InetSocketAddress,
+        proxy: Proxy,
+        protocol: Protocol?,
+        ioe: IOException,
+    ) = LocalNetworkAccess.onConnectFailed(call.request().url.host, inetSocketAddress, proxy)
+
     override fun secureConnectStart(call: Call) {
         secureStartNanos = System.nanoTime()
     }
