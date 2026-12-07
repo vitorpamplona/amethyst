@@ -106,10 +106,11 @@ fi
 # Gradle's output is also kept, so a failure below can say what kind it is (a stale cache, a heap).
 GRADLE_LOG=$(mktemp -t amethyst-prepush.XXXXXX)
 trap 'rm -f "$GRADLE_LOG"' EXIT
+# Compiler warnings fail the build; explicit, so ~/.gradle/gradle.properties cannot turn it off.
 if [ "${CLAUDE_CODE_REMOTE:-}" = "true" ]; then
-    ./gradlew "${TASKS[@]}" --no-parallel --quiet 2>&1 | tee "$GRADLE_LOG"
+    ./gradlew "${TASKS[@]}" -PwarningsAsErrors=true --no-parallel --quiet 2>&1 | tee "$GRADLE_LOG"
 else
-    ./gradlew "${TASKS[@]}" :desktopApp:test --no-parallel --quiet 2>&1 | tee "$GRADLE_LOG"
+    ./gradlew "${TASKS[@]}" :desktopApp:test -PwarningsAsErrors=true --no-parallel --quiet 2>&1 | tee "$GRADLE_LOG"
 fi
 status=${PIPESTATUS[0]}
 
@@ -119,7 +120,7 @@ status=${PIPESTATUS[0]}
 # reuses :amethyst:testPlayDebugUnitTest's compile; CI's benchmark variant would compile a second one.
 if [ "$status" = 0 ] ; then
     echo "Running Android lint... "
-    ./gradlew :amethyst:lintPlayDebug --quiet 2>&1 | tee -a "$GRADLE_LOG"
+    ./gradlew :amethyst:lintPlayDebug -PwarningsAsErrors=true --quiet 2>&1 | tee -a "$GRADLE_LOG"
     status=${PIPESTATUS[0]}
 fi
 

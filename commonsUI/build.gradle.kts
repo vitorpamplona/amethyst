@@ -305,7 +305,7 @@ kotlin {
 // system the legacy code whatever Locale reports.
 val legacyLanguageAliases = mapOf("in" to "id", "iw" to "he", "ji" to "yi")
 val composeResourcesSource = layout.projectDirectory.dir("src/commonMain/composeResources")
-val aliasLegacyLanguageFolders by tasks.registering(Sync::class) {
+val aliasLegacyLanguageFolders = tasks.register<Sync>("aliasLegacyLanguageFolders") {
     // Locals, so the doFirst action captures only these and not the build script
     // (a script reference cannot go into the configuration cache).
     val source = composeResourcesSource

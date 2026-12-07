@@ -1,5 +1,6 @@
 import com.android.build.gradle.tasks.GenerateResValues
 import com.diffplug.gradle.spotless.SpotlessExtensionPredeclare
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 import java.util.Properties
 
 // Local SonarQube analysis is opt-in: it activates only when `sonar.host.url`
@@ -122,7 +123,23 @@ allprojects {
     }
 }
 
+// Compiler warnings are errors in every compilation (all targets, tests included), on by default so
+// local builds, the pre-push hook and CI share one set of compiler arguments (flipping it
+// recompiles everything). `-PwarningsAsErrors=false` turns it off locally while iterating.
+val warningsAsErrors =
+    providers
+        .gradleProperty("warningsAsErrors")
+        .map { it.toBoolean() }
+        .orElse(true)
+
 subprojects {
+    tasks.withType<KotlinCompilationTask<*>>().configureEach {
+        compilerOptions.allWarningsAsErrors.set(warningsAsErrors)
+    }
+    tasks.withType<JavaCompile>().configureEach {
+        if (warningsAsErrors.get()) options.compilerArgs.add("-Werror")
+    }
+
     // mockk attaches its agent at runtime, which appends to the boot class path, and a JVM on the
     // default class-data-sharing archive then prints "Sharing is only supported for boot loader
     // classes because bootstrap classpath has been appended" in every test run that mocks.
