@@ -38,10 +38,17 @@ object AndroidRelease {
     const val ZAPSTORE_BLOSSOM = "https://cdn.zapstore.dev"
 
     /**
-     * The relay the Zapstore app reads. The events also go to the publisher's NIP-65 outbox,
-     * which `amy releases publish` looks up; this is only the relay Zapstore needs on top of it.
+     * Relays the events go to besides the publisher's NIP-65 outbox (which `amy releases publish`
+     * looks up): relay.zapstore.dev, the one the Zapstore app reads, then the ones the APK went to
+     * before, so it stays there even when the outbox changes.
      */
-    val RELAYS = listOf("wss://relay.zapstore.dev")
+    val RELAYS =
+        listOf(
+            "wss://relay.zapstore.dev",
+            "wss://nos.lol",
+            "wss://nostr.mom",
+            "wss://vitor.nostr1.com",
+        )
 
     const val APK_MIME_TYPE = "application/vnd.android.package-archive"
 
