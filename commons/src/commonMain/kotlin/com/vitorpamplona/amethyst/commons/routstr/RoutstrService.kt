@@ -121,9 +121,9 @@ class RoutstrAccount(
                     return true
                 }
 
+                // Another edit took the editor first: wait for it again.
                 null -> {}
 
-                // Another edit took the editor first: wait for it again.
                 else -> {
                     return false
                 }

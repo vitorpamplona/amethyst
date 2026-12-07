@@ -143,11 +143,11 @@ fun DetectedWorkoutCarousel(
     }
 
     when (granted) {
+        // not checked yet — render nothing so the prompt never flashes
         null -> {
             return
         }
 
-        // not checked yet — render nothing so the prompt never flashes
         false -> {
             ConnectCard(
                 modifier = modifier,

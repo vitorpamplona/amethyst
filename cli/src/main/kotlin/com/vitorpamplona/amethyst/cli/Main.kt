@@ -215,9 +215,9 @@ private suspend fun dispatch(argv: Array<String>): Int {
 
             GlobalFlag.JSON -> Output.mode = Output.Mode.JSON
 
+            // level already applied in main(); just strip it here
             GlobalFlag.VERBOSE -> Unit
 
-            // level already applied in main(); just strip it here
             null -> filteredArgs.add(a)
         }
         i += consumed.tokensConsumed

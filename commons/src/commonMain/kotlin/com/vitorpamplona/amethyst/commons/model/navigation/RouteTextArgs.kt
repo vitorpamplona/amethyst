@@ -100,9 +100,9 @@ private fun encodedCodePointLength(codePoint: Int): Int =
     when {
         codePoint < 0x80 && isUnreserved(codePoint.toChar()) -> 1
 
+        // one UTF-8 byte as %XX
         codePoint < 0x80 -> 3
 
-        // one UTF-8 byte as %XX
         codePoint < 0x800 -> 6
 
         codePoint < 0x10000 -> 9

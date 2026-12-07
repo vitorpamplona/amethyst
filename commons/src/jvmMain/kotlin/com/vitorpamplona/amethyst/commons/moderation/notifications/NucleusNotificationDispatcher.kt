@@ -382,11 +382,11 @@ class NucleusNotificationDispatcher(
             }
         val addError = addOutcome?.getOrNull()
         return when {
+            // no ack from OS; request was queued
             addOutcome == null -> {
                 SendResult.Delivered
             }
 
-            // no ack from OS; request was queued
             addError.isNullOrBlank() -> {
                 SendResult.Delivered
             }

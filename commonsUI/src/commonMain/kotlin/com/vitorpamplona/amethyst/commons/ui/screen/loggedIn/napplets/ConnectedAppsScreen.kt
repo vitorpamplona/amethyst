@@ -277,9 +277,9 @@ private fun NappletAppCard(
         }?.ifBlank { null } ?: identifier.ifBlank { untitled }
     val iconUrl =
         when (event) {
+            // The verified local icon model is resolved separately.
             is NappletManifest -> null
 
-            // The verified local icon model is resolved separately.
             is RootSiteEvent -> event.icon()
 
             is NamedSiteEvent -> event.icon()

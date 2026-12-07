@@ -153,9 +153,9 @@ fun upcomingFirstCalendarOrder(nowSeconds: Long): Comparator<Note> =
 
                         !aUpcoming && bUpcoming -> 1
 
+                        // both future: nearest first
                         aUpcoming -> sa.compareTo(sb)
 
-                        // both future: nearest first
                         else -> sb.compareTo(sa) // both past: most recent first
                     }
                 }

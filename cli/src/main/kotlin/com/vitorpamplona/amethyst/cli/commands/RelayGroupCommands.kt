@@ -337,9 +337,9 @@ private suspend fun updateGroupList(
 
             add -> SimpleGroupListEvent.add(current!!, tag, isPrivate = false, signer = ctx.signer)
 
+            // nothing to remove from
             current == null -> return ListUpdate(false)
 
-            // nothing to remove from
             else -> SimpleGroupListEvent.remove(current, tag, signer = ctx.signer)
         }
 
