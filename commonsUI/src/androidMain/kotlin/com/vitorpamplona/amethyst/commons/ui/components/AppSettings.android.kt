@@ -27,12 +27,13 @@ import android.provider.Settings
 
 /** Opens this app's page in the system settings, where the user can change its permissions. */
 internal fun Context.openAppSettings() {
-    runCatching {
-        startActivity(
-            Intent(
-                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.fromParts("package", packageName, null),
-            ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) },
-        )
-    }
+    val _ =
+        runCatching {
+            startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", packageName, null),
+                ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) },
+            )
+        }
 }
