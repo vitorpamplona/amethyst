@@ -134,7 +134,7 @@ fun SelectNotificationProvider(sharedPrefs: UiSettingsFlow) {
                             text = {
                                 val content = stringRes(Res.string.push_server_install_app_description)
                                 val uriHandler = LocalUriHandler.current
-                                RenderPlainMarkdown(content, onLinkClick = { runCatching { uriHandler.openUri(it) } })
+                                RenderPlainMarkdown(content, onLinkClick = { val _ = runCatching { uriHandler.openUri(it) } })
                             },
                             confirmButton = {
                                 Row(

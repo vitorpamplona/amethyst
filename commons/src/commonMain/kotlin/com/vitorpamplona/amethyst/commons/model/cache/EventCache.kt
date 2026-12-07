@@ -694,10 +694,11 @@ open class EventCache :
         // before any backfill runs, and one relay round-trip later it does not.
         if (!mintDirectoryBackfilled.compareAndSet(false, true)) return
 
-        runCatching {
-            notes.forEach { _, note -> note.event?.let(::updateMintIndex) }
-            addressables.forEach { _, note -> note.event?.let(::updateMintIndex) }
-        }
+        val _ =
+            runCatching {
+                notes.forEach { _, note -> note.event?.let(::updateMintIndex) }
+                addressables.forEach { _, note -> note.event?.let(::updateMintIndex) }
+            }
     }
 
     val deletionIndex = DeletionIndex()

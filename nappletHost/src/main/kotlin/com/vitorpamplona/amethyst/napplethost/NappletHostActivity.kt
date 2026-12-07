@@ -231,7 +231,7 @@ class NappletHostActivity : ComponentActivity() {
                 client = HostClient(),
                 chrome = HostChromeClient(),
                 toBroker = ::toBroker,
-                toBoundBroker = { brokerMessenger?.let { broker -> runCatching { broker.send(it) } } },
+                toBoundBroker = { brokerMessenger?.let { broker -> val _ = runCatching { broker.send(it) } } },
                 host = SessionHost(),
             )
         this.session = session
@@ -433,7 +433,7 @@ class NappletHostActivity : ComponentActivity() {
         session?.close()
         session = null
         // unbind is in runCatching: a launch refused before binding never bound the broker.
-        runCatching { unbindService(brokerConnection) }
+        val _ = runCatching { unbindService(brokerConnection) }
         keyActions.clear()
         // A picker still up when the applet is torn down would otherwise leave its callback unanswered.
         pendingFileChooser.cancel()

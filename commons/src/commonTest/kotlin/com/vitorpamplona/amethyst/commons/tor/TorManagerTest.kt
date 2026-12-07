@@ -513,7 +513,7 @@ class TorManagerTest {
 
             val status = manager.status.value
             assertTrue(status is TorServiceStatus.Active)
-            assertEquals(9150, (status as TorServiceStatus.Active).port)
+            assertEquals(9150, status.port)
         }
 
     @Test

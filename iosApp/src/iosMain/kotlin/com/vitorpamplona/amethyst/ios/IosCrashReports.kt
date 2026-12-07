@@ -56,7 +56,9 @@ internal object IosCrashReports {
         previousHook =
             setUnhandledExceptionHook { e ->
                 // Out-of-memory reports are junk, as on Android.
-                if (e !is OutOfMemoryError) runCatching { write(report(e, appVersion)) }
+                if (e !is OutOfMemoryError) {
+                    val _ = runCatching { write(report(e, appVersion)) }
+                }
                 previousHook?.invoke(e)
             }
     }

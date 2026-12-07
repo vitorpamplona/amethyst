@@ -119,13 +119,13 @@ object GitApplyCommand {
             // non-ASCII filenames/messages).
             writer =
                 if (input != null) {
-                    thread(name = "git-stdin") { runCatching { proc.outputStream.use { it.write(input.toByteArray(Charsets.UTF_8)) } } }
+                    thread(name = "git-stdin") { val _ = runCatching { proc.outputStream.use { it.write(input.toByteArray(Charsets.UTF_8)) } } }
                 } else {
                     proc.outputStream.close()
                     null
                 }
             val sb = StringBuilder()
-            reader = thread(name = "git-out") { runCatching { sb.append(proc.inputStream.readBytes().decodeToString()) } }
+            reader = thread(name = "git-out") { val _ = runCatching { sb.append(proc.inputStream.readBytes().decodeToString()) } }
             if (!proc.waitFor(GIT_TIMEOUT_SEC, TimeUnit.SECONDS)) {
                 proc.destroyForcibly()
                 124 to "git timed out after ${GIT_TIMEOUT_SEC}s"

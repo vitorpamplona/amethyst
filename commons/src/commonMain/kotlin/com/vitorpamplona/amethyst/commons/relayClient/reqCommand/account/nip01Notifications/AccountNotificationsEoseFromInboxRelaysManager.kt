@@ -33,6 +33,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.groupByRelay
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
@@ -170,6 +171,7 @@ class AccountNotificationsEoseFromInboxRelaysManager(
      */
     private val userJobMap = mutableMapOf<User, Job>()
 
+    @OptIn(FlowPreview::class)
     override fun updateSubscriptions(keys: Set<AccountQueryState>) {
         // A user can have a screen's key and a background key at once: the screen's carries the feed.
         val wanted =

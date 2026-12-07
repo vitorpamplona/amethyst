@@ -1626,7 +1626,7 @@ class AppModules(
         alwaysOnNotificationServiceManager.stop()
         // Best-effort flush before the scope is cancelled. Android rarely calls onTerminate in
         // production, but when it does we get one last chance to persist the cache.
-        runCatching { dnsStore.save() }
+        val _ = runCatching { dnsStore.save() }
         applicationIOScope.cancel("Application onTerminate $appContext")
         accountsCache.clear()
     }

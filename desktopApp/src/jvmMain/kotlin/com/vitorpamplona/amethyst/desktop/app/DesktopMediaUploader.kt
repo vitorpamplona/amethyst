@@ -235,7 +235,7 @@ class DesktopMediaUploader(
                             hashBeforeEncryption = null,
                             notices = result.notices,
                         ),
-                    ).also { if (it is UploadingState.Finished) mirror(url, result.blossom.sha256 ?: result.metadata.sha256, result.blossom.size ?: result.metadata.size, result.metadata.mimeType, result.server ?: server.baseUrl, server, account, forcedSigner) }
+                    ).also { mirror(url, result.blossom.sha256 ?: result.metadata.sha256, result.blossom.size ?: result.metadata.size, result.metadata.mimeType, result.server ?: server.baseUrl, server, account, forcedSigner) }
             }
         } catch (e: Exception) {
             failed(progress, e)
@@ -289,7 +289,7 @@ class DesktopMediaUploader(
                             hashBeforeEncryption = result.metadata.sha256,
                             notices = result.notices,
                         ),
-                    ).also { if (it is UploadingState.Finished) mirror(url, result.encryptedHash, result.encryptedSize.toLong(), ENCRYPTED_CONTENT_TYPE, result.server ?: server.baseUrl, server, account, forcedSigner) }
+                    ).also { mirror(url, result.encryptedHash, result.encryptedSize.toLong(), ENCRYPTED_CONTENT_TYPE, result.server ?: server.baseUrl, server, account, forcedSigner) }
             }
         } catch (e: Exception) {
             failed(progress, e)

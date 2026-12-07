@@ -109,7 +109,7 @@ class MetaTagsParserBenchmark {
             reps: Int,
             op: (String) -> Int,
         ) {
-            repeat(maxOf(reps / 4, 2)) { op(input) } // warmup
+            repeat(maxOf(reps / 4, 2)) { val _ = op(input) } // warmup
             val t0 = System.nanoTime()
             var sink = 0
             repeat(reps) { sink += op(input) }

@@ -115,7 +115,7 @@ object SignerCommand {
                 }
             } finally {
                 server.stop()
-                runCatching { Runtime.getRuntime().removeShutdownHook(cleanup) }
+                val _ = runCatching { Runtime.getRuntime().removeShutdownHook(cleanup) }
             }
             return 0
         }

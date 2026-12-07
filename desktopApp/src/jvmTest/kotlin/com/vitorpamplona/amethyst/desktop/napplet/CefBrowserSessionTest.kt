@@ -159,11 +159,12 @@ class CefBrowserSessionTest {
     private fun dropHalfway(exchange: HttpExchange) {
         exchange.responseHeaders.add("Content-Type", "application/octet-stream")
         exchange.responseHeaders.add("Content-Disposition", "attachment; filename=\"drop.bin\"")
-        runCatching {
-            exchange.sendResponseHeaders(200, BIG_SIZE)
-            exchange.responseBody.write(ByteArray(BIG_CHUNK))
-            exchange.responseBody.flush()
-        }
+        val _ =
+            runCatching {
+                exchange.sendResponseHeaders(200, BIG_SIZE)
+                exchange.responseBody.write(ByteArray(BIG_CHUNK))
+                exchange.responseBody.flush()
+            }
         exchange.close()
     }
 

@@ -101,7 +101,7 @@ class FfmpegProcessesTest {
     fun aFailureWhileWaitingStillKillsTheChild() =
         runBlocking {
             if (isWindows) return@runBlocking
-            val job = launch { runCatching { FfmpegProcesses.run(sleep30(), {}, 60_000) } }
+            val job = launch { val _ = runCatching { FfmpegProcesses.run(sleep30(), {}, 60_000) } }
             while (FfmpegProcesses.live.isEmpty()) delay(10)
             val child = FfmpegProcesses.live.single()
             // Interrupt the thread blocked in waitFor: an InterruptedException, a failure that is no cancellation.

@@ -469,7 +469,7 @@ private suspend fun processMarmotWelcomeFlow(
             // notification; the device-group runtime sends the first Commit.
             Log.d("MarmotDbg") { "processMarmotWelcomeFlow: joined the device group ${result.nostrGroupId.take(8)}…" }
             account.marmotGroupList.notifyGroupChanged(result.nostrGroupId)
-            account.marmotDevices?.afterIngest()
+            account.marmotDevices.afterIngest()
             // The link consumed this device's published KeyPackage: replace it, announced in the
             // roster now that the first Commit is out.
             if (result.needsKeyPackageRotation) account.marmot.publishMarmotKeyPackages()

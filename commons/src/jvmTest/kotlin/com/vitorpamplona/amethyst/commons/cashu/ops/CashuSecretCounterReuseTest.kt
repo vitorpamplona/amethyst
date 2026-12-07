@@ -53,7 +53,7 @@ import com.vitorpamplona.quartz.nip60Cashu.token.CashuTokenB64Parser
 import com.vitorpamplona.quartz.nip60Cashu.token.CashuTokenEvent
 import com.vitorpamplona.quartz.nip60Cashu.token.TokenContent
 import com.vitorpamplona.quartz.nip61Nutzaps.nutzap.NutzapEvent
-import com.vitorpamplona.quartz.utils.secp256k1.Secp256k1
+import com.vitorpamplona.quartz.utils.Secp256k1InstanceKotlin
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -85,7 +85,7 @@ class CashuSecretCounterReuseTest {
 
     /** The wallet's kind:10019 P2PK key, the one nutzaps to it are locked to. */
     private val walletPrivKey = RandomInstance.bytes(32)
-    private val walletPubKey = Secp256k1.pubKeyCompress(Secp256k1.pubkeyCreate(walletPrivKey)).toHexKey()
+    private val walletPubKey = Secp256k1InstanceKotlin.compressedPubKeyFor(walletPrivKey).toHexKey()
     private val json = Json { ignoreUnknownKeys = true }
 
     /** What a mint answers an output it signed before. */
@@ -108,7 +108,7 @@ class CashuSecretCounterReuseTest {
     private inner class FakeMint : MintHttpTransport {
         private val json = Json { ignoreUnknownKeys = true }
         private val privKey = RandomInstance.bytes(32)
-        private val pubKeyHex = Secp256k1.pubKeyCompress(Secp256k1.pubkeyCreate(privKey)).toHexKey()
+        private val pubKeyHex = Secp256k1InstanceKotlin.compressedPubKeyFor(privKey).toHexKey()
 
         /** Every blinded message signed so far, by `B_`: what the restore endpoint answers from. */
         private val signed = HashMap<String, BlindSignatureDto>()
@@ -192,6 +192,8 @@ class CashuSecretCounterReuseTest {
             }
         }
 
+        // Not `json`, the supertype's name: that is this fake's Json instance, used in the body.
+        @Suppress("PARAMETER_NAME_CHANGED_ON_OVERRIDE")
         override suspend fun postJson(
             url: String,
             body: String,
@@ -199,7 +201,7 @@ class CashuSecretCounterReuseTest {
             when (url.removePrefix(mintUrl)) {
                 "/v1/swap" -> swap(body)
                 "/v1/melt/quote/bolt11" -> {
-                    json.decodeFromString<MeltQuoteBolt11RequestDto>(body)
+                    val _ = json.decodeFromString<MeltQuoteBolt11RequestDto>(body)
                     val id = newQuote("melt")
                     meltQuotes[id] = INVOICE_AMOUNT
                     MintHttpResponse(200, json.encodeToString(MeltQuoteBolt11ResponseDto(id, INVOICE_AMOUNT, FEE_RESERVE, "UNPAID", 4_102_444_800L)))

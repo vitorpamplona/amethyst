@@ -398,10 +398,11 @@ class DataDir(
     /** Remove the identity file and any backend-held secret. */
     fun deleteIdentity() {
         if (identityFile.exists()) {
-            runCatching {
-                val file = CliJson.sparseFiles.decodeFromString<IdentityFile>(identityFile.readText())
-                file.secret?.let { secrets.delete(it) }
-            }
+            val _ =
+                runCatching {
+                    val file = CliJson.sparseFiles.decodeFromString<IdentityFile>(identityFile.readText())
+                    file.secret?.let { secrets.delete(it) }
+                }
             if (!identityFile.delete() && identityFile.exists()) {
                 Log.w(TAG) { "Failed to delete identity file ${identityFile.absolutePath}" }
             }

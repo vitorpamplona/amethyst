@@ -505,12 +505,12 @@ private fun serve(args: Array<String>) {
             // `relay.close()` (which closes the SQLite store). The mirror
             // and maintenance go first: stop touching the store before the
             // queue and store beneath them shut down.
-            runCatching { maintenanceScope.cancel() }
-            runCatching { mirror?.close() }
+            val _ = runCatching { maintenanceScope.cancel() }
+            val _ = runCatching { mirror?.close() }
             // After the mirror, so the final flush carries the last bands.
-            runCatching { syncCoverage?.close() }
-            runCatching { server.stop() }
-            runCatching { relay.close() }
+            val _ = runCatching { syncCoverage?.close() }
+            val _ = runCatching { server.stop() }
+            val _ = runCatching { relay.close() }
         },
     )
 

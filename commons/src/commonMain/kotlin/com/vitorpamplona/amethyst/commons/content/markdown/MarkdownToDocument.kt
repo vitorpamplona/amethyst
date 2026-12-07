@@ -56,6 +56,7 @@ import org.intellij.markdown.ast.ASTNode
 import org.intellij.markdown.flavours.gfm.GFMElementTypes
 import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
 import org.intellij.markdown.flavours.gfm.GFMTokenTypes
+import org.intellij.markdown.parser.CancellationToken
 import org.intellij.markdown.parser.MarkdownParser
 
 /**
@@ -79,7 +80,7 @@ class MarkdownToDocument(
         val normalized = if (markdown.contains('\r')) markdown.replace("\r\n", "\n").replace('\r', '\n') else markdown
         val extracted = MarkdownFootnotes.extract(LooseFences.repair(normalized))
         val src = capQuoteDepth(extracted.source)
-        val root = parser.buildMarkdownTreeFromString(src)
+        val root = tree(src)
         val definitions = linkDefinitions(src, root)
         // Definitions inside a quote or a list item are still in the tree, as paragraphs.
         val nested = nestedFootnotes(src, root)
@@ -93,7 +94,7 @@ class MarkdownToDocument(
         while (i < calls.order.size) {
             val key = calls.order[i]
             val noteSrc = capQuoteDepth(notes[key] ?: "")
-            val noteRoot = parser.buildMarkdownTreeFromString(noteSrc)
+            val noteRoot = tree(noteSrc)
             drawn.add(Footnote(calls.labels[i], i + 1, Context(noteSrc, definitions, calls, emptySet()).blocks(noteRoot.children)))
             i++
         }
@@ -689,7 +690,11 @@ class MarkdownToDocument(
     }
 
     companion object {
-        private val parser = MarkdownParser(GFMFlavourDescriptor())
+        private val parser = MarkdownParser(GFMFlavourDescriptor(), true, CancellationToken.NonCancellable)
+
+        // The parser's String overload is deprecated; it only passes the text on as a CharSequence.
+        private fun tree(text: CharSequence): ASTNode = parser.buildMarkdownTreeFromString(text)
+
         private val WHITESPACE = Regex("[ \\t\\r\\n]+")
 
         private fun atxLevel(type: IElementType): Int =

@@ -257,7 +257,7 @@ class EncryptedAppendLogTest {
                 decrypt = { null },
             )
 
-        runCatching { log.append(file.toOkioPath(), "never-written") }
+        val _ = runCatching { log.append(file.toOkioPath(), "never-written") }
         assertFalse(log.contains(file.toOkioPath(), "never-written"), "a write that failed must not count as persisted")
     }
 

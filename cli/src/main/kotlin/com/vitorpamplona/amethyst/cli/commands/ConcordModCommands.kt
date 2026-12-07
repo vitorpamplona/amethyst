@@ -666,23 +666,24 @@ object ConcordModCommands {
                 // An elapsed or retired link can no longer be joined, so re-posting it would only
                 // resurrect a dead URL at a live epoch (CORD-05).
                 if (link.isExpired(now) || link.token in tombstoned) continue
-                runCatching {
-                    val token = link.token.hexToByteArray()
-                    // Refresh from the link's CURRENT bundle so its own fields — expiry, channel
-                    // grants, icon, label — survive the rotation, and so a coordinate whose newest
-                    // event is a revocation tombstone is left revoked instead of being re-opened.
-                    val wraps = ctx.drain(relays.associateWith { listOf(ConcordActions.bundleFilter(link.signerPubKeyHex())) }).map { it.second }
-                    val live = ConcordActions.classifyInvite(wraps, link.signerPubKeyHex(), token) as? InviteBundleStatus.Live ?: return@runCatching
-                    val moved =
-                        live.invite.copy(
-                            communityRoot = stored.root,
-                            rootEpoch = stored.rootEpoch,
-                            controlPk = stored.controlPk.ifBlank { null },
-                            relays = stored.relays,
-                        )
-                    ctx.publish(ConcordActions.remintBundleAt(link.signerSk.hexToByteArray(), token, moved, now), relays)
-                    refreshed++
-                }
+                val _ =
+                    runCatching {
+                        val token = link.token.hexToByteArray()
+                        // Refresh from the link's CURRENT bundle so its own fields — expiry, channel
+                        // grants, icon, label — survive the rotation, and so a coordinate whose newest
+                        // event is a revocation tombstone is left revoked instead of being re-opened.
+                        val wraps = ctx.drain(relays.associateWith { listOf(ConcordActions.bundleFilter(link.signerPubKeyHex())) }).map { it.second }
+                        val live = ConcordActions.classifyInvite(wraps, link.signerPubKeyHex(), token) as? InviteBundleStatus.Live ?: return@runCatching
+                        val moved =
+                            live.invite.copy(
+                                communityRoot = stored.root,
+                                rootEpoch = stored.rootEpoch,
+                                controlPk = stored.controlPk.ifBlank { null },
+                                relays = stored.relays,
+                            )
+                        ctx.publish(ConcordActions.remintBundleAt(link.signerSk.hexToByteArray(), token, moved, now), relays)
+                        refreshed++
+                    }
             }
 
             Output.emit(
@@ -762,12 +763,13 @@ object ConcordModCommands {
         for (channelIdHex in state.channels.keys) {
             // A Private Channel we hold no key for has no plane we may read (CORD-03 §1).
             val plane = ConcordActions.currentChannelPlane(entry, state, channelIdHex) ?: continue
-            runCatching {
-                val key = plane.key
-                ctx.registerConcordStreamKeys(relays, listOf(key.secretKey))
-                val wraps = ctx.drain(relays.associateWith { listOf(ConcordActions.planeFilter(key.publicKeyHex)) }, pendingOnAuthRequired = true).map { it.second }
-                ConcordActions.channelMessages(wraps, key, channelIdHex, plane.epoch).mapTo(out) { it.author.lowercase() }
-            }
+            val _ =
+                runCatching {
+                    val key = plane.key
+                    ctx.registerConcordStreamKeys(relays, listOf(key.secretKey))
+                    val wraps = ctx.drain(relays.associateWith { listOf(ConcordActions.planeFilter(key.publicKeyHex)) }, pendingOnAuthRequired = true).map { it.second }
+                    ConcordActions.channelMessages(wraps, key, channelIdHex, plane.epoch).mapTo(out) { it.author.lowercase() }
+                }
         }
         return out
     }

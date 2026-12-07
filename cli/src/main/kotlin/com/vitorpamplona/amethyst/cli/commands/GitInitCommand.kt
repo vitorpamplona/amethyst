@@ -179,7 +179,7 @@ object GitInitCommand {
             // Drain stdout on a side thread and bound the wait: a wedged git (a
             // hung filter/hook, a credential prompt) must not hang the CLI forever.
             val sb = StringBuilder()
-            val reader = thread(name = "git-out") { runCatching { sb.append(proc.inputStream.readBytes().decodeToString()) } }
+            val reader = thread(name = "git-out") { val _ = runCatching { sb.append(proc.inputStream.readBytes().decodeToString()) } }
             if (!proc.waitFor(GIT_TIMEOUT_SEC, TimeUnit.SECONDS)) {
                 proc.destroyForcibly()
                 reader.join(1_000)

@@ -44,7 +44,7 @@ class GitHubApiInterceptionTest {
             val reader = BufferedReader(InputStreamReader(raw.getInputStream()))
             val status = reader.readLine()
             assertTrue(status.contains("200"), status)
-            while (reader.readLine().isNotEmpty()) Unit
+            while (reader.readLine().isNotEmpty()) {}
             // Trusting only the app's CA: the proxy's answer must be signed by it.
             val trust = HandshakeCertificates.Builder().addTrustedCertificate(certificates.authority.certificate).build()
             val tls = trust.sslSocketFactory().createSocket(raw, "api.github.com", 443, false) as SSLSocket

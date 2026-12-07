@@ -42,15 +42,16 @@ class PoWEstimatorLiveRateTest {
             val stop = AtomicBoolean(false)
             val mining =
                 CoroutineScope(Dispatchers.Default).launch {
-                    runCatching {
-                        PoWMiner.mine(
-                            EventTemplate<TextNoteEvent>(1683596206, TextNoteEvent.KIND, emptyArray(), "A note to mine"),
-                            "460c25e682fda7832b52d1f22d3d22b3176d972f60dcdc3212ed8c92ef85065c",
-                            256,
-                            workers = 2,
-                            isActive = { !stop.get() },
-                        )
-                    }
+                    val _ =
+                        runCatching {
+                            PoWMiner.mine(
+                                EventTemplate<TextNoteEvent>(1683596206, TextNoteEvent.KIND, emptyArray(), "A note to mine"),
+                                "460c25e682fda7832b52d1f22d3d22b3176d972f60dcdc3212ed8c92ef85065c",
+                                256,
+                                workers = 2,
+                                isActive = { !stop.get() },
+                            )
+                        }
                 }
             try {
                 while (!PoWMiner.isMining()) Thread.sleep(5)

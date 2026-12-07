@@ -547,9 +547,10 @@ class NestViewModel(
             }
         if (updated == _uiState.value.locallyHushed) return
         _uiState.update { it.copy(locallyHushed = updated.toPersistentSet()) }
-        activeSubscriptions[pubkey]?.player?.runCatching {
-            setVolume(if (hushed) 0f else 1f)
-        }
+        val _ =
+            activeSubscriptions[pubkey]?.player?.runCatching {
+                setVolume(if (hushed) 0f else 1f)
+            }
     }
 
     /**
@@ -712,7 +713,7 @@ class NestViewModel(
                             encoderFactory = encoderFactory!!,
                         )
                     if (closed) {
-                        runCatching { s.close() }
+                        val _ = runCatching { s.close() }
                         return@launch
                     }
                     speaker = s
@@ -887,8 +888,8 @@ class NestViewModel(
             // emitting the UNANNOUNCE / SUBSCRIBE_DONE wire frames.
             val scope = if (finalCleanup) cleanupScope else viewModelScope
             scope.launch {
-                handle?.runCatching { close() }
-                s?.runCatching { close() }
+                val _ = handle?.runCatching { close() }
+                val _ = s?.runCatching { close() }
             }
         }
         _uiState.update { it.copy(broadcast = targetState) }
@@ -1032,7 +1033,7 @@ class NestViewModel(
                     // new transport. This is fast (< 100 ms typical: send
                     // UNSUBSCRIBE / UNANNOUNCE / WT_CLOSE_SESSION + drain).
                     if (priorClose?.isActive == true) {
-                        runCatching { priorClose.join() }
+                        val _ = runCatching { priorClose.join() }
                     }
                     val l =
                         connector.connect(
@@ -1043,7 +1044,7 @@ class NestViewModel(
                             signer = signer,
                         )
                     if (closed) {
-                        runCatching { l.close() }
+                        val _ = runCatching { l.close() }
                         return@launch
                     }
                     listener = l
@@ -1117,8 +1118,8 @@ class NestViewModel(
         lastFrameAt.remove(slot.pubkey)
         if (roomPlayer != null || handle != null) {
             viewModelScope.launch {
-                roomPlayer?.runCatching { stop() }
-                handle?.runCatching { unsubscribe() }
+                val _ = roomPlayer?.runCatching { stop() }
+                val _ = handle?.runCatching { unsubscribe() }
             }
         }
     }
@@ -1235,7 +1236,7 @@ class NestViewModel(
                         _speakerCatalogs.update { it + (pubkey to parsed) }
                     }
                 } finally {
-                    runCatching { handle.unsubscribe() }
+                    val _ = runCatching { handle.unsubscribe() }
                 }
             }
     }
@@ -1268,7 +1269,7 @@ class NestViewModel(
             // cleanly (fire-and-forget UNSUBSCRIBE) instead of attaching it
             // to a slot the reconcile loop has already discarded.
             if (closed || activeSubscriptions[pubkey] !== slot) {
-                viewModelScope.launch { runCatching { handle.unsubscribe() } }
+                viewModelScope.launch { val _ = runCatching { handle.unsubscribe() } }
                 return
             }
             // Start the catalog fetch BEFORE we wait for it — runs in
@@ -1307,7 +1308,7 @@ class NestViewModel(
                 try {
                     playerFactory(audioCfg.channelCount, audioCfg.sampleRate)
                 } catch (t: Throwable) {
-                    runCatching { decoder.release() }
+                    val _ = runCatching { decoder.release() }
                     throw t
                 }
             try {
@@ -1343,7 +1344,7 @@ class NestViewModel(
                 // opens the device so the first frame respects them.
                 player.setMutedSafe(isMuted)
                 if (isHushed) {
-                    runCatching { player.setVolume(0f) }
+                    val _ = runCatching { player.setVolume(0f) }
                 }
                 // Tap the object flow to drive the speaking-now indicator before
                 // the decoder consumes it.
@@ -1432,8 +1433,8 @@ class NestViewModel(
                 // Either CancellationException (scope cancelled mid-construction)
                 // or an unexpected throw — release the half-built pipeline and
                 // re-throw so the outer catch handles slot rollback.
-                runCatching { player.stop() }
-                runCatching { decoder.release() }
+                val _ = runCatching { player.stop() }
+                val _ = runCatching { decoder.release() }
                 throw t
             }
         } catch (ce: CancellationException) {
@@ -1508,7 +1509,7 @@ class NestViewModel(
         speakingExpiryJobs.clear()
         if (players.isNotEmpty()) {
             scope.launch {
-                players.forEach { p -> p?.runCatching { stop() } }
+                players.forEach { p -> val _ = p?.runCatching { stop() } }
             }
         }
         val l = listener
@@ -1521,7 +1522,7 @@ class NestViewModel(
             // Track the close so the next connect() can await it (audit
             // round-2 VM #10). If `finalCleanup` is true we don't bother
             // — the VM is going away and no future connect() will run.
-            val closeLaunch = scope.launch { runCatching { l.close() } }
+            val closeLaunch = scope.launch { val _ = runCatching { l.close() } }
             if (!finalCleanup) pendingCloseJob = closeLaunch
         }
         _uiState.update {
@@ -1847,7 +1848,7 @@ private fun NestsListenerState.toUiState(previous: ConnectionUiState): Connectio
     }
 
 private fun AudioPlayer.setMutedSafe(muted: Boolean) {
-    runCatching { setMuted(muted) }
+    val _ = runCatching { setMuted(muted) }
 }
 
 @Immutable

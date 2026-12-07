@@ -346,9 +346,10 @@ class ReloadMintViewModel : ViewModel() {
             setStatus(ReloadStatus.Working("Paying from your wallet", 0.35f))
             // Fire-and-forget: the mint-quote poll below is the source of truth for
             // whether the payment actually landed.
-            runCatching {
-                vm.account.zaps.sendNwcRequestToWallet(walletUri, PayInvoiceMethod.create(flow.invoice)) { }
-            }
+            val _ =
+                runCatching {
+                    vm.account.zaps.sendNwcRequestToWallet(walletUri, PayInvoiceMethod.create(flow.invoice)) { }
+                }
         } else {
             // No NWC — surface the invoice for an external wallet and keep polling.
             setStatus(ReloadStatus.AwaitingInvoice(flow.invoice, moveSats))

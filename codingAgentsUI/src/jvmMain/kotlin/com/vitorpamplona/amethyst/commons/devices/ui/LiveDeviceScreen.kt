@@ -234,6 +234,9 @@ fun LiveDeviceScreen(
     val focus = remember { FocusRequester() }
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+
+    // LocalClipboard needs a coroutine and a platform ClipEntry: not a drop-in.
+    @Suppress("DEPRECATION")
     val clipboard = LocalClipboardManager.current
 
     val frame = drawn

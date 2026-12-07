@@ -568,6 +568,8 @@ private fun NetworkHero(
 
         // Aligned with the slider's track, whose ends sit half a thumb in from the edges.
         RankHistogram(network.index, threshold, Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 2.dp))
+        // Deprecated: the SliderState overload holds the value differently: not a drop-in.
+        @Suppress("DEPRECATION")
         Slider(
             value = dragging,
             onValueChange = { dragging = it },

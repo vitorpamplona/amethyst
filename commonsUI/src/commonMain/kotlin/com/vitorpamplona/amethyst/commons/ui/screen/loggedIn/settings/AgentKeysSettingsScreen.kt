@@ -316,7 +316,7 @@ private fun AgentHero(
             // While an edit reads the relays and signs, the chip says so; once the new list is on
             // this device it names the provider, with the spinner until a relay has taken it.
             val busy = edit is AgentKeyEditState.Busy
-            val savingHere = busy && !(edit as AgentKeyEditState.Busy).savedHere
+            val savingHere = busy && !edit.savedHere
             Surface(shape = CircleShape, color = scheme.surfaceContainerHighest) {
                 Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp).animateContentSize(), verticalAlignment = Alignment.CenterVertically) {
                     if (busy) {
@@ -670,7 +670,8 @@ private fun AddAgentKey(
                                 leading = MaterialSymbols.Key,
                                 tone = tone,
                                 keyboardType = KeyboardType.Password,
-                                visualTransformation = if (showKey || key.isEmpty()) VisualTransformation.None else PasswordVisualTransformation(),
+                                // VisualTransformation is deprecated along with the value-based text fields this one still is.
+                                visualTransformation = @Suppress("DEPRECATION") if (showKey || key.isEmpty()) VisualTransformation.None else PasswordVisualTransformation(),
                             ) {
                                 if (key.isEmpty()) {
                                     // Keys are long and pasted, never typed: make that one tap.

@@ -141,7 +141,7 @@ fun VideoDisplay(
                 val uri = LocalUriHandler.current
                 BleedingMedia { roundedCorner ->
                     Row(
-                        modifier = Modifier.clickable { runCatching { uri.openUri(imeta.url) } },
+                        modifier = Modifier.clickable { val _ = runCatching { uri.openUri(imeta.url) } },
                     ) {
                         image?.let {
                             MyAsyncImage(

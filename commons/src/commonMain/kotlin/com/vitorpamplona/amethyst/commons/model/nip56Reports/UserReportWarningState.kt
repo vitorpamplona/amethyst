@@ -81,7 +81,7 @@ fun dmReportWarningFor(
     val oneReportPerReporter = LinkedHashMap<HexKey, Note>()
 
     reports.forEach { report ->
-        report.author?.let { oneReportPerReporter.getOrPut(it.pubkeyHex) { report } }
+        report.author?.let { val _ = oneReportPerReporter.getOrPut(it.pubkeyHex) { report } }
 
         (report.event as? ReportEvent)?.reportedAuthor()?.forEach {
             // A single report can name several people; only this counterpart's reason belongs here.

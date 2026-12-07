@@ -249,7 +249,7 @@ fun PageDialogCard(
     var block by remember { mutableStateOf(false) }
     val leave = type == PageDialogType.BEFORE_UNLOAD
     val focus = remember { FocusRequester() }
-    if (type == PageDialogType.PROMPT && autoFocus) LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    if (type == PageDialogType.PROMPT && autoFocus) LaunchedEffect(Unit) { val _ = runCatching { focus.requestFocus() } }
 
     PageCard {
         if (host != null) {

@@ -219,7 +219,7 @@ internal fun PlaceView(
             text = stringRes(Res.string.dlist_open_in_osm),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.clickable { runCatching { uriHandler.openUri(url) } },
+            modifier = Modifier.clickable { val _ = runCatching { uriHandler.openUri(url) } },
         )
     }
 
@@ -293,7 +293,7 @@ private fun Actions(place: Place) {
                     Modifier
                         .weight(1f)
                         .clip(MaterialTheme.shapes.small)
-                        .clickable { runCatching { uriHandler.openUri(href) } }
+                        .clickable { val _ = runCatching { uriHandler.openUri(href) } }
                         .padding(vertical = 4.dp),
             ) {
                 Box(
@@ -331,7 +331,7 @@ private fun Details(
         val where = lines.ifEmpty { listOfNotNull(place.country) }
         if (where.isNotEmpty()) {
             val directions = place.directionsUrl()
-            DetailRow(MaterialSymbols.LocationOn, onClick = directions?.let { { runCatching { uriHandler.openUri(it) } } }) {
+            DetailRow(MaterialSymbols.LocationOn, onClick = directions?.let { { val _ = runCatching { uriHandler.openUri(it) } } }) {
                 Column {
                     where.forEach { Text(text = it, style = MaterialTheme.typography.bodyMedium) }
                     val country = place.country
@@ -342,12 +342,12 @@ private fun Details(
             }
         }
         place.phone?.let { phone ->
-            DetailRow(MaterialSymbols.Call, onClick = place.call?.let { { runCatching { uriHandler.openUri(it) } } }) {
+            DetailRow(MaterialSymbols.Call, onClick = place.call?.let { { val _ = runCatching { uriHandler.openUri(it) } } }) {
                 Text(text = phone, style = MaterialTheme.typography.bodyMedium, color = if (place.call != null) MaterialTheme.colorScheme.primary else Color.Unspecified)
             }
         }
         place.website?.let { site ->
-            DetailRow(MaterialSymbols.Language, onClick = { runCatching { uriHandler.openUri(site) } }) {
+            DetailRow(MaterialSymbols.Language, onClick = { val _ = runCatching { uriHandler.openUri(site) } }) {
                 Text(text = httpHost(site), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
             }
         }

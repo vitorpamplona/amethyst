@@ -426,7 +426,7 @@ private fun Header(
         }
         // The phone's keys, for what a drag on the screen can't do (volume, power, rotation) or where
         // gestures don't reach. Back is also Esc, or a drag in from the bezel's side.
-        if (keys && selected != null) {
+        if (keys) {
             RoundedMenuSection { DeviceKeysRow(selected, viewModel) }
         }
         if (selected?.isVirtual == true) {
@@ -987,6 +987,9 @@ private fun CrashBanner(viewModel: DevicePanelViewModel) {
     val seen by viewModel.crash.collectAsStateWithLifecycle()
     AnimatedVisibility(seen != null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
         val crash = seen?.crash ?: return@AnimatedVisibility
+
+        // LocalClipboard needs a coroutine and a platform ClipEntry: not a drop-in.
+        @Suppress("DEPRECATION")
         val clipboard = LocalClipboardManager.current
         val app = crash.packageName ?: "pid ${crash.pid}"
         Surface(

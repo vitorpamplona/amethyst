@@ -176,6 +176,8 @@ class FakeSocks5 private constructor(
     ) {
         var contentLength = 0
         while (true) {
+            // readLine() would not end a line at a lone CR, as this does.
+            @Suppress("DEPRECATION")
             val line = input.readUTF8Line() ?: break
             if (line.isEmpty()) break
             if (line.startsWith("Content-Length:", ignoreCase = true)) contentLength = line.substringAfter(':').trim().toIntOrNull() ?: 0
@@ -198,8 +200,8 @@ class FakeSocks5 private constructor(
             val upstreamOutput = upstream.openWriteChannel(autoFlush = true)
             CoroutineScope(Dispatchers.IO)
                 .launch {
-                    runCatching { input.copyTo(upstreamOutput) }
-                    runCatching { upstreamOutput.flushAndClose() }
+                    val _ = runCatching { input.copyTo(upstreamOutput) }
+                    val _ = runCatching { upstreamOutput.flushAndClose() }
                 }.let { toServer ->
                     try {
                         upstreamInput.copyTo(output)

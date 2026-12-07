@@ -188,10 +188,10 @@ class NostrNestsReconnectingListenerInteropTest {
                     )
                 }
 
-                runCatching { subscription.unsubscribe() }
-                runCatching { broadcast.close() }
-                runCatching { reconnecting.close() }
-                runCatching { speaker.close() }
+                val _ = runCatching { subscription.unsubscribe() }
+                val _ = runCatching { broadcast.close() }
+                val _ = runCatching { reconnecting.close() }
+                val _ = runCatching { speaker.close() }
             } finally {
                 capture.stop()
                 supervisor.cancelAndJoin()
@@ -343,10 +343,10 @@ class NostrNestsReconnectingListenerInteropTest {
                     "expected at least 2 underlying sessions (one before, one after swap), got ${openCount.get()}",
                 )
 
-                runCatching { subscription.unsubscribe() }
-                runCatching { broadcast.close() }
-                runCatching { reconnecting.close() }
-                runCatching { speaker.close() }
+                val _ = runCatching { subscription.unsubscribe() }
+                val _ = runCatching { broadcast.close() }
+                val _ = runCatching { reconnecting.close() }
+                val _ = runCatching { speaker.close() }
             } finally {
                 capture.stop()
                 supervisor.cancelAndJoin()
@@ -568,12 +568,12 @@ class NostrNestsReconnectingListenerInteropTest {
                     "expected ≥2 underlying speaker sessions across the burst (one before, one after recycle); got ${speakerOpenCount.get()}",
                 )
 
-                runCatching { subscription.unsubscribe() }
-                runCatching { listener.close() }
-                runCatching { broadcast.close() }
-                runCatching { speaker.close() }
+                val _ = runCatching { subscription.unsubscribe() }
+                val _ = runCatching { listener.close() }
+                val _ = runCatching { broadcast.close() }
+                val _ = runCatching { speaker.close() }
             } finally {
-                synchronized(capturesLock) { captures.forEach { runCatching { it.stop() } } }
+                synchronized(capturesLock) { captures.forEach { val _ = runCatching { it.stop() } } }
                 supervisor.cancelAndJoin()
             }
             Unit

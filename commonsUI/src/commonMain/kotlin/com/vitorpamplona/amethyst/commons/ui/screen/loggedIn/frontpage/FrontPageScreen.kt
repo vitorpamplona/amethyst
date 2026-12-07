@@ -546,7 +546,7 @@ fun FrontPageScreen(
                         Icon(MaterialSymbols.Info, contentDescription = stringRes(Res.string.front_page_details))
                     }
                     if (!compactBar && canDownload) {
-                        IconButton(onClick = { page?.let(download) }) {
+                        IconButton(onClick = { download(page) }) {
                             Icon(MaterialSymbols.Download, contentDescription = stringRes(Res.string.front_page_download))
                         }
                     }
@@ -555,7 +555,7 @@ fun FrontPageScreen(
                             if (compactBar && canDownload) {
                                 MenuItem(MaterialSymbols.Download, stringRes(Res.string.front_page_download)) {
                                     close()
-                                    page?.let(download)
+                                    download(page)
                                 }
                             }
                             openPast?.let { PastEditionsItem(close, it) }
@@ -1456,7 +1456,7 @@ private fun RunnerPrints(
         ScheduleNote(stringRes(Res.string.front_page_assistant_prints), note, modifier)
         val uriHandler = LocalUriHandler.current
         TextButton(
-            onClick = { runCatching { uriHandler.openUri(BrainstormOnboarding.AI_MODEL_SETTINGS) } },
+            onClick = { val _ = runCatching { uriHandler.openUri(BrainstormOnboarding.AI_MODEL_SETTINGS) } },
             modifier = modifier,
             colors = ButtonDefaults.textButtonColors(contentColor = ink),
         ) { Text(stringRes(Res.string.front_page_assistant_ai_settings)) }

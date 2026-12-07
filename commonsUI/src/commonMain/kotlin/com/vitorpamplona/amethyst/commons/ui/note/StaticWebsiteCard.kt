@@ -486,9 +486,10 @@ private fun ClickableUrl(url: String) {
         overflow = TextOverflow.Ellipsis,
         modifier =
             Modifier.clickable {
-                runCatching {
-                    uriHandler.openUri(if (url.contains("://")) url else "https://$url")
-                }
+                val _ =
+                    runCatching {
+                        uriHandler.openUri(if (url.contains("://")) url else "https://$url")
+                    }
             },
     )
 }

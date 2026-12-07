@@ -359,12 +359,12 @@ internal fun DListLinkButtons(links: List<DListLink>) {
         links.forEachIndexed { index, link ->
             val label = "${link.label} · ${link.host}"
             if (index == 0) {
-                Button(onClick = { runCatching { uriHandler.openUri(link.href) } }) {
+                Button(onClick = { val _ = runCatching { uriHandler.openUri(link.href) } }) {
                     Icon(symbol = MaterialSymbols.AutoMirrored.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
                     Text(text = label, modifier = Modifier.padding(start = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             } else {
-                OutlinedButton(onClick = { runCatching { uriHandler.openUri(link.href) } }) {
+                OutlinedButton(onClick = { val _ = runCatching { uriHandler.openUri(link.href) } }) {
                     Icon(symbol = MaterialSymbols.AutoMirrored.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
                     Text(text = label, modifier = Modifier.padding(start = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -531,7 +531,7 @@ internal fun DListLocationMap(location: DListLocation) {
                 text = stringRes(Res.string.dlist_open_in_osm),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable { runCatching { uriHandler.openUri(location.osmUrl()) } },
+                modifier = Modifier.clickable { val _ = runCatching { uriHandler.openUri(location.osmUrl()) } },
             )
         } else {
             OutlinedButton(onClick = { open = true }) {

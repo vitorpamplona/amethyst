@@ -185,7 +185,7 @@ class NappletSessionRouting<K : Any>(
             scope.launch(start = if (tracked) CoroutineStart.LAZY else CoroutineStart.DEFAULT) {
                 route(payload, type, requestId, arrivedAt)
             }
-        if (tracked && requestId != null) {
+        if (tracked) {
             lock.withLock { resourceRequests.put(requestId, job) }?.cancel()
             job.invokeOnCompletion { lock.withLock { if (resourceRequests[requestId] === job) resourceRequests.remove(requestId) } }
             job.start()

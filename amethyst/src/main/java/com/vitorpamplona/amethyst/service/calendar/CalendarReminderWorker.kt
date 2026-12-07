@@ -59,7 +59,7 @@ class CalendarReminderWorker(
     params: WorkerParameters,
 ) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
-        runCatching { Amethyst.instance.resourceUsage.add(UsageKeys.workerRuns("calendarReminder"), 1) }
+        val _ = runCatching { Amethyst.instance.resourceUsage.add(UsageKeys.workerRuns("calendarReminder"), 1) }
         val settings = calendarReminderSettings().load()
         if (!settings.enabled) {
             Log.d(TAG) { "Reminders disabled; ending periodic chain." }

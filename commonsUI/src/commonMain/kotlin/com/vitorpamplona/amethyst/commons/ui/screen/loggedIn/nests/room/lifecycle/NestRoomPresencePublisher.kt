@@ -111,16 +111,17 @@ fun NestPresencePublisher(
     DisposableEffect(event.address().toValue()) {
         onDispose {
             leaveScope.launch(Dispatchers.IO) {
-                runCatching {
-                    publishPresence(
-                        account = account,
-                        event = event,
-                        handRaised = false,
-                        micMuted = null,
-                        publishing = false,
-                        onstage = false,
-                    )
-                }
+                val _ =
+                    runCatching {
+                        publishPresence(
+                            account = account,
+                            event = event,
+                            handRaised = false,
+                            micMuted = null,
+                            publishing = false,
+                            onstage = false,
+                        )
+                    }
             }
         }
     }
@@ -134,17 +135,18 @@ private suspend fun publishPresence(
     publishing: Boolean? = null,
     onstage: Boolean? = null,
 ) {
-    runCatching {
-        account.signAndComputeBroadcast(
-            MeetingRoomPresenceEvent.build(
-                root = event,
-                handRaised = handRaised,
-                muted = micMuted,
-                publishing = publishing,
-                onstage = onstage,
-            ),
-        )
-    }
+    val _ =
+        runCatching {
+            account.signAndComputeBroadcast(
+                MeetingRoomPresenceEvent.build(
+                    root = event,
+                    handRaised = handRaised,
+                    muted = micMuted,
+                    publishing = publishing,
+                    onstage = onstage,
+                ),
+            )
+        }
 }
 
 private const val PRESENCE_REFRESH_MS = 30_000L

@@ -733,7 +733,7 @@ private fun BlobActionsContent(
                 sharer.share(url, null, shareTitle)
             }
             DetailAction(MaterialSymbols.AutoMirrored.OpenInNew, stringRes(Res.string.blossom_open)) {
-                runCatching { uriHandler.openUri(url) }
+                val _ = runCatching { uriHandler.openUri(url) }
             }
         }
 

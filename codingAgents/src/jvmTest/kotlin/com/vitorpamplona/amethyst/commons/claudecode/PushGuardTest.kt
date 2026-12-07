@@ -106,7 +106,7 @@ class PushGuardTest {
                 .apply { environment().putAll(env + extra) }
                 .redirectErrorStream(true)
                 .start()
-        p.inputStream.readBytes()
+        val _ = p.inputStream.readBytes()
         return p.waitFor()
     }
 

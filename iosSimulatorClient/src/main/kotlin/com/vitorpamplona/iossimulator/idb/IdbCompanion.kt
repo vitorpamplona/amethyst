@@ -199,6 +199,8 @@ class IdbCompanion private constructor(
     private class ReadyLine(
         process: Process,
     ) {
+        // java.lang.Object, not Any: the waits below need its wait()/notifyAll().
+        @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
         private val lock = Object()
         private var found: Listening? = null
         private var ended = false

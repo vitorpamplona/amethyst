@@ -100,7 +100,7 @@ private suspend fun presentPicker(
             }
         picker.delegate = delegate
         cont.invokeOnCancellation {
-            delegate.hashCode() // holds the delegate until the picker answers or the caller leaves
+            val _ = delegate.hashCode() // holds the delegate until the picker answers or the caller leaves
             dispatch_async(dispatch_get_main_queue()) { picker.dismissViewControllerAnimated(true, completion = null) }
         }
         presenter.presentViewController(picker, animated = true, completion = null)

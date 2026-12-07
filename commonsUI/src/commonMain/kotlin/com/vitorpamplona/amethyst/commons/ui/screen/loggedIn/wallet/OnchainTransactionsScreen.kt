@@ -442,7 +442,7 @@ private fun handleTxClick(
     if (zap != null) {
         nav.nav(Route.Note(zap.id))
     } else {
-        runCatching { uriHandler.openUri("https://mempool.space/tx/${view.tx.txid}") }
+        val _ = runCatching { uriHandler.openUri("https://mempool.space/tx/${view.tx.txid}") }
     }
 }
 

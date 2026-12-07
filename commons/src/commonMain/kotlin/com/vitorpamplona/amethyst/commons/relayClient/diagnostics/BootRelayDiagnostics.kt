@@ -44,6 +44,7 @@ import kotlinx.coroutines.launch
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.plusAssign
 
 /**
  * Debug-only cold-start census: what every relay in the pool actually did, and why the ones
@@ -127,7 +128,7 @@ class BootRelayDiagnostics(
     private val listener =
         object : RelayConnectionListener {
             override fun onConnecting(relay: IRelayClient) {
-                record(relay.url).tentatives.addAndFetch(1)
+                record(relay.url).tentatives += 1
             }
 
             override fun onConnected(
@@ -136,8 +137,8 @@ class BootRelayDiagnostics(
                 compressed: Boolean,
             ) {
                 val r = record(relay.url)
-                r.opens.addAndFetch(1)
-                r.firstOpenAtMs.compareAndSet(0L, elapsed())
+                r.opens += 1
+                val _ = r.firstOpenAtMs.compareAndSet(0L, elapsed())
             }
 
             override fun onCannotConnect(
@@ -149,7 +150,7 @@ class BootRelayDiagnostics(
             }
 
             override fun onDisconnected(relay: IRelayClient) {
-                record(relay.url).disconnects.addAndFetch(1)
+                record(relay.url).disconnects += 1
             }
 
             override fun onSent(
@@ -160,8 +161,12 @@ class BootRelayDiagnostics(
             ) {
                 val r = record(relay.url)
                 when (cmd) {
-                    is ReqCmd -> r.reqsSent.addAndFetch(1)
-                    is AuthCmd -> r.authsSent.addAndFetch(1)
+                    is ReqCmd -> {
+                        r.reqsSent += 1
+                    }
+                    is AuthCmd -> {
+                        r.authsSent += 1
+                    }
                     else -> Unit
                 }
             }
@@ -173,12 +178,16 @@ class BootRelayDiagnostics(
             ) {
                 val r = record(relay.url)
                 when (msg) {
-                    is EventMessage -> r.events.addAndFetch(1)
-                    is EoseMessage -> {
-                        r.eoses.addAndFetch(1)
-                        r.firstEoseAtMs.compareAndSet(0L, elapsed())
+                    is EventMessage -> {
+                        r.events += 1
                     }
-                    is NoticeMessage -> r.notices.addAndFetch(1)
+                    is EoseMessage -> {
+                        r.eoses += 1
+                        val _ = r.firstEoseAtMs.compareAndSet(0L, elapsed())
+                    }
+                    is NoticeMessage -> {
+                        r.notices += 1
+                    }
                     is ClosedMessage -> r.bump(r.closed, prefixOf(msg.message))
                     else -> Unit
                 }

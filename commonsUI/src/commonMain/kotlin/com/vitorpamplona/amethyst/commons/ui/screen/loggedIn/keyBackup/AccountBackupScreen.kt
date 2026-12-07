@@ -482,6 +482,8 @@ private fun EncryptedKeyCard(
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
                     val encryptedValue = encrypted
                     if (encryptedValue == null) {
+                        // VisualTransformation is deprecated along with the value-based text fields this one still is.
+                        @Suppress("DEPRECATION")
                         val visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation()
 
                         OutlinedTextField(

@@ -176,7 +176,7 @@ class LocalGitObjectsTest {
                         .redirectErrorStream(true)
                         .apply { environment().putAll(ClaudeChat.noPushEnvironment()) }
                         .start()
-                p.inputStream.readBytes()
+                val _ = p.inputStream.readBytes()
                 return p.waitFor()
             }
             listOf(
@@ -213,7 +213,7 @@ class LocalGitObjectsTest {
                         .redirectErrorStream(true)
                         .apply { environment().putAll(env) }
                         .start()
-                p.inputStream.readBytes()
+                val _ = p.inputStream.readBytes()
                 return p.waitFor()
             }
             assertEquals(listOf(remote.absolutePath), ClaudeChat.remoteUrls(dir))

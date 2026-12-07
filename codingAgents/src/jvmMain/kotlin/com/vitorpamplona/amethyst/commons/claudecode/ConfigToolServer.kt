@@ -155,7 +155,7 @@ class ConfigToolServer(
                                     .map { it.url },
                             ),
                         ),
-                        counted(CardCountKey.TEST_WRITE_EPHEMERAL, RelayProbeWriteTest.EXPIRATION_SECONDS.toLong(), verbatim(RelayProbeWriteTest.KIND.toString())),
+                        counted(CardCountKey.TEST_WRITE_EPHEMERAL, RelayProbeWriteTest.EXPIRATION_SECONDS, verbatim(RelayProbeWriteTest.KIND.toString())),
                     )
                 }
             }

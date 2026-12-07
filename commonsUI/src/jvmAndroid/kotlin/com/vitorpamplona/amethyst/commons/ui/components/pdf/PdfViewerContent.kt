@@ -270,7 +270,7 @@ fun PdfViewerContent(
 
     // The reader takes focus so the page keys reach it without a click first.
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(handle) { runCatching { focusRequester.requestFocus() } }
+    LaunchedEffect(handle) { val _ = runCatching { focusRequester.requestFocus() } }
 
     Box(
         modifier =

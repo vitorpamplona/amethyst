@@ -615,6 +615,8 @@ fun TextSizeControl(
                 ) {
                     Text("A", fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
                 }
+                // Deprecated: the SliderState overload holds the value differently: not a drop-in.
+                @Suppress("DEPRECATION")
                 Slider(
                     value = index.toFloat(),
                     onValueChange = { onChange(steps[it.toInt().coerceIn(0, steps.lastIndex)]) },

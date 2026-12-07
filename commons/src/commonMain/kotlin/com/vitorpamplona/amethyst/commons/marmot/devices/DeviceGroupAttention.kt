@@ -112,9 +112,9 @@ class DeviceGroupAttentionState {
     /** How many link screens are open: one on top shows incoming requests itself, so no prompt. */
     val openLinkScreens: StateFlow<Int> = _openLinkScreens.asStateFlow()
 
-    fun dismissRequest(sessionId: HexKey) = _dismissedRequests.update { it.add(sessionId) }
+    fun dismissRequest(sessionId: HexKey) = _dismissedRequests.update { it.adding(sessionId) }
 
-    fun dismissSignIn(slot: HexKey) = _dismissedSignIns.update { it.add(slot) }
+    fun dismissSignIn(slot: HexKey) = _dismissedSignIns.update { it.adding(slot) }
 
     fun dismissUnlinked() {
         _unlinkedDismissed.value = true

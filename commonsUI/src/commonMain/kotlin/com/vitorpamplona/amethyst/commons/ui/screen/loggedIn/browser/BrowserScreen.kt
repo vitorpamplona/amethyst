@@ -476,6 +476,8 @@ private fun OmniBar(
             )
             Spacer(Modifier.width(12.dp))
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                // Deprecated: the TextFieldState overload holds text and selection differently: not a drop-in.
+                @Suppress("DEPRECATION")
                 BasicTextField(
                     value = field,
                     onValueChange = onValueChange,

@@ -70,12 +70,13 @@ object SignerConsentCoordinator {
                     // notification is what surfaces the prompt. Both are idempotent — the Activity is singleTop and
                     // observes [pending], and the notification uses a stable id, so concurrent requests just
                     // refresh the one prompt. Wrapped because a BAL-blocked launch can throw rather than no-op.
-                    runCatching {
-                        context.startActivity(
-                            Intent(context, SignerConsentActivity::class.java)
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-                        )
-                    }
+                    val _ =
+                        runCatching {
+                            context.startActivity(
+                                Intent(context, SignerConsentActivity::class.java)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                            )
+                        }
                     SignerConsentNotifier.show(
                         context = context,
                         activityClass = SignerConsentActivity::class.java,
@@ -99,12 +100,13 @@ object SignerConsentCoordinator {
      */
     fun resurfacePending(context: Context) {
         if (queue.pending.value.isEmpty()) return
-        runCatching {
-            context.startActivity(
-                Intent(context, SignerConsentActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            )
-        }
+        val _ =
+            runCatching {
+                context.startActivity(
+                    Intent(context, SignerConsentActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                )
+            }
     }
 
     fun complete(

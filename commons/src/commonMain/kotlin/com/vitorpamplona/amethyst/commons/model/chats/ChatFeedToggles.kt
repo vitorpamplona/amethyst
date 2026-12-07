@@ -193,7 +193,7 @@ class ChatFeedToggles(
         chatroomList.rooms.forEach { _, room ->
             room.messages.forEach { note -> (note.event as? DraftWrapEvent)?.let { if (draftRumor(it) == null) evicted += it } }
         }
-        evicted.forEach { decryptDraft(it) }
+        evicted.forEach { val _ = decryptDraft(it) }
     }
 
     /**

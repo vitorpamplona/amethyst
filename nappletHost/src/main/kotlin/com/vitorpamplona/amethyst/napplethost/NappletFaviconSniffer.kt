@@ -79,18 +79,19 @@ internal object NappletFaviconSniffer {
         handler.postDelayed({
             // The page navigated away — this navigation's icon is no longer interesting.
             if (webView.url != pageUrl) return@postDelayed
-            runCatching {
-                webView.evaluateJavascript(BrowserFaviconCapture.pollScript(seq)) { raw ->
-                    // WebView hands the polled object back JSON-encoded.
-                    val json = raw?.takeIf { it != "null" }?.let(::parseJsonObjectOrNull)
-                    when (val outcome = BrowserFaviconCapture.outcome(json?.stringOrNull("state"), json?.stringOrNull("data"))) {
-                        BrowserFaviconCapture.Outcome.Pending -> poll(webView, host, seq, pageUrl, attempt + 1, onIcon)
-                        is BrowserFaviconCapture.Outcome.Icon -> onIcon(host, outcome.bytes)
-                        // The page has no icon we could load. Leave it undecorated.
-                        BrowserFaviconCapture.Outcome.None -> Unit
+            val _ =
+                runCatching {
+                    webView.evaluateJavascript(BrowserFaviconCapture.pollScript(seq)) { raw ->
+                        // WebView hands the polled object back JSON-encoded.
+                        val json = raw?.takeIf { it != "null" }?.let(::parseJsonObjectOrNull)
+                        when (val outcome = BrowserFaviconCapture.outcome(json?.stringOrNull("state"), json?.stringOrNull("data"))) {
+                            BrowserFaviconCapture.Outcome.Pending -> poll(webView, host, seq, pageUrl, attempt + 1, onIcon)
+                            is BrowserFaviconCapture.Outcome.Icon -> onIcon(host, outcome.bytes)
+                            // The page has no icon we could load. Leave it undecorated.
+                            BrowserFaviconCapture.Outcome.None -> Unit
+                        }
                     }
                 }
-            }
         }, BrowserFaviconCapture.POLL_DELAYS_MS[attempt])
     }
 }

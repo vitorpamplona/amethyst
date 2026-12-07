@@ -157,7 +157,7 @@ fun UrlPreviewCard(
                     if (onCardClick != null) {
                         onCardClick()
                     } else {
-                        runCatching { uri.openUri(url) }
+                        val _ = runCatching { uri.openUri(url) }
                     }
                 },
                 onLongClick = {
@@ -171,7 +171,7 @@ fun UrlPreviewCard(
     val onOpenInBrowser: (() -> Unit)? =
         remember(hasCardClick, url, uri) {
             if (hasCardClick) {
-                { runCatching { uri.openUri(url) } }
+                { val _ = runCatching { uri.openUri(url) } }
             } else {
                 null
             }

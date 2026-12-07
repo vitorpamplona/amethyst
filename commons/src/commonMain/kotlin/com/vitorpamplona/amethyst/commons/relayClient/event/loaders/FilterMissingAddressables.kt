@@ -61,7 +61,7 @@ fun potentialRelaysToFindAddress(
         childNote.author?.outboxRelays()?.let { set.addAll(it) }
     }
 
-    note.reactions.map { reactionType ->
+    note.reactions.forEach { reactionType ->
         reactionType.value.forEach { childNote ->
             set.addAll(childNote.relays)
             childNote.author?.outboxRelays()?.let { set.addAll(it) }

@@ -61,6 +61,9 @@ class FeedCacheWindowTest {
     fun rowsComposedAheadAreNotSeenUntilTheyScrollIn() {
         val composed = mutableSetOf<Int>()
         val seen = mutableSetOf<Int>()
+
+        // The same deprecated constructor the app's remembered feed states use.
+        @Suppress("DEPRECATION")
         val state = LazyListState(FeedCacheWindow, 0, 0)
         lateinit var launcher: CoroutineScope
         // Rows 60 px tall in a 200 px list: rows 0..3 show, a screen ahead reaches row 7.

@@ -377,6 +377,8 @@ class HlsTorRelayTest {
                 val output = socket.openWriteChannel(autoFlush = true)
                 val input = socket.openReadChannel()
                 output.writeFully("GET $path HTTP/1.1\r\nHost: $host\r\nConnection: close\r\n\r\n".encodeToByteArray())
+                // readLine() would not end a line at a lone CR, as this does.
+                @Suppress("DEPRECATION")
                 return input
                     .readUTF8Line()
                     ?.split(' ')

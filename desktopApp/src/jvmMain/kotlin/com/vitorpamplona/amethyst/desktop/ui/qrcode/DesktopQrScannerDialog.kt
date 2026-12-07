@@ -194,7 +194,7 @@ fun DesktopQrScannerDialog(
             onDismiss = { rejected = null },
             onOpenLink = { url ->
                 rejected = null
-                runCatching { uriHandler.openUri(url) }
+                val _ = runCatching { uriHandler.openUri(url) }
                 currentOnDismiss()
             },
             onCopy = { text ->

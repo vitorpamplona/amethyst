@@ -560,7 +560,7 @@ object BuzzWorkflowCommands {
                 val err = async { proc.errorStream.readBytes().decodeToString() }
                 // Feed the task on stdin, but a command that never reads it (e.g. `printf …`) exits
                 // and closes the pipe first — tolerate the resulting broken pipe rather than abort.
-                runCatching { proc.outputStream.use { it.write(input.encodeToByteArray()) } }
+                val _ = runCatching { proc.outputStream.use { it.write(input.encodeToByteArray()) } }
                 proc.waitFor()
                 ExecResult(proc.exitValue(), out.await(), err.await())
             }

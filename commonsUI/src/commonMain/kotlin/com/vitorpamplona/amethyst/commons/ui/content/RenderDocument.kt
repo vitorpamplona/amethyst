@@ -324,7 +324,7 @@ private class DocumentUriHandler(
         if (route != null) {
             nav.nav(route)
         } else {
-            runCatching { platform.openUri(uri) }
+            val _ = runCatching { platform.openUri(uri) }
         }
     }
 }

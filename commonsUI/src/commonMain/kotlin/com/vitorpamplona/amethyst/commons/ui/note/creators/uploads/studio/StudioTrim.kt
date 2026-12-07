@@ -232,7 +232,7 @@ internal fun StudioTrimStage(
         if (frame != null) {
             AsyncImage(model = frame, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
         }
-        if (playing && duration != null) {
+        if (playing) {
             if (trimmedGif != null) {
                 // The trimmed copy itself: it loops the kept frames as the note will.
                 CroppedImage(trimmedGif, null, null, ContentScale.Fit, Modifier.fillMaxSize(), animated = true)

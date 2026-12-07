@@ -184,7 +184,6 @@ class AccountToolServer(
             is UploadingState.Finished ->
                 when (val done = result.result) {
                     is UploadOrchestrator.OrchestratorResult.ServerResult -> HostToolResult("Uploaded: ${done.url}\nPut this link in a post to share it.")
-                    else -> HostToolResult("The upload finished without a link.", isError = true)
                 }
             is UploadingState.Error -> HostToolResult("The upload failed: ${result.error.name.lowercase().replace('_', ' ')} ${result.params.joinToString(" ")}".trim(), isError = true)
         }

@@ -43,12 +43,13 @@ object SignerConnectCoordinator {
     /** Brings the dialog back when requests still wait on it (see SignerConsentCoordinator.resurfacePending). */
     fun resurfacePending(context: Context) {
         if (queue.pending.value.isEmpty()) return
-        runCatching {
-            context.startActivity(
-                Intent(context, SignerConnectActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            )
-        }
+        val _ =
+            runCatching {
+                context.startActivity(
+                    Intent(context, SignerConnectActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                )
+            }
     }
 
     suspend fun requestConnect(
@@ -62,13 +63,14 @@ object SignerConnectCoordinator {
                 // Fast path when Amethyst already owns the foreground; the full-screen-intent notification
                 // below is what surfaces the dialog when a connect request arrives while backgrounded (see
                 // SignerConsentNotifier). Wrapped because a BAL-blocked launch can throw on some OEMs.
-                runCatching {
-                    context.startActivity(
-                        Intent(context, SignerConnectActivity::class.java)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                            .putExtra(EXTRA_TOKEN, request.token),
-                    )
-                }
+                val _ =
+                    runCatching {
+                        context.startActivity(
+                            Intent(context, SignerConnectActivity::class.java)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                                .putExtra(EXTRA_TOKEN, request.token),
+                        )
+                    }
                 notificationId =
                     SignerConsentNotifier.show(
                         context = context,

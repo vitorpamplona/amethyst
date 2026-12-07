@@ -73,11 +73,12 @@ internal fun androidNappletFiles(
         override fun close() {
             // First, so a webxdc download stops at its next read instead of moving to the next server.
             files.close()
-            runCatching {
-                client.dispatcher.cancelAll()
-                client.dispatcher.executorService.shutdown()
-                client.connectionPool.evictAll()
-            }
+            val _ =
+                runCatching {
+                    client.dispatcher.cancelAll()
+                    client.dispatcher.executorService.shutdown()
+                    client.connectionPool.evictAll()
+                }
         }
     }
 }

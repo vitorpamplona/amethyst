@@ -768,7 +768,7 @@ private suspend fun probeSourceMetadata(
         } catch (_: Exception) {
             null
         } finally {
-            runCatching { retriever.release() }
+            val _ = runCatching { retriever.release() }
         }
     }
 

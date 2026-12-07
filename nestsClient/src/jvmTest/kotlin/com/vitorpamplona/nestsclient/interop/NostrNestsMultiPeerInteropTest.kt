@@ -138,11 +138,11 @@ class NostrNestsMultiPeerInteropTest {
                     assertFrameSequence(collectedB.await(), FRAMES_FANOUT, "$scope/listenerB")
                 }
 
-                runCatching { subA.unsubscribe() }
-                runCatching { subB.unsubscribe() }
-                runCatching { listenerA.close() }
-                runCatching { listenerB.close() }
-                runCatching { speaker.close() }
+                val _ = runCatching { subA.unsubscribe() }
+                val _ = runCatching { subB.unsubscribe() }
+                val _ = runCatching { listenerA.close() }
+                val _ = runCatching { listenerB.close() }
+                val _ = runCatching { speaker.close() }
             } finally {
                 capture.stop()
                 supervisor.cancelAndJoin()
@@ -257,11 +257,11 @@ class NostrNestsMultiPeerInteropTest {
                     )
                 }
 
-                runCatching { subA.unsubscribe() }
-                runCatching { subB.unsubscribe() }
-                runCatching { listener.close() }
-                runCatching { speakerA.close() }
-                runCatching { speakerB.close() }
+                val _ = runCatching { subA.unsubscribe() }
+                val _ = runCatching { subB.unsubscribe() }
+                val _ = runCatching { listener.close() }
+                val _ = runCatching { speakerA.close() }
+                val _ = runCatching { speakerB.close() }
             } finally {
                 captureA.stop()
                 captureB.stop()
@@ -326,7 +326,7 @@ class NostrNestsMultiPeerInteropTest {
                     fail("[$scope] unexpected rejection message: $msg")
                 }
 
-                runCatching { listener.close() }
+                val _ = runCatching { listener.close() }
             } finally {
                 supervisor.cancelAndJoin()
             }

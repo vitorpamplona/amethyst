@@ -68,6 +68,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.onScreenSlotI
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.slotVisibleFraction
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.onSurface65
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.useContents
@@ -416,7 +417,7 @@ private fun rememberCapturedIcon(
 }
 
 /** [this] bitmap as a UIImage at the screen's scale. */
-@OptIn(ExperimentalForeignApi::class)
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 private fun ImageBitmap.toUIImage(density: Density): UIImage {
     val bytes =
         Image.makeFromBitmap(asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)?.bytes

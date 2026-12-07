@@ -90,7 +90,7 @@ class EmojiChoices private constructor(
                     code != null -> bare.add(code)
                     else -> {
                         unicode.add(choice)
-                        byBase.getOrPut(choice.withoutVariationSelector()) { choice }
+                        val _ = byBase.getOrPut(choice.withoutVariationSelector()) { choice }
                     }
                 }
             }

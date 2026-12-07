@@ -91,8 +91,8 @@ class LiveClaudeCodeTest {
                     val store = ClaudeSessionStore()
                     val info = assertNotNull(store.session(assertNotNull(sessionId)))
                     assertEquals("Live test", info.title)
-                    assertTrue(store.transcript(sessionId!!).isNotEmpty())
-                    store.delete(sessionId!!)
+                    assertTrue(store.transcript(sessionId).isNotEmpty())
+                    store.delete(sessionId)
                 }
             }
         } finally {

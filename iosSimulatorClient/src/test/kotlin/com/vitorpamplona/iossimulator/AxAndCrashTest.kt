@@ -276,7 +276,7 @@ class XcodeAppTargetsTest {
                     if (command.first().endsWith("xcodegen")) File(root, "Amethyst.xcodeproj").mkdirs()
                     FakeRunner.ok()
                 }
-            runCatching { runBlocking { XcodeBuilder(File("/usr/bin/xcrun"), runner, File("/opt/homebrew/bin/xcodegen")).build(target, "Amethyst", "UDID", File(root, "build/run.log")) } }
+            val _ = runCatching { runBlocking { XcodeBuilder(File("/usr/bin/xcrun"), runner, File("/opt/homebrew/bin/xcodegen")).build(target, "Amethyst", "UDID", File(root, "build/run.log")) } }
             // Generated from scratch: no --use-cache, whose cache can't see the project is gone.
             assertEquals(listOf("/opt/homebrew/bin/xcodegen", "generate", "--spec", File(root, "project.yml").path), runner.commands.first())
         } finally {

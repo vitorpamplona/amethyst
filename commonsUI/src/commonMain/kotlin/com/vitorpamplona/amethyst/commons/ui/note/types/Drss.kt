@@ -1036,7 +1036,7 @@ fun RenderDrssProvenance(
                         DrssChip(
                             label = stringRes(Res.string.drss_provenance_via, sourceHost(source)),
                             icon = MaterialSymbols.Link,
-                            onClick = if (isUrl) ({ runCatching { uriHandler.openUri(source) } }) else null,
+                            onClick = if (isUrl) ({ val _ = runCatching { uriHandler.openUri(source) } }) else null,
                         )
                     }
                 }

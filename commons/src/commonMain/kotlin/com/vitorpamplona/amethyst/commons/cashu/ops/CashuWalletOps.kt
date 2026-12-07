@@ -65,9 +65,9 @@ import com.vitorpamplona.quartz.nip61Nutzaps.redemption.notifySender
 import com.vitorpamplona.quartz.nip87Ecash.cashu.CashuMintEvent
 import com.vitorpamplona.quartz.nip87Ecash.recommendation.MintRecommendationEvent
 import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.Secp256k1InstanceKotlin
 import com.vitorpamplona.quartz.utils.concurrent.ConcurrentMap
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
-import com.vitorpamplona.quartz.utils.secp256k1.Secp256k1
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -186,7 +186,7 @@ class CashuWalletOps(
         require(mints.isNotEmpty()) { "Wallet must have at least one mint" }
 
         val priv = (p2pkPrivkeyHex?.takeIf { it.isNotBlank() } ?: Bdhke.randomScalar().toHexKey())
-        val pubKeyHex = Secp256k1.pubKeyCompress(Secp256k1.pubkeyCreate(priv.hexToByteArray())).toHexKey()
+        val pubKeyHex = Secp256k1InstanceKotlin.compressedPubKeyFor(priv.hexToByteArray()).toHexKey()
 
         val walletTemplate = CashuWalletEvent.build(mints, priv, signer)
         val walletEvent = signer.sign(walletTemplate)
@@ -279,7 +279,7 @@ class CashuWalletOps(
         // request later. Mints that don't support NUT-20 ignore the
         // pubkey field (per spec), so always-on is safe.
         val signingPriv = Bdhke.randomScalar()
-        val signingPub = Secp256k1.pubKeyCompress(Secp256k1.pubkeyCreate(signingPriv)).toHexKey()
+        val signingPub = Secp256k1InstanceKotlin.compressedPubKeyFor(signingPriv).toHexKey()
         val response = ops(mintUrl).requestMintQuote(amountSats, signingPubkey = signingPub)
         val quoteTemplate =
             CashuMintQuoteEvent.build(
@@ -503,7 +503,9 @@ class CashuWalletOps(
         nextCounter: Long,
     ) {
         val delta = (nextCounter - peekCashuCounter(keysetId)).coerceAtLeast(0L)
-        if (delta > 0) reserveCashuCounters(keysetId, delta.toInt())
+        if (delta > 0) {
+            val _ = reserveCashuCounters(keysetId, delta.toInt())
+        }
     }
 
     /**
@@ -2123,8 +2125,8 @@ private fun p2pkKeyIndex(vararg privKeysHex: String?): Map<String, String> =
                 // toHexKey() emits lowercase, matching the lowercased x-only the
                 // resolver is queried with (see P2PKRedeem.xOnly).
                 val xOnly =
-                    Secp256k1
-                        .pubKeyCompress(Secp256k1.pubkeyCreate(hex.hexToByteArray()))
+                    Secp256k1InstanceKotlin
+                        .compressedPubKeyFor(hex.hexToByteArray())
                         .toHexKey()
                         .lastHex64()
                 put(xOnly, hex)

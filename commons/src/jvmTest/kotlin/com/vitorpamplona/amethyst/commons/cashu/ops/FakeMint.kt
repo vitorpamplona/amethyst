@@ -31,7 +31,7 @@ import com.vitorpamplona.quartz.nip60Cashu.mintApi.MeltBolt11RequestDto
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpResponse
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpTransport
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.SwapRequestDto
-import com.vitorpamplona.quartz.utils.secp256k1.Secp256k1
+import com.vitorpamplona.quartz.utils.Secp256k1InstanceKotlin
 import kotlinx.serialization.json.Json
 import java.io.IOException
 
@@ -71,7 +71,7 @@ internal class FakeMint(
 
     private val json = Json { ignoreUnknownKeys = true }
     private val privKey = RandomInstance.bytes(32)
-    private val pubKeyHex = Secp256k1.pubKeyCompress(Secp256k1.pubkeyCreate(privKey)).toHexKey()
+    private val pubKeyHex = Secp256k1InstanceKotlin.compressedPubKeyFor(privKey).toHexKey()
     private val spent = HashSet<String>()
     private val pending = HashSet<String>()
 

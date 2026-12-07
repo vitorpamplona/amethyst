@@ -242,7 +242,7 @@ class EmbeddedNostrAppController(
         send(NappletEmbedContract.MSG_CLOSE_SESSION)
         tornDown = true
         if (bound) {
-            runCatching { appContext.unbindService(connection) }
+            val _ = runCatching { appContext.unbindService(connection) }
             bound = false
         }
         // This controller's launch token dies with it (every session it re-creates reuses the token, so it
@@ -447,7 +447,7 @@ class EmbeddedNostrAppController(
                         putInt(NappletHostContract.EXTRA_PROXY_PORT, EmbeddedTabFactory.currentTorPort())
                     }
             }
-        runCatching { serviceMessenger?.send(msg) }
+        val _ = runCatching { serviceMessenger?.send(msg) }
         // Replay a pause / the attended state decided before we had a messenger to send it on
         // (parked-before-bound), so a never-shown applet doesn't start running or acting. Messenger preserves
         // order, so these land after CREATE in the host.
@@ -659,7 +659,7 @@ class EmbeddedNostrAppController(
                         block()
                     }
             }
-        runCatching { serviceMessenger?.send(msg) }
+        val _ = runCatching { serviceMessenger?.send(msg) }
     }
 
     private companion object {

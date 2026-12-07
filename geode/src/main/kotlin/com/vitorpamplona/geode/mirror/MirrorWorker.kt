@@ -799,8 +799,8 @@ class MirrorWorker(
     override fun close() {
         // Close the client first so no listener callback races the
         // channel close below.
-        upSessions.forEach { runCatching { it.close() } }
-        runCatching { client.close() }
+        upSessions.forEach { val _ = runCatching { it.close() } }
+        val _ = runCatching { client.close() }
         inbound.close()
         scope.cancel()
         // Wait (bounded) for the workers to land: a coverage.record racing

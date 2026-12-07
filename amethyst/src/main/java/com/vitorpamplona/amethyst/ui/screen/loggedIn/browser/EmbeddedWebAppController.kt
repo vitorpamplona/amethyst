@@ -279,7 +279,7 @@ class EmbeddedWebAppController(
         send(NappletBrowserContract.MSG_CLOSE_SESSION) {}
         tornDown = true
         if (bound) {
-            runCatching { appContext.unbindService(connection) }
+            val _ = runCatching { appContext.unbindService(connection) }
             bound = false
         }
         // Drop refs so an evicted controller doesn't pin the surface view or the remote messenger.
@@ -513,7 +513,7 @@ class EmbeddedWebAppController(
                         putString(NappletBrowserContract.KEY_WEBVIEW_PROFILE, NappletWebViewProfiles.current())
                     }
             }
-        runCatching { serviceMessenger?.send(msg) }
+        val _ = runCatching { serviceMessenger?.send(msg) }
         // Messenger keeps order, so these land after the CREATE and are stored on the new tab.
         if (textZoom != BrowserChrome.DEFAULT_TEXT_ZOOM) setTextZoom(textZoom)
         if (desktopSite) setDesktopSite(true)
@@ -865,7 +865,7 @@ class EmbeddedWebAppController(
                         block()
                     }
             }
-        runCatching { serviceMessenger?.send(msg) }
+        val _ = runCatching { serviceMessenger?.send(msg) }
     }
 
     private companion object {

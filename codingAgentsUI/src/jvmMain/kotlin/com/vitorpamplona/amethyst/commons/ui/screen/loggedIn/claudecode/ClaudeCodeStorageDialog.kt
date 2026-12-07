@@ -251,7 +251,8 @@ private fun ContainersSection() {
                     onValueChange = { token = it },
                     placeholder = stringRes(Res.string.claude_code_container_token),
                     modifier = Modifier.weight(1f),
-                    visualTransformation = PasswordVisualTransformation(),
+                    // VisualTransformation is deprecated along with the value-based text fields this one still is.
+                    visualTransformation = @Suppress("DEPRECATION") PasswordVisualTransformation(),
                 )
                 TextButton(enabled = token.isNotBlank() && !working, onClick = {
                     viewModel.saveToken(token)

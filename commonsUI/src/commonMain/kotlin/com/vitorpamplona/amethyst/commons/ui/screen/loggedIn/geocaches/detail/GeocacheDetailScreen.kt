@@ -432,9 +432,10 @@ private fun GeocacheNavigateRow(
     val unnamedLabel = stringRes(Res.string.geocache_unnamed)
     OutlinedButton(onClick = {
         val label = name.ifBlank { unnamedLabel }
-        runCatching {
-            uriHandler.openUri("geo:$latitude,$longitude?q=$latitude,$longitude($label)")
-        }
+        val _ =
+            runCatching {
+                uriHandler.openUri("geo:$latitude,$longitude?q=$latitude,$longitude($label)")
+            }
     }) {
         Icon(
             symbol = MaterialSymbols.MyLocation,

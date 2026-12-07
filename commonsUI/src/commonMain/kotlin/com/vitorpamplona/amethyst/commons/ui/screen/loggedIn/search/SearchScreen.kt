@@ -691,7 +691,8 @@ private fun SearchTextField(
                     innerTextField = innerTextField,
                     enabled = true,
                     singleLine = true,
-                    visualTransformation = VisualTransformation.None,
+                    // VisualTransformation is deprecated along with the value-based text fields this one still is.
+                    visualTransformation = @Suppress("DEPRECATION") VisualTransformation.None,
                     interactionSource = interactionSource,
                     shape = RoundedCornerShape(25.dp),
                     leadingIcon = { SearchIcon(modifier = Size20Modifier, MaterialTheme.colorScheme.placeholderText) },

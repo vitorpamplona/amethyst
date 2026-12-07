@@ -26,7 +26,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
@@ -279,7 +278,7 @@ class Simctl(
                 .mapNotNull { m -> m.groupValues[1].toIntOrNull()?.let { m.groupValues[2] to it } }
                 .toMap()
 
-        private fun JsonObject.str(name: String): String? = (this[name] as? JsonElement)?.let { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull() }
+        private fun JsonObject.str(name: String): String? = this[name]?.let { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull() }
 
         private fun JsonObject.bool(name: String): Boolean? = this[name]?.let { runCatching { it.jsonPrimitive.booleanOrNull }.getOrNull() }
     }

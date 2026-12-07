@@ -602,13 +602,14 @@ private fun LocationRow(location: String) {
             Modifier
                 .fillMaxWidth()
                 .clickable {
-                    runCatching {
-                        val trimmed = location.trim()
-                        // `geo:0,0?q=<location>` is the Android geo URI; the user's installed maps
-                        // app handles it. runCatching swallows the failure when no handler is
-                        // installed — we don't have anywhere useful to fall back to.
-                        uriHandler.openUri(if (isUrl) trimmed else "geo:0,0?q=${encodeUriComponent(trimmed)}")
-                    }
+                    val _ =
+                        runCatching {
+                            val trimmed = location.trim()
+                            // `geo:0,0?q=<location>` is the Android geo URI; the user's installed maps
+                            // app handles it. runCatching swallows the failure when no handler is
+                            // installed — we don't have anywhere useful to fall back to.
+                            uriHandler.openUri(if (isUrl) trimmed else "geo:0,0?q=${encodeUriComponent(trimmed)}")
+                        }
                 }.padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -504,7 +504,7 @@ class FrontPageViewModel(
         // Every pick replaces the write still waiting, including one that needs no write: typing a
         // character and deleting it within the pause must not save the character.
         if (key == null || picked.isEmpty()) return settingsWrite.submit(null)
-        viewModelScope.launch { runCatching { printer.memory.set(key.url, picked) } }
+        viewModelScope.launch { val _ = runCatching { printer.memory.set(key.url, picked) } }
         // A pick the schedule already names needs no write, unless an older pick is being written
         // now: then this one is written after it, so the older one doesn't stay.
         val needed = !(picked == namedModel.value && task.value?.let { ObserverParams.keyChoice(it)?.matches(key) } == true)

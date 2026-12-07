@@ -1356,6 +1356,8 @@ class Account(
                         relays =
                             outboxRelays.flow.value
                                 .ifEmpty {
+                                    // allWriteRelaysNorm() would add local relays to this fallback: a behaviour change.
+                                    @Suppress("DEPRECATION")
                                     settings.backupNIP65RelayList
                                         ?.writeRelaysNorm()
                                         ?.toSet()

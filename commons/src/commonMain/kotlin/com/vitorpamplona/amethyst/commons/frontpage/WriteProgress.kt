@@ -101,7 +101,7 @@ fun latestSection(
     for (regex in listOf(HEADING, KICKER)) {
         regex.findAll(window).forEach { match ->
             val text = plainText(match.groupValues[2])
-            if (text.isNotEmpty() && !text.equals(MASTHEAD, ignoreCase = true) && (best == null || match.range.last > best!!.range.last)) best = match
+            if (text.isNotEmpty() && !text.equals(MASTHEAD, ignoreCase = true) && (best == null || match.range.last > best.range.last)) best = match
         }
     }
     return best?.let { cut(plainText(it.groupValues[2])) }

@@ -112,7 +112,7 @@ object MediaRelay {
                 } catch (e: Exception) {
                     // Whatever went wrong, the engine gets an answer rather than a dropped socket.
                     Log.d(TAG) { "Relay request failed: ${e.message}" }
-                    runCatching { exchange.sendResponseHeaders(502, -1) }
+                    val _ = runCatching { exchange.sendResponseHeaders(502, -1) }
                 } finally {
                     exchange.close()
                 }
@@ -314,7 +314,7 @@ object MediaRelay {
             // The engine hung up mid-stream (a seek, a stop), the upstream failed, or the engine was cut off.
             Log.d(TAG) { "Relay of $original ended: ${e.message}" }
             VideoTimeline.mark(original) { "relay ${range ?: "whole"}: ended after ${System.currentTimeMillis() - started} ms (${e.message})" }
-            runCatching { exchange.sendResponseHeaders(502, -1) }
+            val _ = runCatching { exchange.sendResponseHeaders(502, -1) }
         } finally {
             release(session, request)
         }
@@ -401,12 +401,12 @@ object MediaRelay {
                         while (true) {
                             val n = input.read(buf)
                             if (n < 0) break
-                            cache?.let { c -> runCatching { c.write(buf, n) } }
+                            cache?.let { c -> val _ = runCatching { c.write(buf, n) } }
                             out.write(buf, 0, n)
                         }
                     }
                 } finally {
-                    cache?.let { c -> runCatching { c.close() } }
+                    cache?.let { c -> val _ = runCatching { c.close() } }
                 }
             }
         } catch (e: IOException) {
@@ -465,13 +465,13 @@ object MediaRelay {
                     val n = input.read(buf)
                     if (n < 0) break
                     // Kept first: what the engine read before hanging up is worth keeping too.
-                    cache?.let { runCatching { it.write(buf, n) } }
+                    cache?.let { val _ = runCatching { it.write(buf, n) } }
                     exchange.responseBody.write(buf, 0, n)
                     offset = offset?.plus(n)
                 }
                 if (!yielded) break
                 current.close()
-                cache?.let { runCatching { it.close() } }
+                cache?.let { val _ = runCatching { it.close() } }
                 cache = null
                 val started = System.currentTimeMillis()
                 exempt = !awaitTurn(session)
@@ -499,13 +499,15 @@ object MediaRelay {
             }
         } finally {
             if (current !== response) current.close()
-            cache?.let { runCatching { it.close() } }
+            cache?.let { val _ = runCatching { it.close() } }
             resumed.forEach { release(session, it) }
         }
     }
 
     // The engine the user watches, and whether its video is still starting: until it moves, every
     // other engine's stream gives way (see sendBody). Guarded by foregroundLock.
+    // java.lang.Object, not Any: the waits below need its wait()/notifyAll().
+    @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
     private val foregroundLock = Object()
     private var foreground: String? = null
     private var foregroundStarting = false

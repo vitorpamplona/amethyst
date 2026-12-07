@@ -102,7 +102,7 @@ class VideoHeadPrefetcher(
         attempted[url] = retryAt
         if (attempted.size > MAX_REMEMBERED) {
             val iterator = attempted.keys.iterator()
-            iterator.next()
+            val _ = iterator.next()
             iterator.remove()
         }
     }

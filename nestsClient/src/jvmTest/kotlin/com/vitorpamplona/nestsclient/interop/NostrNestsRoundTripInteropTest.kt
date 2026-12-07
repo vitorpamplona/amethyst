@@ -218,10 +218,10 @@ class NostrNestsRoundTripInteropTest {
 
                 // Tear down in reverse order. unsubscribe first so the
                 // publisher doesn't fan out into a closed listener.
-                runCatching { subscription.unsubscribe() }
-                runCatching { broadcast.close() }
-                runCatching { listener.close() }
-                runCatching { speaker.close() }
+                val _ = runCatching { subscription.unsubscribe() }
+                val _ = runCatching { broadcast.close() }
+                val _ = runCatching { listener.close() }
+                val _ = runCatching { speaker.close() }
             } finally {
                 capture.stop()
                 supervisor.cancelAndJoin()

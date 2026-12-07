@@ -97,7 +97,7 @@ fun OfficialNipScreen(
     Scaffold(
         topBar = {
             TopBarWithBackButton(stringRes(Res.string.nip_number, number), nav) {
-                IconButton(onClick = { runCatching { uriHandler.openUri(NipLinks.repoUrl(number)) } }) {
+                IconButton(onClick = { val _ = runCatching { uriHandler.openUri(NipLinks.repoUrl(number)) } }) {
                     Icon(MaterialSymbols.AutoMirrored.OpenInNew, contentDescription = stringRes(Res.string.nip_open_on_github))
                 }
             }

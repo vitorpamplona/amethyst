@@ -337,7 +337,7 @@ class IosNappletSocksRouter(
                 if (read > 0) to.writeFully(buffer, 0, read)
             }
         } finally {
-            runCatching { to.flushAndClose() }
+            val _ = runCatching { to.flushAndClose() }
         }
     }
 

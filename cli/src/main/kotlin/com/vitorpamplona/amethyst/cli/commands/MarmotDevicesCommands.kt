@@ -379,7 +379,7 @@ object MarmotDevicesCommands {
                         shown = code
                         showCode(code, codeFile)
                         // An answer typed before this code was shown is not an answer to it.
-                        while (lines?.tryReceive()?.isSuccess == true) Unit
+                        while (lines?.tryReceive()?.isSuccess == true) {}
                     }
                     return when (confirm) {
                         "yes" -> true

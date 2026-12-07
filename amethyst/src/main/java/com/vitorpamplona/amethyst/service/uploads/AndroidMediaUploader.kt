@@ -287,7 +287,7 @@ class AndroidMediaUploader(
                             UploadNotice.UploadedToAnotherServer(
                                 chosenServer = BlossomServerUrl.domain(selected.baseUrl),
                                 usedServer = BlossomServerUrl.domain(server.baseUrl),
-                                reason = refused.params.firstOrNull()?.toString(),
+                                reason = refused.params.firstOrNull(),
                             )
                         return withNotice(result, notice)
                     }
@@ -917,7 +917,7 @@ class AndroidMediaUploader(
         withContext(Dispatchers.IO) {
             val resolver = appContext.contentResolver
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            runCatching { resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } }
+            val _ = runCatching { resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } }
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
             val orientation =
                 runCatching { resolver.openInputStream(uri)?.use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) } }
@@ -1028,7 +1028,7 @@ class AndroidMediaUploader(
     private fun imageStats(uri: Uri): ImageFileStats {
         val resolver = appContext.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        runCatching { resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } }
+        val _ = runCatching { resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } }
         val width = bounds.outWidth.takeIf { it > 0 }
         val height = bounds.outHeight.takeIf { it > 0 }
         val sideways = runCatching { resolver.openInputStream(uri)?.use { ExifInterface(it).rotationDegrees % 180 != 0 } }.getOrNull() == true

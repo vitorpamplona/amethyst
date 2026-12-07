@@ -162,7 +162,7 @@ private fun speciesList(
             if (reference != null) {
                 val link =
                     LinkAnnotation.Url(reference, TextLinkStyles(linkedName)) {
-                        runCatching { uriHandler.openUri(reference) }
+                        val _ = runCatching { uriHandler.openUri(reference) }
                     }
                 withLink(link) { append(entry.name) }
             } else {

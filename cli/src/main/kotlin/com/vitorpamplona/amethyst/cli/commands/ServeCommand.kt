@@ -143,8 +143,8 @@ object ServeCommand {
 
         Runtime.getRuntime().addShutdownHook(
             Thread {
-                runCatching { server.stop() }
-                runCatching { relay.close() }
+                val _ = runCatching { server.stop() }
+                val _ = runCatching { relay.close() }
             },
         )
 

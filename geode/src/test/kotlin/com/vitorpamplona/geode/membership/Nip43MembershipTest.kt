@@ -92,7 +92,7 @@ class Nip43MembershipTest {
 
     @AfterTest
     fun teardown() {
-        engines.forEach { runCatching { it.close() } }
+        engines.forEach { val _ = runCatching { it.close() } }
         dir.deleteRecursively()
     }
 

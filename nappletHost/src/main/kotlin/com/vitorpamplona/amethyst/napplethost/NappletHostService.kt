@@ -161,7 +161,7 @@ class NappletHostService : Service() {
         tabs.values.toList().forEach(::closeTab)
         tabs.clear()
         if (brokerBound) {
-            runCatching { unbindService(brokerConnection) }
+            val _ = runCatching { unbindService(brokerConnection) }
             brokerBound = false
         }
         super.onDestroy()

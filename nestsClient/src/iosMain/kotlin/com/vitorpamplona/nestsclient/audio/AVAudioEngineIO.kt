@@ -118,7 +118,6 @@ class AVAudioEngineCapture(
         val inputFormat = input.outputFormatForBus(0u)
         val converter =
             AVAudioConverter(fromFormat = inputFormat, toFormat = target)
-                ?: throw AudioException(AudioException.Kind.DeviceUnavailable, "No converter from the microphone's format")
         pending = ShortArray(0)
         input.installTapOnBus(0u, bufferSize = TAP_BUFFER_FRAMES, format = inputFormat) { buffer, _ ->
             if (buffer != null) convertAndQueue(converter, buffer, inputFormat.sampleRate)
@@ -136,7 +135,7 @@ class AVAudioEngineCapture(
         inputRate: Double,
     ) {
         val capacity = (buffer.frameLength.toDouble() * AudioFormat.SAMPLE_RATE_HZ / inputRate).toUInt() + 32u
-        val out = AVAudioPCMBuffer(pCMFormat = target, frameCapacity = capacity) ?: return
+        val out = AVAudioPCMBuffer(pCMFormat = target, frameCapacity = capacity)
         var supplied = false
         converter.convertToBuffer(out, error = null) { _, status ->
             if (supplied) {
@@ -214,7 +213,6 @@ class AVAudioEnginePlayer(
     private val player = AVAudioPlayerNode()
     private val format =
         AVAudioFormat(standardFormatWithSampleRate = sampleRate.toDouble(), channels = channelCount.toUInt())
-            ?: throw AudioException(AudioException.Kind.DeviceUnavailable, "No playback format for $sampleRate Hz")
     private val queued = AtomicInt(0)
 
     // Buffers scheduled before a restart may never report back; their callbacks are ignored.
@@ -244,7 +242,7 @@ class AVAudioEnginePlayer(
         if (pcm.isEmpty()) return
         if (!ensureRunning()) return
         val frames = pcm.size / channelCount
-        val buffer = AVAudioPCMBuffer(pCMFormat = format, frameCapacity = frames.toUInt()) ?: return
+        val buffer = AVAudioPCMBuffer(pCMFormat = format, frameCapacity = frames.toUInt())
         buffer.frameLength = frames.toUInt()
         val channels = buffer.floatChannelData ?: return
         for (channel in 0 until channelCount) {
@@ -256,8 +254,12 @@ class AVAudioEnginePlayer(
             if (!engine.isRunning()) return
         }
         val scheduledIn = generation.value
-        queued.incrementAndGet()
-        player.scheduleBuffer(buffer) { if (generation.value == scheduledIn) queued.decrementAndGet() }
+        val _ = queued.incrementAndGet()
+        player.scheduleBuffer(buffer) {
+            if (generation.value == scheduledIn) {
+                val _ = queued.decrementAndGet()
+            }
+        }
     }
 
     /**
@@ -275,7 +277,7 @@ class AVAudioEnginePlayer(
         lastRestartAttempt = TimeSource.Monotonic.markNow()
         if (!activateRoomAudioSession()) return false
         player.stop()
-        generation.incrementAndGet()
+        val _ = generation.incrementAndGet()
         queued.value = 0
         engine.prepare()
         if (!engine.startAndReturnError(null)) return false

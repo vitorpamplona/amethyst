@@ -351,7 +351,6 @@ data class DockLayout(
                 if (target.index !in 0..cols.size) return null
                 cols.add(target.index, MutableColumn(mutableListOf(MutableSlot(mutableListOf(moved), id, 1f)), null))
             }
-            else -> return null
         }
 
         // The old place goes, by identity: the new one holds an equal id.

@@ -40,8 +40,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -230,9 +230,9 @@ fun CalendarDateBadge(startSeconds: Long?) {
             SearchDate.civilFromDays(LocalClock.epochDayCounter().epochDay(startSeconds))
         }
     val day = localDate.day.toString()
-    // Keyed on Locale.current so a locale change while the app runs re-formats
+    // Keyed on LocalLocale.current so a locale change while the app runs re-formats
     // the month name instead of leaving it in the old language.
-    val locale = Locale.current
+    val locale = LocalLocale.current
     val month = remember(startSeconds, locale) { monthShortFormatter.format(startSeconds * 1000).uppercase() }
 
     Column(

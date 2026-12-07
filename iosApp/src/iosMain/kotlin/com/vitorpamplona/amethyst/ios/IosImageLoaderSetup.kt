@@ -24,6 +24,7 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
+import coil3.annotation.ExperimentalCoilApi
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import coil3.network.NetworkClient
@@ -49,7 +50,7 @@ import okio.Path
  * `blossom:` URIs come with Blossom on iOS (A2).
  */
 object IosImageLoaderSetup {
-    @OptIn(DelicateCoilApi::class)
+    @OptIn(DelicateCoilApi::class, ExperimentalCoilApi::class)
     fun setup(
         httpClient: (url: String) -> HttpClient,
         cacheDir: Path,

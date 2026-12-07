@@ -245,7 +245,7 @@ class NestPlayer(
                                 Log.d("NestPlay") {
                                     "NestPlayer publisher boundary: trackAlias $lastTrackAlias → ${obj.trackAlias}; rebuilding decoder"
                                 }
-                                runCatching { decoder.release() }
+                                val _ = runCatching { decoder.release() }
                                 decoder = replacement
                             }
                         }
@@ -339,8 +339,8 @@ class NestPlayer(
         Log
             .d("NestPlay") { "NestPlayer.stop()" }
         job?.cancelAndJoin()
-        runCatching { player.stop() }
-        runCatching { decoder.release() }
+        val _ = runCatching { player.stop() }
+        val _ = runCatching { decoder.release() }
     }
 
     companion object {

@@ -34,7 +34,7 @@ suspend fun <T> retryIfException(
     var currentDelay = delayMs
     while (tentative < maxRetries) {
         try {
-            func()
+            val _ = func()
 
             // if it works, finishes.
             return

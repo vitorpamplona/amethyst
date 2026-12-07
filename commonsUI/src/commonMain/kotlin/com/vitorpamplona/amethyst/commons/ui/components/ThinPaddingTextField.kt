@@ -219,7 +219,8 @@ fun ThinPaddingTextField(
                     decorator = { innerTextField ->
                         TextFieldDefaults.DecorationBox(
                             value = state.text.toString(),
-                            visualTransformation = VisualTransformation.None,
+                            // VisualTransformation is deprecated along with the value-based text fields this one still is.
+                            visualTransformation = @Suppress("DEPRECATION") VisualTransformation.None,
                             innerTextField = {
                                 val text: @Composable () -> Unit =
                                     if (spellCheckable) {
@@ -276,7 +277,8 @@ fun ThinPaddingTextField(
     suffix: @Composable (() -> Unit)? = null,
     supportingText: @Composable (() -> Unit)? = null,
     isError: Boolean = false,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
+    // VisualTransformation is deprecated along with the value-based text fields this one still is.
+    @Suppress("DEPRECATION") visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     singleLine: Boolean = false,

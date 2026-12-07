@@ -112,10 +112,11 @@ class GeodeVsStrfryNegentropySyncTest {
 
         val deadline = System.currentTimeMillis() + 5_000
         while (System.currentTimeMillis() < deadline) {
-            runCatching {
-                Socket("127.0.0.1", port).close()
-                return "ws://127.0.0.1:$port/"
-            }
+            val _ =
+                runCatching {
+                    Socket("127.0.0.1", port).close()
+                    return "ws://127.0.0.1:$port/"
+                }
             Thread.sleep(100)
         }
         throw IllegalStateException(

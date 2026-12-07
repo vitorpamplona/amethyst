@@ -225,7 +225,7 @@ class BlossomBlobManagerViewModel : ViewModel() {
             if (blobs != null) {
                 listCapable.add(server)
                 hashesByServer[server] = blobs.mapNotNull { it.sha256 }.toSet()
-                blobs.forEach { d -> d.sha256?.let { meta.getOrPut(it) { BlobMeta(d.url, d.size, d.type) } } }
+                blobs.forEach { d -> d.sha256?.let { val _ = meta.getOrPut(it) { BlobMeta(d.url, d.size, d.type) } } }
             }
         }
         val allHashes = meta.keys.toList()

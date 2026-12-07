@@ -77,7 +77,7 @@ fun FindInPagePill(
     autoFocus: Boolean = true,
 ) {
     val focus = remember { FocusRequester() }
-    if (autoFocus) LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    if (autoFocus) LaunchedEffect(Unit) { val _ = runCatching { focus.requestFocus() } }
     val noMatches = query.isNotEmpty() && total == 0
 
     Surface(
@@ -94,6 +94,8 @@ fun FindInPagePill(
                 if (query.isEmpty()) {
                     Text(stringRes(Res.string.browser_pill_find_hint), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                // Deprecated: the TextFieldState overload holds text and selection differently: not a drop-in.
+                @Suppress("DEPRECATION")
                 BasicTextField(
                     value = query,
                     onValueChange = onQueryChange,

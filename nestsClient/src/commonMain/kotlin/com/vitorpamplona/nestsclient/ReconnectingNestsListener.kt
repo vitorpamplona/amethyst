@@ -554,7 +554,7 @@ private class ReconnectingHandle(
             unsubscribeAction = {
                 val live = liveHandleRef.exchange(null)
                 pumpJob.cancel()
-                live?.let { runCatching { it.unsubscribe() } }
+                live?.let { val _ = runCatching { it.unsubscribe() } }
             },
         )
     }
@@ -579,12 +579,12 @@ private class ReconnectingHandle(
         // (extremely rare — we only call this on deliberate user /
         // platform signals), the orchestrator absorbs both via its
         // existing terminal-state handling.
-        runCatching { current.close() }
+        val _ = runCatching { current.close() }
     }
 
     override suspend fun close() {
         orchestrator.cancel()
-        runCatching { activeListener.value?.close() }
+        val _ = runCatching { activeListener.value?.close() }
         if (mutableState.value !is NestsListenerState.Closed) {
             mutableState.value = NestsListenerState.Closed
         }

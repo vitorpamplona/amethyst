@@ -240,7 +240,7 @@ class NappletBrowserService : Service() {
         }
         tabs.clear()
         if (brokerBound) {
-            runCatching { unbindService(brokerConnection) }
+            val _ = runCatching { unbindService(brokerConnection) }
             brokerBound = false
         }
         super.onDestroy()
@@ -414,7 +414,7 @@ class NappletBrowserService : Service() {
             NappletBrowserContract.MSG_IME_OP -> {
                 val tab = tabFor(msg) ?: return true
                 val payload = msg.data?.getString(NappletBrowserContract.KEY_IME_PAYLOAD) ?: return true
-                runCatching { tab.bridge.currentProxy?.postMessage(payload) }
+                val _ = runCatching { tab.bridge.currentProxy?.postMessage(payload) }
             }
             NappletBrowserContract.MSG_SET_TOR -> {
                 val tab = tabFor(msg) ?: return true
@@ -1432,13 +1432,13 @@ class NappletBrowserService : Service() {
                 // one site's answer (a signature, a decryption) to the next.
                 val (pageId, proxy) = tab.bridge.resolve(brokerId) ?: return true
                 val result = (parseJsonObjectOrNull(payload) ?: JsonObject(emptyMap())).withString("id", pageId)
-                runCatching { proxy.postMessage(result.toString()) }
+                val _ = runCatching { proxy.postMessage(result.toString()) }
             }
             NappletIpc.MSG_PUSH -> {
                 val payload = data.getString(NappletIpc.KEY_PAYLOAD) ?: return true
                 // Dropped when it is for a subscription a replaced document opened.
                 val push = parseJsonObjectOrNull(payload)?.let { tab.bridge.resolvePush(it) } ?: return true
-                runCatching { tab.bridge.currentProxy?.postMessage(push.toString()) }
+                val _ = runCatching { tab.bridge.currentProxy?.postMessage(push.toString()) }
             }
             NappletIpc.MSG_TOKEN_UNKNOWN -> {
                 // The broker no longer knows this token (evicted): forget it so the origin re-mints.

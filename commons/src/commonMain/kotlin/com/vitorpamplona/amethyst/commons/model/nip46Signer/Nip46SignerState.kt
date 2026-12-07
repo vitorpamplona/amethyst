@@ -178,7 +178,7 @@ class Nip46SignerState(
             }
             while (recent.size > MAX_SEEN_IDS) {
                 recent.iterator().let {
-                    it.next()
+                    val _ = it.next()
                     it.remove()
                 }
             }

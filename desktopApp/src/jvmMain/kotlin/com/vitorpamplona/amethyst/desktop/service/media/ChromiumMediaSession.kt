@@ -534,7 +534,7 @@ class ChromiumMediaSession(
                 ended = true
                 chunk = null
             }
-            runCatching { response?.close() }
+            val _ = runCatching { response?.close() }
         }
     }
 

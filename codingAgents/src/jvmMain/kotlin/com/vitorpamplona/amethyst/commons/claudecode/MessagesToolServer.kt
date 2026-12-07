@@ -96,7 +96,7 @@ import com.vitorpamplona.quartz.nip17Dm.base.BaseDMGroupEvent
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKey
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKeyable
 import com.vitorpamplona.quartz.nip17Dm.messages.ChatMessageEvent
-import com.vitorpamplona.quartz.nip17Dm.settings.ChatMessageRelayListEvent
+import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
 import com.vitorpamplona.quartz.nip18Reposts.quotes.quotes
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
@@ -666,7 +666,7 @@ class MessagesToolServer(
         val missing = users.filter { it != account.signer.pubKey && account.cache.getOrCreateUser(it).dmInboxRelayList() == null }
         if (missing.isEmpty()) return
         val relays = (account.homeRelays.flow.value + account.defaultGlobalRelays.flow.value).take(MAX_CHAT_RELAYS)
-        account.fetchIntoCache(relays, Filter(kinds = listOf(ChatMessageRelayListEvent.KIND, AdvertisedRelayListEvent.KIND), authors = missing), CHAT_FETCH_TIMEOUT_MS)
+        account.fetchIntoCache(relays, Filter(kinds = listOf(DmRelayListEvent.KIND, AdvertisedRelayListEvent.KIND), authors = missing), CHAT_FETCH_TIMEOUT_MS)
     }
 
     private fun dmProtocolOf(

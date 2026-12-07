@@ -254,7 +254,7 @@ class ModelCatalog(
         val vendors = HashMap<String, String>()
         entries.forEach { entry ->
             if (words.isNotEmpty() && !words.all { it in entry.haystack }) return@forEach
-            vendors.getOrPut(entry.label) { entry.vendor }
+            val _ = vendors.getOrPut(entry.label) { entry.vendor }
             groups.getOrPut(entry.label) { mutableListOf() } += entry.choice
         }
         val known = groups.filterKeys { it.isNotEmpty() }.map { (label, models) -> ModelVendorGroup(vendors.getValue(label), label, models) }

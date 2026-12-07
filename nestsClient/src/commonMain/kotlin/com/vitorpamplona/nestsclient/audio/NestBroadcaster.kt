@@ -89,7 +89,7 @@ class NestBroadcaster(
             capture.start()
         } catch (t: Throwable) {
             stopped = true
-            runCatching { capture.stop() }
+            val _ = runCatching { capture.stop() }
             throw t
         }
         job =
@@ -145,7 +145,7 @@ class NestBroadcaster(
                                             t,
                                         ),
                                     )
-                                    runCatching { onTerminalFailure() }
+                                    val _ = runCatching { onTerminalFailure() }
                                     return@launch
                                 }
                             }
@@ -190,9 +190,9 @@ class NestBroadcaster(
         if (stopped) return
         stopped = true
         job?.cancelAndJoin()
-        runCatching { capture.stop() }
-        runCatching { encoder.release() }
-        runCatching { publisher.close() }
+        val _ = runCatching { capture.stop() }
+        val _ = runCatching { encoder.release() }
+        val _ = runCatching { publisher.close() }
     }
 
     companion object {

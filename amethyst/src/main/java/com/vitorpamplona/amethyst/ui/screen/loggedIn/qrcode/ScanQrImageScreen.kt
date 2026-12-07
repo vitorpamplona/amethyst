@@ -195,7 +195,7 @@ fun ScanQrImageScreen(
             payload = unsupported.payload,
             onDismiss = { nav.popBack() },
             onOpenLink = { url ->
-                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
+                val _ = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
                 nav.popBack()
             },
             onCopy = { text ->

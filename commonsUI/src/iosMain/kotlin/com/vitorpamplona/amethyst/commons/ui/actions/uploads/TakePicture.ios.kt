@@ -100,7 +100,7 @@ private suspend fun capture(video: Boolean): SelectedMedia? {
             }
         picker.delegate = delegate
         cont.invokeOnCancellation {
-            delegate.hashCode()
+            val _ = delegate.hashCode()
             dispatch_async(dispatch_get_main_queue()) { picker.dismissViewControllerAnimated(true, completion = null) }
         }
         presenter.presentViewController(picker, animated = true, completion = null)

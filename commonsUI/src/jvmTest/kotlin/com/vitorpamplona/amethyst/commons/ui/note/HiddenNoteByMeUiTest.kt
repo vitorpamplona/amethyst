@@ -120,7 +120,7 @@ class HiddenNoteByMeUiTest {
         val node = compose.onNodeWithText(text, substring = true).fetchSemanticsNode()
         val getLayout = checkNotNull(node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action) { "no text layout for \"$text\"" }
         val results = mutableListOf<TextLayoutResult>()
-        getLayout(results)
+        val _ = getLayout(results)
         return results.single()
     }
 

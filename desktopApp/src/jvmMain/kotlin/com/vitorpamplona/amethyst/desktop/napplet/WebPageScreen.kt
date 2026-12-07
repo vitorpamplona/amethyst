@@ -420,6 +420,8 @@ private fun AddressField(
         Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(symbol, contentDescription = stringRes(label), modifier = Modifier.size(16.dp), tint = if (!certificateError && (secure || overTor)) colors.primary else colors.error)
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                // Deprecated: the TextFieldState overload holds text and selection differently: not a drop-in.
+                @Suppress("DEPRECATION")
                 BasicTextField(
                     value = field,
                     onValueChange = { next ->

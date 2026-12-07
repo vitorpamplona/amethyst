@@ -121,13 +121,14 @@ fun InvoiceRequest(
             modifier = Modifier.fillMaxWidth(),
             value = amount.toString(),
             onValueChange = {
-                runCatching {
-                    if (it.isEmpty()) {
-                        amount = 0
-                    } else {
-                        amount = it.toLong()
+                val _ =
+                    runCatching {
+                        if (it.isEmpty()) {
+                            amount = 0
+                        } else {
+                            amount = it.toLong()
+                        }
                     }
-                }
             },
             placeholder = {
                 Text(

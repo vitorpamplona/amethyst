@@ -205,7 +205,7 @@ fun RenderPodcastEpisode(
                     }
                     transcriptUrl?.let { url ->
                         PodcastLinkChip(stringRes(Res.string.podcast_transcript), MaterialSymbols.Description) {
-                            runCatching { uriHandler.openUri(url) }
+                            val _ = runCatching { uriHandler.openUri(url) }
                         }
                     }
                     chaptersUrl?.let {

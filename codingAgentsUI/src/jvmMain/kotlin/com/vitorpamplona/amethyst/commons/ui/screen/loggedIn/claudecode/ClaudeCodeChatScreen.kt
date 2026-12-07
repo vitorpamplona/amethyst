@@ -1078,6 +1078,8 @@ private fun ProposalActivity(
                 val event = reply.event ?: return@filter false
                 if (event.pubKey == me || reply.idHex in reviewed) return@filter false
                 if (event.pubKey !in trusted && !accountViewModel.account.isFollowing(event.pubKey)) return@filter false
+                // GitReplyEvent (kind 1622) is replaced by NIP-22 comments, but older repositories still carry it.
+                @Suppress("DEPRECATION")
                 when (event) {
                     is CommentEvent, is GitReplyEvent -> event.content.isNotBlank()
                     // A verdict counts when it asks for something or says why.

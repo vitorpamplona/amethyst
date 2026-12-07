@@ -544,7 +544,7 @@ class NappletBrowserActivity : ComponentActivity() {
         // life of the process. `unbindService` alone does not release it. See [replyMessenger].
         releaseFromBroker()
         WebViewProxyPolicy.release(this)
-        runCatching { unbindService(brokerConnection) }
+        val _ = runCatching { unbindService(brokerConnection) }
         // A picker still up when the browser is torn down would otherwise leave its callback unanswered.
         pendingFileChooser.cancel()
         fileChooserLauncher.teardown()
@@ -603,7 +603,7 @@ class NappletBrowserActivity : ComponentActivity() {
                         if (originTokens.isNotEmpty()) putStringArray(NappletIpc.KEY_RELEASED_TOKENS, originTokens.values.toTypedArray())
                     }
             }
-        runCatching { broker.send(msg) }
+        val _ = runCatching { broker.send(msg) }
     }
 
     private fun currentUrl(): String =
@@ -1221,7 +1221,7 @@ class NappletBrowserActivity : ComponentActivity() {
         mintInFlight.clear()
         pendingBrokerRequests.removeAll { it.what == NappletIpc.MSG_REQUEST }
         val broker = brokerMessenger ?: return
-        runCatching { broker.send(Message.obtain(null, NappletIpc.MSG_RELEASE_CLIENT).apply { replyTo = replyMessenger }) }
+        val _ = runCatching { broker.send(Message.obtain(null, NappletIpc.MSG_RELEASE_CLIENT).apply { replyTo = replyMessenger }) }
         // The release forgets this window's attendance along with the rest; the next page is watched the same.
         if (resumed) reportAttended()
     }
@@ -1273,13 +1273,13 @@ class NappletBrowserActivity : ComponentActivity() {
                 // one site's answer (a signature, a decryption) to the next.
                 val (pageId, proxy) = bridge.resolve(brokerId) ?: return true
                 val result = (parseJsonObjectOrNull(payload) ?: JsonObject(emptyMap())).withString("id", pageId)
-                runCatching { proxy.postMessage(result.toString()) }
+                val _ = runCatching { proxy.postMessage(result.toString()) }
             }
             NappletIpc.MSG_PUSH -> {
                 val payload = data.getString(NappletIpc.KEY_PAYLOAD) ?: return true
                 // Dropped when it is for a subscription a replaced document opened.
                 val push = parseJsonObjectOrNull(payload)?.let { bridge.resolvePush(it) } ?: return true
-                runCatching { bridge.currentProxy?.postMessage(push.toString()) }
+                val _ = runCatching { bridge.currentProxy?.postMessage(push.toString()) }
             }
             NappletIpc.MSG_WEB_FAVORITE_STATE -> {
                 val url = data.getString(NappletIpc.KEY_FAVORITE_URL) ?: return true
@@ -1542,7 +1542,7 @@ class NappletBrowserActivity : ComponentActivity() {
             } else {
                 ActivityManager.TaskDescription(label, pageIcon, color)
             }
-        runCatching { setTaskDescription(description) }
+        val _ = runCatching { setTaskDescription(description) }
     }
 
     // ---- long-press menu ----

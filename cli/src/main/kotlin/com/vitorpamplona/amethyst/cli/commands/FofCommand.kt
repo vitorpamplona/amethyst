@@ -206,7 +206,7 @@ object FofCommand {
 
                 // Persist to store so future `get` / `list` see them.
                 val eventsToPersist = synchronized(buffered) { buffered.toList() }
-                eventsToPersist.forEach { runCatching { ctx.store.insert(it) } }
+                eventsToPersist.forEach { val _ = runCatching { ctx.store.insert(it) } }
 
                 Output.emit(
                     mapOf(

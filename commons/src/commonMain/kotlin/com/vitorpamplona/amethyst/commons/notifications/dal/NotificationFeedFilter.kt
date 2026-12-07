@@ -788,7 +788,7 @@ class NotificationFeedFilter(
             noteEvent != null && noteEvent.createdAt <= TimeUtils.now() + MAX_CLOCK_SKEW_SECS &&
             (noteEvent is ZapReceiptEvent || noteEvent is Bolt12ZapEvent || notifAuthor != loggedInUserHex) &&
             (isChessEvent || isConcord || isReactionToMe || isThreadReplyToMe || filterParams.isGlobal() || notifAuthor == null || filterParams.isAuthorInFollows(notifAuthor)) &&
-            (noteEvent?.isTaggedUser(loggedInUserHex) == true || isNotifiablePublicChatReply(it, loggedInUserHex) || isReactionToMe || isThreadReplyToMe) &&
+            (noteEvent.isTaggedUser(loggedInUserHex) || isNotifiablePublicChatReply(it, loggedInUserHex) || isReactionToMe || isThreadReplyToMe) &&
             (filterParams.isHiddenList || notifAuthor == null || !account.isHidden(notifAuthor)) &&
             (noteEvent !is EncryptedDmEvent || !account.isDecryptedContentHidden(noteEvent)) &&
             // A stranger's reply that came faster than a person types: a bot (Security Filters).
@@ -800,7 +800,7 @@ class NotificationFeedFilter(
             // Curated (and the Everyone tab, unless the user turned it off) also applies the Web of
             // Trust, with the same exemptions as push. Last, so only notes that are notifications at
             // all pay for the lookup.
-            !(appliesTrust() && noteEvent != null && notifAuthor != null && account.curatedHidesByTrust(noteEvent, notifAuthor, inJoinedCommunity = isConcord))
+            !(appliesTrust() && notifAuthor != null && account.curatedHidesByTrust(noteEvent, notifAuthor, inJoinedCommunity = isConcord))
     }
 
     override fun sort(items: Set<Note>): List<Note> = items.sortedByDefaultFeedOrder()

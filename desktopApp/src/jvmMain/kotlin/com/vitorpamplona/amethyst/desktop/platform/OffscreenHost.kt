@@ -94,7 +94,7 @@ class OffscreenHost(
                 handle(exchange)
             } catch (e: Exception) {
                 Log.w(TAG, "Off-screen window request failed", e)
-                runCatching { reply(exchange, 500, e.message ?: "failed") }
+                val _ = runCatching { reply(exchange, 500, e.message ?: "failed") }
             } finally {
                 exchange.close()
             }

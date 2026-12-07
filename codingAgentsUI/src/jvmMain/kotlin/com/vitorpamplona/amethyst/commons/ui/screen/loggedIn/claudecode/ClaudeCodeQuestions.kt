@@ -486,6 +486,8 @@ private fun NumberAnswer(draft: QuestionDraft) {
     val value = draft.number
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(formatNumber(min), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.grayText)
+        // Deprecated: the SliderState overload holds the value differently: not a drop-in.
+        @Suppress("DEPRECATION")
         Slider(
             value = (value ?: min).toFloat(),
             onValueChange = { raw ->
@@ -591,6 +593,8 @@ private fun BareTextField(
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
     val style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface)
+    // Deprecated: the TextFieldState overload holds text and selection differently: not a drop-in.
+    @Suppress("DEPRECATION")
     BasicTextField(
         value = value,
         onValueChange = onValueChange,

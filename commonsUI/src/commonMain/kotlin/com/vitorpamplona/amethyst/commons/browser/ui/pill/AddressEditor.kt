@@ -94,7 +94,7 @@ fun AddressEditor(
 ) {
     var field by remember { mutableStateOf(TextFieldValue(initialUrl, TextRange(0, initialUrl.length))) }
     val focus = remember { FocusRequester() }
-    if (autoFocus) LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    if (autoFocus) LaunchedEffect(Unit) { val _ = runCatching { focus.requestFocus() } }
 
     // Ranked against what the user typed; the untouched page URL counts as nothing typed yet.
     val typed = if (field.text == initialUrl) "" else field.text
@@ -136,6 +136,8 @@ fun AddressEditor(
                     if (field.text.isEmpty()) {
                         Text(stringRes(Res.string.browser_pill_address_hint), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
+                    // Deprecated: the TextFieldState overload holds text and selection differently: not a drop-in.
+                    @Suppress("DEPRECATION")
                     BasicTextField(
                         value = field,
                         onValueChange = { field = it },

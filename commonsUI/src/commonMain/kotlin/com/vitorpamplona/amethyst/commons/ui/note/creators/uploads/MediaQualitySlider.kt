@@ -157,6 +157,8 @@ fun MediaQualitySlider(
             modifier = Modifier.fillMaxWidth(),
         )
 
+        // Deprecated: the SliderState overload holds the value differently: not a drop-in.
+        @Suppress("DEPRECATION")
         Slider(
             value = VideoAwareSliderSteps.toDisplayedIndex(allSteps, platformPosition, videoMode).toFloat(),
             // Rounded, not truncated: a tick's value comes from the track geometry, and with four stops

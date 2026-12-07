@@ -526,7 +526,7 @@ private fun HighlightSourceFromUrl(
 
     HighlightSourceRow(
         title = title,
-        onTitleClick = { runCatching { uriHandler.openUri(passageUrl) } },
+        onTitleClick = { val _ = runCatching { uriHandler.openUri(passageUrl) } },
         icon = {
             SiteIcon(previewInfo?.iconUrlFullPath, Modifier.fillMaxSize()) {
                 SourceSymbol(MaterialSymbols.Language)
@@ -667,7 +667,7 @@ private fun HighlightSourceFromExternalId(
         title = title,
         onTitleClick =
             if (target != null) {
-                { runCatching { uriHandler.openUri(target) } }
+                { val _ = runCatching { uriHandler.openUri(target) } }
             } else {
                 null
             },

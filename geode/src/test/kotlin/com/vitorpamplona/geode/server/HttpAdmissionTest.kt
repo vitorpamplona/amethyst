@@ -64,7 +64,7 @@ class HttpAdmissionTest {
     fun aFailingRequestStillLeaves() =
         runBlocking {
             val admission = HttpAdmission(maxConcurrent = 1, maxPerClient = 1)
-            runCatching { admission.admit("a") { error("boom") } }
+            val _ = runCatching { admission.admit("a") { error("boom") } }
             assertEquals(0, admission.inFlight)
             assertEquals(HttpAdmission.Verdict.ADMITTED, admission.admit("a") {})
         }

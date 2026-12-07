@@ -36,7 +36,7 @@ class UnexpectedCrashSaver(
     ) {
         // OOM reports are junk
         if (e !is OutOfMemoryError) {
-            runCatching { cache.writeReport(assembler.buildReport(e, t.name)) }
+            val _ = runCatching { cache.writeReport(assembler.buildReport(e, t.name)) }
         }
         val previous = defaultUEH
         if (previous != null) {

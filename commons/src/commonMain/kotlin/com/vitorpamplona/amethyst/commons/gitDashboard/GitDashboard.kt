@@ -243,6 +243,7 @@ object GitDashboard {
     private val TURN_ACTIONS = setOf(GitInboxAction.OPENED, GitInboxAction.COMMENTED, GitInboxAction.PUSHED, GitInboxAction.REOPENED)
 
     /** What [event] did to the item, or null for what the inbox doesn't report (a reaction, a zap). */
+    @Suppress("DEPRECATION") // GitReplyEvent (kind 1622): replaced by NIP-22 comments, still in older repositories.
     private fun actionOf(
         event: Event?,
         isIssue: Boolean,

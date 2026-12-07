@@ -74,11 +74,11 @@ class DesktopDeepLinksBusTest {
         val dir = Files.createTempDirectory("deep-link-silent").toFile()
         val silent = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
         File(dir, "instance.port").writeText(silent.localPort.toString())
-        thread(isDaemon = true) { runCatching { silent.accept().use { Thread.sleep(5_000) } } }
+        thread(isDaemon = true) { val _ = runCatching { silent.accept().use { Thread.sleep(5_000) } } }
         try {
             assertFalse(DesktopDeepLinks.forwardToRunningInstance("nostr:note1deadbeef", dir))
         } finally {
-            runCatching { silent.close() }
+            val _ = runCatching { silent.close() }
         }
         assertNull(DesktopDeepLinks.pending.value)
     }

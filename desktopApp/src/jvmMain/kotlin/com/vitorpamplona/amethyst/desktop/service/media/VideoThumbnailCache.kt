@@ -254,7 +254,7 @@ object VideoThumbnailCache {
         if (isPersistable(url)) {
             val key = diskKey(url)
             writeAtomically(File(diskDir, "$key.jpg"), frame)
-            VideoPixelAspect.get(url)?.let { par -> runCatching { File(diskDir, "$key$PAR_SUFFIX").writeText(par.toString()) } }
+            VideoPixelAspect.get(url)?.let { par -> val _ = runCatching { File(diskDir, "$key$PAR_SUFFIX").writeText(par.toString()) } }
         }
         return frame.toComposeImageBitmap()
     }

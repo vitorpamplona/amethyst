@@ -182,7 +182,7 @@ fun MediaFailureCard(
         if (blossomOpener != null) {
             blossomOpener.open(url) { _, _ -> }
         } else {
-            runCatching { uriHandler.openUri(url) }
+            val _ = runCatching { uriHandler.openUri(url) }
         }
     }
     val action: Pair<String, () -> Unit> =

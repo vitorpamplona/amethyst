@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalLocaleList
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -228,10 +229,11 @@ fun measureSpaceWidth(textStyle: TextStyle): Dp {
     val fontFamilyResolver = LocalFontFamilyResolver.current
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
+    val localeList = LocalLocaleList.current
 
-    return remember(fontFamilyResolver, density, layoutDirection, textStyle) {
+    return remember(fontFamilyResolver, density, layoutDirection, textStyle, localeList) {
         val widthPx =
-            TextMeasurer(fontFamilyResolver, density, layoutDirection, 1)
+            TextMeasurer(fontFamilyResolver, localeList, density, layoutDirection, 1)
                 .measure(" ", textStyle)
                 .size
                 .width

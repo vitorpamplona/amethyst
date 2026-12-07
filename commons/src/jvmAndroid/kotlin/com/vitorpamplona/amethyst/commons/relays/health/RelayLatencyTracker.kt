@@ -289,7 +289,7 @@ class RelayLatencyTracker(
             if (perRelay.size >= maxPendingPerRelay && key !in perRelay) {
                 val first = perRelay.entries.iterator()
                 if (first.hasNext()) {
-                    first.next()
+                    val _ = first.next()
                     first.remove()
                 }
             }

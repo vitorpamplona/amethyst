@@ -70,11 +70,11 @@ import com.vitorpamplona.quartz.nip61Nutzaps.nutzap.NutzapEvent
 import com.vitorpamplona.quartz.nip87Ecash.recommendation.MintRecommendationEvent
 import com.vitorpamplona.quartz.utils.BigDecimal
 import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.Secp256k1InstanceKotlin
 import com.vitorpamplona.quartz.utils.compareToValue
 import com.vitorpamplona.quartz.utils.concurrent.ConcurrentMap
 import com.vitorpamplona.quartz.utils.concurrent.ConcurrentSet
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
-import com.vitorpamplona.quartz.utils.secp256k1.Secp256k1
 import com.vitorpamplona.quartz.utils.toLongValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -364,8 +364,8 @@ class CashuWalletState(
     /** Read the wallet's P2PK pubkey (33-byte compressed hex). */
     suspend fun p2pkPubkeyHex(): String? {
         val priv = walletPrivkeyHex() ?: return null
-        return Secp256k1
-            .pubKeyCompress(Secp256k1.pubkeyCreate(priv.hexToByteArray()))
+        return Secp256k1InstanceKotlin
+            .compressedPubKeyFor(priv.hexToByteArray())
             .toHexKey()
     }
 
@@ -2010,7 +2010,7 @@ class CashuWalletState(
                 .sumOf { it.content.totalAmount() }
         val required = meltQuote.amount + meltQuote.feeReserve
         if (sourceBalance < required) {
-            runCatching { ops.cancelMintQuote(mintFlow.quoteEvent) }
+            val _ = runCatching { ops.cancelMintQuote(mintFlow.quoteEvent) }
             throw IllegalStateException("$sourceMintUrl has $sourceBalance sat — needs $required to move $sats")
         }
 

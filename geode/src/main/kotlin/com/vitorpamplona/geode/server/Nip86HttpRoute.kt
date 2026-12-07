@@ -120,11 +120,12 @@ internal class Nip86HttpRoute(
      * failed log line must not fail the response.
      */
     private fun audit(ok: Nip86HttpHandler.Response.Ok) {
-        runCatching {
-            System.err.println(
-                "nip86 audit pubkey=${ok.pubkey} method=${ok.request.method} ok=${ok.response.error == null}" +
-                    (ok.response.error?.let { " error=$it" } ?: ""),
-            )
-        }
+        val _ =
+            runCatching {
+                System.err.println(
+                    "nip86 audit pubkey=${ok.pubkey} method=${ok.request.method} ok=${ok.response.error == null}" +
+                        (ok.response.error?.let { " error=$it" } ?: ""),
+                )
+            }
     }
 }

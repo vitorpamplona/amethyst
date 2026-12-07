@@ -668,7 +668,8 @@ private fun BuyPanel(
                         onValueChange = { token = it.trim() },
                         placeholder = stringRes(Res.string.routstr_cashu_placeholder),
                         leading = MaterialSymbols.Paid,
-                        visualTransformation = if (token.isEmpty()) VisualTransformation.None else PasswordVisualTransformation(),
+                        // VisualTransformation is deprecated along with the value-based text fields this one still is.
+                        visualTransformation = @Suppress("DEPRECATION") if (token.isEmpty()) VisualTransformation.None else PasswordVisualTransformation(),
                     )
                     if (token.isNotEmpty()) {
                         OutlinedButton(onClick = { viewModel.payWithToken(target, token, topUpKey) }, enabled = RoutstrPurchases.isCashuToken(token)) {
@@ -848,7 +849,8 @@ private fun HaveKeyPanel(
                 placeholder = stringRes(Res.string.routstr_key_placeholder),
                 leading = MaterialSymbols.Key,
                 keyboardType = KeyboardType.Password,
-                visualTransformation = if (key.isEmpty()) VisualTransformation.None else PasswordVisualTransformation(),
+                // VisualTransformation is deprecated along with the value-based text fields this one still is.
+                visualTransformation = @Suppress("DEPRECATION") if (key.isEmpty()) VisualTransformation.None else PasswordVisualTransformation(),
                 tone =
                     when (check) {
                         is RoutstrKeyCheck.Works -> PillTone.Good

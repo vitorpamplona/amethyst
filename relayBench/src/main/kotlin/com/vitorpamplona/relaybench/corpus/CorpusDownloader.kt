@@ -182,7 +182,7 @@ object CorpusDownloader {
 
         fun saveCheckpoint() {
             until?.let { cursors[url] = it }
-            runCatching { checkpoint.writeText(Json.encodeToString<Map<String, Long>>(cursors)) }
+            val _ = runCatching { checkpoint.writeText(Json.encodeToString<Map<String, Long>>(cursors)) }
         }
 
         try {
@@ -203,7 +203,7 @@ object CorpusDownloader {
                 val page = requestPage(sock, "dl-$pages", filter)
                 if (page == null) {
                     // Timeout or dead socket: reconnect and retry the same cursor.
-                    runCatching { sock.disconnect() }
+                    val _ = runCatching { sock.disconnect() }
                     socket = null
                     failures++
                     if (failures > MAX_CONSECUTIVE_FAILURES) {
@@ -258,7 +258,7 @@ object CorpusDownloader {
                 }
             }
         } finally {
-            runCatching { socket?.disconnect() }
+            val _ = runCatching { socket?.disconnect() }
         }
         log("  $url: $added events in $pages pages")
     }

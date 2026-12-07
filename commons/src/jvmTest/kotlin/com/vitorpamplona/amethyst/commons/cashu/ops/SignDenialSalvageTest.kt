@@ -42,7 +42,7 @@ import com.vitorpamplona.quartz.nip60Cashu.token.CashuProof
 import com.vitorpamplona.quartz.nip60Cashu.token.CashuTokenEvent
 import com.vitorpamplona.quartz.nip60Cashu.token.TokenContent
 import com.vitorpamplona.quartz.nip61Nutzaps.nutzap.NutzapEvent
-import com.vitorpamplona.quartz.utils.secp256k1.Secp256k1
+import com.vitorpamplona.quartz.utils.Secp256k1InstanceKotlin
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -85,7 +85,7 @@ class SignDenialSalvageTest {
                     amount = amount,
                     secret = RandomInstance.bytes(32).toHexKey(),
                     // The fake mint never verifies input signatures, so any valid point works as C.
-                    c = Secp256k1.pubKeyCompress(Secp256k1.pubkeyCreate(RandomInstance.bytes(32))).toHexKey(),
+                    c = Secp256k1InstanceKotlin.compressedPubKeyFor(RandomInstance.bytes(32)).toHexKey(),
                 )
             }
         val content = TokenContent(mint = mintUrl, proofs = proofs)
@@ -344,7 +344,7 @@ class SignDenialSalvageTest {
                     rememberMint = { remembered += it },
                 )
 
-            runCatching { sendNutzap(ops, source) }
+            val _ = runCatching { sendNutzap(ops, source) }
 
             assertTrue(
                 mint.isSpent(

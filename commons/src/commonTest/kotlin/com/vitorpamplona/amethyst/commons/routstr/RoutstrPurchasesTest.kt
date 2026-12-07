@@ -18,9 +18,12 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
 package com.vitorpamplona.amethyst.commons.routstr
 
 import com.vitorpamplona.quartz.nipFAAgentKeys.tags.AgentKeyTag
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -487,7 +490,7 @@ class RoutstrPurchasesTest {
                     .single()
             assertEquals(RoutstrStage.CASHU_SENT, kept.stage)
             assertEquals(RoutstrPurchases.cashuKey(token), kept.apiKey)
-            assertTrue(kept.apiKey!!.startsWith("sk-") && kept.apiKey!!.length == 3 + 64)
+            assertTrue(kept.apiKey!!.startsWith("sk-") && kept.apiKey.length == 3 + 64)
             assertNull(kept.token)
             assertTrue(token !in s.store.saved.toString())
         }
