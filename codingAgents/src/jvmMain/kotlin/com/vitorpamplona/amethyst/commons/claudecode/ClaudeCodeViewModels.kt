@@ -63,6 +63,11 @@ sealed interface NewChatError {
         val message: String?,
     ) : NewChatError
 
+    /** The chat could not start in the folder (the agent, or its first message): the error's words. */
+    data class StartFailed(
+        val message: String?,
+    ) : NewChatError
+
     /** Cloning a repository for a workspace failed: git's words. */
     data class CloneFailed(
         val message: String?,
@@ -420,6 +425,9 @@ class ClaudeCodeSessionsViewModel(
                 val chat = service.newChat(cwd, permissionMode, agent = agentId?.let { service.backend(it) } ?: service.backend)
                 firstMessage?.let { chat.send(it.text, it.images, it.imageFiles) }
                 started(chat.key)
+            } catch (e: IOException) {
+                Log.w(TAG, "Could not start the chat", e)
+                _newChatError.value = NewChatError.StartFailed(e.message)
             } finally {
                 startEnded()
                 _creating.value = false

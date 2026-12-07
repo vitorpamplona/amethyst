@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
@@ -110,6 +111,7 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_container_token
 import com.vitorpamplona.amethyst.commons.resources.claude_code_container_token_save
 import com.vitorpamplona.amethyst.commons.resources.claude_code_error_not_a_folder
 import com.vitorpamplona.amethyst.commons.resources.claude_code_error_not_a_repository
+import com.vitorpamplona.amethyst.commons.resources.claude_code_error_start_failed
 import com.vitorpamplona.amethyst.commons.resources.claude_code_error_worktree
 import com.vitorpamplona.amethyst.commons.resources.claude_code_first_message_hint
 import com.vitorpamplona.amethyst.commons.resources.claude_code_folder
@@ -168,21 +170,22 @@ internal fun NewWorkstreamPage(
     val loaded by viewModel.loaded.collectAsStateWithLifecycle()
     val installed by viewModel.installed.collectAsStateWithLifecycle()
     // The agent the last session started with, until the user picks another.
-    // Saved, as the rest of the form: what the user set up is still there after another tab.
-    var agentId by rememberSaveable { mutableStateOf(viewModel.preferredAgentId()) }
+    // Saved, as the rest of the form, under keys of their own: the page moves between the screen's
+    // layouts, and a key from its place would restore nothing after a tab comes back in the other one.
+    var agentId by rememberSaveable(key = "newWorkstream.agent") { mutableStateOf(viewModel.preferredAgentId()) }
     val agent = installed.firstOrNull { it.id == agentId } ?: installed.firstOrNull()
     val modes = agent?.capabilities?.modes?.filter { it in PICKABLE_MODES } ?: PICKABLE_MODES
     // Fresh clones, unless the user picks a folder of their own.
-    var inFolder by rememberSaveable { mutableStateOf(false) }
+    var inFolder by rememberSaveable(key = "newWorkstream.inFolder") { mutableStateOf(false) }
     // Null until the user picks one: then the way a workstream or a folder starts on this agent.
     var pickedMode by remember { mutableStateOf<PermissionMode?>(null) }
     // Where a workstream runs: as the last one did. A container needs a runtime and a login for the agent inside.
-    var inContainer by rememberSaveable { mutableStateOf(viewModel.lastInContainer) }
+    var inContainer by rememberSaveable(key = "newWorkstream.inContainer") { mutableStateOf(viewModel.lastInContainer) }
     var readinessCheck by remember { mutableStateOf(0) }
     val readiness by produceState<ContainerReadiness?>(null, readinessCheck) { value = viewModel.containerReadiness() }
     val environments by viewModel.environments.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.loadEnvironments() }
-    var environmentId by rememberSaveable { mutableStateOf(viewModel.lastEnvironment) }
+    var environmentId by rememberSaveable(key = "newWorkstream.environment") { mutableStateOf(viewModel.lastEnvironment) }
     val environment = environments.firstOrNull { it.id == environmentId } ?: environments.firstOrNull()
     // The environment being edited: null while none is; a new one is an empty AgentEnvironment.
     var editing by remember { mutableStateOf<AgentEnvironment?>(null) }
@@ -196,14 +199,14 @@ internal fun NewWorkstreamPage(
     val groups by viewModel.repoGroups.collectAsStateWithLifecycle()
     // The repositories of the last workstream to start with: most workstreams continue where the last left off.
     val repos =
-        rememberSaveable(saver = listSaver(save = { it.toList() }, restore = { it.toMutableStateList() })) {
+        rememberSaveable(key = "newWorkstream.repos", saver = listSaver(save = { it.toList() }, restore = { it.toMutableStateList() })) {
             mutableStateListOf<String>().apply { addAll((groups.firstOrNull { it.name == ClaudeCodeService.LAST_GROUP } ?: groups.firstOrNull())?.urls.orEmpty()) }
         }
-    var adding by rememberSaveable { mutableStateOf("") }
-    var folder by rememberSaveable { mutableStateOf(suggestedFolders.firstOrNull() ?: System.getProperty("user.home")) }
+    var adding by rememberSaveable(key = "newWorkstream.adding") { mutableStateOf("") }
+    var folder by rememberSaveable(key = "newWorkstream.folder") { mutableStateOf(suggestedFolders.firstOrNull() ?: System.getProperty("user.home")) }
     // A folder in a repository starts on its own branch in a worktree, keeping the user's checkout
     // as it is; the switch is there to work in the folder itself.
-    var worktree by rememberSaveable { mutableStateOf(true) }
+    var worktree by rememberSaveable(key = "newWorkstream.worktree") { mutableStateOf(true) }
     // Null while git looks. A folder outside any repository has no worktree to offer.
     val inRepository by produceState<Boolean?>(null, folder) {
         value = null
@@ -216,15 +219,16 @@ internal fun NewWorkstreamPage(
     LaunchedEffect(Unit) { viewModel.loadRepoCatalog() }
 
     // The first message: the same composer every chat has, focused, since it is all most workstreams need.
-    val composerText = rememberTextFieldState()
+    val composerText = rememberSaveable(key = "newWorkstream.text", saver = TextFieldState.Saver) { TextFieldState() }
     val attachments = remember { ComposerAttachments() }
     var dropHover by remember { mutableStateOf(false) }
     val dropTarget = rememberImageDropTarget(attachments) { dropHover = it }
     val composerFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { composerFocus.requestFocus() }
+    // Only while the composer is there: a start in progress draws the chat instead.
+    LaunchedEffect(starting == null) { if (starting == null) composerFocus.requestFocus() }
     // What was sent stays in the composer (which sends nothing meanwhile) while the workstream is named
     // and made, and is there to send again if it can't start.
-    var sentText by rememberSaveable { mutableStateOf<String?>(null) }
+    var sentText by rememberSaveable(key = "newWorkstream.sent") { mutableStateOf<String?>(null) }
     LaunchedEffect(creating, error) {
         if (creating || error != null) sentText?.let { if (composerText.text.isBlank()) composerText.setTextAndPlaceCursorAtEnd(it) }
     }
@@ -744,4 +748,5 @@ private fun newChatErrorText(error: NewChatError): String =
         NewChatError.NotARepository -> stringRes(Res.string.claude_code_error_not_a_repository)
         is NewChatError.WorktreeFailed -> stringRes(Res.string.claude_code_error_worktree, error.message ?: "")
         is NewChatError.CloneFailed -> stringRes(Res.string.claude_code_workspace_clone_failed, error.message ?: "")
+        is NewChatError.StartFailed -> stringRes(Res.string.claude_code_error_start_failed, LocalAgentName.current, error.message ?: "")
     }

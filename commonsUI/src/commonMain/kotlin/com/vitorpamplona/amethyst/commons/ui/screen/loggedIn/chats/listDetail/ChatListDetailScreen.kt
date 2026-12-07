@@ -122,26 +122,26 @@ fun PaneScopedChat(
 /**
  * When the pane shrinks to Compact (a window resize, a fold, the notification panel docking) while a
  * chat is open beside the list, opens that chat as a full screen instead of silently dropping it.
- * Only a narrow layout that lasts [COLLAPSE_SETTLE_MS] does: coming back to the screen's tab lays it
- * out narrow for a moment (about a third of a second on desktop, while the deck and dock beside it
- * settle), and that moment must not push the open chat. The effect leaves with the Compact layout,
- * cancelling the wait.
+ *
+ * With [settleMs], only a Compact layout that lasts that long does, for a screen that is laid out
+ * narrow for a moment on its way back (the effect leaves with the Compact layout, cancelling the
+ * wait). Its list must then clear [selection] when it opens something meanwhile, or the open chat
+ * lands on top of it. A chat selected while Compact opens the same way.
  */
 @Composable
 fun CollapseOpenChatToFullScreen(
     selection: MutableState<Route?>,
     nav: INav,
+    settleMs: Long = 0L,
 ) {
-    LaunchedEffect(selection) {
-        delay(COLLAPSE_SETTLE_MS)
+    LaunchedEffect(selection, selection.value) {
+        if (selection.value == null) return@LaunchedEffect
+        if (settleMs > 0) delay(settleMs)
         val open = selection.value ?: return@LaunchedEffect
         selection.value = null
         nav.nav(open)
     }
 }
-
-/** How long a Compact layout lasts before it is a collapse rather than a passing layout. */
-private const val COLLAPSE_SETTLE_MS = 750L
 
 /** The list pane's share of the width by default: a third when Expanded, a little more when Medium. */
 fun listDetailSplitFraction(widthClass: WidthClass): Float = if (widthClass == WidthClass.Expanded) 1f / 3f else 1f / 2.5f

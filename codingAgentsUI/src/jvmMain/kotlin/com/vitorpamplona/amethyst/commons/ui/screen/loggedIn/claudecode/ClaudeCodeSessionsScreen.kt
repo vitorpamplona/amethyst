@@ -196,24 +196,31 @@ fun ClaudeCodeSessionsScreen(
     val showNew = rememberSaveable { mutableStateOf(false) }
     // One page for both layouts, moved rather than made again when the width class flips (a tab
     // coming back can lay out narrow for a frame): what was typed and picked in it stays.
+    // The chat a start opens is selected, whichever layout is up when it ends: beside the list when
+    // wide, and through the collapse below when Compact (which waits out a narrow moment).
     val newWorkstream =
-        remember {
-            movableContentOf { onStarted: (String) -> Unit ->
-                NewWorkstreamHost(onClose = { showNew.value = false }, onStarted = onStarted)
+        remember(selection) {
+            movableContentOf {
+                NewWorkstreamHost(onClose = { showNew.value = false }) { key ->
+                    // The page goes before the chat opens, so the change below doesn't forget the start.
+                    showNew.value = false
+                    selection.value = Route.ClaudeCodeChat(key)
+                }
             }
         }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val widthClass = widthClassOf(maxWidth)
         if (widthClass == WidthClass.Compact) {
-            CollapseOpenChatToFullScreen(selection, nav)
+            // Coming back to the tab lays the screen out narrow for about a third of a second while the
+            // deck and dock beside it settle: only a narrow layout that lasts pushes the open chat.
+            CollapseOpenChatToFullScreen(selection, nav, settleMs = COLLAPSE_SETTLE_MS)
             if (showNew.value) {
                 // The whole screen, as the chat it turns into will be.
-                newWorkstream { key ->
-                    showNew.value = false
-                    nav.nav(Route.ClaudeCodeChat(key))
-                }
+                newWorkstream()
             } else {
-                SessionsPane(nav, accountViewModel, selectedKey = null, inPane = false, showNew = showNew)
+                // What the list opens meanwhile wins over the chat still waiting to collapse.
+                val listNav = remember(nav, selection) { SelectionClearingNav(nav, selection) }
+                SessionsPane(listNav, accountViewModel, selectedKey = null, inPane = false, showNew = showNew)
             }
         } else {
             // The sessions beside the open chat, as Messages lays out its chats: a click on a
@@ -241,11 +248,7 @@ fun ClaudeCodeSessionsScreen(
                 second = {
                     if (showNew.value) {
                         // Where the chat it starts will open.
-                        newWorkstream { key ->
-                            // The page goes before the chat opens, so the change above doesn't forget the start.
-                            showNew.value = false
-                            twoPaneNav.nav(Route.ClaudeCodeChat(key))
-                        }
+                        newWorkstream()
                     } else if (open != null) {
                         PaneScopedChat(open) { ClaudeCodeChatScreen(open.key, accountViewModel, detailNav) }
                     } else {
@@ -281,6 +284,45 @@ private fun NewWorkstreamHost(
         },
         onStarted = onStarted,
     )
+}
+
+/** How long a Compact layout lasts before it is a collapse rather than a passing layout. */
+private const val COLLAPSE_SETTLE_MS = 750L
+
+/** [nav] that drops the chat waiting to collapse ([selection]) before opening anything else. */
+private class SelectionClearingNav(
+    private val nav: INav,
+    private val selection: MutableState<Route?>,
+) : INav by nav {
+    override fun nav(route: Route) {
+        selection.value = null
+        nav.nav(route)
+    }
+
+    override fun nav(computeRoute: suspend () -> Route?) {
+        selection.value = null
+        nav.nav(computeRoute)
+    }
+
+    override fun navDrawer(route: Route) {
+        selection.value = null
+        nav.navDrawer(route)
+    }
+
+    override fun navDrawer(computeRoute: suspend () -> Route?) {
+        selection.value = null
+        nav.navDrawer(computeRoute)
+    }
+
+    override fun newStack(route: Route) {
+        selection.value = null
+        nav.newStack(route)
+    }
+
+    override fun navBottomBar(route: Route) {
+        selection.value = null
+        nav.navBottomBar(route)
+    }
 }
 
 /** The list's view model, which the new workstream page shares. */
