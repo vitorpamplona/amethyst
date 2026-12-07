@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.ui.components
 import android.Manifest
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
@@ -30,16 +31,27 @@ import com.vitorpamplona.amethyst.commons.service.connectivity.hasLocalNetworkPr
 
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
-actual fun rememberLocalNetworkPermission(): PlatformPermission {
+actual fun rememberLocalNetworkPermission(): LocalNetworkPermission {
     // A constant for the life of the process, so the composition never changes shape.
-    if (!hasLocalNetworkProtection) return AlwaysGrantedPermission
+    if (!hasLocalNetworkProtection) return GrantedLocalNetworkPermission
 
-    val state = rememberPermissionState(Manifest.permission.ACCESS_LOCAL_NETWORK)
-    return remember(state) {
-        object : PlatformPermission {
+    val context = LocalContext.current
+    val pendingRefusal = remember { arrayOfNulls<() -> Unit>(1) }
+    val state =
+        rememberPermissionState(Manifest.permission.ACCESS_LOCAL_NETWORK) { granted ->
+            if (!granted) pendingRefusal[0]?.invoke()
+            pendingRefusal[0] = null
+        }
+    return remember(state, context) {
+        object : LocalNetworkPermission {
             override val isGranted: Boolean get() = state.status.isGranted
 
-            override fun launchRequest() = state.launchPermissionRequest()
+            override fun request(onRefused: () -> Unit) {
+                pendingRefusal[0] = onRefused
+                state.launchPermissionRequest()
+            }
+
+            override fun openSettings() = context.openAppSettings()
         }
     }
 }

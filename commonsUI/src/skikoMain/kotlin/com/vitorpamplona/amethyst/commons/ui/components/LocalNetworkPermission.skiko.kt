@@ -23,4 +23,4 @@ package com.vitorpamplona.amethyst.commons.ui.components
 import androidx.compose.runtime.Composable
 
 @Composable
-actual fun rememberLocalNetworkPermission(): PlatformPermission = AlwaysGrantedPermission
+actual fun rememberLocalNetworkPermission(): LocalNetworkPermission = GrantedLocalNetworkPermission

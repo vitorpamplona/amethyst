@@ -23,7 +23,7 @@ package com.vitorpamplona.amethyst.commons.service.connectivity
 import com.vitorpamplona.quartz.utils.Rfc3986
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlin.concurrent.Volatile
 
 /**
@@ -32,9 +32,9 @@ import kotlin.concurrent.Volatile
  * Android 17 (API 37) Local Network Protection silently drops every connection to an address
  * on the device's Wi-Fi or Ethernet link until the user grants `ACCESS_LOCAL_NETWORK`: the
  * connect just times out, exactly like a relay that is switched off. Whatever opens the
- * connection reports the failure here (today the OkHttp event listeners, through
- * `onConnectFailed` in `service.http`), and the shell asks for the permission when one of
- * the hosts is a relay or media server the user configured.
+ * connection reports the failure here (`LocalNetworkRelayWatcher` for relay sockets and the
+ * OkHttp event listeners for everything else, both in `service.http`), and the shell asks
+ * for the permission when one of the hosts is a relay or media server the user configured.
  *
  * The decision is made on the resolved address, not on the URL: a relay named
  * `relay.example.com` that the home DNS answers with `10.0.0.5` is blocked like a literal
@@ -56,9 +56,22 @@ object LocalNetworkAccess {
     /** Lowercase hosts, as OkHttp names them: no port and no brackets around an IPv6 literal. */
     val blockedHosts: StateFlow<Set<String>> = hosts
 
-    /** Capped, because the hosts come from URLs in other people's events. */
-    fun report(host: String) {
-        hosts.update { if (host in it || it.size >= MAX_HOSTS) it else it + host }
+    /**
+     * Records [host] and returns true if it was not known yet. Capped, because the hosts also
+     * come from URLs in other people's events, and the oldest goes first: a feed of images at
+     * LAN addresses must not fill the set and keep the user's own relay out of it.
+     */
+    fun report(host: String): Boolean {
+        val before =
+            hosts.getAndUpdate { known ->
+                when {
+                    host in known -> known
+                    known.size < MAX_HOSTS -> known + host
+                    // Sets built with `+` keep insertion order, so the first is the oldest.
+                    else -> known.drop(1).toSet() + host
+                }
+            }
+        return host !in before
     }
 
     /** Call once the permission is granted: nothing recorded before is blocked anymore. */
@@ -77,9 +90,10 @@ object LocalNetworkAccess {
 fun firstBlockedHost(
     blocked: Set<String>,
     urls: Iterable<String>,
-): String? = urls.firstNotNullOfOrNull { url -> hostOrNull(url)?.takeIf { it in blocked } }
+): String? = urls.firstNotNullOfOrNull { url -> urlHostOrNull(url)?.takeIf { it in blocked } }
 
-private fun hostOrNull(url: String): String? =
+/** The host as [LocalNetworkAccess.blockedHosts] names it, or null if [url] has none. */
+internal fun urlHostOrNull(url: String): String? =
     try {
         Rfc3986
             .host(url)

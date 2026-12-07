@@ -36,6 +36,8 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.local_network_permission_allow
 import com.vitorpamplona.amethyst.commons.resources.local_network_permission_message
 import com.vitorpamplona.amethyst.commons.resources.local_network_permission_not_now
+import com.vitorpamplona.amethyst.commons.resources.local_network_permission_open_settings
+import com.vitorpamplona.amethyst.commons.resources.local_network_permission_refused_message
 import com.vitorpamplona.amethyst.commons.resources.local_network_permission_title
 import com.vitorpamplona.amethyst.commons.service.connectivity.LocalNetworkAccess
 import com.vitorpamplona.amethyst.commons.service.connectivity.firstBlockedHost
@@ -47,14 +49,15 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
  * own relays or media servers (see [LocalNetworkAccess]). Android 17 is the only platform that
  * ever reports one, so this composes nothing everywhere else.
  *
- * It asks once per run: after "Not now", or a refusal in the system dialog, it stays quiet
- * until the app starts again.
+ * It asks once per run. A refusal, which the system also gives without showing its dialog
+ * after earlier refusals, is answered with the way to the app settings; after that, or after
+ * "Not now", it stays quiet until the app starts again.
  */
 @Composable
 fun LocalNetworkPermissionPrompt(account: Account) {
     val permission = rememberLocalNetworkPermission()
     val blocked by LocalNetworkAccess.blockedHosts.collectAsStateWithLifecycle()
-    var answered by rememberSaveable { mutableStateOf(false) }
+    var step by rememberSaveable { mutableStateOf(Step.ASK) }
 
     // Granted, here or in the system settings: the relays that timed out get dialed again now
     // instead of at the end of their backoff.
@@ -66,7 +69,7 @@ fun LocalNetworkPermissionPrompt(account: Account) {
         }
     }
 
-    if (answered || permission.isGranted || blocked.isEmpty()) return
+    if (step == Step.DONE || permission.isGranted || blocked.isEmpty()) return
 
     val relays by account.trustedRelays.flow.collectAsStateWithLifecycle()
     val mediaServers by account.blossomServers.flow.collectAsStateWithLifecycle()
@@ -75,22 +78,51 @@ fun LocalNetworkPermissionPrompt(account: Account) {
             firstBlockedHost(blocked, relays.map { it.url } + mediaServers)
         } ?: return
 
-    AlertDialog(
-        onDismissRequest = { answered = true },
-        title = { Text(stringRes(Res.string.local_network_permission_title)) },
-        text = { Text(stringRes(Res.string.local_network_permission_message, host)) },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    answered = true
-                    permission.launchRequest()
+    when (step) {
+        Step.ASK -> {
+            LocalNetworkDialog(
+                message = stringRes(Res.string.local_network_permission_message, host),
+                confirmLabel = stringRes(Res.string.local_network_permission_allow),
+                onConfirm = {
+                    step = Step.DONE
+                    permission.request(onRefused = { step = Step.REFUSED })
                 },
-            ) {
-                Text(stringRes(Res.string.local_network_permission_allow))
-            }
-        },
+                onDismiss = { step = Step.DONE },
+            )
+        }
+
+        Step.REFUSED -> {
+            LocalNetworkDialog(
+                message = stringRes(Res.string.local_network_permission_refused_message, host),
+                confirmLabel = stringRes(Res.string.local_network_permission_open_settings),
+                onConfirm = {
+                    step = Step.DONE
+                    permission.openSettings()
+                },
+                onDismiss = { step = Step.DONE },
+            )
+        }
+
+        Step.DONE -> {}
+    }
+}
+
+private enum class Step { ASK, REFUSED, DONE }
+
+@Composable
+private fun LocalNetworkDialog(
+    message: String,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringRes(Res.string.local_network_permission_title)) },
+        text = { Text(message) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(confirmLabel) } },
         dismissButton = {
-            TextButton(onClick = { answered = true }) {
+            TextButton(onClick = onDismiss) {
                 Text(stringRes(Res.string.local_network_permission_not_now))
             }
         },

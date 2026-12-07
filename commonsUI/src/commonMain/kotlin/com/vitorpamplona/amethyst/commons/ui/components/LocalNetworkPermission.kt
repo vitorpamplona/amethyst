@@ -21,11 +21,36 @@
 package com.vitorpamplona.amethyst.commons.ui.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 
 /**
  * The permission to reach hosts on the device's own network. Android 17 added it
  * (`ACCESS_LOCAL_NETWORK`) and drops those connections without it; older Androids, desktop and
  * iOS report it granted.
  */
+@Stable
+interface LocalNetworkPermission {
+    /** Observable from composition; read again when the app comes back from the settings. */
+    val isGranted: Boolean
+
+    /**
+     * Asks the user. [onRefused] runs on the main thread when the answer is no, which includes
+     * the system answering for them without a dialog after earlier refusals.
+     */
+    fun request(onRefused: () -> Unit)
+
+    /** Opens the app's page in the system settings, the way back after a refusal. */
+    fun openSettings()
+}
+
 @Composable
-expect fun rememberLocalNetworkPermission(): PlatformPermission
+expect fun rememberLocalNetworkPermission(): LocalNetworkPermission
+
+/** For a platform, or an OS version, that has no such permission to ask for. */
+object GrantedLocalNetworkPermission : LocalNetworkPermission {
+    override val isGranted: Boolean = true
+
+    override fun request(onRefused: () -> Unit) = Unit
+
+    override fun openSettings() = Unit
+}

@@ -58,8 +58,10 @@ class DnsInvalidatingEventListener(
     }
 
     /**
-     * Unrelated to DNS, but this is the relay client's only listener: a relay on the user's
-     * LAN that Android 17 refuses to connect to is reported to [LocalNetworkAccess].
+     * Unrelated to DNS, but this is the only listener of the relay HTTP clients: a relay's HTTP
+     * endpoint on the user's LAN that Android 17 refuses to connect to is reported to
+     * [LocalNetworkAccess]. The relay's socket is not seen here: OkHttp runs WebSocket calls
+     * without listeners, and [LocalNetworkRelayWatcher] covers those.
      */
     override fun connectFailed(
         call: Call,

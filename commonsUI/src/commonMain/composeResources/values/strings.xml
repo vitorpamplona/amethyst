@@ -3375,6 +3375,8 @@
     <string name="local_network_permission_message">%1$s is on your local network. Android blocks the connection until you allow Amethyst to reach devices on your network.</string>
     <string name="local_network_permission_allow">Allow</string>
     <string name="local_network_permission_not_now">Not now</string>
+    <string name="local_network_permission_refused_message">Without local network access Amethyst cannot reach %1$s. You can allow it in the app settings, under Permissions.</string>
+    <string name="local_network_permission_open_settings">Open settings</string>
     <string name="cast_generic_receiver">The cast device</string>
     <string name="cast_error_unsupported_media">%1$s can't play this video's format</string>
     <string name="cast_error_playback_failed">%1$s couldn't play this video</string>

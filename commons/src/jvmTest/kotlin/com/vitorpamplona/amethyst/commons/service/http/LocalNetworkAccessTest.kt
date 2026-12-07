@@ -22,9 +22,12 @@ package com.vitorpamplona.amethyst.commons.service.http
 
 import com.vitorpamplona.amethyst.commons.service.connectivity.LocalNetworkAccess
 import com.vitorpamplona.amethyst.commons.service.connectivity.firstBlockedHost
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Proxy
+import java.net.UnknownHostException
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -72,6 +75,35 @@ class LocalNetworkAccessTest {
     }
 
     @Test
+    fun aPrefixThatEndsInsideAByteAbove127IsCompared() {
+        val link = { listOf(LinkPrefix(ip("100.64.200.1").address, 20)) }
+
+        assertTrue(ip("100.64.207.9").isOnLocalNetwork(link))
+        assertFalse(ip("100.64.208.1").isOnLocalNetwork(link))
+    }
+
+    // Images at LAN addresses in other people's notes fail the same way and are recorded too.
+    @Test
+    fun aFullSetStillTakesTheUsersOwnHost() {
+        LocalNetworkAccess.isBlockedByPlatform = { true }
+        repeat(100) { LocalNetworkAccess.onConnectFailed("10.9.0.$it", socket("10.9.0.$it"), Proxy.NO_PROXY, noLinks) }
+
+        LocalNetworkAccess.onConnectFailed("relay.home.example", socket("10.0.0.5"), Proxy.NO_PROXY, noLinks)
+
+        assertTrue("relay.home.example" in LocalNetworkAccess.blockedHosts.value)
+        assertTrue(LocalNetworkAccess.blockedHosts.value.size < 100)
+    }
+
+    @Test
+    fun aFailureToReadTheInterfacesDoesNotEscapeIntoTheConnection() {
+        LocalNetworkAccess.isBlockedByPlatform = { true }
+
+        LocalNetworkAccess.onConnectFailed("relay.example.com", socket("8.8.8.8"), Proxy.NO_PROXY) { error("no interfaces") }
+
+        assertTrue(LocalNetworkAccess.blockedHosts.value.isEmpty())
+    }
+
+    @Test
     fun aFailedLanConnectIsRecordedWhileThePlatformBlocksItUntilCleared() {
         LocalNetworkAccess.isBlockedByPlatform = { true }
 
@@ -96,6 +128,30 @@ class LocalNetworkAccessTest {
 
         LocalNetworkAccess.onConnectFailed("relay.example.com", socket("8.8.8.8"), Proxy.NO_PROXY, noLinks)
         LocalNetworkAccess.onConnectFailed("relay.home.example", socket("10.0.0.5"), tor, noLinks)
+
+        assertTrue(LocalNetworkAccess.blockedHosts.value.isEmpty())
+    }
+
+    private val home = RelayUrlNormalizer.normalizeOrNull("wss://relay.home.example")!!
+    private val direct = { _: NormalizedRelayUrl -> false }
+
+    @Test
+    fun aRelayThatResolvesToTheLanIsRecordedWhenItsSocketCannotOpen() {
+        LocalNetworkAccess.isBlockedByPlatform = { true }
+
+        LocalNetworkAccess.onRelayConnectFailed(home, { listOf(ip("10.0.0.5")) }, direct, noLinks)
+
+        assertEquals(setOf("relay.home.example"), LocalNetworkAccess.blockedHosts.value)
+    }
+
+    @Test
+    fun aRelayOnTheInternetBehindAProxyOrWithoutAnAddressIsNotRecorded() {
+        LocalNetworkAccess.isBlockedByPlatform = { true }
+
+        LocalNetworkAccess.onRelayConnectFailed(home, { listOf(ip("8.8.8.8")) }, direct, noLinks)
+        LocalNetworkAccess.onRelayConnectFailed(home, { listOf(ip("10.0.0.5")) }, { true }, noLinks)
+        LocalNetworkAccess.onRelayConnectFailed(home, { throw UnknownHostException(it) }, direct, noLinks)
+        LocalNetworkAccess.onRelayConnectFailed(home, { error("resolver broke") }, direct, noLinks)
 
         assertTrue(LocalNetworkAccess.blockedHosts.value.isEmpty())
     }
