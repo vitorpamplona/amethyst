@@ -63,6 +63,7 @@ import java.awt.Dialog
 import java.awt.Window
 import java.awt.event.WindowEvent
 import javax.swing.JDialog
+import javax.swing.SwingUtilities
 import kotlin.math.roundToInt
 
 /**
@@ -76,30 +77,46 @@ import kotlin.math.roundToInt
  * report for the next start. Send hands the report to [onSendReport], which rebuilds the window
  * (the crashed composition can't be reused) with the report's DM draft open; the report goes into
  * the draft, so it is not saved for the next start too.
+ *
+ * The crash window opens later, from its own event, as Compose's default does. The handler runs
+ * inside the crashed window's frame (often its render pass), and a modal window opened there runs a
+ * nested event loop that repaints the crashed window: Compose re-enters a render that hasn't ended
+ * and throws "Reentry into ignoringRedrawRequests is not allowed", replacing the real crash.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 class AmethystWindowExceptionHandlerFactory(
     private val onSendReport: (report: String) -> Unit,
 ) : WindowExceptionHandlerFactory {
-    override fun exceptionHandler(window: Window): WindowExceptionHandler =
-        WindowExceptionHandler { throwable ->
+    override fun exceptionHandler(window: Window): WindowExceptionHandler {
+        // The crashed composition keeps drawing until the window goes, and may throw on every frame:
+        // only the first crash is the one to show, and only the next one is worth a line in the log.
+        var crashes = 0
+        return WindowExceptionHandler { throwable ->
+            if (crashes++ > 0) {
+                if (crashes == 2) Log.w("CrashWindow") { "Further exception in a crashed window: ${throwable.summary()}" }
+                return@WindowExceptionHandler
+            }
             Log.e("CrashWindow", "Uncaught exception in the window's UI", throwable)
             val report = throwable.stackTraceToString()
-            val choice =
-                try {
-                    showCrashWindow(window.takeIf { it.isDisplayable }, throwable, report)
-                } catch (e: Throwable) {
-                    // The report matters more than the window: never let showing it lose the crash.
-                    Log.e("CrashWindow", "Could not show the crash window", e)
-                    CrashChoice.CLOSE
+            SwingUtilities.invokeLater {
+                val choice =
+                    try {
+                        showCrashWindow(window.takeIf { it.isDisplayable }, throwable, report)
+                    } catch (e: Throwable) {
+                        // The report matters more than the window: never let showing it lose the crash.
+                        Log.e("CrashWindow", "Could not show the crash window", e)
+                        CrashChoice.CLOSE
+                    }
+                if (choice == CrashChoice.SEND) {
+                    onSendReport(report)
+                } else {
+                    window.dispatchEvent(WindowEvent(window, WindowEvent.WINDOW_CLOSING))
+                    // Thrown on the event thread, it reaches the crash reporter as before.
+                    throw throwable
                 }
-            if (choice == CrashChoice.SEND) {
-                onSendReport(report)
-            } else {
-                window.dispatchEvent(WindowEvent(window, WindowEvent.WINDOW_CLOSING))
-                throw throwable
             }
         }
+    }
 }
 
 private enum class CrashChoice { SEND, CLOSE }
