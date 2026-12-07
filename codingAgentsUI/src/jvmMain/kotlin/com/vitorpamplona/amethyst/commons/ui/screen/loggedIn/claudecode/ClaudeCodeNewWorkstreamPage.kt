@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
@@ -56,6 +57,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -63,10 +65,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -152,9 +153,22 @@ import java.io.File
 internal fun NewWorkstreamPage(
     viewModel: ClaudeCodeSessionsViewModel,
     suggestedFolders: List<String>,
+    /** What the user typed and picked: kept by the screen, so it outlives a tab switch in either layout. */
+    draft: NewWorkstreamDraft,
     onClose: () -> Unit,
     onStarted: (String) -> Unit,
 ) {
+    val groups by viewModel.repoGroups.collectAsStateWithLifecycle()
+    // The defaults of a page just opened: the agent, place and repositories of the last workstream.
+    remember(draft) {
+        draft.fill(
+            agentId = viewModel.preferredAgentId(),
+            inContainer = viewModel.lastInContainer,
+            environmentId = viewModel.lastEnvironment,
+            repos = (groups.firstOrNull { it.name == ClaudeCodeService.LAST_GROUP } ?: groups.firstOrNull())?.urls.orEmpty(),
+            folder = suggestedFolders.firstOrNull() ?: System.getProperty("user.home"),
+        )
+    }
     val error by viewModel.newChatError.collectAsStateWithLifecycle()
     val creating by viewModel.creating.collectAsStateWithLifecycle()
     val naming by viewModel.naming.collectAsStateWithLifecycle()
@@ -170,22 +184,20 @@ internal fun NewWorkstreamPage(
     val loaded by viewModel.loaded.collectAsStateWithLifecycle()
     val installed by viewModel.installed.collectAsStateWithLifecycle()
     // The agent the last session started with, until the user picks another.
-    // Saved, as the rest of the form, under keys of their own: the page moves between the screen's
-    // layouts, and a key from its place would restore nothing after a tab comes back in the other one.
-    var agentId by rememberSaveable(key = "newWorkstream.agent") { mutableStateOf(viewModel.preferredAgentId()) }
+    var agentId by draft::agentId
     val agent = installed.firstOrNull { it.id == agentId } ?: installed.firstOrNull()
     val modes = agent?.capabilities?.modes?.filter { it in PICKABLE_MODES } ?: PICKABLE_MODES
     // Fresh clones, unless the user picks a folder of their own.
-    var inFolder by rememberSaveable(key = "newWorkstream.inFolder") { mutableStateOf(false) }
+    var inFolder by draft::inFolder
     // Null until the user picks one: then the way a workstream or a folder starts on this agent.
     var pickedMode by remember { mutableStateOf<PermissionMode?>(null) }
     // Where a workstream runs: as the last one did. A container needs a runtime and a login for the agent inside.
-    var inContainer by rememberSaveable(key = "newWorkstream.inContainer") { mutableStateOf(viewModel.lastInContainer) }
+    var inContainer by draft::inContainer
     var readinessCheck by remember { mutableStateOf(0) }
     val readiness by produceState<ContainerReadiness?>(null, readinessCheck) { value = viewModel.containerReadiness() }
     val environments by viewModel.environments.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.loadEnvironments() }
-    var environmentId by rememberSaveable(key = "newWorkstream.environment") { mutableStateOf(viewModel.lastEnvironment) }
+    var environmentId by draft::environmentId
     val environment = environments.firstOrNull { it.id == environmentId } ?: environments.firstOrNull()
     // The environment being edited: null while none is; a new one is an empty AgentEnvironment.
     var editing by remember { mutableStateOf<AgentEnvironment?>(null) }
@@ -196,17 +208,13 @@ internal fun NewWorkstreamPage(
             inContainer && agent != null -> containerModeOf(agent)
             else -> workstreamModeOf(modes)
         }
-    val groups by viewModel.repoGroups.collectAsStateWithLifecycle()
     // The repositories of the last workstream to start with: most workstreams continue where the last left off.
-    val repos =
-        rememberSaveable(key = "newWorkstream.repos", saver = listSaver(save = { it.toList() }, restore = { it.toMutableStateList() })) {
-            mutableStateListOf<String>().apply { addAll((groups.firstOrNull { it.name == ClaudeCodeService.LAST_GROUP } ?: groups.firstOrNull())?.urls.orEmpty()) }
-        }
-    var adding by rememberSaveable(key = "newWorkstream.adding") { mutableStateOf("") }
-    var folder by rememberSaveable(key = "newWorkstream.folder") { mutableStateOf(suggestedFolders.firstOrNull() ?: System.getProperty("user.home")) }
+    val repos = draft.repos
+    var adding by draft::adding
+    var folder by draft::folder
     // A folder in a repository starts on its own branch in a worktree, keeping the user's checkout
     // as it is; the switch is there to work in the folder itself.
-    var worktree by rememberSaveable(key = "newWorkstream.worktree") { mutableStateOf(true) }
+    var worktree by draft::worktree
     // Null while git looks. A folder outside any repository has no worktree to offer.
     val inRepository by produceState<Boolean?>(null, folder) {
         value = null
@@ -219,7 +227,7 @@ internal fun NewWorkstreamPage(
     LaunchedEffect(Unit) { viewModel.loadRepoCatalog() }
 
     // The first message: the same composer every chat has, focused, since it is all most workstreams need.
-    val composerText = rememberSaveable(key = "newWorkstream.text", saver = TextFieldState.Saver) { TextFieldState() }
+    val composerText = draft.text
     val attachments = remember { ComposerAttachments() }
     var dropHover by remember { mutableStateOf(false) }
     val dropTarget = rememberImageDropTarget(attachments) { dropHover = it }
@@ -228,7 +236,7 @@ internal fun NewWorkstreamPage(
     LaunchedEffect(starting == null) { if (starting == null) composerFocus.requestFocus() }
     // What was sent stays in the composer (which sends nothing meanwhile) while the workstream is named
     // and made, and is there to send again if it can't start.
-    var sentText by rememberSaveable(key = "newWorkstream.sent") { mutableStateOf<String?>(null) }
+    var sentText by draft::sentText
     LaunchedEffect(creating, error) {
         if (creating || error != null) sentText?.let { if (composerText.text.isBlank()) composerText.setTextAndPlaceCursorAtEnd(it) }
     }
@@ -544,6 +552,83 @@ private fun StartingChat(
                 enabled = false,
             )
         }
+    }
+}
+
+/**
+ * The new workstream page's form: what was typed and picked. The screen keeps it, saved at its own
+ * place, because the page moves between the screen's layouts and state saved by position inside it
+ * would come back empty when a tab returns in the other layout. Cleared when the page closes.
+ */
+@Stable
+internal class NewWorkstreamDraft {
+    val text = TextFieldState()
+
+    /** Whether [fill] gave the page its defaults. */
+    var filled = false
+        private set
+    var agentId by mutableStateOf<String?>(null)
+    var inFolder by mutableStateOf(false)
+    var inContainer by mutableStateOf(false)
+    var environmentId by mutableStateOf<String?>(null)
+    val repos = mutableStateListOf<String>()
+    var adding by mutableStateOf("")
+    var folder by mutableStateOf("")
+    var worktree by mutableStateOf(true)
+    var sentText by mutableStateOf<String?>(null)
+
+    /** The defaults of a page just opened; a draft already filled keeps what the user chose. */
+    fun fill(
+        agentId: String?,
+        inContainer: Boolean,
+        environmentId: String?,
+        repos: List<String>,
+        folder: String,
+    ) {
+        if (filled) return
+        filled = true
+        this.agentId = agentId
+        this.inContainer = inContainer
+        this.environmentId = environmentId
+        this.repos.addAll(repos)
+        this.folder = folder
+    }
+
+    fun clear() {
+        filled = false
+        text.clearText()
+        agentId = null
+        inFolder = false
+        inContainer = false
+        environmentId = null
+        repos.clear()
+        adding = ""
+        folder = ""
+        worktree = true
+        sentText = null
+    }
+
+    companion object {
+        val Saver: Saver<NewWorkstreamDraft, Any> =
+            listSaver(
+                save = { listOf(it.filled, it.text.text.toString(), it.agentId, it.inFolder, it.inContainer, it.environmentId, it.repos.toList(), it.adding, it.folder, it.worktree, it.sentText) },
+                restore = { saved ->
+                    NewWorkstreamDraft().apply {
+                        filled = saved[0] as Boolean
+                        text.setTextAndPlaceCursorAtEnd(saved[1] as String)
+                        agentId = saved[2] as String?
+                        inFolder = saved[3] as Boolean
+                        inContainer = saved[4] as Boolean
+                        environmentId = saved[5] as String?
+                        @Suppress("UNCHECKED_CAST")
+                        repos.addAll(saved[6] as List<String>)
+                        adding = saved[7] as String
+                        folder = saved[8] as String
+                        worktree = saved[9] as Boolean
+                        sentText = saved[10] as String?
+                    }
+                },
+            )
     }
 }
 

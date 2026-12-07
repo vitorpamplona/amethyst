@@ -194,6 +194,10 @@ fun ClaudeCodeSessionsScreen(
     // Opened from the list's toolbar, or from the empty pane beside it. Saved with the open chat, so
     // coming back from another tab shows the new workstream again, not the chat that was open under it.
     val showNew = rememberSaveable { mutableStateOf(false) }
+    // The page's form, at a place of its own here: the page moves between the layouts below.
+    val draft = rememberSaveable(saver = NewWorkstreamDraft.Saver) { NewWorkstreamDraft() }
+    // A page put away starts over next time.
+    LaunchedEffect(showNew.value) { if (!showNew.value) draft.clear() }
     // One page for both layouts, moved rather than made again when the width class flips (a tab
     // coming back can lay out narrow for a frame): what was typed and picked in it stays.
     // The chat a start opens is selected, whichever layout is up when it ends: beside the list when
@@ -201,7 +205,7 @@ fun ClaudeCodeSessionsScreen(
     val newWorkstream =
         remember(selection) {
             movableContentOf {
-                NewWorkstreamHost(onClose = { showNew.value = false }) { key ->
+                NewWorkstreamHost(draft, onClose = { showNew.value = false }) { key ->
                     // The page goes before the chat opens, so the change below doesn't forget the start.
                     showNew.value = false
                     selection.value = Route.ClaudeCodeChat(key)
@@ -268,6 +272,7 @@ fun ClaudeCodeSessionsScreen(
 /** The new workstream page on the list's own view model, which knows the folders sessions ran in. */
 @Composable
 private fun NewWorkstreamHost(
+    draft: NewWorkstreamDraft,
     onClose: () -> Unit,
     onStarted: (String) -> Unit,
 ) {
@@ -277,6 +282,7 @@ private fun NewWorkstreamHost(
         viewModel = viewModel,
         // Removed worktrees stay in the history; only folders that still exist are offered.
         suggestedFolders = remember(projects) { projects.map { it.cwd }.filter { File(it).isDirectory } },
+        draft = draft,
         onClose = {
             viewModel.clearNewChatError()
             viewModel.forgetStart()
