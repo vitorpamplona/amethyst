@@ -3016,7 +3016,6 @@
     <string name="light">浅色</string>
     <string name="live_streams">直播</string>
     <string name="local_section">本地中继</string>
-    <string name="local_section_explainer">在该设备中运行的中继列表。</string>
     <string name="location_channels">位置频道</string>
     <string name="login_with_a_private_key_to_be_able_to_boost_posts">你正在使用公钥，公钥是只读的。使用私钥登录以便提升帖子</string>
     <string name="login_with_a_private_key_to_be_able_to_follow">你正在使用公钥，公钥是只读的。使用私钥登录以便能够关注</string>

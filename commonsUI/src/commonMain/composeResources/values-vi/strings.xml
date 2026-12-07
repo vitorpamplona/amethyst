@@ -2363,7 +2363,6 @@
     <string name="light">Sáng</string>
     <string name="live_streams">Phát trực tiếp</string>
     <string name="local_section">Relay Cục bộ</string>
-    <string name="local_section_explainer">Danh sách các relay đang chạy trên thiết bị này.</string>
     <string name="login_with_a_private_key_to_be_able_to_boost_posts">Bạn đang dùng khóa công khai và chỉ có thể đọc. Đăng nhập bằng khóa riêng tư để có thể boost bài đăng</string>
     <string name="login_with_a_private_key_to_be_able_to_follow">Bạn đang dùng khóa công khai và chỉ có thể đọc. Đăng nhập bằng khóa riêng tư để có thể theo dõi</string>
     <string name="login_with_a_private_key_to_be_able_to_hide_word">Bạn đang dùng khóa công khai và chỉ có thể đọc. Đăng nhập bằng khóa riêng tư để có thể ẩn từ hoặc câu</string>

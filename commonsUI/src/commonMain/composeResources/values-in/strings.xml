@@ -2338,7 +2338,6 @@
     <string name="leave">Keluar</string>
     <string name="light">Terang</string>
     <string name="local_section">Relay Lokal</string>
-    <string name="local_section_explainer">Daftar relay yang berjalan di perangkat ini.</string>
     <string name="login_with_a_private_key_to_be_able_to_boost_posts">Anda memakai kunci publik dan kunci publik hanya dapat membaca saja. Silahkan login dengan kunci privat agar dapat mengirim postingan</string>
     <string name="login_with_a_private_key_to_be_able_to_follow">Anda memakai kunci publik dan kunci publik hanya dapat membaca saja. Silahkan login dengan kunci privat agar dapat mengikuti</string>
     <string name="login_with_a_private_key_to_be_able_to_hide_word">Anda memakai kunci publik dan kunci publik hanya dapat membaca saja. Silahkan login dengan kunci privat agar dapat menyembunyikan kata atau kalimat</string>

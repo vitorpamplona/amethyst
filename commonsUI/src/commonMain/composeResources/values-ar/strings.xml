@@ -2589,7 +2589,6 @@
     <string name="leave">مغادرة</string>
     <string name="light">فاتح</string>
     <string name="live_streams">البث المباشر</string>
-    <string name="local_section_explainer">قائمة الـ relays التي تعمل على هذا الجهاز.</string>
     <string name="login_with_a_private_key_to_be_able_to_boost_posts">قم بتسجيل الدخول باستخدام مفتاح خاص لتتمكن من تعزيز المشاركات</string>
     <string name="login_with_a_private_key_to_be_able_to_follow">قم بتسجيل الدخول باستخدام مفتاح خاص لتتمكن من متابعة المستخدمين</string>
     <string name="login_with_a_private_key_to_be_able_to_hide_word">قم بتسجيل الدخول باستخدام مفتاحك السري لتتمكن من إخفاء الكلمة أو الجملة</string>

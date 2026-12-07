@@ -5125,7 +5125,7 @@
     <string name="light">Light</string>
     <string name="live_streams">Live Streams</string>
     <string name="local_section">Local Relays</string>
-    <string name="local_section_explainer">List of relays that are running in this device.</string>
+    <string name="local_section_device_or_lan_explainer">Relays on this device or your local network. This list stays on this device.</string>
     <string name="location_change_place">Change place on the map</string>
     <string name="location_channels">Location Channels</string>
     <string name="location_pick_on_map">Pick a place on the map</string>

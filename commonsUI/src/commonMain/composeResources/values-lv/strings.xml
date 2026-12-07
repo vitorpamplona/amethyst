@@ -2471,7 +2471,6 @@
     <string name="light">Gaišs</string>
     <string name="live_streams">Tiešraides</string>
     <string name="local_section">Lokālie Relay</string>
-    <string name="local_section_explainer">Relay saraksts, kas darbojas šajā ierīcē.</string>
     <string name="login_with_a_private_key_to_be_able_to_boost_posts">Jūs izmantojat publisko atslēgu, un publiskās atslēgas ir tikai lasāmas. Piesakieties ar privāto atslēgu, lai varētu pastiprināt ierakstus</string>
     <string name="login_with_a_private_key_to_be_able_to_follow">Jūs izmantojat publisko atslēgu, un publiskās atslēgas ir tikai lasāmas. Piesakieties ar privāto atslēgu, lai varētu sekot</string>
     <string name="login_with_a_private_key_to_be_able_to_hide_word">Jūs izmantojat publisko atslēgu, un publiskās atslēgas ir tikai lasāmas. Piesakieties ar privāto atslēgu, lai varētu paslēpt vārdu vai teikumu</string>

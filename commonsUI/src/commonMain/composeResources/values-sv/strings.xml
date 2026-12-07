@@ -4522,7 +4522,6 @@
     <string name="light">Ljus</string>
     <string name="live_streams">Livesändningar</string>
     <string name="local_section">Lokala reläer</string>
-    <string name="local_section_explainer">Lista över reläer som körs i denna enhet.</string>
     <string name="location_change_place">Ändra plats på kartan</string>
     <string name="location_channels">Platskanaler</string>
     <string name="location_pick_on_map">Välj en plats på kartan</string>

@@ -2420,7 +2420,6 @@
     <string name="light">Açık</string>
     <string name="live_streams">Canlı Yayınlar</string>
     <string name="local_section">Yerel Relay'ler</string>
-    <string name="local_section_explainer">Bu cihazda çalışan relay'lerin listesi.</string>
     <string name="login_with_a_private_key_to_be_able_to_boost_posts">Gönderileri desteklemek için bir Gizli Anahtarla giriş yap</string>
     <string name="login_with_a_private_key_to_be_able_to_follow">Bir genel anahtar kullanıyorsunuz ve genel anahtarlar salt okunurdur. Takip edebilmek için özel anahtarla giriş yapın</string>
     <string name="login_with_a_private_key_to_be_able_to_hide_word">Bir genel anahtar kullanıyorsunuz ve genel anahtarlar salt okunurdur. Bir kelime veya cümleyi gizleyebilmek için özel anahtarla giriş yapın</string>

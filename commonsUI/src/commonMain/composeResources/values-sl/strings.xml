@@ -4743,7 +4743,6 @@
     <string name="light">Svetla</string>
     <string name="live_streams">Posnetki v živo</string>
     <string name="local_section">Lokalni releji</string>
-    <string name="local_section_explainer">Seznam relejev, ki delujejo na tej napravi.</string>
     <string name="location_change_place">Spremeni lokacijo na karti</string>
     <string name="location_channels">Lokacijski kanali</string>
     <string name="location_pick_on_map">Izberi lokacijo na karti</string>
