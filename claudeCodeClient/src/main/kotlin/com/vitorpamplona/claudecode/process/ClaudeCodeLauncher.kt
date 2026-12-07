@@ -27,6 +27,7 @@ import com.vitorpamplona.agents.HostToolServer
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.ProcessTransport
 import com.vitorpamplona.agents.putPathFirst
+import com.vitorpamplona.agents.start
 import com.vitorpamplona.claudecode.mcp.SdkMcpDispatcher
 import kotlinx.coroutines.CoroutineScope
 import java.io.File

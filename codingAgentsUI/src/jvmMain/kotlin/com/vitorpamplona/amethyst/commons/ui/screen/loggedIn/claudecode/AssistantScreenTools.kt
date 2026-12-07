@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode
 
 import com.vitorpamplona.agents.ImageInput
+import com.vitorpamplona.agents.fromImage
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
 import com.vitorpamplona.amethyst.commons.claudecode.ScreenToolServer
 import com.vitorpamplona.amethyst.commons.model.navigation.Route

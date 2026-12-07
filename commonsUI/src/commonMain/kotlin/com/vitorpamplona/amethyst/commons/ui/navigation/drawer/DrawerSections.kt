@@ -98,6 +98,8 @@ private val DrawerYouItems: List<NavBarItem> =
         NavBarItem.EMOJI_PACKS,
         NavBarItem.WALLET,
         NavBarItem.NOSTR_SIGNER,
+        // Runs on Claude Code or Codex where installed, else on the user's AI key.
+        NavBarItem.ASSISTANT,
         // Desktop only: hidden wherever the route has no screen.
         NavBarItem.CLAUDE_CODE,
     )

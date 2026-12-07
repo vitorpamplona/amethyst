@@ -277,6 +277,7 @@ private fun PreloadFor(
         NavBarItem.SETTINGS,
         // Local sessions on this computer, no relay feed.
         NavBarItem.CLAUDE_CODE,
+        NavBarItem.ASSISTANT,
         -> {}
     }
 }

@@ -140,12 +140,13 @@ fun AllSettingsScreen(
     // stringRes reads from composition, so every label the filter could touch is
     // resolved up front and handed over as a plain map lookup. That keeps
     // filterSettings itself Compose-free and unit-testable.
-    // The settings assistant runs the user's own Claude Code: only where that exists (desktop).
+    // Where the platform registers the assistant: the desktop (Claude Code, Codex or an AI key), Android (an AI key).
     val hasAssistant = remember(destinations) { destinations?.has(Route.ClaudeCodeSettingsAssistant()) == true }
-    // The assistant answers in its dock panel, beside these settings, where the platform has one.
+    // The assistant answers in its dock panel, beside these settings, where the window draws one;
+    // a phone-sized window opens its screen.
     val dock = LocalDockController.current
     val askAssistant: (String?) -> Unit = { text ->
-        if (dock != null && dock.has(PanelId.ASSISTANT)) dock.ask(PanelId.ASSISTANT, text) else nav.nav(Route.ClaudeCodeSettingsAssistant(text))
+        if (dock == null || !dock.ask(PanelId.ASSISTANT, text)) nav.nav(Route.ClaudeCodeSettingsAssistant(text))
     }
 
     val labels = rememberCatalogLabels(catalog)

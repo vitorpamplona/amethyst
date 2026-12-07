@@ -34,8 +34,11 @@ import com.vitorpamplona.amethyst.commons.service.resourceusage.ScreenTimeIntegr
 import com.vitorpamplona.amethyst.commons.ui.app.AppRoot
 import com.vitorpamplona.amethyst.commons.ui.layouts.ScreenLayoutSpec
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberScreenLayoutSpec
+import com.vitorpamplona.amethyst.commons.ui.navigation.dock.DockPanelSpec
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.NavDestinations
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.Nav
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.assistant.assistantDestinations
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.assistant.assistantDockPanel
 import com.vitorpamplona.amethyst.commons.ui.tor.TorConnectionFailureDialog
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.service.resourceusage.DisplayResourceUsageAlert
@@ -87,7 +90,13 @@ object AndroidAppRoot : AppRoot {
     override fun registerDestinations(
         destinations: NavDestinations,
         accountViewModel: AccountViewModel,
-    ) = destinations.androidDestinations(accountViewModel)
+    ) {
+        destinations.androidDestinations(accountViewModel)
+        destinations.assistantDestinations(Amethyst.instance.assistant, accountViewModel)
+    }
+
+    /** The assistant beside the screen, where the window is wide enough for the dock (a tablet, a laptop). */
+    override fun dockPanels(accountViewModel: AccountViewModel): List<DockPanelSpec> = listOf(assistantDockPanel(Amethyst.instance.assistant))
 
     @Composable
     override fun ShellOverlay(accountViewModel: AccountViewModel) {

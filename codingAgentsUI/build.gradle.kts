@@ -37,6 +37,8 @@ kotlin {
 
 dependencies {
     api(project(":codingAgents"))
+    // The assistant's screen pieces shared with Android: approval card wording, its tools.
+    api(project(":assistantUI"))
     // The shell these screens plug into (NavDestinations, AccountViewModel, theme, components)
     // and the shared `Res` strings.
     api(project(":commonsUI"))

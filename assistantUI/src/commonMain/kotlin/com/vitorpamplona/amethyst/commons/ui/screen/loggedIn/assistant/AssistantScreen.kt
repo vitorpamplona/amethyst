@@ -1,0 +1,413 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.assistant
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.agents.PermissionRequest
+import com.vitorpamplona.amethyst.commons.assistant.AssistantChatState
+import com.vitorpamplona.amethyst.commons.assistant.AssistantItem
+import com.vitorpamplona.amethyst.commons.assistant.AssistantRuntime
+import com.vitorpamplona.amethyst.commons.assistant.AssistantStatus
+import com.vitorpamplona.amethyst.commons.claudecode.AccountToolServer
+import com.vitorpamplona.amethyst.commons.claudecode.OnlineAgentBackend
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.accessibility_send
+import com.vitorpamplona.amethyst.commons.resources.amethyst_assistant
+import com.vitorpamplona.amethyst.commons.resources.amethyst_assistant_desc
+import com.vitorpamplona.amethyst.commons.resources.assistant_add_key
+import com.vitorpamplona.amethyst.commons.resources.assistant_asks_approval
+import com.vitorpamplona.amethyst.commons.resources.assistant_message_hint
+import com.vitorpamplona.amethyst.commons.resources.assistant_new_conversation
+import com.vitorpamplona.amethyst.commons.resources.assistant_no_agent_text
+import com.vitorpamplona.amethyst.commons.resources.assistant_no_agent_text_desktop
+import com.vitorpamplona.amethyst.commons.resources.assistant_no_agent_title
+import com.vitorpamplona.amethyst.commons.resources.assistant_runs_on
+import com.vitorpamplona.amethyst.commons.resources.assistant_thinking
+import com.vitorpamplona.amethyst.commons.resources.claude_code_allow
+import com.vitorpamplona.amethyst.commons.resources.claude_code_deny
+import com.vitorpamplona.amethyst.commons.resources.claude_code_settings_starter_data
+import com.vitorpamplona.amethyst.commons.resources.claude_code_settings_starter_notifications
+import com.vitorpamplona.amethyst.commons.resources.claude_code_settings_starter_privacy
+import com.vitorpamplona.amethyst.commons.resources.claude_code_settings_starter_text
+import com.vitorpamplona.amethyst.commons.resources.claude_code_stop
+import com.vitorpamplona.amethyst.commons.ui.content.RenderPlainMarkdown
+import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode.approvalCardText
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode.rememberAssistantExtraTools
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode.rememberSettingsTools
+import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+
+/**
+ * The Amethyst assistant as a screen of its own: what a phone opens from Settings, and what a
+ * window too narrow for the dock opens instead of the panel. [question] is asked once, on arrival.
+ */
+@Composable
+fun AssistantScreen(
+    runtime: AssistantRuntime,
+    question: String?,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    Scaffold(
+        topBar = {
+            TopBarWithBackButton(stringRes(Res.string.amethyst_assistant), nav) {
+                NewConversationButton(runtime)
+            }
+        },
+    ) { padding ->
+        AssistantContent(runtime, question, accountViewModel, nav, Modifier.padding(padding))
+    }
+}
+
+/** Starts the conversation over; the old one stays saved with the agent. */
+@Composable
+fun NewConversationButton(runtime: AssistantRuntime) {
+    val state by runtime.chat.state.collectAsStateWithLifecycle()
+    IconButton(onClick = { runtime.chat.startOver() }, enabled = state.items.isNotEmpty() && !state.isBusy) {
+        Icon(MaterialSymbols.Add, contentDescription = stringRes(Res.string.assistant_new_conversation))
+    }
+}
+
+/** The conversation and its composer, with no bar of its own: a screen's body, or a dock panel. */
+@Composable
+fun AssistantContent(
+    runtime: AssistantRuntime,
+    question: String?,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+    modifier: Modifier = Modifier,
+) {
+    BindAssistant(runtime, accountViewModel, nav)
+    LaunchedEffect(runtime) { runtime.chat.open() }
+    val state by runtime.chat.state.collectAsStateWithLifecycle()
+
+    // Asked once per visit: coming back to the screen must not ask again.
+    var asked by rememberSaveable(question) { mutableStateOf(false) }
+    LaunchedEffect(question, state.status) {
+        if (!asked && !question.isNullOrBlank() && state.status == AssistantStatus.IDLE) {
+            asked = true
+            runtime.chat.send(question)
+        }
+    }
+
+    Column(modifier.fillMaxSize().imePadding()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when {
+                state.status == AssistantStatus.NO_AGENT -> NoAgent(runtime.hasAgentPrograms) { nav.nav(Route.AgentKeysSettings) }
+                state.items.isEmpty() && state.status == AssistantStatus.STARTING -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                state.items.isEmpty() && !state.isBusy -> Intro(state.agentName) { runtime.chat.send(it) }
+                else -> Messages(state, runtime)
+            }
+        }
+        if (state.status != AssistantStatus.NO_AGENT) {
+            Composer(state, onSend = { runtime.chat.send(it) }, onStop = { runtime.chat.interrupt() })
+        }
+    }
+}
+
+/** Points the assistant's tools at this account and this navigation while it shows. */
+@Composable
+private fun BindAssistant(
+    runtime: AssistantRuntime,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    val settings = rememberSettingsTools(accountViewModel, nav)
+    val account = remember(accountViewModel) { AccountToolServer(accountViewModel) }
+    val access = remember(accountViewModel) { OnlineAgentBackend.Access.of(accountViewModel) }
+    val extra = rememberAssistantExtraTools(accountViewModel, nav)
+    SideEffect { runtime.bind(settings, account, access, extra) }
+}
+
+@Composable
+private fun Messages(
+    state: AssistantChatState,
+    runtime: AssistantRuntime,
+) {
+    val listState = rememberLazyListState()
+    val uriHandler = LocalUriHandler.current
+    val onLink: (String) -> Unit = { uriHandler.openUri(it) }
+    val count = state.items.size + (if (state.streaming.isNotEmpty()) 1 else 0) + state.pending.size
+    LaunchedEffect(count, state.status) { if (count > 0) listState.animateScrollToItem(count) }
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding =
+            androidx.compose.foundation.layout
+                .PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(state.items, key = { it.id }) { item ->
+            when (item) {
+                is AssistantItem.Prompt -> PromptBubble(item.text)
+                is AssistantItem.Reply -> RenderPlainMarkdown(item.text, onLink, Modifier.fillMaxWidth())
+                is AssistantItem.ToolCall -> ToolCallRow(item)
+                is AssistantItem.Notice -> NoticeRow(item)
+            }
+        }
+        if (state.streaming.isNotEmpty()) {
+            item(key = "streaming") { RenderPlainMarkdown(state.streaming, onLink, Modifier.fillMaxWidth(), cached = false) }
+        }
+        items(state.pending, key = { "ask-" + it.requestId }) { request ->
+            ApprovalCardView(state, request, onAllow = { runtime.chat.approve(request) }, onDeny = { runtime.chat.deny(request) })
+        }
+        if (state.status == AssistantStatus.WORKING && state.streaming.isEmpty()) {
+            item(key = "working") { Working() }
+        }
+    }
+}
+
+@Composable
+private fun PromptBubble(text: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier.widthIn(max = 480.dp),
+        ) {
+            Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
+        }
+    }
+}
+
+@Composable
+private fun ToolCallRow(call: AssistantItem.ToolCall) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        when {
+            !call.done -> CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+            call.isError -> Icon(MaterialSymbols.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
+            else -> Icon(MaterialSymbols.Check, contentDescription = null, tint = muted, modifier = Modifier.size(16.dp))
+        }
+        Text(
+            listOfNotNull(call.tool.replace('_', ' '), call.summary).joinToString(" · "),
+            style = MaterialTheme.typography.bodySmall,
+            color = muted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun NoticeRow(notice: AssistantItem.Notice) {
+    Text(
+        notice.text,
+        style = MaterialTheme.typography.bodySmall,
+        color = if (notice.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun Working() {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+        Text(stringRes(Res.string.assistant_thinking), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** What a tool call would do, and Allow / Deny. A post or a payment makes Deny the default. */
+@Composable
+private fun ApprovalCardView(
+    state: AssistantChatState,
+    request: PermissionRequest,
+    onAllow: () -> Unit,
+    onDeny: () -> Unit,
+) {
+    val card = state.cards[request.requestId]
+    val what = card?.let { approvalCardText(it) } ?: state.notes[request.requestId] ?: request.summary
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringRes(Res.string.assistant_asks_approval), style = MaterialTheme.typography.titleSmall)
+            Text(what, style = MaterialTheme.typography.bodyMedium)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                if (request.defaultToNo) {
+                    OutlinedButton(onClick = onAllow) { Text(stringRes(Res.string.claude_code_allow)) }
+                    Button(onClick = onDeny) { Text(stringRes(Res.string.claude_code_deny)) }
+                } else {
+                    OutlinedButton(onClick = onDeny) { Text(stringRes(Res.string.claude_code_deny)) }
+                    Button(onClick = onAllow) { Text(stringRes(Res.string.claude_code_allow)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Intro(
+    agentName: String?,
+    onStarter: (String) -> Unit,
+) {
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+            Icon(MaterialSymbols.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+        }
+        Text(stringRes(Res.string.amethyst_assistant), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Text(
+            stringRes(Res.string.amethyst_assistant_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = 420.dp),
+        )
+        if (agentName != null) {
+            Text(stringRes(Res.string.assistant_runs_on, agentName), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.size(4.dp))
+        listOf(
+            stringRes(Res.string.claude_code_settings_starter_data),
+            stringRes(Res.string.claude_code_settings_starter_text),
+            stringRes(Res.string.claude_code_settings_starter_notifications),
+            stringRes(Res.string.claude_code_settings_starter_privacy),
+        ).forEach { text ->
+            Surface(
+                onClick = { onStarter(text) },
+                shape = RoundedCornerShape(12.dp),
+                color = Color.Transparent,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(),
+            ) {
+                Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+            }
+        }
+    }
+}
+
+/** No agent here: what the assistant needs, and the way to the AI key. */
+@Composable
+private fun NoAgent(
+    desktop: Boolean,
+    onAddKey: () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+    ) {
+        Icon(MaterialSymbols.Key, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
+        Text(stringRes(Res.string.assistant_no_agent_title), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Text(
+            stringRes(if (desktop) Res.string.assistant_no_agent_text_desktop else Res.string.assistant_no_agent_text),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = 420.dp),
+        )
+        Button(onClick = onAddKey) { Text(stringRes(Res.string.assistant_add_key)) }
+    }
+}
+
+@Composable
+private fun Composer(
+    state: AssistantChatState,
+    onSend: (String) -> Unit,
+    onStop: () -> Unit,
+) {
+    var text by rememberSaveable { mutableStateOf("") }
+    val busy = state.status == AssistantStatus.WORKING || state.status == AssistantStatus.NEEDS_APPROVAL
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it },
+            placeholder = { Text(stringRes(Res.string.assistant_message_hint)) },
+            shape = RoundedCornerShape(24.dp),
+            maxLines = 6,
+            modifier = Modifier.weight(1f),
+        )
+        if (busy) {
+            FilledIconButton(onClick = onStop) {
+                Icon(MaterialSymbols.Stop, contentDescription = stringRes(Res.string.claude_code_stop))
+            }
+        } else {
+            FilledIconButton(
+                onClick = {
+                    onSend(text)
+                    text = ""
+                },
+                enabled = text.isNotBlank() && state.status == AssistantStatus.IDLE,
+            ) {
+                Icon(MaterialSymbols.AutoMirrored.Send, contentDescription = stringRes(Res.string.accessibility_send))
+            }
+        }
+    }
+}

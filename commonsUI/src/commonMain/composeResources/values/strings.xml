@@ -10253,6 +10253,15 @@
     <string name="amethyst_assistant">Amethyst assistant</string>
     <string name="amethyst_assistant_desc">Ask it to search notes and people, summarize your feed, notifications or a thread, explain or change a setting, post, reply, upload a file, zap, pay an invoice or sync your relays. It only reaches Amethyst, never your files. Every change, post and payment waits for your approval, and your keys stay out of its reach.</string>
     <string name="amethyst_assistant_card">Not sure where something is, or want it done for you? Ask the Amethyst assistant.</string>
+    <string name="assistant_new_conversation">New conversation</string>
+    <string name="assistant_message_hint">Ask the assistant</string>
+    <string name="assistant_runs_on">Runs on %1$s</string>
+    <string name="assistant_thinking">Thinking…</string>
+    <string name="assistant_no_agent_title">The assistant needs an AI key</string>
+    <string name="assistant_no_agent_text">It runs on your own AI key, which you add in Settings › AI agent. Every message and every note it reads goes to that provider, billed to your key.</string>
+    <string name="assistant_no_agent_text_desktop">It runs on Claude Code or Codex when one is installed on this computer, or else on your own AI key, which you add in Settings › AI agent.</string>
+    <string name="assistant_add_key">Add an AI key</string>
+    <string name="assistant_asks_approval">The assistant wants to do this</string>
     <string name="claude_code_settings_assistant_ask">Ask the assistant about “%1$s”</string>
     <string name="claude_code_intro_question">What should %1$s work on?</string>
     <string name="claude_code_permission_change_this">%1$s wants to make this change</string>

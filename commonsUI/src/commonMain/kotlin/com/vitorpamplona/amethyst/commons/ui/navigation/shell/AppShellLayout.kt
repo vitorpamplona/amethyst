@@ -401,6 +401,7 @@ private fun MultiPaneShell(
             (available.size > 1 || view.isEmpty)
     if (dock != null) {
         SideEffect {
+            dock.drawn = true
             dock.canDock = canDock
             dock.dockOnly = dockOnly
             dock.stripShown = stripShown
@@ -408,6 +409,7 @@ private fun MultiPaneShell(
         // A phone-sized window has no dock: a panel asked for there would open nowhere.
         DisposableEffect(dock) {
             onDispose {
+                dock.drawn = false
                 dock.canDock = false
                 dock.dockOnly = null
                 dock.stripShown = false

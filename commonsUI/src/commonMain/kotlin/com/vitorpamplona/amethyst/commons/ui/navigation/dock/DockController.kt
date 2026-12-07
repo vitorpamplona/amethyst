@@ -105,6 +105,10 @@ class DockController internal constructor(
     /** Whether [id] docks right now rather than opening over the screen. */
     fun canDock(id: PanelId): Boolean = canDock && dockOnly?.contains(id) != false
 
+    /** Whether the shell draws the dock and the panels shown over the screen; a phone-sized window draws neither. Set by the shell. */
+    var drawn by mutableStateOf(false)
+        internal set
+
     /** Whether the shell draws the strip; where it doesn't, the rail carries the panels' icons. Set by the shell. */
     var stripShown by mutableStateOf(false)
         internal set
@@ -379,14 +383,20 @@ class DockController internal constructor(
 
     fun forgetLayout(name: String) = prefs.forget(name)
 
-    /** Hands [text] to panel [id] (a question for the assistant) and shows it. */
+    /**
+     * Hands [text] to panel [id] (a question for the assistant) and shows it. False where nothing
+     * would draw it, a phone-sized window, which has neither the dock nor its overlay: the caller
+     * opens the panel's screen instead.
+     */
     fun ask(
         id: PanelId,
         text: String?,
-    ) {
-        if (!has(id)) return
+    ): Boolean {
+        if (!has(id)) return false
+        if (!drawn && !layout().isInWindow(id)) return false
         if (!text.isNullOrBlank()) requests[id] = text
         show(id)
+        return true
     }
 
     /** What was asked of panel [id], once. */

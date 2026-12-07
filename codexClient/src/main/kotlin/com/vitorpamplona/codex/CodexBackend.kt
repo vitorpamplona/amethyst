@@ -31,6 +31,7 @@ import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.ProcessTransport
 import com.vitorpamplona.agents.TranscriptEntry
 import com.vitorpamplona.agents.putPathFirst
+import com.vitorpamplona.agents.start
 import com.vitorpamplona.codex.CodexItems.long
 import com.vitorpamplona.codex.CodexItems.text
 import kotlinx.coroutines.CoroutineScope
@@ -56,7 +57,9 @@ object CodexExecutable {
         val names = if (windows) listOf("codex.exe", "codex.cmd", "codex") else listOf("codex")
         val dirs =
             environment["PATH"].orEmpty().split(File.pathSeparator).filter { it.isNotBlank() } +
-                listOf("$home/.local/bin", "$home/.codex/bin", "/opt/homebrew/bin", "/usr/local/bin", "$home/.npm-global/bin")
+                listOf("$home/.local/bin", "$home/.codex/bin", "/opt/homebrew/bin", "/usr/local/bin", "$home/.npm-global/bin") +
+                // The CLI the ChatGPT desktop app ships on macOS, never on the PATH.
+                listOf("/Applications", "$home/Applications").map { "$it/ChatGPT.app/Contents/Resources/codex-cli/bin" }
         return dirs.firstNotNullOfOrNull { dir -> names.map { File(dir, it) }.firstOrNull { it.isFile && it.canExecute() } }
     }
 }
@@ -84,7 +87,7 @@ class CodexBackend(
             slashCommands = false,
             editFromMessage = true,
             subagents = false,
-            hostTools = false,
+            hostTools = true,
             modes = listOf(PermissionMode.DEFAULT, PermissionMode.ACCEPT_EDITS, PermissionMode.PLAN),
             liveSessions = false,
             archive = true,

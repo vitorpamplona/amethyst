@@ -47,6 +47,7 @@ import com.vitorpamplona.amethyst.commons.resources.concord_home_title
 import com.vitorpamplona.amethyst.commons.resources.cordn_groups_title
 import com.vitorpamplona.amethyst.commons.resources.discover_marketplace
 import com.vitorpamplona.amethyst.commons.resources.discover_reads
+import com.vitorpamplona.amethyst.commons.resources.dock_panel_assistant
 import com.vitorpamplona.amethyst.commons.resources.drafts
 import com.vitorpamplona.amethyst.commons.resources.emoji_sets
 import com.vitorpamplona.amethyst.commons.resources.favorite_apps
@@ -307,6 +308,13 @@ val NavBarCatalog: Map<NavBarItem, NavBarItemDef> =
                 label = { Res.string.my_fitness },
                 icon = MaterialSymbols.AutoMirrored.ShowChart,
                 resolveRoute = { Route.MyFitness },
+            ),
+        NavBarItem.ASSISTANT to
+            NavBarItemDef(
+                id = NavBarItem.ASSISTANT,
+                label = { Res.string.dock_panel_assistant },
+                icon = MaterialSymbols.AutoAwesome,
+                resolveRoute = { Route.ClaudeCodeSettingsAssistant() },
             ),
         NavBarItem.CLAUDE_CODE to
             NavBarItemDef(
@@ -622,6 +630,7 @@ val BottomBarCategories: List<NavBarCategory> by lazy {
                 NavBarItem.EMOJI_PACKS,
                 NavBarItem.WALLET,
                 NavBarItem.NOSTR_SIGNER,
+                NavBarItem.ASSISTANT,
                 NavBarItem.CLAUDE_CODE,
             ),
         ),
