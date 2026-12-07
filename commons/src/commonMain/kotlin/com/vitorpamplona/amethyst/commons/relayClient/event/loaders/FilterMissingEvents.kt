@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.quartz.nip01Core.hints.PubKeyHintProvider
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.utils.Hex
 import com.vitorpamplona.quartz.utils.mapOfSet
 
 fun potentialRelaysToFindEvent(
@@ -101,6 +102,14 @@ fun potentialRelaysToFindEvent(
     return set
 }
 
+/**
+ * A note whose event can be asked for by id: not addressable, not loaded, not known only from
+ * private rumors, and with a real event id. The empty-row placeholders of chat lists (geohash,
+ * Marmot, NIP-29, Concord) are Notes whose id is a label like `geohash-empty-<cell>`; no relay
+ * has an event for one, and a filter carrying it is invalid.
+ */
+private fun Note.isMissingEventToFetch(): Boolean = this !is AddressableNote && event == null && !isKnownOnlyPrivately() && Hex.isHexKey(idHex)
+
 fun filterMissingEvents(
     cache: ICacheProvider,
     keys: List<EventFinderQueryState>,
@@ -112,7 +121,7 @@ fun filterMissingEvents(
 
                 // A note only private rumors cite is not asked for: its id is private (see
                 // Note.isKnownOnlyPrivately).
-                if (key.note !is AddressableNote && key.note.event == null && !key.note.isKnownOnlyPrivately()) {
+                if (key.note.isMissingEventToFetch()) {
                     potentialRelaysToFindEvent(cache, key.note).ifEmpty { default }.forEach { relayUrl ->
                         add(relayUrl, key.note.idHex)
                     }
@@ -124,7 +133,7 @@ fun filterMissingEvents(
 
                 // loads threading that is event-based
                 key.note.replyTo?.forEach { note ->
-                    if (note !is AddressableNote && note.event == null && !note.isKnownOnlyPrivately()) {
+                    if (note.isMissingEventToFetch()) {
                         potentialRelaysToFindEvent(cache, note).ifEmpty { default }.forEach { relayUrl ->
                             add(relayUrl, note.idHex)
                         }
