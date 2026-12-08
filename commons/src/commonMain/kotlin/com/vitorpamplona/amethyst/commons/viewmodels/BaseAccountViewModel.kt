@@ -45,6 +45,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.ReactionRowItem
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.VideoPlayerButtonItem
+import com.vitorpamplona.amethyst.commons.model.VisibleReplyCounter
 import com.vitorpamplona.amethyst.commons.model.ZapAmountCommentNotification
 import com.vitorpamplona.amethyst.commons.model.ZapraiserStatus
 import com.vitorpamplona.amethyst.commons.model.backups.ReplaceableBackupConflict
@@ -212,6 +213,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.combineTransform
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emitAll
@@ -220,8 +222,10 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -845,7 +849,7 @@ open class BaseAccountViewModel(
         val isFromLoggedIn = note.author?.pubkeyHex == userProfile().pubkeyHex
         val isFromLoggedInFollow = note.author?.let { followUsers.contains(it.pubkeyHex) } ?: true
         // A stranger's reply too fast to be a person's is hidden like a muted post: no warning card.
-        val isPostHidden = note.isHiddenFor(accountChoices) || account.isTooFastReply(note)
+        val isPostHidden = account.isHiddenReply(note, accountChoices)
         val isHiddenAuthor = note.author?.let { account.isHidden(it) } == true
 
         val noteEvent = note.event
@@ -964,6 +968,40 @@ open class BaseAccountViewModel(
                 ).also {
                     noteMustShowExpandButtonFlows.put(note, it)
                 }
+
+    private val visibleReplyCountFlows = LruCache<Note, StateFlow<Int?>>(300)
+
+    /**
+     * The [VisibleReplyCounter] count of [note], or null until first counted. Counted off the main
+     * thread when the flow starts, when replies arrive (at most every 200 ms) and when an input of
+     * [Account.isHiddenReply] changes. Cached per note, so a card scrolled back into view shows its
+     * count at once; it keeps its last count while idle and counts again when it restarts.
+     */
+    fun createVisibleReplyCountFlow(note: Note): StateFlow<Int?> {
+        visibleReplyCountFlows.get(note)?.let { return it }
+
+        val counter = VisibleReplyCounter(account, note)
+        // Cold wrapper, as in createMustShowExpandButtonFlows: re-resolves `flow()` on restart. The
+        // first value passes at once; later ones at most every 200 ms, with no timer in between.
+        val replies =
+            flow { emitAll(note.flow().replies.stateFlow) }
+                .conflate()
+                .transform {
+                    emit(it)
+                    delay(200)
+                }
+
+        return combine(
+            replies,
+            account.hiddenUsers.flow,
+            account.kind3FollowList.flow,
+            account.settings.syncedSettings.security.hideRepliesFasterThanSeconds,
+        ) { _, _, _, _ -> counter.count() }
+            .onCompletion { counter.clear() }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(10000), null)
+            .also { visibleReplyCountFlows.put(note, it) }
+    }
 
     suspend fun calculateIfNoteWasZappedByAccount(
         zappedNote: Note,

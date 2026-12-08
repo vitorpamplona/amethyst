@@ -32,6 +32,7 @@ import com.vitorpamplona.amethyst.commons.model.chats.isMinichatReply
 import com.vitorpamplona.amethyst.commons.model.textNoteModifications
 import com.vitorpamplona.amethyst.commons.relayClient.user.LocalUserFinderAccount
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderAccount
+import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
@@ -224,28 +225,18 @@ fun observeNoteReplies(
     return flow.collectAsStateWithLifecycle()
 }
 
-@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
+/** [BaseAccountViewModel.createVisibleReplyCountFlow]: [note]'s replies the thread screen shows, null until counted. */
 @Composable
 fun observeNoteReplyCount(
     note: Note,
-    account: UserFinderAccount = LocalUserFinderAccount.current,
-    dataSource: EventFinderFilterAssembler = LocalEventFinder.current,
-): State<Int> {
+    accountViewModel: BaseAccountViewModel,
+    dataSource: EventFinderFilterAssembler = accountViewModel.dataSources().eventFinder,
+): State<Int?> {
     // Subscribe in the relay for changes in this note.
-    EventFinderFilterAssemblerSubscription(note, account, dataSource)
+    EventFinderFilterAssemblerSubscription(note, accountViewModel.account, dataSource)
 
     // Subscribe in the LocalCache for changes that arrive in the device
-    val flow =
-        remember(note) {
-            note
-                .flow()
-                .replies.stateFlow
-                .sample(200)
-                .mapLatest { it.note.replies.size }
-                .distinctUntilChanged()
-        }
-
-    return flow.collectAsStateWithLifecycle(note.replies.size)
+    return accountViewModel.createVisibleReplyCountFlow(note).collectAsStateWithLifecycle()
 }
 
 /**

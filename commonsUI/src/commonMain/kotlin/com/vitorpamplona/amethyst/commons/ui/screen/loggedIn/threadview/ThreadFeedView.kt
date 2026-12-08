@@ -299,7 +299,7 @@ fun RenderThreadFeed(
         remember(items, hiddenUsers, tooFastLimit, follows) {
             val account = accountViewModel.account
             // A git timeline row reports a change to the item; it is not a reply to hide.
-            items.list.filterTo(HashSet()) { !isGitTimelineEvent(it.event) && (it.isHiddenFor(hiddenUsers) || account.isTooFastReply(it)) }
+            items.list.filterTo(HashSet()) { !isGitTimelineEvent(it.event) && account.isHiddenReply(it, hiddenUsers) }
         }
     val hidden = remember(items, hiddenNotes, levels, noteId) { hiddenThreadReplies(items.list, levels, noteId, hiddenNotes) }
     val thread = hidden.thread

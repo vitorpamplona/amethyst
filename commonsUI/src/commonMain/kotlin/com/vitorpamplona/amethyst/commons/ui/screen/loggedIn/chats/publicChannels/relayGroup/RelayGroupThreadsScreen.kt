@@ -424,7 +424,7 @@ private fun ThreadRow(
                     modifier = Modifier.size(13.dp),
                 )
                 Text(
-                    text = "$replyCount",
+                    text = replyCount?.toString() ?: "",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

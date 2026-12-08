@@ -4574,16 +4574,45 @@ class Account(
      */
     fun isTooFastReply(note: Note): Boolean {
         val limit = hideRepliesFasterThanSeconds()
-        if (limit <= 0) return false
-        val event = note.event ?: return false
-        if (event.pubKey == signer.pubKey || event.pubKey in followingKeySet()) return false
-        val parentId = TooFastReplies.directParentId(event) ?: return false
-        if (note.inGatherers?.any { it is MarmotGroupChatroom } == true) return false
-        if (event is ChatEvent && LocalCache.getRelayGroupChannelForContent(note)?.event?.isBuzzDm() == true) return false
-        val parent = note.replyTo?.firstOrNull { it.idHex == parentId } ?: LocalCache.getNoteIfExists(parentId)
-        val parentEvent = parent?.event ?: return false
-        return TooFastReplies.isTooFast(event, parentEvent, limit)
+        val parentId = tooFastParentId(note, limit) ?: return false
+        val parentEvent = tooFastParent(note, parentId)?.event ?: return false
+        return TooFastReplies.isTooFast(note.event ?: return false, parentEvent, limit)
     }
+
+    /** True when [isTooFastReply] would judge [note] but cannot yet: the parent it replies to has not loaded. */
+    fun isTooFastReplyAwaitingParent(note: Note): Boolean {
+        val parentId = tooFastParentId(note, hideRepliesFasterThanSeconds()) ?: return false
+        return tooFastParent(note, parentId)?.event == null
+    }
+
+    /** The id of [note]'s direct parent when [isTooFastReply] applies to [note] at all, else null. */
+    private fun tooFastParentId(
+        note: Note,
+        limit: Int,
+    ): HexKey? {
+        if (limit <= 0) return null
+        val event = note.event ?: return null
+        if (event.pubKey == signer.pubKey || event.pubKey in followingKeySet()) return null
+        val parentId = TooFastReplies.directParentId(event) ?: return null
+        if (note.inGatherers?.any { it is MarmotGroupChatroom } == true) return null
+        if (event is ChatEvent && LocalCache.getRelayGroupChannelForContent(note)?.event?.isBuzzDm() == true) return null
+        return parentId
+    }
+
+    private fun tooFastParent(
+        note: Note,
+        parentId: HexKey,
+    ): Note? = note.replyTo?.firstOrNull { it.idHex == parentId } ?: LocalCache.getNoteIfExists(parentId)
+
+    /**
+     * True when the thread screen leaves [reply] out: a muted or blocked author, a spammer, a
+     * muted thread, a hidden word or hashtag, sensitive content the user hides, or a stranger's
+     * reply that came [too fast][isTooFastReply].
+     */
+    fun isHiddenReply(
+        reply: Note,
+        hidden: LiveHiddenUsers,
+    ): Boolean = reply.isHiddenFor(hidden) || isTooFastReply(reply)
 
     /**
      * True if [note] is a Concord channel message whose author is banned in that
