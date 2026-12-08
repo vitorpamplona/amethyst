@@ -40,6 +40,7 @@ import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorageVault
 import com.vitorpamplona.amethyst.commons.model.UiSettingsFlow
 import com.vitorpamplona.amethyst.commons.model.cache.AppLocalCacheHost
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.cache.MemoryTrimmingService
 import com.vitorpamplona.amethyst.commons.model.cache.attachShell
 import com.vitorpamplona.amethyst.commons.model.dock.DockLayoutPreferences
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
@@ -139,6 +140,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
@@ -172,6 +176,8 @@ import platform.posix.EPIPE
 import platform.posix.EPROTO
 import platform.posix.ETIMEDOUT
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.native.runtime.GC
+import kotlin.native.runtime.NativeRuntimeApi
 
 /**
  * The iOS service graph: the same shared classes Android's `AppModules` and the desktop's
@@ -529,6 +535,8 @@ class IosAppModules(
                 // The napplet stores' SOCKS routers listen on loopback too.
                 if (nappletHostLazy.isInitialized()) applicationIOScope.launch(Dispatchers.Main) { nappletHost.stores.recheckRouters() }
             },
+            // Android's UI_HIDDEN trim: the cheap tier only, nothing a screen shows changes.
+            onEnterBackground = { reclaimMemory(underPressure = false) },
         ).also { it.start() }
 
     val relayStats by lazy { RelayStats(client) }
@@ -696,6 +704,38 @@ class IosAppModules(
 
     /** Calendar "starting soon" reminders, booked ahead as local notifications. */
     val calendarReminders = IosCalendarReminders(appStores, accountsCache.accounts.map { it.keys }, applicationIOScope).also { it.start() }
+
+    private val trimmingService = MemoryTrimmingService(cache)
+
+    private val memoryPressureEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Fires on each iOS memory warning; the account ViewModels drop what they can rebuild. */
+    val memoryPressure: Flow<Unit> = memoryPressureEvents.asSharedFlow()
+
+    // iOS's memory warnings, the trim Android gets from onTrimMemory and the desktop from its heap
+    // watchdog: the ViewModels trim their feeds and LocalCache is pruned, both tiers. Without it
+    // the cache's weakly held maps keep the key and node of every collected note, user and
+    // addressable, and channel messages and DMs, which it holds strongly, are never pruned.
+    init {
+        memoryWarnings()
+            .onEach {
+                memoryPressureEvents.tryEmit(Unit)
+                reclaimMemory(underPressure = true)
+            }.launchIn(applicationIOScope)
+    }
+
+    /**
+     * Runs [MemoryTrimmingService] off the main thread. Under pressure it first runs a full
+     * collection: Kotlin/Native's collector runs on its own allocation schedule, not on iOS's memory
+     * warnings, and the cache only drops an entry whose weak reference a collection has cleared.
+     */
+    @OptIn(NativeRuntimeApi::class)
+    private fun reclaimMemory(underPressure: Boolean) {
+        applicationIOScope.launch {
+            if (underPressure) GC.collect()
+            trimmingService.run(accountsCache.accounts.value.values, underPressure)
+        }
+    }
 
     companion object {
         /** How a NIP-46 bunker shows this app when it asks the user to approve it. */
