@@ -49,6 +49,12 @@ class MLKitImageLabelService(
     // mid-session in practice, and one composer mount only needs to ask AICore once.
     @Volatile private var cachedGenAiStatus: Int? = null
 
+    // builder(Context) is deprecated since 1.0.0-beta2, but its replacement, the no-arg
+    // builder(), has no public way to set the context, and build() then throws "Missing
+    // required properties: context", which the catch below would turn into a silent fallback
+    // to keyword labels. builder(Context) is builder() plus that hidden setter. Revisit when a
+    // release gives the no-arg builder a context of its own.
+    @Suppress("DEPRECATION")
     private fun ensureDescriber(): ImageDescriber? =
         describer
             ?: try {
