@@ -20,11 +20,14 @@
  */
 package com.vitorpamplona.amethyst.appfunctions
 
-import androidx.appfunctions.AppFunctionContext
+import android.os.Build
+import androidx.annotation.RequiresApi
+import androidx.appfunctions.AppFunctionDeclaration
 import androidx.appfunctions.AppFunctionInvalidArgumentException
 import androidx.appfunctions.AppFunctionNotSupportedException
 import androidx.appfunctions.AppFunctionSerializable
-import androidx.appfunctions.service.AppFunction
+import androidx.appfunctions.AppFunctionService
+import androidx.appfunctions.AppFunctionServiceEntryPoint
 import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.amethyst.commons.actions.DmActions
 import com.vitorpamplona.amethyst.commons.actions.FollowActions
@@ -81,20 +84,18 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Bridge that exposes Amethyst's "verbs" (commons/.../actions/) to the Android
  * App Functions runtime, which Gemini and other system agents can drive.
  *
- * **Status — pre-stable.** Built against androidx.appfunctions 1.0.0-alpha09.
- * The API is still moving; treat every release as ABI-breaking until 1.0.0
- * ships. Scoped to the `play` build flavor only — the F-Droid channel
- * ships without any Google AI dependencies.
+ * Built against androidx.appfunctions 1.0.0. Scoped to the `play` build
+ * flavor only — the F-Droid channel ships without any Google AI
+ * dependencies.
  *
- * Plain class, no inheritance — the KSP compiler discovers `@AppFunction`
- * methods and generates the dispatcher glue (see
- * `amethyst/build/generated/ksp/playDebug/.../$AmethystAppFunctions_AppFunctionInvoker.kt`).
- * The generated invoker constructs this class via its default no-arg
- * constructor, so no `AppFunctionConfiguration.Provider` is required on
- * the Application. If we ever add an @AppFunction host class with
- * constructor parameters, we'll need to register a factory via Provider —
- * the docs nudge that direction, but the runtime does not require it for
- * default-constructed classes.
+ * The service's entry point: the KSP compiler reads the
+ * `@AppFunctionDeclaration` methods declared here (not inherited ones),
+ * generates [AmethystAppFunctionService], the concrete subclass that
+ * dispatches each request to them, and writes their descriptions to the
+ * `amethyst_app_functions.xml` asset. play/AndroidManifest.xml declares
+ * that service. It needs API 36 ([AppFunctionService]): Android 14–15
+ * devices with the AppFunctions extension library, which alpha09's
+ * merged-in extension service also served, are not covered.
  *
  * Read verbs work with any account state. Write verbs (post / follow /
  * unfollow / sendDm) require a signer that can sign in-process — i.e.
@@ -111,7 +112,12 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Account the foreground UI is bound to. When no account is signed in,
  * every function returns an empty result rather than failing the call.
  */
-class AmethystAppFunctions {
+@RequiresApi(Build.VERSION_CODES.BAKLAVA)
+@AppFunctionServiceEntryPoint(
+    serviceName = "AmethystAppFunctionService",
+    appFunctionXmlFileName = "amethyst_app_functions",
+)
+abstract class AmethystAppFunctions : AppFunctionService() {
     /**
      * Find a person on Nostr by name, handle, or NIP-05. Use when the user
      * wants to look someone up on Nostr ("find vitor on nostr", "search for
@@ -134,9 +140,8 @@ class AmethystAppFunctions {
      * @param query free-form search text (display name, NIP-05 handle, etc.)
      * @param limit max number of profiles to return — capped to 50.
      */
-    @AppFunction(isDescribedByKDoc = true)
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun searchProfiles(
-        appFunctionContext: AppFunctionContext,
         query: String,
         limit: Int = 10,
     ): SearchProfilesResult {
@@ -235,11 +240,8 @@ class AmethystAppFunctions {
      *
      * @param limit max notes to return, capped to 200. Default 30.
      */
-    @AppFunction(isDescribedByKDoc = true)
-    suspend fun getRecentFromFollows(
-        appFunctionContext: AppFunctionContext,
-        limit: Int = 30,
-    ): SearchNotesResult {
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun getRecentFromFollows(limit: Int = 30): SearchNotesResult {
         val cappedLimit = limit.coerceIn(1, 200)
         val account = Amethyst.instance.sessionManager.loggedInAccount() ?: return SearchNotesResult.empty()
 
@@ -285,9 +287,8 @@ class AmethystAppFunctions {
      *   to fit comfortably in the LLM's prompt. Stats are computed
      *   over the full in-window set, not just the trimmed body.
      */
-    @AppFunction(isDescribedByKDoc = true)
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun getFeedDigest(
-        appFunctionContext: AppFunctionContext,
         hoursBack: Int = 12,
         maxNotes: Int = 60,
     ): FeedDigestResult {
@@ -427,9 +428,8 @@ class AmethystAppFunctions {
      * @param user npub (`npub1…`) or 64-character hex pubkey.
      * @param limit max notes to return, capped to 100. Default 20.
      */
-    @AppFunction(isDescribedByKDoc = true)
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun getNotesByUser(
-        appFunctionContext: AppFunctionContext,
         user: String,
         limit: Int = 20,
     ): SearchNotesResult {
@@ -485,11 +485,8 @@ class AmethystAppFunctions {
      *
      * @param user npub (`npub1…`) or 64-character hex pubkey.
      */
-    @AppFunction(isDescribedByKDoc = true)
-    suspend fun getProfile(
-        appFunctionContext: AppFunctionContext,
-        user: String,
-    ): GetProfileResult {
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun getProfile(user: String): GetProfileResult {
         val pubkey = decodeUserOrThrow(user)
         val account = Amethyst.instance.sessionManager.loggedInAccount() ?: return GetProfileResult.notFound(pubkey)
 
@@ -554,9 +551,8 @@ class AmethystAppFunctions {
      * @param hashtag the tag value without the leading `#`.
      * @param limit max notes to return, capped to 100. Default 30.
      */
-    @AppFunction(isDescribedByKDoc = true)
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun searchByHashtag(
-        appFunctionContext: AppFunctionContext,
         hashtag: String,
         limit: Int = 30,
     ): SearchNotesResult {
@@ -603,8 +599,8 @@ class AmethystAppFunctions {
      * DM inbox. Use this for Nostr-side diagnostics rather than as a
      * general "who am I" answer.
      */
-    @AppFunction(isDescribedByKDoc = true)
-    suspend fun getActiveAccountInfo(appFunctionContext: AppFunctionContext): AccountInfoResult {
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun getActiveAccountInfo(): AccountInfoResult {
         val account =
             Amethyst.instance.sessionManager.loggedInAccount() ?: return AccountInfoResult.signedOut()
 
@@ -631,11 +627,8 @@ class AmethystAppFunctions {
      *
      * @param limit max notes to return, capped to 100. Default 20.
      */
-    @AppFunction(isDescribedByKDoc = true)
-    suspend fun getMyRecentNotes(
-        appFunctionContext: AppFunctionContext,
-        limit: Int = 20,
-    ): SearchNotesResult {
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun getMyRecentNotes(limit: Int = 20): SearchNotesResult {
         val cappedLimit = limit.coerceIn(1, 100)
         val account = Amethyst.instance.sessionManager.loggedInAccount() ?: return SearchNotesResult.empty()
         val client = Amethyst.instance.client.taggedAs(SubPurpose.ACCOUNT_DATA, ASSISTANT)
@@ -674,11 +667,8 @@ class AmethystAppFunctions {
      *
      * @param limit max notes to return, capped to 100. Default 20.
      */
-    @AppFunction(isDescribedByKDoc = true)
-    suspend fun getMyMentions(
-        appFunctionContext: AppFunctionContext,
-        limit: Int = 20,
-    ): SearchNotesResult {
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun getMyMentions(limit: Int = 20): SearchNotesResult {
         val cappedLimit = limit.coerceIn(1, 100)
         val account = Amethyst.instance.sessionManager.loggedInAccount() ?: return SearchNotesResult.empty()
         val client = Amethyst.instance.client.taggedAs(SubPurpose.NOTIFICATIONS, ASSISTANT)
@@ -718,9 +708,8 @@ class AmethystAppFunctions {
      * @param eventId 64-character hex id of the note being replied to.
      * @param limit max replies to return, capped to 100. Default 20.
      */
-    @AppFunction(isDescribedByKDoc = true)
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun getRepliesToNote(
-        appFunctionContext: AppFunctionContext,
         eventId: String,
         limit: Int = 20,
     ): SearchNotesResult {
@@ -770,11 +759,8 @@ class AmethystAppFunctions {
      * @param hoursBack window size in hours. Capped to 168 (7 days),
      *   default 24.
      */
-    @AppFunction(isDescribedByKDoc = true)
-    suspend fun getZapsReceived(
-        appFunctionContext: AppFunctionContext,
-        hoursBack: Int = 24,
-    ): ZapsReceivedResult {
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun getZapsReceived(hoursBack: Int = 24): ZapsReceivedResult {
         val account = Amethyst.instance.sessionManager.loggedInAccount() ?: return ZapsReceivedResult.empty()
         val client = Amethyst.instance.client.taggedAs(SubPurpose.NOTIFICATIONS, ASSISTANT)
         val relays =
@@ -854,9 +840,8 @@ class AmethystAppFunctions {
      *   default 24.
      * @param limit max messages to return, capped to 100. Default 20.
      */
-    @AppFunction(isDescribedByKDoc = true)
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun getRecentDms(
-        appFunctionContext: AppFunctionContext,
         peer: String?,
         hoursBack: Int = 24,
         limit: Int = 20,
@@ -936,9 +921,8 @@ class AmethystAppFunctions {
      * @param query free-form search text.
      * @param limit max articles to return, capped to 50. Default 10.
      */
-    @AppFunction(isDescribedByKDoc = true)
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun searchArticles(
-        appFunctionContext: AppFunctionContext,
         query: String,
         limit: Int = 10,
     ): SearchNotesResult {
@@ -977,11 +961,8 @@ class AmethystAppFunctions {
      *
      * @param limit max streams to return, capped to 50. Default 20.
      */
-    @AppFunction(isDescribedByKDoc = true)
-    suspend fun getLiveStreams(
-        appFunctionContext: AppFunctionContext,
-        limit: Int = 20,
-    ): LiveStreamsResult {
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun getLiveStreams(limit: Int = 20): LiveStreamsResult {
         val cappedLimit = limit.coerceIn(1, 50)
         val account = Amethyst.instance.sessionManager.loggedInAccount() ?: return LiveStreamsResult.empty()
         val client = Amethyst.instance.client.taggedAs(SubPurpose.DISCOVER_FEED, ASSISTANT)
@@ -1047,11 +1028,8 @@ class AmethystAppFunctions {
      *   characters so an accidentally-pasted document doesn't try to
      *   become a Nostr post.
      */
-    @AppFunction(isDescribedByKDoc = true)
-    suspend fun postNote(
-        appFunctionContext: AppFunctionContext,
-        text: String,
-    ): WriteResult {
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun postNote(text: String): WriteResult {
         val body = text.trim()
         if (body.isEmpty()) throw AppFunctionInvalidArgumentException("text cannot be blank")
         if (body.length > MAX_NOTE_LENGTH) {
@@ -1101,9 +1079,8 @@ class AmethystAppFunctions {
      *   user during the confirmation prompt — a mismatch aborts the
      *   write with a typed error so the agent can re-prompt.
      */
-    @AppFunction(isDescribedByKDoc = true)
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun followUser(
-        appFunctionContext: AppFunctionContext,
         user: String,
         expectedDisplayName: String? = null,
     ): WriteResult {
@@ -1154,11 +1131,8 @@ class AmethystAppFunctions {
      *
      * @param user npub (`npub1…`) or 64-character hex pubkey.
      */
-    @AppFunction(isDescribedByKDoc = true)
-    suspend fun unfollowUser(
-        appFunctionContext: AppFunctionContext,
-        user: String,
-    ): WriteResult {
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun unfollowUser(user: String): WriteResult {
         val target = decodeUserOrThrow(user)
         val account = Amethyst.instance.sessionManager.loggedInAccount() ?: throw notSignedIn()
         requireInProcessSigner(account.signer)
@@ -1218,9 +1192,8 @@ class AmethystAppFunctions {
      *   Override to false only when the user explicitly confirmed they
      *   want to DM a stranger.
      */
-    @AppFunction(isDescribedByKDoc = true)
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun sendDm(
-        appFunctionContext: AppFunctionContext,
         recipient: String,
         text: String,
         expectedDisplayName: String? = null,
@@ -1351,9 +1324,8 @@ class AmethystAppFunctions {
      *   Override to false only when the user explicitly confirmed
      *   they want to zap a stranger.
      */
-    @AppFunction(isDescribedByKDoc = true)
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun zapUser(
-        appFunctionContext: AppFunctionContext,
         user: String,
         sats: Long = 21,
         comment: String? = null,
@@ -1579,9 +1551,8 @@ class AmethystAppFunctions {
      * @param comment optional message attached to every zap request.
      *   Capped at 280 characters.
      */
-    @AppFunction(isDescribedByKDoc = true)
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun zapEvent(
-        appFunctionContext: AppFunctionContext,
         eventId: String,
         sats: Long = 21,
         comment: String? = null,
@@ -2090,9 +2061,8 @@ class AmethystAppFunctions {
      * @param query free-form search text.
      * @param limit max number of notes to return — capped to 50.
      */
-    @AppFunction(isDescribedByKDoc = true)
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun searchNotes(
-        appFunctionContext: AppFunctionContext,
         query: String,
         limit: Int = 20,
     ): SearchNotesResult {
@@ -2135,11 +2105,8 @@ class AmethystAppFunctions {
      * @param limit cap on entries returned — capped to 500. Set to 0 for the
      *   full list when there's no specific bound.
      */
-    @AppFunction(isDescribedByKDoc = true)
-    suspend fun getFollowing(
-        appFunctionContext: AppFunctionContext,
-        limit: Int = 100,
-    ): FollowingResult {
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun getFollowing(limit: Int = 100): FollowingResult {
         val account = Amethyst.instance.sessionManager.loggedInAccount() ?: return FollowingResult.empty()
 
         // userList resolves authors through LocalCache so display names /

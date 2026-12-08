@@ -149,19 +149,13 @@ sqlite = "2.7.1"
 ktor = "3.6.2"
 fourkoma = "1.2.0"
 
-# Phase 2 (Gemini App Functions) — both still pre-stable as of May 2026.
-# Scoped to the play flavor only (see amethyst/build.gradle.kts) so the
-# fdroid channel doesn't pull in Google alpha dependencies.
-# Held at alpha09, the last release with a separate `appfunctions-service`
-# (which pins `appfunctions` to exactly its own version). From alpha10 the
-# service lives in `appfunctions` itself, and beta01 needs a port: `@AppFunction`
-# became `@AppFunctionDeclaration` (with an explicit `isDescribedByKDoc`),
-# `AppFunctionContext` is gone, functions must sit in an `AppFunctionService`
-# marked `@AppFunctionServiceEntryPoint` that the app's manifest declares (the
-# library no longer merges one in), and `app_metadata`'s `description` is now
-# `instructions`. Drop `androidx-appfunctions-service` when porting, and check
-# on a device that Gemini still lists the functions.
-appfunctions = "1.0.0-alpha09"
+# Gemini App Functions, scoped to the play flavor only (see amethyst/build.gradle.kts)
+# so the fdroid channel doesn't pull in Google AI dependencies. From 1.0.0 the app
+# declares its own service: AmethystAppFunctions is an @AppFunctionServiceEntryPoint on
+# AppFunctionService, which needs API 36, so Android 14-15 devices with the AppFunctions
+# extension library are no longer served. Check on a device that Gemini lists the
+# functions after a bump.
+appfunctions = "1.0.0"
 ksp = "2.3.15"
 
 [libraries]
@@ -172,7 +166,6 @@ androidx-activity = { group = "androidx.activity", name = "activity", version.re
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 androidx-appfunctions = { group = "androidx.appfunctions", name = "appfunctions", version.ref = "appfunctions" }
-androidx-appfunctions-service = { group = "androidx.appfunctions", name = "appfunctions-service", version.ref = "appfunctions" }
 androidx-appfunctions-compiler = { group = "androidx.appfunctions", name = "appfunctions-compiler", version.ref = "appfunctions" }
 androidx-benchmark-junit4 = { group = "androidx.benchmark", name = "benchmark-junit4", version.ref = "benchmark" }
 androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmark" }
