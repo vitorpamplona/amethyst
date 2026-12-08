@@ -37,8 +37,7 @@ import platform.darwin.NSObjectProtocol
  *
  * - `didEnterBackground`: nothing is torn down. Tor's client, its SOCKS listener and the relay pool
  *   stay as they are, as on Android, but iOS suspends the process a few seconds later and may
- *   reclaim its listening sockets while it sleeps. [onEnterBackground] runs, for the cheap cache
- *   sweep Android does when its UI is hidden.
+ *   reclaim its listening sockets while it sleeps.
  * - `willEnterForeground`: the way back from the background (never sent at launch, nor after a
  *   mere interruption like Control Center): [onReturnToForeground] runs, which checks what the
  *   suspension may have killed.
@@ -49,7 +48,6 @@ import platform.darwin.NSObjectProtocol
  */
 class IosAppLifecycle(
     private val onReturnToForeground: (awayMs: Long?) -> Unit,
-    private val onEnterBackground: () -> Unit = {},
     private val nowMs: () -> Long = TimeUtils::nowMillis,
 ) {
     private val _isForeground = MutableStateFlow(true)
@@ -69,7 +67,6 @@ class IosAppLifecycle(
                 backgroundedAtMs = nowMs()
                 _isForeground.value = false
                 Log.i(TAG, "Entered the background: Tor and the relays stay up until iOS suspends the app")
-                onEnterBackground()
             }
         observers +=
             center.addObserverForName(UIApplicationWillEnterForegroundNotification, null, main) { _ ->
