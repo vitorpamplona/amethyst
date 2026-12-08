@@ -63,6 +63,7 @@ kotlin {
                 // Raw HTTP to Blossom servers (BlossomToolServer), on the app's own OkHttp clients
                 // (IRoleBasedHttpClientBuilder); already `:commons`'s jvmAndroid dependency (Apache-2.0).
                 implementation(libs.okhttp)
+                implementation(libs.okhttpCoroutines)
             }
         }
         jvmTest {

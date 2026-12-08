@@ -142,6 +142,19 @@ class RelayToolServerLiveTest {
         }
 
     @Test
+    fun fetchStopsAtTheCollectCap() =
+        runBlocking {
+            seed(open, "a", "b", "c", "d")
+            val capped = RelayToolServer({ account }, { sockets }, maxCollect = 2)
+            val filter = """{"kinds":[1],"authors":["${author.pubKey}"],"#t":["relaytools"]}"""
+
+            val fetched = capped.call(RelayToolServer.FETCH, args("""{"filters":[$filter],"relays":["${open.url}"],"store":false}"""))
+            assertFalse(fetched.isError, fetched.text)
+            assertContains(fetched.text, "Found 2 events")
+            assertContains(fetched.text, "stopped at 2")
+        }
+
+    @Test
     fun fetchGetsPastAnAuthWallThroughTheAppsAuthenticator() =
         runBlocking {
             // The seeding client authenticates as the user too: the gated relay takes nothing before AUTH.

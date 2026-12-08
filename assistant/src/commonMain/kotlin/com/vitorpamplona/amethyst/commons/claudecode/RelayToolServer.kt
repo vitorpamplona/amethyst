@@ -30,9 +30,9 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.count
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllPagesFromPoolWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAwaitingOkThroughAuth
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.streamAllPagesFromPoolWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.AuthCmd
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.EventCmd
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -43,6 +43,9 @@ import com.vitorpamplona.quartz.nip42RelayAuth.RelayAuthEvent
 import com.vitorpamplona.quartz.utils.Hex
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -50,6 +53,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Nostr relays at two levels, for the assistant.
@@ -71,10 +75,14 @@ class RelayToolServer(
     private val accountOf: () -> Account,
     private val websocketBuilder: () -> WebsocketBuilder,
     private val sessions: RelaySessions = RelaySessions(),
+    private val maxCollect: Int = MAX_COLLECT,
 ) : HostToolServer,
     ApprovalCards {
     /** On the screen's account, with sockets from the app's builder (Tor, proxies) like the Relay Console. */
-    constructor(accountViewModel: BaseAccountViewModel) : this({ accountViewModel.account }, { accountViewModel.host.websocketBuilder })
+    constructor(
+        accountViewModel: BaseAccountViewModel,
+        sessions: RelaySessions = RelaySessions(),
+    ) : this({ accountViewModel.account }, { accountViewModel.host.websocketBuilder }, sessions)
 
     override val name = NAME
     override val tools = TOOLS
@@ -128,6 +136,11 @@ class RelayToolServer(
         val invalid = ConcurrentHashMap.newKeySet<String>()
         val status = ConcurrentHashMap<NormalizedRelayUrl, String>()
 
+        // Stops the walk once MAX_COLLECT events are in: a filter without a limit would otherwise
+        // page through a relay's whole history, holding every event, until the timeout.
+        val capped = AtomicBoolean(false)
+        var stopWalk: () -> Unit = {}
+
         val accept: suspend (NormalizedRelayUrl, Event) -> Boolean = { relay, event ->
             when {
                 event.id in invalid -> {
@@ -136,7 +149,14 @@ class RelayToolServer(
 
                 found.containsKey(event.id) -> {
                     seenOn.getOrPut(event.id) { ConcurrentHashMap.newKeySet() }.add(relay)
+                    // Files the extra relay on the note too, as the feeds do.
+                    if (store) account.cache.justConsume(event, relay, wasVerified = true)
                     true
+                }
+
+                found.size >= maxCollect -> {
+                    if (capped.compareAndSet(false, true)) stopWalk()
+                    false
                 }
 
                 !event.verify() -> {
@@ -155,32 +175,55 @@ class RelayToolServer(
 
         val finished =
             withTimeoutOrNull(timeoutMs) {
-                if (allPages) {
-                    account.client.fetchAllPagesFromPoolWithHooks(
-                        filters = byRelay,
-                        idleTimeoutMs = PAGE_IDLE_MS,
-                        onRelayResult = { relay, result -> status[relay] = result.end.name.lowercase() + (result.message?.let { ": $it" } ?: "") },
-                    ) { relay, event -> accept(relay, event) }
-                } else {
-                    val result = account.client.fetchAllWithHooks(filters = byRelay, idleTimeoutMs = FETCH_TIMEOUT_MS) { relay, event -> accept(relay, event) }
-                    result.doneReasons.forEach { (relay, reason) -> status[relay] = reason }
-                    result.stalled.forEach { status[it] = "no answer (went silent)" }
+                coroutineScope {
+                    val walk =
+                        launch(start = CoroutineStart.LAZY) {
+                            if (allPages) {
+                                // The streaming walk keeps only the ids it has seen, not a second copy of every event.
+                                account.client.streamAllPagesFromPoolWithHooks(
+                                    filters = byRelay,
+                                    idleTimeoutMs = PAGE_IDLE_MS,
+                                    onRelayResult = { relay, result -> status[relay] = result.end.name.lowercase() + (result.message?.let { ": $it" } ?: "") },
+                                ) { relay, event -> accept(relay, event) }
+                            } else {
+                                val result = account.client.fetchAllWithHooks(filters = byRelay, idleTimeoutMs = FETCH_TIMEOUT_MS) { relay, event -> accept(relay, event) }
+                                result.doneReasons.forEach { (relay, reason) -> status[relay] = reason }
+                                result.stalled.forEach { status[it] = "no answer (went silent)" }
+                            }
+                        }
+                    stopWalk = { walk.cancel() }
+                    walk.start()
+                    walk.join()
                 }
                 true
-            } != null
+            } != null || capped.get()
 
         val events = found.values.sortedByDescending { it.createdAt }
+        val perRelay = HashMap<NormalizedRelayUrl, Int>()
+        seenOn.values.forEach { on -> on.forEach { perRelay[it] = (perRelay[it] ?: 0) + 1 } }
         val shown = events.take(maxEvents)
         val text = StringBuilder()
         text.append("Found ${plural(events.size, "event")} on ${plural(relays.size, "relay")}")
-        if (!finished) text.append(" before the ${timeoutMs / 1000}s limit (some relays were still sending)")
+        if (capped.get()) {
+            text.append(" (stopped at $maxCollect: give the filters a limit, a since or until, or narrow them)")
+        } else if (!finished) {
+            text.append(" before the ${timeoutMs / 1000}s limit (some relays were still sending)")
+        }
         if (events.size > shown.size) text.append("; showing the newest ${shown.size} (raise max_events, up to $MAX_EVENTS, or narrow the filter)")
         text.append(".\n")
         if (invalid.isNotEmpty()) text.append("Dropped ${plural(invalid.size, "event")} whose signature didn't verify.\n")
         text.append("Relays:\n")
         relays.forEach { relay ->
-            val count = seenOn.values.count { relay in it }
-            text.append("- ${relay.url}: ${status[relay] ?: if (finished) "no answer" else "still running"}, $count\n")
+            val count = perRelay[relay] ?: 0
+            text.append(
+                "- ${relay.url}: ${status[relay] ?: if (capped.get()) {
+                    "stopped"
+                } else if (finished) {
+                    "no answer"
+                } else {
+                    "still running"
+                }}, $count\n",
+            )
         }
         text.append(if (brief) "Events (newest first):\n" else "Events (newest first, one JSON per line):\n")
         appendWithinBudget(text, shown.map { event -> if (brief) briefLine(event) else event.toJson() }, "events")
@@ -426,14 +469,14 @@ class RelayToolServer(
             }
 
             SESSION_PUBLISH -> {
-                val session = sessions[arguments.string("session")] ?: sessions.all().singleOrNull()
+                val session = sessionOf(arguments)
                 (eventInputOf(arguments["event"]) as? Parsed.Ok)?.value?.let { input ->
                     publishCard(input, verbatim(session?.relay?.url ?: arguments.string("session").orEmpty()))
                 }
             }
 
             AUTH -> {
-                val session = sessions[arguments.string("session")] ?: sessions.all().singleOrNull()
+                val session = sessionOf(arguments)
                 cardOf(phrase(CardKey.RELAY_AUTH, verbatim(session?.relay?.url ?: arguments.string("session").orEmpty())))
             }
 
@@ -503,6 +546,9 @@ class RelayToolServer(
         const val DEFAULT_MAX_EVENTS = 50
         const val MAX_EVENTS = 500
         const val MAX_RELAYS = 30
+
+        /** How many events one fetch collects at most before it stops asking. */
+        const val MAX_COLLECT = 5_000
         private const val DEFAULT_TIMEOUT_S = 20L
         private const val MAX_TIMEOUT_S = 120L
         private const val PAGE_IDLE_MS = 15_000L

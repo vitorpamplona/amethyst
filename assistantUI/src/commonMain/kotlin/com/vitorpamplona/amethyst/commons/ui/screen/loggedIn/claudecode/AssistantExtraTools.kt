@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import com.vitorpamplona.agents.HostToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.BlossomToolServer
@@ -30,6 +31,7 @@ import com.vitorpamplona.amethyst.commons.claudecode.NavigationToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.ObserverToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.PostingToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.ReadingToolServer
+import com.vitorpamplona.amethyst.commons.claudecode.RelaySessions
 import com.vitorpamplona.amethyst.commons.claudecode.RelayToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.SocialToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.WalletToolServer
@@ -54,7 +56,10 @@ fun rememberAssistantExtraTools(
 ): List<HostToolServer> {
     val services = LocalAppServices.current
     val printers = services.frontPagePrinters
-    return remember(accountViewModel, nav, services) {
+    // The raw relay sockets outlive a change of nav, but not the account or this screen.
+    val relaySessions = remember(accountViewModel) { RelaySessions() }
+    DisposableEffect(relaySessions) { onDispose { relaySessions.closeAll() } }
+    return remember(accountViewModel, nav, services, relaySessions) {
         listOf(
             NavigationToolServer(
                 accountViewModel = accountViewModel,
@@ -69,7 +74,7 @@ fun rememberAssistantExtraTools(
             ObserverToolServer(accountViewModel, printers),
             MessagesToolServer(accountViewModel),
             ReadingToolServer(accountViewModel),
-            RelayToolServer(accountViewModel),
+            RelayToolServer(accountViewModel, relaySessions),
             BlossomToolServer(accountViewModel, services::blossomClient),
         )
     }

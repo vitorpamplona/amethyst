@@ -57,8 +57,10 @@ MockWebServer Blossom stand-in that checks each signed token).
 
 ## Open
 
-- Sessions live as long as the tool server (the screen's `remember`); there is no dispose hook on
-  `HostToolServer` yet, so sockets left open close with the app.
+- Sessions belong to the assistant screen (`AssistantExtraTools`): they survive a nav change and
+  close when the screen leaves composition or the account changes. At most 6 are open at once.
+- `fetch_events` stops collecting at 5,000 events; `blossom_upload` still reads the whole file
+  (up to 100 MB) into memory before hashing.
 - `blossom_download` and `blossom_get` reach any http(s) address without asking, the local network
   included (the app's own local Blossom cache is one such address).
 - No NIP-44/NIP-04 encrypt or decrypt tool yet; `read_private` covers the user's own private data.

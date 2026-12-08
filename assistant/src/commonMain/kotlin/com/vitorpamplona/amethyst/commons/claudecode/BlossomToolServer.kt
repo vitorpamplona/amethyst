@@ -52,6 +52,7 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.coroutines.executeAsync
 import java.io.File
 import kotlin.io.encoding.Base64
 
@@ -125,19 +126,14 @@ class BlossomToolServer(
                 ?.let { decodePublicKeyAsHexOrNull(it) ?: return HostToolResult("$it isn't a public key.", isError = true) }
                 ?: account.signer.pubKey
         val mine = pubkey == account.signer.pubKey
+        // Some servers only list the owner's blobs to the owner. One token for every server: a
+        // remote signer (NIP-46, NIP-55) would otherwise prompt once per server.
+        val auth = if (mine && account.isWriteable()) account.createBlossomListAuth("List blobs", servers).toAuthorizationHeader() else null
         val listed =
             coroutineScope {
                 servers
-                    .map { server ->
-                        async {
-                            server to
-                                runCatchingUnlessCancelled {
-                                    // Some servers only list the owner's blobs to the owner.
-                                    val auth = if (mine && account.isWriteable()) account.createBlossomListAuth("List blobs").toAuthorizationHeader() else null
-                                    blossomClient(server).list(server, pubkey, auth)
-                                }
-                        }
-                    }.awaitAll()
+                    .map { server -> async { server to runCatchingUnlessCancelled { blossomClient(server).list(server, pubkey, auth) } } }
+                    .awaitAll()
             }
         val byHash = LinkedHashMap<HexKey, Pair<BlossomUploadResult, MutableList<String>>>()
         listed.forEach { (server, result) ->
@@ -184,9 +180,7 @@ class BlossomToolServer(
                 ?: run {
                     val hash = hashOf(arguments.string("hash")) ?: return HostToolResult("Give `url`, or `hash` to find it on the user's servers.", isError = true)
                     val servers = serversOf(arguments).let { if (it is Parsed.Problem) return HostToolResult(it.text, isError = true) else (it as Parsed.Ok).value }
-                    val holder =
-                        servers.firstOrNull { server -> runCatchingUnlessCancelled { blossomClient(server).has(hash, server) }.getOrNull() == true }
-                            ?: return HostToolResult("None of ${servers.joinToString()} has $hash.", isError = true)
+                    val holder = firstHolding(hash, servers) ?: return HostToolResult("None of ${servers.joinToString()} has $hash.", isError = true)
                     holder.trimEnd('/') + "/" + hash
                 }
         if (!url.startsWith("https://") && !url.startsWith("http://")) return HostToolResult("$url isn't an http(s) link.", isError = true)
@@ -252,9 +246,7 @@ class BlossomToolServer(
         val targets = serversOf(arguments).let { if (it is Parsed.Problem) return HostToolResult(it.text, isError = true) else (it as Parsed.Ok).value }
         val source =
             arguments.string("source_url")?.trim()?.takeIf { it.isNotEmpty() }
-                ?: account.blossomServers.flow.value
-                    .firstOrNull { server -> runCatchingUnlessCancelled { blossomClient(server).has(hash, server) }.getOrNull() == true }
-                    ?.let { it.trimEnd('/') + "/" + hash }
+                ?: firstHolding(hash, account.blossomServers.flow.value)?.let { it.trimEnd('/') + "/" + hash }
                 ?: return HostToolResult("None of the user's servers has $hash: give `source_url`, a link where it can be downloaded.", isError = true)
         val contentType = arguments.string("content_type") ?: DEFAULT_TYPE
         val auth = account.createBlossomUploadAuth(hash, arguments.long("size") ?: 0L, "Mirror $hash", targets).toAuthorizationHeader()
@@ -343,7 +335,7 @@ class BlossomToolServer(
         if (bytes != null && bytes.isNotEmpty()) {
             text.append('\n')
             if (isText(response.contentType) || looksLikeText(bytes)) {
-                text.append(clip(bytes.decodeToString(), MAX_TEXT_CHARS))
+                text.append(textOf(bytes))
             } else {
                 text.append("(${sizeOf(bytes.size.toLong())} of binary${if (response.truncated) ", cut" else ""}; sha256 ${Hex.encode(sha256(bytes))})")
             }
@@ -367,8 +359,9 @@ class BlossomToolServer(
         request: Request,
         maxBytes: Int,
     ): Fetched =
-        withContext(Dispatchers.IO) {
-            client.newCall(request).execute().use { response ->
+        // executeAsync cancels the call, body read included, when the tool call is stopped.
+        client.newCall(request).executeAsync().use { response ->
+            withContext(Dispatchers.IO) {
                 val source = response.body.source()
                 source.request(maxBytes.toLong() + 1)
                 val available = source.buffer.size
@@ -382,6 +375,18 @@ class BlossomToolServer(
                     truncated = available > maxBytes,
                 )
             }
+        }
+
+    /** The first of [servers] that holds [hash], asking them all at once; null when none does. */
+    private suspend fun firstHolding(
+        hash: HexKey,
+        servers: List<String>,
+    ): String? =
+        coroutineScope {
+            servers
+                .map { server -> async { server.takeIf { runCatchingUnlessCancelled { blossomClient(server).has(hash, server) }.getOrNull() == true } } }
+                .awaitAll()
+                .firstOrNull { it != null }
         }
 
     private class Blob(
@@ -543,6 +548,14 @@ class BlossomToolServer(
                 bytes < 1024 * 1024 -> "${bytes / 1024} KB"
                 else -> "${"%.1f".format(bytes / (1024.0 * 1024.0))} MB"
             }
+
+        /** The start of [bytes] as text, decoding only what is shown: a 20 MB log isn't decoded whole. */
+        private fun textOf(bytes: ByteArray): String {
+            // UTF-8 takes at most 4 bytes a character.
+            val head = if (bytes.size > MAX_TEXT_CHARS * 4) bytes.copyOf(MAX_TEXT_CHARS * 4) else bytes
+            val text = clip(head.decodeToString(), MAX_TEXT_CHARS)
+            return if (head.size < bytes.size) "$text\n(cut: ${sizeOf(bytes.size.toLong())} in all)" else text
+        }
 
         private fun isText(contentType: String?): Boolean {
             val type = contentType?.substringBefore(';')?.trim()?.lowercase() ?: return false
