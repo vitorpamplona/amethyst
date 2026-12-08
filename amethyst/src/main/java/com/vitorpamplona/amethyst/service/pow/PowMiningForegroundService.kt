@@ -39,6 +39,9 @@ import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -236,9 +239,15 @@ class PowMiningForegroundService : FlowProgressForegroundService<ImmutableList<P
         // Safety net only: onDestroy releases it, and the service re-arms it while alive.
         private const val WAKE_LOCK_TIMEOUT_MS = 10 * 60 * 1000L
 
-        // Best-effort de-dup for start(): the queue calls it on EVERY enqueue.
-        @Volatile
-        private var running = false
+        // Best-effort de-dup for start() and process-level keep-alive signal for Tor visibility.
+        private val _isRunning = MutableStateFlow(false)
+        val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
+
+        private var running: Boolean
+            get() = _isRunning.value
+            set(value) {
+                _isRunning.value = value
+            }
 
         /**
          * Best-effort start: enqueue happens while the user is interacting with the app,

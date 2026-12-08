@@ -193,6 +193,21 @@ class TorServiceTest {
         }
 
     @Test
+    fun stopWhileConnectingStillClearsStatusToOff() =
+        runTest {
+            val engine = FakeArti(initResult = -1)
+            val service = service(engine)
+
+            service.start()
+            assertEquals(TorServiceStatus.Connecting, service.status.value)
+
+            service.stop()
+            assertEquals(TorServiceStatus.Off, service.status.value)
+            assertEquals(0, engine.socksStops)
+            assertEquals(-1, service.bootstrapProgress.value)
+        }
+
+    @Test
     fun resetDropsTheClientAndKeepsTheData() =
         runTest {
             val engine = FakeArti()
@@ -207,6 +222,30 @@ class TorServiceTest {
 
             service.start()
             assertEquals(2, engine.initializedWith.size)
+        }
+
+    @Test
+    fun resetSetsOffBeforeConcurrentStartCanObserveLockRelease() =
+        runTest {
+            val engine = FakeArti()
+            val service = service(engine)
+            service.start()
+
+            val observed = mutableListOf<TorServiceStatus>()
+            val collector =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    service.status.collect { observed += it }
+                }
+
+            val resetJob = launch { service.reset() }
+            val startJob = launch { service.start() }
+            resetJob.join()
+            startJob.join()
+            collector.cancel()
+
+            // Off must precede the fresh start's Connecting -> Bootstrapping; never clobber after.
+            assertEquals(TorServiceStatus.Bootstrapping(17392), service.status.value)
+            assertTrue(observed.indexOf(TorServiceStatus.Off) < observed.lastIndexOf(TorServiceStatus.Connecting))
         }
 
     @Test

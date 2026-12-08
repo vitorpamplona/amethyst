@@ -153,6 +153,7 @@ import com.vitorpamplona.amethyst.commons.ui.playback.pip.BackgroundMedia
 import com.vitorpamplona.amethyst.connectedApps.consent.Nip46ConsentBridge
 import com.vitorpamplona.amethyst.model.nip60Cashu.CashuPreferences
 import com.vitorpamplona.amethyst.model.preferences.UiSharedPreferences
+import com.vitorpamplona.amethyst.napplet.SandboxForegroundHold
 import com.vitorpamplona.amethyst.service.calendar.CalendarReminderWorker
 import com.vitorpamplona.amethyst.service.calendar.calendarReminderLogMigrations
 import com.vitorpamplona.amethyst.service.calendar.calendarReminderSettings
@@ -162,6 +163,7 @@ import com.vitorpamplona.amethyst.service.connectivity.ConnectivityManager
 import com.vitorpamplona.amethyst.service.frontpage.AndroidFrontPageNotifier
 import com.vitorpamplona.amethyst.service.frontpage.AndroidFrontPagePrintHost
 import com.vitorpamplona.amethyst.service.frontpage.AndroidFrontPageScheduler
+import com.vitorpamplona.amethyst.service.frontpage.FrontPagePrintingForegroundService
 import com.vitorpamplona.amethyst.service.images.ImageCacheFactory
 import com.vitorpamplona.amethyst.service.images.ImageLoaderSetup
 import com.vitorpamplona.amethyst.service.images.ThumbnailDiskCache
@@ -169,6 +171,7 @@ import com.vitorpamplona.amethyst.service.location.LocationState
 import com.vitorpamplona.amethyst.service.notifications.AlwaysOnNotificationServiceManager
 import com.vitorpamplona.amethyst.service.notifications.ConversationShortcuts
 import com.vitorpamplona.amethyst.service.notifications.NotificationDispatcher
+import com.vitorpamplona.amethyst.service.notifications.NotificationRelayService
 import com.vitorpamplona.amethyst.service.notifications.NwcPaymentNotificationWatcher
 import com.vitorpamplona.amethyst.service.notifications.PokeyReceiver
 import com.vitorpamplona.amethyst.service.nowPlaying.NowPlayingStatusCoordinator
@@ -178,6 +181,7 @@ import com.vitorpamplona.amethyst.service.playback.diskCache.VideoCache
 import com.vitorpamplona.amethyst.service.playback.diskCache.VideoCacheFactory
 import com.vitorpamplona.amethyst.service.playback.diskCache.VideoPrefetcher
 import com.vitorpamplona.amethyst.service.playback.playerPool.mediaDataSourceFactory
+import com.vitorpamplona.amethyst.service.playback.service.PlaybackService
 import com.vitorpamplona.amethyst.service.playback.service.PlaybackServiceClient
 import com.vitorpamplona.amethyst.service.pow.PowMiningForegroundService
 import com.vitorpamplona.amethyst.service.resourceusage.ForegroundTracker
@@ -234,6 +238,7 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -246,6 +251,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -413,11 +419,31 @@ class AppModules(
         UiSettingsState(uiPrefs.value, connManager.isMobileOrFalse, applicationIOScope)
     }
 
+    // Process-level foreground signal (true while any main-process activity is STARTED). Placed
+    // before torProgressNotifier and the foreground-return hook so both can observe it at init time.
+    val foregroundTracker = ForegroundTracker()
+
+    // True while any foreground service or `:napplet` sandbox hold keeps the main process exempt
+    // from Android's cached-app freezer and holds Tor alive in the background.
+    private val hasBackgroundKeepAlive =
+        combine(
+            NotificationRelayService.isRunning,
+            SandboxForegroundHold.isHolding,
+            PlaybackService.isProxiedActive,
+            PowMiningForegroundService.isRunning,
+            FrontPagePrintingForegroundService.isRunning,
+        ) { alwaysOn, sandbox, playback, pow, frontPage ->
+            alwaysOn || sandbox || playback || pow || frontPage
+        }.stateIn(applicationIOScope, SharingStarted.Eagerly, false)
+
     private val torService = androidTorService(appContext, applicationIOScope)
     val torManager = TorManager(torPrefs, torService, applicationIOScope)
 
     // Opt-in Tor startup-progress notification (TorSettings.progressNotification). Watches the
-    // backend's status, not torManager.status, so it never starts Tor by itself.
+    // backend's status, not torManager.status, so it never starts Tor by itself. Hidden when the
+    // app is backgrounded without an active foreground service or sandbox hold, because Android's
+    // cached-app freezer suspends background processes after ~10s and would otherwise leave the
+    // ongoing chronometer pinned in SystemUI indefinitely.
     private val torProgressNotifier =
         TorProgressNotifier(
             context = appContext,
@@ -425,7 +451,37 @@ class AppModules(
             enabled = torPrefs.value.progressNotification,
             status = torService.status,
             bootstrapProgress = torService.bootstrapProgress,
+            visible =
+                combine(foregroundTracker.isForeground, hasBackgroundKeepAlive) { fg, keepAlive ->
+                    fg || keepAlive
+                }.stateIn(applicationIOScope, SharingStarted.Eagerly, false),
         ).also { it.start() }
+
+    // Returning to the foreground after Android's cached-app freezer may have suspended the
+    // process mid-bootstrap: warm-reset a stalled Tor after a brief post-thaw grace window instead
+    // of waiting out the watchdog cooldown. Skipped while any background keep-alive (always-on,
+    // napplet sandbox, proxied playback, PoW, front-page printing) kept the process unfrozen.
+    // Note: isForeground is a StateFlow collected on IO, so an ultra-fast bg->fg bounce can
+    // conflate; skipping recovery on a sub-second bounce is harmless.
+    init {
+        applicationIOScope.launch {
+            var seenForeground = false
+            var backgroundedAtMs = 0L
+            foregroundTracker.isForeground.collect { fg ->
+                if (fg) {
+                    seenForeground = true
+                    val leftAt = backgroundedAtMs
+                    backgroundedAtMs = 0L
+                    if (leftAt > 0L && !hasBackgroundKeepAlive.value) {
+                        val awayMs = (SystemClock.elapsedRealtime() - leftAt).coerceAtLeast(0L)
+                        torManager.onReturnToForeground(awayMs)
+                    }
+                } else if (seenForeground) {
+                    backgroundedAtMs = SystemClock.elapsedRealtime()
+                }
+            }
+        }
+    }
 
     // Network identity change (wifi↔cellular, regained from offline, captive portal
     // cleared) — the old network's guards/circuits are dead, and Arti's in-memory
@@ -507,7 +563,6 @@ class AppModules(
     // relay connection-time, wakelock time, worker runs). Never transmitted;
     // the user can review them in Settings and explicitly DM a report to the
     // developers. See amethyst/plans/2026-07-12-resource-usage-ledger.md.
-    val foregroundTracker = ForegroundTracker()
 
     /** The Amethyst assistant: one conversation, run on the user's own AI key (a phone has no agent program). */
     val assistant by lazy { AssistantRuntime(File(appContext.filesDir, ASSISTANT_FOLDER), File(appContext.filesDir, ASSISTANT_SESSIONS_FOLDER)) }

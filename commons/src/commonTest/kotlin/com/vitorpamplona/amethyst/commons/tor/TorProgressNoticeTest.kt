@@ -67,4 +67,97 @@ class TorProgressNoticeTest {
     fun `active shows ready`() {
         assertEquals(TorProgressNotice.Ready, TorProgressNotice.from(true, TorServiceStatus.Active(9050), 1000))
     }
+
+    @Test
+    fun `gate hides ongoing notice when backgrounded and resumes when visible again`() {
+        val gate = TorProgressNoticeGate()
+
+        assertEquals(
+            TorProgressNotice.Downloading(15),
+            gate.next(enabled = true, status = TorServiceStatus.Bootstrapping(17392), permille = 150, visible = true),
+        )
+        assertEquals(
+            TorProgressNotice.Hidden,
+            gate.next(enabled = true, status = TorServiceStatus.Bootstrapping(17392), permille = 150, visible = false),
+        )
+        assertEquals(
+            TorProgressNotice.Downloading(15),
+            gate.next(enabled = true, status = TorServiceStatus.Bootstrapping(17392), permille = 150, visible = true),
+        )
+    }
+
+    @Test
+    fun `gate keeps Ready across concurrent Active emissions while visible`() {
+        val gate = TorProgressNoticeGate()
+
+        // TorService writes bootstrapProgress and status to two StateFlows; combine can observe
+        // Active with 950 permille followed microseconds later by Active with 1000 permille.
+        assertEquals(
+            TorProgressNotice.Ready,
+            gate.next(enabled = true, status = TorServiceStatus.Active(17392), permille = 950, visible = true),
+        )
+        assertEquals(
+            TorProgressNotice.Ready,
+            gate.next(enabled = true, status = TorServiceStatus.Active(17392), permille = 1000, visible = true),
+        )
+    }
+
+    @Test
+    fun `gate does not re-emit Ready after backgrounding while already Active`() {
+        val gate = TorProgressNoticeGate()
+
+        assertEquals(
+            TorProgressNotice.Ready,
+            gate.next(enabled = true, status = TorServiceStatus.Active(17392), permille = 1000, visible = true),
+        )
+        assertEquals(
+            TorProgressNotice.Hidden,
+            gate.next(enabled = true, status = TorServiceStatus.Active(17392), permille = 1000, visible = false),
+        )
+        assertEquals(
+            TorProgressNotice.Hidden,
+            gate.next(enabled = true, status = TorServiceStatus.Active(17392), permille = 1000, visible = true),
+        )
+    }
+
+    @Test
+    fun `gate delivers Ready once when Tor finishes while hidden or after reconnecting`() {
+        val gate = TorProgressNoticeGate()
+
+        // Started in foreground, backgrounded mid-download, finished before freeze, then reopened.
+        assertEquals(
+            TorProgressNotice.Downloading(40),
+            gate.next(enabled = true, status = TorServiceStatus.Bootstrapping(17392), permille = 400, visible = true),
+        )
+        assertEquals(
+            TorProgressNotice.Hidden,
+            gate.next(enabled = true, status = TorServiceStatus.Bootstrapping(17392), permille = 400, visible = false),
+        )
+        assertEquals(
+            TorProgressNotice.Hidden,
+            gate.next(enabled = true, status = TorServiceStatus.Active(17392), permille = 1000, visible = false),
+        )
+        assertEquals(
+            TorProgressNotice.Ready,
+            gate.next(enabled = true, status = TorServiceStatus.Active(17392), permille = 1000, visible = true),
+        )
+        // Re-entering again while still Active stays hidden.
+        assertEquals(
+            TorProgressNotice.Hidden,
+            gate.next(enabled = true, status = TorServiceStatus.Active(17392), permille = 1000, visible = false),
+        )
+        assertEquals(
+            TorProgressNotice.Hidden,
+            gate.next(enabled = true, status = TorServiceStatus.Active(17392), permille = 1000, visible = true),
+        )
+        // A fresh reconnect re-arms Ready.
+        assertEquals(
+            TorProgressNotice.Starting,
+            gate.next(enabled = true, status = TorServiceStatus.Connecting, permille = -1, visible = true),
+        )
+        assertEquals(
+            TorProgressNotice.Ready,
+            gate.next(enabled = true, status = TorServiceStatus.Active(17392), permille = 1000, visible = true),
+        )
+    }
 }

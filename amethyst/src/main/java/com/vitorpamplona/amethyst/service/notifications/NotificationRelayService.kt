@@ -50,6 +50,9 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
@@ -100,12 +103,19 @@ class NotificationRelayService : Service() {
 
         const val ACTION_AUTO_RESTART = "com.vitorpamplona.amethyst.AUTO_RESTART_NOTIFICATION_SERVICE"
 
+        private val _isRunning = MutableStateFlow(false)
+
         /**
          * True while this process's instance is promoted to the foreground. Process-local on
          * purpose: a fresh process starts with no service, so false is the right default.
          */
-        @Volatile
-        private var isForeground = false
+        val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
+
+        private var isForeground: Boolean
+            get() = _isRunning.value
+            set(value) {
+                _isRunning.value = value
+            }
 
         fun start(context: Context) {
             // Every startForegroundService() arms a 10s "must call startForeground()" deadline

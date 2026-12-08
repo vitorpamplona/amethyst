@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.tor
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -1121,6 +1122,225 @@ class TorManagerTest {
         }
 
     // ------------------------------------------------------------------
+    // background lifecycle: WhileSubscribed, foreground recovery, stall bugs
+    // ------------------------------------------------------------------
+
+    @Test
+    fun `does not start Tor until status is collected even on network change`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val backend = FakeTorBackend()
+            val manager = buildManager(backend = backend, subscribe = false)
+            advanceUntilIdle()
+
+            assertEquals(0, backend.startCount, "Tor must not start with no status collectors")
+            assertEquals(TorServiceStatus.Off, manager.status.value)
+
+            manager.onNetworkChange()
+            advanceUntilIdle()
+
+            assertEquals(0, backend.startCount, "background network change must not start Tor when uncollected")
+            assertEquals(TorServiceStatus.Off, manager.status.value)
+        }
+
+    @Test
+    fun `stops Active Tor cleanly once all status collectors leave`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val backend = FakeTorBackend()
+            val manager = buildManager(backend = backend, subscribe = false)
+            val sub = launch { manager.status.collect { } }
+            val portSub = launch { manager.activePortOrNull.collect { } }
+            advanceUntilIdle()
+            backend.setActive(17392)
+            advanceUntilIdle()
+
+            assertEquals(1, backend.startCount)
+            assertEquals(17392, manager.activePortOrNull.value)
+            assertEquals(17392, manager.socksPortOrNull())
+
+            portSub.cancel()
+            sub.cancel()
+            // activePortOrNull holds status open for its 2s WhileSubscribed window, then status
+            // holds Tor open for its 30s WhileSubscribed window (32s total).
+            advanceTimeBy(33_000L)
+            runCurrent()
+
+            assertTrue(backend.stopCount >= 1, "Active Tor must stop (keeping client warm) after WhileSubscribed timeout")
+            assertEquals(0, backend.resetCount, "already-Active client must not be destroyed on normal stop")
+            assertEquals(TorServiceStatus.Off, backend.status.value)
+            assertEquals(TorServiceStatus.Off, manager.status.value, "replay cache must reset to Off")
+            assertEquals(null, manager.activePortOrNull.value, "port cache must reset to null")
+        }
+
+    @Test
+    fun `resets half-bootstrapped Tor when all status collectors leave mid-bootstrap`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val backend = FakeTorBackend()
+            val manager = buildManager(backend = backend, subscribe = false)
+            val sub = launch { manager.status.collect { } }
+            advanceUntilIdle()
+            assertTrue(manager.status.value is TorServiceStatus.Bootstrapping)
+
+            sub.cancel()
+            advanceTimeBy(31_000L)
+            runCurrent()
+
+            assertEquals(1, backend.resetCount, "unbootstrapped session must drop its client so next start spawns a fresh bootstrap")
+            assertEquals(0, backend.resetWithCleanStateCount, "consensus cache must be preserved")
+            assertEquals(TorServiceStatus.Off, manager.status.value)
+        }
+
+    @Test
+    fun `editing externalSocksPort while INTERNAL does not bounce a healthy proxy`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val prefs = FakeTorPreferences(initialTorType = TorType.INTERNAL, initialPort = 9050)
+            val backend = FakeTorBackend()
+            val manager = buildManager(prefs = prefs, backend = backend)
+            advanceUntilIdle()
+            backend.setActive(17392)
+            advanceUntilIdle()
+
+            prefs.setExternalSocksPort(9150)
+            advanceUntilIdle()
+
+            assertEquals(1, backend.startCount, "external port edit must not restart INTERNAL Tor")
+            assertEquals(0, backend.stopCount, "external port edit must not stop INTERNAL Tor")
+            assertEquals(TorServiceStatus.Active(17392), manager.status.value)
+        }
+
+    @Test
+    fun `connectionFailure resets replay cache after WhileSubscribed expires`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val backend = FakeTorBackend()
+            val epoch = 1_700_000_000_000L
+            val manager = buildManager(backend = backend, clock = { epoch + testScheduler.currentTime }, subscribe = false)
+            val sub = launch { manager.status.collect { } }
+            val subFail = launch { manager.connectionFailure.collect { } }
+            advanceUntilIdle()
+
+            advanceTimeBy(2 * TorManager.BOOTSTRAP_TIMEOUT_MS + 1_000L)
+            runCurrent()
+            assertTrue(manager.connectionFailure.value)
+
+            subFail.cancel()
+            sub.cancel()
+            advanceTimeBy(33_000L)
+            runCurrent()
+
+            assertFalse(manager.connectionFailure.value, "stale failure prompt must not replay on next foreground")
+        }
+
+    @Test
+    fun `onReturnToForeground warm-resets a stalled bootstrap after post-thaw grace window`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val backend = FakeTorBackend()
+            var clockNow = 1_000_000_000_000L
+            val manager = buildManager(backend = backend, clock = { clockNow })
+            advanceUntilIdle()
+            assertTrue(manager.status.value is TorServiceStatus.Bootstrapping)
+
+            // Even if Arti paused 20s between progress ticks, a brief 2s switch (e.g. external
+            // signer or screen rotation) could not have frozen the process and must not reset it.
+            clockNow += 20_000L
+            manager.onReturnToForeground(awayMs = 2_000L)
+            advanceTimeBy(TorManager.FOREGROUND_RECHECK_DELAY_MS + 1_000L)
+            runCurrent()
+            assertEquals(0, backend.resetCount, "a brief switch must not reset an active download")
+
+            // Long background / process freeze with no post-thaw progress: warm-reset after grace window.
+            val startsBefore = backend.startCount
+            manager.onReturnToForeground(awayMs = 20_000L)
+            advanceTimeBy(TorManager.FOREGROUND_RECHECK_DELAY_MS + 100L)
+            runCurrent()
+
+            assertEquals(1, backend.resetCount, "stalled bootstrap after background freeze must warm-reset on return")
+            assertEquals(0, backend.resetWithCleanStateCount)
+            assertTrue(backend.startCount > startsBefore, "warm-reset must restart Tor")
+        }
+
+    @Test
+    fun `onReturnToForeground does not reset when post-thaw progress arrives during grace window`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val backend = FakeTorBackend()
+            var clockNow = 1_000_000_000_000L
+            val manager = buildManager(backend = backend, clock = { clockNow })
+            advanceUntilIdle()
+
+            clockNow += 20_000L
+            manager.onReturnToForeground(awayMs = 20_000L)
+            // Arti advances right after thawing, before the recheck grace window finishes.
+            advanceTimeBy(TorManager.FOREGROUND_RECHECK_DELAY_MS / 2)
+            backend.advanceBootstrapProgress(250)
+            runCurrent()
+            advanceTimeBy(TorManager.FOREGROUND_RECHECK_DELAY_MS)
+            runCurrent()
+
+            assertEquals(0, backend.resetCount, "fresh post-thaw progress means download is alive")
+        }
+
+    @Test
+    fun `onReturnToForeground does not reset while bootstrapInFlight is true`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val backend = FakeTorBackend()
+            backend.holdBootstrapInFlight = true
+            var clockNow = 1_000_000_000_000L
+            val manager = buildManager(backend = backend, clock = { clockNow })
+            advanceUntilIdle()
+
+            clockNow += 20_000L
+            manager.onReturnToForeground(awayMs = 20_000L)
+            advanceTimeBy(TorManager.FOREGROUND_RECHECK_DELAY_MS + 1_000L)
+            runCurrent()
+
+            assertEquals(0, backend.resetCount, "must not reset while native init is still in flight")
+        }
+
+    @Test
+    fun `self-heal still restarts Tor when reset suspends after emitting Off`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val backend = FakeTorBackend()
+            backend.startFailsToConnect = true
+            backend.yieldAfterResetOff = true
+            val epoch = 1_700_000_000_000L
+            val manager = buildManager(backend = backend, clock = { epoch + testScheduler.currentTime })
+            advanceUntilIdle()
+            val startsBefore = backend.startCount
+
+            advanceTimeBy(TorManager.SELF_HEAL_AFTER_MS + 1_000L)
+            runCurrent()
+
+            assertTrue(backend.resetCount >= 1, "watchdog should have reset")
+            assertTrue(
+                backend.startCount > startsBefore,
+                "reset emitting Off must not cancel self-heal before resetEpoch bumps",
+            )
+        }
+
+    @Test
+    fun `bootstrapProgress decreasing does not postpone stall self-heal`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val backend = FakeTorBackend()
+            backend.bootstrappedBefore = true
+            val epoch = 1_700_000_000_000L
+            val manager = buildManager(backend = backend, clock = { epoch + testScheduler.currentTime })
+            advanceUntilIdle()
+
+            backend.advanceBootstrapProgress(300)
+            runCurrent()
+
+            // Oscillating below the high-water mark is not forward progress.
+            advanceTimeBy(30_000L)
+            backend.advanceBootstrapProgress(200)
+            runCurrent()
+            advanceTimeBy(30_000L)
+            backend.advanceBootstrapProgress(300)
+            runCurrent()
+            advanceTimeBy(TorManager.SELF_HEAL_AFTER_MS + 1_000L)
+            runCurrent()
+
+            assertTrue(backend.resetCount >= 1, "oscillating progress must not suppress stall self-heal")
+        }
+
+    // ------------------------------------------------------------------
     // helpers
     // ------------------------------------------------------------------
 
@@ -1128,6 +1348,7 @@ class TorManagerTest {
         prefs: FakeTorPreferences = FakeTorPreferences(),
         backend: FakeTorBackend = FakeTorBackend(),
         clock: () -> Long = { 1_000_000_000_000L },
+        subscribe: Boolean = true,
     ): TorManager =
         TorManager(
             torPrefs = prefs,
@@ -1138,7 +1359,13 @@ class TorManagerTest {
             // channel and `manager.status.value` is observed as the stateIn initial (Off).
             ioDispatcher = UnconfinedTestDispatcher(testScheduler),
             nowMs = clock,
-        )
+        ).also { manager ->
+            if (subscribe) {
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    manager.status.collect { }
+                }
+            }
+        }
 }
 
 /** In-memory [TorBackend] driven by tests. */
@@ -1218,10 +1445,14 @@ private class FakeTorBackend : TorBackend {
         _status.value = TorServiceStatus.Off
     }
 
+    /** Models a real multithreaded reset where `Off` propagates before `reset()` returns. */
+    var yieldAfterResetOff = false
+
     override suspend fun reset() {
         resetCount++
         _bootstrapInFlight.value = false
         _status.value = TorServiceStatus.Off
+        if (yieldAfterResetOff) delay(1)
     }
 
     /** What [recoverListener] answers. */
@@ -1277,5 +1508,9 @@ private class FakeTorPreferences(
 
     fun setTorType(value: TorType) {
         _torType.value = value
+    }
+
+    fun setExternalSocksPort(value: Int) {
+        _externalSocksPort.value = value
     }
 }
