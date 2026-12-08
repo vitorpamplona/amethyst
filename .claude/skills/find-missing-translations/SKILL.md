@@ -1,13 +1,14 @@
 ---
 name: find-missing-translations
-description: Translation audits of `strings.xml` locales in `commonsUI/.../composeResources` and `amethyst/src/main/res`: missing or untranslated keys, CLDR plural categories, base vs regional locale folders, lint gates. Use before translating or seeding locale files.
+description: Translations of `strings.xml` locales in `commonsUI/.../composeResources` and `amethyst/src/main/res`: a new string in every locale, missing keys, CLDR plural categories, regional folders, lint gates. Use when adding a string or before translating locale files.
 ---
 
 # Find missing translations
 
 How to author a new string (where it goes, `Res.string`, positional args, Compose
-escaping) is in AGENTS.md "Strings" — not repeated here. This skill is the audit:
-diff locales against their default, fill the gaps, and pass the gates.
+escaping) is in AGENTS.md "Strings" — not repeated here. This skill covers translating: the
+keys a change adds, and the audit that diffs locales against their default, fills the gaps and
+passes the gates.
 
 ## Two catalogs — scan both, report separately
 
@@ -24,9 +25,23 @@ Each catalog's counts are its own; report them separately.
 - The trees escape differently. commonsUI authors edge whitespace raw, never quote-wrapped, and `\'` renders literally there; copying Android-style `"replying to "` or `\'` into commonsUI is a bug. `tools/agent-hooks/compose_escaping_check.py` catches it (CI and pre-push).
 - Same English repeated under many keys (`Cancel`, `Save`, …) across the trees is expected. Don't dedupe during a translation pass.
 
+## New keys: every locale, in the same change
+
+A key your change adds, or whose English it rewords, goes into **every** locale of its catalog
+before the change is done (AGENTS.md "Strings"), not a sample:
+
+- Every base folder plus `values-zh-rTW`/`values-zh-rHK`; a regional folder or `values-en-rGB`
+  only where that region words it differently ("Where a translation goes").
+- A `<plurals>` with every category of each locale ("3. CLDR plural categories").
+- Reworded English: update the existing translations too, or they keep the old meaning.
+- Follow the house terms below, then run step 2's placeholder-parity script and step 5's gates
+  over the locales you touched.
+- In your report, list the terms you were unsure of, so a native speaker can check them.
+
 ## Default target locales
 
-`values-cs`, `values-de`, `values-sv`, `values-pt` (unless the user names others).
+For a backlog audit: `values-cs`, `values-de`, `values-sv`, `values-pt` (unless the user names
+others).
 
 House conventions of the existing translations. Follow them, and grep the locale file for a term before
 coining one:

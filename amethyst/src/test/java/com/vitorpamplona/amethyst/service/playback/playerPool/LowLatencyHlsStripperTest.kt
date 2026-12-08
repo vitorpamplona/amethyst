@@ -158,7 +158,7 @@ class LowLatencyHlsStripperTest {
 
     @Test
     fun byteFormPreservesBomAndMultibyteWhenStripping() {
-        // Written as raw bytes rather than a "﻿" literal so the fixture states the on-the-wire
+        // Written as raw bytes rather than a "\uFEFF" literal so the fixture states the on-the-wire
         // encoding directly. 🎵 is a 4-byte sequence / surrogate pair, so it also covers the
         // decode-modify-re-encode round trip beyond the BMP.
         val bom = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())
