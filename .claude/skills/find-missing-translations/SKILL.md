@@ -1,6 +1,6 @@
 ---
 name: find-missing-translations
-description: Translation audits of `strings.xml` locales in `commonsUI/.../composeResources` and `amethyst/src/main/res`: missing or untranslated keys, CLDR plural categories, base vs regional locale folders, lint gates. Use before translating or seeding locale files.
+description: Translations of `strings.xml` locales in `commonsUI/.../composeResources` and `amethyst/src/main/res`: a new string in every locale, missing keys, CLDR plural categories, regional folders, lint gates. Use when adding a string or before translating locale files.
 ---
 
 # Find missing translations
@@ -24,9 +24,32 @@ Each catalog's counts are its own; report them separately.
 - The trees escape differently. commonsUI authors edge whitespace raw, never quote-wrapped, and `\'` renders literally there; copying Android-style `"replying to "` or `\'` into commonsUI is a bug. `tools/agent-hooks/compose_escaping_check.py` catches it (CI and pre-push).
 - Same English repeated under many keys (`Cancel`, `Save`, …) across the trees is expected. Don't dedupe during a translation pass.
 
+## New keys: every locale, in the same change
+
+A key your change adds, or whose English it rewords, is translated into **every** language the app
+has before the change is done (AGENTS.md "Strings"). Not a sample of locales, and not "later":
+Crowdin is retired, so nothing else fills the gap.
+
+- Enumerate the locales, don't remember them: `ls -d <catalog>/values-*` for the catalog the key is
+  in (commonsUI `composeResources`, or `amethyst/src/main/res` for the synchronous-platform tier).
+- Every **base** folder gets the key, plus `values-zh-rTW` and `values-zh-rHK` (full
+  Traditional-Chinese files). A regional folder (`values-es-rES`, `values-nl-rBE`, `values-ru-rUA`,
+  …) and `values-en-rGB` get it only when that region words it differently ("Where a translation
+  goes" below; `locale_layout_check.py` rejects a copy of the base value).
+- A `<plurals>` gets every CLDR category of each locale ("CLDR plural categories" below): Czech and
+  Polish `one`/`few`/`many`/`other`, Arabic all six, Japanese and Chinese `other` only.
+- Reworded English: update the existing translations to match, or they keep the old meaning.
+- Keep placeholders identical (`%1$s`, `%2$d`), the escaping rules of the catalog, and the house
+  terms (the table under "Default target locales"; grep the locale file before coining a term).
+- In your report, list the terms you were unsure of in any locale, so a native speaker can check.
+
+Then run the placeholder-parity script in step 2 and the gates in step 5 over the locales
+you touched.
+
 ## Default target locales
 
-`values-cs`, `values-de`, `values-sv`, `values-pt` (unless the user names others).
+For an audit of the existing backlog (not for keys your own change adds, see above): `values-cs`,
+`values-de`, `values-sv`, `values-pt` (unless the user names others).
 
 House conventions of the existing translations. Follow them, and grep the locale file for a term before
 coining one:

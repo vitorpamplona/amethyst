@@ -73,6 +73,22 @@ script: it runs the app's relay client (`amy-expert`, "Relay checks"). If a
 claim is checkable in under a minute, check it before stating it — write
 the failing case first, watch it fail, then explain.
 
+### Build Android, iOS and Desktop before calling a change done
+
+**MANDATORY:** every feature or fix builds for all three apps before you call it done, even one
+for a single platform: shared code that compiles for the JVM can still break Android or iOS.
+Run these one at a time (two at once get OOM-killed in a cloud container):
+
+```bash
+./gradlew :amethyst:compilePlayDebugKotlin         # Android
+./gradlew :desktopApp:compileKotlin                # Desktop
+./gradlew :iosApp:compileKotlinIosSimulatorArm64   # iOS (compiles on Linux too)
+```
+
+Then check it on each as far as you can (tests, the desktop run below, iOS on a Mac:
+`iosApp/README.md`). Skip a platform only when it can't be built here (no Android SDK; an
+iOS link or run needs a Mac) and say in your report which and why.
+
 ### Run the app before calling a UI change done
 
 Compiling and unit tests don't show a screen that crashes on open, a missing
@@ -167,31 +183,19 @@ never a shared singleton. Details: `.claude/skills/android-expert/references/two
 
 ## Tech Stack
 
-Exact versions live in `gradle/libs.versions.toml`, the source of truth; don't trust a
-number copied here.
-
-| Layer | Technology |
-|-------|------------|
-| **Core** | Quartz (Nostr KMP) |
-| **UI** | Compose Multiplatform |
-| **Async** | kotlinx.coroutines + Flow |
-| **Network** | OkHttp (JVM) |
-| **Serialization** | kotlinx.serialization; Nostr JSON uses quartz's Kite (no Jackson) |
-| **DI** | Manual / Koin |
-| **Build** | Gradle + Kotlin Multiplatform |
+Versions: only `gradle/libs.versions.toml`. Quartz (Nostr KMP), Compose Multiplatform,
+kotlinx.coroutines + Flow, OkHttp (JVM), kotlinx.serialization (Nostr JSON: quartz's Kite,
+no Jackson), manual DI / Koin, Gradle + KMP.
 
 ## Skills
 
 Skills live once, in `.claude/skills/<name>/SKILL.md`; `.agents/skills/<name>` is a
 symlink to the same directory so Codex reads the identical file. Each tool shows
 the model a list of skills with their descriptions, so the list isn't duplicated
-here. Claude Code lists every description. Codex's list is bounded (at most 2% of
-the context window, or 8,000 characters when the window is unknown, shared with
-your user-level skills): past that it shortens descriptions first and may leave
-skills out of the list. If a skill you need isn't in the list, open
-`.agents/skills/<name>/SKILL.md` directly. Load the focused skill for the area you
-are changing. They cover the repo-specific knowledge only (where things live,
-house conventions, traps), not general Kotlin, Compose, Android or Nostr:
+here. If a skill you need isn't in the list (Codex's is bounded: see "Agent
+Configuration"), open `.agents/skills/<name>/SKILL.md` directly. Load the focused
+skill for the area you are changing; skills hold repo-specific knowledge only
+(where things live, traps):
 `account-state`, `amy-expert`, `android-expert`, `auth-signers`, `compose-expert`,
 `desktop-expert`, `find-missing-translations`,
 `kotlin-coroutines`, `kotlin-multiplatform`, `ngit-pr`, `nip85-trusted-assertions`,
@@ -268,8 +272,6 @@ version. Quartz is protocol-only — no composables.
 ```bash
 # Run desktop app (the shared UI)
 ./gradlew :desktopApp:run
-# ...headless, for agents: virtual display, screenshots, Robot driver
-tools/desktop-run/run-headless.sh start
 
 # Run Android app
 ./gradlew :amethyst:installDebug
@@ -337,8 +339,7 @@ version. Quartz client tests needing a socket relay (`KtorRelay`) live in `geode
 `amethyst/src/main/res/values/strings.xml`, even for an Android-only screen. A
 screen cannot move to `commonsUI` (or be rendered by Desktop) while its labels
 live in Android `res/`, and every key added there has to be migrated back out
-later. (The 2026-09-22 move emptied Android `res/` down to ~190 keys; the next two
-features put 447 back.)
+later.
 
 - Reference it as `Res.string.my_key` / `Res.plurals.my_key`, importing
   `com.vitorpamplona.amethyst.commons.resources.Res` **and** the per-key accessor
@@ -356,6 +357,9 @@ features put 447 back.)
   `1 reply`) must be a `<plurals>`, never a `<string>` with an `(s)` hedge. No lint
   checks plurals in the commonsUI catalog, so this is on you. CLDR categories and
   anti-patterns: `amethyst/src/main/res/AGENTS.md` "Plural rules".
+- **MANDATORY: translate every new or reworded English string into every existing
+  locale** in the same change (each `values-*` of the catalog, each CLDR plural category):
+  `find-missing-translations`, "New keys". Crowdin is retired; no one fills gaps later.
 - Format arguments must be positional (`%1$s`, `%2$d`) — compose-resources does
   not format bare `%s`/`%d`.
 - Escaping is not Android's: write `'` and `"` bare (no `\'`), and never wrap a
@@ -456,16 +460,11 @@ Do this before considering the task complete.
   `Bitmap.Config`, `scale(filter = false)`), and leave calls the KTX has no
   equivalent for (e.g. the `createBitmap` pixels/matrix overloads, or a
   conditional-`apply()` editor loop) untouched.
-- **This "prefer the KTX sugar" rule does NOT extend to collection operators.**
-  The KTX preference is about platform wrappers (`Bitmap`/`Uri`/`SharedPreferences`),
-  which compile to the identical call. Collections are the opposite: in hot
-  event/parse paths Quartz deliberately uses raw JVM arrays (`TagArray =
-  Array<Array<String>>`) and the inline `fast*` operators (`fastForEach`,
-  `fastAny`, `fastFirstOrNull`, `fastFirstNotNullOfOrNull`, … in
-  `nip01Core/core/TagArray.kt`) instead of Kotlin `List` + stdlib
-  `forEach`/`map`/`filter`/`any` — the `fast*` variants allocate no iterator,
-  no intermediate list, and no lambda object. Don't "modernize" those into
-  stdlib collection calls; match the surrounding hot-path style.
+- **The KTX preference does NOT extend to collection operators.** In hot event/parse
+  paths Quartz deliberately uses raw arrays (`TagArray = Array<Array<String>>`) and the
+  inline `fast*` operators (`fastForEach`, `fastAny`, `fastFirstOrNull`, … in
+  `nip01Core/core/TagArray.kt`), which allocate no iterator, list or lambda. Don't
+  "modernize" them into stdlib calls; match the surrounding hot-path style.
 - **Never put raw invisible/bidirectional Unicode characters in source files**
   — write them as `\uXXXX` escapes instead (`'\u202E'`, `Regex("[\u200B-\u200D\uFEFF]")`).
   This covers the bidi family Sonar's Trojan-Source rule (CVE-2021-42574)
