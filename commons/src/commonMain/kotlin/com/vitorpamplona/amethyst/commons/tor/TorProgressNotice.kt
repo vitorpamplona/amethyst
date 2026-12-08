@@ -70,3 +70,40 @@ sealed class TorProgressNotice {
             }
     }
 }
+
+/**
+ * Stateful visibility gate over [TorProgressNotice.from] for platforms whose background processes
+ * can be frozen by the OS (Android's cached-app freezer suspends background apps without a
+ * foreground service within ~10s).
+ *
+ * When [visible] is false, any notice collapses to [TorProgressNotice.Hidden] so SystemUI cancels
+ * the ongoing notification before the process freezes. Returning to [visible] = true resumes
+ * in-progress notices, while remembering whether [TorProgressNotice.Ready] was already delivered
+ * for the current `Active` session so returning to the app does not repeatedly flash "Connected".
+ */
+class TorProgressNoticeGate {
+    private var readyDelivered = false
+    private var suppressReady = false
+
+    fun next(
+        enabled: Boolean,
+        status: TorServiceStatus,
+        permille: Int,
+        visible: Boolean,
+    ): TorProgressNotice {
+        val raw = TorProgressNotice.from(enabled, status, permille)
+        if (raw != TorProgressNotice.Ready) {
+            readyDelivered = false
+            suppressReady = false
+        }
+        if (!visible) {
+            if (readyDelivered) suppressReady = true
+            return TorProgressNotice.Hidden
+        }
+        if (raw == TorProgressNotice.Ready) {
+            if (suppressReady) return TorProgressNotice.Hidden
+            readyDelivered = true
+        }
+        return raw
+    }
+}

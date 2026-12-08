@@ -574,15 +574,15 @@ class TorService(
      */
     override suspend fun stop() {
         lifecycleMutex.withLock {
-            if (!proxyRunning.compareAndSet(true, false)) return@withLock
-
             bootstrapWatcher?.cancel()
             bootstrapWatcher = null
             _bootstrapProgress.value = -1
 
-            withContext(ioDispatcher) {
-                engine.stopSocksProxy()
-                Log.d("TorService") { "SOCKS proxy stopped" }
+            if (proxyRunning.compareAndSet(true, false)) {
+                withContext(ioDispatcher) {
+                    engine.stopSocksProxy()
+                    Log.d("TorService") { "SOCKS proxy stopped" }
+                }
             }
 
             setStatus(TorServiceStatus.Off)
@@ -599,8 +599,8 @@ class TorService(
     override suspend fun reset() {
         lifecycleMutex.withLock {
             resetLocked()
+            setStatus(TorServiceStatus.Off)
         }
-        setStatus(TorServiceStatus.Off)
     }
 
     /**
@@ -615,8 +615,8 @@ class TorService(
             withContext(ioDispatcher) {
                 clearAllArtiData()
             }
+            setStatus(TorServiceStatus.Off)
         }
-        setStatus(TorServiceStatus.Off)
     }
 
     /**

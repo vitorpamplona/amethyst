@@ -203,7 +203,7 @@ object NappletLauncher {
         context: Context,
         launch: NappletLaunch,
     ): Bundle {
-        val proxyPort = Amethyst.instance.torManager.activePortOrNull.value ?: -1
+        val proxyPort = Amethyst.instance.torManager.socksPortOrNull() ?: -1
 
         // Mint the launch token in the (trusted) main process: the broker resolves the sandbox's
         // requests back to THIS identity + declared set, regardless of anything the sandbox sends.

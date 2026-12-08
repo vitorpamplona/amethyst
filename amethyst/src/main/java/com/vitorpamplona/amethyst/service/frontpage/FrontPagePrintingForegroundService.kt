@@ -34,6 +34,9 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -72,6 +75,7 @@ class FrontPagePrintingForegroundService : FlowProgressForegroundService<Map<Hex
 
     override fun onCreate() {
         super.onCreate()
+        _isRunning.value = true
         wakeLock =
             runCatching {
                 (getSystemService(Context.POWER_SERVICE) as PowerManager)
@@ -100,6 +104,7 @@ class FrontPagePrintingForegroundService : FlowProgressForegroundService<Map<Hex
     }
 
     override fun onDestroy() {
+        _isRunning.value = false
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null
         super.onDestroy()
@@ -138,6 +143,9 @@ class FrontPagePrintingForegroundService : FlowProgressForegroundService<Map<Hex
         private const val NOTIFICATION_ID = 0x4F4253 // "OBS"
         private const val ACTION_CANCEL = "com.vitorpamplona.amethyst.frontpage.PRINT_CANCEL"
         private const val WAKE_LOCK_TIMEOUT_MS = 10 * 60 * 1000L
+
+        private val _isRunning = MutableStateFlow(false)
+        val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
 
         fun start(context: Context) {
             FlowProgressForegroundService.start(context, FrontPagePrintingForegroundService::class.java, TAG)

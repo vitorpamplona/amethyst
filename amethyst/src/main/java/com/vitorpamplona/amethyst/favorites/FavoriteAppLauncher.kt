@@ -86,7 +86,7 @@ object FavoriteAppLauncher {
         url: String,
         preferTor: Boolean = false,
     ) {
-        val proxyPort = Amethyst.instance.torManager.activePortOrNull.value ?: -1
+        val proxyPort = Amethyst.instance.torManager.socksPortOrNull() ?: -1
         // Whether Tor is ON, not whether its port is known yet: a surface that wants Tor with no port refuses
         // to load (fails closed) rather than quietly going out on the open web while Tor is still starting.
         val torEnabled = Amethyst.instance.torPrefs.torType.value != TorType.OFF

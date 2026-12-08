@@ -43,10 +43,20 @@ import com.vitorpamplona.amethyst.service.playback.playerPool.MemoryPressure
 import com.vitorpamplona.amethyst.service.playback.playerPool.SimultaneousPlaybackCalculator
 import com.vitorpamplona.amethyst.service.playback.playerPool.mediaDataSourceFactory
 import com.vitorpamplona.quartz.utils.Log
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 class PlaybackService : MediaSessionService() {
     private var poolNoProxy: MediaSessionPool? = null
     private var poolWithProxy: MediaSessionPool? = null
+
+    // Keeps Tor and okHttpClients.defaultHttpClient alive while a proxied media pool is active
+    // in the background — without this, TorManager's WhileSubscribed stops the SOCKS listener
+    // ~30-60s after MainActivity backgrounds and breaks background playback over Tor.
+    private var torKeepAliveJob: Job? = null
 
     // Shared by both pools, so the direct and Tor pools read one cached answer.
     private val memoryPressure by lazy { MemoryPressure(applicationContext, Amethyst.instance.applicationIOScope) }
@@ -120,6 +130,14 @@ class PlaybackService : MediaSessionService() {
                 .also {
                     poolWithProxy = it
                     it.exoPlayerPool.create(applicationContext)
+                    if (torKeepAliveJob == null) {
+                        _isProxiedActive.value = true
+                        torKeepAliveJob =
+                            Amethyst.instance.applicationIOScope.launch {
+                                Amethyst.instance.okHttpClients.defaultHttpClient
+                                    .collect {}
+                            }
+                    }
                 }
         }
     }
@@ -165,6 +183,9 @@ class PlaybackService : MediaSessionService() {
     override fun onDestroy() {
         Log.d("PlaybackService", "PlaybackService.onDestroy")
 
+        torKeepAliveJob?.cancel()
+        torKeepAliveJob = null
+        _isProxiedActive.value = false
         poolWithProxy?.destroy()
         poolNoProxy?.destroy()
         super.onDestroy()
@@ -241,5 +262,10 @@ class PlaybackService : MediaSessionService() {
         const val HINT_PROXY_PORT = "proxyPort"
         const val HINT_KEEP_PLAYING = "keepPlaying"
         const val HINT_VIDEO_URI = "videoUri"
+
+        private val _isProxiedActive = MutableStateFlow(false)
+
+        /** True while a Tor-routed playback pool is alive in this process. */
+        val isProxiedActive: StateFlow<Boolean> = _isProxiedActive.asStateFlow()
     }
 }

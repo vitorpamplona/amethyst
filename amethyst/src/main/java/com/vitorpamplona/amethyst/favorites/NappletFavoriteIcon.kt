@@ -108,7 +108,7 @@ private fun rememberVerifiedIconModel(icon: IconBlob?): String? {
             val partition = NappletBlobCache.partitionOf(NappletWebViewProfiles.current().orEmpty(), icon.author, icon.identifier)
             val cache = NappletBlobCache(NappletBlobCache.dirFor(context.cacheDir.toOkioPath())).forSite(partition)
             if (cache.file(icon.path.hash) == null) {
-                val torPort = Amethyst.instance.torManager.activePortOrNull.value
+                val torPort = Amethyst.instance.torManager.socksPortOrNull()
                 // Never in the clear while the user wants Tor and it isn't up yet: the icon can wait.
                 if (torPort != null || Amethyst.instance.torPrefs.torType.value == TorType.OFF) {
                     runCatchingCancellable { NappletBlobPrefetcher.prefetch(listOf(icon.path), icon.servers, context.cacheDir, torPort ?: -1, partition) }

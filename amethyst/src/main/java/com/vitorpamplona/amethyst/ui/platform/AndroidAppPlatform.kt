@@ -347,7 +347,7 @@ object AndroidAppPlatform : AppPlatform {
                 // A card that scrolls by downloads nothing the user's media setting (never, or Wi-Fi
                 // only on a metered connection) wouldn't load for an image.
                 if (!Amethyst.instance.uiState.showImages()) return@withContext
-                val torPort = Amethyst.instance.torManager.activePortOrNull.value
+                val torPort = Amethyst.instance.torManager.socksPortOrNull()
                 if (torPort == null && Amethyst.instance.torPrefs.torType.value != TorType.OFF) return@withContext
                 // The partition its launch will use: the per-account WebView profile and the site.
                 val partition = NappletBlobCache.partitionOf(NappletWebViewProfiles.current().orEmpty(), author, identifier)

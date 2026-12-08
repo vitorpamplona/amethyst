@@ -52,7 +52,7 @@ class WebShortcutActivity : ComponentActivity() {
         }
         lifecycleScope.launch {
             val app = Amethyst.instance
-            val torWanted = app.torPrefs.torType.value != TorType.OFF && app.torManager.activePortOrNull.value == null
+            val torWanted = app.torPrefs.torType.value != TorType.OFF && app.torManager.socksPortOrNull() == null
             val torReady =
                 !torWanted ||
                     withTimeoutOrNull(TOR_WAIT_MS) { app.torManager.status.first { it is TorServiceStatus.Active } } != null

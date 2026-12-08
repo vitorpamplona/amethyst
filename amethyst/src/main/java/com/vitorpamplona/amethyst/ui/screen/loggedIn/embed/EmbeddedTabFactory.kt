@@ -52,7 +52,7 @@ object EmbeddedTabFactory {
     fun nostrAppId(coordinate: String) = "nostr:$coordinate"
 
     /** Tor's SOCKS port right now, or -1 while it is off or still starting. */
-    fun currentTorPort(): Int = Amethyst.instance.torManager.activePortOrNull.value ?: -1
+    fun currentTorPort(): Int = Amethyst.instance.torManager.socksPortOrNull() ?: -1
 
     /** Acquires (or returns) the warm browser controller for [url], routing over Tor per the site's choice. */
     fun acquireWebApp(
@@ -132,7 +132,7 @@ object EmbeddedTabFactory {
                 // off, or the user opted this site out, clearnet IS the real route — preload immediately.
                 val torEnabled = Amethyst.instance.torPrefs.torType.value != TorType.OFF
                 val wantsTor = torEnabled && WebAppNetworkRegistry.useTor(app.url)
-                val torReady = Amethyst.instance.torManager.activePortOrNull.value != null
+                val torReady = Amethyst.instance.torManager.socksPortOrNull() != null
                 if (wantsTor && !torReady) {
                     false
                 } else {

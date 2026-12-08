@@ -24,6 +24,9 @@ import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -67,6 +70,11 @@ object SandboxForegroundHold {
 
     private var holdCount = 0
 
+    private val _isHolding = MutableStateFlow(false)
+
+    /** True while a `:napplet`-process surface is holding main-process Tor/relays up. */
+    val isHolding: StateFlow<Boolean> = _isHolding.asStateFlow()
+
     // The live keep-alive collectors. Non-null whenever the resources are being held up (including
     // during a linger after the count hit 0 but before the scheduled stop fires).
     private var holdJob: Job? = null
@@ -97,6 +105,7 @@ object SandboxForegroundHold {
         // Only ever invoked in the main process (broker + main-process activities); instance is set.
         val app = Amethyst.instance
         Log.d("SandboxForegroundHold", "Holding main-process resources up for a foreground sandbox surface")
+        _isHolding.value = true
         holdJob =
             app.applicationIOScope.launch {
                 // Mirror exactly what the resumed UI collects (AndroidAppRoot's ManageRelayServices +
@@ -120,6 +129,7 @@ object SandboxForegroundHold {
                         Log.d("SandboxForegroundHold") { "No foreground sandbox surface for ${LINGER_MS}ms; releasing the resource hold" }
                         holdJob?.cancel()
                         holdJob = null
+                        _isHolding.value = false
                     }
                     stopJob = null
                 }

@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.ui.tor
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -41,12 +42,16 @@ import com.vitorpamplona.amethyst.commons.resources.tor_status_connected
 import com.vitorpamplona.amethyst.commons.tor.TorBackend
 import com.vitorpamplona.amethyst.commons.tor.TorManager
 import com.vitorpamplona.amethyst.commons.tor.TorProgressNotice
+import com.vitorpamplona.amethyst.commons.tor.TorProgressNoticeGate
 import com.vitorpamplona.amethyst.commons.tor.TorServiceStatus
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.ui.MainActivity
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -67,6 +72,12 @@ class TorProgressNotifier(
     private val enabled: StateFlow<Boolean>,
     private val status: StateFlow<TorServiceStatus>,
     private val bootstrapProgress: StateFlow<Int>,
+    /**
+     * True while the process is allowed to keep making Tor progress (app in foreground or an
+     * always-on foreground service is running). When false, Android's cached-app freezer can
+     * suspend the process within ~10s, so any ongoing notification is hidden before freeze.
+     */
+    private val visible: StateFlow<Boolean> = MutableStateFlow(true),
     private val nowMs: () -> Long = System::currentTimeMillis,
 ) {
     @Volatile private var channelCreated = false
@@ -75,14 +86,28 @@ class TorProgressNotifier(
     private var attemptStartedAtMs = 0L
 
     fun start() {
+        val gate = TorProgressNoticeGate()
         scope.launch {
-            combine(enabled, status, bootstrapProgress) { on, s, p -> TorProgressNotice.from(on, s, p) }
-                .distinctUntilChanged()
-                .collect { show(it) }
+            combine(enabled, status, bootstrapProgress, visible) { on, s, p, vis ->
+                gate.next(on, s, p, vis)
+            }.distinctUntilChanged()
+                .collectLatest { notice ->
+                    val posted = show(notice)
+                    // SystemUI enforces IN_PROGRESS_TIMEOUT_MS if the OS freezes or kills this
+                    // process before it can cancel the notification. While alive and still
+                    // connecting, silently re-post the cached Notification to keep the TTL fresh.
+                    if (notice.isInProgress && posted != null) {
+                        val nm = NotificationManagerCompat.from(context)
+                        while (true) {
+                            delay(IN_PROGRESS_REFRESH_MS)
+                            post(nm, posted)
+                        }
+                    }
+                }
         }
     }
 
-    private suspend fun show(notice: TorProgressNotice) {
+    private suspend fun show(notice: TorProgressNotice): Notification? {
         val nm = NotificationManagerCompat.from(context)
 
         if (notice.isInProgress) {
@@ -93,11 +118,11 @@ class TorProgressNotifier(
 
         if (notice == TorProgressNotice.Hidden) {
             nm.cancel(NOTIFICATION_ID)
-            return
+            return null
         }
 
         // POST_NOTIFICATIONS is runtime-granted on Android 13+.
-        if (!nm.areNotificationsEnabled()) return
+        if (!nm.areNotificationsEnabled()) return null
         ensureChannel()
 
         val builder =
@@ -146,12 +171,22 @@ class TorProgressNotifier(
             }
 
             TorProgressNotice.Hidden -> {
-                return
+                return null
             }
         }
 
+        val notification = builder.build()
+        post(nm, notification)
+        return notification
+    }
+
+    private fun post(
+        nm: NotificationManagerCompat,
+        notification: Notification,
+    ) {
+        if (!nm.areNotificationsEnabled()) return
         try {
-            nm.notify(NOTIFICATION_ID, builder.build())
+            nm.notify(NOTIFICATION_ID, notification)
         } catch (e: SecurityException) {
             // Race: permission revoked between the check above and notify().
             Log.w(TAG, "Could not post the Tor progress notification", e)
@@ -163,6 +198,7 @@ class TorProgressNotifier(
             .setShowWhen(true)
             .setWhen(attemptStartedAtMs)
             .setUsesChronometer(true)
+            .setTimeoutAfter(IN_PROGRESS_TIMEOUT_MS)
 
     private fun openAppIntent(): PendingIntent =
         PendingIntent.getActivity(
@@ -191,5 +227,15 @@ class TorProgressNotifier(
         private const val TAG = "TorProgressNotifier"
         private const val NOTIFICATION_ID = 0x7042
         private const val READY_VISIBLE_MS = 5_000L
+
+        /**
+         * SystemUI-enforced ceiling for an ongoing progress notification. If Android freezes or
+         * kills the process mid-bootstrap, NotificationManagerService removes it automatically
+         * instead of leaving a frozen chronometer ticking for hours.
+         */
+        private const val IN_PROGRESS_TIMEOUT_MS = 120_000L
+
+        /** Heartbeat while alive and in progress to keep [IN_PROGRESS_TIMEOUT_MS] fresh. */
+        private const val IN_PROGRESS_REFRESH_MS = 60_000L
     }
 }

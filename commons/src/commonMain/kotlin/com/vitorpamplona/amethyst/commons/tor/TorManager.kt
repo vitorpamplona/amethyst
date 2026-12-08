@@ -27,6 +27,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,18 +36,23 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.concurrent.Volatile
+import kotlin.concurrent.atomics.AtomicLong
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
  * There should be only one instance of the Tor binding per app.
@@ -58,6 +64,7 @@ import kotlin.concurrent.Volatile
  * background I/O (DataStore reads/writes, [TorBackend] calls); tests pass a
  * `TestDispatcher` so virtual time controls scheduling.
  */
+@OptIn(ExperimentalAtomicApi::class)
 class TorManager(
     private val torPrefs: TorPreferencesPort,
     val service: TorBackend,
@@ -88,8 +95,25 @@ class TorManager(
      */
     private val resetEpoch = MutableStateFlow(0)
 
-    /** Wall-clock of the last automatic self-heal — rate-limits the stuck-Connecting reset. */
-    @Volatile private var lastSelfHealAtMs: Long = 0L
+    /** Wall-clock of the last automatic self-heal — atomically rate-limits concurrent resets. */
+    private val lastSelfHealAtMs = AtomicLong(0L)
+
+    /** Atomically claims a self-heal slot if [cooldownMs] has elapsed since the previous one. */
+    private fun tryClaimSelfHealCooldown(cooldownMs: Long): Boolean {
+        val now = nowMs()
+        while (true) {
+            val prev = lastSelfHealAtMs.load()
+            if (now - prev < cooldownMs) return false
+            if (lastSelfHealAtMs.compareAndSet(prev, now)) return true
+        }
+    }
+
+    private data class TorModeKey(
+        val torType: TorType,
+        val externalSocksPort: Int,
+        val bypass: Boolean,
+        val epoch: Int,
+    )
 
     /**
      * Flipped the first time [status] reaches [TorServiceStatus.Active] in this process. Before
@@ -122,11 +146,17 @@ class TorManager(
     @Volatile private var lastTryingTransitionMs: Long = 0L
 
     /**
-     * Epoch-millis of the last time the directory download moved. Seeded when a download starts so
-     * a fresh attempt is never mistaken for a stalled one, then stamped by the collector below on
-     * every distinct progress value.
+     * Epoch-millis of the last time the directory download made forward progress. Seeded when a
+     * download starts so a fresh attempt is never mistaken for a stalled one, then stamped only
+     * when progress advances strictly past [highestProgressPermille].
      */
     @Volatile private var lastProgressAtMs: Long = 0L
+
+    /**
+     * Highest directory-download permille observed in the current attempt. Reset to -1 on Off/Active
+     * so downward fluctuations or internal retries cannot look like forward progress.
+     */
+    @Volatile private var highestProgressPermille: Int = -1
 
     /**
      * Whether the bypass prompt is currently raised. Survives the transient [TorServiceStatus.Off]
@@ -187,52 +217,95 @@ class TorManager(
             torPrefs.externalSocksPort,
             sessionBypass,
             resetEpoch,
-        ) { torType, externalSocksPort, bypass, _ ->
-            Triple(torType, externalSocksPort, bypass)
-        }.transformLatest { (torType, externalSocksPort, bypass) ->
-            if (bypass) {
-                service.stop()
-                emit(TorServiceStatus.Off)
-                return@transformLatest
-            }
-            when (torType) {
-                TorType.INTERNAL -> {
-                    // Subscribe to the backend's status BEFORE start(), not after.
-                    //
-                    // start() awaits a blocking JNI bootstrap that runs to its own timeout, so
-                    // awaiting it first meant nothing observed Connecting until that whole attempt
-                    // had already finished. Every timer keyed on the Connecting span therefore
-                    // started one full attempt late: on device the stuck-watchdog fired at 105s
-                    // instead of 45s, and the connection-failure dialog measured its 60s from the
-                    // wrong instant. Running start() alongside the emitAll makes the status the
-                    // app reacts to the status the service is actually in.
-                    coroutineScope {
-                        launch { service.start() }
-                        emitAll(service.status)
-                    }
-                }
-
-                TorType.OFF -> {
+        ) { torType, externalSocksPort, bypass, epoch ->
+            TorModeKey(
+                torType = torType,
+                // External port is irrelevant outside EXTERNAL; ignoring it keeps editing it
+                // while INTERNAL from bouncing a healthy SOCKS listener.
+                externalSocksPort = if (torType == TorType.EXTERNAL) externalSocksPort else 0,
+                bypass = bypass,
+                epoch = epoch,
+            )
+        }.distinctUntilChanged()
+            .transformLatest { (torType, externalSocksPort, bypass, _) ->
+                if (bypass) {
                     service.stop()
                     emit(TorServiceStatus.Off)
+                    return@transformLatest
                 }
+                when (torType) {
+                    TorType.INTERNAL -> {
+                        // Subscribe to the backend's status BEFORE start(), not after.
+                        //
+                        // start() awaits a blocking JNI bootstrap that runs to its own timeout, so
+                        // awaiting it first meant nothing observed Connecting until that whole attempt
+                        // had already finished. Every timer keyed on the Connecting span therefore
+                        // started one full attempt late: on device the stuck-watchdog fired at 105s
+                        // instead of 45s, and the connection-failure dialog measured its 60s from the
+                        // wrong instant. Running start() alongside the emitAll makes the status the
+                        // app reacts to the status the service is actually in.
+                        //
+                        // The self-heal watchdogs also live inside this scope instead of TorManager.init:
+                        // collecting `status` from init pinned SharingStarted.WhileSubscribed open
+                        // forever, so Tor started on background wakeups and never stopped when UI and
+                        // services went away. Running them here means Tor + its watchdogs run only
+                        // while something is actually collecting `status`; `onCompletion` below tears
+                        // down the backend cleanly once the last subscriber leaves.
+                        coroutineScope {
+                            val sessionScope = this
+                            launch { service.start() }
+                            launch { trackBootstrapProgress() }
+                            launch { watchGuardsDown(sessionScope) }
+                            launch { watchStuckConnecting(sessionScope) }
+                            emitAll(service.status)
+                        }
+                    }
 
-                TorType.EXTERNAL -> {
-                    service.stop()
-                    if (externalSocksPort > 0) {
-                        emit(TorServiceStatus.Active(externalSocksPort))
-                    } else {
+                    TorType.OFF -> {
+                        service.stop()
                         emit(TorServiceStatus.Off)
                     }
+
+                    TorType.EXTERNAL -> {
+                        service.stop()
+                        if (externalSocksPort > 0) {
+                            emit(TorServiceStatus.Active(externalSocksPort))
+                        } else {
+                            emit(TorServiceStatus.Off)
+                        }
+                    }
                 }
-            }
-        }.catch { e ->
-            Log.e("TorManager") { "Tor service error: ${e.message}" }
-            emit(TorServiceStatus.Off)
-        }.flowOn(ioDispatcher)
+            }.onEach { onStatusEmission(it) }
+            .onCompletion {
+                // Upstream only completes when WhileSubscribed stops collecting (all external
+                // subscribers left). Clear per-session attempt/outage state so a later foreground
+                // session starts fresh rather than inheriting stale timers or high-water marks.
+                tryingSinceMs = 0L
+                lastTryingTransitionMs = 0L
+                highestProgressPermille = -1
+                failureRaised = false
+                autoRestartedThisOutage = false
+                consecutiveGentleResets = 0
+                withContext(NonCancellable + ioDispatcher) {
+                    val current = service.status.value
+                    when {
+                        // If Tor never reached Active before subscribers left, drop the
+                        // half-bootstrapped client (keeping arti/cache) so the next session
+                        // spawns a fresh bootstrap task instead of reusing one that may have died
+                        // while frozen. Already-Active clients only stop their SOCKS listener so
+                        // warm restarts stay fast.
+                        current.isTryingToConnect() -> service.reset()
+
+                        current != TorServiceStatus.Off -> service.stop()
+                    }
+                }
+            }.catch { e ->
+                Log.e("TorManager") { "Tor service error: ${e.message}" }
+                emit(TorServiceStatus.Off)
+            }.flowOn(ioDispatcher)
             .stateIn(
                 scope,
-                SharingStarted.WhileSubscribed(30000),
+                SharingStarted.WhileSubscribed(stopTimeoutMillis = 30_000, replayExpirationMillis = 0),
                 TorServiceStatus.Off,
             )
 
@@ -242,8 +315,8 @@ class TorManager(
                 it.socksPort
             }.stateIn(
                 scope,
-                SharingStarted.WhileSubscribed(2000),
-                status.value.socksPort,
+                SharingStarted.WhileSubscribed(stopTimeoutMillis = 2_000, replayExpirationMillis = 0),
+                null,
             )
 
     /**
@@ -307,14 +380,70 @@ class TorManager(
                 }
             }.stateIn(
                 scope,
-                SharingStarted.WhileSubscribed(2000),
+                SharingStarted.WhileSubscribed(stopTimeoutMillis = 2_000, replayExpirationMillis = 0),
                 false,
             )
 
+    private fun onStatusEmission(it: TorServiceStatus) {
+        if (it.isFullyBootstrapped) {
+            hasEverBootstrapped = true
+            tryingSinceMs = 0L
+            lastTryingTransitionMs = 0L
+            highestProgressPermille = -1
+            failureRaised = false
+            autoRestartedThisOutage = false
+            consecutiveGentleResets = 0
+        } else if (it.isTryingToConnect() && lastTryingTransitionMs == 0L) {
+            lastTryingTransitionMs = nowMs()
+            // A download that has just begun has not stalled, whatever the last attempt did.
+            lastProgressAtMs = nowMs()
+            highestProgressPermille = service.bootstrapProgress.value
+        } else if (it == TorServiceStatus.Off) {
+            // A reset passes through Off on its way to a fresh attempt; the next
+            // Bootstrapping earns a full patience window of its own.
+            lastTryingTransitionMs = 0L
+            highestProgressPermille = -1
+        }
+    }
+
     /**
-     * Fires every [SELF_HEAL_AFTER_MS] for as long as status stays [TorServiceStatus.Connecting].
-     * Drives the watchdog wired up below. `transformLatest` cancels the pending delay whenever the
-     * status changes, so a brief Connecting blip never fires.
+     * Stamps the moment Tor last moved strictly forward. Ignoring decreases or repeated values
+     * ensures oscillations inside Arti cannot suppress the stall watchdog.
+     */
+    private suspend fun trackBootstrapProgress() {
+        service.bootstrapProgress.collect { permille ->
+            if (permille > highestProgressPermille) {
+                highestProgressPermille = permille
+                lastProgressAtMs = nowMs()
+            }
+        }
+    }
+
+    /**
+     * Rotten guard sample while Tor is otherwise UP. The watchdog below only fires on a status
+     * stuck at Connecting/Bootstrapping, and the on-disk check only sees guards Arti has
+     * permanently retired — so a sample whose guards are all merely *unreachable* falls between
+     * them: status reaches Active, `guards.json` still lists usable entries, and every circuit
+     * fails anyway. Observed in the field surviving repeated restarts with ~87% of relay
+     * connections failing. Arti's own AllGuardsDown log is the only reliable signal, so route it
+     * through the same rate-limited wipe. Always a clean-state reset: the whole point is that the
+     * persisted sample is the problem.
+     */
+    private suspend fun watchGuardsDown(sessionScope: CoroutineScope) {
+        service.guardsDownSignal.collect {
+            if (!tryClaimSelfHealCooldown(SELF_HEAL_COOLDOWN_MS)) return@collect
+            Log.w("TorManager") { "Arti guard sample rotten at runtime — self-healing (drop client + wipe state)" }
+            sessionScope.launch(ioDispatcher) {
+                service.resetWithCleanState()
+                resetEpoch.update { it + 1 }
+            }
+        }
+    }
+
+    /**
+     * Self-heal watchdog. Fires every [SELF_HEAL_AFTER_MS] for as long as status stays in a trying
+     * state. `transformLatest` cancels the pending delay whenever the status changes, so a brief
+     * Connecting blip never fires.
      *
      * It **repeats** rather than firing once per Connecting span, and that is the whole point. The
      * retry loop is driven by status transitions, but the failure it has to recover from produces
@@ -323,90 +452,34 @@ class TorManager(
      * has already been consumed by then, so nothing ever re-armed and Tor sat at Connecting
      * forever — no retry, no dialog change, no recovery short of a network-identity change or a
      * process restart. Repeating means every stuck span is re-examined until it stops being stuck.
+     *
+     * The reset + [resetEpoch] bump is launched on [sessionScope] (the `TorType.INTERNAL` session's
+     * `coroutineScope`) rather than directly inside `transformLatest` or the outer `scope`:
+     * `service.reset()` emits [TorServiceStatus.Off], which cancels only `transformLatest`'s inner
+     * block (not [sessionScope]), while ending the session still cancels any in-flight self-heal.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val selfHealSignal =
-        status.transformLatest { s ->
-            if (s.isTryingToConnect()) {
-                while (true) {
-                    delay(SELF_HEAL_AFTER_MS)
-                    emit(Unit)
+    private suspend fun watchStuckConnecting(sessionScope: CoroutineScope) {
+        service.status
+            .transformLatest { s ->
+                if (s.isTryingToConnect()) {
+                    while (true) {
+                        delay(SELF_HEAL_AFTER_MS)
+                        emit(Unit)
+                    }
                 }
-            }
-        }
-
-    init {
-        // Self-heal watchdog. When status sits at Connecting for longer than
-        // SELF_HEAL_AFTER_MS, the in-memory Arti state is likely stuck — bad guards,
-        // broken circuits, expired consensus. Drop the TorClient and bump resetEpoch
-        // so the status combine re-fires and re-enters the INTERNAL branch, which
-        // runs full Arti re-init. Rate-limited so a permanently broken network
-        // doesn't loop us. Fires BEFORE the 60s connectionFailure dialog so most
-        // users never see it.
-        //
-        // Pre-first-bootstrap: gentle reset (drop client, keep state). On a slow
-        // legitimate first bootstrap there's nothing on disk worth wiping, and
-        // wiping just costs another full bootstrap cycle.
-        // Post-first-bootstrap: full reset (drop client + wipe state). Once we've
-        // seen Tor work once, a stuck Connecting almost certainly means stale on-disk
-        // state from a different network needs to go.
-        status
-            .onEach {
-                if (it.isFullyBootstrapped) {
-                    hasEverBootstrapped = true
-                    tryingSinceMs = 0L
-                    lastTryingTransitionMs = 0L
-                    failureRaised = false
-                    autoRestartedThisOutage = false
-                    consecutiveGentleResets = 0
-                } else if (it.isTryingToConnect() && lastTryingTransitionMs == 0L) {
-                    lastTryingTransitionMs = nowMs()
-                    // A download that has just begun has not stalled, whatever the last attempt did.
-                    lastProgressAtMs = nowMs()
-                } else if (it == TorServiceStatus.Off) {
-                    // A reset passes through Off on its way to a fresh attempt; the next
-                    // Bootstrapping earns a full patience window of its own.
-                    lastTryingTransitionMs = 0L
-                }
-            }.launchIn(scope)
-
-        // Rotten guard sample while Tor is otherwise UP. The watchdog above only fires on a status
-        // stuck at Connecting, and the on-disk check only sees guards Arti has permanently retired —
-        // so a sample whose guards are all merely *unreachable* falls between them: status reaches
-        // Active, `guards.json` still lists usable entries, and every circuit fails anyway. Observed
-        // in the field surviving repeated restarts with ~87% of relay connections failing. Arti's own
-        // AllGuardsDown log is the only reliable signal, so route it through the same rate-limited
-        // wipe. Always a clean-state reset: the whole point is that the persisted sample is the
-        // problem.
-        // Stamps the moment Tor last moved. A StateFlow only emits distinct values, so this fires
-        // exactly when progress changes — making `lastProgressAtMs` the age of the last real
-        // advance rather than the age of the attempt.
-        service.bootstrapProgress
-            .onEach { lastProgressAtMs = nowMs() }
-            .launchIn(scope)
-
-        service.guardsDownSignal
-            .onEach {
-                val now = nowMs()
-                if (now - lastSelfHealAtMs < SELF_HEAL_COOLDOWN_MS) return@onEach
-                lastSelfHealAtMs = now
-                Log.w("TorManager") { "Arti guard sample rotten at runtime — self-healing (drop client + wipe state)" }
-                service.resetWithCleanState()
-                resetEpoch.update { it + 1 }
-            }.launchIn(scope)
-
-        selfHealSignal
-            .onEach {
+            }.collect {
                 // Re-check: the signal repeats, so by the time it lands the status may have moved
                 // on. Resetting a client that just reached Active is the opposite of self-healing.
-                if (!status.value.isTryingToConnect()) return@onEach
+                val current = service.status.value
+                if (!current.isTryingToConnect()) return@collect
 
                 // A native attempt that is still running is not stuck — it is working. (Under
                 // on-demand bootstrap `initialize` returns in ~130ms, so this only covers client
                 // creation; the directory download is covered by the patience window below.)
-                if (service.bootstrapInFlight.value) return@onEach
+                if (service.bootstrapInFlight.value) return@collect
 
-                val downloading = status.value is TorServiceStatus.Bootstrapping
+                val downloading = current is TorServiceStatus.Bootstrapping
 
                 // A running directory download is judged on forward progress, not elapsed time.
                 //
@@ -416,11 +489,9 @@ class TorManager(
                 // can stop the download EVER completing — or long enough to sit uselessly on a dead
                 // one. Progress separates them exactly: a download that is still advancing is left
                 // alone indefinitely, and one that has not moved at all is reset promptly.
-                if (downloading && nowMs() - lastProgressAtMs < BOOTSTRAP_STALL_MS) return@onEach
+                if (downloading && nowMs() - lastProgressAtMs < BOOTSTRAP_STALL_MS) return@collect
 
-                val now = nowMs()
-                if (now - lastSelfHealAtMs < selfHealCooldownMs()) return@onEach
-                lastSelfHealAtMs = now
+                if (!tryClaimSelfHealCooldown(selfHealCooldownMs())) return@collect
 
                 // Never wipe while downloading. `resetWithCleanState` deletes `arti/cache`, which
                 // is precisely the consensus this state is in the middle of fetching: wiping it
@@ -437,11 +508,11 @@ class TorManager(
                 // of `state/` is invisible to it. Escalate once the gentle path has demonstrably
                 // failed several times in a row.
                 val exhaustedGentleRetries = !downloading && consecutiveGentleResets >= GENTLE_RESETS_BEFORE_WIPE
+                val wipeState = (hasEverBootstrapped || exhaustedGentleRetries) && !downloading
 
-                if ((hasEverBootstrapped || exhaustedGentleRetries) && !downloading) {
+                if (wipeState) {
                     Log.w("TorManager") { "Tor stuck with no client for >${SELF_HEAL_AFTER_MS}ms — self-healing (drop client + wipe state)" }
                     consecutiveGentleResets = 0
-                    service.resetWithCleanState()
                 } else {
                     consecutiveGentleResets++
                     val what =
@@ -451,10 +522,12 @@ class TorManager(
                             "stuck with no client >${SELF_HEAL_AFTER_MS}ms"
                         }
                     Log.w("TorManager") { "Tor $what — self-healing (drop client only, keeping the consensus cache)" }
-                    service.reset()
                 }
-                resetEpoch.update { it + 1 }
-            }.launchIn(scope)
+                sessionScope.launch(ioDispatcher) {
+                    if (wipeState) service.resetWithCleanState() else service.reset()
+                    resetEpoch.update { it + 1 }
+                }
+            }
     }
 
     /**
@@ -522,7 +595,7 @@ class TorManager(
         lastTryingTransitionMs = 0L
         failureRaised = false
         consecutiveGentleResets = 0
-        lastSelfHealAtMs = nowMs()
+        lastSelfHealAtMs.store(nowMs())
         Log.w("TorManager") {
             val who = if (byUser) "User restarted Tor" else "Tor not connecting — restarting it before asking the user"
             "$who (${if (downloading) "drop client, keep cache" else "drop client + wipe state"})"
@@ -551,7 +624,7 @@ class TorManager(
         // Prevent the stuck-Connecting watchdog from firing a second reset while the
         // network-change bootstrap is still legitimately in progress (initial bootstrap
         // on a new network can take ~10–30s, sometimes longer).
-        lastSelfHealAtMs = nowMs()
+        lastSelfHealAtMs.store(nowMs())
         scope.launch(ioDispatcher) {
             torPrefs.saveLastBypassApprovalMs(0L)
             service.reset()
@@ -570,32 +643,61 @@ class TorManager(
     val listenerRestarts: StateFlow<Int> = _listenerRestarts.asStateFlow()
 
     /**
-     * The app is back in the foreground after the system may have suspended its process (iOS).
+     * The app is back in the foreground after the system may have suspended or frozen its process.
      *
-     * Android's process keeps running in the background, so its Tor needs nothing here: a network
-     * that changed meanwhile arrives as [onNetworkChange], and the relay pool redials what dropped.
-     * A suspended iOS app can come back with its SOCKS listener reclaimed, which neither of those
-     * sees: the status still reports the port, and every Tor-routed connection is refused. So this
-     * asks the backend to check the listener ([TorBackend.recoverListener]) and rebind it if needed,
-     * which brings Tor back to the state Android's would be in. Only a backend that cannot recover
-     * (the rebind failed, or no client is left) gets the warm [TorBackend.reset] the self-heal paths
-     * use. That reset is not held back by the self-heal cooldown, since a return to the foreground is
-     * the user's and nothing else would notice the dead listener, but it primes the cooldown so the
-     * watchdogs do not reset again on top of it.
+     * Two recovery paths:
+     * 1. When the caller reports [awayMs] >= [FOREGROUND_STALL_RESET_MS] (Android passes monotonic
+     *    background time; iOS passes 0 and relies on [TorBackend.recoverListener]) while Tor is
+     *    still trying to connect ([TorServiceStatus.Connecting] / [TorServiceStatus.Bootstrapping]),
+     *    wait [FOREGROUND_RECHECK_DELAY_MS] for post-thaw progress/readiness polls to land. If Tor
+     *    is still trying with no fresh progress after that grace window, warm-reset immediately
+     *    (keeping the consensus cache) instead of making the user wait out the watchdog cooldown.
+     * 2. Otherwise (when already Active, briefly backgrounded, or iOS), ask the backend to check
+     *    the SOCKS listener ([TorBackend.recoverListener]) and rebind it if the OS reclaimed the
+     *    socket, warm-resetting only if recovery fails.
      *
      * Nothing to do while Tor is off, external, or bypassed by the user: no listener of ours is up.
      */
-    fun onReturnToForeground() {
+    fun onReturnToForeground(awayMs: Long = 0L) {
         if (sessionBypass.value) return
         if (torPrefs.torType.value != TorType.INTERNAL) return
         scope.launch(ioDispatcher) {
+            if (awayMs >= FOREGROUND_STALL_RESET_MS &&
+                status.value.isTryingToConnect() &&
+                !service.bootstrapInFlight.value
+            ) {
+                val progressBefore = lastProgressAtMs
+                // Let TorService's post-thaw bootstrap poll take fresh readings before deciding
+                // the download is dead — immediately after thawing, lastProgressAtMs is still from
+                // before the freeze even for a download about to advance or finish.
+                delay(FOREGROUND_RECHECK_DELAY_MS)
+                val current = status.value
+                val stalledForMs = nowMs() - lastProgressAtMs
+                if (current.isTryingToConnect() &&
+                    !service.bootstrapInFlight.value &&
+                    lastProgressAtMs == progressBefore &&
+                    stalledForMs >= FOREGROUND_STALL_RESET_MS
+                ) {
+                    lastSelfHealAtMs.store(nowMs())
+                    tryingSinceMs = 0L
+                    lastTryingTransitionMs = 0L
+                    highestProgressPermille = -1
+                    Log.w("TorManager") {
+                        "Tor still ${current::class.simpleName} after ${awayMs}ms in background (no progress for ${stalledForMs}ms) — warm-resetting"
+                    }
+                    service.reset()
+                    resetEpoch.update { it + 1 }
+                    return@launch
+                }
+            }
+
             when (service.recoverListener()) {
                 ListenerRecovery.RESTARTED -> {
                     _listenerRestarts.update { it + 1 }
                 }
 
                 ListenerRecovery.FAILED -> {
-                    lastSelfHealAtMs = nowMs()
+                    lastSelfHealAtMs.store(nowMs())
                     Log.w("TorManager") { "Tor listener could not be recovered after the app came back — self-healing (drop client, keep state)" }
                     service.reset()
                     resetEpoch.update { it + 1 }
@@ -634,9 +736,7 @@ class TorManager(
     fun onTorCircuitsDead() {
         if (sessionBypass.value) return
         if (!status.value.isFullyBootstrapped) return
-        val now = nowMs()
-        if (now - lastSelfHealAtMs < SELF_HEAL_COOLDOWN_MS) return
-        lastSelfHealAtMs = now
+        if (!tryClaimSelfHealCooldown(SELF_HEAL_COOLDOWN_MS)) return
         Log.w("TorManager") { "Tor Active but all circuits failing — self-healing (drop client to rotate exits, keep state)" }
         scope.launch(ioDispatcher) {
             service.reset()
@@ -665,6 +765,8 @@ class TorManager(
      */
     fun isTorReady() = status.value.isFullyBootstrapped
 
+    fun socksPortOrNull(): Int? = status.value.socksPort
+
     fun socksPort(): Int = status.value.socksPort ?: 17392
 
     companion object {
@@ -683,6 +785,20 @@ class TorManager(
          * stalled. Time spent downloading does not count against it — only time spent not moving.
          */
         const val BOOTSTRAP_STALL_MS: Long = 60_000L
+
+        /**
+         * How long the app must have been backgrounded (and Tor must have made no progress) before
+         * [onReturnToForeground] treats a trying bootstrap as frozen and warm-resets it. Exceeds
+         * short app switches (e.g. approving an external signer) and matches Android's ~10s
+         * cached-app freezer debounce window.
+         */
+        const val FOREGROUND_STALL_RESET_MS: Long = 10_000L
+
+        /**
+         * Post-thaw grace window in [onReturnToForeground] so [TorService.watchBootstrap] can take
+         * fresh readiness/progress readings before declaring the download dead.
+         */
+        const val FOREGROUND_RECHECK_DELAY_MS: Long = 2_000L
 
         /**
          * Gentle self-heals to try before wiping on-disk state on an install that has never
