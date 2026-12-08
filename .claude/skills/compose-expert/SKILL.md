@@ -6,8 +6,8 @@ description: Shared Compose UI in `commonsUI/`: screens, components, the nav she
 # compose-expert
 
 Where shared Compose UI lives in Amethyst and the house rules for it. What goes in
-`commons` vs `commonsUI` vs a platform shim is in `AGENTS.md` ("Sharing Philosophy",
-"Feature Workflow") and `commonsUI/ARCHITECTURE.md`; this skill does not repeat it.
+`commons` vs `commonsUI` vs a platform shim is in `AGENTS.md` ("Where code goes") and
+`commonsUI/ARCHITECTURE.md`; this skill does not repeat it.
 
 Delegate: Activity / manifest / flavors -> `android-expert`; Window, tray, menu bar ->
 `desktop-expert`; source-set placement, expect/actual, extracting an Android composable ->

@@ -6,7 +6,7 @@ description: KMP placement and Gradle in Amethyst: which module or source set, e
 # Kotlin Multiplatform and Gradle in Amethyst
 
 Module roles, the "share vs keep native" rule and the CLI-safe boundary are in
-`AGENTS.md` (Architecture, Feature Workflow). Package placement inside `commons` /
+`AGENTS.md` ("Where code goes"). Package placement inside `commons` /
 `commonsUI` is in `commons/ARCHITECTURE.md` ("Where does my code go?", "Source sets")
 and `commonsUI/ARCHITECTURE.md` ("Platform slots"). Read those first; this skill
 adds the source-set mechanics and the build traps.
@@ -83,7 +83,7 @@ after touching `commonMain`. Quartz has its own copy of the task and its own iOS
   license first (`AGENTS.md` › Dependency Licensing).
 - **`test` is an alias for each KMP module's `jvmTest`.** Other targets
   (`:commonsUI:testAndroidHostTest`, the native ones) run only when named; see
-  `AGENTS.md` › Build Commands.
+  `AGENTS.md` › One experience on Android, iOS and Desktop.
 - **testFixtures in KMP:** the source-set `dependencies { }` block
   (`KotlinDependencyHandler`) has no `testFixtures(...)`. Use a top-level block with
   the configuration name as a string:

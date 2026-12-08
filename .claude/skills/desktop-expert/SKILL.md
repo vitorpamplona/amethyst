@@ -8,7 +8,7 @@ description: Desktop JVM shim in desktopApp/: AmethystDesktop window, DesktopMen
 `desktopApp` is a **shim**: it opens a window and renders the same `AmethystApp` Android renders.
 Screens, the navigation shell (bottom bar / rail / drawer, chosen by `ScreenLayoutSpec`) and the
 deck are shared UI in `commonsUI` — see `compose-expert` ("The shell and window tiers") and
-AGENTS.md "Feature Workflow". Never add a desktop-only screen or a desktop-specific navigation layout.
+AGENTS.md "Where code goes". Never add a desktop-only screen or a desktop-specific navigation layout.
 Background: `commons/plans/2026-09-27-one-ui-android-desktop.md`,
 `commons/plans/2026-10-09-legacy-desktop-retirement.md` (the legacy desktop app is gone).
 
