@@ -21,7 +21,7 @@
 # (docker-geode job) as ghcr.io/vitorpamplona/geode:<version> and :latest.
 
 # --- build stage ------------------------------------------------------------
-FROM eclipse-temurin:21-jdk AS build
+FROM eclipse-temurin:25-jdk AS build
 WORKDIR /src
 # Copy the whole repo (geode depends only on quartz, but the Gradle build needs
 # settings.gradle.kts, the version catalog, and the wrapper). .dockerignore keeps
@@ -31,7 +31,7 @@ COPY . .
 RUN ./gradlew --no-daemon :geode:installDist
 
 # --- runtime stage ----------------------------------------------------------
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 LABEL org.opencontainers.image.source="https://github.com/vitorpamplona/amethyst"
 LABEL org.opencontainers.image.description="geode — a standalone Nostr relay"
 LABEL org.opencontainers.image.licenses="MIT"
