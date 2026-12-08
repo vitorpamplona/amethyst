@@ -25,6 +25,10 @@ on:
         description: 'Offer the Cashu and on-chain wallets (App Store guideline 3.1.5(i): only for an organization account)'
         type: boolean
         default: false
+      upload:
+        description: 'Upload the build to App Store Connect (off: stop after the export, to test the build)'
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -35,14 +39,19 @@ concurrency:
 
 jobs:
   testflight:
-    # The release archive links AmethystKit for iosArm64 in release mode, which is slower than the
-    # debug simulator link build.yml's build-ios-app runs, on the same small runner.
+    # The release link of AmethystKit for iosArm64 needs a heap between 6 GB (out of memory) and
+    # 10 GB (passes), and its JVM peaks near 11.6 GB, then clang near 10 GB once the JVM is idle
+    # (measured on a Mac, Kotlin 2.5). macos-latest is usually a 7 GB M1, so the 10 GB heap
+    # leans on macOS's on-demand swap; the timeout leaves room for that.
     runs-on: macos-latest
-    timeout-minutes: 120
+    timeout-minutes: 300
     env:
       # A tag push has no inputs: it keeps the wallets off, like a manual run's default, while the
       # app ships from an individual account. Turn them on here once the account is an organization.
       AMETHYST_IOS_IN_APP_WALLETS: ${{ (github.event_name == 'workflow_dispatch' && inputs.in_app_wallets) && 'true' || 'false' }}
+      # "Amethyst: Nostr Client" in App Store Connect (App Information > Apple ID); not a secret.
+      APP_STORE_APPLE_ID: '6843478709'
+      LINK_HEAP: '-Xmx10g -Dfile.encoding=UTF-8'
     steps:
       - name: Check for the signing secrets
         id: secrets
@@ -102,33 +111,40 @@ jobs:
         if: steps.secrets.outputs.ready == 'true'
         run: tools/webrtc-ios/fetch-webrtc-ios.sh
 
-      # Linked here with the daemon heap capped to what the runner has; the Xcode pre-build step's
-      # embedAndSignAppleFrameworkForXcode then finds it up to date and only copies it.
+      # Linked here first; the Xcode pre-build step's embedAndSignAppleFrameworkForXcode then finds it
+      # up to date and only copies it. GRADLE_OPTS gives that step's Gradle the same heap in case it
+      # links again: ~/.gradle/gradle.properties would override a project-level setting.
       - name: Link AmethystKit for devices (release)
         if: steps.secrets.outputs.ready == 'true'
         run: |
-          ./gradlew \
-            -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" \
-            :iosApp:linkReleaseFrameworkIosArm64
+          echo "Runner: $(sysctl -n machdep.cpu.brand_string), $(( $(sysctl -n hw.memsize) / 1073741824 )) GB, swap $(sysctl -n vm.swapusage)"
+          echo "GRADLE_OPTS=-Dorg.gradle.jvmargs=$LINK_HEAP" >> "$GITHUB_ENV"
+          ./gradlew -Dorg.gradle.jvmargs="$LINK_HEAP" :iosApp:linkReleaseFrameworkIosArm64
+          echo "Swap after the link: $(sysctl -n vm.swapusage)"
 
       - name: Write the App Store Connect key
         if: steps.secrets.outputs.ready == 'true'
         env:
           KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
         run: |
-          KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+          # Where altool looks for AuthKey_<id>.p8; xcodebuild takes the path.
+          mkdir -p ~/.appstoreconnect/private_keys
+          KEY_PATH=~/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8
           printf '%s\n' "$KEY" > "$KEY_PATH"
           chmod 600 "$KEY_PATH"
           echo "ASC_KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
 
       # The version is the Android one (`app` in libs.versions.toml). The build number is appCode
       # and this run's number, so a second upload of the same release is still a new build.
+      # Archived unsigned: automatic signing at archive time signs for development, which needs a
+      # registered device ("Your team has no devices"), and Automatic refuses a manually set
+      # distribution identity. The export below signs it for App Store distribution instead.
       - name: Archive
         if: steps.secrets.outputs.ready == 'true'
         env:
           TEAM: ${{ secrets.APPLE_TEAM_ID }}
           KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
-          ISSUER: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
         run: |
           CODE=$(sed -n 's/^appCode = "\(.*\)"$/\1/p' gradle/libs.versions.toml)
           export AMETHYST_IOS_BUILD_NUMBER="${CODE}.${GITHUB_RUN_NUMBER}"
@@ -142,24 +158,27 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/Amethyst.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" \
-            -authenticationKeyID "$KEY_ID" \
-            -authenticationKeyIssuerID "$ISSUER" \
             DEVELOPMENT_TEAM="$TEAM" \
             CODE_SIGN_STYLE=Automatic \
+            CODE_SIGNING_ALLOWED=NO \
             archive
 
-      - name: Export and upload to App Store Connect
+      # Signs the archive for App Store distribution (cloud-managed, no devices needed) and writes
+      # the .ipa. Homebrew stays off the PATH: Xcode's /usr/bin/rsync starts its other end from the
+      # PATH, and Homebrew's rsync rejects Apple's -E ("Copy failed").
+      - name: Export
         if: steps.secrets.outputs.ready == 'true'
         env:
           TEAM: ${{ secrets.APPLE_TEAM_ID }}
           KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           ISSUER: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
         run: |
+          export PATH=/usr/bin:/bin:/usr/sbin:/sbin
           OPTIONS="$RUNNER_TEMP/ExportOptions.plist"
           cp iosApp/xcode/ExportOptions.plist "$OPTIONS"
           /usr/libexec/PlistBuddy -c "Add :teamID string $TEAM" "$OPTIONS"
+          # Exported here, uploaded by altool below (see there).
+          /usr/libexec/PlistBuddy -c "Set :destination export" "$OPTIONS"
           xcodebuild \
             -exportArchive \
             -archivePath "$RUNNER_TEMP/Amethyst.xcarchive" \
@@ -169,6 +188,24 @@ jobs:
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$KEY_ID" \
             -authenticationKeyIssuerID "$ISSUER"
+
+      # Not xcodebuild's own upload: it and `altool --upload-app` look the app up through App Store
+      # Connect's app list (GET /v1/apps), which answers this account with HTTP 500. With the app's
+      # Apple ID given, altool skips that lookup.
+      - name: Upload to App Store Connect
+        if: steps.secrets.outputs.ready == 'true' && (github.event_name != 'workflow_dispatch' || inputs.upload)
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+          INFO="$RUNNER_TEMP/Amethyst.xcarchive/Products/Applications/Amethyst.app/Info.plist"
+          xcrun altool --upload-package "$RUNNER_TEMP/export/Amethyst.ipa" -t ios \
+            --apple-id "$APP_STORE_APPLE_ID" \
+            --bundle-id "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$INFO")" \
+            --bundle-version "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$INFO")" \
+            --bundle-short-version-string "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$INFO")" \
+            --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
 
       - name: Keep the dSYMs
         if: steps.secrets.outputs.ready == 'true'
@@ -180,4 +217,4 @@ jobs:
 
       - name: Remove the key
         if: always()
-        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
+        run: rm -rf ~/.appstoreconnect/private_keys
