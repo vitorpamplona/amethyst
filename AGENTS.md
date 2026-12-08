@@ -2,10 +2,9 @@
 
 ## Project Overview
 
-Amethyst is a Nostr Client for Android that was made for Android-only and has been slowly switching
-over to a Kotlin Multiplatform project. The main modules are: `commons`, `commonsUI`, `amethyst`,
-`desktopApp`, `cli`, plus the audio-rooms client `nestsClient`. The protocol code is **not** in this
-repo: Nostr, MLS, the two MLS bindings, QUIC and the crypto primitives are libraries in their own
+Amethyst is a Nostr client for Android, iOS and Desktop, built with Kotlin Multiplatform. The main
+modules are `commons`, `commonsUI`, `amethyst`, `desktopApp`, `iosApp`, `cli` and `nestsClient`.
+The protocol code is **not** in this repo: Nostr, MLS, the two MLS bindings, QUIC and the crypto primitives are libraries in their own
 repos, consumed via Magpie (see [Libraries](#libraries-their-own-repos)). Android now
 also ships on laptops, so the direction is **one UI**: every screen and the navigation shell at every
 window size move to `commonsUI`, `amethyst` shrinks to an Android shim, and `desktopApp` is a JVM
@@ -163,9 +162,8 @@ amethyst/
   before adding a new package or dropping code into either module.
 - `nestsClient/` = MoQ + audio-rooms client; takes quic-kmp (`libs.quic`) as transport,
   Quartz for crypto, `MediaCodec` / `AudioRecord` / `AudioTrack` for audio.
-- `amethyst/` & `desktopApp/` = Platform shims: process/window entry points, services, system
-  integrations and the actuals of shared ports. Screens and navigation are shared UI and are
-  moving to `commonsUI`.
+- `amethyst/`, `desktopApp/` & `iosApp/` = Platform shims: process/window entry points, services,
+  system integrations and the actuals of shared ports.
 - `cli/` = Thin assembly layer over `quartz/` + `commons/` (no new logic
   allowed). May also depend on `:geode` (for `amy serve`, which embeds the
   standalone relay); never on `:commonsUI`, `:amethyst` or `:desktopApp`.
@@ -193,10 +191,7 @@ no Jackson), manual DI / Koin, Gradle + KMP.
 
 ## Skills
 
-Skills live once, in `.claude/skills/<name>/SKILL.md`; `.agents/skills/<name>` is a
-symlink to the same directory so Codex reads the identical file. Each tool shows
-the model a list of skills with their descriptions, so the list isn't duplicated
-here. If a skill you need isn't in the list (Codex's is bounded: see "Agent
+If a skill you need isn't in your tool's list (Codex's is bounded: see "Agent
 Configuration"), open `.agents/skills/<name>/SKILL.md` directly. Load the focused
 skill for the area you are changing; skills hold repo-specific knowledge only
 (where things live, traps):
@@ -254,8 +249,7 @@ etc. instead of re-implementing them.
   `commonsUI`.
   **Screens and navigation are shared too**: screen composables, the nav host,
   and the navigation chrome for every window size (bottom bar, rail, permanent
-  drawer) belong in `commonsUI`, because Android runs on laptops and the new
-  Desktop app renders the same UI. Adapt to the window with `ScreenLayoutSpec`
+  drawer) belong in `commonsUI`. Adapt to the window with `ScreenLayoutSpec`
   / `LocalScreenLayout`, not with a per-platform screen.
 - **Keep native** → only what is the platform itself: the process/window entry
   point (Android `Activity`/`Service`, Desktop `Window`/tray/menu bar),
@@ -268,8 +262,8 @@ etc. instead of re-implementing them.
 
 When extracting a composable: move it to `commonsUI/commonMain/` (see
 `/compose-expert`), add expect/actual for any platform behavior (see
-`/kotlin-multiplatform`), then point both Android and Desktop at the shared
-version. Quartz is protocol-only — no composables.
+`/kotlin-multiplatform`), then point every platform at the shared version.
+Quartz is protocol-only — no composables.
 
 ## Build Commands
 
@@ -292,16 +286,12 @@ version. Quartz is protocol-only — no composables.
 
 # NOT covered by `test`: each KMP module's OTHER targets (androidHostTest, the
 # native targets). CI names the ones it runs, e.g. :commonsUI:testAndroidHostTest.
-
-# Format code
-./gradlew spotlessApply
 ```
 
 ## Dependency Licensing
 
 **MANDATORY whenever you introduce a new third-party dependency** — in *any*
-module (`commons`, `commonsUI`, `amethyst`, `desktopApp`, `cli`,
-`nestsClient`, …), whether you add it to `gradle/libs.versions.toml` or to a
+module, whether you add it to `gradle/libs.versions.toml` or to a
 module's `build.gradle.kts`: determine its license **before** wiring it in.
 Amethyst ships under the **MIT** license, so a copyleft dependency linked into a
 distributed artifact (APK, desktop binary) can force that artifact's
@@ -323,8 +313,6 @@ POM — **not from memory**. Then classify and act:
   maintainer makes the decision. Prefer a permissive alternative, a clean-room
   implementation, or dropping the feature.
 
-For any GPL-family hit the decisive question is always **"is there a linking
-(LGPL/Classpath) exception?"** — that is what separates a WARN from a STOP.
 (Example: TarsosDSP, GPLv3 with no exception, was removed from `amethyst` and
 replaced with an in-house pitch shifter for exactly this reason.)
 
@@ -400,9 +388,6 @@ Commit the regenerated `material_symbols_outlined.ttf` alongside your
 `MaterialSymbols.kt` change. Without this step the new icon renders as tofu (□)
 at runtime because the glyph is not in the bundled font.
 
-Reusing a codepoint already present in `MaterialSymbols.kt` does NOT require
-regenerating.
-
 ### Amethyst's own icons are also a font
 
 The icons in `commonsUI/.../commons/icons/*.kt` (Like, Reply, Reposted, Zap, …) are
@@ -431,11 +416,7 @@ prints any icon it could not convert — an icon that is skipped must keep using
 Menus: `RoundedDropdownMenu`; `RoundedCursorMenu` on right click. Not Material's.
 
 ## Code Formatting
-After completing any task that modifies Kotlin files, always run:
-```
-./gradlew spotlessApply
-```
-Do this before considering the task complete.
+Run `./gradlew spotlessApply` after any change to Kotlin files, before calling the task done.
 
 ### Kotlin Style
 
@@ -484,8 +465,8 @@ Do this before considering the task complete.
 One shell, picked by window size rather than by platform: `ScreenLayoutSpec`
 chooses the bottom bar (compact), the rail, or the permanent drawer (wide,
 landscape, tall enough), and docks panels (`DockPanelSpec`) on very wide windows.
-It lives in `commonsUI` (`AppShellLayout`, run by `AmethystApp`), and both Android
-and the desktop window use it. The opt-in deck (Settings › App › Deck) adds columns beside the
+It lives in `commonsUI` (`AppShellLayout`, run by `AmethystApp`), and every platform
+uses it. The opt-in deck (Settings › App › Deck) adds columns beside the
 main screen on windows of 1,200 dp and up (`DeckArea`).
 
 ## Git Workflow
@@ -529,9 +510,8 @@ Both agents read the same rules, skills and checks. Keep it that way:
   `.agents/skills/<name>`. Never copy or fork a skill into `.agents/`.
 - **A skill's `description` is how both agents decide to load it.** Keep the
   concrete class names, paths, commands and "NOT for …" scope it carries; a
-  generic one-liner stops the skill from triggering. Stay under 1,024 characters.
-  Put the strongest triggers (the module, class or command names) in the first
-  sentence and keep it to about 250 characters.
+  generic one-liner stops the skill from triggering. At most 300 characters (the
+  check enforces it), strongest triggers (module, class or command names) first.
 - **The skill list has a budget.** Codex shows the model at most 2% of the context
   window, or 8,000 characters when the window is unknown, of names, descriptions
   and paths, shared with the user's own skills; past that it shortens descriptions
