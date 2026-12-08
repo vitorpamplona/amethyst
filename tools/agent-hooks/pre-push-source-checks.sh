@@ -3,7 +3,7 @@
 #
 # Fires on `git push` (Bash tool) and on the create_pull_request MCP tool, and runs:
 #   unicode_controls_check.py  no raw bidi or zero-width characters in sources
-#   icon_font_check.py         amethyst_icons.ttf and AmethystIcons.kt match commons/icons
+#   icon_font_check.py         both icon fonts match the Kotlin that draws from them
 # Each script's docstring says what it checks and how to fix a hit. The git pre-push hook
 # and CI's lint job run the same scripts.
 set -uo pipefail
