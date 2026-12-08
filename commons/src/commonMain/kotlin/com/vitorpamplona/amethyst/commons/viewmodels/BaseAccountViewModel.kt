@@ -203,7 +203,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
@@ -214,6 +213,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.combineTransform
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emitAll
@@ -222,9 +222,10 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -971,34 +972,36 @@ open class BaseAccountViewModel(
     private val visibleReplyCountFlows = LruCache<Note, StateFlow<Int?>>(300)
 
     /**
-     * The replies to [note] the thread screen shows ([VisibleReplyCounter]), or null until they
-     * are first counted. Counted off the main thread, first as soon as the flow starts, then when a
-     * reply arrives (sampled) and when an input of [Account.isHiddenReply] changes: the hidden
-     * lists, the follow list (a follow's reply is never too fast) and the too-fast limit. The counter
-     * judges each reply once, so a new reply costs one check, not a pass over every reply.
-     *
-     * Cached per note, so a card scrolled back into view shows its count at once. It keeps its last
-     * count while idle (no replay expiry: a counter must not fall back to null) and counts again
-     * when it restarts.
+     * The [VisibleReplyCounter] count of [note], or null until first counted. Counted off the main
+     * thread when the flow starts, when replies arrive (at most every 200 ms) and when an input of
+     * [Account.isHiddenReply] changes. Cached per note, so a card scrolled back into view shows its
+     * count at once; it keeps its last count while idle and counts again when it restarts.
      */
-    @OptIn(FlowPreview::class)
-    fun createVisibleReplyCountFlow(note: Note): StateFlow<Int?> =
-        visibleReplyCountFlows.get(note)
-            ?: VisibleReplyCounter(account, note)
-                .let { counter ->
-                    combine(
-                        // Cold wrapper, as in createMustShowExpandButtonFlows: re-resolves `flow()` on restart.
-                        flow { emitAll(note.flow().replies.stateFlow) }.sample(200),
-                        account.hiddenUsers.flow,
-                        account.kind3FollowList.flow,
-                        account.settings.syncedSettings.security.hideRepliesFasterThanSeconds,
-                    ) { _, _, _, _ -> counter.count() }
-                        .onStart { emit(counter.count()) }
-                        .flowOn(Dispatchers.Default)
-                        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(10000), null)
-                }.also {
-                    visibleReplyCountFlows.put(note, it)
+    fun createVisibleReplyCountFlow(note: Note): StateFlow<Int?> {
+        visibleReplyCountFlows.get(note)?.let { return it }
+
+        val counter = VisibleReplyCounter(account, note)
+        // Cold wrapper, as in createMustShowExpandButtonFlows: re-resolves `flow()` on restart. The
+        // first value passes at once; later ones at most every 200 ms, with no timer in between.
+        val replies =
+            flow { emitAll(note.flow().replies.stateFlow) }
+                .conflate()
+                .transform {
+                    emit(it)
+                    delay(200)
                 }
+
+        return combine(
+            replies,
+            account.hiddenUsers.flow,
+            account.kind3FollowList.flow,
+            account.settings.syncedSettings.security.hideRepliesFasterThanSeconds,
+        ) { _, _, _, _ -> counter.count() }
+            .onCompletion { counter.clear() }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(10000), null)
+            .also { visibleReplyCountFlows.put(note, it) }
+    }
 
     suspend fun calculateIfNoteWasZappedByAccount(
         zappedNote: Note,

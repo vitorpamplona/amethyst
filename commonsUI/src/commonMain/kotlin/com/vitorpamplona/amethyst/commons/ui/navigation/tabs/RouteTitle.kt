@@ -360,8 +360,9 @@ fun routeLink(route: Route): String? =
 
 /**
  * A number that changes when something new happens on [route]'s screen while it is out of sight:
- * a thread's replies, a chat's messages. Null for screens that have nothing to watch. A tab shows
- * a dot when it differs from what it was when the user last looked.
+ * a thread's replies, a chat's messages. Null for screens that have nothing to watch, and while
+ * the number is not known yet (a thread's replies are counted off the main thread). A tab shows a
+ * dot when it differs from what it was when the user last looked.
  */
 @Composable
 fun rememberRouteActivity(
@@ -374,9 +375,7 @@ fun rememberRouteActivity(
             if (note == null) {
                 null
             } else {
-                val replies by remember(note) { accountViewModel.createVisibleReplyCountFlow(note) }
-                    .collectAsState()
-                replies
+                accountViewModel.createVisibleReplyCountFlow(note).collectAsState().value
             }
         }
 

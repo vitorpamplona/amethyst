@@ -25,7 +25,6 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.User
@@ -226,16 +225,12 @@ fun observeNoteReplies(
     return flow.collectAsStateWithLifecycle()
 }
 
-/**
- * Count of [note]'s replies the thread screen shows: replies [Account.isHiddenReply] leaves out
- * (muted or blocked authors, spammers, hidden words, too-fast strangers…) are not counted. Null
- * until first counted, off the main thread: see [BaseAccountViewModel.createVisibleReplyCountFlow].
- */
+/** [BaseAccountViewModel.createVisibleReplyCountFlow]: [note]'s replies the thread screen shows, null until counted. */
 @Composable
 fun observeNoteReplyCount(
     note: Note,
     accountViewModel: BaseAccountViewModel,
-    dataSource: EventFinderFilterAssembler,
+    dataSource: EventFinderFilterAssembler = accountViewModel.dataSources().eventFinder,
 ): State<Int?> {
     // Subscribe in the relay for changes in this note.
     EventFinderFilterAssemblerSubscription(note, accountViewModel.account, dataSource)

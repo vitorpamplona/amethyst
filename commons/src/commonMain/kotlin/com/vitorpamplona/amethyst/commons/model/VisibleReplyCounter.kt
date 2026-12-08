@@ -27,43 +27,57 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
  *
  * Each reply is judged once. A recount after new replies arrive judges only the new ones, and every
  * reply is judged again only when an input of the rule changes: the hidden lists, the follow list
- * (a follow's reply is never too fast) or the too-fast limit. A reply judged visible before its
- * author's profile loaded is judged again on each count until it has: a hidden word can be in the
- * profile.
+ * (a follow's reply is never too fast) or the too-fast limit. A reply judged visible while its
+ * author's profile had not loaded is judged once more when it has, since a hidden word can be in
+ * the profile.
  *
- * Not thread-safe: one flow at a time calls [count].
+ * Not thread-safe: one flow at a time calls [count] and [clear].
  */
 class VisibleReplyCounter(
     private val account: Account,
     private val note: Note,
 ) {
+    private enum class Verdict { HIDDEN, VISIBLE, VISIBLE_UNTIL_PROFILE }
+
     private var hidden: LiveHiddenUsers? = null
     private var follows: Set<HexKey>? = null
     private var limit = 0
-    private var visible = HashMap<Note, Boolean>()
+    private var verdicts = HashMap<Note, Verdict>()
 
     fun count(): Int {
         val hidden = account.hiddenUsers.flow.value
         val follows = account.followingKeySet()
         val limit = account.hideRepliesFasterThanSeconds()
-        val ruleChanged = hidden !== this.hidden || follows !== this.follows || limit != this.limit
-        this.hidden = hidden
-        this.follows = follows
-        this.limit = limit
+        if (hidden !== this.hidden || follows !== this.follows || limit != this.limit) {
+            verdicts.clear()
+            this.hidden = hidden
+            this.follows = follows
+            this.limit = limit
+        }
 
-        val known = if (ruleChanged) emptyMap() else visible
         val replies = note.replies
         // Rebuilt each count, so a reply that left the note leaves the map too.
-        val next = HashMap<Note, Boolean>(replies.size)
+        val next = HashMap<Note, Verdict>(replies.size)
         var count = 0
         for (reply in replies) {
-            val isVisible = known[reply] ?: !account.isHiddenReply(reply, hidden)
-            if (!isVisible || hidden.hiddenWordsMatcher.isEmpty || reply.author?.metadataOrNull() != null) {
-                next[reply] = isVisible
-            }
-            if (isVisible) count++
+            val profileLoaded = reply.author?.metadataOrNull() != null
+            val verdict =
+                verdicts[reply]?.takeUnless { it == Verdict.VISIBLE_UNTIL_PROFILE && profileLoaded }
+                    ?: when {
+                        account.isHiddenReply(reply, hidden) -> Verdict.HIDDEN
+                        profileLoaded || hidden.hiddenWordsMatcher.isEmpty -> Verdict.VISIBLE
+                        else -> Verdict.VISIBLE_UNTIL_PROFILE
+                    }
+            next[reply] = verdict
+            if (verdict != Verdict.HIDDEN) count++
         }
-        visible = next
+        verdicts = next
         return count
+    }
+
+    /** Forgets every verdict, for when the count is not watched: the next [count] judges every reply. */
+    fun clear() {
+        verdicts = HashMap()
+        hidden = null
     }
 }

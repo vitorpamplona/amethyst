@@ -87,23 +87,31 @@ class VisibleReplyCounterTest {
         ),
     )
 
+    // Minutes apart from the root, so no reply is hidden for coming too fast unless a test says so.
+    private val start = TimeUtils.now() - 3_600
+    private val rootEvent = author.sign<TextNoteEvent>(start, TextNoteEvent.KIND, emptyArray(), "a note")
+
+    private fun rootNote() = consume(rootEvent)
+
+    private suspend fun muteList(
+        vararg mutes: MuteTag,
+        createdAt: Long = TimeUtils.now(),
+    ) = consume(MuteListEvent.create(publicMutes = mutes.toList(), signer = NostrSignerInternal(keyPair), createdAt = createdAt))
+
     private suspend fun account(vararg mutes: MuteTag): Account {
-        val signer = NostrSignerInternal(keyPair)
-        consume(MuteListEvent.create(publicMutes = mutes.toList(), signer = signer))
-        return testAccount(AccountSettings(keyPair), signer, client, scope).also { account ->
-            account.hiddenUsers.flow.awaitValue { hidden -> mutes.all { (it is WordTag && it.word in hidden.hiddenWords) || (it is UserTag && it.pubKey in hidden.hiddenUsers) } }
-        }
+        muteList(*mutes)
+        val account = testAccount(AccountSettings(keyPair), NostrSignerInternal(keyPair), client, scope)
+        val words = mutes.filterIsInstance<WordTag>().map { it.word }
+        val users = mutes.filterIsInstance<UserTag>().map { it.pubKey }
+        account.hiddenUsers.flow.awaitValue { it.hiddenWords.containsAll(words) && it.hiddenUsers.containsAll(users) }
+        return account
     }
 
     @Test
     fun repliesTheUserHidLeaveTheCount() =
         runTest {
             val account = account(UserTag(mutedSpammer.pubKey), WordTag("evmnest"))
-
-            // Minutes apart, so no reply is hidden for coming too fast.
-            val start = TimeUtils.now() - 3_600
-            val rootEvent = author.sign<TextNoteEvent>(start, TextNoteEvent.KIND, emptyArray(), "a note")
-            val root = consume(rootEvent)
+            val root = rootNote()
             val counter = VisibleReplyCounter(account, root)
             assertEquals(0, counter.count())
 
@@ -126,16 +134,13 @@ class VisibleReplyCounterTest {
     fun aMuteAfterTheRepliesWereCountedCountsThemAgain() =
         runTest {
             val account = account(WordTag("evmnest"))
-            val start = TimeUtils.now() - 3_600
-            val rootEvent = author.sign<TextNoteEvent>(start, TextNoteEvent.KIND, emptyArray(), "a note")
-            val root = consume(rootEvent)
+            val root = rootNote()
             reply(friend, rootEvent, start + 600, "nice note")
             reply(mutedSpammer, rootEvent, start + 1_200, "Claim your ETH reward now")
             val counter = VisibleReplyCounter(account, root)
             assertEquals(2, counter.count())
 
-            val signer = NostrSignerInternal(keyPair)
-            consume(MuteListEvent.create(publicMutes = listOf(WordTag("evmnest"), UserTag(mutedSpammer.pubKey)), signer = signer, createdAt = TimeUtils.now() + 1))
+            muteList(WordTag("evmnest"), UserTag(mutedSpammer.pubKey), createdAt = TimeUtils.now() + 1)
             account.hiddenUsers.flow.awaitValue { mutedSpammer.pubKey in it.hiddenUsers }
 
             assertEquals(1, counter.count())
@@ -145,12 +150,11 @@ class VisibleReplyCounterTest {
     fun aHiddenWordInAProfileThatLoadsLaterCountsTheReplyAgain() =
         runTest {
             val account = account(WordTag("evmnest"))
-            val start = TimeUtils.now() - 3_600
-            val rootEvent = author.sign<TextNoteEvent>(start, TextNoteEvent.KIND, emptyArray(), "a note")
-            val root = consume(rootEvent)
+            val root = rootNote()
             reply(wordSpammer, rootEvent, start + 600, "Claim your ETH reward now")
             val counter = VisibleReplyCounter(account, root)
             assertEquals(1, counter.count(), "no profile yet: nothing hides it")
+            assertEquals(1, counter.count(), "still no profile")
 
             consume(wordSpammer.sign<MetadataEvent>(start, MetadataEvent.KIND, emptyArray(), """{"name":"evmnest.cc airdrops"}"""))
             assertEquals(0, counter.count())
