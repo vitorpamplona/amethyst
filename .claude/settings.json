@@ -32,6 +32,11 @@
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/tools/agent-hooks/pre-push-agent-config.sh",
             "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/tools/agent-hooks/pre-push-source-checks.sh",
+            "timeout": 60
           }
         ]
       }

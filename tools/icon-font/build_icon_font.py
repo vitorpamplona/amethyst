@@ -18,12 +18,8 @@ Usage:  build_icon_font.py <icons-dir> <out.ttf> <out.kt>
 """
 import re, sys, os
 
-from fontTools.fontBuilder import FontBuilder
-from fontTools.pens.ttGlyphPen import TTGlyphPen
-from fontTools.pens.cu2quPen import Cu2QuPen
-from fontTools.pens.transformPen import TransformPen
-from fontTools.misc.transform import Transform
-from fontTools.svgLib.path.parser import parse_path
+# fontTools is imported where a glyph is drawn, not here, so that
+# tools/agent-hooks/icon_font_check.py can reuse the icon selection below without it.
 
 UPEM, ASCENT, DESCENT, ADVANCE = 960, 1056, -96, 960
 FIRST_CODEPOINT = 0xE900
@@ -98,7 +94,35 @@ def kotlin_to_svg_path(src: str):
     return viewport, " ".join(parts)
 
 
+def font_icon_files(icons_dir):
+    """The icon files the font is built from, in codepoint order, and the ones it skips.
+
+    Codepoints are assigned in filename order from FIRST_CODEPOINT, so adding an icon
+    renumbers every icon after it. A glyph that fails to draw is skipped later, in main().
+    """
+    files = sorted(f for f in os.listdir(icons_dir) if f.endswith(".kt"))
+    kept, skipped = [], []
+    for fn in files:
+        name = fn[:-3]
+        src = open(os.path.join(icons_dir, fn), encoding="utf-8").read()
+        if is_stroked(src):
+            skipped.append((name, "draws a stroke; a glyph can only be filled"))
+            continue
+        viewport, d = kotlin_to_svg_path(src)
+        if not d:
+            skipped.append((name, "no path data"))
+            continue
+        kept.append((name, viewport, d))
+    return kept, skipped
+
+
 def build_glyph(d: str, viewport):
+    from fontTools.misc.transform import Transform
+    from fontTools.pens.cu2quPen import Cu2QuPen
+    from fontTools.pens.transformPen import TransformPen
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
+    from fontTools.svgLib.path.parser import parse_path
+
     vw, vh = viewport
     # Uniform scale on the larger axis keeps non-square viewports undistorted.
     s = UPEM / max(vw, vh)
@@ -110,19 +134,13 @@ def build_glyph(d: str, viewport):
 
 
 def main(icons_dir, out_ttf, out_kt):
-    files = sorted(f for f in os.listdir(icons_dir) if f.endswith(".kt"))
-    glyphs, cmap, names, skipped = {".notdef": TTGlyphPen(None).glyph()}, {}, [".notdef"], []
+    from fontTools.fontBuilder import FontBuilder
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
+
+    kept, skipped = font_icon_files(icons_dir)
+    glyphs, cmap, names = {".notdef": TTGlyphPen(None).glyph()}, {}, [".notdef"]
     cp = FIRST_CODEPOINT
-    for fn in files:
-        name = fn[:-3]
-        src = open(os.path.join(icons_dir, fn), encoding="utf-8").read()
-        if is_stroked(src):
-            skipped.append((name, "draws a stroke; a glyph can only be filled"))
-            continue
-        viewport, d = kotlin_to_svg_path(src)
-        if not d:
-            skipped.append((name, "no path data"))
-            continue
+    for name, viewport, d in kept:
         try:
             glyphs[name] = build_glyph(d, viewport)
         except Exception as e:  # noqa: BLE001 - report and continue, don't kill the build

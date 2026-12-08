@@ -34,6 +34,12 @@
             "command": "\"$(git rev-parse --show-toplevel)/tools/agent-hooks/pre-push-agent-config.sh\"",
             "timeout": 30,
             "statusMessage": "Checking Claude/Codex agent config before push"
+          },
+          {
+            "type": "command",
+            "command": "\"$(git rev-parse --show-toplevel)/tools/agent-hooks/pre-push-source-checks.sh\"",
+            "timeout": 60,
+            "statusMessage": "Checking source characters and the icon font before push"
           }
         ]
       }

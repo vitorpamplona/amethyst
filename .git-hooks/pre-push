@@ -25,7 +25,7 @@ echo "$(java -version)"
 if command -v python3 >/dev/null 2>&1; then
     echo "Running source checks... "
     checks_status=0
-    for check in orphan_strings_check locale_layout_check compose_escaping_check material_icon_import_check agent_config_check; do
+    for check in orphan_strings_check locale_layout_check compose_escaping_check material_icon_import_check agent_config_check unicode_controls_check icon_font_check; do
         if [ -f "tools/agent-hooks/$check.py" ]; then
             python3 "tools/agent-hooks/$check.py" </dev/null || checks_status=1
         fi
