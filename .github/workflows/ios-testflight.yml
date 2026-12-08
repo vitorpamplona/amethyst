@@ -40,12 +40,12 @@ concurrency:
 jobs:
   testflight:
     # The release link of AmethystKit for iosArm64 needs a heap between 6 GB (out of memory) and
-    # 10 GB (passes), and its JVM peaks near 11.6 GB, then clang near 10 GB once the JVM is idle
-    # (measured on a Mac, Kotlin 2.5). macos-latest is usually a 7 GB M1, so the link leans on
-    # macOS's on-demand swap; the timeout leaves room for that. Only the link gets that heap: see
-    # the link step.
-    runs-on: macos-latest
-    timeout-minutes: 300
+    # 10 GB (passes); its JVM peaks near 11.6 GB, then clang near 10 GB once the JVM is idle
+    # (measured on a Mac, Kotlin 2.5). macos-latest is usually a 7 GB M1: there the 10 GB heap
+    # filled, and full GCs over swapped-out pages took 2.6 minutes each. macos-15-xlarge is a
+    # 14 GB M2 Pro, a paid larger runner (billed to the repository owner per minute).
+    runs-on: macos-15-xlarge
+    timeout-minutes: 180
     env:
       # A tag push has no inputs: it keeps the wallets off, like a manual run's default, while the
       # app ships from an individual account. Turn them on here once the account is an organization.
@@ -114,10 +114,9 @@ jobs:
         run: tools/webrtc-ios/fetch-webrtc-ios.sh
 
       # Compiled and linked in two Gradle daemons, each with its own heap. The modules' Kotlin
-      # compiles fit in 4 GB (commonsUI took 11 minutes), but given the link's 10 GB a JVM grows
-      # its heap past the 7 GB of RAM instead of collecting, and commonsUI's compile was still
-      # running after 2 hours of swapping. So: compile at 4 GB, stop that daemon to free its memory,
-      # then link alone at 10 GB.
+      # compiles fit in 4 GB (5 to 12 minutes), but a JVM allowed the link's 10 GB grows its heap
+      # instead of collecting, which on the 7 GB runner left commonsUI's compile swapping for
+      # 2 hours. Compile at 4 GB, stop that daemon to free its memory, then link alone at 10 GB.
       - name: Compile AmethystKit for devices
         if: steps.secrets.outputs.ready == 'true'
         run: |
