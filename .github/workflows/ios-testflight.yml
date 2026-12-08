@@ -41,8 +41,9 @@ jobs:
   testflight:
     # The release link of AmethystKit for iosArm64 needs a heap between 6 GB (out of memory) and
     # 10 GB (passes), and its JVM peaks near 11.6 GB, then clang near 10 GB once the JVM is idle
-    # (measured on a Mac, Kotlin 2.5). macos-latest is usually a 7 GB M1, so the 10 GB heap
-    # leans on macOS's on-demand swap; the timeout leaves room for that.
+    # (measured on a Mac, Kotlin 2.5). macos-latest is usually a 7 GB M1, so the link leans on
+    # macOS's on-demand swap; the timeout leaves room for that. Only the link gets that heap: see
+    # the link step.
     runs-on: macos-latest
     timeout-minutes: 300
     env:
@@ -51,6 +52,7 @@ jobs:
       AMETHYST_IOS_IN_APP_WALLETS: ${{ (github.event_name == 'workflow_dispatch' && inputs.in_app_wallets) && 'true' || 'false' }}
       # "Amethyst: Nostr Client" in App Store Connect (App Information > Apple ID); not a secret.
       APP_STORE_APPLE_ID: '6843478709'
+      COMPILE_HEAP: '-Xmx4g -Dfile.encoding=UTF-8'
       LINK_HEAP: '-Xmx10g -Dfile.encoding=UTF-8'
     steps:
       - name: Check for the signing secrets
@@ -111,16 +113,28 @@ jobs:
         if: steps.secrets.outputs.ready == 'true'
         run: tools/webrtc-ios/fetch-webrtc-ios.sh
 
+      # Compiled and linked in two Gradle daemons, each with its own heap. The modules' Kotlin
+      # compiles fit in 4 GB (commonsUI took 11 minutes), but given the link's 10 GB a JVM grows
+      # its heap past the 7 GB of RAM instead of collecting, and commonsUI's compile was still
+      # running after 2 hours of swapping. So: compile at 4 GB, stop that daemon to free its memory,
+      # then link alone at 10 GB.
+      - name: Compile AmethystKit for devices
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          echo "Runner: $(sysctl -n machdep.cpu.brand_string), $(( $(sysctl -n hw.memsize) / 1073741824 )) GB, swap $(sysctl -n vm.swapusage)"
+          ./gradlew -Dorg.gradle.jvmargs="$COMPILE_HEAP" :iosApp:compileKotlinIosArm64
+          ./gradlew --stop
+
       # Linked here first; the Xcode pre-build step's embedAndSignAppleFrameworkForXcode then finds it
       # up to date and only copies it. GRADLE_OPTS gives that step's Gradle the same heap in case it
       # links again: ~/.gradle/gradle.properties would override a project-level setting.
       - name: Link AmethystKit for devices (release)
         if: steps.secrets.outputs.ready == 'true'
         run: |
-          echo "Runner: $(sysctl -n machdep.cpu.brand_string), $(( $(sysctl -n hw.memsize) / 1073741824 )) GB, swap $(sysctl -n vm.swapusage)"
           echo "GRADLE_OPTS=-Dorg.gradle.jvmargs=$LINK_HEAP" >> "$GITHUB_ENV"
           ./gradlew -Dorg.gradle.jvmargs="$LINK_HEAP" :iosApp:linkReleaseFrameworkIosArm64
           echo "Swap after the link: $(sysctl -n vm.swapusage)"
+          ./gradlew --stop
 
       - name: Write the App Store Connect key
         if: steps.secrets.outputs.ready == 'true'
