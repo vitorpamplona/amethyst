@@ -141,6 +141,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -183,6 +184,9 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.native.runtime.GC
 import kotlin.native.runtime.NativeRuntimeApi
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /**
  * The iOS service graph: the same shared classes Android's `AppModules` and the desktop's
@@ -741,6 +745,24 @@ class IosAppModules(
             .onEach { requestReclaim(underPressure = false) }
             .launchIn(applicationIOScope)
 
+        // iOS's memory warning can come too late, or not at all, before it ends the app, so in the
+        // foreground the app checks how close it is to its limit and reclaims on its own past
+        // [MEMORY_HIGH_WATER], as Android and the desktop do with their heaps.
+        applicationIOScope.launch {
+            var lastSelfReclaim: TimeSource.Monotonic.ValueTimeMark? = null
+            while (true) {
+                delay(MEMORY_CHECK_INTERVAL)
+                if (!appLifecycle.isForeground.value) continue
+                val usage = memoryLimitUsage() ?: continue
+                if (usage < MEMORY_HIGH_WATER) continue
+                if (lastSelfReclaim != null && lastSelfReclaim.elapsedNow() < MIN_SELF_RECLAIM_INTERVAL) continue
+                lastSelfReclaim = TimeSource.Monotonic.markNow()
+                Log.w("IosAppModules") { "At ${(usage * 100).toInt()}% of the memory limit: reclaiming before iOS warns" }
+                memoryPressureEvents.tryEmit(Unit)
+                requestReclaim(underPressure = true)
+            }
+        }
+
         applicationIOScope.launch {
             for (ignored in reclaimRequests) {
                 // One failed pass must not end the loop: every later warning would go unanswered.
@@ -775,6 +797,22 @@ class IosAppModules(
     }
 
     companion object {
+        /**
+         * Share of the memory limit past which the app reclaims without waiting for a warning. Same
+         * mark as Android's heap watcher: real headroom, since what the cache frees is only part of
+         * the footprint (images and GPU memory count too).
+         */
+        private const val MEMORY_HIGH_WATER = 0.70
+
+        /** One `task_info` call; cheap enough to run often, slow enough to be invisible. */
+        private val MEMORY_CHECK_INTERVAL = 30.seconds
+
+        /**
+         * Floor between self-triggered reclaims: a screen that holds its events keeps the footprint
+         * above the mark, and pruning again every check would burn CPU for nothing.
+         */
+        private val MIN_SELF_RECLAIM_INTERVAL = 2.minutes
+
         /** How a NIP-46 bunker shows this app when it asks the user to approve it. */
         val REMOTE_SIGNER_METADATA = BunkerClientMetadata(name = "Amethyst iOS", url = "https://amethyst.social", image = "https://raw.githubusercontent.com/vitorpamplona/amethyst/refs/heads/main/icon.png")
     }
