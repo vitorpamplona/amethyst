@@ -12,7 +12,7 @@ ENV LANG=C.UTF-8 \
     DISABLE_AUTOUPDATER=1 \
     ANDROID_HOME=/opt/android-sdk \
     ANDROID_SDK_ROOT=/opt/android-sdk \
-    JAVA_HOME=/usr/lib/jvm/java-21-openjdk \
+    JAVA_HOME=/usr/lib/jvm/java-25-openjdk \
     GRADLE_HOME=/opt/gradle \
     CARGO_HOME=/opt/cargo \
     RUSTUP_HOME=/opt/rustup \
@@ -26,15 +26,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       python3 python3-pip python3-venv python3-dev pipx \
       ruby-full ruby-bundler \
       php8.3-cli php8.3-mbstring php8.3-xml php8.3-curl php8.3-zip composer \
-      openjdk-21-jdk-headless maven \
+      openjdk-25-jdk-headless maven \
       golang-go \
       postgresql-16 postgresql-client-16 redis-server \
       xvfb xauth libgl1 libfontconfig1 libxrender1 libxtst6 libxi6 libxrandr2 fonts-dejavu-core fonts-noto-color-emoji \
     && rm -rf /var/lib/apt/lists/* \
-    # One JAVA_HOME for both architectures; the amd64 name too, which hooks written for the web expect.
+    # JDK 25, the one Amethyst's CI builds on (the web image has 21). Ubuntu's maven still pulls in
+    # its default JRE (21), which nothing uses: JAVA_HOME, `java` and mvn all run on 25. One
+    # JAVA_HOME for both architectures, and the amd64 name on arm64 too, for hooks that name it.
     && arch="$(dpkg --print-architecture)" \
-    && ln -s "/usr/lib/jvm/java-21-openjdk-$arch" /usr/lib/jvm/java-21-openjdk \
-    && { [ "$arch" = amd64 ] || ln -s "/usr/lib/jvm/java-21-openjdk-$arch" /usr/lib/jvm/java-21-openjdk-amd64; }
+    && ln -s "/usr/lib/jvm/java-25-openjdk-$arch" /usr/lib/jvm/java-25-openjdk \
+    && { [ "$arch" = amd64 ] || ln -s "/usr/lib/jvm/java-25-openjdk-$arch" /usr/lib/jvm/java-25-openjdk-amd64; }
 
 # GitHub CLI, from GitHub's own apt repository.
 RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg -o /usr/share/keyrings/githubcli-archive-keyring.gpg \
