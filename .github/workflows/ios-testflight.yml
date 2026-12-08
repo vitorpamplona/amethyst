@@ -132,7 +132,23 @@ jobs:
         if: steps.secrets.outputs.ready == 'true'
         run: |
           echo "GRADLE_OPTS=-Dorg.gradle.jvmargs=$LINK_HEAP" >> "$GITHUB_ENV"
+          # Once a minute: memory and swap, the Gradle daemon's CPU and RSS, clang's, and the
+          # daemon's GC counters (jstat -gcutil: O = old gen % full, FGC/FGCT = full GCs and their
+          # seconds; columns S0 S1 E O M CCS YGC YGCT FGC FGCT CGC CGCT GCT). Swap and GC time
+          # climbing with O pinned near 100 means GC thrash, not progress.
+          (
+            while sleep 60; do
+              PAGES=$(vm_stat | awk '/Pages free/ {f=$3} /Pages active/ {a=$3} /Pages occupied by compressor/ {c=$5} END {printf "free %d MB, active %d MB, compressed %d MB", f*16/1024, a*16/1024, c*16/1024}')
+              DAEMON=$(pgrep -f GradleDaemon | head -1)
+              PS=$( [ -n "$DAEMON" ] && ps -o %cpu=,rss= -p "$DAEMON" | awk '{printf "cpu %s%%, rss %d MB", $1, $2/1024}')
+              CLANG=$(ps -axo rss=,comm= | awk '/clang/ {s+=$1} END {printf "clang rss %d MB", s/1024}')
+              GC=$( [ -n "$DAEMON" ] && "$JAVA_HOME/bin/jstat" -gcutil "$DAEMON" 2>/dev/null | tail -1)
+              echo "[mem $(date -u +%H:%M)] $PAGES | $(sysctl -n vm.swapusage | cut -d'(' -f1) | daemon $PS | $CLANG | gc $GC"
+            done
+          ) &
+          SAMPLER=$!
           ./gradlew -Dorg.gradle.jvmargs="$LINK_HEAP" :iosApp:linkReleaseFrameworkIosArm64
+          kill "$SAMPLER"
           echo "Swap after the link: $(sysctl -n vm.swapusage)"
           ./gradlew --stop
 
