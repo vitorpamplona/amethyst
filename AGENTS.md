@@ -6,8 +6,7 @@ Amethyst is a Nostr Client for Android that was made for Android-only and has be
 over to a Kotlin Multiplatform project. The main modules are: `commons`, `commonsUI`, `amethyst`,
 `desktopApp`, `cli`, plus the audio-rooms client `nestsClient`. The protocol code is **not** in this
 repo: Nostr, MLS, the two MLS bindings, QUIC and the crypto primitives are libraries in their own
-repos, consumed via Magpie (see [Libraries](#libraries-their-own-repos)). Commons stores
-shared code between Amethyst Android (`amethyst`) and Amethyst Desktop (`desktopApp`). Android now
+repos, consumed via Magpie (see [Libraries](#libraries-their-own-repos)). Android now
 also ships on laptops, so the direction is **one UI**: every screen and the navigation shell at every
 window size move to `commonsUI`, `amethyst` shrinks to an Android shim, and `desktopApp` is a JVM
 shim that renders the same UI (`desktopApp/…/desktop/app/`, see
@@ -17,17 +16,13 @@ deck and navigation) is gone: its desktop-only features were rebuilt in the shar
 a non-interactive JVM command-line client that drives the same `quartz` + `commons` code — used by
 humans, agents, and interop tests. `geode` is a standalone JVM Nostr relay (Ktor) built on quartz's
 relay-server code; smaller modules are `benchmark` (Android macrobenchmarks) and
-`relayBench` (head-to-head relay benchmark — boots geode, strfry and other
-relay binaries, replays a shared deterministic corpus, measures ingest/query/
-NIP-77 sync; `./relayBench/run.sh`, see `relayBench/README.md`), plus `codingAgents`/`codingAgentsUI` (the desktop's coding-agent and device
+`relayBench` (geode vs strfry and other relays on one corpus: ingest, query, NIP-77 sync;
+`relayBench/README.md`), plus `codingAgents`/`codingAgentsUI` (the desktop's coding-agent and device
 features, JVM only, out of `commons*`) on `claudeCodeClient`, `codexClient` (clients for the user's
 Claude Code and Codex CLIs; no Nostr deps; see READMEs), `agentCore` and `androidDeviceClient`. `nestsClient` runs
-the audio-room protocol on top of quic-kmp for the NIP-53 audio-rooms feature. It implements both IETF `draft-ietf-moq-transport-17` (under
-`moq/`) and **moq-lite Lite-03** (kixelated's variant, under `moq/lite/`); the
-production listener AND speaker paths both run on moq-lite to interop with the
-nostrnests reference relay. The IETF code is kept as a reference + unit-test
-implementation for any future IETF target; see
-`nestsClient/plans/2026-04-26-moq-lite-gap.md`.
+NIP-53 audio rooms on quic-kmp: listener and speaker speak **moq-lite Lite-03** (`moq/lite/`) to
+interop with the nostrnests relay; IETF `draft-ietf-moq-transport-17` (`moq/`) stays as a
+reference (`nestsClient/plans/2026-04-26-moq-lite-gap.md`).
 
 ## Libraries (their own repos)
 
@@ -73,7 +68,12 @@ script: it runs the app's relay client (`amy-expert`, "Relay checks"). If a
 claim is checkable in under a minute, check it before stating it — write
 the failing case first, watch it fail, then explain.
 
-### Build Android, iOS and Desktop before calling a change done
+### One experience on Android, iOS and Desktop: build all three
+
+**Goal:** Amethyst offers the same experience on Android, iOS and Desktop: the same features,
+screens, navigation and look, from the shared UI. A platform differs only where its own
+conventions require (system back, menu bar and right-click menus, share sheet, CallKit). A change
+that leaves one platform behind, or lets its style or navigation drift, is not done.
 
 **MANDATORY:** every feature or fix builds for all three apps before you call it done, even one
 for a single platform: shared code that compiles for the JVM can still break Android or iOS.
@@ -88,6 +88,10 @@ Run these one at a time (two at once get OOM-killed in a cloud container):
 Then check it on each as far as you can (tests, the desktop run below, iOS on a Mac:
 `iosApp/README.md`). Skip a platform only when it can't be built here (no Android SDK; an
 iOS link or run needs a Mac) and say in your report which and why.
+
+**Exception:** a feature that has no place on a platform (Android's NIP-55 signer apps, the
+desktop's coding agents) skips that platform, but every platform that compiles a shared module it
+touched still builds. Say in your report which platforms it leaves out and why.
 
 ### Run the app before calling a UI change done
 
@@ -129,14 +133,12 @@ amethyst/
 │       ├── jvmAndroid/    # Markdown renderer, Coil OkHttp fetchers
 │       ├── androidMain/   # Android Coil bridge
 │       └── jvmMain/       # Desktop Coil bridge (+ skikoMain shared with iOS)
-├── nestsClient/    # Audio-room client (production runs on moq-lite; IETF MoQ kept as reference)
-│   └── src/
-│       ├── commonMain/    # MoQ session, NestsListener, audio glue
-│       └── jvmAndroid/    # Opus encode/decode, AudioRecord/AudioTrack
+├── nestsClient/    # Audio-room client (MoQ, Opus)
 ├── geode/          # Standalone JVM Nostr relay (Ktor) on quartz's relay-server code
 ├── relayBench/     # geode vs strfry and other relays, head to head
-├── desktopApp/     # Desktop JVM application (layouts, navigation)
-├── amethyst/       # Android app (layouts, navigation)
+├── amethyst/       # Android shim
+├── desktopApp/     # Desktop JVM shim
+├── iosApp/         # iOS shim
 └── cli/            # Amy — non-interactive CLI (JVM only, no Compose)
 ```
 
