@@ -27,9 +27,9 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
  *
  * Each reply is judged once. A recount after new replies arrive judges only the new ones, and every
  * reply is judged again only when an input of the rule changes: the hidden lists, the follow list
- * (a follow's reply is never too fast) or the too-fast limit. A reply judged visible while its
- * author's profile had not loaded is judged once more when it has, since a hidden word can be in
- * the profile.
+ * (a follow's reply is never too fast) or the too-fast limit. A reply judged visible while part of
+ * what judges it had not loaded is judged once more when it has: its author's profile (a hidden
+ * word can be in it) or the parent it replies to (a too-fast reply is measured against it).
  *
  * Not thread-safe: one flow at a time calls [count] and [clear].
  */
@@ -37,7 +37,7 @@ class VisibleReplyCounter(
     private val account: Account,
     private val note: Note,
 ) {
-    private enum class Verdict { HIDDEN, VISIBLE, VISIBLE_UNTIL_PROFILE }
+    private enum class Verdict { HIDDEN, VISIBLE, VISIBLE_UNTIL_LOADED }
 
     private var hidden: LiveHiddenUsers? = null
     private var follows: Set<HexKey>? = null
@@ -60,13 +60,12 @@ class VisibleReplyCounter(
         val next = HashMap<Note, Verdict>(replies.size)
         var count = 0
         for (reply in replies) {
-            val profileLoaded = reply.author?.metadataOrNull() != null
             val verdict =
-                verdicts[reply]?.takeUnless { it == Verdict.VISIBLE_UNTIL_PROFILE && profileLoaded }
+                verdicts[reply]?.takeUnless { it == Verdict.VISIBLE_UNTIL_LOADED && !awaitsLoad(reply, hidden) }
                     ?: when {
                         account.isHiddenReply(reply, hidden) -> Verdict.HIDDEN
-                        profileLoaded || hidden.hiddenWordsMatcher.isEmpty -> Verdict.VISIBLE
-                        else -> Verdict.VISIBLE_UNTIL_PROFILE
+                        awaitsLoad(reply, hidden) -> Verdict.VISIBLE_UNTIL_LOADED
+                        else -> Verdict.VISIBLE
                     }
             next[reply] = verdict
             if (verdict != Verdict.HIDDEN) count++
@@ -74,6 +73,12 @@ class VisibleReplyCounter(
         verdicts = next
         return count
     }
+
+    /** Whether part of what judges [reply] has not loaded yet, so a visible verdict may still change. */
+    private fun awaitsLoad(
+        reply: Note,
+        hidden: LiveHiddenUsers,
+    ) = (!hidden.hiddenWordsMatcher.isEmpty && reply.author?.metadataOrNull() == null) || account.isTooFastReplyAwaitingParent(reply)
 
     /** Forgets every verdict, for when the count is not watched: the next [count] judges every reply. */
     fun clear() {

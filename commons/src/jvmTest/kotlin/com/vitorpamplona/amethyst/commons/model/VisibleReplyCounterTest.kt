@@ -29,6 +29,7 @@ import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
+import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.MuteListEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.MuteTag
@@ -158,5 +159,49 @@ class VisibleReplyCounterTest {
 
             consume(wordSpammer.sign<MetadataEvent>(start, MetadataEvent.KIND, emptyArray(), """{"name":"evmnest.cc airdrops"}"""))
             assertEquals(0, counter.count())
+        }
+
+    @Test
+    fun aTooFastReplyWhoseParentLoadsLaterCountsAgain() =
+        runTest {
+            val account = account(UserTag(mutedSpammer.pubKey))
+            val root = rootNote()
+            // A muted account's reply, then a stranger's reply to it two seconds later. Both tag the
+            // root, so both are the root's replies; the first has not loaded when the second is counted.
+            val parent =
+                mutedSpammer.sign<TextNoteEvent>(
+                    start + 600,
+                    TextNoteEvent.KIND,
+                    arrayOf(arrayOf("e", rootEvent.id, "", "root"), arrayOf("p", rootEvent.pubKey)),
+                    "Claim your ETH reward now",
+                )
+            consume(
+                stranger.sign<TextNoteEvent>(
+                    start + 602,
+                    TextNoteEvent.KIND,
+                    arrayOf(arrayOf("e", rootEvent.id, "", "root"), arrayOf("e", parent.id, "", "reply"), arrayOf("p", parent.pubKey)),
+                    "first!",
+                ),
+            )
+            val counter = VisibleReplyCounter(account, root)
+            assertEquals(1, counter.count(), "its parent unknown, the reply cannot be judged too fast yet")
+
+            consume(parent)
+            assertEquals(0, counter.count())
+        }
+
+    @Test
+    fun followingAStrangerCountsTheirFastReply() =
+        runTest {
+            val account = account()
+            val root = rootNote()
+            reply(stranger, rootEvent, start + 2, "first!")
+            val counter = VisibleReplyCounter(account, root)
+            assertEquals(0, counter.count())
+
+            consume(ContactListEvent.create("", arrayOf(arrayOf("p", stranger.pubKey)), NostrSignerInternal(keyPair)))
+            account.kind3FollowList.flow.awaitValue { stranger.pubKey in it.authors }
+
+            assertEquals(1, counter.count(), "a follow's reply is never too fast")
         }
 }
