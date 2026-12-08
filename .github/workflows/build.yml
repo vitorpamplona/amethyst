@@ -36,6 +36,17 @@ jobs:
       - name: Agent config (Claude Code and Codex read the same rules and skills)
         run: tools/agent-hooks/agent_config_check.py
 
+      - name: No raw bidi or zero-width characters in sources (write them as \uXXXX)
+        run: tools/agent-hooks/unicode_controls_check.py
+
+      - name: Icon fonts in step with commons/icons (Amethyst glyphs, Material Symbols subset)
+        # fontTools pinned: the Amethyst outlines are compared point for point, and the committed font
+        # was built with this version. A venv, since the runner's Python is externally managed.
+        run: |
+          python3 -m venv "$RUNNER_TEMP/fonttools"
+          "$RUNNER_TEMP/fonttools/bin/pip" install --quiet fonttools==4.69.1
+          "$RUNNER_TEMP/fonttools/bin/python" tools/agent-hooks/icon_font_check.py
+
       - name: Set up JDK 25
         uses: actions/setup-java@v6.3.0
         with:

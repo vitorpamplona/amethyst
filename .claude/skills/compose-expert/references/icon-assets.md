@@ -1,6 +1,6 @@
 # Robohash avatars
 
-Icons are fonts, not ImageVectors: see `AGENTS.md` "Icons" (Amethyst's `icons/*.kt` compile
+Icons are fonts, not ImageVectors: see `icon-fonts.md` (Amethyst's `icons/*.kt` compile
 into `amethyst_icons.ttf` and draw through `AmethystIconGlyph`; Material icons are
 `MaterialSymbols` from a subset font). Robohash is the one generated vector asset.
 

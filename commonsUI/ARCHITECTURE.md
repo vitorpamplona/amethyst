@@ -77,7 +77,8 @@ is specific to the UI module.
 
 - Icon fonts: `tools/material-symbols-subset/subset.sh` and
   `tools/icon-font/build_icon_font.py` read `icons/` and write
-  `composeResources/font/` in this module (see root `AGENTS.md`, "Icons").
+  `composeResources/font/` in this module (see `.claude/skills/compose-expert/references/icon-fonts.md`;
+  `tools/agent-hooks/icon_font_check.py` catches a stale font).
 - Translations: `tools/strings-translate/` and `tools/strings-migrate/` target
   `commonsUI/src/commonMain/composeResources/`. This is where **every new
   user-visible string** goes, Android-only screens included; the app's own

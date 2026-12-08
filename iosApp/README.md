@@ -166,9 +166,9 @@ Each of these stays off on iOS, and names the plan step that fills it:
 ## App Store packaging
 
 `xcode/Amethyst/PrivacyInfo.xcprivacy` is the privacy manifest (no tracking, no collected data,
-the required-reason APIs with where each is called). `ITSAppUsesNonExemptEncryption` is true: the
-app implements its own end-to-end encryption and Tor, so App Store Connect asks the export
-questions, and the mass-market classification needs the yearly self-classification report. The
+the required-reason APIs with where each is called). `ITSAppUsesNonExemptEncryption` is false: the
+app implements standard end-to-end encryption and Tor, declared exempt under an export exemption
+whose filing has to stay current (`store/README.md`, "Export compliance"). The
 first login accepts the terms of use, as on the Play build.
 
 Release builds go to TestFlight through `.github/workflows/ios-testflight.yml` (a release tag, or

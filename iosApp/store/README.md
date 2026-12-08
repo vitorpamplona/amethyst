@@ -176,24 +176,26 @@ answer is that the build makes no CallKit calls there.
 
 ### Export compliance
 
-`ITSAppUsesNonExemptEncryption` is `true` in the Info.plist, because the app implements standard
-encryption (NIP-44 and NIP-04 for messages, MLS for groups) and includes a Tor client, beyond the
-HTTPS iOS provides. App Store Connect then asks:
+`ITSAppUsesNonExemptEncryption` is `false` in the Info.plist (`xcode/project.yml`). The app
+implements standard encryption (NIP-44 and NIP-04 for messages, MLS for groups) and includes a Tor
+client, beyond the HTTPS iOS provides, and declares it exempt, as Damus, Nostur and White Noise
+declare theirs. With the key set, builds reach App Store Connect already answered, so neither a
+manual upload nor CI stops at "Missing Compliance". With `true`, App Store Connect rejects the
+upload (error 90592) until Apple has reviewed the app's encryption documentation and issued a code
+for `ITSEncryptionExportComplianceCode`.
 
-- Type of encryption: **standard encryption algorithms instead of, or in addition to, the
-  encryption in Apple's operating system**.
-- **Available in France?** App Store Connect asks for the French encryption declaration (ANSSI)
-  for an app with non-exempt encryption sold in France. File the declaration and upload it, or
-  leave France out of Availability until it is filed.
-- US export law: the mass-market classification (EAR 5D992.c, License Exception ENC) needs the
-  annual self-classification report to BIS. Because the whole source is published under MIT, the
-  encryption may instead count as publicly available (EAR 742.15(b)), which needs a one-time email
-  to BIS and the NSA with the repository URL. Which applies is a legal question for the account
-  holder; this file is not legal advice.
+`false` is a legal declaration, not a build setting: it holds only while one of the US export
+exemptions applies and its filing is kept current. Which one is the account holder's call; this
+file is not legal advice. The two that fit an app like this:
 
-Once the classification is settled, Apple can issue an export compliance code. Putting it in
-`ITSEncryptionExportComplianceCode` in `xcode/project.yml` stops App Store Connect from asking on
-every build.
+- Publicly available encryption source code (EAR 742.15(b)): the whole source is published under
+  MIT, so a one-time email to BIS (crypt@bis.doc.gov) and the NSA (enc@nsa.gov) with the
+  repository URL.
+- Mass market (EAR 5D992.c, License Exception ENC): the annual self-classification report to BIS.
+
+App Store Connect still asks about France for an app with encryption sold there (the ANSSI
+declaration): file it, or leave France out of Availability until it is filed. Set the key back to
+`true` if the classification changes, and file the app's encryption documentation first.
 
 ### Sign-in information
 

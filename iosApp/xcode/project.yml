@@ -75,10 +75,11 @@ targets:
         NSLocationWhenInUseUsageDescription: Amethyst uses your approximate location for the "Around me" feed, location chats, the places you choose to tag in posts, and websites you allow to use it in the in-app browser.
         NSLocationDefaultAccuracyReduced: true
         # Export compliance. Beyond the HTTPS iOS provides, the app implements standard encryption
-        # for end-to-end messages (NIP-44, NIP-04, MLS for Marmot groups) and runs Tor (Arti). That is
-        # not exempt, so App Store Connect asks the export questions for each build; the mass-market
-        # classification (EAR 5D992.c) then needs the yearly self-classification report to BIS.
-        ITSAppUsesNonExemptEncryption: true
+        # for end-to-end messages (NIP-44, NIP-04, MLS for Marmot groups) and runs Tor (Arti). It is
+        # declared exempt, as Damus, Nostur and White Noise declare theirs, which keeps App Store
+        # Connect from asking for an export compliance code it has not issued (upload error 90592).
+        # The exemption needs its filing kept current; see store/README.md, "Export compliance".
+        ITSAppUsesNonExemptEncryption: false
         # openLightningWallet asks whether a wallet can take a `lightning:` URL, and the NIP-46 login
         # whether a signer app can take a `nostrconnect:` code (IosAppPlatform.openNostrConnect).
         LSApplicationQueriesSchemes:

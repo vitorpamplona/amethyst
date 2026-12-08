@@ -7,7 +7,7 @@ description: Compose-scoped relay subscriptions in commons/relayClient: observeU
 
 How a composable gets events from relays only while it is on screen. Headless code (amy,
 geode, tests, one-shot fetches) does not use this layer: it uses the `INostrClient`
-extensions — see AGENTS.md › Feature Workflow ("Relay client ops already exist").
+extensions — see AGENTS.md › Where code goes.
 
 ## Where it lives
 
