@@ -56,6 +56,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.discover.DiscoveryFilterAs
 import com.vitorpamplona.amethyst.commons.relayClient.discover.nip90DVMs.DvmHeartbeatSources
 import com.vitorpamplona.amethyst.commons.relayClient.dlists.DListItemsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.drss.DrssShowEpisodesFilterAssembler
+import com.vitorpamplona.amethyst.commons.relayClient.dvms.DvmReplyFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.emojipacks.BrowseEmojiSetsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.event.EventFinderFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.followPacks.FollowPacksFilterAssembler
@@ -215,6 +216,9 @@ class RelaySubscriptionsCoordinator(
 
     // Votes for the poll whose results screen is open.
     val pollResponses = PollResponsesFilterAssembler(cache, client)
+
+    // The reply to the request the open DVM content-discovery screen sent.
+    val dvmReplies = DvmReplyFilterAssembler(client)
     val pictures = PicturesFilterAssembler(client)
     val workouts = WorkoutsFilterAssembler(client)
     val gitRepositories = GitRepositoriesFilterAssembler(client)
@@ -283,6 +287,7 @@ class RelaySubscriptionsCoordinator(
             discovery,
             polls,
             pollResponses,
+            dvmReplies,
             pictures,
             workouts,
             gitRepositories,

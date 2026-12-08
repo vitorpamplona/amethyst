@@ -31,6 +31,7 @@ import com.vitorpamplona.amethyst.commons.audio.VisualizerStyle
 import com.vitorpamplona.amethyst.commons.cashu.ops.toNutzapNotice
 import com.vitorpamplona.amethyst.commons.chats.rooms.markRoomNoteAsRead
 import com.vitorpamplona.amethyst.commons.chats.rooms.rowHasUnread
+import com.vitorpamplona.amethyst.commons.dvms.DvmSentRequest
 import com.vitorpamplona.amethyst.commons.feeds.CardFeedState
 import com.vitorpamplona.amethyst.commons.feeds.FeedState
 import com.vitorpamplona.amethyst.commons.marmot.devices.DeviceGroupAttentionState
@@ -3167,17 +3168,22 @@ open class BaseAccountViewModel(
 
     fun requestDVMContentDiscovery(
         dvmPublicKey: User,
-        onReady: (event: Note) -> Unit,
+        onReady: (DvmSentRequest) -> Unit,
     ) {
         launchSigner {
-            account.requestDVMContentDiscovery(dvmPublicKey) { request, _ ->
-                onReady(LocalCache.getOrCreateNote(request.id))
+            account.requestDVMContentDiscovery(dvmPublicKey) { request, relays ->
+                onReady(DvmSentRequest(LocalCache.getOrCreateNote(request.id), dvmPublicKey.pubkeyHex, relays))
             }
         }
     }
 
-    suspend fun cachedDVMContentDiscovery(pubkeyHex: String): Note? =
+    /**
+     * The request behind [dvm]'s latest answer to us, if it is under 15 minutes old. The relays it
+     * was sent to were not kept, so they are worked out again the way the request picked them.
+     */
+    suspend fun cachedDVMContentDiscovery(dvm: User): DvmSentRequest? =
         withContext(Dispatchers.IO) {
+            val pubkeyHex = dvm.pubkeyHex
             val fifteenMinsAgo = TimeUtils.fifteenMinutesAgo()
             // First check if we have an actual response from the DVM in LocalCache
             val response =
@@ -3194,7 +3200,7 @@ open class BaseAccountViewModel(
 
             // If we have a response, get the tagged Request Event otherwise null
             return@withContext (response?.event as? DvmContentDiscoveryResponseEvent)?.jobRequestId()?.let {
-                LocalCache.getOrCreateNote(it)
+                DvmSentRequest(LocalCache.getOrCreateNote(it), pubkeyHex, account.relaysForDvmRequest(dvm))
             }
         }
 
