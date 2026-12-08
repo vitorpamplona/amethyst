@@ -68,16 +68,16 @@ script: it runs the app's relay client (`amy-expert`, "Relay checks"). If a
 claim is checkable in under a minute, check it before stating it — write
 the failing case first, watch it fail, then explain.
 
-### One experience on Android, iOS and Desktop: build all three
+### One experience on Android, iOS and Desktop: build and test all three
 
 **Goal:** Amethyst offers the same experience on Android, iOS and Desktop: the same features,
 screens, navigation and look, from the shared UI. A platform differs only where its own
 conventions require (system back, menu bar and right-click menus, share sheet, CallKit). A change
 that leaves one platform behind, or lets its style or navigation drift, is not done.
 
-**MANDATORY:** every feature or fix builds for all three apps before you call it done, even one
-for a single platform: shared code that compiles for the JVM can still break Android or iOS.
-Run these one at a time (two at once get OOM-killed in a cloud container):
+**MANDATORY:** every feature or fix is built *and tested* on all three apps before you call it
+done, even one for a single platform: shared code that compiles for the JVM can still break or
+misbehave on Android or iOS. Build one at a time (two at once get OOM-killed in the cloud):
 
 ```bash
 ./gradlew :amethyst:compilePlayDebugKotlin         # Android
@@ -85,22 +85,27 @@ Run these one at a time (two at once get OOM-killed in a cloud container):
 ./gradlew :iosApp:compileKotlinIosSimulatorArm64   # iOS (compiles on Linux too)
 ```
 
-Then check it on each as far as you can (tests, the desktop run below, iOS on a Mac:
-`iosApp/README.md`). Skip a platform only when it can't be built here (no Android SDK; an
-iOS link or run needs a Mac) and say in your report which and why.
+Then test on each with what you have: the unit tests (`./gradlew test`, plus a changed
+module's `androidHostTest`/`iosSimulatorArm64Test`) and the app, using the feature as a user would:
+
+- Android: an emulator or device (`./gradlew :amethyst:installPlayDebug`, `adb`; instrumented
+  tests: `:amethyst:connectedPlayDebugAndroidTest`).
+- iOS: the simulator or a device, on a Mac with Xcode (`iosApp/README.md`).
+- Desktop: the headless run below.
+
+Lower a platform's bar only for what the machine lacks (no Android SDK or emulator; no Mac for
+the iOS link, simulator or Xcode). Report, per platform, what you built, what you ran on what,
+and what you could not and why. Never call a change working on a platform you did not run it on.
 
 **Exception:** a feature that has no place on a platform (Android's NIP-55 signer apps, the
-desktop's coding agents) skips that platform, but every platform that compiles a shared module it
-touched still builds. Say in your report which platforms it leaves out and why.
+desktop's coding agents) skips that platform; every platform compiling a shared module it
+touched is still built and tested. Say in your report which platforms it leaves out and why.
 
-### Run the app before calling a UI change done
+#### Desktop: run it headless
 
-Compiling and unit tests don't show a screen that crashes on open, a missing
-string or a collapsed layout. The desktop app renders the **same shared UI**
-as Android (`AmethystApp` from `commonsUI`: same screens, shell and feeds), so
-running it on the JVM checks the shared code path without a phone. Any change
-under `commonsUI`, `commons` or `desktopApp` that a user can see gets this
-check before you report it done:
+The desktop renders the **same shared UI** (`AmethystApp` from `commonsUI`), so it checks the
+shared code path without a phone. Any visible change under `commonsUI`, `commons` or `desktopApp`
+gets this run:
 
 ```bash
 tools/desktop-run/run-headless.sh start   # Xvfb + :desktopApp:run, waits for paint, screenshots
@@ -109,13 +114,10 @@ tools/desktop-run/run-headless.sh logs    # exceptions first
 tools/desktop-run/run-headless.sh stop    # before any rebuild
 ```
 
-It works in a headless container (Xvfb is enough; no xdotool, no window
-manager). Log in with a public `npub` for a read-only session, and pick the
-screen size to see the phone (bottom bar) or wide (drawer) shell.
+Xvfb is enough (no xdotool, no window manager). Log in with a public `npub` for a
+read-only session, and pick the screen size to see the phone (bottom bar) or wide (drawer) shell.
 `tools/desktop-run/README.md` has the driver commands, accounts, expected
-noise and traps, and `desktop-expert` covers the rest. Say in your report what you
-looked at; if you could not run it, say that instead of implying it works.
-Android-only code (`amethyst/`) still needs a device or emulator.
+noise and traps; `desktop-expert` has the rest.
 
 ## Architecture
 
@@ -274,9 +276,6 @@ version. Quartz is protocol-only — no composables.
 ```bash
 # Run desktop app (the shared UI)
 ./gradlew :desktopApp:run
-
-# Run Android app
-./gradlew :amethyst:installDebug
 
 # Build against a local quartz checkout (../quartz) instead of the published artifact.
 # -PquartzDir on/off changes every classpath: stop the daemons (--stop spares the Kotlin

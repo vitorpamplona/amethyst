@@ -87,7 +87,7 @@ xvfb-run ./gradlew :desktopApp:trainReleaseAotCache        # AOT cache into the 
 ## Verify a UI change by running it (headless too)
 
 The window renders the shared UI, so this is how an agent checks a `commonsUI`/`commons` change for
-real (AGENTS.md "Run the app before calling a UI change done"). `tools/desktop-run/` does it without
+real (AGENTS.md "Desktop: run it headless"). `tools/desktop-run/` does it without
 a display or a window manager: `run-headless.sh start` runs Xvfb + `:desktopApp:run` on a scratch
 profile (`/tmp/amethyst-desktop-run/profile`), waits for the first paint and saves `shot.png`;
 `Drive.java` (pure JDK `java.awt.Robot`) clicks, types, presses keys, scrolls and takes screenshots.
