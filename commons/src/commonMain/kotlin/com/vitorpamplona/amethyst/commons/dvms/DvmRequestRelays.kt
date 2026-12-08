@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.dvms
 
+import androidx.compose.runtime.Stable
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -40,6 +41,7 @@ fun dvmRequestRelays(
         ?: (dvm.allUsedRelays() + hintsForKey(dvm.pubkeyHex))
 
 /** A content-discovery [request] to [dvmPubKey] and the relays it was sent to, where its reply is heard. */
+@Stable
 class DvmSentRequest(
     val request: Note,
     val dvmPubKey: HexKey,

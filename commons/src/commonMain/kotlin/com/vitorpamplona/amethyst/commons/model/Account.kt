@@ -4363,7 +4363,7 @@ class Account(
     fun isThreadMuted(rootHex: HexKey): Boolean = hiddenUsers.flow.value.isThreadMuted(rootHex)
 
     /** Where a content-discovery request to [dvm] goes, and so where its reply is heard. */
-    fun dvmRequestRelays(dvm: User): Set<NormalizedRelayUrl> = dvmRequestRelays(dvm, cache.relayHints::hintsForKey)
+    fun relaysForDvmRequest(dvm: User): Set<NormalizedRelayUrl> = dvmRequestRelays(dvm, cache.relayHints::hintsForKey)
 
     suspend fun requestDVMContentDiscovery(
         dvmPublicKey: User,
@@ -4372,7 +4372,7 @@ class Account(
         val relays = nip65RelayList.inboxFlow.value.toSet()
         val request = signer.sign<DvmContentDiscoveryRequestEvent>(DvmContentDiscoveryRequestEvent.build(dvmPublicKey.pubkeyHex, signer.pubKey, relays))
 
-        val relayList = dvmRequestRelays(dvmPublicKey)
+        val relayList = relaysForDvmRequest(dvmPublicKey)
 
         cache.justConsumeMyOwnEvent(request)
         onReady(request, relayList)

@@ -39,6 +39,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The DVM screen's own reply subscription: one filter per relay the request went to. */
@@ -119,7 +120,7 @@ class FilterDvmRepliesTest {
             val withSince = filterDvmReplies(request, dvm.pubKey, setOf(dvmRelay), since)
 
             assertEquals(withoutSince.map { it.relay to it.filter.toJson() }, withSince.map { it.relay to it.filter.toJson() })
-            withSince.forEach { assertEquals(null, it.filter.since) }
+            withSince.forEach { assertNull(it.filter.since) }
         }
 
     @Test

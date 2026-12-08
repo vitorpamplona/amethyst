@@ -73,6 +73,17 @@ class DvmRequestRelaysTest {
     }
 
     @Test
+    fun whereTheDvmWasSeenPlusHintsWhenItsRelayListNamesNoInbox() =
+        runTest {
+            val dvm = dvm()
+            val list = AdvertisedRelayListEvent.create(listOf(AdvertisedRelayInfo(dvmOutbox, AdvertisedRelayType.WRITE)), dvmSigner)
+            dvm.nip65RelayListNote.loadEvent(list, dvm, emptyList())
+            dvm.addRelayBeingUsed(seenOn, 100)
+
+            assertEquals(setOf(seenOn, hinted), dvmRequestRelays(dvm, hints))
+        }
+
+    @Test
     fun nothingWhenNothingIsKnown() {
         assertTrue(dvmRequestRelays(dvm()) { emptyList() }.isEmpty())
     }

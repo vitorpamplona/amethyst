@@ -3200,7 +3200,7 @@ open class BaseAccountViewModel(
 
             // If we have a response, get the tagged Request Event otherwise null
             return@withContext (response?.event as? DvmContentDiscoveryResponseEvent)?.jobRequestId()?.let {
-                DvmSentRequest(LocalCache.getOrCreateNote(it), pubkeyHex, account.dvmRequestRelays(dvm))
+                DvmSentRequest(LocalCache.getOrCreateNote(it), pubkeyHex, account.relaysForDvmRequest(dvm))
             }
         }
 

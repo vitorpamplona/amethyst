@@ -42,7 +42,7 @@ import com.vitorpamplona.quartz.nip90Dvms.status.DvmStatusEvent
  * of dozens of filters that strict relays refuse as a whole.
  *
  * [since] is ignored: a reply is a handful of events, and asking again from scratch can never skip
- * one.
+ * one. `CursorHolderCoverageTest` lists the sub-assembler under `NO_SINCE` for that reason.
  */
 fun filterDvmReplies(
     request: Note,
