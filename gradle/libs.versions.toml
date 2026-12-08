@@ -96,7 +96,7 @@ djotKmp = "0.1.0"
 # The markdown parser behind the shared document model (commons/content). Apache-2.0 (its POM),
 # multiplatform: JVM, Android (through the JVM artifact) and iOS.
 jetbrainsMarkdown = "0.7.18"
-mlsKmp = "1.5.1"
+mlsKmp = "1.6.0"
 # Pure-Kotlin QUIC v1 + HTTP/3 + WebTransport, split out of this repo into vitorpamplona/quic-kmp.
 quicKmp = "1.3.0"
 # Navigation 3, the Compose Multiplatform build (Apache-2.0): Android, desktop and iOS. The
