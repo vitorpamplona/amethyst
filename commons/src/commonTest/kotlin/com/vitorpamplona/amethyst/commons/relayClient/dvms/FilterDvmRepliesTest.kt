@@ -41,10 +41,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/**
- * The DVM screen's own reply subscription: a filter or two on the relays the request went to, not a
- * place in the shared reply watcher's REQ, which strict relays refuse when many notes are on screen.
- */
+/** The DVM screen's own reply subscription: one filter per relay the request went to. */
 class FilterDvmRepliesTest {
     private fun signer(n: Int) = NostrSignerInternal(KeyPair(n.toString(16).padStart(64, '0').hexToByteArray()))
 

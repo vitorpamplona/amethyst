@@ -39,8 +39,9 @@ fun dvmRequestRelays(
     dvm.inboxRelays()?.toSet()?.ifEmpty { null }
         ?: (dvm.allUsedRelays() + hintsForKey(dvm.pubkeyHex))
 
-/** A content-discovery [request] and the relays it was sent to, where its reply is heard. */
+/** A content-discovery [request] to [dvmPubKey] and the relays it was sent to, where its reply is heard. */
 class DvmSentRequest(
     val request: Note,
+    val dvmPubKey: HexKey,
     val sentTo: Set<NormalizedRelayUrl>,
 )

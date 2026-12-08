@@ -21,8 +21,8 @@
 package com.vitorpamplona.amethyst.commons.relayClient.dvms
 
 import androidx.compose.runtime.Stable
+import com.vitorpamplona.amethyst.commons.dvms.DvmSentRequest
 import com.vitorpamplona.amethyst.commons.model.IAccount
-import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.relayClient.AccountScopedQuery
 import com.vitorpamplona.amethyst.commons.relayClient.composeSubscriptionManagers.ComposeSubscriptionManager
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.PerUniqueIdEoseManager
@@ -30,17 +30,11 @@ import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
-/**
- * One DVM screen waiting for the reply to its [request], which was sent to [sentTo]. A refresh is a
- * new request and so a new state.
- */
+/** One DVM screen waiting for the reply to its [sent] request. A refresh is a new request and so a new state. */
 @Stable
 class DvmReplyQueryState(
-    val request: Note,
-    val dvmPubKey: HexKey,
-    val sentTo: Set<NormalizedRelayUrl>,
+    val sent: DvmSentRequest,
     override val account: IAccount,
 ) : AccountScopedQuery
 
@@ -66,7 +60,7 @@ class DvmReplySubAssembler(
     override fun updateFilter(
         key: DvmReplyQueryState,
         since: SincePerRelayMap?,
-    ): List<RelayBasedFilter> = filterDvmReplies(key.request, key.dvmPubKey, key.sentTo, since)
+    ): List<RelayBasedFilter> = filterDvmReplies(key.sent.request, key.sent.dvmPubKey, key.sent.sentTo, since)
 
-    override fun id(key: DvmReplyQueryState) = key.request.idHex
+    override fun id(key: DvmReplyQueryState) = key.sent.request.idHex
 }

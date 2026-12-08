@@ -26,17 +26,14 @@ import com.vitorpamplona.amethyst.commons.dvms.DvmSentRequest
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.LifecycleAwareKeyDataSourceSubscription
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import com.vitorpamplona.quartz.nip01Core.core.HexKey
 
-/** Listens for [dvmPubKey]'s reply to [sent] for as long as the DVM screen shows it. */
+/** Listens for the DVM's reply to [sent] for as long as the DVM screen shows it. */
 @Composable
 fun DvmReplyFilterAssemblerSubscription(
     sent: DvmSentRequest,
-    dvmPubKey: HexKey,
     accountViewModel: AccountViewModel,
 ) = DvmReplyFilterAssemblerSubscription(
     sent,
-    dvmPubKey,
     accountViewModel.account,
     accountViewModel.dataSources().dvmReplies,
 )
@@ -44,14 +41,13 @@ fun DvmReplyFilterAssemblerSubscription(
 @Composable
 fun DvmReplyFilterAssemblerSubscription(
     sent: DvmSentRequest,
-    dvmPubKey: HexKey,
     account: Account,
     filterAssembler: DvmReplyFilterAssembler,
 ) {
     // A refresh is a new request: the old state leaves, and its REQ with it.
     val state =
-        remember(sent.request, sent.sentTo, dvmPubKey, account) {
-            DvmReplyQueryState(sent.request, dvmPubKey, sent.sentTo, account)
+        remember(sent, account) {
+            DvmReplyQueryState(sent, account)
         }
 
     LifecycleAwareKeyDataSourceSubscription(state, filterAssembler)

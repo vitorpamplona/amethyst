@@ -181,16 +181,13 @@ fun ObserverContentDiscoveryResponse(
     nav: INav,
 ) {
     val noteAuthor = appDefinition.author ?: return
-    val dvmRequestId = sentRequest.request
 
-    // Its own small REQ on the relays the request went to: in the shared reply watcher it was one
-    // filter among dozens, and strict relays refuse such a REQ whole.
-    DvmReplyFilterAssemblerSubscription(sentRequest, noteAuthor.pubkeyHex, accountViewModel)
+    DvmReplyFilterAssemblerSubscription(sentRequest, accountViewModel)
 
     val resultFlow =
-        remember(dvmRequestId) {
+        remember(sentRequest.request) {
             accountViewModel.account.cache
-                .observeLatestEvent<DvmContentDiscoveryResponseEvent>(dvmContentDiscoveryResponseFilter(noteAuthor.pubkeyHex, dvmRequestId.idHex))
+                .observeLatestEvent<DvmContentDiscoveryResponseEvent>(dvmContentDiscoveryResponseFilter(noteAuthor.pubkeyHex, sentRequest.request.idHex))
         }
 
     val latestResponse by resultFlow.collectAsStateWithLifecycle(null)
@@ -199,7 +196,7 @@ fun ObserverContentDiscoveryResponse(
     if (myResponse != null) {
         PrepareViewContentDiscoveryModels(
             noteAuthor,
-            dvmRequestId.idHex,
+            sentRequest.request.idHex,
             myResponse,
             onRefresh,
             accountViewModel,
@@ -208,7 +205,7 @@ fun ObserverContentDiscoveryResponse(
     } else {
         ObserverDvmStatusResponse(
             appDefinition,
-            dvmRequestId.idHex,
+            sentRequest.request.idHex,
             accountViewModel,
             nav,
         )

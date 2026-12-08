@@ -3172,7 +3172,7 @@ open class BaseAccountViewModel(
     ) {
         launchSigner {
             account.requestDVMContentDiscovery(dvmPublicKey) { request, relays ->
-                onReady(DvmSentRequest(LocalCache.getOrCreateNote(request.id), relays))
+                onReady(DvmSentRequest(LocalCache.getOrCreateNote(request.id), dvmPublicKey.pubkeyHex, relays))
             }
         }
     }
@@ -3200,7 +3200,7 @@ open class BaseAccountViewModel(
 
             // If we have a response, get the tagged Request Event otherwise null
             return@withContext (response?.event as? DvmContentDiscoveryResponseEvent)?.jobRequestId()?.let {
-                DvmSentRequest(LocalCache.getOrCreateNote(it), account.dvmRequestRelays(dvm))
+                DvmSentRequest(LocalCache.getOrCreateNote(it), pubkeyHex, account.dvmRequestRelays(dvm))
             }
         }
 

@@ -36,8 +36,7 @@ import com.vitorpamplona.quartz.nip90Dvms.status.DvmStatusEvent
  *
  * Asked on [sentTo], the relays the request was published to, which is where the DVM read it and
  * usually the only place it answers, plus the request's own `relays` tag, where NIP-90 tells it to
- * answer. Not on [Note.relayUrlsForReactions]: that is our inbox plus the relays that have OK'd the
- * request, so a request that was just signed is missing the DVM's relay until its OK arrives.
+ * answer. Not on [Note.relayUrlsForReactions], which lacks the DVM's relay until the request's OK.
  *
  * One small filter per relay, in a REQ of its own: riding the shared reply watcher put it in a REQ
  * of dozens of filters that strict relays refuse as a whole.
@@ -60,8 +59,8 @@ fun filterDvmReplies(
 }
 
 /**
- * One filter for the DVM replies (6300 result, 7000 status) to [requestIds] on [relay]. Shared by
- * the DVM screen and the favourite-feed listener, so both ask the same way.
+ * One filter for the DVM replies (6300 result, 7000 status) to [requestIds] on [relay]. The DVM
+ * screen and the favourite-feed listener both build their filters with it; each picks its relays.
  *
  * [authors] pins the DVM when the caller knows which one answers; null asks for anyone's reply.
  */
