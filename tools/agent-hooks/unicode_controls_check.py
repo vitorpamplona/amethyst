@@ -26,12 +26,12 @@ import subprocess
 import sys
 
 PATTERNS = ("*.kt", "*.kts", "*.java", "*.swift", "*.gradle", "*.py", "*.sh")
-CONTROLS = re.compile("[‪-‮⁦-⁩‎‏؜​-‍﻿⁠]")
-ZWJ = "‍"
+CONTROLS = re.compile("[\u202a-\u202e\u2066-\u2069\u200e\u200f\u061c\u200b-\u200d\ufeff\u2060]")
+ZWJ = "\u200d"
 
 
 def is_emoji_joiner(text, index):
-    """U+200D joining two non-ASCII characters (👩‍👧, 🧘🏻‍♀️) is part of an emoji."""
+    """U+200D joining two non-ASCII characters (👩\u200d👧, 🧘🏻\u200d♀️) is part of an emoji."""
     if text[index] != ZWJ or index == 0 or index + 1 >= len(text):
         return False
     before, after = text[index - 1], text[index + 1]
