@@ -22,14 +22,12 @@ package com.vitorpamplona.amethyst.commons.relayClient.home.nip90AlgoFeeds
 
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.favoriteAlgoFeeds.FavoriteAlgoFeedTopNavPerRelayFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.favoriteAlgoFeeds.FavoriteAlgoFeedTopNavPerRelayFilterSet
+import com.vitorpamplona.amethyst.commons.relayClient.dvms.dvmReplyListenFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
-import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip90Dvms.contentDiscoveryResponse.DvmContentDiscoveryResponseEvent
-import com.vitorpamplona.quartz.nip90Dvms.status.DvmStatusEvent
 
 /**
  * Builds relay REQ filters for a favorite-DVM home feed.
@@ -60,7 +58,7 @@ fun filterHomePostsByAlgoFeedIds(
     if (set.requestIds.isNotEmpty()) {
         val requestIds = set.requestIds.toList()
         set.listenRelays.forEach { relay ->
-            out += responseListenFilter(relay, requestIds)
+            out += dvmReplyListenFilter(relay, requestIds, SubPurpose.HOME_FEED)
         }
     }
 
@@ -101,21 +99,3 @@ private fun contentFetchFilters(
 
     return out
 }
-
-private fun responseListenFilter(
-    relay: NormalizedRelayUrl,
-    requestIds: List<HexKey>,
-) = RelayBasedFilter(
-    relay = relay,
-    filter =
-        ExplainedFilter(
-            purpose = SubPurpose.HOME_FEED,
-            kinds =
-                listOf(
-                    DvmContentDiscoveryResponseEvent.KIND,
-                    DvmStatusEvent.KIND,
-                ),
-            tags = mapOf("e" to requestIds),
-            limit = 10 * requestIds.size,
-        ),
-)

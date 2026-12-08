@@ -38,14 +38,15 @@
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
             android:value="com.vitorpamplona.amethyst.service.cast.chromecast.AmethystCastOptionsProvider" />
 
-        <!-- Gemini / system-agent bridge via androidx.appfunctions
-             (pre-stable as of May 2026). The androidx-provided
-             PlatformAppFunctionService (registered automatically via
-             manifest merging by the library) dispatches to plain Kotlin
-             classes annotated with @AppFunction (see
-             com.vitorpamplona.amethyst.appfunctions.AmethystAppFunctions).
-             Play flavor only — the F-Droid channel ships without the
-             alpha Google AI dependency.
+        <!-- Gemini / system-agent bridge via androidx.appfunctions 1.0.
+             The appfunctions KSP compiler generates
+             AmethystAppFunctionService from the @AppFunctionServiceEntryPoint
+             class com.vitorpamplona.amethyst.appfunctions.AmethystAppFunctions,
+             plus the amethyst_app_functions.xml asset that describes its
+             functions. The library ships app_functions_schema.xsd and the
+             enablePlatformAppFunctionService flag, true from API 36, the
+             service's minimum. Play flavor only: the F-Droid channel ships
+             without the Google AI dependency.
 
              The `app_metadata` property below gives the system agent a
              user-facing summary of what this app exposes. Without it,
@@ -54,6 +55,23 @@
         <property
             android:name="android.app.appfunctions.app_metadata"
             android:resource="@xml/app_metadata" />
+
+        <service
+            android:name=".appfunctions.AmethystAppFunctionService"
+            android:enabled="@bool/enablePlatformAppFunctionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_APP_FUNCTION_SERVICE"
+            tools:targetApi="36">
+            <property
+                android:name="android.app.appfunctions.schema"
+                android:value="app_functions_schema.xsd" />
+            <property
+                android:name="android.app.appfunctions.v2"
+                android:value="amethyst_app_functions.xml" />
+            <intent-filter>
+                <action android:name="android.app.appfunctions.AppFunctionService" />
+            </intent-filter>
+        </service>
 
     </application>
 

@@ -75,6 +75,7 @@ class CursorHolderCoverageTest {
                 "AccountGiftWrapsEoseManager" to FIXED_FLOOR,
                 "ChatroomListNip04SubAssembler" to FIXED_FLOOR,
                 "ChatroomNip04SubAssembler" to FIXED_FLOOR,
+                "DvmReplySubAssembler" to NO_SINCE,
                 "MarmotGroupEventsEoseManager" to NO_SINCE,
                 "ProfileAppRecommendationsSubAssembler" to NO_SINCE,
                 "SubscribedMuteSetsEoseManager" to NO_SINCE,
