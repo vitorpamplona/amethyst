@@ -22,7 +22,7 @@ TAG="${1:?usage: regenerate-gradle-sources.sh vX.Y.Z}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$(dirname "$HERE")"
 WORK="$(cd "$HERE/../../../../.." && pwd)/build/flathub-regen/$TAG"
-JBR_BUILD=21.0.11-linux-%s-b1163.116   # keep in step with the manifest's jbrsdk sources
+JBR_BUILD=25.0.4.1-linux-%s-b635.79   # keep in step with the manifest's jbrsdk sources and .github/actions/setup-jbr
 mkdir -p "$WORK/dl"
 
 curl -fsSL -o "$WORK/dl/src.tar.gz" "https://github.com/vitorpamplona/amethyst/archive/refs/tags/$TAG.tar.gz"

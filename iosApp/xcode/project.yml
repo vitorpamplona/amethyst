@@ -120,8 +120,9 @@ targets:
         script: |
           cd "$SRCROOT/../.."
           # Xcode keeps the environment it was launched with, so an inherited JAVA_HOME can name a
-          # JDK that has since been upgraded away. Ask the system for the current JDK 21 instead.
-          if JDK=$(/usr/libexec/java_home -v 21 2>/dev/null); then export JAVA_HOME="$JDK"; fi
+          # JDK that has since been upgraded away. Ask the system for the current JDK 25 instead, the
+          # one CI builds on.
+          if JDK=$(/usr/libexec/java_home -v 25 2>/dev/null); then export JAVA_HOME="$JDK"; fi
           ./gradlew :iosApp:embedAndSignAppleFrameworkForXcode
       - name: Stamp the app version (gradle/libs.versions.toml)
         basedOnDependencyAnalysis: false

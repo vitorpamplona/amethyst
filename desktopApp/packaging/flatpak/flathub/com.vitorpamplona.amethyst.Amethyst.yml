@@ -87,14 +87,14 @@ modules:
         sha256: 2ae3bac2e9c191c502fdbb56a14ebabfa2659272e674a84979ab1136b0632427
 
       - type: file
-        url: https://cache-redirector.jetbrains.com/intellij-jbr/jbrsdk-21.0.11-linux-x64-b1163.116.tar.gz
-        sha256: 097bf328b5bf5a236c095b8c8e5204c0eda91e5baa06b37383a7754b10671d8b
+        url: https://cache-redirector.jetbrains.com/intellij-jbr/jbrsdk-25.0.4.1-linux-x64-b635.79.tar.gz
+        sha256: 37d4a7c0438c635de7d501af9360488bdf1bc595db373522d1ba237aa1e3bc6b
         dest-filename: jbrsdk.tar.gz
         only-arches:
           - x86_64
       - type: file
-        url: https://cache-redirector.jetbrains.com/intellij-jbr/jbrsdk-21.0.11-linux-aarch64-b1163.116.tar.gz
-        sha256: 21ff925581865d97da97df5c8bdb2ab320dbf6aa609a6556efe3c9a7a7c62db2
+        url: https://cache-redirector.jetbrains.com/intellij-jbr/jbrsdk-25.0.4.1-linux-aarch64-b635.79.tar.gz
+        sha256: 5a4df4f511217fa2cc30d7586d3e820400192fc98b688c68a37ac4d86b7cacb8
         dest-filename: jbrsdk.tar.gz
         only-arches:
           - aarch64

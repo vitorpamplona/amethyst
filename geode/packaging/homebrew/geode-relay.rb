@@ -38,8 +38,8 @@
 class GeodeRelay < Formula
   desc "Standalone Nostr relay from the Amethyst project"
   homepage "https://github.com/vitorpamplona/amethyst"
-  url "https://github.com/vitorpamplona/amethyst/releases/download/v1.22.0/geode-1.22.0-jvm.tar.gz"
-  sha256 "0a7bf1d8c9c7800b4512fceca290d26134cd9022bfccd7e1d849d6bc31e0c12f"
+  url "https://github.com/vitorpamplona/amethyst/releases/download/v1.22.1/geode-1.22.1-jvm.tar.gz"
+  sha256 "484190a47cdb049b82f7cb269e1bfafac3a7e17e975e4fbb11cee7c40281e5e5"
   license "MIT"
 
   # Lets homebrew-core's BrewTestBot auto-open version-bump PRs when a new
