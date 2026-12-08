@@ -879,7 +879,8 @@ fun ReplyCounter(
 ) {
     val repliesState by observeNoteReplyCount(baseNote, accountViewModel)
 
-    SlidingAnimationCount(repliesState, textColor, accountViewModel)
+    // Nothing until the replies are counted, off the main thread; the first count then shows without a slide.
+    repliesState?.let { SlidingAnimationCount(it, textColor, accountViewModel) }
 }
 
 @Composable

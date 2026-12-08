@@ -26,10 +26,12 @@ import com.vitorpamplona.amethyst.commons.muteSets.awaitValue
 import com.vitorpamplona.amethyst.commons.muteSets.testAccount
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.MuteListEvent
+import com.vitorpamplona.quartz.nip51Lists.muteList.tags.MuteTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.UserTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.WordTag
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -45,9 +47,10 @@ import kotlin.test.assertEquals
 /**
  * A reply counter counts only the replies the thread screen shows: a reply from a muted author, one
  * carrying a hidden word or one arriving too fast is left out, so a note whose only replies are
- * muted spam shows none.
+ * muted spam shows none. The counter judges each reply once, so these also check that a reply
+ * judged before a mute, or before its author's profile loaded, is judged again.
  */
-class AccountVisibleReplyCountTest {
+class VisibleReplyCounterTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val client = MuteSetScreenHarness.RecordingClient(scope = scope)
 
@@ -84,37 +87,72 @@ class AccountVisibleReplyCountTest {
         ),
     )
 
+    private suspend fun account(vararg mutes: MuteTag): Account {
+        val signer = NostrSignerInternal(keyPair)
+        consume(MuteListEvent.create(publicMutes = mutes.toList(), signer = signer))
+        return testAccount(AccountSettings(keyPair), signer, client, scope).also { account ->
+            account.hiddenUsers.flow.awaitValue { hidden -> mutes.all { (it is WordTag && it.word in hidden.hiddenWords) || (it is UserTag && it.pubKey in hidden.hiddenUsers) } }
+        }
+    }
+
     @Test
     fun repliesTheUserHidLeaveTheCount() =
         runTest {
-            val signer = NostrSignerInternal(keyPair)
-            consume(
-                MuteListEvent.create(
-                    publicMutes = listOf(UserTag(mutedSpammer.pubKey), WordTag("evmnest")),
-                    signer = signer,
-                ),
-            )
-            val account = testAccount(AccountSettings(keyPair), signer, client, scope)
-            account.hiddenUsers.flow.awaitValue { mutedSpammer.pubKey in it.hiddenUsers && "evmnest" in it.hiddenWords }
+            val account = account(UserTag(mutedSpammer.pubKey), WordTag("evmnest"))
 
             // Minutes apart, so no reply is hidden for coming too fast.
             val start = TimeUtils.now() - 3_600
             val rootEvent = author.sign<TextNoteEvent>(start, TextNoteEvent.KIND, emptyArray(), "a note")
             val root = consume(rootEvent)
-            assertEquals(0, account.visibleReplyCount(root))
+            val counter = VisibleReplyCounter(account, root)
+            assertEquals(0, counter.count())
 
             reply(mutedSpammer, rootEvent, start + 600, "Claim your ETH reward now")
             reply(wordSpammer, rootEvent, start + 1_200, "Verify here: https://ai.evmnest.cc/?ref=x")
             assertEquals(2, root.replies.size)
-            assertEquals(0, account.visibleReplyCount(root), "only hidden replies: nothing to count")
+            assertEquals(0, counter.count(), "only hidden replies: nothing to count")
 
             reply(friend, rootEvent, start + 1_800, "nice note")
             assertEquals(3, root.replies.size)
-            assertEquals(1, account.visibleReplyCount(root))
+            assertEquals(1, counter.count())
 
             // A stranger's reply inside the default too-fast limit is hidden like a muted one.
             reply(stranger, rootEvent, start + 2, "first!")
             assertEquals(4, root.replies.size)
-            assertEquals(1, account.visibleReplyCount(root))
+            assertEquals(1, counter.count())
+        }
+
+    @Test
+    fun aMuteAfterTheRepliesWereCountedCountsThemAgain() =
+        runTest {
+            val account = account(WordTag("evmnest"))
+            val start = TimeUtils.now() - 3_600
+            val rootEvent = author.sign<TextNoteEvent>(start, TextNoteEvent.KIND, emptyArray(), "a note")
+            val root = consume(rootEvent)
+            reply(friend, rootEvent, start + 600, "nice note")
+            reply(mutedSpammer, rootEvent, start + 1_200, "Claim your ETH reward now")
+            val counter = VisibleReplyCounter(account, root)
+            assertEquals(2, counter.count())
+
+            val signer = NostrSignerInternal(keyPair)
+            consume(MuteListEvent.create(publicMutes = listOf(WordTag("evmnest"), UserTag(mutedSpammer.pubKey)), signer = signer, createdAt = TimeUtils.now() + 1))
+            account.hiddenUsers.flow.awaitValue { mutedSpammer.pubKey in it.hiddenUsers }
+
+            assertEquals(1, counter.count())
+        }
+
+    @Test
+    fun aHiddenWordInAProfileThatLoadsLaterCountsTheReplyAgain() =
+        runTest {
+            val account = account(WordTag("evmnest"))
+            val start = TimeUtils.now() - 3_600
+            val rootEvent = author.sign<TextNoteEvent>(start, TextNoteEvent.KIND, emptyArray(), "a note")
+            val root = consume(rootEvent)
+            reply(wordSpammer, rootEvent, start + 600, "Claim your ETH reward now")
+            val counter = VisibleReplyCounter(account, root)
+            assertEquals(1, counter.count(), "no profile yet: nothing hides it")
+
+            consume(wordSpammer.sign<MetadataEvent>(start, MetadataEvent.KIND, emptyArray(), """{"name":"evmnest.cc airdrops"}"""))
+            assertEquals(0, counter.count())
         }
 }

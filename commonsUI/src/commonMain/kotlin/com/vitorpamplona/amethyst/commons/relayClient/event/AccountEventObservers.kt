@@ -102,7 +102,7 @@ fun observeNoteReplies(
 fun observeNoteReplyCount(
     note: Note,
     accountViewModel: AccountViewModel,
-): State<Int> = sharedObserveNoteReplyCount(note, accountViewModel, accountViewModel.dataSources().eventFinder)
+): State<Int?> = sharedObserveNoteReplyCount(note, accountViewModel, accountViewModel.dataSources().eventFinder)
 
 @Composable
 fun observeNoteMinichatReplyCount(

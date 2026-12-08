@@ -247,7 +247,8 @@ private fun ScreenTab(
     // A dot for news since the user last looked at this tab.
     val activity = rememberRouteActivity(entry.route, accountViewModel)
     var seen by remember(entry.id) { mutableStateOf(activity) }
-    LaunchedEffect(selected, activity) { if (selected) seen = activity }
+    // A route's activity can arrive after the tab does (a note's reply count is counted off the main thread).
+    LaunchedEffect(selected, activity) { if (selected || seen == null) seen = activity }
     val unread = !selected && activity != null && seen != null && activity != seen
 
     val base =

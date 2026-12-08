@@ -228,15 +228,15 @@ fun observeNoteReplies(
 
 /**
  * Count of [note]'s replies the thread screen shows: replies [Account.isHiddenReply] leaves out
- * (muted or blocked authors, spammers, hidden words, too-fast strangers…) are not counted. See
- * [BaseAccountViewModel.createVisibleReplyCountFlow].
+ * (muted or blocked authors, spammers, hidden words, too-fast strangers…) are not counted. Null
+ * until first counted, off the main thread: see [BaseAccountViewModel.createVisibleReplyCountFlow].
  */
 @Composable
 fun observeNoteReplyCount(
     note: Note,
     accountViewModel: BaseAccountViewModel,
     dataSource: EventFinderFilterAssembler,
-): State<Int> {
+): State<Int?> {
     // Subscribe in the relay for changes in this note.
     EventFinderFilterAssemblerSubscription(note, accountViewModel.account, dataSource)
 

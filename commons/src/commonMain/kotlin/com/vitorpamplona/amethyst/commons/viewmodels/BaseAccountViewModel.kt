@@ -45,6 +45,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.ReactionRowItem
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.VideoPlayerButtonItem
+import com.vitorpamplona.amethyst.commons.model.VisibleReplyCounter
 import com.vitorpamplona.amethyst.commons.model.ZapAmountCommentNotification
 import com.vitorpamplona.amethyst.commons.model.ZapraiserStatus
 import com.vitorpamplona.amethyst.commons.model.backups.ReplaceableBackupConflict
@@ -967,33 +968,35 @@ open class BaseAccountViewModel(
                     noteMustShowExpandButtonFlows.put(note, it)
                 }
 
-    private val visibleReplyCountFlows = LruCache<Note, StateFlow<Int>>(300)
+    private val visibleReplyCountFlows = LruCache<Note, StateFlow<Int?>>(300)
 
     /**
-     * [Account.visibleReplyCount] of [note], redone when a reply arrives and when an input of
-     * [Account.isHiddenReply] changes: the hidden lists, the follow list (a follow's reply is never
-     * too fast) and the too-fast limit. Cached per note, so a card scrolled back into view does not
-     * count its replies again on the main thread. It keeps its last count while idle (no replay
-     * expiry: a counter must not fall back to the count it was created with) and counts again as soon
-     * as it restarts, instead of waiting for the first sample.
+     * The replies to [note] the thread screen shows ([VisibleReplyCounter]), or null until they
+     * are first counted. Counted off the main thread, first as soon as the flow starts, then when a
+     * reply arrives (sampled) and when an input of [Account.isHiddenReply] changes: the hidden
+     * lists, the follow list (a follow's reply is never too fast) and the too-fast limit. The counter
+     * judges each reply once, so a new reply costs one check, not a pass over every reply.
+     *
+     * Cached per note, so a card scrolled back into view shows its count at once. It keeps its last
+     * count while idle (no replay expiry: a counter must not fall back to null) and counts again
+     * when it restarts.
      */
     @OptIn(FlowPreview::class)
-    fun createVisibleReplyCountFlow(note: Note): StateFlow<Int> =
+    fun createVisibleReplyCountFlow(note: Note): StateFlow<Int?> =
         visibleReplyCountFlows.get(note)
-            ?: combine(
-                // Cold wrapper, as in createMustShowExpandButtonFlows: re-resolves `flow()` on restart.
-                flow { emitAll(note.flow().replies.stateFlow) }.sample(200),
-                account.hiddenUsers.flow,
-                account.kind3FollowList.flow,
-                account.settings.syncedSettings.security.hideRepliesFasterThanSeconds,
-            ) { _, _, _, _ -> account.visibleReplyCount(note) }
-                .onStart { emit(account.visibleReplyCount(note)) }
-                .flowOn(Dispatchers.Default)
-                .stateIn(
-                    viewModelScope,
-                    SharingStarted.WhileSubscribed(10000),
-                    account.visibleReplyCount(note),
-                ).also {
+            ?: VisibleReplyCounter(account, note)
+                .let { counter ->
+                    combine(
+                        // Cold wrapper, as in createMustShowExpandButtonFlows: re-resolves `flow()` on restart.
+                        flow { emitAll(note.flow().replies.stateFlow) }.sample(200),
+                        account.hiddenUsers.flow,
+                        account.kind3FollowList.flow,
+                        account.settings.syncedSettings.security.hideRepliesFasterThanSeconds,
+                    ) { _, _, _, _ -> counter.count() }
+                        .onStart { emit(counter.count()) }
+                        .flowOn(Dispatchers.Default)
+                        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(10000), null)
+                }.also {
                     visibleReplyCountFlows.put(note, it)
                 }
 

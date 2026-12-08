@@ -4595,12 +4595,6 @@ class Account(
         hidden: LiveHiddenUsers,
     ): Boolean = reply.isHiddenFor(hidden) || isTooFastReply(reply)
 
-    /** The replies to [note] the thread screen shows, so a reply counter never counts one the user hid. */
-    fun visibleReplyCount(note: Note): Int {
-        val hidden = hiddenUsers.flow.value
-        return note.replies.count { !isHiddenReply(it, hidden) }
-    }
-
     /**
      * True if [note] is a Concord channel message whose author is banned in that
      * community's current fold. Bans are per-community (not global mutes), so they
