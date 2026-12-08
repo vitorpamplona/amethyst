@@ -47,13 +47,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.dvms.DvmSentRequest
 import com.vitorpamplona.amethyst.commons.dvms.dal.DvmContentDiscoveryFeedViewModel
 import com.vitorpamplona.amethyst.commons.dvms.dvmContentDiscoveryResponseFilter
 import com.vitorpamplona.amethyst.commons.dvms.dvmStatusFilter
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
+import com.vitorpamplona.amethyst.commons.relayClient.dvms.DvmReplyFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteAndMap
-import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.event.EventFinderFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.dvm_looking_for_app
 import com.vitorpamplona.amethyst.commons.resources.dvm_pay_amount_to_dvm
@@ -135,31 +136,31 @@ fun DvmContentDiscoveryScreen(
     val appDef = appDefinition.event as? AppDefinitionEvent
     val heartbeatFresh = if (appDef != null) rememberDvmHeartbeatFresh(appDef.address(), accountViewModel) else null
 
-    var requestEventID by
+    var sentRequest by
         remember(appDefinition) {
-            mutableStateOf<Note?>(null)
+            mutableStateOf<DvmSentRequest?>(null)
         }
 
     val onRefresh = {
         accountViewModel.requestDVMContentDiscovery(noteAuthor) {
-            requestEventID = it
+            sentRequest = it
         }
     }
 
     LaunchedEffect(key1 = appDefinition) {
-        val existingResult = accountViewModel.cachedDVMContentDiscovery(noteAuthor.pubkeyHex)
+        val existingResult = accountViewModel.cachedDVMContentDiscovery(noteAuthor)
         if (existingResult == null) {
             onRefresh()
         } else {
-            requestEventID = existingResult
+            sentRequest = existingResult
         }
     }
 
     RefresheableBox(onRefresh = onRefresh) {
         Box(modifier = Modifier.fillMaxSize()) {
-            val myRequestEventID = requestEventID
-            if (myRequestEventID != null) {
-                ObserverContentDiscoveryResponse(appDefinition, myRequestEventID, onRefresh, accountViewModel, nav)
+            val mySentRequest = sentRequest
+            if (mySentRequest != null) {
+                ObserverContentDiscoveryResponse(appDefinition, mySentRequest, onRefresh, accountViewModel, nav)
             } else {
                 // TODO: Make a good splash screen with loading animation for this DVM.
                 FeedEmptyWithStatus(appDefinition, stringRes(Res.string.dvm_requesting_job), accountViewModel, nav)
@@ -174,14 +175,17 @@ fun DvmContentDiscoveryScreen(
 @Composable
 fun ObserverContentDiscoveryResponse(
     appDefinition: Note,
-    dvmRequestId: Note,
+    sentRequest: DvmSentRequest,
     onRefresh: () -> Unit,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
     val noteAuthor = appDefinition.author ?: return
+    val dvmRequestId = sentRequest.request
 
-    EventFinderFilterAssemblerSubscription(dvmRequestId, accountViewModel)
+    // Its own small REQ on the relays the request went to: in the shared reply watcher it was one
+    // filter among dozens, and strict relays refuse such a REQ whole.
+    DvmReplyFilterAssemblerSubscription(sentRequest, noteAuthor.pubkeyHex, accountViewModel)
 
     val resultFlow =
         remember(dvmRequestId) {

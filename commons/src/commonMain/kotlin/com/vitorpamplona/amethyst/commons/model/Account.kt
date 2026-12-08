@@ -31,6 +31,7 @@ import com.vitorpamplona.amethyst.commons.connectedApps.signers.InMemoryNostrSig
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermissionLedger
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermissionStore
 import com.vitorpamplona.amethyst.commons.defaults.Constants
+import com.vitorpamplona.amethyst.commons.dvms.dvmRequestRelays
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.EventProcessor
 import com.vitorpamplona.amethyst.commons.model.IAccount
@@ -4361,6 +4362,9 @@ class Account(
 
     fun isThreadMuted(rootHex: HexKey): Boolean = hiddenUsers.flow.value.isThreadMuted(rootHex)
 
+    /** Where a content-discovery request to [dvm] goes, and so where its reply is heard. */
+    fun dvmRequestRelays(dvm: User): Set<NormalizedRelayUrl> = dvmRequestRelays(dvm, cache.relayHints::hintsForKey)
+
     suspend fun requestDVMContentDiscovery(
         dvmPublicKey: User,
         onReady: (event: DvmContentDiscoveryRequestEvent, relays: Set<NormalizedRelayUrl>) -> Unit,
@@ -4368,12 +4372,10 @@ class Account(
         val relays = nip65RelayList.inboxFlow.value.toSet()
         val request = signer.sign<DvmContentDiscoveryRequestEvent>(DvmContentDiscoveryRequestEvent.build(dvmPublicKey.pubkeyHex, signer.pubKey, relays))
 
-        val relayList =
-            dvmPublicKey.inboxRelays()?.toSet()?.ifEmpty { null }
-                ?: (dvmPublicKey.allUsedRelays() + cache.relayHints.hintsForKey(dvmPublicKey.pubkeyHex))
+        val relayList = dvmRequestRelays(dvmPublicKey)
 
         cache.justConsumeMyOwnEvent(request)
-        onReady(request, relayList.toSet())
+        onReady(request, relayList)
         delay(100)
         client.publish(request, relayList)
     }
