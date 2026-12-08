@@ -9935,4 +9935,15 @@
     <string name="poll_results_loaded_line">%1$s%2$s</string>
     <string name="nest_mute">ミュート</string>
     <string name="nest_unmute">ミュート解除</string>
+    <string name="assistant_card_blossom_delete">ファイル %1$s を %2$s から削除します。</string>
+    <string name="assistant_card_blossom_mirror">ファイル %1$s を %2$s にコピーします。</string>
+    <string name="assistant_card_blossom_request">メディアサーバーに %1$s %2$s を送信します。</string>
+    <string name="assistant_card_blossom_request_signed">あなたとして署名し、「%1$s」を許可します。</string>
+    <string name="assistant_card_event_content">内容: %1$s</string>
+    <string name="assistant_card_event_publish">あなたとして kind %1$s のイベントに署名し、%2$s に公開します。</string>
+    <string name="assistant_card_event_replaces">現在の kind %1$s のイベントを置き換えます。含まれていない内容は失われます。</string>
+    <string name="assistant_card_event_send_signed">%1$s が署名したイベント (kind %2$s) を %3$s に公開します。</string>
+    <string name="assistant_card_event_sign_only">あなたとして kind %1$s のイベントに署名しますが、公開はしません。受け取った人は後で公開できます。</string>
+    <string name="assistant_card_event_tags">タグ: %1$s</string>
+    <string name="assistant_card_relay_auth">あなたとして %1$s にログインします (NIP-42)。リレーはあなたが誰かを知ります。</string>
 </resources>

@@ -40,7 +40,8 @@ class AssistantToolSpec(
 
 /**
  * The assistant's tool servers beyond settings, the account basics and the screen: navigation,
- * social actions, messages, publishing, reading and the account's configuration. Each is bound to
+ * social actions, messages, publishing, reading, the account's configuration, and raw relays and
+ * Blossom servers. Each is bound to
  * the screen that shows the assistant, like the others ([ClaudeCodeService.bindAssistant]).
  */
 object AssistantTools {
@@ -54,6 +55,8 @@ object AssistantTools {
             ObserverToolServer.SPEC,
             MessagesToolServer.SPEC,
             ReadingToolServer.SPEC,
+            RelayToolServer.SPEC,
+            BlossomToolServer.SPEC,
         )
 
     /** Whether [toolName] (`mcp__server__tool`) belongs to one of [SPECS]. */

@@ -10962,4 +10962,15 @@
     <string name="wiki_body_placeholder">Escreva em Djot: _ênfase_, *negrito*, `código` e [Outro tópico][] para criar um link para ele.</string>
     <string name="wiki_preview_empty">Nada para pré-visualizar ainda.</string>
     <string name="nest_open_room">Abrir a sala</string>
+    <string name="assistant_card_blossom_delete">Excluir o arquivo %1$s de %2$s.</string>
+    <string name="assistant_card_blossom_mirror">Copiar o arquivo %1$s para %2$s.</string>
+    <string name="assistant_card_blossom_request">Enviar %1$s %2$s para um servidor de mídia.</string>
+    <string name="assistant_card_blossom_request_signed">Assinado como você, permitindo “%1$s”.</string>
+    <string name="assistant_card_event_content">Conteúdo: %1$s</string>
+    <string name="assistant_card_event_publish">Assinar um evento kind %1$s como você e publicá-lo em %2$s.</string>
+    <string name="assistant_card_event_replaces">Ele substitui seu evento kind %1$s atual: o que ele deixar de fora será perdido.</string>
+    <string name="assistant_card_event_send_signed">Publicar um evento assinado por %1$s (kind %2$s) em %3$s.</string>
+    <string name="assistant_card_event_sign_only">Assinar um evento kind %1$s como você, sem publicá-lo. Quem o receber poderá publicá-lo depois.</string>
+    <string name="assistant_card_event_tags">Tags: %1$s</string>
+    <string name="assistant_card_relay_auth">Entrar em %1$s como você (NIP-42): o relay fica sabendo quem você é.</string>
 </resources>

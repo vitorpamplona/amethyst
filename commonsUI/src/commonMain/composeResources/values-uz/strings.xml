@@ -2989,4 +2989,15 @@
     <string name="event_sync_events_sent">Qayta taqsimlangan voqealar · Yangi: %1$d · Yuborilgan: %2$d · Qabul qilingan: %3$d</string>
     <string name="nest_mute">Ovozni o'chirish</string>
     <string name="nest_unmute">Ovozni yoqish</string>
+    <string name="assistant_card_blossom_delete">%1$s faylini %2$s dan o'chirish.</string>
+    <string name="assistant_card_blossom_mirror">%1$s faylini %2$s ga nusxalash.</string>
+    <string name="assistant_card_blossom_request">Media serverga %1$s %2$s yuborish.</string>
+    <string name="assistant_card_blossom_request_signed">Sizning nomingizdan imzolangan, “%1$s” ga ruxsat beradi.</string>
+    <string name="assistant_card_event_content">Mazmun: %1$s</string>
+    <string name="assistant_card_event_publish">Sizning nomingizdan kind %1$s hodisasini imzolash va uni %2$s ga e'lon qilish.</string>
+    <string name="assistant_card_event_replaces">U joriy kind %1$s hodisangizni almashtiradi: unda bo'lmagan hamma narsa yo'qoladi.</string>
+    <string name="assistant_card_event_send_signed">%1$s imzolagan hodisani (kind %2$s) %3$s ga e'lon qilish.</string>
+    <string name="assistant_card_event_sign_only">Sizning nomingizdan kind %1$s hodisasini e'lon qilmasdan imzolash. Uni olgan har kim keyinroq e'lon qilishi mumkin.</string>
+    <string name="assistant_card_event_tags">Teglar: %1$s</string>
+    <string name="assistant_card_relay_auth">Sizning nomingizdan %1$s ga kirish (NIP-42): relay kimligingizni biladi.</string>
 </resources>

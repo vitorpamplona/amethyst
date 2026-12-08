@@ -10962,4 +10962,15 @@
     <string name="wiki_body_placeholder">Skriv i Djot: _betoning_, *fetstil*, `kod` och [Ett annat ämne][] för att länka till det.</string>
     <string name="wiki_preview_empty">Inget att förhandsgranska än.</string>
     <string name="nest_open_room">Öppna rummet</string>
+    <string name="assistant_card_blossom_delete">Radera filen %1$s från %2$s.</string>
+    <string name="assistant_card_blossom_mirror">Kopiera filen %1$s till %2$s.</string>
+    <string name="assistant_card_blossom_request">Skicka %1$s %2$s till en mediaserver.</string>
+    <string name="assistant_card_blossom_request_signed">Signerad i ditt namn, tillåter ”%1$s”.</string>
+    <string name="assistant_card_event_content">Innehåll: %1$s</string>
+    <string name="assistant_card_event_publish">Signera en händelse av typ %1$s i ditt namn och publicera den på %2$s.</string>
+    <string name="assistant_card_event_replaces">Den ersätter din nuvarande händelse av typ %1$s: det den utelämnar försvinner.</string>
+    <string name="assistant_card_event_send_signed">Publicera en händelse signerad av %1$s (typ %2$s) på %3$s.</string>
+    <string name="assistant_card_event_sign_only">Signera en händelse av typ %1$s i ditt namn, utan att publicera den. Den som får den kan publicera den senare.</string>
+    <string name="assistant_card_event_tags">Taggar: %1$s</string>
+    <string name="assistant_card_relay_auth">Logga in på %1$s i ditt namn (NIP-42): reläet får veta vem du är.</string>
 </resources>

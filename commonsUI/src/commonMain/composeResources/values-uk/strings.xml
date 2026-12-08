@@ -3202,4 +3202,15 @@
     <string name="event_sync_events_sent">Перерозподілені події · Нові: %1$d · Надіслані: %2$d · Отримані: %3$d</string>
     <string name="nest_mute">Вимкнути звук</string>
     <string name="nest_unmute">Увімкнути звук</string>
+    <string name="assistant_card_blossom_delete">Видалити файл %1$s з %2$s.</string>
+    <string name="assistant_card_blossom_mirror">Скопіювати файл %1$s на %2$s.</string>
+    <string name="assistant_card_blossom_request">Надіслати %1$s %2$s на медіасервер.</string>
+    <string name="assistant_card_blossom_request_signed">Підписано від вашого імені, дозволяє «%1$s».</string>
+    <string name="assistant_card_event_content">Вміст: %1$s</string>
+    <string name="assistant_card_event_publish">Підписати від вашого імені подію kind %1$s і опублікувати її на %2$s.</string>
+    <string name="assistant_card_event_replaces">Вона замінює вашу поточну подію kind %1$s: усе, чого в ній немає, буде втрачено.</string>
+    <string name="assistant_card_event_send_signed">Опублікувати подію, підписану %1$s (kind %2$s), на %3$s.</string>
+    <string name="assistant_card_event_sign_only">Підписати від вашого імені подію kind %1$s, не публікуючи її. Будь-хто, хто її отримає, зможе опублікувати її пізніше.</string>
+    <string name="assistant_card_event_tags">Теги: %1$s</string>
+    <string name="assistant_card_relay_auth">Увійти на %1$s від вашого імені (NIP-42): relay дізнається, хто ви.</string>
 </resources>

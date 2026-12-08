@@ -1,0 +1,236 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.claudecode
+
+import com.vitorpamplona.amethyst.commons.devtools.RelayConsoleViewModel
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.sockets.WebSocket
+import com.vitorpamplona.quartz.nip01Core.relay.sockets.WebSocketListener
+import com.vitorpamplona.quartz.nip01Core.relay.sockets.WebsocketBuilder
+import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+
+/** One frame of a [RelaySession], either way, or a line about the connection itself. */
+class SessionFrame(
+    val seq: Long,
+    val direction: Direction,
+    val text: String,
+    val atMillis: Long,
+) {
+    enum class Direction { SENT, RECEIVED, SYSTEM }
+
+    /** The frame's verb (`EVENT`, `EOSE`, `OK`, `AUTH`…), when it is a JSON array that starts with one. */
+    val label: String? get() = if (direction == Direction.SYSTEM) null else RelayConsoleViewModel.labelOf(text)
+}
+
+/**
+ * A raw WebSocket to one relay that the assistant drives frame by frame, like the Relay Console
+ * ([RelayConsoleViewModel]): nothing automatic (no AUTH, no reconnects, no subscription
+ * bookkeeping), so what the assistant reads is exactly what the relay sent. The socket comes
+ * from the app's [WebsocketBuilder], so a relay the app routes over Tor goes over Tor here too.
+ *
+ * Every frame gets a sequence number; [cursor] is how far the assistant has read, so each read
+ * hands over only what is new. At most [maxFrames] are kept: a relay that floods drops the oldest.
+ */
+class RelaySession(
+    val id: String,
+    val relay: NormalizedRelayUrl,
+    private val builder: WebsocketBuilder,
+    private val maxFrames: Int = MAX_FRAMES,
+) {
+    enum class State { CONNECTING, OPEN, CLOSED }
+
+    private val nextSeq = AtomicLong(1)
+    private val _frames = MutableStateFlow<List<SessionFrame>>(emptyList())
+    val frames: StateFlow<List<SessionFrame>> = _frames
+
+    private val _state = MutableStateFlow(State.CONNECTING)
+    val state: StateFlow<State> = _state
+
+    /** The last NIP-42 challenge the relay sent, until an AUTH answers it. */
+    @Volatile var challenge: String? = null
+        private set
+
+    /** The sequence number of the last frame the assistant has been shown. */
+    @Volatile var cursor: Long = 0
+        private set
+
+    @Volatile private var socket: WebSocket? = null
+
+    val openedAtMillis: Long = TimeUtils.nowMillis()
+
+    @Volatile var pingMillis: Int? = null
+        private set
+
+    fun open() {
+        if (!builder.canConnect(relay)) {
+            system("Can't connect yet: the app is waiting for Tor to route ${relay.url}.")
+            _state.value = State.CLOSED
+            return
+        }
+        system("Connecting to ${relay.url}")
+        val listener =
+            object : WebSocketListener {
+                override fun onOpen(
+                    pingMillis: Int,
+                    compression: Boolean,
+                ) {
+                    this@RelaySession.pingMillis = pingMillis
+                    _state.value = State.OPEN
+                    system("Connected in ${pingMillis}ms" + if (compression) " (compressed)" else "")
+                }
+
+                override suspend fun onMessage(text: String) {
+                    if (RelayConsoleViewModel.labelOf(text) == "AUTH") challenge = RelayConsoleViewModel.challengeOf(text)
+                    append(SessionFrame.Direction.RECEIVED, text)
+                }
+
+                override fun onClosed(
+                    code: Int,
+                    reason: String,
+                ) {
+                    _state.value = State.CLOSED
+                    system("Closed: $code $reason".trim())
+                }
+
+                override fun onFailure(
+                    t: Throwable,
+                    code: Int?,
+                    response: String?,
+                ) {
+                    _state.value = State.CLOSED
+                    system("Failed: " + listOfNotNull(code?.toString(), t.message, response).joinToString(" "))
+                }
+            }
+        socket = builder.build(relay, listener).also { it.connect() }
+    }
+
+    /** Waits up to [timeoutMs] for the socket to open or fail; the state it ended in. */
+    suspend fun awaitConnected(timeoutMs: Long): State = withTimeoutOrNull(timeoutMs) { _state.first { it != State.CONNECTING } } ?: _state.value
+
+    /** Writes [text] on the socket as it is. False when the socket isn't open. */
+    fun send(text: String): Boolean {
+        if (_state.value != State.OPEN) return false
+        val sent = socket?.send(text) == true
+        if (sent) {
+            append(SessionFrame.Direction.SENT, text)
+            if (RelayConsoleViewModel.labelOf(text) == "AUTH") challenge = null
+        }
+        return sent
+    }
+
+    fun close() {
+        socket?.disconnect()
+        socket = null
+        if (_state.value != State.CLOSED) {
+            _state.value = State.CLOSED
+            system("Closed by the assistant")
+        }
+    }
+
+    /** The frames after [cursor], oldest first. */
+    fun unread(): List<SessionFrame> {
+        val from = cursor
+        return _frames.value.filter { it.seq > from }
+    }
+
+    /** Marks everything up to [seq] as read. */
+    fun markRead(seq: Long) {
+        if (seq > cursor) cursor = seq
+    }
+
+    /**
+     * Waits up to [timeoutMs] for a frame after [after] that [stop] accepts, or for the socket to
+     * close; true when one came.
+     */
+    suspend fun awaitFrame(
+        after: Long,
+        timeoutMs: Long,
+        stop: (SessionFrame) -> Boolean,
+    ): Boolean =
+        withTimeoutOrNull(timeoutMs) {
+            _frames.first { list -> list.any { it.seq > after && stop(it) } || _state.value == State.CLOSED }
+            true
+        } ?: false
+
+    /** The sequence number the next frame will get, less one: "everything so far". */
+    fun lastSeq(): Long = nextSeq.get() - 1
+
+    private fun system(text: String) = append(SessionFrame.Direction.SYSTEM, text)
+
+    private fun append(
+        direction: SessionFrame.Direction,
+        text: String,
+    ) {
+        val frame = SessionFrame(nextSeq.getAndIncrement(), direction, text, TimeUtils.nowMillis())
+        _frames.update { current -> if (current.size >= maxFrames) current.drop(current.size - maxFrames + 1) + frame else current + frame }
+    }
+
+    companion object {
+        const val MAX_FRAMES = 2_000
+    }
+}
+
+/** The assistant's open [RelaySession]s, by id, at most [max] at a time. */
+class RelaySessions(
+    private val max: Int = MAX_SESSIONS,
+) {
+    private val sessions = ConcurrentHashMap<String, RelaySession>()
+    private val counter = AtomicLong(0)
+
+    fun all(): List<RelaySession> = sessions.values.sortedBy { it.openedAtMillis }
+
+    operator fun get(id: String?): RelaySession? = id?.trim()?.let { sessions[it] }
+
+    /** Opens a new session to [relay], or null when [max] are open already. */
+    fun open(
+        relay: NormalizedRelayUrl,
+        builder: WebsocketBuilder,
+    ): RelaySession? {
+        // At the limit, sessions that already closed make room (their last frames are lost then).
+        if (sessions.size >= max) sessions.values.filter { it.state.value == RelaySession.State.CLOSED }.forEach { sessions.remove(it.id) }
+        if (sessions.size >= max) return null
+        val session = RelaySession("s" + counter.incrementAndGet(), relay, builder)
+        sessions[session.id] = session
+        session.open()
+        return session
+    }
+
+    fun close(id: String): Boolean {
+        val session = sessions.remove(id) ?: return false
+        session.close()
+        return true
+    }
+
+    fun closeAll() {
+        sessions.keys.toList().forEach(::close)
+    }
+
+    companion object {
+        const val MAX_SESSIONS = 6
+    }
+}

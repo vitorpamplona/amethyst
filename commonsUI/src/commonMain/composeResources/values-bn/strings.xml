@@ -3000,4 +3000,15 @@
     <string name="event_sync_events_sent">ইভেন্ট পুনরায় বিতরণ করা হয়েছে · নতুন: %1$d · পাঠানো: %2$d · প্রাপ্ত: %3$d</string>
     <string name="nest_mute">মিউট করুন</string>
     <string name="nest_unmute">আনমিউট করুন</string>
+    <string name="assistant_card_blossom_delete">%2$s থেকে %1$s ফাইলটি মুছে ফেলুন।</string>
+    <string name="assistant_card_blossom_mirror">%1$s ফাইলটি %2$s-এ কপি করুন।</string>
+    <string name="assistant_card_blossom_request">একটি মিডিয়া সার্ভারে %1$s %2$s পাঠান।</string>
+    <string name="assistant_card_blossom_request_signed">আপনার নামে স্বাক্ষরিত, “%1$s” অনুমতি দিয়ে।</string>
+    <string name="assistant_card_event_content">বিষয়বস্তু: %1$s</string>
+    <string name="assistant_card_event_publish">আপনার নামে kind %1$s ইভেন্ট স্বাক্ষর করে %2$s-এ প্রকাশ করুন।</string>
+    <string name="assistant_card_event_replaces">এটি আপনার বর্তমান kind %1$s ইভেন্টটি প্রতিস্থাপন করে: এতে যা বাদ থাকবে তা মুছে যাবে।</string>
+    <string name="assistant_card_event_send_signed">%1$s দ্বারা স্বাক্ষরিত একটি ইভেন্ট (kind %2$s) %3$s-এ প্রকাশ করুন।</string>
+    <string name="assistant_card_event_sign_only">প্রকাশ না করে আপনার নামে kind %1$s ইভেন্ট স্বাক্ষর করুন। যে এটি পাবে সে পরে এটি প্রকাশ করতে পারবে।</string>
+    <string name="assistant_card_event_tags">ট্যাগ: %1$s</string>
+    <string name="assistant_card_relay_auth">আপনার পরিচয়ে %1$s-এ লগ ইন করুন (NIP-42): রিলে জানতে পারবে আপনি কে।</string>
 </resources>

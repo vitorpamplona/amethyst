@@ -9972,4 +9972,15 @@
     <string name="poll_results_loaded_line">%1$s%2$s</string>
     <string name="nest_mute">静音</string>
     <string name="nest_unmute">取消静音</string>
+    <string name="assistant_card_blossom_delete">从 %2$s 删除文件 %1$s。</string>
+    <string name="assistant_card_blossom_mirror">将文件 %1$s 复制到 %2$s。</string>
+    <string name="assistant_card_blossom_request">向媒体服务器发送 %1$s %2$s。</string>
+    <string name="assistant_card_blossom_request_signed">以您的身份签名，允许“%1$s”。</string>
+    <string name="assistant_card_event_content">内容：%1$s</string>
+    <string name="assistant_card_event_publish">以您的身份签署一个类型 %1$s 事件，并发布到 %2$s。</string>
+    <string name="assistant_card_event_replaces">它将替换您当前的类型 %1$s 事件：其中未包含的内容都将丢失。</string>
+    <string name="assistant_card_event_send_signed">将由 %1$s 签名的事件（类型 %2$s）发布到 %3$s。</string>
+    <string name="assistant_card_event_sign_only">以您的身份签署一个类型 %1$s 事件，但不发布。任何拿到它的人之后都可以发布它。</string>
+    <string name="assistant_card_event_tags">标签：%1$s</string>
+    <string name="assistant_card_relay_auth">以您的身份登录 %1$s（NIP-42）：中继器会知道您是谁。</string>
 </resources>

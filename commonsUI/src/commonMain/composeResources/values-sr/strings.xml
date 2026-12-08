@@ -3035,4 +3035,15 @@
     <string name="event_sync_events_sent">Redistribuirani događaji · Novi: %1$d · Poslato: %2$d · Primljeno: %3$d</string>
     <string name="nest_mute">Utišaj</string>
     <string name="nest_unmute">Uključi zvuk</string>
+    <string name="assistant_card_blossom_delete">Obriši datoteku %1$s sa %2$s.</string>
+    <string name="assistant_card_blossom_mirror">Kopiraj datoteku %1$s na %2$s.</string>
+    <string name="assistant_card_blossom_request">Pošalji %1$s %2$s na medijski server.</string>
+    <string name="assistant_card_blossom_request_signed">Potpisano u vaše ime, dozvoljava „%1$s“.</string>
+    <string name="assistant_card_event_content">Sadržaj: %1$s</string>
+    <string name="assistant_card_event_publish">Potpiši u vaše ime događaj vrste %1$s i objavi ga na %2$s.</string>
+    <string name="assistant_card_event_replaces">Zamenjuje vaš trenutni događaj vrste %1$s: sve što izostavi biće izgubljeno.</string>
+    <string name="assistant_card_event_send_signed">Objavi događaj koji je potpisao %1$s (vrsta %2$s) na %3$s.</string>
+    <string name="assistant_card_event_sign_only">Potpiši u vaše ime događaj vrste %1$s, bez objavljivanja. Ko god ga dobije, može ga kasnije objaviti.</string>
+    <string name="assistant_card_event_tags">Oznake: %1$s</string>
+    <string name="assistant_card_relay_auth">Prijava na %1$s u vaše ime (NIP-42): relay saznaje ko ste.</string>
 </resources>

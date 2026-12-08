@@ -3078,4 +3078,15 @@
     <string name="event_sync_events_sent">நிகழ்வுகள் மறுவிநியோகிக்கப்பட்டன · புதியவை: %1$d · அனுப்பப்பட்டவை: %2$d · பெறப்பட்டவை: %3$d</string>
     <string name="nest_mute">ஒலியடக்கு</string>
     <string name="nest_unmute">ஒலியை மீட்டமை</string>
+    <string name="assistant_card_blossom_delete">%2$s இலிருந்து %1$s கோப்பை நீக்கு.</string>
+    <string name="assistant_card_blossom_mirror">%1$s கோப்பை %2$s க்கு நகலெடு.</string>
+    <string name="assistant_card_blossom_request">ஒரு மீடியா சேவையகத்திற்கு %1$s %2$s அனுப்பு.</string>
+    <string name="assistant_card_blossom_request_signed">உங்கள் சார்பாகக் கையொப்பமிடப்பட்டது, “%1$s” ஐ அனுமதிக்கிறது.</string>
+    <string name="assistant_card_event_content">உள்ளடக்கம்: %1$s</string>
+    <string name="assistant_card_event_publish">உங்கள் சார்பாக kind %1$s நிகழ்வில் கையொப்பமிட்டு அதை %2$s இல் வெளியிடு.</string>
+    <string name="assistant_card_event_replaces">இது உங்கள் தற்போதைய kind %1$s நிகழ்வை மாற்றுகிறது: இதில் விடுபட்டவை அனைத்தும் இழக்கப்படும்.</string>
+    <string name="assistant_card_event_send_signed">%1$s கையொப்பமிட்ட ஒரு நிகழ்வை (kind %2$s) %3$s இல் வெளியிடு.</string>
+    <string name="assistant_card_event_sign_only">வெளியிடாமல், உங்கள் சார்பாக kind %1$s நிகழ்வில் கையொப்பமிடு. அதைப் பெறும் எவரும் பின்னர் அதை வெளியிடலாம்.</string>
+    <string name="assistant_card_event_tags">குறிச்சொற்கள்: %1$s</string>
+    <string name="assistant_card_relay_auth">உங்கள் சார்பாக %1$s இல் உள்நுழை (NIP-42): ரிலே நீங்கள் யார் என்பதை அறியும்.</string>
 </resources>

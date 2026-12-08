@@ -60,6 +60,9 @@ kotlin {
                 // Lists the headlines of the agent's front page (ObserverToolServer.sectionsOf);
                 // already `:commons`'s jvmAndroid dependency (MIT).
                 implementation(libs.jsoup)
+                // Raw HTTP to Blossom servers (BlossomToolServer), on the app's own OkHttp clients
+                // (IRoleBasedHttpClientBuilder); already `:commons`'s jvmAndroid dependency (Apache-2.0).
+                implementation(libs.okhttp)
             }
         }
         jvmTest {
@@ -67,6 +70,8 @@ kotlin {
                 implementation(libs.kotlin.test)
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.okhttp)
+                // A stand-in Blossom server for BlossomToolServerLiveTest.
+                implementation(libs.okhttp.mockwebserver)
                 // Tests that sign events with a real key.
                 implementation(libs.secp256k1.kmp.jni.jvm)
             }

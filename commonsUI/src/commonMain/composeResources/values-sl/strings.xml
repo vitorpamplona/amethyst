@@ -11104,4 +11104,15 @@
     </plurals>
     <string name="nest_mute">Utišaj</string>
     <string name="nest_unmute">Vklopi zvok</string>
+    <string name="assistant_card_blossom_delete">Izbriši datoteko %1$s s %2$s.</string>
+    <string name="assistant_card_blossom_mirror">Kopiraj datoteko %1$s na %2$s.</string>
+    <string name="assistant_card_blossom_request">Pošlji %1$s %2$s na medijski strežnik.</string>
+    <string name="assistant_card_blossom_request_signed">Podpisano v vašem imenu, dovoljuje »%1$s«.</string>
+    <string name="assistant_card_event_content">Vsebina: %1$s</string>
+    <string name="assistant_card_event_publish">V vašem imenu podpiši dogodek tipa %1$s in ga objavi na %2$s.</string>
+    <string name="assistant_card_event_replaces">Nadomesti vaš trenutni dogodek tipa %1$s: kar v njem manjka, se izgubi.</string>
+    <string name="assistant_card_event_send_signed">Objavi dogodek, ki ga je podpisal %1$s (tip %2$s), na %3$s.</string>
+    <string name="assistant_card_event_sign_only">V vašem imenu podpiši dogodek tipa %1$s, ne da bi ga objavil. Kdorkoli ga dobi, ga lahko pozneje objavi.</string>
+    <string name="assistant_card_event_tags">Oznake: %1$s</string>
+    <string name="assistant_card_relay_auth">Prijava v %1$s v vašem imenu (NIP-42): rele izve, kdo ste.</string>
 </resources>

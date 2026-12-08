@@ -3078,4 +3078,15 @@
     <string name="event_sync_events_sent">Yeniden dağıtılan etkinlikler · Yeni: %1$d · Gönderilen: %2$d · Alınan: %3$d</string>
     <string name="nest_mute">Sessize al</string>
     <string name="nest_unmute">Sesi aç</string>
+    <string name="assistant_card_blossom_delete">%1$s dosyasının %2$s üzerinden silinmesi.</string>
+    <string name="assistant_card_blossom_mirror">%1$s dosyasının %2$s konumuna kopyalanması.</string>
+    <string name="assistant_card_blossom_request">Bir medya sunucusuna %1$s %2$s gönderilmesi.</string>
+    <string name="assistant_card_blossom_request_signed">Sizin adınıza imzalandı, “%1$s” işlemine izin verir.</string>
+    <string name="assistant_card_event_content">İçerik: %1$s</string>
+    <string name="assistant_card_event_publish">Sizin adınıza kind %1$s türünde bir olayın imzalanması ve %2$s üzerinde yayınlanması.</string>
+    <string name="assistant_card_event_replaces">Mevcut kind %1$s olayınızın yerini alır: içinde olmayan her şey kaybolur.</string>
+    <string name="assistant_card_event_send_signed">%1$s tarafından imzalanmış bir olayın (kind %2$s) %3$s üzerinde yayınlanması.</string>
+    <string name="assistant_card_event_sign_only">Sizin adınıza kind %1$s türünde bir olayın yayınlanmadan imzalanması. Onu alan herkes daha sonra yayınlayabilir.</string>
+    <string name="assistant_card_event_tags">Etiketler: %1$s</string>
+    <string name="assistant_card_relay_auth">Sizin adınıza %1$s üzerinde oturum açılması (NIP-42): relay kim olduğunuzu öğrenir.</string>
 </resources>

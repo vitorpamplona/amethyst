@@ -2904,4 +2904,15 @@
     <string name="event_sync_events_sent">已重新分配的事件 · 新事件：%1$d · 已傳送：%2$d · 已接收：%3$d</string>
     <string name="nest_mute">靜音</string>
     <string name="nest_unmute">取消靜音</string>
+    <string name="assistant_card_blossom_delete">從 %2$s 刪除檔案 %1$s。</string>
+    <string name="assistant_card_blossom_mirror">將檔案 %1$s 複製到 %2$s。</string>
+    <string name="assistant_card_blossom_request">向媒體服務器傳送 %1$s %2$s。</string>
+    <string name="assistant_card_blossom_request_signed">以您的身分簽署，允許「%1$s」。</string>
+    <string name="assistant_card_event_content">內容：%1$s</string>
+    <string name="assistant_card_event_publish">以您的身分簽署一個類型 %1$s 事件，並發佈到 %2$s。</string>
+    <string name="assistant_card_event_replaces">它將取代您目前的類型 %1$s 事件：其中未包含的內容都會遺失。</string>
+    <string name="assistant_card_event_send_signed">將由 %1$s 簽署的事件（類型 %2$s）發佈到 %3$s。</string>
+    <string name="assistant_card_event_sign_only">以您的身分簽署一個類型 %1$s 事件，但不發佈。任何取得它的人之後都可以發佈。</string>
+    <string name="assistant_card_event_tags">標籤：%1$s</string>
+    <string name="assistant_card_relay_auth">以您的身分登入 %1$s（NIP-42）：中繼器會知道您是誰。</string>
 </resources>

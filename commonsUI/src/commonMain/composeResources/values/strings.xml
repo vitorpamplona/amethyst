@@ -11258,6 +11258,10 @@
     <string name="assistant_card_audience_private">private: only its members can read it</string>
     <string name="assistant_card_audience_public">public: anyone can read it</string>
     <string name="assistant_card_before">Before: %1$s</string>
+    <string name="assistant_card_blossom_delete">Delete the file %1$s from %2$s.</string>
+    <string name="assistant_card_blossom_mirror">Copy the file %1$s to %2$s.</string>
+    <string name="assistant_card_blossom_request">Send %1$s %2$s to a media server.</string>
+    <string name="assistant_card_blossom_request_signed">Signed as you, allowing “%1$s”.</string>
     <string name="assistant_card_bookmark_private">Bookmark %1$s privately (encrypted, only you see it)</string>
     <string name="assistant_card_bookmark_public">Bookmark %1$s publicly (others can see it)</string>
     <string name="assistant_card_cancel_scheduled">Cancel the scheduled post %1$s</string>
@@ -11284,6 +11288,12 @@
     <string name="assistant_card_edit_note_quoted">Publish an edit of your note “%1$s”. The new text, readable by anyone:</string>
     <string name="assistant_card_effort_deep">deep</string>
     <string name="assistant_card_effort_standard">standard</string>
+    <string name="assistant_card_event_content">Content: %1$s</string>
+    <string name="assistant_card_event_publish">Sign a kind %1$s event as you and publish it to %2$s.</string>
+    <string name="assistant_card_event_replaces">It replaces your current kind %1$s event: whatever it leaves out is gone.</string>
+    <string name="assistant_card_event_send_signed">Publish an event signed by %1$s (kind %2$s) to %3$s.</string>
+    <string name="assistant_card_event_sign_only">Sign a kind %1$s event as you, without publishing it. Whoever gets it can publish it later.</string>
+    <string name="assistant_card_event_tags">Tags: %1$s</string>
     <string name="assistant_card_feed_hashtag">#%1$s</string>
     <string name="assistant_card_feed_place">place %1$s</string>
     <string name="assistant_card_feed_relay">relay %1$s</string>
@@ -11415,6 +11425,7 @@
     <string name="assistant_card_react_with">React %1$s to %2$s</string>
     <string name="assistant_card_reason">Reason: %1$s</string>
     <string name="assistant_card_relay_add">Add %1$s to your %2$s.</string>
+    <string name="assistant_card_relay_auth">Log in to %1$s as you (NIP-42): the relay learns who you are.</string>
     <string name="assistant_card_relay_list_blocked">blocked relays</string>
     <string name="assistant_card_relay_list_broadcast">broadcast relays</string>
     <string name="assistant_card_relay_list_dm">DM inbox relays (kind 10050)</string>

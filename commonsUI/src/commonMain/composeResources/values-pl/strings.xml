@@ -11104,4 +11104,15 @@
     </plurals>
     <string name="nest_mute">Wycisz</string>
     <string name="nest_unmute">Włącz dźwięk</string>
+    <string name="assistant_card_blossom_delete">Usunięcie pliku %1$s z %2$s.</string>
+    <string name="assistant_card_blossom_mirror">Skopiowanie pliku %1$s do %2$s.</string>
+    <string name="assistant_card_blossom_request">Wysłanie %1$s %2$s do serwera multimediów.</string>
+    <string name="assistant_card_blossom_request_signed">Podpisane w Twoim imieniu, zezwala na „%1$s”.</string>
+    <string name="assistant_card_event_content">Treść: %1$s</string>
+    <string name="assistant_card_event_publish">Podpisanie w Twoim imieniu zdarzenia typu %1$s i opublikowanie go na %2$s.</string>
+    <string name="assistant_card_event_replaces">Zastępuje Twoje obecne zdarzenie typu %1$s: wszystko, czego w nim brakuje, przepadnie.</string>
+    <string name="assistant_card_event_send_signed">Opublikowanie zdarzenia podpisanego przez %1$s (typ %2$s) na %3$s.</string>
+    <string name="assistant_card_event_sign_only">Podpisanie w Twoim imieniu zdarzenia typu %1$s bez publikowania. Każdy, kto je otrzyma, może je później opublikować.</string>
+    <string name="assistant_card_event_tags">Tagi: %1$s</string>
+    <string name="assistant_card_relay_auth">Zalogowanie się do %1$s jako Ty (NIP-42): transmiter dowie się, kim jesteś.</string>
 </resources>

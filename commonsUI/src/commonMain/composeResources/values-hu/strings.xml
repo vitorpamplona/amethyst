@@ -10324,4 +10324,15 @@
     </plurals>
     <string name="nest_mute">Némítás</string>
     <string name="nest_unmute">Némítás megszüntetése</string>
+    <string name="assistant_card_blossom_delete">A(z) %1$s fájl törlése innen: %2$s.</string>
+    <string name="assistant_card_blossom_mirror">A(z) %1$s fájl másolása ide: %2$s.</string>
+    <string name="assistant_card_blossom_request">%1$s %2$s küldése egy médiakiszolgálónak.</string>
+    <string name="assistant_card_blossom_request_signed">Az Ön nevében aláírva, engedélyezve: „%1$s”.</string>
+    <string name="assistant_card_event_content">Tartalom: %1$s</string>
+    <string name="assistant_card_event_publish">Egy %1$s típusú esemény aláírása az Ön nevében és közzététele itt: %2$s.</string>
+    <string name="assistant_card_event_replaces">Lecseréli az Ön jelenlegi %1$s típusú eseményét: ami kimarad belőle, elvész.</string>
+    <string name="assistant_card_event_send_signed">A(z) %1$s által aláírt esemény (típus: %2$s) közzététele itt: %3$s.</string>
+    <string name="assistant_card_event_sign_only">Egy %1$s típusú esemény aláírása az Ön nevében, közzététel nélkül. Aki megkapja, később közzéteheti.</string>
+    <string name="assistant_card_event_tags">Címkék: %1$s</string>
+    <string name="assistant_card_relay_auth">Bejelentkezés a(z) %1$s átjátszóba az Ön nevében (NIP-42): az átjátszó megtudja, ki Ön.</string>
 </resources>

@@ -10541,4 +10541,15 @@
     <string name="marmot_devices_rename_save">Guardar</string>
     <string name="nest_mute">Silenciar</string>
     <string name="nest_unmute">Reactivar</string>
+    <string name="assistant_card_blossom_delete">Eliminar el archivo %1$s de %2$s.</string>
+    <string name="assistant_card_blossom_mirror">Copiar el archivo %1$s a %2$s.</string>
+    <string name="assistant_card_blossom_request">Enviar %1$s %2$s a un servidor multimedia.</string>
+    <string name="assistant_card_blossom_request_signed">Firmado en tu nombre, permitiendo “%1$s”.</string>
+    <string name="assistant_card_event_content">Contenido: %1$s</string>
+    <string name="assistant_card_event_publish">Firmar un evento de kind %1$s en tu nombre y publicarlo en %2$s.</string>
+    <string name="assistant_card_event_replaces">Reemplaza tu evento actual de kind %1$s: lo que omita se pierde.</string>
+    <string name="assistant_card_event_send_signed">Publicar un evento firmado por %1$s (kind %2$s) en %3$s.</string>
+    <string name="assistant_card_event_sign_only">Firmar un evento de kind %1$s en tu nombre, sin publicarlo. Quien lo reciba puede publicarlo después.</string>
+    <string name="assistant_card_event_tags">Etiquetas: %1$s</string>
+    <string name="assistant_card_relay_auth">Iniciar sesión en %1$s en tu nombre (NIP-42): el relé sabe quién eres.</string>
 </resources>

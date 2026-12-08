@@ -10324,4 +10324,15 @@
     </plurals>
     <string name="nest_mute">Dempen</string>
     <string name="nest_unmute">Dempen opheffen</string>
+    <string name="assistant_card_blossom_delete">Verwijder het bestand %1$s van %2$s.</string>
+    <string name="assistant_card_blossom_mirror">Kopieer het bestand %1$s naar %2$s.</string>
+    <string name="assistant_card_blossom_request">Stuur %1$s %2$s naar een mediaserver.</string>
+    <string name="assistant_card_blossom_request_signed">Namens jou ondertekend, staat “%1$s” toe.</string>
+    <string name="assistant_card_event_content">Inhoud: %1$s</string>
+    <string name="assistant_card_event_publish">Onderteken namens jou een kind %1$s-event en publiceer het naar %2$s.</string>
+    <string name="assistant_card_event_replaces">Het vervangt je huidige kind %1$s-event: wat het weglaat, is weg.</string>
+    <string name="assistant_card_event_send_signed">Publiceer een event ondertekend door %1$s (kind %2$s) naar %3$s.</string>
+    <string name="assistant_card_event_sign_only">Onderteken namens jou een kind %1$s-event zonder het te publiceren. Wie het krijgt, kan het later publiceren.</string>
+    <string name="assistant_card_event_tags">Tags: %1$s</string>
+    <string name="assistant_card_relay_auth">Log namens jou in bij %1$s (NIP-42): de relay weet dan wie je bent.</string>
 </resources>
