@@ -3089,4 +3089,12 @@
     <string name="assistant_card_event_sign_only">Sizin adınıza kind %1$s türünde bir olayın yayınlanmadan imzalanması. Onu alan herkes daha sonra yayınlayabilir.</string>
     <string name="assistant_card_event_tags">Etiketler: %1$s</string>
     <string name="assistant_card_relay_auth">Sizin adınıza %1$s üzerinde oturum açılması (NIP-42): relay kim olduğunuzu öğrenir.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">Tüm konuşmalardaki son bir saatlik özel mesajlarınızın okunması. Başkalarının size özelden yazdıkları da dahil olmak üzere metinleri yapay zekaya gönderilir.</item>
+        <item quantity="other">Tüm konuşmalardaki son %1$d saatlik özel mesajlarınızın okunması. Başkalarının size özelden yazdıkları da dahil olmak üzere metinleri yapay zekaya gönderilir.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">%2$s ile son bir saatlik özel mesajlarınızın okunması. Onun size özelden yazdıkları da dahil olmak üzere metinleri yapay zekaya gönderilir.</item>
+        <item quantity="other">%2$s ile son %1$d saatlik özel mesajlarınızın okunması. Onun size özelden yazdıkları da dahil olmak üzere metinleri yapay zekaya gönderilir.</item>
+    </plurals>
 </resources>

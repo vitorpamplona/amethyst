@@ -2935,4 +2935,10 @@
     <string name="assistant_card_event_sign_only">내 이름으로 kind %1$s 이벤트에 서명하되 게시하지는 않습니다. 이를 받은 사람은 나중에 게시할 수 있습니다.</string>
     <string name="assistant_card_event_tags">태그: %1$s</string>
     <string name="assistant_card_relay_auth">내 이름으로 %1$s에 로그인합니다(NIP-42). 릴레이가 내가 누구인지 알게 됩니다.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="other">모든 대화에서 지난 %1$d시간 동안의 비공개 메시지를 읽습니다. 다른 사람이 나에게 비공개로 쓴 내용을 포함한 메시지 텍스트가 AI로 전송됩니다.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="other">%2$s 님과 주고받은 지난 %1$d시간 동안의 비공개 메시지를 읽습니다. 상대방이 나에게 비공개로 쓴 내용을 포함한 메시지 텍스트가 AI로 전송됩니다.</item>
+    </plurals>
 </resources>

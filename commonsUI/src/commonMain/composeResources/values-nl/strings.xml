@@ -10335,4 +10335,12 @@
     <string name="assistant_card_event_sign_only">Onderteken namens jou een kind %1$s-event zonder het te publiceren. Wie het krijgt, kan het later publiceren.</string>
     <string name="assistant_card_event_tags">Tags: %1$s</string>
     <string name="assistant_card_relay_auth">Log namens jou in bij %1$s (NIP-42): de relay weet dan wie je bent.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">Lees je privéberichten van het afgelopen uur, in alle gesprekken. De tekst ervan, inclusief wat anderen je privé hebben geschreven, wordt naar de AI gestuurd.</item>
+        <item quantity="other">Lees je privéberichten van de afgelopen %1$d uur, in alle gesprekken. De tekst ervan, inclusief wat anderen je privé hebben geschreven, wordt naar de AI gestuurd.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">Lees je privéberichten met %2$s van het afgelopen uur. De tekst ervan, inclusief wat die persoon je privé heeft geschreven, wordt naar de AI gestuurd.</item>
+        <item quantity="other">Lees je privéberichten met %2$s van de afgelopen %1$d uur. De tekst ervan, inclusief wat die persoon je privé heeft geschreven, wordt naar de AI gestuurd.</item>
+    </plurals>
 </resources>

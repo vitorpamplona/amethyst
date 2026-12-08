@@ -2993,4 +2993,12 @@
     <string name="assistant_card_event_sign_only">Saini tukio la aina %1$s kwa niaba yako, bila kulichapisha. Yeyote atakayelipata anaweza kulichapisha baadaye.</string>
     <string name="assistant_card_event_tags">Lebo: %1$s</string>
     <string name="assistant_card_relay_auth">Ingia kwenye %1$s kwa niaba yako (NIP-42): relay inajua wewe ni nani.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">Soma ujumbe wako wa faragha wa saa iliyopita, katika mazungumzo yote. Maandishi yake, pamoja na yale wengine waliyokuandikia kwa faragha, yatatumwa kwa AI.</item>
+        <item quantity="other">Soma ujumbe wako wa faragha wa saa %1$d zilizopita, katika mazungumzo yote. Maandishi yake, pamoja na yale wengine waliyokuandikia kwa faragha, yatatumwa kwa AI.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">Soma ujumbe wako wa faragha na %2$s wa saa iliyopita. Maandishi yake, pamoja na yale aliyokuandikia kwa faragha, yatatumwa kwa AI.</item>
+        <item quantity="other">Soma ujumbe wako wa faragha na %2$s wa saa %1$d zilizopita. Maandishi yake, pamoja na yale aliyokuandikia kwa faragha, yatatumwa kwa AI.</item>
+    </plurals>
 </resources>

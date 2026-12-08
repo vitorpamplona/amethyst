@@ -2921,4 +2921,10 @@
     <string name="assistant_card_event_sign_only">Ký một sự kiện kind %1$s với tư cách là bạn, không xuất bản. Bất kỳ ai nhận được có thể xuất bản nó sau.</string>
     <string name="assistant_card_event_tags">Thẻ: %1$s</string>
     <string name="assistant_card_relay_auth">Đăng nhập vào %1$s với tư cách là bạn (NIP-42): relay biết bạn là ai.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="other">Đọc tin nhắn riêng tư của bạn trong %1$d giờ qua, trong mọi cuộc trò chuyện. Nội dung của chúng, kể cả những gì người khác viết riêng cho bạn, sẽ được gửi đến AI.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="other">Đọc tin nhắn riêng tư của bạn với %2$s trong %1$d giờ qua. Nội dung của chúng, kể cả những gì người đó viết riêng cho bạn, sẽ được gửi đến AI.</item>
+    </plurals>
 </resources>

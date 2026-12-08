@@ -10973,4 +10973,12 @@
     <string name="assistant_card_event_sign_only">Assinar um evento kind %1$s como você, sem publicá-lo. Quem o receber poderá publicá-lo depois.</string>
     <string name="assistant_card_event_tags">Tags: %1$s</string>
     <string name="assistant_card_relay_auth">Entrar em %1$s como você (NIP-42): o relay fica sabendo quem você é.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">Ler suas mensagens privadas de %1$d hora para cá, em todas as conversas. O texto delas, incluindo o que outras pessoas escreveram para você no privado, será enviado para a IA.</item>
+        <item quantity="other">Ler suas mensagens privadas das últimas %1$d horas, em todas as conversas. O texto delas, incluindo o que outras pessoas escreveram para você no privado, será enviado para a IA.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">Ler suas mensagens privadas com %2$s de %1$d hora para cá. O texto delas, incluindo o que essa pessoa escreveu para você no privado, será enviado para a IA.</item>
+        <item quantity="other">Ler suas mensagens privadas com %2$s das últimas %1$d horas. O texto delas, incluindo o que essa pessoa escreveu para você no privado, será enviado para a IA.</item>
+    </plurals>
 </resources>

@@ -11115,4 +11115,16 @@
     <string name="assistant_card_event_sign_only">Podpisanie w Twoim imieniu zdarzenia typu %1$s bez publikowania. Każdy, kto je otrzyma, może je później opublikować.</string>
     <string name="assistant_card_event_tags">Tagi: %1$s</string>
     <string name="assistant_card_relay_auth">Zalogowanie się do %1$s jako Ty (NIP-42): transmiter dowie się, kim jesteś.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">Odczytanie Twoich prywatnych wiadomości z ostatniej godziny we wszystkich rozmowach. Ich treść, w tym to, co inni napisali do Ciebie prywatnie, zostanie wysłana do AI.</item>
+        <item quantity="few">Odczytanie Twoich prywatnych wiadomości z ostatnich %1$d godzin we wszystkich rozmowach. Ich treść, w tym to, co inni napisali do Ciebie prywatnie, zostanie wysłana do AI.</item>
+        <item quantity="many">Odczytanie Twoich prywatnych wiadomości z ostatnich %1$d godzin we wszystkich rozmowach. Ich treść, w tym to, co inni napisali do Ciebie prywatnie, zostanie wysłana do AI.</item>
+        <item quantity="other">Odczytanie Twoich prywatnych wiadomości z ostatnich %1$d godziny we wszystkich rozmowach. Ich treść, w tym to, co inni napisali do Ciebie prywatnie, zostanie wysłana do AI.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">Odczytanie Twoich prywatnych wiadomości z %2$s z ostatniej godziny. Ich treść, w tym to, co ta osoba napisała do Ciebie prywatnie, zostanie wysłana do AI.</item>
+        <item quantity="few">Odczytanie Twoich prywatnych wiadomości z %2$s z ostatnich %1$d godzin. Ich treść, w tym to, co ta osoba napisała do Ciebie prywatnie, zostanie wysłana do AI.</item>
+        <item quantity="many">Odczytanie Twoich prywatnych wiadomości z %2$s z ostatnich %1$d godzin. Ich treść, w tym to, co ta osoba napisała do Ciebie prywatnie, zostanie wysłana do AI.</item>
+        <item quantity="other">Odczytanie Twoich prywatnych wiadomości z %2$s z ostatnich %1$d godziny. Ich treść, w tym to, co ta osoba napisała do Ciebie prywatnie, zostanie wysłana do AI.</item>
+    </plurals>
 </resources>

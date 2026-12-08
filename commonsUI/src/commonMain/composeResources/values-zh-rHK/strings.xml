@@ -2915,4 +2915,10 @@
     <string name="assistant_card_event_sign_only">以您的身分簽署一個類型 %1$s 事件，但不發佈。任何取得它的人之後都可以發佈。</string>
     <string name="assistant_card_event_tags">標籤：%1$s</string>
     <string name="assistant_card_relay_auth">以您的身分登入 %1$s（NIP-42）：中繼器會知道您是誰。</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="other">讀取您在所有對話中過去 %1$d 小時的私訊。其內容，包括他人私下寫給您的內容，都會傳送給 AI。</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="other">讀取您與 %2$s 在過去 %1$d 小時的私訊。其內容，包括對方私下寫給您的內容，都會傳送給 AI。</item>
+    </plurals>
 </resources>

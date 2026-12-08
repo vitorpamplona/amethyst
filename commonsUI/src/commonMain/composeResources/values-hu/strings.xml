@@ -10335,4 +10335,12 @@
     <string name="assistant_card_event_sign_only">Egy %1$s típusú esemény aláírása az Ön nevében, közzététel nélkül. Aki megkapja, később közzéteheti.</string>
     <string name="assistant_card_event_tags">Címkék: %1$s</string>
     <string name="assistant_card_relay_auth">Bejelentkezés a(z) %1$s átjátszóba az Ön nevében (NIP-42): az átjátszó megtudja, ki Ön.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">Az Ön privát üzeneteinek olvasása az elmúlt órából, minden beszélgetésben. A szövegük, beleértve azt is, amit mások privátban írtak Önnek, el lesz küldve az MI-nek.</item>
+        <item quantity="other">Az Ön privát üzeneteinek olvasása az elmúlt %1$d órából, minden beszélgetésben. A szövegük, beleértve azt is, amit mások privátban írtak Önnek, el lesz küldve az MI-nek.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">Az Ön és %2$s közötti privát üzenetek olvasása az elmúlt órából. A szövegük, beleértve azt is, amit ő privátban írt Önnek, el lesz küldve az MI-nek.</item>
+        <item quantity="other">Az Ön és %2$s közötti privát üzenetek olvasása az elmúlt %1$d órából. A szövegük, beleértve azt is, amit ő privátban írt Önnek, el lesz küldve az MI-nek.</item>
+    </plurals>
 </resources>

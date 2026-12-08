@@ -3000,4 +3000,12 @@
     <string name="assistant_card_event_sign_only">Sizning nomingizdan kind %1$s hodisasini e'lon qilmasdan imzolash. Uni olgan har kim keyinroq e'lon qilishi mumkin.</string>
     <string name="assistant_card_event_tags">Teglar: %1$s</string>
     <string name="assistant_card_relay_auth">Sizning nomingizdan %1$s ga kirish (NIP-42): relay kimligingizni biladi.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">Barcha suhbatlardagi oxirgi bir soatlik shaxsiy xabarlaringizni o'qish. Ularning matni, boshqalar sizga shaxsan yozganlari ham, AI ga yuboriladi.</item>
+        <item quantity="other">Barcha suhbatlardagi oxirgi %1$d soatlik shaxsiy xabarlaringizni o'qish. Ularning matni, boshqalar sizga shaxsan yozganlari ham, AI ga yuboriladi.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">%2$s bilan oxirgi bir soatlik shaxsiy xabarlaringizni o'qish. Ularning matni, u sizga shaxsan yozganlari ham, AI ga yuboriladi.</item>
+        <item quantity="other">%2$s bilan oxirgi %1$d soatlik shaxsiy xabarlaringizni o'qish. Ularning matni, u sizga shaxsan yozganlari ham, AI ga yuboriladi.</item>
+    </plurals>
 </resources>

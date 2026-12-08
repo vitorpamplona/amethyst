@@ -10552,4 +10552,12 @@
     <string name="assistant_card_event_sign_only">Firmar un evento de kind %1$s en tu nombre, sin publicarlo. Quien lo reciba puede publicarlo después.</string>
     <string name="assistant_card_event_tags">Etiquetas: %1$s</string>
     <string name="assistant_card_relay_auth">Iniciar sesión en %1$s en tu nombre (NIP-42): el relé sabe quién eres.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">Leer tus mensajes privados de la última hora, en todas las conversaciones. Su texto, incluido lo que otros te escribieron en privado, se enviará a la IA.</item>
+        <item quantity="other">Leer tus mensajes privados de las últimas %1$d horas, en todas las conversaciones. Su texto, incluido lo que otros te escribieron en privado, se enviará a la IA.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">Leer tus mensajes privados con %2$s de la última hora. Su texto, incluido lo que esa persona te escribió en privado, se enviará a la IA.</item>
+        <item quantity="other">Leer tus mensajes privados con %2$s de las últimas %1$d horas. Su texto, incluido lo que esa persona te escribió en privado, se enviará a la IA.</item>
+    </plurals>
 </resources>

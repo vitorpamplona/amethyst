@@ -9946,4 +9946,10 @@
     <string name="assistant_card_event_sign_only">あなたとして kind %1$s のイベントに署名しますが、公開はしません。受け取った人は後で公開できます。</string>
     <string name="assistant_card_event_tags">タグ: %1$s</string>
     <string name="assistant_card_relay_auth">あなたとして %1$s にログインします (NIP-42)。リレーはあなたが誰かを知ります。</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="other">すべての会話で、過去 %1$d 時間のプライベートメッセージを読みます。その本文は、ほかの人があなたに非公開で書いた内容も含めて AI に送信されます。</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="other">%2$s との過去 %1$d 時間のプライベートメッセージを読みます。その本文は、相手があなたに非公開で書いた内容も含めて AI に送信されます。</item>
+    </plurals>
 </resources>

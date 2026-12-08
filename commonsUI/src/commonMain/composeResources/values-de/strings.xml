@@ -11012,4 +11012,12 @@
     <string name="assistant_card_event_sign_only">Ein Ereignis vom Typ %1$s in deinem Namen signieren, ohne es zu veröffentlichen. Wer es erhält, kann es später veröffentlichen.</string>
     <string name="assistant_card_event_tags">Tags: %1$s</string>
     <string name="assistant_card_relay_auth">In deinem Namen bei %1$s anmelden (NIP-42): Das Relay erfährt, wer du bist.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">Deine privaten Nachrichten der letzten Stunde lesen, in allen Unterhaltungen. Ihr Text, auch was andere dir privat geschrieben haben, wird an die KI gesendet.</item>
+        <item quantity="other">Deine privaten Nachrichten der letzten %1$d Stunden lesen, in allen Unterhaltungen. Ihr Text, auch was andere dir privat geschrieben haben, wird an die KI gesendet.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">Deine privaten Nachrichten mit %2$s der letzten Stunde lesen. Ihr Text, auch was diese Person dir privat geschrieben hat, wird an die KI gesendet.</item>
+        <item quantity="other">Deine privaten Nachrichten mit %2$s der letzten %1$d Stunden lesen. Ihr Text, auch was diese Person dir privat geschrieben hat, wird an die KI gesendet.</item>
+    </plurals>
 </resources>

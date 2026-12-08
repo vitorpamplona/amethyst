@@ -125,6 +125,8 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_members_remov
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read_any
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read_private
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read_recent
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read_recent_with
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_send
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_send_nowhere
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_send_reply
@@ -638,6 +640,8 @@ fun CardCountKey.resource(): PluralStringResource =
         CardCountKey.LIST_DRAFTS -> Res.plurals.assistant_card_list_drafts
         CardCountKey.MESSAGES_READ -> Res.plurals.assistant_card_messages_read
         CardCountKey.MESSAGES_READ_PRIVATE -> Res.plurals.assistant_card_messages_read_private
+        CardCountKey.MESSAGES_READ_RECENT -> Res.plurals.assistant_card_messages_read_recent
+        CardCountKey.MESSAGES_READ_RECENT_WITH -> Res.plurals.assistant_card_messages_read_recent_with
         CardCountKey.OBSERVER_PUBLISH -> Res.plurals.assistant_card_observer_publish
         CardCountKey.SATS -> Res.plurals.assistant_card_sats
         CardCountKey.START_ONE_RELAY_ONLY -> Res.plurals.assistant_card_start_one_relay_only

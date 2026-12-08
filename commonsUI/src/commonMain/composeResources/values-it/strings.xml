@@ -2961,4 +2961,12 @@
     <string name="assistant_card_event_sign_only">Firma a tuo nome un evento di tipo %1$s, senza pubblicarlo. Chiunque lo riceva potrà pubblicarlo in seguito.</string>
     <string name="assistant_card_event_tags">Tag: %1$s</string>
     <string name="assistant_card_relay_auth">Accedi a %1$s a tuo nome (NIP-42): il relè scopre chi sei.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">Leggi i tuoi messaggi privati dell'ultima ora, in tutte le conversazioni. Il loro testo, compreso ciò che gli altri ti hanno scritto in privato, verrà inviato all'IA.</item>
+        <item quantity="other">Leggi i tuoi messaggi privati delle ultime %1$d ore, in tutte le conversazioni. Il loro testo, compreso ciò che gli altri ti hanno scritto in privato, verrà inviato all'IA.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">Leggi i tuoi messaggi privati con %2$s dell'ultima ora. Il loro testo, compreso ciò che questa persona ti ha scritto in privato, verrà inviato all'IA.</item>
+        <item quantity="other">Leggi i tuoi messaggi privati con %2$s delle ultime %1$d ore. Il loro testo, compreso ciò che questa persona ti ha scritto in privato, verrà inviato all'IA.</item>
+    </plurals>
 </resources>

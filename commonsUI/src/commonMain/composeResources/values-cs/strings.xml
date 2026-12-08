@@ -11795,4 +11795,16 @@
     <string name="assistant_card_event_sign_only">Podepsat za vás událost druhu %1$s bez zveřejnění. Kdokoli ji získá, ji může zveřejnit později.</string>
     <string name="assistant_card_event_tags">Štítky: %1$s</string>
     <string name="assistant_card_relay_auth">Přihlásit se k %1$s za vás (NIP-42): relé zjistí, kdo jste.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">Přečíst vaše soukromé zprávy za poslední hodinu ve všech konverzacích. Jejich text, včetně toho, co vám ostatní napsali soukromě, bude odeslán do AI.</item>
+        <item quantity="few">Přečíst vaše soukromé zprávy za poslední %1$d hodiny ve všech konverzacích. Jejich text, včetně toho, co vám ostatní napsali soukromě, bude odeslán do AI.</item>
+        <item quantity="many">Přečíst vaše soukromé zprávy za posledních %1$d hodiny ve všech konverzacích. Jejich text, včetně toho, co vám ostatní napsali soukromě, bude odeslán do AI.</item>
+        <item quantity="other">Přečíst vaše soukromé zprávy za posledních %1$d hodin ve všech konverzacích. Jejich text, včetně toho, co vám ostatní napsali soukromě, bude odeslán do AI.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">Přečíst vaše soukromé zprávy s %2$s za poslední hodinu. Jejich text, včetně toho, co vám tato osoba napsala soukromě, bude odeslán do AI.</item>
+        <item quantity="few">Přečíst vaše soukromé zprávy s %2$s za poslední %1$d hodiny. Jejich text, včetně toho, co vám tato osoba napsala soukromě, bude odeslán do AI.</item>
+        <item quantity="many">Přečíst vaše soukromé zprávy s %2$s za posledních %1$d hodiny. Jejich text, včetně toho, co vám tato osoba napsala soukromě, bude odeslán do AI.</item>
+        <item quantity="other">Přečíst vaše soukromé zprávy s %2$s za posledních %1$d hodin. Jejich text, včetně toho, co vám tato osoba napsala soukromě, bude odeslán do AI.</item>
+    </plurals>
 </resources>

@@ -10973,4 +10973,12 @@
     <string name="assistant_card_event_sign_only">Signera en händelse av typ %1$s i ditt namn, utan att publicera den. Den som får den kan publicera den senare.</string>
     <string name="assistant_card_event_tags">Taggar: %1$s</string>
     <string name="assistant_card_relay_auth">Logga in på %1$s i ditt namn (NIP-42): reläet får veta vem du är.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">Läs dina privata meddelanden från den senaste timmen, i alla konversationer. Deras text, inklusive det andra har skrivit till dig privat, skickas till AI:n.</item>
+        <item quantity="other">Läs dina privata meddelanden från de senaste %1$d timmarna, i alla konversationer. Deras text, inklusive det andra har skrivit till dig privat, skickas till AI:n.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">Läs dina privata meddelanden med %2$s från den senaste timmen. Deras text, inklusive det den personen har skrivit till dig privat, skickas till AI:n.</item>
+        <item quantity="other">Läs dina privata meddelanden med %2$s från de senaste %1$d timmarna. Deras text, inklusive det den personen har skrivit till dig privat, skickas till AI:n.</item>
+    </plurals>
 </resources>

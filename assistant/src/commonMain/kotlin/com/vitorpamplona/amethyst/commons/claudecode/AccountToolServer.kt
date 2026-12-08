@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.actions.SearchActions
 import com.vitorpamplona.amethyst.commons.home.dal.HomeNewThreadFeedFilter
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.ThreadAssembler
+import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.composer.messageTags
 import com.vitorpamplona.amethyst.commons.model.rooms.isInRoom
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
@@ -39,15 +40,22 @@ import com.vitorpamplona.amethyst.commons.service.uploads.UploadingState
 import com.vitorpamplona.amethyst.commons.service.uploads.mediaUriOfFile
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05Id
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
+import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -136,6 +144,10 @@ class AccountToolServer(
 
             READ_NOTIFICATIONS -> {
                 readFeed(arguments, notifications = true)
+            }
+
+            READ_ACCOUNT -> {
+                HostToolResult(myAccount())
             }
 
             else -> {
@@ -273,8 +285,15 @@ class AccountToolServer(
     private suspend fun searchNotes(arguments: JsonObject): HostToolResult {
         val limit = limitOf(arguments, DEFAULT_LIMIT, MAX_LIMIT)
         val since = arguments.long("hours")?.takeIf { it > 0 }?.let { TimeUtils.now() - it * HOUR }
+        val kinds =
+            when (arguments.string("type")) {
+                null, "all" -> SEARCH_KINDS
+                "notes" -> NOTE_KINDS
+                "articles" -> ARTICLE_KINDS
+                else -> return HostToolResult("type is one of: all, notes, articles.", isError = true)
+            }
         val filter =
-            SearchActions.searchNotesFilter(arguments.string("query").orEmpty(), SEARCH_KINDS, limit = limit, since = since)
+            SearchActions.searchNotesFilter(arguments.string("query").orEmpty(), kinds, limit = limit, since = since)
                 ?: return HostToolResult("Give something to search for.", isError = true)
         account.fetchIntoCache(account.searchOnlyRelays(), filter)
         val found =
@@ -293,8 +312,11 @@ class AccountToolServer(
         val query = arguments.string("query")?.trim().orEmpty()
         val filter = SearchActions.searchProfilesFilter(query, limit = PEOPLE_LIMIT) ?: return HostToolResult("Give a name to search for.", isError = true)
         account.fetchIntoCache(account.searchOnlyRelays(), filter)
-        val people = withContext(Dispatchers.Default) { account.cache.search.findUsersStartingWith(query, account, PEOPLE_LIMIT) }
-        if (people.isEmpty()) return HostToolResult("No one found for “$query”.")
+        val found = withContext(Dispatchers.Default) { account.cache.search.findUsersStartingWith(query, account, PEOPLE_LIMIT) }
+        // A NIP-05 its domain refuses is an impersonation: drop it. An unreachable domain proves nothing.
+        val refused = nip05Refusals(found)
+        val people = found.filter { it.pubkeyHex !in refused }
+        if (people.isEmpty()) return HostToolResult("No one found for “$query”." + if (refused.isNotEmpty()) " (${plural(refused.size, "profile")} left out: their NIP-05 address is refused by its domain.)" else "")
         return HostToolResult(
             people.joinToString("\n") { user ->
                 val about =
@@ -306,9 +328,64 @@ class AccountToolServer(
                         ?.about
                         ?.let { " — " + oneLine(it).take(SNIPPET) } ?: ""
                 val follows = if (account.isFollowing(user.pubkeyHex)) " (you follow them)" else ""
-                "${user.toBestDisplayName()} ${user.pubkeyNpub()}$follows$about"
-            },
+                val nip05 =
+                    user
+                        .metadataOrNull()
+                        ?.flow
+                        ?.value
+                        ?.info
+                        ?.nip05
+                        ?.let { " $it" } ?: ""
+                "${user.toBestDisplayName()} ${user.pubkeyNpub()}$nip05$follows$about"
+            } + if (refused.isNotEmpty()) "\n(${plural(refused.size, "more profile")} left out: their NIP-05 address is refused by its domain.)" else "",
         )
+    }
+
+    /** The pubkeys among [users] whose NIP-05 claim its domain answers with another key, or none. */
+    private suspend fun nip05Refusals(users: List<User>): Set<HexKey> {
+        val client = accountViewModel.nip05ClientBuilder()
+        val claims =
+            users.mapNotNull { user ->
+                val claim =
+                    user
+                        .metadataOrNull()
+                        ?.flow
+                        ?.value
+                        ?.info
+                        ?.nip05
+                        ?.trim()
+                        ?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+                Nip05Id.parse(claim)?.let { user.pubkeyHex to it }
+            }
+        if (claims.isEmpty()) return emptySet()
+        return withTimeoutOrNull(NIP05_TIMEOUT_MS) {
+            coroutineScope {
+                claims
+                    .map { (pubkey, id) -> async { pubkey.takeIf { runCatchingCancellable { !client.verify(id, pubkey) }.getOrDefault(false) } } }
+                    .awaitAll()
+                    .filterNotNull()
+                    .toSet()
+            }
+        } ?: emptySet()
+    }
+
+    /** Who the user is signed in as: npub, name, NIP-05, follows, relays, and whether the app can sign. */
+    private fun myAccount(): String {
+        val me = account.userProfile()
+        val info =
+            me
+                .metadataOrNull()
+                ?.flow
+                ?.value
+                ?.info
+        return buildString {
+            appendLine("Signed in as ${me.toBestDisplayName()} ${me.pubkeyNpub()} (hex ${me.pubkeyHex}).")
+            info?.nip05?.let { appendLine("NIP-05: $it") }
+            me.lnAddress()?.let { appendLine("Lightning address: $it") }
+            appendLine("Follows ${plural(account.kind3FollowList.userList.value.size, "person", "people")}.")
+            appendLine("Relays: ${account.homeRelays.flow.value.size} outbox/home, ${account.dmRelays.flow.value.size} for DMs, ${account.searchRelayList.flow.value.size} for search.")
+            append(if (account.isWriteable()) "The app can sign as this account." else "Opened with a public key only: the app can't sign or send as this account.")
+        }
     }
 
     /** A person: their profile, and their latest notes from the relays and the cache. */
@@ -377,13 +454,68 @@ class AccountToolServer(
         val limit = limitOf(arguments, DEFAULT_LIMIT, MAX_LIMIT)
         val hours = arguments.long("hours")?.takeIf { it > 0 } ?: DEFAULT_HOURS
         val since = TimeUtils.now() - hours * HOUR
-        val notes =
+        if (!notifications && arguments.bool("refresh") == true) refreshHome(since)
+        val window =
             withContext(Dispatchers.Default) {
                 val feed = if (notifications) NotificationFeedFilter(account).feed() else HomeNewThreadFeedFilter(account).feed()
-                feed.filter { (it.event?.createdAt ?: 0) >= since }.take(limit)
+                feed.filter { (it.event?.createdAt ?: 0) >= since }
             }
-        if (notes.isEmpty()) return HostToolResult("Nothing in the last $hours hours that the app has loaded. The app loads more while its feeds are open.")
-        return HostToolResult(notes.joinToString("\n\n") { noteLine(it, NOTE_CHARS) })
+        if (window.isEmpty()) {
+            val more = if (notifications) "The app loads more while its feeds are open." else "Try refresh=true to ask the relays."
+            return HostToolResult("Nothing in the last $hours hours that the app has loaded. $more")
+        }
+        val notes = window.take(limit)
+        val digest = if (notifications) "" else digestOf(window, hours) + "\n\n"
+        return HostToolResult(digest + notes.joinToString("\n\n") { noteLine(it, NOTE_CHARS) })
+    }
+
+    /** Asks the home relays for what the people the user follows posted since [since], into the cache. */
+    private suspend fun refreshHome(since: Long) {
+        val authors = account.kind3FollowList.flow.value.authors
+        if (authors.isEmpty()) return
+        val filter = Filter(kinds = HOME_KINDS, authors = authors.toList(), since = since, limit = REFRESH_LIMIT)
+        account.fetchIntoCache(account.homeRelays.flow.value, filter)
+    }
+
+    /** The window at a glance: how many notes from how many people, the top hashtags and the most-mentioned people. */
+    private fun digestOf(
+        notes: List<Note>,
+        hours: Long,
+    ): String {
+        val hashtags = HashMap<String, Int>()
+        val mentions = HashMap<HexKey, Int>()
+        val authors = HashSet<HexKey>()
+        notes.forEach { note ->
+            val event = note.event ?: return@forEach
+            authors.add(event.pubKey)
+            event.tags.forEach { tag ->
+                if (tag.size >= 2) {
+                    when (tag[0]) {
+                        "t" -> {
+                            tag[1]
+                                .trim()
+                                .removePrefix("#")
+                                .lowercase()
+                                .takeIf { it.isNotEmpty() }
+                                ?.let { hashtags.merge(it, 1, Int::plus) }
+                        }
+
+                        "p" -> {
+                            if (tag[1].length == 64 && tag[1] != event.pubKey) mentions.merge(tag[1], 1, Int::plus)
+                        }
+                    }
+                }
+            }
+        }
+        return buildString {
+            append("Last $hours hours: ${plural(notes.size, "note")} from ${plural(authors.size, "person", "people")}.")
+            hashtags.entries.sortedByDescending { it.value }.take(TOP_DIGEST).takeIf { it.isNotEmpty() }?.let { top ->
+                append(" Top hashtags: " + top.joinToString { "#${it.key} (${it.value})" } + ".")
+            }
+            mentions.entries.sortedByDescending { it.value }.take(TOP_DIGEST).takeIf { it.isNotEmpty() }?.let { top ->
+                append(" Most mentioned: " + top.joinToString { "${account.cache.getOrCreateUser(it.key).toBestDisplayName()} (${it.value})" } + ".")
+            }
+        }
     }
 
     private fun walletStatus(): String {
@@ -447,6 +579,7 @@ class AccountToolServer(
         const val READ_PROFILE = "read_profile"
         const val READ_FEED = "read_home_feed"
         const val READ_NOTIFICATIONS = "read_notifications"
+        const val READ_ACCOUNT = "read_my_account"
         private const val RELAY_SYNC_STATUS_NAME = SYNC_STATUS
         private const val TAG = "AccountToolServer"
 
@@ -454,7 +587,7 @@ class AccountToolServer(
         val ALWAYS_ASK = setOf(POST, REPLY, UPLOAD, ZAP, PAY, SYNC)
 
         /** The ones that only read: they run without asking. */
-        val READ_ONLY_TOOLS = listOf(GET_NOTE, WALLET, SYNC_STATUS, SEARCH_NOTES, SEARCH_PEOPLE, READ_THREAD, READ_PROFILE, READ_FEED, READ_NOTIFICATIONS)
+        val READ_ONLY_TOOLS = listOf(GET_NOTE, WALLET, SYNC_STATUS, SEARCH_NOTES, SEARCH_PEOPLE, READ_THREAD, READ_PROFILE, READ_FEED, READ_NOTIFICATIONS, READ_ACCOUNT)
 
         /**
          * What a read returns at most. Every note read goes to the model, and on the user's own AI
@@ -469,6 +602,12 @@ class AccountToolServer(
         private const val HOUR = 3_600L
         private val SEARCH_KINDS = listOf(TextNoteEvent.KIND, LongFormContentEvent.KIND, CommentEvent.KIND)
         private val REPLY_KINDS = listOf(TextNoteEvent.KIND, CommentEvent.KIND)
+        private val NOTE_KINDS = listOf(TextNoteEvent.KIND, CommentEvent.KIND)
+        private val ARTICLE_KINDS = listOf(LongFormContentEvent.KIND)
+        private val HOME_KINDS = listOf(TextNoteEvent.KIND, LongFormContentEvent.KIND)
+        private const val REFRESH_LIMIT = 300
+        private const val TOP_DIGEST = 5
+        private const val NIP05_TIMEOUT_MS = 5_000L
 
         private const val SNIPPET = 80
         private const val MAX_CONTENT = 4_000
@@ -509,9 +648,9 @@ class AccountToolServer(
                 HostTool(
                     SEARCH_NOTES,
                     "Searches notes and articles by words, on the user's search relays and in what the app has loaded. Returns up to `limit` notes, newest first: id, author, age, kind and text (shortened). Use read_thread or get_note for more of one.",
-                    schema("""{"type":"object","properties":{"query":{"type":"string"},"hours":{"type":"integer","minimum":1,"description":"Only notes from the last this many hours"},$LIMIT_ARG},"required":["query"]}"""),
+                    schema("""{"type":"object","properties":{"query":{"type":"string"},"type":{"type":"string","enum":["all","notes","articles"],"description":"Only notes, only long-form articles, or both (the default)"},"hours":{"type":"integer","minimum":1,"description":"Only notes from the last this many hours"},$LIMIT_ARG},"required":["query"]}"""),
                 ),
-                HostTool(SEARCH_PEOPLE, "Finds people by name or NIP-05 address: their name, npub, whether the user follows them, and their bio.", schema("""{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}""")),
+                HostTool(SEARCH_PEOPLE, "Finds people by name or NIP-05 address: their name, npub, NIP-05, whether the user follows them, and their bio. Profiles whose NIP-05 address its domain refuses are left out, as impersonations.", schema("""{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}""")),
                 HostTool(
                     READ_PROFILE,
                     "Reads a person: their name, bio, whether the user follows them, their Lightning address, and their latest notes.",
@@ -520,8 +659,15 @@ class AccountToolServer(
                 HostTool(READ_THREAD, "Reads the whole conversation a note is part of, oldest first, asking the relays for replies the app hasn't loaded.", schema("""{"type":"object","properties":{$NOTE_ARG},"required":["note"]}""")),
                 HostTool(
                     READ_FEED,
-                    "Reads the user's home feed (new posts from the people they follow) as the app shows it, newest first, over the last `hours` (24 by default). Only what the app has loaded.",
-                    schema("""{"type":"object","properties":{"hours":{"type":"integer","minimum":1},$LIMIT_ARG}}"""),
+                    "Reads the user's home feed (new posts from the people they follow) as the app shows it, newest first, over the last `hours` (24 by default), " +
+                        "after a digest: how many notes from how many people, the top hashtags and the most-mentioned people. " +
+                        "Only what the app has loaded, unless refresh=true asks the relays first.",
+                    schema("""{"type":"object","properties":{"hours":{"type":"integer","minimum":1},"refresh":{"type":"boolean","description":"Ask the relays for new posts first (slower)"},$LIMIT_ARG}}"""),
+                ),
+                HostTool(
+                    READ_ACCOUNT,
+                    "Says who the user is signed in as: npub and hex key, name, NIP-05, Lightning address, how many people they follow, their relay counts, and whether the app can sign for them.",
+                    schema("""{"type":"object","properties":{}}"""),
                 ),
                 HostTool(
                     READ_NOTIFICATIONS,

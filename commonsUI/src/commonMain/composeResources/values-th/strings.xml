@@ -3027,4 +3027,10 @@
     <string name="assistant_card_event_sign_only">ลงนามอีเวนต์ kind %1$s ในนามของคุณ โดยไม่เผยแพร่ ผู้ที่ได้รับสามารถเผยแพร่ได้ภายหลัง</string>
     <string name="assistant_card_event_tags">แท็ก: %1$s</string>
     <string name="assistant_card_relay_auth">เข้าสู่ระบบ %1$s ในนามของคุณ (NIP-42): รีเลย์จะรู้ว่าคุณเป็นใคร</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="other">อ่านข้อความส่วนตัวของคุณใน %1$d ชั่วโมงที่ผ่านมา ในทุกการสนทนา ข้อความเหล่านั้น รวมถึงสิ่งที่ผู้อื่นเขียนถึงคุณแบบส่วนตัว จะถูกส่งไปยัง AI</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="other">อ่านข้อความส่วนตัวของคุณกับ %2$s ใน %1$d ชั่วโมงที่ผ่านมา ข้อความเหล่านั้น รวมถึงสิ่งที่เขาเขียนถึงคุณแบบส่วนตัว จะถูกส่งไปยัง AI</item>
+    </plurals>
 </resources>

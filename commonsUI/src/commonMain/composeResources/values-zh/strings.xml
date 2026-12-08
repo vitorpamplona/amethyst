@@ -9983,4 +9983,10 @@
     <string name="assistant_card_event_sign_only">以您的身份签署一个类型 %1$s 事件，但不发布。任何拿到它的人之后都可以发布它。</string>
     <string name="assistant_card_event_tags">标签：%1$s</string>
     <string name="assistant_card_relay_auth">以您的身份登录 %1$s（NIP-42）：中继器会知道您是谁。</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="other">读取您在所有会话中过去 %1$d 小时的私信。其内容，包括他人私下写给您的内容，都会发送给 AI。</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="other">读取您与 %2$s 在过去 %1$d 小时的私信。其内容，包括对方私下写给您的内容，都会发送给 AI。</item>
+    </plurals>
 </resources>

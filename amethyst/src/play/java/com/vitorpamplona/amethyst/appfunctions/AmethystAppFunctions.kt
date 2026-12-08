@@ -79,6 +79,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.put
 
 /**
  * Bridge that exposes Amethyst's "verbs" (commons/.../actions/) to the Android
@@ -2130,6 +2131,1978 @@ abstract class AmethystAppFunctions : AppFunctionService() {
 
         return FollowingResult(totalFollowing = users.size, returned = out)
     }
+
+    // region Generated from the assistant's tools by AppFunctionParityTest (REGENERATE_APP_FUNCTIONS=1). Do not edit by hand.
+
+    /**
+     * Finds Amethyst settings by what the user is asking about ("dark mode", "videos use my data",
+     * "notifications are noisy"). Returns each match's id, title and current value. Use it before
+     * answering any question about settings.
+     *
+     * @param query What the user wants, in a few words.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun searchSettings(query: String): AssistantToolResult =
+        AssistantToolBridge.call("search_settings") {
+            put("query", query)
+        }
+
+    /**
+     * Explains one setting: what it does, its current value, every value it can take and what each means,
+     * and where its screen is.
+     *
+     * @param id The setting's id, from search_settings.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun getSetting(id: String): AssistantToolResult =
+        AssistantToolBridge.call("get_setting") {
+            put("id", id)
+        }
+
+    /**
+     * Changes one setting to a new value. Values: true/false for on/off settings, an option's value for
+     * choices, the text for text settings.
+     *
+     * @param id The id.
+     * @param value The value.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun changeSetting(
+        id: String,
+        value: String,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("change_setting") {
+            put("id", id)
+            put("value", value)
+        }
+
+    /**
+     * Reads one note: who wrote it, whether it can be zapped, and its text.
+     *
+     * @param note The note's id: note1…, nevent1…, nostr:… or hex.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun getNote(note: String): AssistantToolResult =
+        AssistantToolBridge.call("get_note") {
+            put("note", note)
+        }
+
+    /**
+     * Publishes a public reply to a note as the user.
+     *
+     * @param note The note's id: note1…, nevent1…, nostr:… or hex.
+     * @param text The text.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun replyToNote(
+        note: String,
+        text: String,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("reply_to_note") {
+            put("note", note)
+            put("text", text)
+        }
+
+    /**
+     * Pays a Lightning invoice (bolt11) from the user's connected wallet.
+     *
+     * @param invoice The invoice.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun payInvoice(invoice: String): AssistantToolResult =
+        AssistantToolBridge.call("pay_invoice") {
+            put("invoice", invoice)
+        }
+
+    /**
+     * Says whether a wallet is connected for zaps and payments.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun walletStatus(): AssistantToolResult = AssistantToolBridge.call("wallet_status")
+
+    /**
+     * Starts a relay sync: downloads the user's events from every relay the app knows and sends them to
+     * the user's own relays. Takes minutes.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun startRelaySync(): AssistantToolResult = AssistantToolBridge.call("start_relay_sync")
+
+    /**
+     * Reports the relay sync's progress or result.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun relaySyncStatus(): AssistantToolResult = AssistantToolBridge.call("relay_sync_status")
+
+    /**
+     * Reads the whole conversation a note is part of, oldest first, asking the relays for replies the app
+     * hasn't loaded.
+     *
+     * @param note The note's id: note1…, nevent1…, nostr:… or hex.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun readThread(note: String): AssistantToolResult =
+        AssistantToolBridge.call("read_thread") {
+            put("note", note)
+        }
+
+    /**
+     * Reads the user's notifications (replies, mentions, reactions, zaps, reposts) as the app shows them,
+     * newest first, over the last `hours` (24 by default).
+     *
+     * @param hours The hours. Optional.
+     * @param limit At most this many (30 by default). Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun readNotifications(
+        hours: Long? = null,
+        limit: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("read_notifications") {
+            hours?.let { put("hours", it) }
+            limit?.let { put("limit", it) }
+        }
+
+    /**
+     * Says how the user relates to a person: whether they follow them, are followed back, have muted them,
+     * which of their lists they are in, and whether they take zaps.
+     *
+     * @param user The person's npub1…, nprofile1… or hex key.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun relationship(user: String): AssistantToolResult =
+        AssistantToolBridge.call("relationship") {
+            put("user", user)
+        }
+
+    /**
+     * Lists the user's people lists and follow packs, with each one's id and member counts, to add or
+     * remove people.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun listMyPeopleLists(): AssistantToolResult = AssistantToolBridge.call("list_my_people_lists")
+
+    /**
+     * Lists what the user can react with: their reaction choices (the first is the default) and their
+     * custom emoji shortcodes.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun listMyReactions(): AssistantToolResult = AssistantToolBridge.call("list_my_reactions")
+
+    /**
+     * Says what the user has done to a note: whether it is theirs, their reactions, whether they reposted,
+     * bookmarked or pinned it, and whether its thread is muted.
+     *
+     * @param note The note's id: note1…, nevent1…, nostr:… or hex.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun myNoteState(note: String): AssistantToolResult =
+        AssistantToolBridge.call("my_note_state") {
+            put("note", note)
+        }
+
+    /**
+     * Reacts to a note as the user: their default reaction when none is given, an emoji ("🔥", "+" for a
+     * like), or one of their custom emoji as :shortcode:.
+     *
+     * @param note The note's id: note1…, nevent1…, nostr:… or hex.
+     * @param reaction The reaction. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun reactToNote(
+        note: String,
+        reaction: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("react_to_note") {
+            put("note", note)
+            reaction?.let { put("reaction", it) }
+        }
+
+    /**
+     * Takes back the user's reaction to a note (that reaction only when given, else all of theirs) with a
+     * deletion.
+     *
+     * @param note The note's id: note1…, nevent1…, nostr:… or hex.
+     * @param reaction The reaction. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun removeReaction(
+        note: String,
+        reaction: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("remove_reaction") {
+            put("note", note)
+            reaction?.let { put("reaction", it) }
+        }
+
+    /**
+     * Reposts a note to the user's followers.
+     *
+     * @param note The note's id: note1…, nevent1…, nostr:… or hex.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun repostNote(note: String): AssistantToolResult =
+        AssistantToolBridge.call("repost_note") {
+            put("note", note)
+        }
+
+    /**
+     * Deletes one of the user's own notes (a deletion request to relays). Refuses other people's notes.
+     *
+     * @param note The note's id: note1…, nevent1…, nostr:… or hex.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun deleteMyNote(note: String): AssistantToolResult =
+        AssistantToolBridge.call("delete_my_note") {
+            put("note", note)
+        }
+
+    /**
+     * Follows a hashtag, a place (geohash) or a relay's feed, so it shows among the user's feeds.
+     *
+     * @param type The type. One of: hashtag, geohash, relay.
+     * @param value The hashtag, the geohash, or the relay's address (wss://…).
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun followFeed(
+        type: String,
+        value: String,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("follow_feed") {
+            put("type", type)
+            put("value", value)
+        }
+
+    /**
+     * Unfollows a hashtag, a place (geohash) or a relay's feed.
+     *
+     * @param type The type. One of: hashtag, geohash, relay.
+     * @param value The hashtag, the geohash, or the relay's address (wss://…).
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun unfollowFeed(
+        type: String,
+        value: String,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("unfollow_feed") {
+            put("type", type)
+            put("value", value)
+        }
+
+    /**
+     * Mutes a person: hides their notes and messages everywhere in the app.
+     *
+     * @param user The person's npub1…, nprofile1… or hex key.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun mutePerson(user: String): AssistantToolResult =
+        AssistantToolBridge.call("mute_person") {
+            put("user", user)
+        }
+
+    /**
+     * Unmutes a person.
+     *
+     * @param user The person's npub1…, nprofile1… or hex key.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun unmutePerson(user: String): AssistantToolResult =
+        AssistantToolBridge.call("unmute_person") {
+            put("user", user)
+        }
+
+    /**
+     * Mutes a word or phrase: hides notes that contain it. A #hashtag mutes that hashtag.
+     *
+     * @param word The word.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun muteWord(word: String): AssistantToolResult =
+        AssistantToolBridge.call("mute_word") {
+            put("word", word)
+        }
+
+    /**
+     * Unmutes a word, phrase or #hashtag.
+     *
+     * @param word The word.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun unmuteWord(word: String): AssistantToolResult =
+        AssistantToolBridge.call("unmute_word") {
+            put("word", word)
+        }
+
+    /**
+     * Mutes the whole thread a note is in: no more notifications from it.
+     *
+     * @param note The note's id: note1…, nevent1…, nostr:… or hex.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun muteThread(note: String): AssistantToolResult =
+        AssistantToolBridge.call("mute_thread") {
+            put("note", note)
+        }
+
+    /**
+     * Unmutes the thread a note is in.
+     *
+     * @param note The note's id: note1…, nevent1…, nostr:… or hex.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun unmuteThread(note: String): AssistantToolResult =
+        AssistantToolBridge.call("unmute_thread") {
+            put("note", note)
+        }
+
+    /**
+     * Reports a note or a person publicly (NIP-56) with a type and an optional reason. Reporting a person
+     * also mutes them, as the app does. Give `note` or `user`.
+     *
+     * @param type The type. One of: illegal, spam, impersonation, nudity, profanity, malware, harassment,
+     *   violence, other.
+     * @param note The note's id: note1…, nevent1…, nostr:… or hex. Optional.
+     * @param user The person's npub1…, nprofile1… or hex key. Optional.
+     * @param reason The reason. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun report(
+        type: String,
+        note: String? = null,
+        user: String? = null,
+        reason: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("report") {
+            put("type", type)
+            note?.let { put("note", it) }
+            user?.let { put("user", it) }
+            reason?.let { put("reason", it) }
+        }
+
+    /**
+     * Bookmarks a note, privately (encrypted, the default) or publicly.
+     *
+     * @param note The note's id: note1…, nevent1…, nostr:… or hex.
+     * @param private false for a public bookmark. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun bookmarkNote(
+        note: String,
+        private: Boolean? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("bookmark_note") {
+            put("note", note)
+            private?.let { put("private", it) }
+        }
+
+    /**
+     * Removes a note from the user's bookmarks, public and private.
+     *
+     * @param note The note's id: note1…, nevent1…, nostr:… or hex.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun unbookmarkNote(note: String): AssistantToolResult =
+        AssistantToolBridge.call("unbookmark_note") {
+            put("note", note)
+        }
+
+    /**
+     * Pins a note on the user's profile.
+     *
+     * @param note The note's id: note1…, nevent1…, nostr:… or hex.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun pinNote(note: String): AssistantToolResult =
+        AssistantToolBridge.call("pin_note") {
+            put("note", note)
+        }
+
+    /**
+     * Unpins a note from the user's profile.
+     *
+     * @param note The note's id: note1…, nevent1…, nostr:… or hex.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun unpinNote(note: String): AssistantToolResult =
+        AssistantToolBridge.call("unpin_note") {
+            put("note", note)
+        }
+
+    /**
+     * Adds a person to one of the user's people lists or follow packs (see list_my_people_lists).
+     *
+     * @param user The person's npub1…, nprofile1… or hex key.
+     * @param list The list's name or its id in brackets, from list_my_people_lists.
+     * @param private Add as an encrypted, private member (people lists only). Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun addToPeopleList(
+        user: String,
+        list: String,
+        private: Boolean? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("add_to_people_list") {
+            put("user", user)
+            put("list", list)
+            private?.let { put("private", it) }
+        }
+
+    /**
+     * Removes a person from one of the user's people lists or follow packs.
+     *
+     * @param user The person's npub1…, nprofile1… or hex key.
+     * @param list The list's name or its id in brackets, from list_my_people_lists.
+     * @param private Add as an encrypted, private member (people lists only). Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun removeFromPeopleList(
+        user: String,
+        list: String,
+        private: Boolean? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("remove_from_people_list") {
+            put("user", user)
+            put("list", list)
+            private?.let { put("private", it) }
+        }
+
+    /**
+     * Reads the user's relay lists as the relay settings show them (outbox, inbox, DM, search, indexer,
+     * private, local, broadcast, trusted, proxy, blocked, relay feeds, key package), with each relay's
+     * live connection state in the app. Give `list` for just one.
+     *
+     * @param list One list's name, or all of them when left out. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun readRelayLists(list: String? = null): AssistantToolResult =
+        AssistantToolBridge.call("read_relay_lists") {
+            list?.let { put("list", it) }
+        }
+
+    /**
+     * Tests whether the user's relays work: connects to each (in parallel), times it, reads its NIP-11
+     * info and asks it for the user's own latest events, then gives a verdict per relay (good, slow,
+     * failing, missing your data) and a suggestion. Only reads; safe to run whenever the user asks if
+     * their relays are fine. Tests outbox, inbox and DM relays unless given `relays` or a `list` (or
+     * "all"). Takes up to ~20 s.
+     *
+     * @param relays Relay addresses to test instead of the user's lists. Optional.
+     * @param list One list's name, or "all". Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun testRelays(
+        relays: List<String>? = null,
+        list: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("test_relays") {
+            putStrings("relays", relays)
+            list?.let { put("list", it) }
+        }
+
+    /**
+     * Adds a relay to one of the user's relay lists and publishes the list, as the relay settings do.
+     *
+     * @param list The list. One of: outbox, inbox, dm, search, indexer, private, local, broadcast,
+     *   trusted, proxy, blocked, relay_feeds, key_package.
+     * @param relay The relay's address, like wss://relay.example.com.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun addRelay(
+        list: String,
+        relay: String,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("add_relay") {
+            put("list", list)
+            put("relay", relay)
+        }
+
+    /**
+     * Removes a relay from one of the user's relay lists and publishes the list, as the relay settings do.
+     *
+     * @param list The list. One of: outbox, inbox, dm, search, indexer, private, local, broadcast,
+     *   trusted, proxy, blocked, relay_feeds, key_package.
+     * @param relay The relay's address, like wss://relay.example.com.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun removeRelay(
+        list: String,
+        relay: String,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("remove_relay") {
+            put("list", list)
+            put("relay", relay)
+        }
+
+    /**
+     * Reads the user's own public profile (kind 0): name, display name, about, picture, banner, website,
+     * NIP-05 address and Lightning address (lud16).
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun readProfileSettings(): AssistantToolResult = AssistantToolBridge.call("read_profile_settings")
+
+    /**
+     * Changes fields of the user's public profile and publishes it, as Edit Profile does. Only the fields
+     * given change; an empty string removes a field.
+     *
+     * @param name The name. Optional.
+     * @param displayName The display name. Optional.
+     * @param about The about. Optional.
+     * @param picture Image URL. Optional.
+     * @param banner Image URL. Optional.
+     * @param website The website. Optional.
+     * @param nip05 NIP-05 address, like name@example.com. Optional.
+     * @param lud16 Lightning address for zaps, like name@wallet.com. Optional.
+     * @param newProfile Only when the user has no profile yet. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun editProfile(
+        name: String? = null,
+        displayName: String? = null,
+        about: String? = null,
+        picture: String? = null,
+        banner: String? = null,
+        website: String? = null,
+        nip05: String? = null,
+        lud16: String? = null,
+        newProfile: Boolean? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("edit_profile") {
+            name?.let { put("name", it) }
+            displayName?.let { put("display_name", it) }
+            about?.let { put("about", it) }
+            picture?.let { put("picture", it) }
+            banner?.let { put("banner", it) }
+            website?.let { put("website", it) }
+            nip05?.let { put("nip05", it) }
+            lud16?.let { put("lud16", it) }
+            newProfile?.let { put("new_profile", it) }
+        }
+
+    /**
+     * Reads the user's media servers (Blossom list, kind 10063) in upload order, the default upload
+     * server, and their audio-room (Nests) servers.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun readMediaServers(): AssistantToolResult = AssistantToolBridge.call("read_media_servers")
+
+    /**
+     * Replaces the user's media server list (Blossom, kind 10063; give the whole list, in upload order)
+     * and/or sets the default upload server, which must be one of them.
+     *
+     * @param servers Server URLs like https://blossom.example.com, first is tried first. Optional.
+     * @param default The default upload server's URL or name. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun setMediaServers(
+        servers: List<String>? = null,
+        default: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("set_media_servers") {
+            putStrings("servers", servers)
+            default?.let { put("default", it) }
+        }
+
+    /**
+     * Tests whether the user's relays accept their writes: publishes one short-lived test event signed by
+     * the user (ephemeral, not stored) to each relay and reports per relay accepted, login required,
+     * rate-limited, paid, or refused, with the relay's message. Outbox and private relays unless given
+     * `relays` or a `list`.
+     *
+     * @param relays Relay addresses to test instead of the user's lists. Optional.
+     * @param list One list's name, or "all". Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun testRelayWrite(
+        relays: List<String>? = null,
+        list: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("test_relay_write") {
+            putStrings("relays", relays)
+            list?.let { put("list", it) }
+        }
+
+    /**
+     * Replaces the user's audio-room (Nests) server list (kind 10112) as Edit Nests Servers saves it: give
+     * the whole list, each with its moq-relay URL and its moq-auth URL. read_media_servers shows the
+     * current one.
+     *
+     * @param servers The servers. Given as JSON text.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun setNestsServers(servers: String): AssistantToolResult =
+        AssistantToolBridge.call("set_nests_servers") {
+            putJson("servers", servers)
+        }
+
+    /**
+     * Publishes a note (kind 1) with the composer's options: a content warning, an expiration, a place,
+     * extra topics, attached files (links from upload_file) and a quoted note. Public by default;
+     * `anonymous` signs it with a throwaway key, `private_to` gift-wraps it so only those people can read
+     * it.
+     *
+     * @param text The text.
+     * @param quote A note to quote: note1…, nevent1…, naddr1… or hex. Optional.
+     * @param anonymous Sign with a new throwaway key instead of the user's; no files. Optional.
+     * @param privateTo npubs: send it privately, gift-wrapped to these people only. Optional.
+     * @param contentWarning Marks it sensitive, with this reason (empty for none). Optional.
+     * @param expiresInHours Asks relays to delete it after this many hours (NIP-40). Optional.
+     * @param geohash Tags a place, as a geohash; anyone can see it. Optional.
+     * @param hashtags Topics to tag beyond the #hashtags in the text. Optional.
+     * @param media Links from upload_file to attach; each gets its imeta. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun postNoteWithOptions(
+        text: String,
+        quote: String? = null,
+        anonymous: Boolean? = null,
+        privateTo: List<String>? = null,
+        contentWarning: String? = null,
+        expiresInHours: Long? = null,
+        geohash: String? = null,
+        hashtags: List<String>? = null,
+        media: List<String>? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("post_note_with_options") {
+            put("text", text)
+            quote?.let { put("quote", it) }
+            anonymous?.let { put("anonymous", it) }
+            putStrings("private_to", privateTo)
+            contentWarning?.let { put("content_warning", it) }
+            expiresInHours?.let { put("expires_in_hours", it) }
+            geohash?.let { put("geohash", it) }
+            putStrings("hashtags", hashtags)
+            putStrings("media", media)
+        }
+
+    /**
+     * Quotes a note: a public note with the user's comment and a link to the quoted note, which shows
+     * embedded.
+     *
+     * @param note The note's id: note1…, nevent1…, naddr1…, nostr:… or hex.
+     * @param text The user's comment.
+     * @param contentWarning Marks it sensitive, with this reason (empty for none). Optional.
+     * @param expiresInHours Asks relays to delete it after this many hours (NIP-40). Optional.
+     * @param geohash Tags a place, as a geohash; anyone can see it. Optional.
+     * @param hashtags Topics to tag beyond the #hashtags in the text. Optional.
+     * @param media Links from upload_file to attach; each gets its imeta. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun quoteNote(
+        note: String,
+        text: String,
+        contentWarning: String? = null,
+        expiresInHours: Long? = null,
+        geohash: String? = null,
+        hashtags: List<String>? = null,
+        media: List<String>? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("quote_note") {
+            put("note", note)
+            put("text", text)
+            contentWarning?.let { put("content_warning", it) }
+            expiresInHours?.let { put("expires_in_hours", it) }
+            geohash?.let { put("geohash", it) }
+            putStrings("hashtags", hashtags)
+            putStrings("media", media)
+        }
+
+    /**
+     * Publishes an edit (NIP-41, kind 1010) of one of the user's own text notes, with its whole new text.
+     * Apps that support edits show the new text.
+     *
+     * @param note The note's id: note1…, nevent1…, naddr1…, nostr:… or hex.
+     * @param text The note's whole new text.
+     * @param summary What changed, in a few words. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun editNote(
+        note: String,
+        text: String,
+        summary: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("edit_note") {
+            put("note", note)
+            put("text", text)
+            summary?.let { put("summary", it) }
+        }
+
+    /**
+     * Publishes a poll (NIP-88, kind 1068) as the app's poll composer makes it: a question and 2 to 20
+     * options, single or multiple choice, optionally closing after some hours.
+     *
+     * @param question The question.
+     * @param options The options.
+     * @param multipleChoice The multiple choice. Optional.
+     * @param closesInHours The closes in hours. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun postPoll(
+        question: String,
+        options: List<String>,
+        multipleChoice: Boolean? = null,
+        closesInHours: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("post_poll") {
+            put("question", question)
+            putStrings("options", options)
+            multipleChoice?.let { put("multiple_choice", it) }
+            closesInHours?.let { put("closes_in_hours", it) }
+        }
+
+    /**
+     * Publishes a zap poll (NIP-69, kind 6969) as the poll composer's zap option makes it: people vote by
+     * zapping the user, optionally within a sats range, with a consensus threshold and a closing time.
+     * Needs a Lightning address on the user's profile.
+     *
+     * @param question The question.
+     * @param options The options.
+     * @param minSats The min sats. Optional.
+     * @param maxSats The max sats. Optional.
+     * @param consensusPercent The consensus percent. Optional.
+     * @param closesInHours The closes in hours. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun postZapPoll(
+        question: String,
+        options: List<String>,
+        minSats: Long? = null,
+        maxSats: Long? = null,
+        consensusPercent: Long? = null,
+        closesInHours: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("post_zap_poll") {
+            put("question", question)
+            putStrings("options", options)
+            minSats?.let { put("min_sats", it) }
+            maxSats?.let { put("max_sats", it) }
+            consensusPercent?.let { put("consensus_percent", it) }
+            closesInHours?.let { put("closes_in_hours", it) }
+        }
+
+    /**
+     * Votes on a poll: a public NIP-88 response (one option, or several on a multiple-choice poll), or on
+     * a zap poll a zap of `sats` to its author carrying the option. Name options by their text or number.
+     *
+     * @param note The note's id: note1…, nevent1…, naddr1…, nostr:… or hex.
+     * @param options The options' text or numbers (from 1).
+     * @param sats Zap polls only: the vote's amount. Optional.
+     * @param comment Zap polls only: the zap's comment. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun voteInPoll(
+        note: String,
+        options: List<String>,
+        sats: Long? = null,
+        comment: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("vote_in_poll") {
+            put("note", note)
+            putStrings("options", options)
+            sats?.let { put("sats", it) }
+            comment?.let { put("comment", it) }
+        }
+
+    /**
+     * Starts a thread (kind 11) in a NIP-29 relay group, as the group's New thread does: a title and text,
+     * sent only to the group's relay.
+     *
+     * @param group The group's id (or relay'id).
+     * @param title The title.
+     * @param text The text.
+     * @param relay The group's relay, wss://…. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun postGroupThread(
+        group: String,
+        title: String,
+        text: String,
+        relay: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("post_group_thread") {
+            put("group", group)
+            put("title", title)
+            put("text", text)
+            relay?.let { put("relay", it) }
+        }
+
+    /**
+     * Publishes a long-form article (kind 30023): title, markdown body, and optionally a summary, a cover
+     * image link (from upload_file) and topics.
+     *
+     * @param title The title.
+     * @param content The article in markdown.
+     * @param summary The summary. Optional.
+     * @param image Cover image link. Optional.
+     * @param hashtags The hashtags. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun postArticle(
+        title: String,
+        content: String,
+        summary: String? = null,
+        image: String? = null,
+        hashtags: List<String>? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("post_article") {
+            put("title", title)
+            put("content", content)
+            summary?.let { put("summary", it) }
+            image?.let { put("image", it) }
+            putStrings("hashtags", hashtags)
+        }
+
+    /**
+     * Publishes a picture post (NIP-68, kind 20) of one or more images, or a video post of one video, from
+     * links upload_file returned, with a caption.
+     *
+     * @param media The media.
+     * @param caption The caption. Optional.
+     * @param contentWarning Marks it sensitive, with this reason. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun postPicture(
+        media: List<String>,
+        caption: String? = null,
+        contentWarning: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("post_picture") {
+            putStrings("media", media)
+            caption?.let { put("caption", it) }
+            contentWarning?.let { put("content_warning", it) }
+        }
+
+    /**
+     * Publishes a public comment (NIP-22, kind 1111) on a web page (url), a hashtag, a place (geohash), or
+     * a note that isn't a text note (an article, a picture, a video…). Give exactly one target. Text notes
+     * take reply_to_note.
+     *
+     * @param text The text.
+     * @param note The note's id: note1…, nevent1…, naddr1…, nostr:… or hex. Optional.
+     * @param url The url. Optional.
+     * @param hashtag The hashtag. Optional.
+     * @param geohash The geohash. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun comment(
+        text: String,
+        note: String? = null,
+        url: String? = null,
+        hashtag: String? = null,
+        geohash: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("comment") {
+            put("text", text)
+            note?.let { put("note", it) }
+            url?.let { put("url", it) }
+            hashtag?.let { put("hashtag", it) }
+            geohash?.let { put("geohash", it) }
+        }
+
+    /**
+     * Publishes a highlight (NIP-84, kind 9802): a passage quoted from a note or a web page, with an
+     * optional comment.
+     *
+     * @param quote The passage, word for word.
+     * @param note The note's id: note1…, nevent1…, naddr1…, nostr:… or hex. Optional.
+     * @param url The web page it comes from. Optional.
+     * @param comment The comment. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun highlight(
+        quote: String,
+        note: String? = null,
+        url: String? = null,
+        comment: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("highlight") {
+            put("quote", quote)
+            note?.let { put("note", it) }
+            url?.let { put("url", it) }
+            comment?.let { put("comment", it) }
+        }
+
+    /**
+     * Lists the user's saved drafts, newest first: each one's id, age, kind and text.
+     *
+     * @param limit At most this many (20 by default). Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun listDrafts(limit: Long? = null): AssistantToolResult =
+        AssistantToolBridge.call("list_drafts") {
+            limit?.let { put("limit", it) }
+        }
+
+    /**
+     * Saves a note as a draft (encrypted, on the user's private relays) without posting it; it shows in
+     * the Drafts screen for the user to finish. Takes post_note_with_options' options.
+     *
+     * @param text The text.
+     * @param contentWarning Marks it sensitive, with this reason (empty for none). Optional.
+     * @param expiresInHours Asks relays to delete it after this many hours (NIP-40). Optional.
+     * @param geohash Tags a place, as a geohash; anyone can see it. Optional.
+     * @param hashtags Topics to tag beyond the #hashtags in the text. Optional.
+     * @param media Links from upload_file to attach; each gets its imeta. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun saveDraft(
+        text: String,
+        contentWarning: String? = null,
+        expiresInHours: Long? = null,
+        geohash: String? = null,
+        hashtags: List<String>? = null,
+        media: List<String>? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("save_draft") {
+            put("text", text)
+            contentWarning?.let { put("content_warning", it) }
+            expiresInHours?.let { put("expires_in_hours", it) }
+            geohash?.let { put("geohash", it) }
+            putStrings("hashtags", hashtags)
+            putStrings("media", media)
+        }
+
+    /**
+     * Deletes one of the user's drafts by its id from list_drafts.
+     *
+     * @param draft The draft.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun deleteDraft(draft: String): AssistantToolResult =
+        AssistantToolBridge.call("delete_draft") {
+            put("draft", draft)
+        }
+
+    /**
+     * Schedules a public note to go out later: at a date and time, or in some minutes. Takes
+     * post_note_with_options' options.
+     *
+     * @param text The text.
+     * @param at When, as 2026-12-24T09:00 (the user's time zone unless an offset is given). Optional.
+     * @param inMinutes The in minutes. Optional.
+     * @param contentWarning Marks it sensitive, with this reason (empty for none). Optional.
+     * @param expiresInHours Asks relays to delete it after this many hours (NIP-40). Optional.
+     * @param geohash Tags a place, as a geohash; anyone can see it. Optional.
+     * @param hashtags Topics to tag beyond the #hashtags in the text. Optional.
+     * @param media Links from upload_file to attach; each gets its imeta. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun schedulePost(
+        text: String,
+        at: String? = null,
+        inMinutes: Long? = null,
+        contentWarning: String? = null,
+        expiresInHours: Long? = null,
+        geohash: String? = null,
+        hashtags: List<String>? = null,
+        media: List<String>? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("schedule_post") {
+            put("text", text)
+            at?.let { put("at", it) }
+            inMinutes?.let { put("in_minutes", it) }
+            contentWarning?.let { put("content_warning", it) }
+            expiresInHours?.let { put("expires_in_hours", it) }
+            geohash?.let { put("geohash", it) }
+            putStrings("hashtags", hashtags)
+            putStrings("media", media)
+        }
+
+    /**
+     * Lists the user's scheduled posts still to go out (or that failed): id, when, status and text.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun listScheduledPosts(): AssistantToolResult = AssistantToolBridge.call("list_scheduled_posts")
+
+    /**
+     * Cancels a scheduled post by its id from list_scheduled_posts.
+     *
+     * @param id The id.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun cancelScheduledPost(id: String): AssistantToolResult =
+        AssistantToolBridge.call("cancel_scheduled_post") {
+            put("id", id)
+        }
+
+    /**
+     * Sets the user's public status (NIP-38), the short line shown under their name; empty text clears it.
+     *
+     * @param text The text.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun setStatus(text: String): AssistantToolResult =
+        AssistantToolBridge.call("set_status") {
+            put("text", text)
+        }
+
+    /**
+     * Reads the user's balances, as the Wallet screen shows them: each Lightning wallet connected over
+     * Nostr Wallet Connect, the Cashu (NIP-60) wallet per mint, and the on-chain address.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun walletBalance(): AssistantToolResult = AssistantToolBridge.call("wallet_balance")
+
+    /**
+     * Reads recent payments in and out, newest first: the default Lightning wallet's history (if it shares
+     * one), the Cashu wallet's history and on-chain transactions, with who zapped whom when known.
+     *
+     * @param source Which wallet; all by default. One of: all, lightning, cashu, onchain. Optional.
+     * @param limit At most this many per wallet (10 by default). Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun walletTransactions(
+        source: String? = null,
+        limit: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("wallet_transactions") {
+            source?.let { put("source", it) }
+            limit?.let { put("limit", it) }
+        }
+
+    /**
+     * Asks the user's default Lightning wallet (Nostr Wallet Connect) for a bolt11 invoice to receive
+     * sats, and returns it. Nothing is paid.
+     *
+     * @param sats The sats.
+     * @param description What the payer sees. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun makeInvoice(
+        sats: Long,
+        description: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("make_invoice") {
+            put("sats", sats)
+            description?.let { put("description", it) }
+        }
+
+    /**
+     * Sends a nutzap (NIP-61): pays a person, or a note's author, in Cashu ecash from the user's NIP-60
+     * wallet, on a mint the recipient accepts. Public. Use zap_note for Lightning.
+     *
+     * @param sats The sats.
+     * @param note The note to nutzap: note1…, nevent1… or hex. Optional.
+     * @param user Or the person: npub1…, nprofile1… or hex. Optional.
+     * @param comment The comment. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun sendNutzap(
+        sats: Long,
+        note: String? = null,
+        user: String? = null,
+        comment: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("send_nutzap") {
+            put("sats", sats)
+            note?.let { put("note", it) }
+            user?.let { put("user", it) }
+            comment?.let { put("comment", it) }
+        }
+
+    /**
+     * Pays a Lightning invoice with the user's Cashu ecash (a melt), as the Cashu wallet's Send to
+     * Lightning does: from the mint holding the most, or the one given. The mint adds a small Lightning
+     * fee. Use pay_invoice for the NWC wallet.
+     *
+     * @param invoice The bolt11 invoice, lnbc….
+     * @param mint The mint to pay from (its URL). Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun cashuPayInvoice(
+        invoice: String,
+        mint: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("cashu_pay_invoice") {
+            put("invoice", invoice)
+            mint?.let { put("mint", it) }
+        }
+
+    /**
+     * Receives sats into the Cashu wallet: asks a mint of the wallet for a Lightning invoice and returns
+     * it; once someone pays it, the ecash is issued. Give the mint when the wallet has several.
+     *
+     * @param sats The sats.
+     * @param mint The mint's URL. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun cashuReceiveLightning(
+        sats: Long,
+        mint: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("cashu_receive_lightning") {
+            put("sats", sats)
+            mint?.let { put("mint", it) }
+        }
+
+    /**
+     * Redeems a Cashu token (cashuA… or cashuB…) someone gave the user into their Cashu wallet; the
+     * token's mint must be one of the wallet's.
+     *
+     * @param token The token.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun cashuReceiveToken(token: String): AssistantToolResult =
+        AssistantToolBridge.call("cashu_receive_token") {
+            put("token", token)
+        }
+
+    /**
+     * Reads The Nostr Observer's state: whether it can print (AI key, ranking provider), the model and
+     * cost of one edition, today's paper and the last editions with their headlines, a print in progress,
+     * the morning schedule and publishing.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun observerStatus(): AssistantToolResult = AssistantToolBridge.call("observer_status")
+
+    /**
+     * Prints a new edition of The Nostr Observer now, as The Observer's Print button does: reads today's
+     * posts, has the user's AI key write the page and checks it. Call observer_status first.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun generateObserver(): AssistantToolResult = AssistantToolBridge.call("generate_observer")
+
+    /**
+     * Says where the print in progress is (reading posts, writing, checking, publishing), or how the last
+     * one ended.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun observerProgress(): AssistantToolResult = AssistantToolBridge.call("observer_progress")
+
+    /**
+     * Reads an edition's headlines, each with the start of its story. Today's (or the latest) by default.
+     *
+     * @param day The edition's day, yyyy-MM-dd, as observer_status lists it. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun readObserverEdition(day: String? = null): AssistantToolResult =
+        AssistantToolBridge.call("read_observer_edition") {
+            day?.let { put("day", it) }
+        }
+
+    /**
+     * Publishes the kept editions that aren't there yet to the user's public Observer site (a Nostr
+     * website).
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun publishObserver(): AssistantToolResult = AssistantToolBridge.call("publish_observer")
+
+    /**
+     * Stops the print running now, as The Observer's Cancel does: the user's or the morning's. The AI's
+     * work so far is still billed.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun cancelObserver(): AssistantToolResult = AssistantToolBridge.call("cancel_observer")
+
+    /**
+     * Turns The Observer's morning edition on or off for all the user's devices and/or sets its time (on
+     * this device's clock), as the screen's schedule controls do.
+     *
+     * @param enabled Whether a new edition prints every morning. Optional.
+     * @param time When, as HH:MM on a 24-hour clock. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun setObserverSchedule(
+        enabled: Boolean? = null,
+        time: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("set_observer_schedule") {
+            enabled?.let { put("enabled", it) }
+            time?.let { put("time", it) }
+        }
+
+    /**
+     * Picks the AI model The Observer writes with (one the user's AI key offers) and/or the writing effort
+     * (standard or deep, which costs more), as the print view does; saved for every app.
+     *
+     * @param model The model id, as the AI key's endpoint lists it. Optional.
+     * @param effort The effort. One of: standard, deep. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun setObserverModel(
+        model: String? = null,
+        effort: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("set_observer_model") {
+            model?.let { put("model", it) }
+            effort?.let { put("effort", it) }
+        }
+
+    /**
+     * Lists the user's conversations in every protocol (NIP-17/NIP-04 DMs, Marmot, cordn, Concord, NIP-29
+     * groups, NIP-28 chats, ephemeral, geohash), newest first: id, protocol, title, unread, last activity
+     * and the screen that opens it. No message text.
+     *
+     * @param protocol The protocol. One of: dm, marmot, cordn, concord, nip29, chat, ephemeral, geohash,
+     *   live. Optional.
+     * @param limit At most this many (30 by default). Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun listConversations(
+        protocol: String? = null,
+        limit: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("list_conversations") {
+            protocol?.let { put("protocol", it) }
+            limit?.let { put("limit", it) }
+        }
+
+    /**
+     * Reads the last messages of one conversation, oldest first, decrypted as the app shows them, with
+     * each message's id for reply_to.
+     *
+     * @param conversation The conversation's id from list_conversations, like dm:<hex> or marmot:<id>.
+     * @param limit At most this many (20 by default). Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun readConversation(
+        conversation: String,
+        limit: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("read_conversation") {
+            put("conversation", conversation)
+            limit?.let { put("limit", it) }
+        }
+
+    /**
+     * Sends a text message as the user, into an existing conversation, or to people (`to`) as a NIP-17 DM
+     * (a group DM when several).
+     *
+     * @param text The text.
+     * @param conversation The conversation's id from list_conversations, like dm:<hex> or marmot:<id>.
+     *   Optional.
+     * @param to Instead of a conversation: npubs or hex keys to message privately. Optional.
+     * @param replyTo The id of the message in this conversation to reply to. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun sendMessage(
+        text: String,
+        conversation: String? = null,
+        to: List<String>? = null,
+        replyTo: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("send_message") {
+            put("text", text)
+            conversation?.let { put("conversation", it) }
+            putStrings("to", to)
+            replyTo?.let { put("reply_to", it) }
+        }
+
+    /**
+     * Marks a conversation as read up to its newest message, clearing its unread dot.
+     *
+     * @param conversation The conversation's id from list_conversations, like dm:<hex> or marmot:<id>.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun markConversationRead(conversation: String): AssistantToolResult =
+        AssistantToolBridge.call("mark_conversation_read") {
+            put("conversation", conversation)
+        }
+
+    /**
+     * Joins a conversation: by id (NIP-29 group, NIP-28, ephemeral or geohash chat, or a cordn/Concord
+     * group with a pending invitation), by `invitation` from list_invitations, or by `link` (NIP-29 group
+     * link, Concord invite, cordn1… link).
+     *
+     * @param conversation The conversation's id from list_conversations, like dm:<hex> or marmot:<id>.
+     *   Optional.
+     * @param invitation An id from list_invitations. Optional.
+     * @param link An invite or group link. Optional.
+     * @param inviteCode A NIP-29 closed group's code. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun joinConversation(
+        conversation: String? = null,
+        invitation: String? = null,
+        link: String? = null,
+        inviteCode: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("join_conversation") {
+            conversation?.let { put("conversation", it) }
+            invitation?.let { put("invitation", it) }
+            link?.let { put("link", it) }
+            inviteCode?.let { put("invite_code", it) }
+        }
+
+    /**
+     * Leaves a NIP-29 group, a NIP-28, ephemeral or geohash chat, a Marmot group, or a whole Concord
+     * community.
+     *
+     * @param conversation The conversation's id from list_conversations, like dm:<hex> or marmot:<id>.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun leaveConversation(conversation: String): AssistantToolResult =
+        AssistantToolBridge.call("leave_conversation") {
+            put("conversation", conversation)
+        }
+
+    /**
+     * Starts a new conversation in any protocol and returns its id for send_message: a NIP-17 DM, a Marmot
+     * or cordn encrypted group, a Concord community (or a channel in one, with `community`), a NIP-29
+     * group on a relay, a NIP-28 public chat, an ephemeral relay room or a geohash cell chat.
+     *
+     * @param protocol The protocol. One of: dm, marmot, cordn, concord, nip29, chat, ephemeral, geohash.
+     * @param name The group, channel, chat or room name. Optional.
+     * @param about A description. Optional.
+     * @param members npubs to invite (dm, marmot, cordn, concord, nip29). Optional.
+     * @param relay wss:// relay: required for nip29 and ephemeral; optional for chat, concord and a new
+     *   cordn coordinator. Optional.
+     * @param geohash The cell, for geohash. Optional.
+     * @param community concord: an existing community's id, to add a channel to it. Optional.
+     * @param coordinator cordn: the coordinator's npub (default: the one you use that reaches the most
+     *   members). Optional.
+     * @param private nip29: members-only reading; concord channel: private. Optional.
+     * @param closed nip29: joining needs an invite. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun startConversation(
+        protocol: String,
+        name: String? = null,
+        about: String? = null,
+        members: List<String>? = null,
+        relay: String? = null,
+        geohash: String? = null,
+        community: String? = null,
+        coordinator: String? = null,
+        private: Boolean? = null,
+        closed: Boolean? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("start_conversation") {
+            put("protocol", protocol)
+            name?.let { put("name", it) }
+            about?.let { put("about", it) }
+            putStrings("members", members)
+            relay?.let { put("relay", it) }
+            geohash?.let { put("geohash", it) }
+            community?.let { put("community", it) }
+            coordinator?.let { put("coordinator", it) }
+            private?.let { put("private", it) }
+            closed?.let { put("closed", it) }
+        }
+
+    /**
+     * Lists pending invitations in every protocol (Marmot groups you were added to, cordn invitations,
+     * Concord direct invites, Buzz channels you were added to), each with the id join_conversation takes
+     * as `invitation`.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun listInvitations(): AssistantToolResult = AssistantToolBridge.call("list_invitations")
+
+    /**
+     * Brings people into a conversation: Marmot and cordn invites, Concord direct invites, NIP-29 add
+     * (admins). For a NIP-17 DM it returns a new conversation with them.
+     *
+     * @param conversation The conversation's id from list_conversations, like dm:<hex> or marmot:<id>.
+     * @param members npubs or hex keys.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun addMembers(
+        conversation: String,
+        members: List<String>,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("add_members") {
+            put("conversation", conversation)
+            putStrings("members", members)
+        }
+
+    /**
+     * Removes people from a Marmot or cordn group, kicks them from a Concord community, or removes them
+     * from a NIP-29 group (admins). For a NIP-17 DM it returns a new conversation without them.
+     *
+     * @param conversation The conversation's id from list_conversations, like dm:<hex> or marmot:<id>.
+     * @param members npubs or hex keys.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun removeMembers(
+        conversation: String,
+        members: List<String>,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("remove_members") {
+            put("conversation", conversation)
+            putStrings("members", members)
+        }
+
+    /**
+     * Makes an invite link: a Concord community invite (published), a NIP-29 group link (a closed group's
+     * code is published to its relay), or a cordn group's share link.
+     *
+     * @param conversation The conversation's id from list_conversations, like dm:<hex> or marmot:<id>.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun makeInviteLink(conversation: String): AssistantToolResult =
+        AssistantToolBridge.call("make_invite_link") {
+            put("conversation", conversation)
+        }
+
+    /**
+     * Names every feed read_feed can read: the user's top-bar choices (follows, global, their lists,
+     * hashtags, places, relays, communities, algo and custom feeds) and the app's screens (articles, live,
+     * marketplace, discover tabs, pictures, …).
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun listFeeds(): AssistantToolResult = AssistantToolBridge.call("list_feeds")
+
+    /**
+     * Reads one feed by its list_feeds id (or any #hashtag, geohash:<code>, relay URL, or community/list
+     * naddr), newest first, mutes applied. Top-bar feeds cover the last `hours` (24 by default).
+     *
+     * @param feed The feed.
+     * @param hours Only the last this many hours. Optional.
+     * @param limit At most this many (30 by default). Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun readFeed(
+        feed: String,
+        hours: Long? = null,
+        limit: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("read_feed") {
+            put("feed", feed)
+            hours?.let { put("hours", it) }
+            limit?.let { put("limit", it) }
+        }
+
+    /**
+     * Reads the user's bookmarks, public and private, and names their bookmark groups; give `group` to
+     * read one group.
+     *
+     * @param group A bookmark group's title. Optional.
+     * @param limit At most this many (30 by default). Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun readBookmarks(
+        group: String? = null,
+        limit: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("read_bookmarks") {
+            group?.let { put("group", it) }
+            limit?.let { put("limit", it) }
+        }
+
+    /**
+     * Reads the notes the user pinned to their profile.
+     *
+     * @param limit At most this many (30 by default). Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun readPinnedNotes(limit: Long? = null): AssistantToolResult =
+        AssistantToolBridge.call("read_pinned_notes") {
+            limit?.let { put("limit", it) }
+        }
+
+    /**
+     * Lists the user's follow sets, follow packs, favorited lists, interest sets, followed hashtags,
+     * places, relays and mute sets; give `list` (a title or naddr) to see its public members. read_private
+     * reads private members.
+     *
+     * @param list The list. Optional.
+     * @param limit At most this many people or items per list (50 by default). Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun readLists(
+        list: String? = null,
+        limit: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("read_lists") {
+            list?.let { put("list", it) }
+            limit?.let { put("limit", it) }
+        }
+
+    /**
+     * Who follows the user (or `user`): the trust provider's follower count, and a sample of followers
+     * found on relays, people the user follows first.
+     *
+     * @param user npub1…, nprofile1… or hex key. Optional.
+     * @param limit At most this many people or items per list (50 by default). Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun readFollowers(
+        user: String? = null,
+        limit: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("read_followers") {
+            user?.let { put("user", it) }
+            limit?.let { put("limit", it) }
+        }
+
+    /**
+     * Reads the Articles screen (long-form posts) under its selection, newest first.
+     *
+     * @param hours Only the last this many hours. Optional.
+     * @param limit At most this many (30 by default). Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun readArticles(
+        hours: Long? = null,
+        limit: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("read_articles") {
+            hours?.let { put("hours", it) }
+            limit?.let { put("limit", it) }
+        }
+
+    /**
+     * Lists the communities the user follows, with their naddr for read_feed.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun readCommunities(): AssistantToolResult = AssistantToolBridge.call("read_communities")
+
+    /**
+     * Reads the Calendar screen's events (appointments) under its selection, with their start times.
+     *
+     * @param hours Only the last this many hours. Optional.
+     * @param limit At most this many (30 by default). Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun readCalendarEvents(
+        hours: Long? = null,
+        limit: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("read_calendar_events") {
+            hours?.let { put("hours", it) }
+            limit?.let { put("limit", it) }
+        }
+
+    /**
+     * Zaps the user sent over the last `hours` (168 by default): amount, recipient, note and comment, with
+     * the total. Private zaps are only counted; read_private reads them.
+     *
+     * @param hours Only the last this many hours. Optional.
+     * @param limit At most this many (30 by default). Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun readZapsSent(
+        hours: Long? = null,
+        limit: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("read_zaps_sent") {
+            hours?.let { put("hours", it) }
+            limit?.let { put("limit", it) }
+        }
+
+    /**
+     * Lists what the user muted: people, words, hashtags and threads, and the subscribed mute sets.
+     *
+     * @param limit At most this many people or items per list (50 by default). Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun readMutes(limit: Long? = null): AssistantToolResult =
+        AssistantToolBridge.call("read_mutes") {
+            limit?.let { put("limit", it) }
+        }
+
+    /**
+     * Reads what only the user can see, which the other reads leave out: private list members and
+     * hashtags, private (gift-wrapped) mentions, private zaps. Ask only when they want them.
+     *
+     * @param what The what. One of: lists, mentions, zaps_received, zaps_sent.
+     * @param list lists: one list's title or naddr. Optional.
+     * @param hours Only the last this many hours. Optional.
+     * @param limit At most this many (30 by default). Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun readPrivate(
+        what: String,
+        list: String? = null,
+        hours: Long? = null,
+        limit: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("read_private") {
+            put("what", what)
+            list?.let { put("list", it) }
+            hours?.let { put("hours", it) }
+            limit?.let { put("limit", it) }
+        }
+
+    /**
+     * What the app shows of a person's standing: the user's NIP-85 trust provider's rank and follower
+     * count, and the rest of its card.
+     *
+     * @param user npub1…, nprofile1… or hex key.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun readTrust(user: String): AssistantToolResult =
+        AssistantToolBridge.call("read_trust") {
+            put("user", user)
+        }
+
+    /**
+     * Downloads events matching any NIP-01 filters from any relays, through the app's relay pool: the app
+     * answers relays' NIP-42 AUTH challenges under the user's login settings and routes over Tor as it
+     * does. Without `relays` it asks the user's home relays and the default global ones. Returns each
+     * relay's outcome (eose, closed: reason, auth-refused, no answer) and the events, newest first, as raw
+     * JSON (or one line each with format "brief"). Signatures are verified; invalid events are dropped.
+     * `all_pages` walks past a relay's per-request cap (bound it with each filter's limit). Events go into
+     * the app's cache unless `store` is false, so open_note and read_thread find them.
+     *
+     * @param filters NIP-01 filters: ids, authors (hex), kinds, #e/#p/#t/#d/... (arrays of tag values),
+     *   since, until (unix seconds), limit, search (NIP-50). Given as JSON text.
+     * @param relays Relay addresses (wss://...). Optional.
+     * @param maxEvents How many to show, newest first (default 50, at most 500). Optional.
+     * @param allPages Page past each relay's cap. Optional.
+     * @param timeoutSeconds Give up after this long (default 20, at most 120). Optional.
+     * @param format The format. One of: json, brief. Optional.
+     * @param store Keep them in the app's cache (default true). Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun fetchEvents(
+        filters: String,
+        relays: List<String>? = null,
+        maxEvents: Long? = null,
+        allPages: Boolean? = null,
+        timeoutSeconds: Long? = null,
+        format: String? = null,
+        store: Boolean? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("fetch_events") {
+            putJson("filters", filters)
+            putStrings("relays", relays)
+            maxEvents?.let { put("max_events", it) }
+            allPages?.let { put("all_pages", it) }
+            timeoutSeconds?.let { put("timeout_seconds", it) }
+            format?.let { put("format", it) }
+            store?.let { put("store", it) }
+        }
+
+    /**
+     * Asks relays how many events match NIP-01 filters (NIP-45 COUNT), each relay on its own. Relays that
+     * don't support COUNT say nothing.
+     *
+     * @param filters NIP-01 filters: ids, authors (hex), kinds, #e/#p/#t/#d/... (arrays of tag values),
+     *   since, until (unix seconds), limit, search (NIP-50). Given as JSON text.
+     * @param relays Relay addresses (wss://...). Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun countEvents(
+        filters: String,
+        relays: List<String>? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("count_events") {
+            putJson("filters", filters)
+            putStrings("relays", relays)
+        }
+
+    /**
+     * Signs an event template with the user's key and returns the signed event, without publishing it: for
+     * a relay_publish, a Blossom or HTTP auth, or anything that needs a signed event. Prefer the dedicated
+     * tools (post_note, react_to_note, edit_profile...) when one fits: they build the tags the app
+     * expects.
+     *
+     * @param event A signed event (id, pubkey, created_at, kind, tags, content, sig), or a template for
+     *   the user to sign: kind, content, tags, optional created_at. Given as JSON text.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun signEvent(event: String): AssistantToolResult =
+        AssistantToolBridge.call("sign_event") {
+            putJson("event", event)
+        }
+
+    /**
+     * Publishes an event through the app's relay pool and reports each relay's OK. Give a template to have
+     * it signed as the user, or an event someone already signed to rebroadcast it. Without `relays` the
+     * app picks them as for its own posts (the user's outbox relays plus the inboxes of people tagged). It
+     * gets through NIP-42 AUTH. A replaceable event (kind 0, 3, 10000-19999) or addressable one
+     * (30000-39999) replaces the user's current one: read it first and keep what should stay.
+     *
+     * @param event A signed event (id, pubkey, created_at, kind, tags, content, sig), or a template for
+     *   the user to sign: kind, content, tags, optional created_at. Given as JSON text.
+     * @param relays Relay addresses (wss://...). Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun publishEvent(
+        event: String,
+        relays: List<String>? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("publish_event") {
+            putJson("event", event)
+            putStrings("relays", relays)
+        }
+
+    /**
+     * Opens a raw WebSocket session to one relay, outside the app's pool: nothing automatic, no AUTH, no
+     * reconnects, so you see exactly what the relay sends. Returns the session id and the relay's first
+     * frames (an AUTH challenge, if it sends one). For testing and debugging relays; fetch_events is
+     * simpler for just getting events. At most 6 sessions at once.
+     *
+     * @param relay The relay's address (wss://...).
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun relayOpen(relay: String): AssistantToolResult =
+        AssistantToolBridge.call("relay_open") {
+            put("relay", relay)
+        }
+
+    /**
+     * Sends one raw frame on a session (REQ, CLOSE, COUNT, NEG-OPEN, NEG-MSG, NEG-CLOSE, or any other
+     * verb) and returns what the relay answers: for a REQ or COUNT it waits up to `wait_ms` for that
+     * subscription's EOSE, CLOSED or COUNT. EVENT frames go through relay_publish and AUTH through
+     * relay_auth.
+     *
+     * @param frame The message as a JSON array, like ["REQ","sub1",{"kinds":[1],"limit":5}]. Given as JSON
+     *   text.
+     * @param session The session id relay_open gave; may be left out when only one is open. Optional.
+     * @param waitMs How long to wait for the answer (default 5000, at most 30000; 0 to not wait).
+     *   Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun relaySend(
+        frame: String,
+        session: String? = null,
+        waitMs: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("relay_send") {
+            putJson("frame", frame)
+            session?.let { put("session", it) }
+            waitMs?.let { put("wait_ms", it) }
+        }
+
+    /**
+     * Returns the frames a session's relay sent since the last read (and connection news), waiting up to
+     * `wait_ms` for one when none are waiting. Says whether an AUTH challenge is pending.
+     *
+     * @param session The session id relay_open gave; may be left out when only one is open. Optional.
+     * @param waitMs Default 3000, at most 30000. Optional.
+     * @param maxFrames Default 200. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun relayRead(
+        session: String? = null,
+        waitMs: Long? = null,
+        maxFrames: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("relay_read") {
+            session?.let { put("session", it) }
+            waitMs?.let { put("wait_ms", it) }
+            maxFrames?.let { put("max_frames", it) }
+        }
+
+    /**
+     * Answers the AUTH challenge a session's relay sent (NIP-42) by signing it with the user's key, and
+     * returns the relay's OK. The relay learns who the user is.
+     *
+     * @param session The session id relay_open gave; may be left out when only one is open. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun relayAuth(session: String? = null): AssistantToolResult =
+        AssistantToolBridge.call("relay_auth") {
+            session?.let { put("session", it) }
+        }
+
+    /**
+     * Sends an EVENT on a session and returns the relay's OK. Give a template to have it signed as the
+     * user, or an already-signed event.
+     *
+     * @param event A signed event (id, pubkey, created_at, kind, tags, content, sig), or a template for
+     *   the user to sign: kind, content, tags, optional created_at. Given as JSON text.
+     * @param session The session id relay_open gave; may be left out when only one is open. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun relayPublish(
+        event: String,
+        session: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("relay_publish") {
+            putJson("event", event)
+            session?.let { put("session", it) }
+        }
+
+    /**
+     * Closes a session's socket ("all" closes every session), returning any frames still unread.
+     *
+     * @param session The session.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun relayClose(session: String): AssistantToolResult =
+        AssistantToolBridge.call("relay_close") {
+            put("session", session)
+        }
+
+    /**
+     * Lists the open raw relay sessions: id, relay, state, unread frames, a pending AUTH challenge.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun relaySessions(): AssistantToolResult = AssistantToolBridge.call("relay_sessions")
+
+    /**
+     * Lists the blobs a user has on Blossom media servers (BUD-02 /list): hash, size, type, upload time,
+     * link, and on how many of the servers each one is. The user's own blobs on their own servers when
+     * left out.
+     *
+     * @param servers Blossom server addresses (https://...); the user's own list when left out. Optional.
+     * @param pubkey Whose blobs (npub or hex); the user's when left out. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun blossomList(
+        servers: List<String>? = null,
+        pubkey: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("blossom_list") {
+            putStrings("servers", servers)
+            pubkey?.let { put("pubkey", it) }
+        }
+
+    /**
+     * Asks Blossom servers whether they hold a blob (BUD-01 HEAD), each on its own.
+     *
+     * @param hash The blob's sha256 (64 hex), or a link ending in it.
+     * @param servers Blossom server addresses (https://...); the user's own list when left out. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun blossomCheck(
+        hash: String,
+        servers: List<String>? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("blossom_check") {
+            put("hash", hash)
+            putStrings("servers", servers)
+        }
+
+    /**
+     * Downloads a blob by link (or by hash, from whichever of the servers holds it), checks its sha256
+     * against the link, and shows it: text as text, an image as a picture you can see, anything else as
+     * its size and type. Up to 20 MB.
+     *
+     * @param url The url. Optional.
+     * @param hash The blob's sha256 (64 hex), or a link ending in it. Optional.
+     * @param servers Blossom server addresses (https://...); the user's own list when left out. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun blossomDownload(
+        url: String? = null,
+        hash: String? = null,
+        servers: List<String>? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("blossom_download") {
+            url?.let { put("url", it) }
+            hash?.let { put("hash", it) }
+            putStrings("servers", servers)
+        }
+
+    /**
+     * Uploads a file from this device, or text, to Blossom servers exactly as it is (BUD-02, no
+     * re-encoding), signed with the user's key, and returns each server's link. To all of the user's
+     * servers when `servers` is left out. Anyone with a link can see it. For a picture in a post,
+     * upload_file compresses it the way the app does.
+     *
+     * @param path A file on this device to send. Optional.
+     * @param text Or the content itself, as text. Optional.
+     * @param contentType Its MIME type (guessed from the file name when left out). Optional.
+     * @param servers Blossom server addresses (https://...); the user's own list when left out. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun blossomUpload(
+        path: String? = null,
+        text: String? = null,
+        contentType: String? = null,
+        servers: List<String>? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("blossom_upload") {
+            path?.let { put("path", it) }
+            text?.let { put("text", it) }
+            contentType?.let { put("content_type", it) }
+            putStrings("servers", servers)
+        }
+
+    /**
+     * Copies a blob to Blossom servers (BUD-04 /mirror, or download and upload where a server lacks it),
+     * from `source_url` or else from whichever of the user's servers holds it. To all of the user's
+     * servers when `servers` is left out.
+     *
+     * @param hash The blob's sha256 (64 hex), or a link ending in it. Optional.
+     * @param sourceUrl The source url. Optional.
+     * @param contentType The content type. Optional.
+     * @param size The size. Optional.
+     * @param servers Blossom server addresses (https://...); the user's own list when left out. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun blossomMirror(
+        hash: String? = null,
+        sourceUrl: String? = null,
+        contentType: String? = null,
+        size: Long? = null,
+        servers: List<String>? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("blossom_mirror") {
+            hash?.let { put("hash", it) }
+            sourceUrl?.let { put("source_url", it) }
+            contentType?.let { put("content_type", it) }
+            size?.let { put("size", it) }
+            putStrings("servers", servers)
+        }
+
+    /**
+     * Deletes one of the user's blobs from Blossom servers (BUD-02), signed with the user's key. From all
+     * of the user's servers when `servers` is left out. Notes that link to it stop showing it.
+     *
+     * @param hash The blob's sha256 (64 hex), or a link ending in it.
+     * @param servers Blossom server addresses (https://...); the user's own list when left out. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun blossomDelete(
+        hash: String,
+        servers: List<String>? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("blossom_delete") {
+            put("hash", hash)
+            putStrings("servers", servers)
+        }
+
+    /**
+     * Raw GET or HEAD to any media server address, returning status, headers and body (text, or the size
+     * and hash of binary). `auth` adds a kind 24242 authorization signed with the user's key, for verb get
+     * or list. For probing servers and endpoints the other tools don't cover.
+     *
+     * @param url The url.
+     * @param method The method. One of: GET, HEAD. Optional.
+     * @param headers The headers. Given as JSON text. Optional.
+     * @param auth The auth. Given as JSON text. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun blossomGet(
+        url: String,
+        method: String? = null,
+        headers: String? = null,
+        auth: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("blossom_get") {
+            put("url", url)
+            method?.let { put("method", it) }
+            putJson("headers", headers)
+            putJson("auth", auth)
+        }
+
+    /**
+     * Raw HTTP request with any method to a media server (PUT /upload, PUT /mirror, PUT /media, PUT
+     * /report, DELETE /<sha256>, HEAD /upload preflight...), with headers and a body from `path` or
+     * `text`. `auth` adds a kind 24242 authorization signed with the user's key: give its verb, and its
+     * hash and size unless they are the body's.
+     *
+     * @param url The url.
+     * @param method The method.
+     * @param headers The headers. Given as JSON text. Optional.
+     * @param path A file on this device to send. Optional.
+     * @param text Or the content itself, as text. Optional.
+     * @param contentType Its MIME type (guessed from the file name when left out). Optional.
+     * @param auth The auth. Given as JSON text. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun blossomHttp(
+        url: String,
+        method: String,
+        headers: String? = null,
+        path: String? = null,
+        text: String? = null,
+        contentType: String? = null,
+        auth: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("blossom_http") {
+            put("url", url)
+            put("method", method)
+            putJson("headers", headers)
+            path?.let { put("path", it) }
+            text?.let { put("text", it) }
+            contentType?.let { put("content_type", it) }
+            putJson("auth", auth)
+        }
+    // endregion
 
     companion object {
         /** Detail on every relay request made for a system assistant, so its traffic is told apart from the app's own. */

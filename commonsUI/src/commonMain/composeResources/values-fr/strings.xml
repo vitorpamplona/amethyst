@@ -10335,4 +10335,12 @@
     <string name="assistant_card_event_sign_only">Signer en votre nom un événement de type %1$s, sans le publier. Quiconque le reçoit pourra le publier plus tard.</string>
     <string name="assistant_card_event_tags">Tags : %1$s</string>
     <string name="assistant_card_relay_auth">Se connecter à %1$s en votre nom (NIP-42) : le relais apprend qui vous êtes.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">Lire vos messages privés depuis %1$d heure, dans toutes les conversations. Leur texte, y compris ce que d'autres vous ont écrit en privé, sera envoyé à l'IA.</item>
+        <item quantity="other">Lire vos messages privés des %1$d dernières heures, dans toutes les conversations. Leur texte, y compris ce que d'autres vous ont écrit en privé, sera envoyé à l'IA.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">Lire vos messages privés avec %2$s depuis %1$d heure. Leur texte, y compris ce que cette personne vous a écrit en privé, sera envoyé à l'IA.</item>
+        <item quantity="other">Lire vos messages privés avec %2$s des %1$d dernières heures. Leur texte, y compris ce que cette personne vous a écrit en privé, sera envoyé à l'IA.</item>
+    </plurals>
 </resources>

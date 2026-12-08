@@ -3011,4 +3011,12 @@
     <string name="assistant_card_event_sign_only">প্রকাশ না করে আপনার নামে kind %1$s ইভেন্ট স্বাক্ষর করুন। যে এটি পাবে সে পরে এটি প্রকাশ করতে পারবে।</string>
     <string name="assistant_card_event_tags">ট্যাগ: %1$s</string>
     <string name="assistant_card_relay_auth">আপনার পরিচয়ে %1$s-এ লগ ইন করুন (NIP-42): রিলে জানতে পারবে আপনি কে।</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">সব কথোপকথনে গত %1$d ঘণ্টার আপনার ব্যক্তিগত বার্তাগুলো পড়ুন। অন্যরা আপনাকে ব্যক্তিগতভাবে যা লিখেছে তা সহ এগুলোর লেখা AI-তে পাঠানো হবে।</item>
+        <item quantity="other">সব কথোপকথনে গত %1$d ঘণ্টার আপনার ব্যক্তিগত বার্তাগুলো পড়ুন। অন্যরা আপনাকে ব্যক্তিগতভাবে যা লিখেছে তা সহ এগুলোর লেখা AI-তে পাঠানো হবে।</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">%2$s-এর সাথে গত %1$d ঘণ্টার আপনার ব্যক্তিগত বার্তাগুলো পড়ুন। তিনি আপনাকে ব্যক্তিগতভাবে যা লিখেছেন তা সহ এগুলোর লেখা AI-তে পাঠানো হবে।</item>
+        <item quantity="other">%2$s-এর সাথে গত %1$d ঘণ্টার আপনার ব্যক্তিগত বার্তাগুলো পড়ুন। তিনি আপনাকে ব্যক্তিগতভাবে যা লিখেছেন তা সহ এগুলোর লেখা AI-তে পাঠানো হবে।</item>
+    </plurals>
 </resources>

@@ -3027,4 +3027,10 @@
     <string name="assistant_card_event_sign_only">Tandatangani event kind %1$s atas nama Anda, tanpa menerbitkannya. Siapa pun yang mendapatkannya dapat menerbitkannya nanti.</string>
     <string name="assistant_card_event_tags">Tag: %1$s</string>
     <string name="assistant_card_relay_auth">Masuk ke %1$s atas nama Anda (NIP-42): relay mengetahui siapa Anda.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="other">Baca pesan pribadi Anda dari %1$d jam terakhir, di semua percakapan. Teksnya, termasuk apa yang ditulis orang lain kepada Anda secara pribadi, akan dikirim ke AI.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="other">Baca pesan pribadi Anda dengan %2$s dari %1$d jam terakhir. Teksnya, termasuk apa yang dia tulis kepada Anda secara pribadi, akan dikirim ke AI.</item>
+    </plurals>
 </resources>

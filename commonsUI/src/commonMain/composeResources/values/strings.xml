@@ -11535,6 +11535,14 @@
         <item quantity="one">Read the last message of %2$s (%3$s). Its text, including what others wrote to you in private, will be sent to the AI.</item>
         <item quantity="other">Read the last %1$d messages of %2$s (%3$s). Their text, including what others wrote to you in private, will be sent to the AI.</item>
     </plurals>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">Read your private messages of the last hour, in every conversation. Their text, including what others wrote to you in private, will be sent to the AI.</item>
+        <item quantity="other">Read your private messages of the last %1$d hours, in every conversation. Their text, including what others wrote to you in private, will be sent to the AI.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">Read your private messages with %2$s of the last hour. Their text, including what they wrote to you in private, will be sent to the AI.</item>
+        <item quantity="other">Read your private messages with %2$s of the last %1$d hours. Their text, including what they wrote to you in private, will be sent to the AI.</item>
+    </plurals>
     <plurals name="assistant_card_observer_publish">
         <item quantity="one">Publish %1$d kept edition (%2$s) to your public Observer site, where anyone can read it.</item>
         <item quantity="other">Publish %1$d kept editions (%2$s) to your public Observer site, where anyone can read them.</item>
