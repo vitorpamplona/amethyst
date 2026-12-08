@@ -877,7 +877,12 @@ Every package has the first, and each has one of the other two:
   It is valid wherever the image is copied as long as every jar keeps its size and
   modification time, so its jars are stamped to time 0 (as OSTree stores them), and
   the AppImage step stamps its copy again. jpackage's installers rewrite those
-  times, which is why they carry the per-user archive instead.
+  times, which is why they carry the per-user archive instead. It holds no machine
+  code: JDK 25 would also store the adapters it generated on the build machine and
+  run them on any CPU unchecked, which crashed 1.22.1 with SIGILL on CPUs without
+  the CI runner's instructions (#5069). The training runs and the shipped launcher
+  pass `-XX:-AOTAdapterCaching -XX:-AOTStubCaching`, and the training's check step
+  fails if the cache loads any code.
 
 A stale or missing archive never stops a start: the JVM says so on stderr and
 loads the classes from the jars. To train locally (Linux, JDK 25):
