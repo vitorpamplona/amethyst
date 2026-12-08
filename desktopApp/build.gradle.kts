@@ -879,6 +879,14 @@ listOf("packageRpm" to "main", "packageReleaseRpm" to "main-release").forEach { 
 // trains that image in place. Its jars are stamped to time 0 first: OSTree (the Flatpak) stores every
 // file that way, and the AppImage step stamps its copy to match.
 //
+// The cache holds no machine code. With an AOT cache, JDK 25 also stores the adapters it generated
+// (AOTAdapterCaching, on by default) and loads them on any CPU without checking its features: a cache
+// built on a CI runner with AVX-512 starts with all 2,473 entries under -XX:UseAVX=1. On a CPU
+// that lacks the runner's instructions, 1.22.1's AppImage died with SIGILL in ~AdapterBlob, at
+// start or when a call first needed a new adapter (#5069). The flags go into every run: the create
+// step then stores no code, and the shipped launcher loads none from any cache. The classes and the
+// JIT profiles, the part that speeds up the start, stay.
+//
 // Release CI runs it under xvfb-run, logged in read-only with -Pamethyst.aotTrainingLogin (an npub;
 // a default key otherwise) so the start goes through the home feed, and the run then scrolls the feed
 // (ScrollBenchmark, without its measuring) and exits. -Pamethyst.aotTrainingSeconds sets how long
@@ -900,6 +908,7 @@ val trainReleaseAotCache = tasks.register("trainReleaseAotCache") {
     // scroll of every start ran ~9 s of JIT compilation (desktopApp/plans/2026-11-20-desktop-scroll-benchmark.md, "The AOT cache, trained on scrolling").
     val scroll = providers.gradleProperty("amethyst.aotTrainingScroll").map(String::toBoolean).orElse(true)
     val dropped = perUserArchiveArgs
+    val noAotCode = listOf("-XX:+UnlockDiagnosticVMOptions", "-XX:-AOTAdapterCaching", "-XX:-AOTStubCaching")
 
     doLast {
         check(System.getProperty("os.name").startsWith("Linux")) { "trainReleaseAotCache trains the Linux portable builds only" }
@@ -921,7 +930,8 @@ val trainReleaseAotCache = tasks.register("trainReleaseAotCache") {
         // The launcher's options, without the per-user archive this image trades for the cache.
         val original = cfg.readText()
         val base = original.lines().filter(String::isNotEmpty).filterNot { line -> dropped.any { line == "java-options=$it" } }
-        fun writeCfg(vararg options: String) = cfg.writeText((base + options.map { "java-options=$it" }).joinToString("\n", postfix = "\n"))
+        fun writeCfg(vararg options: String) =
+            cfg.writeText((base + (noAotCode + options).map { "java-options=$it" }).joinToString("\n", postfix = "\n"))
 
         fun launch(
             step: String,
@@ -991,15 +1001,22 @@ val trainReleaseAotCache = tasks.register("trainReleaseAotCache") {
             check(!config.exists() || config.delete()) { "Could not delete $config" }
         }
 
-        // 3. Check: a start that must map the cache (AOTMode=on fails the JVM otherwise).
+        // 3. Check: a start that must map the cache (AOTMode=on fails the JVM otherwise) and loads no
+        // machine code from it (see noAotCode).
         launch(
             "check",
             mapOf(
-                "_JAVA_OPTIONS" to "-XX:AOTMode=on -Damethyst.exitAfterSeconds=5 -Damethyst.dataDir=${File(work, "check").absolutePath}",
+                "_JAVA_OPTIONS" to
+                    "-XX:AOTMode=on -Xlog:aot+codecache+init=info " +
+                    "-Damethyst.exitAfterSeconds=5 -Damethyst.dataDir=${File(work, "check").absolutePath}",
                 "SKIKO_RENDER_API" to "SOFTWARE",
             ),
             120,
         )
+        val loadedCode = Regex("Loaded ([1-9][0-9]*) AOT code entries").find(File(work, "check.log").readText())
+        check(loadedCode == null) {
+            "The AOT cache holds machine code (${loadedCode?.value}), which may not run on a user's CPU (#5069)"
+        }
         logger.lifecycle("AOT cache: $cache (${cache.length() / 1024 / 1024} MB)")
         if (!work.deleteRecursively()) logger.warn("w: could not delete $work")
     }
