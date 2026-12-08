@@ -122,8 +122,21 @@ The release workflow (`.github/workflows/create-release.yml`) runs the same scri
 `tools/r8-verify/reflection-contract.txt` (prefix it with `@play` / `@fdroid` for flavor-only
 classes).
 
+## androidx.core KTX over raw platform calls
+
+Prefer the `androidx.core` KTX extension over the raw platform Java call when one exists (Android
+Lint's `UseKtx` flags it): `Bitmap.createBitmap(w, h, cfg)` → `createBitmap(w, h)`,
+`Bitmap.createScaledBitmap(src, w, h, f)` → `src.scale(w, h, f)`, `Uri.parse(s)` → `s.toUri()`,
+`prefs.edit()…apply()` → `prefs.edit { }`. Only when it behaves the same: keep an argument that
+differs from the extension's default (a non-`ARGB_8888` `Bitmap.Config`, `scale(filter = false)`),
+and leave calls the KTX has no equivalent for (the `createBitmap` pixels/matrix overloads, a
+conditional-`apply()` editor loop). This is about platform wrappers only: collection code keeps
+the raw arrays and `fast*` operators (`AGENTS.md` "Kotlin Style").
+
 ## Testing
 
 Unit tests are in `amethyst/src/test` (plus `testPlay`), instrumented tests in
-`amethyst/src/androidTest` (plus `androidTestPlay`). Before calling a UI change done, run it on a
-device or emulator: `./gradlew :amethyst:installDebug`.
+`amethyst/src/androidTest` (plus `androidTestPlay`). Every change is run on an emulator or device
+before it is done (`AGENTS.md`, "One experience on Android, iOS and Desktop"):
+`./gradlew :amethyst:installPlayDebug`, and `:amethyst:connectedPlayDebugAndroidTest` for the
+instrumented tests.

@@ -174,14 +174,11 @@ The global `docs/plans/` folder is frozen — don't add new plans there.
 
 ## Android Runtime Processes (IMPORTANT — the app runs in TWO processes)
 
-The one `Amethyst` Application class runs in **main** (UI, account, signer, `LocalCache`,
-relays; builds `Amethyst.instance`) and in **`:napplet`**, the sandboxed WebView host for
-NIP-5D napplets / NIP-5A nSites, which holds no account or keys and leaves `Amethyst.instance`
-**unset** (touching it throws). The sandbox runtime is the `:nappletHost` module, which never
-depends on `:amethyst`. So: every `object` is a separate copy per process (`LocalCache` is
-populated only in main), code reachable from `:napplet` (including Application callbacks like
-`onTrimMemory`) must guard on the process, and cross-process state goes over Messenger IPC,
-never a shared singleton. Details: `.claude/skills/android-expert/references/two-processes.md`.
+The `Amethyst` Application runs in **main** (account, signer, `LocalCache`, relays) and in
+**`:napplet`**, the sandboxed WebView host for napplets and nSites, where `Amethyst.instance` is
+unset (touching it throws). Every `object` is a separate copy per process, code reachable from
+`:napplet` guards on the process, and cross-process state goes over Messenger IPC. Read
+`.claude/skills/android-expert/references/two-processes.md` before touching any of it.
 
 ## Tech Stack
 
@@ -330,18 +327,8 @@ screen cannot move to `commonsUI` (or be rendered by Desktop) while its labels
 live in Android `res/`, and every key added there has to be migrated back out
 later.
 
-- Reference it as `Res.string.my_key` / `Res.plurals.my_key`, importing
-  `com.vitorpamplona.amethyst.commons.resources.Res` **and** the per-key accessor
-  `com.vitorpamplona.amethyst.commons.resources.my_key` (Compose resources generates
-  each key as an extension property).
-- Read it with `stringRes(Res.string.x)` / `pluralStringRes(Res.plurals.x, n, …)`
-  in composition — the app-side `ui.stringRes` overloads delegate to the
-  commonsUI bridge (`commons/ui/StringRes.kt`), so one import serves both kinds.
-- Outside composition there is **no blocking accessor**: use `loadStringRes(…)`
-  from a coroutine (or make the function `suspend`), or resolve the label in
-  composition and pass it down as a `String`. A `runBlocking` bridge is ruled out.
-- Hold a string reference as `StringResource` / `PluralStringResource`, not a
-  `@StringRes Int`.
+- Reference and read it as `compose-expert` says ("Strings come from `Res`"): `Res.string.x`
+  with `stringRes(…)` in composition, `loadStringRes(…)` outside it, never `runBlocking`.
 - A string with a count whose noun changes form (`%1$d wallet(s)`, a hardcoded
   `1 reply`) must be a `<plurals>`, never a `<string>` with an `(s)` hedge. No lint
   checks plurals in the commonsUI catalog, so this is on you. CLDR categories and
@@ -369,52 +356,6 @@ To move keys that already landed in Android `res/`, use
 `tools/strings-migrate/migrate.py <keys…>` (moves every locale byte-for-byte),
 then repoint `R.string.x` → `Res.string.x`.
 
-## Icons
-
-The Material Symbols font bundled at
-`commonsUI/src/commonMain/composeResources/font/material_symbols_outlined.ttf`
-is a **subset** that only contains the glyphs referenced from
-`commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/icons/symbols/MaterialSymbols.kt`.
-
-**MANDATORY:** Whenever you add a new icon — i.e. introduce a
-`MaterialSymbol("\uXXXX")` codepoint that wasn't already referenced anywhere in
-`MaterialSymbols.kt` — you MUST regenerate the subset font by running:
-
-```bash
-./tools/material-symbols-subset/subset.sh
-```
-
-Commit the regenerated `material_symbols_outlined.ttf` alongside your
-`MaterialSymbols.kt` change. Without this step the new icon renders as tofu (□)
-at runtime because the glyph is not in the bundled font.
-
-### Amethyst's own icons are also a font
-
-The icons in `commonsUI/.../commons/icons/*.kt` (Like, Reply, Reposted, Zap, …) are
-**also** compiled into a font, `composeResources/font/amethyst_icons.ttf`, and drawn
-as glyphs via `AmethystIconGlyph`. Drawing an `ImageVector` rasterises its paths into
-a per-instance cached layer, so a feed re-rasterised the same glyph once per card;
-a glyph is a blit from the shared text atlas. Measured: frame P90 **-10.7%**,
-overrun P90 **-17.4%** on the feed scroll benchmark.
-
-**MANDATORY:** whenever you add or change an icon under `commonsUI/.../commons/icons/`,
-regenerate the font *and* its codepoint table together:
-
-```bash
-python3 tools/icon-font/build_icon_font.py \
-  commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/icons \
-  commonsUI/src/commonMain/composeResources/font/amethyst_icons.ttf \
-  commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/icons/symbols/AmethystIcons.kt
-```
-
-Both outputs must be committed together: codepoints are assigned in filename order,
-so adding an icon renumbers the ones after it, and a stale `AmethystIcons.kt` then
-points at the wrong glyph. Needs `pip install fonttools`. The script
-prints any icon it could not convert — an icon that is skipped must keep using its
-`ImageVector`. Setup: `tools/material-symbols-subset/README.md`.
-
-Menus: `RoundedDropdownMenu`; `RoundedCursorMenu` on right click. Not Material's.
-
 ## Code Formatting
 Run `./gradlew spotlessApply` after any change to Kotlin files, before calling the task done.
 
@@ -432,42 +373,15 @@ Run `./gradlew spotlessApply` after any change to Kotlin files, before calling t
   class and use its simple name (`Event`, not `com.vitorpamplona.quartz...Event`).
   The only exceptions are a genuine name collision (prefer `import ... as Alias`) or
   where the language requires it; comments, KDoc and string literals are exempt.
-- **Prefer the `androidx.core` KTX extension over the raw platform Java call**
-  when one exists — this is what Android Lint's `UseKtx` flags. Common swaps:
-  `Bitmap.createBitmap(w, h, cfg)` → `createBitmap(w, h)`,
-  `Bitmap.createScaledBitmap(src, w, h, f)` → `src.scale(w, h, f)`,
-  `Uri.parse(s)` → `s.toUri()`, and `prefs.edit()…apply()` → `prefs.edit { }`.
-  Only adopt the KTX form when it's behaviour-preserving: keep any explicit
-  argument that differs from the extension's default (a non-`ARGB_8888`
-  `Bitmap.Config`, `scale(filter = false)`), and leave calls the KTX has no
-  equivalent for (e.g. the `createBitmap` pixels/matrix overloads, or a
-  conditional-`apply()` editor loop) untouched.
-- **The KTX preference does NOT extend to collection operators.** In hot event/parse
-  paths Quartz deliberately uses raw arrays (`TagArray = Array<Array<String>>`) and the
+- **Hot paths keep raw arrays and the `fast*` operators.** In hot event/parse paths
+  Quartz deliberately uses raw arrays (`TagArray = Array<Array<String>>`) and the
   inline `fast*` operators (`fastForEach`, `fastAny`, `fastFirstOrNull`, … in
   `nip01Core/core/TagArray.kt`), which allocate no iterator, list or lambda. Don't
   "modernize" them into stdlib calls; match the surrounding hot-path style.
-- **Never put raw invisible/bidirectional Unicode characters in source files**
-  — write them as `\uXXXX` escapes instead (`'\u202E'`, `Regex("[\u200B-\u200D\uFEFF]")`).
-  This covers the bidi family Sonar's Trojan-Source rule (CVE-2021-42574)
-  flags — U+202A–U+202E, the isolates U+2066–U+2069, U+200E/U+200F, U+061C —
-  plus zero-width characters (U+200B–U+200D, U+FEFF, U+2060). The escape
-  compiles to the same codepoint; the point is a visually unambiguous file. Applies even when the
-  character is *intentional* (sanitizer strip-lists, adversarial test
-  payloads) — that's data, and escapes express it just as well. Exceptions:
-  U+200D as part of a real emoji ZWJ sequence in test data (👩‍👧 — functional,
-  not a bidi control), and LRM/RLM inside translated `strings.xml` values
-  (legitimate RTL typography). Note the tooling trap: the Edit tool may normalise a typed
-  `\uXXXX` back into the raw character — if that happens, do the replacement
-  at byte level (`perl -CSD -pe 's/\x{202E}/\\u202E/g'`).
-
-### Navigation Shell
-One shell, picked by window size rather than by platform: `ScreenLayoutSpec`
-chooses the bottom bar (compact), the rail, or the permanent drawer (wide,
-landscape, tall enough), and docks panels (`DockPanelSpec`) on very wide windows.
-It lives in `commonsUI` (`AppShellLayout`, run by `AmethystApp`), and every platform
-uses it. The opt-in deck (Settings › App › Deck) adds columns beside the
-main screen on windows of 1,200 dp and up (`DeckArea`).
+- **No raw invisible or bidirectional Unicode characters in source files**: write them as
+  `\uXXXX` escapes, test data included. `tools/agent-hooks/unicode_controls_check.py`
+  enforces it before a push and says how to fix a hit.
+- **Android platform calls** prefer the `androidx.core` KTX extension (`android-expert`).
 
 ## Git Workflow
 

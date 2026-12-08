@@ -39,7 +39,7 @@ applies are shared.
 
 ## The shell and window tiers
 
-One shell for every window, chosen by size, not by platform (`AGENTS.md` "Navigation Shell"):
+One shell for every window and every platform, chosen by window size, not by platform:
 
 - `AmethystApp` (`ui/app/AmethystApp.kt`) is the root both front ends call. Android's
   `MainActivity` passes `AndroidAppRoot`; the desktop window (`AmethystDesktop.kt`) passes a
@@ -51,7 +51,8 @@ One shell for every window, chosen by size, not by platform (`AGENTS.md` "Naviga
   bottom bar". Read it with `LocalScreenLayout.current`, never with a platform check.
 - `AppShellLayout` (`ui/navigation/shell/`) lays out the bar / rail / drawer;
   `ui/navigation/bottombars/` holds `AppBottomBar` and `AppNavigationRail`;
-  `ui/navigation/deck/DeckArea.kt` adds the opt-in deck columns on windows of 1,200 dp+.
+  `ui/navigation/deck/DeckArea.kt` adds the opt-in deck columns (Settings › App › Deck) on
+  windows of 1,200 dp+, and very wide windows dock side panels (`DockPanelSpec`).
 
 ## Navigation 3
 
@@ -88,9 +89,15 @@ A route nobody registered fails the first time it is opened (the desktop install
 
 ## Composable conventions that differ from the default
 
-- **Strings come from `Res`**, read with `stringRes(Res.string.x)`; no literal user-visible text
-  in a shared composable, no Android `R.string`. Default label parameters are `StringResource`
-  (see `AddButton` in `ui/components/ActionButtons.kt`).
+- **Strings come from `Res`**; no literal user-visible text in a shared composable, no Android
+  `R.string`. Import `com.vitorpamplona.amethyst.commons.resources.Res` **and** the per-key
+  accessor (`…commons.resources.my_key`: each key is a generated extension property). Read it
+  with `stringRes(Res.string.x)` / `pluralStringRes(Res.plurals.x, n, …)` in composition (the
+  app's `ui.stringRes` overloads delegate to `commons/ui/StringRes.kt`). Outside composition
+  there is no blocking accessor: `loadStringRes(…)` from a coroutine, or resolve the label in
+  composition and pass a `String` down; never a `runBlocking` bridge. Hold a reference as
+  `StringResource` / `PluralStringResource`, not a `@StringRes Int`; default label parameters
+  are `StringResource` (see `AddButton` in `ui/components/ActionButtons.kt`).
 - **UI-state collections are `kotlinx.collections.immutable`** (`ImmutableList`,
   `ImmutableMap`, `persistentListOf`), an `api` dependency of `commonsUI`. The parser output
   (`RichTextViewerState`, `ParagraphState`) and the platform ports already use them; pass those,
@@ -100,10 +107,11 @@ A route nobody registered fails the first time it is opened (the desktop install
   truly immutable.
 - **Theme-dependent values come from the color scheme**: `MaterialTheme.colorScheme.isLight`
   (memoized in `AmethystColorScheme.kt`), not a hand-rolled luminance check.
-- **Icons** follow `AGENTS.md` "Icons": `icons/*.kt` compile into `amethyst_icons.ttf` and
-  draw through `AmethystIconGlyph`; Material icons are `MaterialSymbols` from a subset font, so
-  a new codepoint needs `tools/material-symbols-subset/subset.sh`. Robohash is the one
-  ImageVector-built asset: `references/icon-assets.md`.
+- **Icons are font glyphs**: Material icons are `MaterialSymbols` from a subset font, and
+  `icons/*.kt` compile into `amethyst_icons.ttf` (drawn through `AmethystIconGlyph`). A new
+  Material codepoint, or a new or changed `icons/*.kt`, means regenerating a font:
+  `references/icon-fonts.md`. Robohash is the one ImageVector-built asset:
+  `references/icon-assets.md`.
 - **Menus are the rounded ones** (`ui/components/RoundedDropdownMenu.kt`), never Material's
   `DropdownMenu`/`DropdownMenuItem` with `HorizontalDivider`s:
   - `RoundedDropdownMenu` for a menu that drops from a button (a ⋮, a picker);
@@ -150,5 +158,6 @@ runs the desktop app, which is this same UI, on a virtual display and screenshot
 - `references/navigation.md`: back-stack operations, rendering, transitions, intents, tests
 - `references/shared-composables-catalog.md`: the reusable components and their signatures
 - `references/rich-text-parsing.md`: `RichTextParser`, segments, `CachedRichTextParser`, NIP-92 imeta
+- `references/icon-fonts.md`: the Material Symbols subset and Amethyst's icon font, regenerating them
 - `references/icon-assets.md`: robohash avatars
 - `references/api-style.md`: component API review checklist (slots, modifiers)

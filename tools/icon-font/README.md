@@ -25,8 +25,8 @@ Measured on the uniform-corpus macrobenchmark (SM-T220, three arms, 0.2% noise f
     pip install fonttools
     python3 tools/icon-font/build_icon_font.py <icons-dir> <out.ttf> <out.kt>
 
-See the "Amethyst's own icons are also a font" section of `AGENTS.md` for the
-mandatory regeneration step and why both outputs must be committed together.
+`.claude/skills/compose-expert/references/icon-fonts.md` says when to regenerate and why both
+outputs are committed together; `tools/agent-hooks/icon_font_check.py` fails when they are stale.
 
 ## How it works
 
