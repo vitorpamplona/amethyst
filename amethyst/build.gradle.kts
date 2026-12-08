@@ -604,7 +604,7 @@ dependencies {
     implementation(libs.zoomable)
 
     // Biometrics
-    implementation(libs.androidx.biometric.ktx)
+    implementation(libs.androidx.biometric)
 
     // Background Work
     implementation(libs.androidx.work.runtime.ktx)

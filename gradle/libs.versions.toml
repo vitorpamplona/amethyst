@@ -26,7 +26,7 @@ appcompat = "1.8.0"
 audiowaveform = "1.1.2"
 benchmark = "1.5.0"
 uiautomator = "2.4.1"
-biometricKtx = "1.4.0-alpha02"
+biometric = "1.4.0"
 coil = "3.7.0"
 composeBom = "2026.12.00"
 tracingPerfetto = "1.0.1"
@@ -169,7 +169,7 @@ androidx-appfunctions = { group = "androidx.appfunctions", name = "appfunctions"
 androidx-appfunctions-compiler = { group = "androidx.appfunctions", name = "appfunctions-compiler", version.ref = "appfunctions" }
 androidx-benchmark-junit4 = { group = "androidx.benchmark", name = "benchmark-junit4", version.ref = "benchmark" }
 androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmark" }
-androidx-biometric-ktx = { group = "androidx.biometric", name = "biometric-ktx", version.ref = "biometricKtx" }
+androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
 androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "androidxCamera" }
 androidx-camera-core = { module = "androidx.camera:camera-core", version.ref = "androidxCamera" }
 androidx-camera-extensions = { module = "androidx.camera:camera-extensions", version.ref = "androidxCamera" }
