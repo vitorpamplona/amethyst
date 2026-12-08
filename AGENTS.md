@@ -60,6 +60,23 @@ Canonical NIP specs live at <https://github.com/nostr-protocol/nips> — fetch
 `<NN>.md` from there for a specific one (quartz's `nostr-expert` skill shows how to map
 it to Quartz).
 
+## Before you call it done
+
+Each line holds for every change it applies to; the section it names has the details.
+
+1. **Built and tested on Android, iOS and Desktop**, or your report says which platform you
+   could not run and why ("One experience on Android, iOS and Desktop").
+2. **A visible change was looked at** in the running app, at least the desktop run ("Desktop:
+   run it headless").
+3. **New or reworded strings** are in `commonsUI` and translated into every locale ("Strings").
+4. **A new or changed icon** has its font regenerated (`compose-expert`,
+   `references/icon-fonts.md`).
+5. **A new third-party dependency** has its license checked ("Dependency Licensing").
+6. **Kotlin changed**: `./gradlew spotlessApply`.
+7. **Before a push**, the agent hooks run the source checks (formatting, translations, Compose
+   escaping, raw Unicode, icon fonts, agent config); the git hook adds tests and lint ("Git
+   Workflow"). No PR until the human asks for one.
+
 ## Verify, Don't Guess
 
 Don't assert a diagnosis you haven't reproduced. This repo gives you cheap
@@ -260,10 +277,7 @@ To move keys that already landed in Android `res/`, use
 `tools/strings-migrate/migrate.py <keys…>` (moves every locale byte-for-byte),
 then repoint `R.string.x` → `Res.string.x`.
 
-## Code Formatting
-Run `./gradlew spotlessApply` after any change to Kotlin files, before calling the task done.
-
-### Kotlin Style
+## Kotlin Style
 
 - **Log through Quartz's `Log`** (`quartz/…/utils/Log.kt`), never `android.util.Log`.
   Interpolated messages use the lambda overload (`Log.d(TAG) { "…$x" }`) so they cost
