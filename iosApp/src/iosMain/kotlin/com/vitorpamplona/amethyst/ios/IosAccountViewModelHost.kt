@@ -51,8 +51,9 @@ import platform.UIKit.UIApplication
 class IosAccountViewModelHost(
     private val modules: IosAppModules,
 ) : AccountViewModelHost {
-    // UIApplicationDidReceiveMemoryWarningNotification, what Android reads from onTrimMemory.
-    override val memoryPressure: Flow<Unit> = memoryWarnings()
+    // UIApplicationDidReceiveMemoryWarningNotification, what Android reads from onTrimMemory; the
+    // modules prune the cache on the same warning.
+    override val memoryPressure: Flow<Unit> get() = modules.memoryPressure
 
     override val localBlossomCacheAvailable: Flow<Boolean> get() = flowOf(false)
 
