@@ -40,11 +40,16 @@ class BackupConflictGuardTest {
     private val local = HashSet<HexKey>()
     private var changes = 0
     private val reapplied = ArrayList<Event>()
+
+    // The guard's clock, in seconds. At 0, every version in these tests is created after a
+    // backup was first held, so only the tests about the first backup move it.
+    private var clock = 0L
     private val guard =
         BackupConflictGuard(
             isLocallySigned = { it in local },
             onChange = { changes++ },
             reapply = { reapplied.add(it) },
+            now = { clock },
         )
 
     private val alice = "a".repeat(64)
@@ -423,5 +428,63 @@ class BackupConflictGuardTest {
 
         assertTrue(guard.conflicts.value.isEmpty())
         assertSame(fixed, backup.saved)
+    }
+
+    @Test
+    fun aNewerVersionThatPredatesTheFirstBackupReplacesAStaleOneWithoutAConflict() {
+        // A fresh login: one relay still serves an old list and answers first.
+        clock = 1000
+        val backup = Backup(null)
+        backup.update(follows(100, alice, bob))
+
+        // The current list, made long before this device held any copy, arrives next.
+        val current = follows(200, bob)
+        backup.update(current)
+
+        assertTrue(guard.conflicts.value.isEmpty())
+        assertSame(current, backup.saved)
+    }
+
+    @Test
+    fun anEmptiedListThatPredatesTheFirstBackupReplacesAStaleOne() {
+        clock = 1000
+        val backup = Backup(null)
+        backup.update(follows(100, alice, bob))
+
+        val wiped = follows(200)
+        backup.update(wiped)
+
+        assertTrue(guard.conflicts.value.isEmpty())
+        assertSame(wiped, backup.saved)
+    }
+
+    @Test
+    fun aLossyVersionMadeAfterTheFirstBackupStillRaisesAConflict() {
+        clock = 1000
+        val backup = Backup(null)
+        val first = follows(100, alice, bob)
+        backup.update(first)
+
+        // Another app drops an entry after this device took its copy.
+        clock = 2000
+        val external = follows(1500, bob)
+        backup.update(external)
+
+        assertSame(first, backup.saved)
+        assertSame(external, openConflict().incoming)
+    }
+
+    @Test
+    fun aBackupRestoredFromStorageStillQuestionsOlderLossyVersions() {
+        // Saved by an earlier session: this one never saw the slot empty, so a version made
+        // before it started may still have dropped entries this device kept.
+        clock = 1000
+        val saved = follows(100, alice, bob)
+        val backup = Backup(saved)
+        val external = follows(200, bob)
+        backup.update(external)
+
+        assertSame(saved, backup.saved)
+        assertSame(external, openConflict().incoming)
     }
 }
