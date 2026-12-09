@@ -59,7 +59,7 @@ import com.vitorpamplona.amethyst.commons.resources.qr_scanner_no_code_in_image
 import com.vitorpamplona.amethyst.commons.resources.qr_scanner_paste
 import com.vitorpamplona.amethyst.commons.resources.qr_scanner_scan_image
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
-import com.vitorpamplona.amethyst.commons.ui.platform.showModalDialog
+import com.vitorpamplona.amethyst.commons.ui.platform.DesktopFileChooser
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.ScanOutcome
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.utils.Log
@@ -67,14 +67,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.awt.FileDialog
-import java.awt.Frame
 import java.awt.Image
 import java.awt.Toolkit
 import java.awt.datatransfer.DataFlavor
 import java.awt.image.BufferedImage
 import java.io.File
-import java.io.FilenameFilter
 import javax.imageio.ImageIO
 import org.jetbrains.skia.Image as SkiaImage
 
@@ -218,19 +215,8 @@ fun DesktopQrScannerDialog(
     }
 }
 
-/**
- * The system's file dialog. It is modal, so it opens through [showModalDialog]: called straight from
- * the click's coroutine it crashed the event thread with a `CoroutinesInternalError`.
- */
-private suspend fun pickImageFile(title: String): File? =
-    showModalDialog {
-        val dialog =
-            FileDialog(null as Frame?, title, FileDialog.LOAD).apply {
-                filenameFilter = FilenameFilter { _, name -> name.substringAfterLast('.', "").lowercase() in IMAGE_EXTENSIONS }
-            }
-        dialog.isVisible = true
-        dialog.files?.firstOrNull()
-    }
+/** The system's file dialog, through the XDG portal inside a Flatpak ([DesktopFileChooser]). */
+private suspend fun pickImageFile(title: String): File? = DesktopFileChooser.openFiles(title, filter = DesktopFileChooser.extensions(IMAGE_EXTENSIONS)).firstOrNull()
 
 /** ImageIO for the formats it knows, Skia for the rest (WebP). Null when neither can read it. */
 private fun readImageFile(file: File): BufferedImage? =

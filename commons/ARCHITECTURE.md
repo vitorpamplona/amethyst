@@ -138,7 +138,7 @@ type (`LazyListState`, `TextFieldValue`, `TextFieldState`) goes to `commonsUI`.
 | `keystorage`   | no  | Secure key storage interface (Keystore / keychain / keyring actuals). |
 | `appupdate`    | mixed | The desktop app's self-update and the release events behind it, headless: NIP-82 release lookup (`Nip82UpdateSource`, `Nip82UpdateFinder`: only releases signed by `DesktopRelease.PUBLISHER`), the `AppUpdateManager` state machine behind the `AppUpdateController` port, and the `AppUpdateInstaller` port the platform implements. The release events `amy releases publish` signs: the release itself (`Nip82ReleaseEvents`, one shape for every app), `DesktopReleaseEvents`, and `AndroidReleaseEvents` + `ZapstoreConfig` for Zapstore (zsp's event shape), `FlatpakRelease` + `FlatpakReleaseEvents` for Orchard (the Flatpak bundles by URL); in `jvmMain`, `ApkInspector` (apksig, which the desktop app leaves out of its build) and `ReleaseBundles` (files → signed events, Blossom mirroring). The prompt and the Settings section are in `commonsUI` `appupdate/ui`; the installers in `desktopApp` `desktop/update`. |
 | `tor`          | no  | Tor manager interface + settings. |
-| `service`      | no  | Cross-cutting services: `BundledUpdate` batching (common); `service/upload` (JVM), `service/nwc`, `service/lnurl` (jvmAndroid). **Singular `service`** — there is no `services`. |
+| `service`      | no  | Cross-cutting services: `BundledUpdate` batching (common); `service/upload` (JVM), `service/portal` (JVM: the XDG file chooser portal over D-Bus, which every desktop file dialog uses inside a Flatpak), `service/nwc`, `service/lnurl` (jvmAndroid). **Singular `service`** — there is no `services`. |
 
 ### UI (Compose — lives in **`commonsUI`**)
 | Package        | UI? | Purpose |
@@ -220,7 +220,7 @@ Instead, **layer is the primary axis, NIP is the secondary axis**:
 |---------------|-----|
 | `commonMain`  | KMP code for **all** targets (Android, JVM, iOS). Gated by `verifyKmpPurity` — no Jackson/OkHttp/`System.currentTimeMillis`/`java.util.UUID`/JVM `@Synchronized`/`@Volatile`. Use the KMP replacements. |
 | `jvmAndroid`  | Shared by Android + Desktop, **not** iOS. Where JVM-bound deps live (OkHttp, NWC/LNURL). |
-| `jvmMain`     | Desktop-only (keyring, EXIF, `service/upload`, OS notifications). `dependsOn(jvmAndroid)`. |
+| `jvmMain`     | Desktop-only (keyring, EXIF, `service/upload`, `service/portal`, OS notifications). `dependsOn(jvmAndroid)`. |
 | `androidMain` | Android-only (Keystore, DataStore, the Android `R` string resources used by the napplet host). `dependsOn(jvmAndroid)`. |
 | `iosMain`     | iOS `actual`s. Compile-only spike today. |
 

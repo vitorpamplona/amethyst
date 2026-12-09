@@ -22,40 +22,26 @@ package com.vitorpamplona.amethyst.commons.ui.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import com.vitorpamplona.amethyst.commons.ui.platform.showModalDialog
+import com.vitorpamplona.amethyst.commons.ui.platform.DesktopFileChooser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.awt.FileDialog
-import java.awt.Frame
-import java.io.File
 
-// The system's file dialog. It is modal, so it opens through showModalDialog: blocking inside the
-// composition's dispatcher crashes the event thread when the window paints in its nested loop.
-// The bytes move on the IO dispatcher.
+// The system's file dialog (the XDG portal's in a Flatpak): DesktopFileChooser. The bytes move on
+// the IO dispatcher; a save writes the chosen file in place, the one file a portal lets it write.
 private object DesktopFileBytesAccess : FileBytesAccess {
     override suspend fun save(
         suggestedName: String,
         mimeType: String,
         content: suspend () -> ByteArray,
     ): Boolean {
-        val target =
-            showModalDialog {
-                val dialog = FileDialog(null as Frame?, suggestedName, FileDialog.SAVE).apply { file = suggestedName }
-                dialog.isVisible = true
-                dialog.file?.let { File(dialog.directory, it) }
-            } ?: return false
+        val target = DesktopFileChooser.saveFile(suggestedName, suggestedName) ?: return false
         val bytes = content()
         withContext(Dispatchers.IO) { target.writeBytes(bytes) }
         return true
     }
 
     override suspend fun open(mimeTypes: List<String>): ByteArray? {
-        val source =
-            showModalDialog {
-                val dialog = FileDialog(null as Frame?, "", FileDialog.LOAD)
-                dialog.isVisible = true
-                dialog.file?.let { File(dialog.directory, it) }
-            } ?: return null
+        val source = DesktopFileChooser.openFiles("", filter = DesktopFileChooser.mimeTypes(mimeTypes)).firstOrNull() ?: return null
         return withContext(Dispatchers.IO) { source.readBytes() }
     }
 }

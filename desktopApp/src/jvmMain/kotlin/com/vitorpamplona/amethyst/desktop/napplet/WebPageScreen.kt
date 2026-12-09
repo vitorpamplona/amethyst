@@ -596,7 +596,7 @@ private fun DownloadRow(
                 }
 
                 BrowserDownload.State.DONE -> {
-                    download.file?.parentFile?.let { folder ->
+                    download.file?.parentFile?.takeIf { BrowserDownloads.canShowFolder }?.let { folder ->
                         TextButton(onClick = { onShowFolder(folder) }) { Text(stringRes(Res.string.browser_download_show_folder)) }
                     }
                     DismissButton(onDismiss)

@@ -39,6 +39,8 @@ import org.junit.Test
 import java.io.File
 import java.lang.reflect.Proxy
 import java.util.Date
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.createTempDirectory
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -202,6 +204,75 @@ class PageDownloadsTest {
             assertEquals(File(downloads, "file1.bin"), done.file)
             assertEquals("the file", done.file!!.readText())
             withTimeout(10_000) { while (target.parentFile.exists()) delay(10) }
+        }
+
+    @Test
+    fun withAChooserTheCompleteDownloadIsWrittenOverTheChosenFile() =
+        runBlocking {
+            // The portal hands back a file that may already exist; only it is written.
+            val chosen = File(tmp, "elsewhere/renamed.bin").apply { parentFile.mkdirs() }
+            chosen.writeText("an older, longer file")
+            val asked = CopyOnWriteArrayList<String>()
+            val page =
+                PageDownloads(holding, scope) { name ->
+                    asked += name
+                    chosen
+                }
+            val item = Item(1)
+            val control = Control()
+            val target = placed(start(page, item, control))
+            page.save(1)
+            stateOf(page, 1, BrowserDownload.State.DOWNLOADING)
+            assertEquals(listOf("file1.bin"), asked)
+            assertEquals(1, control.resumed)
+            target.writeText("the file")
+            item.inProgress = false
+            item.complete = true
+            page.onDownloadUpdated(browser, item, control)
+            val done = stateOf(page, 1, BrowserDownload.State.DONE)
+            assertEquals(chosen, done.file)
+            assertEquals("renamed.bin", done.name)
+            assertEquals("the file", chosen.readText())
+            assertFalse(File(downloads, "file1.bin").exists(), "nothing goes to Downloads unasked")
+        }
+
+    @Test
+    fun closingTheChooserLeavesTheQuestionOpen() =
+        runBlocking {
+            val answers = AtomicInteger()
+            val page =
+                PageDownloads(holding, scope) {
+                    answers.incrementAndGet()
+                    null
+                }
+            val item = Item(1)
+            val control = Control()
+            placed(start(page, item, control))
+            page.save(1)
+            withTimeout(10_000) { while (answers.get() == 0) delay(10) }
+            delay(100)
+            assertEquals(0, control.resumed)
+            assertEquals(
+                BrowserDownload.State.ASKING,
+                page.list.value
+                    .single()
+                    .state,
+            )
+        }
+
+    /** No dialog to ask (a Flatpak with no portal): the download stops, and nothing goes to Downloads. */
+    @Test
+    fun aChooserThatFailsStopsTheDownload() =
+        runBlocking {
+            val page = PageDownloads(holding, scope) { throw IllegalStateException("no portal") }
+            val item = Item(1)
+            val control = Control()
+            placed(start(page, item, control))
+            page.save(1)
+            stateOf(page, 1, BrowserDownload.State.STOPPED)
+            assertEquals(1, control.canceled)
+            assertEquals(0, control.resumed)
+            assertFalse(File(downloads, "file1.bin").exists())
         }
 
     @Test

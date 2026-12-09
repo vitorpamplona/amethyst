@@ -136,6 +136,10 @@
 # SimpleCollection also talks to GNOME Keyring's own D-Bus interface (creating and
 # unlocking a collection), a reflective proxy like the ones above.
 -keep class org.gnome.keyring.** { *; }
+# The file chooser portal (commons service/portal), the same way: dbus-java proxies
+# its interfaces, builds the Response signal by reflection from its constructor,
+# and (de)serialises the filter structs from their @Position fields.
+-keep class com.vitorpamplona.amethyst.commons.service.portal.** { *; }
 
 # Rodio (nucleus.rodio, behind composemediaplayer-audio): the native player reports playback
 # events and errors back through JNI callbacks that shrinking would see as unused.
