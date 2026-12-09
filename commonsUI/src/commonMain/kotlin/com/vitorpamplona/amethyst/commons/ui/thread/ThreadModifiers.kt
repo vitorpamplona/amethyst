@@ -26,69 +26,52 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.ImmutableList
+
+// shortcut: caps drawn bars at 21 (3 full 7-color cycles) so pathological threads keep reading width; revisit if horizontal scroll is added.
+internal const val MAX_REPLY_LEVEL_BARS = 21
 
 /**
- * Creates a zebra pattern where each bar represents a reply level in a thread.
- * Used to visually indicate nesting depth in thread conversations.
- *
- * @param level The current nesting level (0 = root, 1 = first reply, etc.)
- * @param color The color used for non-selected level bars
- * @param selected The color used for the current/selected level bar
+ * Draws one vertical bar per nesting depth using [colors] modulo its size, so every 8th level
+ * repeats the same sequence. When [isFocused] is true, the innermost bar renders at full opacity.
  */
 fun Modifier.drawReplyLevel(
     level: State<Int>,
-    color: Color,
-    selected: Color,
-): Modifier =
-    this
-        .drawBehind {
-            val paddingDp = 2
-            val strokeWidthDp = 2
-            val levelWidthDp = strokeWidthDp + 1
-
-            val padding = paddingDp.dp.toPx()
-            val strokeWidth = strokeWidthDp.dp.toPx()
-            val levelWidth = levelWidthDp.dp.toPx()
-
-            repeat(level.value) {
-                this.drawLine(
-                    if (it == level.value - 1) selected else color,
-                    Offset(padding + it * levelWidth, 0f),
-                    Offset(padding + it * levelWidth, size.height),
-                    strokeWidth = strokeWidth,
-                )
-            }
-
-            return@drawBehind
-        }.padding(start = (2 + (level.value * 3)).dp)
+    colors: ImmutableList<Color>,
+    isFocused: Boolean = false,
+): Modifier = drawReplyLevel(level.value, colors, isFocused)
 
 /**
  * Overload for non-State level value.
  */
 fun Modifier.drawReplyLevel(
     level: Int,
-    color: Color,
-    selected: Color,
-): Modifier =
-    this
+    colors: ImmutableList<Color>,
+    isFocused: Boolean = false,
+): Modifier {
+    val count = level.coerceIn(0, MAX_REPLY_LEVEL_BARS)
+    if (count == 0 || colors.isEmpty()) return this.padding(start = 2.dp)
+
+    return this
         .drawBehind {
-            val paddingDp = 2
-            val strokeWidthDp = 2
-            val levelWidthDp = strokeWidthDp + 1
+            val padding = 2.dp.toPx()
+            val strokeWidth = 2.dp.toPx()
+            val levelWidth = 3.dp.toPx()
+            val isRtl = layoutDirection == LayoutDirection.Rtl
 
-            val padding = paddingDp.dp.toPx()
-            val strokeWidth = strokeWidthDp.dp.toPx()
-            val levelWidth = levelWidthDp.dp.toPx()
-
-            repeat(level) {
-                this.drawLine(
-                    if (it == level - 1) selected else color,
-                    Offset(padding + it * levelWidth, 0f),
-                    Offset(padding + it * levelWidth, size.height),
+            repeat(count) { index ->
+                val baseColor = colors[index % colors.size]
+                val barColor = if (isFocused && index == count - 1) baseColor.copy(alpha = 1f) else baseColor
+                val offset = padding + index * levelWidth
+                val x = if (isRtl) size.width - offset else offset
+                drawLine(
+                    color = barColor,
+                    start = Offset(x, 0f),
+                    end = Offset(x, size.height),
                     strokeWidth = strokeWidth,
                 )
             }
-
-            return@drawBehind
-        }.padding(start = (2 + (level * 3)).dp)
+        }.padding(start = (2 + (count * 3)).dp)
+}

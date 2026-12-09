@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.ui.components.mediaClip
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlin.concurrent.Volatile
 
 // Contrast colour (black or white) for content drawn on top of an accent swatch.
@@ -207,6 +209,30 @@ internal val LightChatDraftBackground = LightColorPalette.onSurface.copy(alpha =
 
 internal val DarkOverPictureBackground = DarkColorPalette.background.copy(0.62f)
 internal val LightOverPictureBackground = LightColorPalette.background.copy(0.62f)
+
+// Interleaved cool/warm 7-color thread depth ramp; alpha keeps 1dp-spaced bars quiet next to text
+// (light needs higher alpha than dark so contrast stays >= 3:1 against #FDFDFD).
+internal val DarkReplyLevelColors =
+    persistentListOf(
+        Purple200.copy(alpha = 0.70f),
+        Color(0xFF4DB6AC).copy(alpha = 0.70f),
+        Color(0xFFD4A13B).copy(alpha = 0.70f),
+        Color(0xFF64B5F6).copy(alpha = 0.70f),
+        Color(0xFFF08065).copy(alpha = 0.70f),
+        Color(0xFF66BB6A).copy(alpha = 0.70f),
+        Color(0xFFF4729E).copy(alpha = 0.70f),
+    )
+
+internal val LightReplyLevelColors =
+    persistentListOf(
+        Color(0xFF7E57C2).copy(alpha = 0.85f),
+        Teal700.copy(alpha = 0.85f),
+        Color(0xFFA86B00).copy(alpha = 0.85f),
+        Color(0xFF1976D2).copy(alpha = 0.85f),
+        Color(0xFFC84B31).copy(alpha = 0.85f),
+        AccentGreenLight.copy(alpha = 0.85f),
+        Color(0xFFC2185B).copy(alpha = 0.85f),
+    )
 
 val DarkImageModifier =
     Modifier
@@ -409,6 +435,9 @@ val ColorScheme.mediumImportanceLink: Color
 
 val ColorScheme.placeholderText: Color
     get() = if (isLight) LightPlaceholderText else DarkPlaceholderText
+
+val ColorScheme.replyLevelColors: ImmutableList<Color>
+    get() = if (isLight) LightReplyLevelColors else DarkReplyLevelColors
 
 // NIP-05 identifiers were a fixed purple; follow the selected accent instead.
 val ColorScheme.nip05: Color

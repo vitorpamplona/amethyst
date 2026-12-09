@@ -107,6 +107,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.QuoteBorder
 import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
+import com.vitorpamplona.amethyst.commons.ui.theme.replyLevelColors
 import com.vitorpamplona.amethyst.commons.ui.theme.subtleBorder
 import com.vitorpamplona.amethyst.commons.ui.thread.drawReplyLevel
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -432,8 +433,7 @@ private fun SoftwareAppDetailBody(
                 modifier =
                     Modifier.drawReplyLevel(
                         level = level,
-                        color = MaterialTheme.colorScheme.placeholderText,
-                        selected = MaterialTheme.colorScheme.placeholderText,
+                        colors = MaterialTheme.colorScheme.replyLevelColors,
                     ),
                 isBoostedNote = false,
                 unPackReply = ReplyRenderType.NONE,
