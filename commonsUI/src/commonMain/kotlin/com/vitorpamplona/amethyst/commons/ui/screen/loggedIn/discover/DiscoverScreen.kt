@@ -233,8 +233,8 @@ fun DiscoverScreen(
 }
 
 /**
- * While the DVM tab is on screen and the app is in the foreground, runs the reply probe (a pass
- * at once unless one ran in the last five minutes, then one every five minutes), so a DVM that
+ * While the DVM tab is on screen and the app is in the foreground, runs the reply probe (a pass at
+ * once, one every five minutes, and one when announcements or relay lists arrive), so a DVM that
  * sends no heartbeat but answered recently is listed. Each pass is a one-shot fetch that closes.
  */
 @Composable
@@ -246,7 +246,7 @@ private fun ProbeDvmRepliesWhileShown(accountViewModel: AccountViewModel) {
                 accountViewModel
                     .dataSources()
                     .discovery.dvmReplyProbe
-                    .runEveryFiveMinutes()
+                    .runWhileShown()
             }
         onStopOrDispose { job.cancel() }
     }

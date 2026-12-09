@@ -36,7 +36,12 @@ import com.vitorpamplona.quartz.nip90Dvms.contentDiscoveryResponse.DvmContentDis
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -50,8 +55,14 @@ private const val ROUND_TIMEOUT_MS = 8_000L
 /** How long a round waits on silence before it gives up on the relays that have not answered. */
 private const val ROUND_IDLE_TIMEOUT_MS = 3_000L
 
-/** How often the probe runs while the DVM tab is shown. */
+/** How often the probe runs while the DVM tab is shown, and how long a key asked on a relay is not asked there again. */
 private const val PASS_INTERVAL_SECONDS = 300L
+
+/**
+ * How long the announcement set and the relay lists must stay still before a pass runs for the
+ * keys they made askable. The first seconds on the tab bring dozens of changes.
+ */
+private const val CHANGE_SETTLE_MS = 1_500L
 
 /**
  * What one probe pass asks: [rounds] are sent one after the other, each holding at most one
@@ -65,6 +76,8 @@ class DvmReplyProbePlan(
     val withoutRelay: Set<HexKey>,
     /** DVM keys whose relays all fell outside the relay cap: in no round. */
     val beyondRelayCap: Set<HexKey>,
+    /** DVM keys left out because they were asked on each of their relays within the interval. */
+    val askedRecently: Set<HexKey>,
 )
 
 /**
@@ -74,10 +87,12 @@ class DvmReplyProbePlan(
  * a busy DVM (Primal answers several requests a second) would fill it and starve the others. A key
  * whose reply is already known is asked only for a newer one ([latestReplyAt]).
  *
- * Relays and their cap are the heartbeat fetcher's ([rankedDvmRelays]). Each relay's keys go in
- * chunks of [maxFiltersFor] that relay; round `i` holds every relay's chunk `i`. Equal input gives
- * equal rounds, so two passes over an unchanged list send equal REQs. Sends nothing when every DVM
- * has a fresh beat.
+ * Relays and their cap are the heartbeat fetcher's ([rankedDvmRelays]). A key already asked on a
+ * relay within the interval ([askedRecently]) is not asked there again, so a pass run because a
+ * relay list arrived asks only what became askable. Each relay's remaining keys go in chunks of
+ * [maxFiltersFor] that relay; round `i` holds every relay's chunk `i`. Equal input gives equal
+ * rounds, so two passes over an unchanged list send equal REQs. Sends nothing when every DVM has a
+ * fresh beat or was just asked.
  */
 fun dvmReplyProbePlan(
     announcements: List<AppDefinitionEvent>,
@@ -86,15 +101,22 @@ fun dvmReplyProbePlan(
     now: Long,
     latestReplyAt: (HexKey) -> Long? = { null },
     maxFiltersFor: (NormalizedRelayUrl) -> Int = { MAX_FILTERS_PER_REQ },
+    askedRecently: (NormalizedRelayUrl, HexKey) -> Boolean = { _, _ -> false },
 ): DvmReplyProbePlan {
     // One key may announce several DVMs; a beat is per announcement, a reply per key. Ask for a
     // key while any of its announcements lacks a fresh beat.
     val keys = announcements.filterNot(hasFreshBeat).map { it.pubKey }.distinct()
 
     val windowStart = now - DVM_REPLY_MAX_AGE_SECONDS
+    // Ranked over every key, before the recently asked ones are left out, so the relay set a pass
+    // uses does not shift with what the previous pass happened to ask.
+    val ranked = rankedDvmRelays(keys, outboxRelaysFor)
     val chunksByRelay =
-        rankedDvmRelays(keys, outboxRelaysFor).map { (relay, relayKeys) ->
-            relay to relayKeys.chunked(maxFiltersFor(relay).coerceIn(1, MAX_FILTERS_PER_REQ))
+        ranked.mapNotNull { (relay, relayKeys) ->
+            relayKeys
+                .filterNot { askedRecently(relay, it) }
+                .ifEmpty { null }
+                ?.let { relay to it.chunked(maxFiltersFor(relay).coerceIn(1, MAX_FILTERS_PER_REQ)) }
         }
 
     val rounds =
@@ -109,7 +131,40 @@ fun dvmReplyProbePlan(
 
     val asked = chunksByRelay.flatMapTo(mutableSetOf()) { (_, chunks) -> chunks.flatten() }
     val withoutRelay = keys.filterTo(mutableSetOf()) { outboxRelaysFor(it).isEmpty() }
-    return DvmReplyProbePlan(rounds, asked, withoutRelay, keys.toSet() - asked - withoutRelay)
+    val onRankedRelays = ranked.flatMapTo(mutableSetOf()) { it.second }
+    return DvmReplyProbePlan(
+        rounds = rounds,
+        asked = asked,
+        withoutRelay = withoutRelay,
+        beyondRelayCap = keys.toSet() - onRankedRelays - withoutRelay,
+        askedRecently = onRankedRelays - asked,
+    )
+}
+
+/**
+ * When each DVM key was last asked on each relay, so a key is asked on a relay at most once per
+ * [intervalSeconds]. A round is recorded only once it is done, with the time its pass started: a
+ * round cancelled half-way counts for nothing, and the next timed pass, one interval after the
+ * last one ended, finds every key due again. Not thread-safe: the probe holds its lock around it.
+ */
+class DvmAskLog(
+    private val intervalSeconds: Long,
+) {
+    private val askedAt = HashMap<Pair<NormalizedRelayUrl, HexKey>, Long>()
+
+    fun wasAskedRecently(
+        relay: NormalizedRelayUrl,
+        key: HexKey,
+        now: Long,
+    ): Boolean = askedAt[relay to key]?.let { it > now - intervalSeconds } == true
+
+    fun record(
+        round: Map<NormalizedRelayUrl, List<Filter>>,
+        at: Long,
+    ) {
+        askedAt.entries.removeAll { it.value <= at - intervalSeconds }
+        round.forEach { (relay, filters) -> filters.forEach { filter -> filter.authors?.forEach { askedAt[relay to it] = at } } }
+    }
 }
 
 private fun newestReplyFilter(
@@ -139,34 +194,39 @@ class DvmReplyProbe(
 ) {
     private val taggedClient = client.taggedAs(SubPurpose.DISCOVER_FEED, "DVM replies")
 
-    // Guards lastPassAt and the pass itself: one pass at a time per probe, and a pass that was
-    // cancelled half-way (the tab left) is not counted as done.
+    // Guards the ask log and the pass itself: one pass at a time per probe.
     private val passLock = Mutex()
-    private var lastPassAt = 0L
+    private val askLog = DvmAskLog(PASS_INTERVAL_SECONDS)
 
     /**
-     * Runs a pass now if the last completed one is at least five minutes old, then one every five
-     * minutes until cancelled. Leaving the tab and coming back within that time sends nothing new.
+     * Runs passes until cancelled: one at once, one every five minutes, and one whenever the
+     * announcement set or the relay lists ([DvmHeartbeatSources.changes]) have settled after a
+     * change. The pass at tab open sees only what loaded in the first seconds; the change passes ask
+     * the keys that became askable since, without waiting five minutes. A key is asked on a relay
+     * at most once per interval, so leaving the tab and coming back sends nothing new.
      */
-    suspend fun runEveryFiveMinutes() {
-        while (true) {
-            val wait =
-                passLock.withLock {
-                    val due = lastPassAt + PASS_INTERVAL_SECONDS - TimeUtils.now()
-                    if (due > 0) {
-                        due
-                    } else {
-                        runPass()
-                        lastPassAt = TimeUtils.now()
-                        PASS_INTERVAL_SECONDS
-                    }
+    @OptIn(FlowPreview::class)
+    suspend fun runWhileShown(): Unit =
+        coroutineScope {
+            launch {
+                sources.changes.merge().debounce(CHANGE_SETTLE_MS).collect {
+                    passLock.withLock { runPass(logWhenIdle = false) }
                 }
-            delay(wait * 1000)
+            }
+            while (true) {
+                passLock.withLock { runPass() }
+                delay(PASS_INTERVAL_SECONDS * 1000)
+            }
         }
-    }
 
-    /** Runs one pass and returns how many of the asked DVM keys a reply arrived from. */
-    suspend fun runPass(now: Long = TimeUtils.now()): Int {
+    /**
+     * Runs one pass over the keys not asked within the interval and returns how many of them a reply
+     * arrived from. Sends nothing when no key is due, and then logs only if [logWhenIdle].
+     */
+    suspend fun runPass(
+        now: Long = TimeUtils.now(),
+        logWhenIdle: Boolean = true,
+    ): Int {
         val plan =
             dvmReplyProbePlan(
                 announcements = sources.announcements(),
@@ -175,6 +235,7 @@ class DvmReplyProbe(
                 now = now,
                 latestReplyAt = DvmReplyRegistry::latestAt,
                 maxFiltersFor = { client.maxFilters(it) ?: MAX_FILTERS_PER_REQ },
+                askedRecently = { relay, key -> askLog.wasAskedRecently(relay, key, now) },
             )
         // The client's cache connector consumes every event the fetch receives: it verifies each
         // result, and EventCache records it in DvmReplyRegistry. The hook only counts what came.
@@ -188,10 +249,13 @@ class DvmReplyProbe(
                     }
                 }
             }.onFailure { Log.w(TAG, "DVM reply probe round failed", it) }
+            askLog.record(round, now)
         }
+        if (plan.rounds.isEmpty() && !logWhenIdle) return 0
         Log.d(TAG) {
             "DVM reply probe: asked ${plan.asked.size} DVMs on ${plan.rounds.firstOrNull()?.size ?: 0} relays in ${plan.rounds.size} rounds, " +
-                "received replies from ${received.size}; ${plan.withoutRelay.size} DVMs with no known relay, ${plan.beyondRelayCap.size} beyond the relay cap"
+                "received replies from ${received.size}; ${plan.withoutRelay.size} DVMs with no known relay, ${plan.beyondRelayCap.size} beyond the relay cap, " +
+                "${plan.askedRecently.size} already asked in the last ${PASS_INTERVAL_SECONDS}s"
         }
         return received.size
     }

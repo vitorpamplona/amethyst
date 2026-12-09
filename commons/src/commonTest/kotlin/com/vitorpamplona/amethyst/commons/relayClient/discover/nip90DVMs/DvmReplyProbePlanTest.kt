@@ -228,6 +228,74 @@ class DvmReplyProbePlanTest {
     }
 
     @Test
+    fun aRelayThatBecomesKnownGetsOnlyTheKeysNotAskedThereInTheInterval() {
+        // Pass 1 at open: keys 1 and 2 are known on relay 1 only, and are asked there.
+        val log = DvmAskLog(intervalSeconds = 300)
+        val first =
+            dvmReplyProbePlan(
+                announcements = listOf(announcement(key(1)), announcement(key(2))),
+                hasFreshBeat = noBeats,
+                outboxRelaysFor = { setOf(relay(1)) },
+                now = now,
+                askedRecently = { r, k -> log.wasAskedRecently(r, k, now) },
+            )
+        first.rounds.forEach { log.record(it, now) }
+
+        // 40 s later key 3's announcement arrived, and key 1's relay list added relay 2.
+        val later = now + 40
+        val second =
+            dvmReplyProbePlan(
+                announcements = listOf(announcement(key(1)), announcement(key(2)), announcement(key(3))),
+                hasFreshBeat = noBeats,
+                outboxRelaysFor = { if (it == key(1)) setOf(relay(1), relay(2)) else setOf(relay(1)) },
+                now = later,
+                askedRecently = { r, k -> log.wasAskedRecently(r, k, later) },
+            )
+
+        val askedOn = second.rounds.single().mapValues { (_, filters) -> filters.map { it.authors!!.single() } }
+        assertEquals(listOf(key(3)), askedOn[relay(1)], "relay 1: only the new key")
+        assertEquals(listOf(key(1)), askedOn[relay(2)], "relay 2 is new for key 1")
+        assertEquals(setOf(key(2)), second.askedRecently, "key 2 was asked on its only relay")
+    }
+
+    @Test
+    fun aKeyAskedAndUnansweredIsNotAskedAgainUntilTheIntervalHasPassed() {
+        val log = DvmAskLog(intervalSeconds = 300)
+        val plan = { at: Long ->
+            dvmReplyProbePlan(
+                announcements = listOf(announcement(key(1))),
+                hasFreshBeat = noBeats,
+                outboxRelaysFor = { setOf(relay(1)) },
+                now = at,
+                askedRecently = { r, k -> log.wasAskedRecently(r, k, at) },
+            )
+        }
+        plan(now).rounds.forEach { log.record(it, now) }
+
+        assertTrue(plan(now + 1).rounds.isEmpty(), "asked a second ago")
+        assertTrue(plan(now + 299).rounds.isEmpty(), "still inside the interval")
+        assertEquals(setOf(key(1)), plan(now + 300).asked, "due again after a full interval")
+    }
+
+    @Test
+    fun aChangeThatAddsNoAskableKeySendsNothing() {
+        val announcements = listOf(announcement(key(1)), announcement(key(2)))
+        val plan =
+            dvmReplyProbePlan(
+                announcements = announcements,
+                hasFreshBeat = noBeats,
+                outboxRelaysFor = { setOf(relay(1)) },
+                now = now,
+                askedRecently = { _, _ -> true },
+            )
+
+        assertTrue(plan.rounds.isEmpty())
+        assertTrue(plan.asked.isEmpty())
+        assertEquals(setOf(key(1), key(2)), plan.askedRecently)
+        assertTrue(plan.beyondRelayCap.isEmpty(), "asked recently is not the relay cap")
+    }
+
+    @Test
     fun equalInputGivesEqualRounds() {
         val announcements = (1..23).map { announcement(key(it)) }
         val outboxes: (HexKey) -> Set<NormalizedRelayUrl> = { k -> setOf(relay(k.toInt(16) % 4), relay(9)) }
