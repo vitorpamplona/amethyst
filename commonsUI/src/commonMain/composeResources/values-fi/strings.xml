@@ -3001,4 +3001,17 @@
         <item quantity="one">Lue yksityisviestisi käyttäjän %2$s kanssa viimeisen tunnin ajalta. Niiden teksti, myös se, mitä hän on kirjoittanut sinulle yksityisesti, lähetetään tekoälylle.</item>
         <item quantity="other">Lue yksityisviestisi käyttäjän %2$s kanssa viimeisten %1$d tunnin ajalta. Niiden teksti, myös se, mitä hän on kirjoittanut sinulle yksityisesti, lähetetään tekoälylle.</item>
     </plurals>
+    <string name="plan_usage_title">Tilauksen käyttö</string>
+    <string name="plan_usage_desc">Kuinka paljon kunkin agentin tilauksesta on käytetty. Kun raja täyttyy, agentti pysähtyy, kunnes raja nollautuu.</string>
+    <string name="plan_usage_session">Nykyinen istunto</string>
+    <string name="plan_usage_week">Nykyinen viikko</string>
+    <string name="plan_usage_month">Nykyinen kuukausi</string>
+    <string name="plan_usage_limit">Käyttöraja</string>
+    <string name="plan_usage_used">%1$d % käytetty</string>
+    <string name="plan_usage_limited">Raja täynnä</string>
+    <string name="plan_usage_resets">Nollautuu %1$s</string>
+    <string name="plan_usage_none">Tilauksen rajoja ei ilmoitettu. API-avaimella kirjautuneella agentilla ei ole rajoja.</string>
+    <string name="plan_usage_reading">Luetaan käyttöä…</string>
+    <string name="plan_usage_meter">%1$d % tilauksesta</string>
+    <string name="plan_usage_meter_tooltip">%1$s: %2$d % tilauksesta käytetty. Napsauta nähdäksesi kaikki rajat.</string>
 </resources>

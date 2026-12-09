@@ -11567,4 +11567,17 @@
         <item quantity="one">Upload %2$s (%1$d KB) to %3$s. Anyone with the link can see it.</item>
         <item quantity="other">Upload %2$s (%1$d KB) to %3$s. Anyone with the link can see it.</item>
     </plurals>
+    <string name="plan_usage_title">Plan usage</string>
+    <string name="plan_usage_desc">How much of each agent's subscription is used. When a limit is reached, the agent stops until it resets.</string>
+    <string name="plan_usage_session">Current session</string>
+    <string name="plan_usage_week">Current week</string>
+    <string name="plan_usage_month">Current month</string>
+    <string name="plan_usage_limit">Usage limit</string>
+    <string name="plan_usage_used">%1$d% used</string>
+    <string name="plan_usage_limited">Limit reached</string>
+    <string name="plan_usage_resets">Resets %1$s</string>
+    <string name="plan_usage_none">No plan limits reported. An agent signed in with an API key has none.</string>
+    <string name="plan_usage_reading">Reading usage…</string>
+    <string name="plan_usage_meter">%1$d% of plan</string>
+    <string name="plan_usage_meter_tooltip">%1$s: %2$d% of the plan used. Click to see every limit.</string>
 </resources>

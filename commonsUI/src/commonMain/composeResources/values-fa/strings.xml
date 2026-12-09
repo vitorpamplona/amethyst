@@ -3097,4 +3097,17 @@
         <item quantity="one">خواندن پیام‌های خصوصی شما با %2$s در %1$d ساعت گذشته. متن آن‌ها، از جمله آنچه او به‌طور خصوصی برای شما نوشته است، برای هوش مصنوعی فرستاده می‌شود.</item>
         <item quantity="other">خواندن پیام‌های خصوصی شما با %2$s در %1$d ساعت گذشته. متن آن‌ها، از جمله آنچه او به‌طور خصوصی برای شما نوشته است، برای هوش مصنوعی فرستاده می‌شود.</item>
     </plurals>
+    <string name="plan_usage_title">مصرف طرح</string>
+    <string name="plan_usage_desc">چه مقدار از اشتراک هر عامل مصرف شده است. وقتی به سقف برسد، عامل تا بازنشانی متوقف می‌شود.</string>
+    <string name="plan_usage_session">جلسهٔ کنونی</string>
+    <string name="plan_usage_week">هفتهٔ کنونی</string>
+    <string name="plan_usage_month">ماه کنونی</string>
+    <string name="plan_usage_limit">سقف مصرف</string>
+    <string name="plan_usage_used">%1$d% مصرف‌شده</string>
+    <string name="plan_usage_limited">به سقف رسید</string>
+    <string name="plan_usage_resets">بازنشانی %1$s</string>
+    <string name="plan_usage_none">هیچ سقفی برای طرح گزارش نشده است. عاملی که با کلید API وارد شده سقفی ندارد.</string>
+    <string name="plan_usage_reading">در حال خواندن مصرف…</string>
+    <string name="plan_usage_meter">%1$d% از طرح</string>
+    <string name="plan_usage_meter_tooltip">%1$s: %2$d% از طرح مصرف شده. برای دیدن همهٔ سقف‌ها کلیک کنید.</string>
 </resources>

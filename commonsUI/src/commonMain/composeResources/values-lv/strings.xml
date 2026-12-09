@@ -3076,4 +3076,17 @@
         <item quantity="one">Lasīt jūsu privātās ziņas ar %2$s pēdējā %1$d stundā. To teksts, ieskaitot to, ko šī persona jums rakstīja privāti, tiks nosūtīts AI.</item>
         <item quantity="other">Lasīt jūsu privātās ziņas ar %2$s pēdējās %1$d stundās. To teksts, ieskaitot to, ko šī persona jums rakstīja privāti, tiks nosūtīts AI.</item>
     </plurals>
+    <string name="plan_usage_title">Plāna lietojums</string>
+    <string name="plan_usage_desc">Cik daudz no katra aģenta abonementa ir izmantots. Kad limits sasniegts, aģents apstājas, līdz tas tiek atiestatīts.</string>
+    <string name="plan_usage_session">Pašreizējā sesija</string>
+    <string name="plan_usage_week">Pašreizējā nedēļa</string>
+    <string name="plan_usage_month">Pašreizējais mēnesis</string>
+    <string name="plan_usage_limit">Lietojuma limits</string>
+    <string name="plan_usage_used">Izmantoti %1$d%</string>
+    <string name="plan_usage_limited">Limits sasniegts</string>
+    <string name="plan_usage_resets">Atiestatīsies %1$s</string>
+    <string name="plan_usage_none">Plāna limiti nav ziņoti. Aģentam, kas pieteicies ar API atslēgu, to nav.</string>
+    <string name="plan_usage_reading">Nolasa lietojumu…</string>
+    <string name="plan_usage_meter">%1$d% no plāna</string>
+    <string name="plan_usage_meter_tooltip">%1$s: izmantoti %2$d% no plāna. Noklikšķiniet, lai redzētu visus limitus.</string>
 </resources>

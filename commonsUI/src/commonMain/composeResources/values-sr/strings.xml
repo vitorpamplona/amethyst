@@ -3056,4 +3056,17 @@
         <item quantity="few">Pročitaj vaše privatne poruke sa %2$s za poslednja %1$d sata. Njihov tekst, uključujući ono što vam je ta osoba privatno pisala, biće poslat veštačkoj inteligenciji.</item>
         <item quantity="other">Pročitaj vaše privatne poruke sa %2$s za poslednjih %1$d sati. Njihov tekst, uključujući ono što vam je ta osoba privatno pisala, biće poslat veštačkoj inteligenciji.</item>
     </plurals>
+    <string name="plan_usage_title">Потрошња плана</string>
+    <string name="plan_usage_desc">Колико је претплате сваког агента потрошено. Када се достигне ограничење, агент стаје док се не ресетује.</string>
+    <string name="plan_usage_session">Тренутна сесија</string>
+    <string name="plan_usage_week">Тренутна недеља</string>
+    <string name="plan_usage_month">Тренутни месец</string>
+    <string name="plan_usage_limit">Ограничење потрошње</string>
+    <string name="plan_usage_used">Потрошено %1$d%</string>
+    <string name="plan_usage_limited">Ограничење достигнуто</string>
+    <string name="plan_usage_resets">Ресетује се %1$s</string>
+    <string name="plan_usage_none">Ограничења плана нису пријављена. Агент пријављен API кључем их нема.</string>
+    <string name="plan_usage_reading">Читање потрошње…</string>
+    <string name="plan_usage_meter">%1$d% плана</string>
+    <string name="plan_usage_meter_tooltip">%1$s: потрошено %2$d% плана. Кликните да видите сва ограничења.</string>
 </resources>

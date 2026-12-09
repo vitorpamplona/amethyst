@@ -34,6 +34,7 @@ import com.vitorpamplona.agents.ModelChoice
 import com.vitorpamplona.agents.PermissionDecision
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.PermissionRequest
+import com.vitorpamplona.agents.PlanUsage
 import com.vitorpamplona.agents.SlashCommand
 import com.vitorpamplona.agents.TranscriptEntry
 import com.vitorpamplona.agents.fromFile
@@ -292,6 +293,8 @@ class ClaudeChat internal constructor(
      * this computer. Throws [IOException] when the container can't run.
      */
     private val containerFor: suspend (File) -> ContainerLaunch? = { null },
+    /** The agent said how much of the account's plan is used: for the service, which keeps it per agent. */
+    private val onPlanUsage: (PlanUsage) -> Unit = {},
 ) {
     private val workDir = cwd
 
@@ -1052,6 +1055,10 @@ class ClaudeChat internal constructor(
 
             is AgentEvent.Activity -> {
                 publish { it.copy(activity = event.text) }
+            }
+
+            is AgentEvent.PlanUsageUpdated -> {
+                onPlanUsage(event.usage)
             }
 
             is AgentEvent.ContextUsage -> {

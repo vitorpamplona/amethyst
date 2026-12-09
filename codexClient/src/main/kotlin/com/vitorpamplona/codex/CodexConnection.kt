@@ -35,6 +35,7 @@ import com.vitorpamplona.agents.PermissionDecision
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.PermissionRequest
 import com.vitorpamplona.agents.PermissionSuggestion
+import com.vitorpamplona.agents.PlanUsage
 import com.vitorpamplona.codex.CodexItems.long
 import com.vitorpamplona.codex.CodexItems.text
 import kotlinx.coroutines.CompletableDeferred
@@ -280,6 +281,8 @@ class CodexConnection(
         val id = thread.text("id") ?: throw IOException("Codex started no thread")
         threadId = id
         output.send(AgentEvent.SessionStarted(id, answer.text("model") ?: thread.text("model"), mode))
+        // Codex says how much of the plan is left only after a turn: read it now for the chat that opens.
+        scope.launch { planUsage()?.let { output.send(AgentEvent.PlanUsageUpdated(it)) } }
     }
 
     /**
@@ -352,6 +355,14 @@ class CodexConnection(
         }
     }
 
+    /** The account's plan usage, read now; null when it has no plan (an API key) or Codex can't say. */
+    suspend fun planUsage(): PlanUsage? =
+        try {
+            CodexPlanUsage.fromRead(rpc.request(CodexPlanUsage.READ))
+        } catch (e: IOException) {
+            null
+        }
+
     private suspend fun models(): List<ModelChoice> =
         try {
             (rpc.request("model/list")["data"] as? JsonArray).orEmpty().mapNotNull { element ->
@@ -400,6 +411,10 @@ class CodexConnection(
 
             "turn/plan/updated" -> {
                 output.send(AgentEvent.PlanUpdated(CodexItems.planSteps(params)))
+            }
+
+            CodexPlanUsage.UPDATED -> {
+                CodexPlanUsage.fromUpdate(params)?.let { output.send(AgentEvent.PlanUsageUpdated(it)) }
             }
 
             "thread/tokenUsage/updated" -> {

@@ -3253,4 +3253,17 @@
         <item quantity="many">قراءة رسائلك الخاصة مع %2$s في آخر %1$d ساعة. سيتم إرسال نصها، بما في ذلك ما كتبه لك بشكل خاص، إلى الذكاء الاصطناعي.</item>
         <item quantity="other">قراءة رسائلك الخاصة مع %2$s في آخر %1$d ساعة. سيتم إرسال نصها، بما في ذلك ما كتبه لك بشكل خاص، إلى الذكاء الاصطناعي.</item>
     </plurals>
+    <string name="plan_usage_title">استخدام الخطة</string>
+    <string name="plan_usage_desc">مقدار ما تم استخدامه من اشتراك كل وكيل. عند بلوغ الحد، يتوقف الوكيل حتى تتم إعادة تعيينه.</string>
+    <string name="plan_usage_session">الجلسة الحالية</string>
+    <string name="plan_usage_week">الأسبوع الحالي</string>
+    <string name="plan_usage_month">الشهر الحالي</string>
+    <string name="plan_usage_limit">حد الاستخدام</string>
+    <string name="plan_usage_used">تم استخدام %1$d%</string>
+    <string name="plan_usage_limited">تم بلوغ الحد</string>
+    <string name="plan_usage_resets">يُعاد التعيين %1$s</string>
+    <string name="plan_usage_none">لم يتم الإبلاغ عن حدود للخطة. الوكيل الذي سجّل الدخول بمفتاح API ليس له حدود.</string>
+    <string name="plan_usage_reading">جارٍ قراءة الاستخدام…</string>
+    <string name="plan_usage_meter">%1$d% من الخطة</string>
+    <string name="plan_usage_meter_tooltip">%1$s: تم استخدام %2$d% من الخطة. انقر لرؤية كل الحدود.</string>
 </resources>

@@ -10343,4 +10343,17 @@
         <item quantity="one">Lees je privéberichten met %2$s van het afgelopen uur. De tekst ervan, inclusief wat die persoon je privé heeft geschreven, wordt naar de AI gestuurd.</item>
         <item quantity="other">Lees je privéberichten met %2$s van de afgelopen %1$d uur. De tekst ervan, inclusief wat die persoon je privé heeft geschreven, wordt naar de AI gestuurd.</item>
     </plurals>
+    <string name="plan_usage_title">Abonnementsgebruik</string>
+    <string name="plan_usage_desc">Hoeveel van het abonnement van elke agent is gebruikt. Bij een bereikte limiet stopt de agent tot die wordt gereset.</string>
+    <string name="plan_usage_session">Huidige sessie</string>
+    <string name="plan_usage_week">Huidige week</string>
+    <string name="plan_usage_month">Huidige maand</string>
+    <string name="plan_usage_limit">Gebruikslimiet</string>
+    <string name="plan_usage_used">%1$d% gebruikt</string>
+    <string name="plan_usage_limited">Limiet bereikt</string>
+    <string name="plan_usage_resets">Reset %1$s</string>
+    <string name="plan_usage_none">Geen abonnementslimieten gemeld. Een agent die met een API-sleutel is aangemeld, heeft er geen.</string>
+    <string name="plan_usage_reading">Gebruik lezen…</string>
+    <string name="plan_usage_meter">%1$d% van abonnement</string>
+    <string name="plan_usage_meter_tooltip">%1$s: %2$d% van het abonnement gebruikt. Klik om alle limieten te zien.</string>
 </resources>

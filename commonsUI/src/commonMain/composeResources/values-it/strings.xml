@@ -2969,4 +2969,17 @@
         <item quantity="one">Leggi i tuoi messaggi privati con %2$s dell'ultima ora. Il loro testo, compreso ciò che questa persona ti ha scritto in privato, verrà inviato all'IA.</item>
         <item quantity="other">Leggi i tuoi messaggi privati con %2$s delle ultime %1$d ore. Il loro testo, compreso ciò che questa persona ti ha scritto in privato, verrà inviato all'IA.</item>
     </plurals>
+    <string name="plan_usage_title">Utilizzo del piano</string>
+    <string name="plan_usage_desc">Quanto dell'abbonamento di ogni agente è stato usato. Raggiunto un limite, l'agente si ferma finché non si azzera.</string>
+    <string name="plan_usage_session">Sessione attuale</string>
+    <string name="plan_usage_week">Settimana attuale</string>
+    <string name="plan_usage_month">Mese attuale</string>
+    <string name="plan_usage_limit">Limite di utilizzo</string>
+    <string name="plan_usage_used">%1$d% usato</string>
+    <string name="plan_usage_limited">Limite raggiunto</string>
+    <string name="plan_usage_resets">Si azzera %1$s</string>
+    <string name="plan_usage_none">Nessun limite del piano segnalato. Un agente con accesso tramite chiave API non ne ha.</string>
+    <string name="plan_usage_reading">Lettura dell'utilizzo…</string>
+    <string name="plan_usage_meter">%1$d% del piano</string>
+    <string name="plan_usage_meter_tooltip">%1$s: %2$d% del piano usato. Fai clic per vedere tutti i limiti.</string>
 </resources>

@@ -11807,4 +11807,17 @@
         <item quantity="many">Přečíst vaše soukromé zprávy s %2$s za posledních %1$d hodiny. Jejich text, včetně toho, co vám tato osoba napsala soukromě, bude odeslán do AI.</item>
         <item quantity="other">Přečíst vaše soukromé zprávy s %2$s za posledních %1$d hodin. Jejich text, včetně toho, co vám tato osoba napsala soukromě, bude odeslán do AI.</item>
     </plurals>
+    <string name="plan_usage_title">Využití předplatného</string>
+    <string name="plan_usage_desc">Kolik z předplatného každého agenta je využito. Po dosažení limitu se agent zastaví, dokud se limit neobnoví.</string>
+    <string name="plan_usage_session">Aktuální relace</string>
+    <string name="plan_usage_week">Aktuální týden</string>
+    <string name="plan_usage_month">Aktuální měsíc</string>
+    <string name="plan_usage_limit">Limit využití</string>
+    <string name="plan_usage_used">využito %1$d %</string>
+    <string name="plan_usage_limited">Limit dosažen</string>
+    <string name="plan_usage_resets">Obnoví se %1$s</string>
+    <string name="plan_usage_none">Žádné limity předplatného nebyly nahlášeny. Agent přihlášený klíčem API žádné nemá.</string>
+    <string name="plan_usage_reading">Načítání využití…</string>
+    <string name="plan_usage_meter">%1$d % předplatného</string>
+    <string name="plan_usage_meter_tooltip">%1$s: využito %2$d % předplatného. Klikněte pro zobrazení všech limitů.</string>
 </resources>

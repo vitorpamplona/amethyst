@@ -10343,4 +10343,17 @@
         <item quantity="one">Az Ön és %2$s közötti privát üzenetek olvasása az elmúlt órából. A szövegük, beleértve azt is, amit ő privátban írt Önnek, el lesz küldve az MI-nek.</item>
         <item quantity="other">Az Ön és %2$s közötti privát üzenetek olvasása az elmúlt %1$d órából. A szövegük, beleértve azt is, amit ő privátban írt Önnek, el lesz küldve az MI-nek.</item>
     </plurals>
+    <string name="plan_usage_title">Előfizetés-használat</string>
+    <string name="plan_usage_desc">Mennyi van felhasználva az egyes ügynökök előfizetéséből. Ha egy korlát betelik, az ügynök leáll, amíg a korlát vissza nem áll.</string>
+    <string name="plan_usage_session">Jelenlegi munkamenet</string>
+    <string name="plan_usage_week">Jelenlegi hét</string>
+    <string name="plan_usage_month">Jelenlegi hónap</string>
+    <string name="plan_usage_limit">Használati korlát</string>
+    <string name="plan_usage_used">%1$d% felhasználva</string>
+    <string name="plan_usage_limited">Korlát elérve</string>
+    <string name="plan_usage_resets">Visszaáll: %1$s</string>
+    <string name="plan_usage_none">Nincs jelentett előfizetési korlát. Az API-kulccsal bejelentkezett ügynöknek nincs ilyen.</string>
+    <string name="plan_usage_reading">Használat beolvasása…</string>
+    <string name="plan_usage_meter">Az előfizetés %1$d%-a</string>
+    <string name="plan_usage_meter_tooltip">%1$s: az előfizetés %2$d%-a felhasználva. Kattints az összes korlátért.</string>
 </resources>

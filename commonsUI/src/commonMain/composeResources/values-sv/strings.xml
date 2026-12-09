@@ -10981,4 +10981,17 @@
         <item quantity="one">Läs dina privata meddelanden med %2$s från den senaste timmen. Deras text, inklusive det den personen har skrivit till dig privat, skickas till AI:n.</item>
         <item quantity="other">Läs dina privata meddelanden med %2$s från de senaste %1$d timmarna. Deras text, inklusive det den personen har skrivit till dig privat, skickas till AI:n.</item>
     </plurals>
+    <string name="plan_usage_title">Abonnemangsanvändning</string>
+    <string name="plan_usage_desc">Hur mycket av varje agents abonnemang som har använts. När en gräns nås stannar agenten tills den återställs.</string>
+    <string name="plan_usage_session">Aktuell session</string>
+    <string name="plan_usage_week">Aktuell vecka</string>
+    <string name="plan_usage_month">Aktuell månad</string>
+    <string name="plan_usage_limit">Användningsgräns</string>
+    <string name="plan_usage_used">%1$d % använt</string>
+    <string name="plan_usage_limited">Gränsen nådd</string>
+    <string name="plan_usage_resets">Återställs %1$s</string>
+    <string name="plan_usage_none">Inga abonnemangsgränser rapporterade. En agent som är inloggad med en API-nyckel har inga.</string>
+    <string name="plan_usage_reading">Läser användning…</string>
+    <string name="plan_usage_meter">%1$d % av abonnemanget</string>
+    <string name="plan_usage_meter_tooltip">%1$s: %2$d % av abonnemanget använt. Klicka för att se alla gränser.</string>
 </resources>

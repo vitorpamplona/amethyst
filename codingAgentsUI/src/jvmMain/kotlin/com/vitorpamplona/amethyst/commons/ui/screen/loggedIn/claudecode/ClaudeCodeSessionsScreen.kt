@@ -145,6 +145,7 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_delete
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_delete_title
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_freed
 import com.vitorpamplona.amethyst.commons.resources.devices_title
+import com.vitorpamplona.amethyst.commons.resources.plan_usage_title
 import com.vitorpamplona.amethyst.commons.resources.rename
 import com.vitorpamplona.amethyst.commons.resources.save
 import com.vitorpamplona.amethyst.commons.ui.components.FormFieldShape
@@ -337,12 +338,19 @@ private fun sessionsViewModel(): ClaudeCodeSessionsViewModel = rememberViewModel
 
 /** What the list does now and then, out of the way of the list itself. */
 @Composable
-private fun SessionsMenu(onStorage: () -> Unit) {
+private fun SessionsMenu(
+    onStorage: () -> Unit,
+    onPlanUsage: () -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) { Icon(MaterialSymbols.MoreVert, contentDescription = null) }
         RoundedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             RoundedMenuSection {
+                MenuRow(stringRes(Res.string.plan_usage_title)) {
+                    open = false
+                    onPlanUsage()
+                }
                 MenuRow(stringRes(Res.string.claude_code_storage)) {
                     open = false
                     onStorage()
@@ -411,6 +419,7 @@ private fun SessionsPane(
     var deleting by remember { mutableStateOf<ClaudeSessionRow?>(null) }
     var deletingWorkspace by remember { mutableStateOf<ClaudeSessionRow?>(null) }
     var showStorage by remember { mutableStateOf(false) }
+    var showPlanUsage by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -426,7 +435,7 @@ private fun SessionsPane(
                 HoverTooltip(stringRes(Res.string.claude_code_new_workstream)) {
                     IconButton(onClick = { showNew = true }) { Icon(MaterialSymbols.Add, contentDescription = stringRes(Res.string.claude_code_new_workstream)) }
                 }
-                SessionsMenu(onStorage = { showStorage = true })
+                SessionsMenu(onStorage = { showStorage = true }, onPlanUsage = { showPlanUsage = true })
             }
         },
         // Alone on a narrow window it is a top-level screen like the others: the app's bottom bar
@@ -493,6 +502,7 @@ private fun SessionsPane(
     }
 
     if (showStorage) StorageDialog(onDismiss = { showStorage = false })
+    if (showPlanUsage) PlanUsageDialog(onDismiss = { showPlanUsage = false })
 
     deletingWorkspace?.let { row ->
         DeleteWorkspaceDialog(

@@ -3033,4 +3033,17 @@
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="other">อ่านข้อความส่วนตัวของคุณกับ %2$s ใน %1$d ชั่วโมงที่ผ่านมา ข้อความเหล่านั้น รวมถึงสิ่งที่เขาเขียนถึงคุณแบบส่วนตัว จะถูกส่งไปยัง AI</item>
     </plurals>
+    <string name="plan_usage_title">การใช้งานแพ็กเกจ</string>
+    <string name="plan_usage_desc">ใช้การสมัครสมาชิกของแต่ละเอเจนต์ไปเท่าใดแล้ว เมื่อถึงขีดจำกัด เอเจนต์จะหยุดจนกว่าจะรีเซ็ต</string>
+    <string name="plan_usage_session">เซสชันปัจจุบัน</string>
+    <string name="plan_usage_week">สัปดาห์นี้</string>
+    <string name="plan_usage_month">เดือนนี้</string>
+    <string name="plan_usage_limit">ขีดจำกัดการใช้งาน</string>
+    <string name="plan_usage_used">ใช้ไป %1$d%</string>
+    <string name="plan_usage_limited">ถึงขีดจำกัดแล้ว</string>
+    <string name="plan_usage_resets">รีเซ็ต %1$s</string>
+    <string name="plan_usage_none">ไม่มีการรายงานขีดจำกัดของแพ็กเกจ เอเจนต์ที่ลงชื่อเข้าด้วยคีย์ API ไม่มีขีดจำกัด</string>
+    <string name="plan_usage_reading">กำลังอ่านการใช้งาน…</string>
+    <string name="plan_usage_meter">%1$d% ของแพ็กเกจ</string>
+    <string name="plan_usage_meter_tooltip">%1$s: ใช้แพ็กเกจไป %2$d% คลิกเพื่อดูขีดจำกัดทั้งหมด</string>
 </resources>

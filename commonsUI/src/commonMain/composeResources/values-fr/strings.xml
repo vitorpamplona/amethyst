@@ -10343,4 +10343,17 @@
         <item quantity="one">Lire vos messages privés avec %2$s depuis %1$d heure. Leur texte, y compris ce que cette personne vous a écrit en privé, sera envoyé à l'IA.</item>
         <item quantity="other">Lire vos messages privés avec %2$s des %1$d dernières heures. Leur texte, y compris ce que cette personne vous a écrit en privé, sera envoyé à l'IA.</item>
     </plurals>
+    <string name="plan_usage_title">Utilisation du forfait</string>
+    <string name="plan_usage_desc">La part de l'abonnement de chaque agent déjà utilisée. Une fois une limite atteinte, l'agent s'arrête jusqu'à sa réinitialisation.</string>
+    <string name="plan_usage_session">Session en cours</string>
+    <string name="plan_usage_week">Semaine en cours</string>
+    <string name="plan_usage_month">Mois en cours</string>
+    <string name="plan_usage_limit">Limite d'utilisation</string>
+    <string name="plan_usage_used">%1$d% utilisés</string>
+    <string name="plan_usage_limited">Limite atteinte</string>
+    <string name="plan_usage_resets">Réinitialisation %1$s</string>
+    <string name="plan_usage_none">Aucune limite de forfait signalée. Un agent connecté avec une clé API n'en a pas.</string>
+    <string name="plan_usage_reading">Lecture de l'utilisation…</string>
+    <string name="plan_usage_meter">%1$d% du forfait</string>
+    <string name="plan_usage_meter_tooltip">%1$s : %2$d% du forfait utilisés. Cliquez pour voir toutes les limites.</string>
 </resources>

@@ -10560,4 +10560,17 @@
         <item quantity="one">Leer tus mensajes privados con %2$s de la última hora. Su texto, incluido lo que esa persona te escribió en privado, se enviará a la IA.</item>
         <item quantity="other">Leer tus mensajes privados con %2$s de las últimas %1$d horas. Su texto, incluido lo que esa persona te escribió en privado, se enviará a la IA.</item>
     </plurals>
+    <string name="plan_usage_title">Uso del plan</string>
+    <string name="plan_usage_desc">Cuánto de la suscripción de cada agente se ha usado. Al alcanzar un límite, el agente se detiene hasta que se restablece.</string>
+    <string name="plan_usage_session">Sesión actual</string>
+    <string name="plan_usage_week">Semana actual</string>
+    <string name="plan_usage_month">Mes actual</string>
+    <string name="plan_usage_limit">Límite de uso</string>
+    <string name="plan_usage_used">%1$d% usado</string>
+    <string name="plan_usage_limited">Límite alcanzado</string>
+    <string name="plan_usage_resets">Se restablece %1$s</string>
+    <string name="plan_usage_none">No se informaron límites del plan. Un agente que inició sesión con una clave de API no tiene límites.</string>
+    <string name="plan_usage_reading">Leyendo el uso…</string>
+    <string name="plan_usage_meter">%1$d% del plan</string>
+    <string name="plan_usage_meter_tooltip">%1$s: %2$d% del plan usado. Haz clic para ver todos los límites.</string>
 </resources>

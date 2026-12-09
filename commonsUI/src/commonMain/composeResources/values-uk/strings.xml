@@ -3225,4 +3225,17 @@
         <item quantity="many">Прочитати ваші особисті повідомлення з %2$s за останні %1$d годин. Їхній текст, зокрема те, що ця людина написала вам особисто, буде надіслано ШІ.</item>
         <item quantity="other">Прочитати ваші особисті повідомлення з %2$s за останні %1$d години. Їхній текст, зокрема те, що ця людина написала вам особисто, буде надіслано ШІ.</item>
     </plurals>
+    <string name="plan_usage_title">Використання тарифу</string>
+    <string name="plan_usage_desc">Скільки з підписки кожного агента використано. Коли ліміт вичерпано, агент зупиняється до його скидання.</string>
+    <string name="plan_usage_session">Поточний сеанс</string>
+    <string name="plan_usage_week">Поточний тиждень</string>
+    <string name="plan_usage_month">Поточний місяць</string>
+    <string name="plan_usage_limit">Ліміт використання</string>
+    <string name="plan_usage_used">Використано %1$d%</string>
+    <string name="plan_usage_limited">Ліміт вичерпано</string>
+    <string name="plan_usage_resets">Скидання %1$s</string>
+    <string name="plan_usage_none">Ліміти тарифу не повідомлено. Агент, що ввійшов із ключем API, їх не має.</string>
+    <string name="plan_usage_reading">Читання використання…</string>
+    <string name="plan_usage_meter">%1$d% тарифу</string>
+    <string name="plan_usage_meter_tooltip">%1$s: використано %2$d% тарифу. Натисніть, щоб побачити всі ліміти.</string>
 </resources>

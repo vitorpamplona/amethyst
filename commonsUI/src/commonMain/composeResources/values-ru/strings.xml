@@ -11127,4 +11127,17 @@
         <item quantity="many">Прочитать ваши личные сообщения с %2$s за последние %1$d часов. Их текст, включая то, что этот человек написал вам лично, будет отправлен ИИ.</item>
         <item quantity="other">Прочитать ваши личные сообщения с %2$s за последние %1$d часа. Их текст, включая то, что этот человек написал вам лично, будет отправлен ИИ.</item>
     </plurals>
+    <string name="plan_usage_title">Использование тарифа</string>
+    <string name="plan_usage_desc">Сколько подписки каждого агента израсходовано. Когда лимит исчерпан, агент останавливается до его сброса.</string>
+    <string name="plan_usage_session">Текущий сеанс</string>
+    <string name="plan_usage_week">Текущая неделя</string>
+    <string name="plan_usage_month">Текущий месяц</string>
+    <string name="plan_usage_limit">Лимит использования</string>
+    <string name="plan_usage_used">Использовано %1$d%</string>
+    <string name="plan_usage_limited">Лимит исчерпан</string>
+    <string name="plan_usage_resets">Сброс %1$s</string>
+    <string name="plan_usage_none">Лимиты тарифа не сообщены. У агента, вошедшего с ключом API, их нет.</string>
+    <string name="plan_usage_reading">Чтение использования…</string>
+    <string name="plan_usage_meter">%1$d% тарифа</string>
+    <string name="plan_usage_meter_tooltip">%1$s: использовано %2$d% тарифа. Нажмите, чтобы увидеть все лимиты.</string>
 </resources>

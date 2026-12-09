@@ -2927,4 +2927,17 @@
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="other">Đọc tin nhắn riêng tư của bạn với %2$s trong %1$d giờ qua. Nội dung của chúng, kể cả những gì người đó viết riêng cho bạn, sẽ được gửi đến AI.</item>
     </plurals>
+    <string name="plan_usage_title">Mức dùng gói</string>
+    <string name="plan_usage_desc">Mức đã dùng trong gói đăng ký của mỗi tác tử. Khi chạm giới hạn, tác tử dừng cho đến khi được đặt lại.</string>
+    <string name="plan_usage_session">Phiên hiện tại</string>
+    <string name="plan_usage_week">Tuần này</string>
+    <string name="plan_usage_month">Tháng này</string>
+    <string name="plan_usage_limit">Giới hạn sử dụng</string>
+    <string name="plan_usage_used">Đã dùng %1$d%</string>
+    <string name="plan_usage_limited">Đã chạm giới hạn</string>
+    <string name="plan_usage_resets">Đặt lại %1$s</string>
+    <string name="plan_usage_none">Không có giới hạn gói nào được báo cáo. Tác tử đăng nhập bằng khóa API không có giới hạn.</string>
+    <string name="plan_usage_reading">Đang đọc mức dùng…</string>
+    <string name="plan_usage_meter">%1$d% gói</string>
+    <string name="plan_usage_meter_tooltip">%1$s: đã dùng %2$d% gói. Nhấp để xem mọi giới hạn.</string>
 </resources>

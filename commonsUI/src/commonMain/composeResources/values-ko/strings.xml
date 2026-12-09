@@ -2941,4 +2941,17 @@
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="other">%2$s 님과 주고받은 지난 %1$d시간 동안의 비공개 메시지를 읽습니다. 상대방이 나에게 비공개로 쓴 내용을 포함한 메시지 텍스트가 AI로 전송됩니다.</item>
     </plurals>
+    <string name="plan_usage_title">요금제 사용량</string>
+    <string name="plan_usage_desc">각 에이전트의 구독 사용량입니다. 한도에 도달하면 재설정될 때까지 에이전트가 멈춥니다.</string>
+    <string name="plan_usage_session">현재 세션</string>
+    <string name="plan_usage_week">이번 주</string>
+    <string name="plan_usage_month">이번 달</string>
+    <string name="plan_usage_limit">사용 한도</string>
+    <string name="plan_usage_used">%1$d% 사용</string>
+    <string name="plan_usage_limited">한도 도달</string>
+    <string name="plan_usage_resets">%1$s에 재설정</string>
+    <string name="plan_usage_none">보고된 요금제 한도가 없습니다. API 키로 로그인한 에이전트에는 한도가 없습니다.</string>
+    <string name="plan_usage_reading">사용량 읽는 중…</string>
+    <string name="plan_usage_meter">요금제의 %1$d%</string>
+    <string name="plan_usage_meter_tooltip">%1$s: 요금제의 %2$d% 사용. 모든 한도를 보려면 클릭하세요.</string>
 </resources>

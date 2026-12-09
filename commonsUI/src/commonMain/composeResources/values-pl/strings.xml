@@ -11127,4 +11127,17 @@
         <item quantity="many">Odczytanie Twoich prywatnych wiadomości z %2$s z ostatnich %1$d godzin. Ich treść, w tym to, co ta osoba napisała do Ciebie prywatnie, zostanie wysłana do AI.</item>
         <item quantity="other">Odczytanie Twoich prywatnych wiadomości z %2$s z ostatnich %1$d godziny. Ich treść, w tym to, co ta osoba napisała do Ciebie prywatnie, zostanie wysłana do AI.</item>
     </plurals>
+    <string name="plan_usage_title">Wykorzystanie planu</string>
+    <string name="plan_usage_desc">Ile z subskrypcji każdego agenta zostało wykorzystane. Po osiągnięciu limitu agent zatrzymuje się do jego odnowienia.</string>
+    <string name="plan_usage_session">Bieżąca sesja</string>
+    <string name="plan_usage_week">Bieżący tydzień</string>
+    <string name="plan_usage_month">Bieżący miesiąc</string>
+    <string name="plan_usage_limit">Limit użycia</string>
+    <string name="plan_usage_used">Wykorzystano %1$d%</string>
+    <string name="plan_usage_limited">Osiągnięto limit</string>
+    <string name="plan_usage_resets">Odnowienie %1$s</string>
+    <string name="plan_usage_none">Nie zgłoszono limitów planu. Agent zalogowany kluczem API ich nie ma.</string>
+    <string name="plan_usage_reading">Odczytywanie wykorzystania…</string>
+    <string name="plan_usage_meter">%1$d% planu</string>
+    <string name="plan_usage_meter_tooltip">%1$s: wykorzystano %2$d% planu. Kliknij, aby zobaczyć wszystkie limity.</string>
 </resources>

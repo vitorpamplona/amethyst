@@ -2962,4 +2962,17 @@
         <item quantity="one">Ανάγνωση των ιδιωτικών μηνυμάτων σας με %2$s της τελευταίας ώρας. Το κείμενό τους, μαζί με όσα σας έγραψε ιδιωτικά, θα σταλεί στην AI.</item>
         <item quantity="other">Ανάγνωση των ιδιωτικών μηνυμάτων σας με %2$s των τελευταίων %1$d ωρών. Το κείμενό τους, μαζί με όσα σας έγραψε ιδιωτικά, θα σταλεί στην AI.</item>
     </plurals>
+    <string name="plan_usage_title">Χρήση πλάνου</string>
+    <string name="plan_usage_desc">Πόσο από τη συνδρομή κάθε πράκτορα έχει χρησιμοποιηθεί. Όταν φτάσει ένα όριο, ο πράκτορας σταματά μέχρι να μηδενιστεί.</string>
+    <string name="plan_usage_session">Τρέχουσα συνεδρία</string>
+    <string name="plan_usage_week">Τρέχουσα εβδομάδα</string>
+    <string name="plan_usage_month">Τρέχων μήνας</string>
+    <string name="plan_usage_limit">Όριο χρήσης</string>
+    <string name="plan_usage_used">%1$d% σε χρήση</string>
+    <string name="plan_usage_limited">Το όριο εξαντλήθηκε</string>
+    <string name="plan_usage_resets">Μηδενίζεται %1$s</string>
+    <string name="plan_usage_none">Δεν αναφέρθηκαν όρια πλάνου. Ένας πράκτορας συνδεδεμένος με κλειδί API δεν έχει όρια.</string>
+    <string name="plan_usage_reading">Ανάγνωση χρήσης…</string>
+    <string name="plan_usage_meter">%1$d% του πλάνου</string>
+    <string name="plan_usage_meter_tooltip">%1$s: χρησιμοποιήθηκε το %2$d% του πλάνου. Κάντε κλικ για όλα τα όρια.</string>
 </resources>

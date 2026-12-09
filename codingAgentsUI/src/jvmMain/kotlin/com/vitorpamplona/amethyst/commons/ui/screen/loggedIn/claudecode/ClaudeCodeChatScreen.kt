@@ -115,6 +115,7 @@ import com.vitorpamplona.agents.PermissionDecision
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.PermissionRequest
 import com.vitorpamplona.agents.PermissionSuggestion
+import com.vitorpamplona.agents.PlanUsage
 import com.vitorpamplona.agents.SlashCommand
 import com.vitorpamplona.amethyst.commons.chats.ui.ThinSendButton
 import com.vitorpamplona.amethyst.commons.claudecode.AccountToolServer
@@ -367,6 +368,9 @@ fun ClaudeCodeChatScreen(
     val runningApp by viewModel.runningApp.collectAsStateWithLifecycle()
     val runError by viewModel.runError.collectAsStateWithLifecycle()
     val cleanupError by viewModel.cleanupError.collectAsStateWithLifecycle()
+    val planUsage by viewModel.planUsage.collectAsStateWithLifecycle()
+    var showPlanUsage by remember { mutableStateOf(false) }
+    if (showPlanUsage) PlanUsageDialog(onDismiss = { showPlanUsage = false })
     val rows by ClaudeCodeService.shared.rows.collectAsStateWithLifecycle()
     // A fork still carries its source's id until it starts, but it is not that session.
     // The terminal that has the session open, if one does: what it is doing shows at the chat's end.
@@ -735,6 +739,8 @@ fun ClaudeCodeChatScreen(
                                     modes = chat.backend.capabilities.modes,
                                     environment = viewModel.environment,
                                     onEditEnvironment = viewModel::saveEnvironment,
+                                    planUsage = planUsage,
+                                    onPlanUsage = { showPlanUsage = true },
                                 )
                             }
                         }
@@ -1956,6 +1962,9 @@ private fun ComposerFooter(
     /** The container's environment, for a chat that runs in one. */
     environment: AgentEnvironment? = null,
     onEditEnvironment: (AgentEnvironment) -> Unit = {},
+    /** How much of the agent's plan is used, when it said. */
+    planUsage: PlanUsage? = null,
+    onPlanUsage: () -> Unit = {},
 ) {
     Row(
         Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 8.dp, bottom = 12.dp),
@@ -1968,7 +1977,11 @@ private fun ComposerFooter(
         Spacer(Modifier.weight(1f))
         val used = state.contextTokens
         val window = state.contextWindow
-        if (used != null && window != null && window > 0) ContextMeter(used, window)
+        planUsage?.let { PlanMeter(it, onPlanUsage) }
+        if (used != null && window != null && window > 0) {
+            if (planUsage?.tightest != null) Spacer(Modifier.width(InlineGap))
+            ContextMeter(used, window)
+        }
     }
 }
 

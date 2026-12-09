@@ -3097,4 +3097,17 @@
         <item quantity="one">%2$s ile son bir saatlik özel mesajlarınızın okunması. Onun size özelden yazdıkları da dahil olmak üzere metinleri yapay zekaya gönderilir.</item>
         <item quantity="other">%2$s ile son %1$d saatlik özel mesajlarınızın okunması. Onun size özelden yazdıkları da dahil olmak üzere metinleri yapay zekaya gönderilir.</item>
     </plurals>
+    <string name="plan_usage_title">Plan kullanımı</string>
+    <string name="plan_usage_desc">Her ajanın aboneliğinin ne kadarının kullanıldığı. Bir sınıra ulaşıldığında ajan, sıfırlanana kadar durur.</string>
+    <string name="plan_usage_session">Geçerli oturum</string>
+    <string name="plan_usage_week">Bu hafta</string>
+    <string name="plan_usage_month">Bu ay</string>
+    <string name="plan_usage_limit">Kullanım sınırı</string>
+    <string name="plan_usage_used">%1$d% kullanıldı</string>
+    <string name="plan_usage_limited">Sınıra ulaşıldı</string>
+    <string name="plan_usage_resets">Sıfırlanma: %1$s</string>
+    <string name="plan_usage_none">Plan sınırı bildirilmedi. API anahtarıyla oturum açmış bir ajanın sınırı yoktur.</string>
+    <string name="plan_usage_reading">Kullanım okunuyor…</string>
+    <string name="plan_usage_meter">Planın %1$d% kadarı</string>
+    <string name="plan_usage_meter_tooltip">%1$s: planın %2$d% kadarı kullanıldı. Tüm sınırları görmek için tıklayın.</string>
 </resources>

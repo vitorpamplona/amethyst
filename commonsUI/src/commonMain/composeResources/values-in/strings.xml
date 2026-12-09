@@ -3033,4 +3033,17 @@
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="other">Baca pesan pribadi Anda dengan %2$s dari %1$d jam terakhir. Teksnya, termasuk apa yang dia tulis kepada Anda secara pribadi, akan dikirim ke AI.</item>
     </plurals>
+    <string name="plan_usage_title">Penggunaan paket</string>
+    <string name="plan_usage_desc">Seberapa banyak langganan setiap agen yang telah digunakan. Saat batas tercapai, agen berhenti hingga batas diatur ulang.</string>
+    <string name="plan_usage_session">Sesi saat ini</string>
+    <string name="plan_usage_week">Minggu ini</string>
+    <string name="plan_usage_month">Bulan ini</string>
+    <string name="plan_usage_limit">Batas penggunaan</string>
+    <string name="plan_usage_used">%1$d% terpakai</string>
+    <string name="plan_usage_limited">Batas tercapai</string>
+    <string name="plan_usage_resets">Diatur ulang %1$s</string>
+    <string name="plan_usage_none">Tidak ada batas paket yang dilaporkan. Agen yang masuk dengan kunci API tidak memiliki batas.</string>
+    <string name="plan_usage_reading">Membaca penggunaan…</string>
+    <string name="plan_usage_meter">%1$d% dari paket</string>
+    <string name="plan_usage_meter_tooltip">%1$s: %2$d% paket terpakai. Klik untuk melihat semua batas.</string>
 </resources>
