@@ -458,10 +458,12 @@ class ClaudeCodeChatViewModel(
             .map { it[chat?.backend?.id] }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), service.planUsage.usage.value[chat?.backend?.id])
 
-    init {
-        // Known from an earlier turn or read: the next turn brings it up to date. Else read it now, for free.
-        val agent = chat?.backend
-        if (agent != null && service.planUsage.usage.value[agent.id] == null) service.planUsage.refresh(listOf(agent))
+    /**
+     * Reads the plan usage of this chat's agent again when it is old or a limit has reset since: free,
+     * but it starts the agent's program, so the screen calls it now and then, not on every frame.
+     */
+    fun refreshPlanUsageIfStale() {
+        chat?.backend?.let { service.planUsage.refreshIfStale(it) }
     }
 
     /** The environment this chat's container started from; null for a chat on this computer. */

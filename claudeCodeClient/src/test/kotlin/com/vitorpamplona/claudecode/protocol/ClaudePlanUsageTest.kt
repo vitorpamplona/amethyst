@@ -43,7 +43,7 @@ class ClaudePlanUsageTest {
         val message = assertIs<ClaudeMessage.RateLimit>(ClaudeMessage.parse(event))
         val usage = assertIs<AgentEvent.PlanUsageUpdated>(ClaudeEvents.of(message)).usage
         assertEquals(
-            listOf(PlanUsageWindow("seven_day", PlanUsageWindow.WEEK_MINUTES, null, 22, 1797152400, limited = false)),
+            listOf(PlanUsageWindow("seven_day", PlanUsageWindow.WEEK_MINUTES, null, 22, 1797152400, limited = false, approximate = true)),
             usage.windows,
         )
     }

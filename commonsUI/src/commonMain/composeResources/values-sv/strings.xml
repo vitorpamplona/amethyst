@@ -10991,7 +10991,37 @@
     <string name="plan_usage_limited">Gränsen nådd</string>
     <string name="plan_usage_resets">Återställs %1$s</string>
     <string name="plan_usage_none">Inga abonnemangsgränser rapporterade. En agent som är inloggad med en API-nyckel har inga.</string>
-    <string name="plan_usage_reading">Läser användning…</string>
     <string name="plan_usage_meter">%1$d % av abonnemanget</string>
     <string name="plan_usage_meter_tooltip">%1$s: %2$d % av abonnemanget använt. Klicka för att se alla gränser.</string>
+    <string name="plan_usage_all_models">Alla modeller</string>
+    <string name="plan_usage_resets_in">Återställs %1$s · %2$s</string>
+    <string name="plan_usage_updated_ago">Uppdaterad %1$s</string>
+    <string name="plan_usage_updated_now">Uppdaterad nyss</string>
+    <string name="plan_usage_failed">Kunde inte läsa agentens användning.</string>
+    <string name="plan_usage_meter_limited">Gränsen nådd · återställs %1$s</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: gränsen nådd. Den återställs %2$s (%3$s). Klicka för att se alla gränser.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">om %1$d dag</item>
+        <item quantity="other">om %1$d dagar</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">om %1$d timme</item>
+        <item quantity="other">om %1$d timmar</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">om %1$d minut</item>
+        <item quantity="other">om %1$d minuter</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">för %1$d dag sedan</item>
+        <item quantity="other">för %1$d dagar sedan</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">för %1$d timme sedan</item>
+        <item quantity="other">för %1$d timmar sedan</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">för %1$d minut sedan</item>
+        <item quantity="other">för %1$d minuter sedan</item>
+    </plurals>
 </resources>

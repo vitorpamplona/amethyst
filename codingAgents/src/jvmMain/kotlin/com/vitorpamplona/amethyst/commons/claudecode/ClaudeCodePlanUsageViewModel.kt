@@ -37,6 +37,8 @@ data class AgentPlanUsage(
     /** Null when the agent reported none yet, or has no plan (an API key). */
     val usage: PlanUsage?,
     val refreshing: Boolean,
+    /** The last read failed: [usage], if any, is from before it. */
+    val failed: Boolean,
 )
 
 /** Every installed coding agent's plan usage, read anew when the screen opens. */
@@ -44,8 +46,8 @@ class ClaudeCodePlanUsageViewModel(
     private val service: ClaudeCodeService,
 ) : ViewModel() {
     val agents: StateFlow<List<AgentPlanUsage>> =
-        combine(service.installed, service.planUsage.usage, service.planUsage.refreshing) { installed, usage, refreshing ->
-            installed.map { AgentPlanUsage(it.id, it.displayName, usage[it.id], it.id in refreshing) }
+        combine(service.installed, service.planUsage.usage, service.planUsage.refreshing, service.planUsage.failed) { installed, usage, refreshing, failed ->
+            installed.map { AgentPlanUsage(it.id, it.displayName, usage[it.id], it.id in refreshing, it.id in failed) }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** [force]: even when read within the last minute (the user asked). */

@@ -69,7 +69,8 @@ object ClaudePlanUsage {
         // A window with no figure is only worth showing when it is full.
         val percent = utilization?.let { (it * 100).roundToInt().coerceIn(0, 100) } ?: if (limited) 100 else return null
         val (minutes, scope) = shapeOf(key)
-        return PlanUsageWindow(key, minutes, scope, percent, resetsAt, limited = limited)
+        // Two decimals, rounded down: `/usage` may read a point higher for the same usage.
+        return PlanUsageWindow(key, minutes, scope, percent, resetsAt, limited = limited, approximate = utilization != null)
     }
 
     /** `five_hour`, `seven_day`, `seven_day_opus`: how long the window is, and the model it counts alone. */

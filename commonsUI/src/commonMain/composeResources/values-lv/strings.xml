@@ -3086,7 +3086,43 @@
     <string name="plan_usage_limited">Limits sasniegts</string>
     <string name="plan_usage_resets">Atiestatīsies %1$s</string>
     <string name="plan_usage_none">Plāna limiti nav ziņoti. Aģentam, kas pieteicies ar API atslēgu, to nav.</string>
-    <string name="plan_usage_reading">Nolasa lietojumu…</string>
     <string name="plan_usage_meter">%1$d% no plāna</string>
     <string name="plan_usage_meter_tooltip">%1$s: izmantoti %2$d% no plāna. Noklikšķiniet, lai redzētu visus limitus.</string>
+    <string name="plan_usage_all_models">Visi modeļi</string>
+    <string name="plan_usage_resets_in">Atiestatīsies %1$s · %2$s</string>
+    <string name="plan_usage_updated_ago">Atjaunināts %1$s</string>
+    <string name="plan_usage_updated_now">Atjaunināts tikko</string>
+    <string name="plan_usage_failed">Neizdevās nolasīt šī aģenta lietojumu.</string>
+    <string name="plan_usage_meter_limited">Limits sasniegts · atiestatīsies %1$s</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: limits sasniegts. Tas atiestatīsies %2$s (%3$s). Noklikšķiniet, lai redzētu visus limitus.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="zero">pēc %1$d dienām</item>
+        <item quantity="one">pēc %1$d dienas</item>
+        <item quantity="other">pēc %1$d dienām</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="zero">pēc %1$d stundām</item>
+        <item quantity="one">pēc %1$d stundas</item>
+        <item quantity="other">pēc %1$d stundām</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="zero">pēc %1$d minūtēm</item>
+        <item quantity="one">pēc %1$d minūtes</item>
+        <item quantity="other">pēc %1$d minūtēm</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="zero">pirms %1$d dienām</item>
+        <item quantity="one">pirms %1$d dienas</item>
+        <item quantity="other">pirms %1$d dienām</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="zero">pirms %1$d stundām</item>
+        <item quantity="one">pirms %1$d stundas</item>
+        <item quantity="other">pirms %1$d stundām</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="zero">pirms %1$d minūtēm</item>
+        <item quantity="one">pirms %1$d minūtes</item>
+        <item quantity="other">pirms %1$d minūtēm</item>
+    </plurals>
 </resources>

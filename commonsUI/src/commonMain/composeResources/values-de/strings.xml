@@ -11030,7 +11030,37 @@
     <string name="plan_usage_limited">Limit erreicht</string>
     <string name="plan_usage_resets">Setzt zurück: %1$s</string>
     <string name="plan_usage_none">Keine Tariflimits gemeldet. Ein mit API-Schlüssel angemeldeter Agent hat keine.</string>
-    <string name="plan_usage_reading">Nutzung wird gelesen…</string>
     <string name="plan_usage_meter">%1$d % des Tarifs</string>
     <string name="plan_usage_meter_tooltip">%1$s: %2$d % des Tarifs genutzt. Klicke für alle Limits.</string>
+    <string name="plan_usage_all_models">Alle Modelle</string>
+    <string name="plan_usage_resets_in">Wird %1$s zurückgesetzt · %2$s</string>
+    <string name="plan_usage_updated_ago">Aktualisiert %1$s</string>
+    <string name="plan_usage_updated_now">Gerade aktualisiert</string>
+    <string name="plan_usage_failed">Die Nutzung dieses Agenten konnte nicht gelesen werden.</string>
+    <string name="plan_usage_meter_limited">Limit erreicht · wird %1$s zurückgesetzt</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: Limit erreicht. Wird %2$s zurückgesetzt (%3$s). Klicke für alle Limits.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">in %1$d Tag</item>
+        <item quantity="other">in %1$d Tagen</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">in %1$d Stunde</item>
+        <item quantity="other">in %1$d Stunden</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">in %1$d Minute</item>
+        <item quantity="other">in %1$d Minuten</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">vor %1$d Tag</item>
+        <item quantity="other">vor %1$d Tagen</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">vor %1$d Stunde</item>
+        <item quantity="other">vor %1$d Stunden</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">vor %1$d Minute</item>
+        <item quantity="other">vor %1$d Minuten</item>
+    </plurals>
 </resources>

@@ -45,19 +45,23 @@ object CodexPlanUsage {
         val snapshots =
             (answer["rateLimitsByLimitId"] as? JsonObject)?.values?.mapNotNull { it as? JsonObject }?.takeIf { it.isNotEmpty() }
                 ?: listOfNotNull(answer["rateLimits"] as? JsonObject)
-        return usage(snapshots.flatMap(::windows), nowMillis)
+        return usage(snapshots.flatMap(::windows), nowMillis, snapshots.firstNotNullOfOrNull { it.text("planType") })
     }
 
     /** The params of [UPDATED]: one snapshot, often only the limit a request counted against. */
     fun fromUpdate(
         params: JsonObject,
         nowMillis: Long = System.currentTimeMillis(),
-    ): PlanUsage? = usage((params["rateLimits"] as? JsonObject)?.let(::windows).orEmpty(), nowMillis)
+    ): PlanUsage? {
+        val snapshot = params["rateLimits"] as? JsonObject
+        return usage(snapshot?.let(::windows).orEmpty(), nowMillis, snapshot?.text("planType"))
+    }
 
     private fun usage(
         windows: List<PlanUsageWindow>,
         nowMillis: Long,
-    ) = windows.takeIf { it.isNotEmpty() }?.let { PlanUsage(it.sortedWith(PlanUsageWindow.ORDER), nowMillis) }
+        plan: String?,
+    ) = windows.takeIf { it.isNotEmpty() }?.let { PlanUsage(it.sortedWith(PlanUsageWindow.ORDER), nowMillis, plan) }
 
     private fun windows(snapshot: JsonObject): List<PlanUsageWindow> {
         val id = snapshot.text("limitId") ?: DEFAULT_LIMIT

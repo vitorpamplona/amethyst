@@ -355,11 +355,22 @@ class CodexConnection(
         }
     }
 
-    /** The account's plan usage, read now; null when it has no plan (an API key) or Codex can't say. */
+    /** The account's plan usage, read now; null when it has none or Codex couldn't say, for a chat that only shows it. */
     suspend fun planUsage(): PlanUsage? =
         try {
-            CodexPlanUsage.fromRead(rpc.request(CodexPlanUsage.READ))
+            readPlanUsage()
         } catch (e: IOException) {
+            null
+        }
+
+    /**
+     * The account's plan usage, read now; null when it has none (Codex refuses the read for an API
+     * key). Throws [IOException] when Codex didn't answer.
+     */
+    suspend fun readPlanUsage(): PlanUsage? =
+        try {
+            CodexPlanUsage.fromRead(rpc.request(CodexPlanUsage.READ))
+        } catch (e: CodexRpcException) {
             null
         }
 

@@ -10353,7 +10353,37 @@
     <string name="plan_usage_limited">Korlát elérve</string>
     <string name="plan_usage_resets">Visszaáll: %1$s</string>
     <string name="plan_usage_none">Nincs jelentett előfizetési korlát. Az API-kulccsal bejelentkezett ügynöknek nincs ilyen.</string>
-    <string name="plan_usage_reading">Használat beolvasása…</string>
     <string name="plan_usage_meter">Az előfizetés %1$d%-a</string>
     <string name="plan_usage_meter_tooltip">%1$s: az előfizetés %2$d%-a felhasználva. Kattints az összes korlátért.</string>
+    <string name="plan_usage_all_models">Minden modell</string>
+    <string name="plan_usage_resets_in">Visszaáll %1$s · %2$s</string>
+    <string name="plan_usage_updated_ago">Frissítve %1$s</string>
+    <string name="plan_usage_updated_now">Épp most frissítve</string>
+    <string name="plan_usage_failed">Nem sikerült beolvasni az ügynök használatát.</string>
+    <string name="plan_usage_meter_limited">Korlát elérve · visszaáll %1$s</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: korlát elérve. Visszaáll %2$s (%3$s). Kattints az összes korlátért.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">%1$d nap múlva</item>
+        <item quantity="other">%1$d nap múlva</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">%1$d óra múlva</item>
+        <item quantity="other">%1$d óra múlva</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">%1$d perc múlva</item>
+        <item quantity="other">%1$d perc múlva</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">%1$d napja</item>
+        <item quantity="other">%1$d napja</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">%1$d órája</item>
+        <item quantity="other">%1$d órája</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">%1$d perce</item>
+        <item quantity="other">%1$d perce</item>
+    </plurals>
 </resources>

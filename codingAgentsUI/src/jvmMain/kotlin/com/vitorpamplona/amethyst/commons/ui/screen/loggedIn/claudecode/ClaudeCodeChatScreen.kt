@@ -371,6 +371,14 @@ fun ClaudeCodeChatScreen(
     val planUsage by viewModel.planUsage.collectAsStateWithLifecycle()
     var showPlanUsage by remember { mutableStateOf(false) }
     if (showPlanUsage) PlanUsageDialog(onDismiss = { showPlanUsage = false })
+    // Read again now and then while the chat is on screen: the chat's own turns keep it fresh, so
+    // this starts the agent's program only for a chat left idle, or after a limit reset.
+    LaunchedEffect(viewModel) {
+        while (true) {
+            viewModel.refreshPlanUsageIfStale()
+            delay(PLAN_USAGE_CHECK_MS)
+        }
+    }
     val rows by ClaudeCodeService.shared.rows.collectAsStateWithLifecycle()
     // A fork still carries its source's id until it starts, but it is not that session.
     // The terminal that has the session open, if one does: what it is doing shows at the chat's end.
@@ -755,6 +763,9 @@ fun ClaudeCodeChatScreen(
         }
     }
 }
+
+/** How often an open chat checks whether its plan usage needs reading again ([PlanUsageStore.STALE_MS] decides). */
+private const val PLAN_USAGE_CHECK_MS = 60_000L
 
 /** How a hashtag link reaches the chat from the Markdown renderer. */
 private const val HASHTAG_LINK = "nostr:hashtag?id="
@@ -1977,11 +1988,9 @@ private fun ComposerFooter(
         Spacer(Modifier.weight(1f))
         val used = state.contextTokens
         val window = state.contextWindow
+        // A chip with its own padding: the gap to the context meter comes with it.
         planUsage?.let { PlanMeter(it, onPlanUsage) }
-        if (used != null && window != null && window > 0) {
-            if (planUsage?.tightest != null) Spacer(Modifier.width(InlineGap))
-            ContextMeter(used, window)
-        }
+        if (used != null && window != null && window > 0) ContextMeter(used, window)
     }
 }
 

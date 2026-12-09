@@ -52,6 +52,11 @@ class PlanUsageStore(
     /** The agents whose usage is being read now. */
     val refreshing: StateFlow<Set<String>> = _refreshing.asStateFlow()
 
+    private val _failed = MutableStateFlow<Set<String>>(emptySet())
+
+    /** The agents whose last read failed (the program erred or timed out), as opposed to having no plan. */
+    val failed: StateFlow<Set<String>> = _failed.asStateFlow()
+
     /** When each agent was last asked, so screens opening together don't start a program each. */
     private val askedAt = ConcurrentHashMap<String, Long>()
 
@@ -81,10 +86,12 @@ class PlanUsageStore(
             scope.launch(Dispatchers.IO) {
                 try {
                     agent.planUsage()?.let { report(agent.id, it) }
+                    _failed.update { it - agent.id }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.w(TAG, "Could not read ${agent.id}'s plan usage", e)
+                    _failed.update { it + agent.id }
                 } finally {
                     _refreshing.update { it - agent.id }
                 }
@@ -92,8 +99,23 @@ class PlanUsageStore(
         }
     }
 
+    /**
+     * Reads [agent]'s usage again when what is known is older than [STALE_MS], or a window's reset
+     * has passed since: a chat on screen calls it now and then. A chat's own turns keep it fresh,
+     * so a busy chat starts no program for it.
+     */
+    fun refreshIfStale(agent: AgentBackend) {
+        val known = _usage.value[agent.id]
+        val now = clock()
+        val stale = known == null || now - known.updatedAt > STALE_MS || known.windows.any { it.hasResetBy(now) }
+        if (stale) refresh(listOf(agent))
+    }
+
     companion object {
         private const val TAG = "PlanUsageStore"
         const val REFRESH_INTERVAL_MS = 60_000L
+
+        /** How old a reading may get on screen before it is read again. */
+        const val STALE_MS = 5 * 60_000L
     }
 }

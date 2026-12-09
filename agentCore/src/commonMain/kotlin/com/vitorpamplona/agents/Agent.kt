@@ -329,9 +329,10 @@ interface AgentBackend {
     fun liveSessions(): Map<String, AgentLiveSession> = emptyMap()
 
     /**
-     * The account's plan usage, read now without spending any of it; null when the agent can't say
-     * (not installed, not signed in to a plan, or it doesn't report one). Starts the agent's
-     * program, so it takes a few seconds.
+     * The account's plan usage, read now without spending any of it; null when there is none to
+     * read (not installed, an API key instead of a plan, or the agent doesn't report one). Throws
+     * [IOException] when it couldn't be read (the program failed or timed out), which is not the
+     * same as having no plan. Starts the agent's program, so it takes a few seconds.
      */
     suspend fun planUsage(): PlanUsage? = null
 }

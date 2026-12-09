@@ -11577,7 +11577,37 @@
     <string name="plan_usage_limited">Limit reached</string>
     <string name="plan_usage_resets">Resets %1$s</string>
     <string name="plan_usage_none">No plan limits reported. An agent signed in with an API key has none.</string>
-    <string name="plan_usage_reading">Reading usage…</string>
     <string name="plan_usage_meter">%1$d% of plan</string>
     <string name="plan_usage_meter_tooltip">%1$s: %2$d% of the plan used. Click to see every limit.</string>
+    <string name="plan_usage_all_models">All models</string>
+    <string name="plan_usage_resets_in">Resets %1$s · %2$s</string>
+    <string name="plan_usage_updated_ago">Updated %1$s</string>
+    <string name="plan_usage_updated_now">Updated just now</string>
+    <string name="plan_usage_failed">Couldn't read this agent's usage.</string>
+    <string name="plan_usage_meter_limited">Limit reached · resets %1$s</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: limit reached. It resets %2$s (%3$s). Click to see every limit.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">in %1$d day</item>
+        <item quantity="other">in %1$d days</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">in %1$d hour</item>
+        <item quantity="other">in %1$d hours</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">in %1$d minute</item>
+        <item quantity="other">in %1$d minutes</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">%1$d hour ago</item>
+        <item quantity="other">%1$d hours ago</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">%1$d minute ago</item>
+        <item quantity="other">%1$d minutes ago</item>
+    </plurals>
 </resources>

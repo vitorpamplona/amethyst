@@ -29,9 +29,20 @@ data class PlanUsage(
     val windows: List<PlanUsageWindow>,
     /** When this was read, in epoch milliseconds. */
     val updatedAt: Long,
+    /** The plan's name as the agent gives it (`free`, `pro`); null when it doesn't say. */
+    val plan: String? = null,
 ) {
     /** The window closest to its limit, which is the one that stops the agent first. */
     val tightest: PlanUsageWindow? get() = windows.maxByOrNull { if (it.limited) Int.MAX_VALUE else it.usedPercent }
+
+    /**
+     * This usage as it stands at [nowMillis]: a window whose reset has passed started over, so it
+     * counts nothing until the agent says otherwise, and its next reset is unknown.
+     */
+    fun asOf(nowMillis: Long): PlanUsage {
+        if (windows.none { it.hasResetBy(nowMillis) }) return this
+        return copy(windows = windows.map { if (it.hasResetBy(nowMillis)) it.startedOver() else it })
+    }
 
     /**
      * This usage with [newer]'s windows over it: an agent often reports only the window a request
@@ -41,16 +52,30 @@ data class PlanUsage(
         val byKey = LinkedHashMap<String, PlanUsageWindow>()
         windows.forEach { byKey[it.key] = it }
         newer.windows.forEach { fresh ->
-            val old = byKey[fresh.key]
-            // A reading with no reset instant keeps the one an earlier reading had, while it is still ahead.
+            val old = byKey[fresh.key]?.takeUnless { it.hasResetBy(newer.updatedAt) }
             byKey[fresh.key] =
-                if (fresh.resetsAt == null && old?.resetsAt != null && old.resetsAt * 1000 > newer.updatedAt) {
-                    fresh.copy(resetsAt = old.resetsAt, resetsText = null)
-                } else {
-                    fresh
+                when {
+                    old == null -> {
+                        fresh
+                    }
+
+                    // A rounded-down figure a point under a precise one is the same reading: keeping the
+                    // precise one stops the number flicking between the two sources.
+                    fresh.approximate && !old.approximate && old.usedPercent - fresh.usedPercent in 0..1 && !fresh.limited -> {
+                        fresh.copy(usedPercent = old.usedPercent, approximate = false, resetsAt = fresh.resetsAt ?: old.resetsAt)
+                    }
+
+                    // A reading with no reset instant keeps the one an earlier reading had, while it is still ahead.
+                    fresh.resetsAt == null && old.resetsAt != null -> {
+                        fresh.copy(resetsAt = old.resetsAt, resetsText = null)
+                    }
+
+                    else -> {
+                        fresh
+                    }
                 }
         }
-        return PlanUsage(byKey.values.sortedWith(PlanUsageWindow.ORDER), maxOf(updatedAt, newer.updatedAt))
+        return PlanUsage(byKey.values.sortedWith(PlanUsageWindow.ORDER), maxOf(updatedAt, newer.updatedAt), newer.plan ?: plan)
     }
 }
 
@@ -70,7 +95,18 @@ data class PlanUsageWindow(
     val resetsText: String? = null,
     /** The limit is reached: the agent refuses work until [resetsAt]. */
     val limited: Boolean = false,
+    /**
+     * [usedPercent] is rounded down from a coarser figure (Claude Code's per-request event), so a
+     * precise reading a point above it is the same usage.
+     */
+    val approximate: Boolean = false,
 ) {
+    /** Whether the window started over by [nowMillis]. */
+    fun hasResetBy(nowMillis: Long): Boolean = resetsAt != null && resetsAt * 1000 <= nowMillis
+
+    /** The window just after its reset: empty, and when it resets next is unknown. */
+    fun startedOver(): PlanUsageWindow = copy(usedPercent = 0, resetsAt = null, resetsText = null, limited = false, approximate = false)
+
     companion object {
         const val SESSION_MINUTES = 300L
         const val WEEK_MINUTES = 7L * 24 * 60

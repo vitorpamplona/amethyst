@@ -44,6 +44,7 @@ class CodexPlanUsageTest {
                     """"codex_other":{"limitId":"codex_other","limitName":"GPT-6.1-Sol","primary":{"usedPercent":100,"windowDurationMins":300,"resetsAt":1797000000},"secondary":null}}}""",
             )
         val usage = CodexPlanUsage.fromRead(answer, nowMillis = 1L)!!
+        assertEquals("pro", usage.plan)
         assertEquals(
             listOf(
                 PlanUsageWindow("codex:primary", 300, null, 12, 1797000000),
@@ -66,10 +67,9 @@ class CodexPlanUsageTest {
                 """{"ordinaryUsageAllowed":true,"rateLimits":$free,"rateLimitsByLimitId":{"codex":$free},""" +
                     """"rateLimitResetCredits":{"availableCount":0,"credits":[]},"rateLimitUpsell":null}""",
             )
-        assertEquals(
-            listOf(PlanUsageWindow("codex:primary", PlanUsageWindow.MONTH_MINUTES, null, 0, 1799260220)),
-            CodexPlanUsage.fromRead(answer, nowMillis = 1L)!!.windows,
-        )
+        val usage = CodexPlanUsage.fromRead(answer, nowMillis = 1L)!!
+        assertEquals(listOf(PlanUsageWindow("codex:primary", PlanUsageWindow.MONTH_MINUTES, null, 0, 1799260220)), usage.windows)
+        assertEquals("free", usage.plan)
     }
 
     @Test

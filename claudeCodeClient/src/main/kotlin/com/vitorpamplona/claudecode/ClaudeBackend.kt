@@ -103,26 +103,25 @@ class ClaudeBackend(
     override suspend fun planUsage(): PlanUsage? {
         if (executable() == null) return null
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        return try {
-            withTimeoutOrNull(USAGE_TIMEOUT_MS) {
-                val connection = start(AgentStartOptions(cwd = File(System.getProperty("user.home")), persist = false), scope)
-                try {
-                    connection.send(USAGE_COMMAND)
-                    val text =
+        try {
+            val text =
+                withTimeoutOrNull(USAGE_TIMEOUT_MS) {
+                    val connection = start(AgentStartOptions(cwd = File(System.getProperty("user.home")), persist = false), scope)
+                    try {
+                        connection.send(USAGE_COMMAND)
                         when (val answer = connection.events.first { it is AgentEvent.Reply || it is AgentEvent.TurnEnded }) {
                             is AgentEvent.Reply -> answer.content.filterIsInstance<ContentBlock.Text>().joinToString("\n") { it.text }
-                            else -> null
+                            is AgentEvent.TurnEnded -> answer.failure?.let { throw IOException("/usage failed: $it") }.orEmpty()
+                            else -> ""
                         }
-                    text?.let { ClaudePlanUsage.fromUsageText(it) }
-                } finally {
-                    connection.kill()
-                }
-            }
-        } catch (e: IOException) {
-            null
+                    } finally {
+                        connection.kill()
+                    }
+                } ?: throw IOException("Claude Code didn't answer /usage in ${USAGE_TIMEOUT_MS / 1000} s")
+            // Answered, with no plan in it: an API key.
+            return ClaudePlanUsage.fromUsageText(text)
         } catch (e: NoSuchElementException) {
-            // The process ended before it answered.
-            null
+            throw IOException("Claude Code ended before it answered /usage", e)
         } finally {
             scope.cancel()
         }

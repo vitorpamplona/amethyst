@@ -3018,7 +3018,37 @@
     <string name="plan_usage_limited">Limitga yetildi</string>
     <string name="plan_usage_resets">Qayta tiklanadi: %1$s</string>
     <string name="plan_usage_none">Tarif limitlari bildirilmagan. API kaliti bilan kirgan agentda ular yo‘q.</string>
-    <string name="plan_usage_reading">Sarf o‘qilmoqda…</string>
     <string name="plan_usage_meter">Tarifning %1$d%</string>
     <string name="plan_usage_meter_tooltip">%1$s: tarifning %2$d% sarflandi. Barcha limitlarni ko‘rish uchun bosing.</string>
+    <string name="plan_usage_all_models">Barcha modellar</string>
+    <string name="plan_usage_resets_in">%1$s qayta tiklanadi · %2$s</string>
+    <string name="plan_usage_updated_ago">%1$s yangilandi</string>
+    <string name="plan_usage_updated_now">Hozirgina yangilandi</string>
+    <string name="plan_usage_failed">Bu agent sarfini o‘qib bo‘lmadi.</string>
+    <string name="plan_usage_meter_limited">Limitga yetildi · %1$s qayta tiklanadi</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: limitga yetildi. %2$s qayta tiklanadi (%3$s). Barcha limitlarni ko‘rish uchun bosing.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">%1$d kundan keyin</item>
+        <item quantity="other">%1$d kundan keyin</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">%1$d soatdan keyin</item>
+        <item quantity="other">%1$d soatdan keyin</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">%1$d daqiqadan keyin</item>
+        <item quantity="other">%1$d daqiqadan keyin</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">%1$d kun oldin</item>
+        <item quantity="other">%1$d kun oldin</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">%1$d soat oldin</item>
+        <item quantity="other">%1$d soat oldin</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">%1$d daqiqa oldin</item>
+        <item quantity="other">%1$d daqiqa oldin</item>
+    </plurals>
 </resources>

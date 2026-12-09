@@ -2972,7 +2972,37 @@
     <string name="plan_usage_limited">Το όριο εξαντλήθηκε</string>
     <string name="plan_usage_resets">Μηδενίζεται %1$s</string>
     <string name="plan_usage_none">Δεν αναφέρθηκαν όρια πλάνου. Ένας πράκτορας συνδεδεμένος με κλειδί API δεν έχει όρια.</string>
-    <string name="plan_usage_reading">Ανάγνωση χρήσης…</string>
     <string name="plan_usage_meter">%1$d% του πλάνου</string>
     <string name="plan_usage_meter_tooltip">%1$s: χρησιμοποιήθηκε το %2$d% του πλάνου. Κάντε κλικ για όλα τα όρια.</string>
+    <string name="plan_usage_all_models">Όλα τα μοντέλα</string>
+    <string name="plan_usage_resets_in">Μηδενίζεται %1$s · %2$s</string>
+    <string name="plan_usage_updated_ago">Ενημερώθηκε %1$s</string>
+    <string name="plan_usage_updated_now">Ενημερώθηκε μόλις τώρα</string>
+    <string name="plan_usage_failed">Δεν ήταν δυνατή η ανάγνωση της χρήσης αυτού του πράκτορα.</string>
+    <string name="plan_usage_meter_limited">Το όριο εξαντλήθηκε · μηδενίζεται %1$s</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: το όριο εξαντλήθηκε. Μηδενίζεται %2$s (%3$s). Κάντε κλικ για όλα τα όρια.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">σε %1$d ημέρα</item>
+        <item quantity="other">σε %1$d ημέρες</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">σε %1$d ώρα</item>
+        <item quantity="other">σε %1$d ώρες</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">σε %1$d λεπτό</item>
+        <item quantity="other">σε %1$d λεπτά</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">πριν από %1$d ημέρα</item>
+        <item quantity="other">πριν από %1$d ημέρες</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">πριν από %1$d ώρα</item>
+        <item quantity="other">πριν από %1$d ώρες</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">πριν από %1$d λεπτό</item>
+        <item quantity="other">πριν από %1$d λεπτά</item>
+    </plurals>
 </resources>

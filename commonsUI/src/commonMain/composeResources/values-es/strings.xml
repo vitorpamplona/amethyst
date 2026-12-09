@@ -10570,7 +10570,37 @@
     <string name="plan_usage_limited">Límite alcanzado</string>
     <string name="plan_usage_resets">Se restablece %1$s</string>
     <string name="plan_usage_none">No se informaron límites del plan. Un agente que inició sesión con una clave de API no tiene límites.</string>
-    <string name="plan_usage_reading">Leyendo el uso…</string>
     <string name="plan_usage_meter">%1$d% del plan</string>
     <string name="plan_usage_meter_tooltip">%1$s: %2$d% del plan usado. Haz clic para ver todos los límites.</string>
+    <string name="plan_usage_all_models">Todos los modelos</string>
+    <string name="plan_usage_resets_in">Se restablece %1$s · %2$s</string>
+    <string name="plan_usage_updated_ago">Actualizado %1$s</string>
+    <string name="plan_usage_updated_now">Actualizado justo ahora</string>
+    <string name="plan_usage_failed">No se pudo leer el uso de este agente.</string>
+    <string name="plan_usage_meter_limited">Límite alcanzado · se restablece %1$s</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: límite alcanzado. Se restablece %2$s (%3$s). Haz clic para ver todos los límites.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">en %1$d día</item>
+        <item quantity="other">en %1$d días</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">en %1$d hora</item>
+        <item quantity="other">en %1$d horas</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">en %1$d minuto</item>
+        <item quantity="other">en %1$d minutos</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">hace %1$d día</item>
+        <item quantity="other">hace %1$d días</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">hace %1$d hora</item>
+        <item quantity="other">hace %1$d horas</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">hace %1$d minuto</item>
+        <item quantity="other">hace %1$d minutos</item>
+    </plurals>
 </resources>

@@ -235,7 +235,21 @@ class CodexBackend(
     }
 
     /** Asks a short-lived `codex app-server`: reading the limits starts no thread and spends nothing. */
-    override suspend fun planUsage(): PlanUsage? = withContext(Dispatchers.IO) { withServer { it.planUsage() } }
+    override suspend fun planUsage(): PlanUsage? {
+        if (executable() == null) return null
+        // The read's own failure, kept apart from the server's: [withServer] gives null for both.
+        val read =
+            withContext(Dispatchers.IO) {
+                withServer { codex ->
+                    try {
+                        Result.success(codex.readPlanUsage())
+                    } catch (e: IOException) {
+                        Result.failure(e)
+                    }
+                }
+            }
+        return (read ?: throw IOException("codex app-server didn't start")).getOrThrow()
+    }
 
     override fun delete(sessionId: String): Boolean {
         val deleted = withServer(homeOf[sessionId]) { codex -> codex.call("thread/delete", buildJsonObject { put("threadId", sessionId) }) } != null

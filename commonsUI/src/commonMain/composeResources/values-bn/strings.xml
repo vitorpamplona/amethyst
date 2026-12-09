@@ -3029,7 +3029,37 @@
     <string name="plan_usage_limited">সীমায় পৌঁছেছে</string>
     <string name="plan_usage_resets">রিসেট হবে %1$s</string>
     <string name="plan_usage_none">প্ল্যানের কোনো সীমা জানানো হয়নি। API কী দিয়ে সাইন ইন করা এজেন্টের কোনো সীমা নেই।</string>
-    <string name="plan_usage_reading">ব্যবহার পড়া হচ্ছে…</string>
     <string name="plan_usage_meter">প্ল্যানের %1$d%</string>
     <string name="plan_usage_meter_tooltip">%1$s: প্ল্যানের %2$d% ব্যবহৃত। সব সীমা দেখতে ক্লিক করুন।</string>
+    <string name="plan_usage_all_models">সব মডেল</string>
+    <string name="plan_usage_resets_in">রিসেট হবে %1$s · %2$s</string>
+    <string name="plan_usage_updated_ago">হালনাগাদ হয়েছে %1$s</string>
+    <string name="plan_usage_updated_now">এইমাত্র হালনাগাদ হয়েছে</string>
+    <string name="plan_usage_failed">এই এজেন্টের ব্যবহার পড়া যায়নি।</string>
+    <string name="plan_usage_meter_limited">সীমায় পৌঁছেছে · রিসেট হবে %1$s</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: সীমায় পৌঁছেছে। রিসেট হবে %2$s (%3$s)। সব সীমা দেখতে ক্লিক করুন।</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">%1$d দিন পরে</item>
+        <item quantity="other">%1$d দিন পরে</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">%1$d ঘণ্টা পরে</item>
+        <item quantity="other">%1$d ঘণ্টা পরে</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">%1$d মিনিট পরে</item>
+        <item quantity="other">%1$d মিনিট পরে</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">%1$d দিন আগে</item>
+        <item quantity="other">%1$d দিন আগে</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">%1$d ঘণ্টা আগে</item>
+        <item quantity="other">%1$d ঘণ্টা আগে</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">%1$d মিনিট আগে</item>
+        <item quantity="other">%1$d মিনিট আগে</item>
+    </plurals>
 </resources>

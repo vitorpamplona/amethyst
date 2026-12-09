@@ -46,6 +46,60 @@ class PlanUsageTest {
     }
 
     @Test
+    fun aRoundedDownReadingDoesNotPullAPreciseOneDown() {
+        // `/usage` read 23%; the next turn's event says 0.22.
+        val known = PlanUsage(listOf(week.copy(usedPercent = 23)), updatedAt = 1_000_000)
+        val event = PlanUsage(listOf(week.copy(usedPercent = 22, approximate = true)), updatedAt = 1_100_000)
+        assertEquals(
+            23,
+            known
+                .mergedWith(event)
+                .windows
+                .single()
+                .usedPercent,
+        )
+        // Two points under is real news.
+        val lower = PlanUsage(listOf(week.copy(usedPercent = 21, approximate = true)), updatedAt = 1_100_000)
+        assertEquals(
+            21,
+            known
+                .mergedWith(lower)
+                .windows
+                .single()
+                .usedPercent,
+        )
+        // So is a rise.
+        val higher = PlanUsage(listOf(week.copy(usedPercent = 24, approximate = true)), updatedAt = 1_100_000)
+        assertEquals(
+            24,
+            known
+                .mergedWith(higher)
+                .windows
+                .single()
+                .usedPercent,
+        )
+    }
+
+    @Test
+    fun aWindowPastItsResetStartsOver() {
+        val full = session.copy(usedPercent = 100, limited = true, resetsAt = 1_500)
+        val usage = PlanUsage(listOf(full, week), updatedAt = 1_000_000)
+        // Before the reset: as read.
+        assertEquals(usage, usage.asOf(1_400_000))
+        // After: empty, with its next reset unknown; the week, still ahead, as read.
+        val after = usage.asOf(1_600_000)
+        assertEquals(PlanUsageWindow("five_hour", PlanUsageWindow.SESSION_MINUTES, null, 0, null), after.windows[0])
+        assertEquals(week, after.windows[1])
+    }
+
+    @Test
+    fun theNewerPlanNameWinsAndAMissingOneKeepsTheOld() {
+        val known = PlanUsage(listOf(week), updatedAt = 1, plan = "free")
+        assertEquals("free", known.mergedWith(PlanUsage(listOf(week), updatedAt = 2)).plan)
+        assertEquals("plus", known.mergedWith(PlanUsage(listOf(week), updatedAt = 2, plan = "plus")).plan)
+    }
+
+    @Test
     fun aFullWindowIsTheTightest() {
         val full = session.copy(usedPercent = 10, limited = true)
         assertEquals(full, PlanUsage(listOf(week.copy(usedPercent = 90), full), 0).tightest)

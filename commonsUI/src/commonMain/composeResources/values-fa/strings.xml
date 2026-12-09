@@ -3107,7 +3107,37 @@
     <string name="plan_usage_limited">به سقف رسید</string>
     <string name="plan_usage_resets">بازنشانی %1$s</string>
     <string name="plan_usage_none">هیچ سقفی برای طرح گزارش نشده است. عاملی که با کلید API وارد شده سقفی ندارد.</string>
-    <string name="plan_usage_reading">در حال خواندن مصرف…</string>
     <string name="plan_usage_meter">%1$d% از طرح</string>
     <string name="plan_usage_meter_tooltip">%1$s: %2$d% از طرح مصرف شده. برای دیدن همهٔ سقف‌ها کلیک کنید.</string>
+    <string name="plan_usage_all_models">همهٔ مدل‌ها</string>
+    <string name="plan_usage_resets_in">بازنشانی %1$s · %2$s</string>
+    <string name="plan_usage_updated_ago">به‌روز شده %1$s</string>
+    <string name="plan_usage_updated_now">همین حالا به‌روز شد</string>
+    <string name="plan_usage_failed">خواندن مصرف این عامل ممکن نشد.</string>
+    <string name="plan_usage_meter_limited">به سقف رسید · بازنشانی %1$s</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: به سقف رسید. بازنشانی %2$s (%3$s). برای دیدن همهٔ سقف‌ها کلیک کنید.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">%1$d روز دیگر</item>
+        <item quantity="other">%1$d روز دیگر</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">%1$d ساعت دیگر</item>
+        <item quantity="other">%1$d ساعت دیگر</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">%1$d دقیقه دیگر</item>
+        <item quantity="other">%1$d دقیقه دیگر</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">%1$d روز پیش</item>
+        <item quantity="other">%1$d روز پیش</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">%1$d ساعت پیش</item>
+        <item quantity="other">%1$d ساعت پیش</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">%1$d دقیقه پیش</item>
+        <item quantity="other">%1$d دقیقه پیش</item>
+    </plurals>
 </resources>

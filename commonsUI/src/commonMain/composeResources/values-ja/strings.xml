@@ -9962,7 +9962,31 @@
     <string name="plan_usage_limited">上限に達しました</string>
     <string name="plan_usage_resets">%1$s にリセット</string>
     <string name="plan_usage_none">プランの上限は報告されていません。API キーでサインインしたエージェントには上限がありません。</string>
-    <string name="plan_usage_reading">使用量を読み込み中…</string>
     <string name="plan_usage_meter">プランの %1$d%</string>
     <string name="plan_usage_meter_tooltip">%1$s: プランの %2$d% を使用。クリックしてすべての上限を表示。</string>
+    <string name="plan_usage_all_models">すべてのモデル</string>
+    <string name="plan_usage_resets_in">%1$sにリセット · %2$s</string>
+    <string name="plan_usage_updated_ago">%1$sに更新</string>
+    <string name="plan_usage_updated_now">たった今更新</string>
+    <string name="plan_usage_failed">このエージェントの使用量を読み込めませんでした。</string>
+    <string name="plan_usage_meter_limited">上限に到達 · %1$sにリセット</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: 上限に達しました。%2$sにリセットされます (%3$s)。クリックしてすべての上限を表示。</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="other">%1$d日後</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="other">%1$d時間後</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="other">%1$d分後</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="other">%1$d日前</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="other">%1$d時間前</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="other">%1$d分前</item>
+    </plurals>
 </resources>

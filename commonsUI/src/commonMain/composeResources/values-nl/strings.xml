@@ -10353,7 +10353,37 @@
     <string name="plan_usage_limited">Limiet bereikt</string>
     <string name="plan_usage_resets">Reset %1$s</string>
     <string name="plan_usage_none">Geen abonnementslimieten gemeld. Een agent die met een API-sleutel is aangemeld, heeft er geen.</string>
-    <string name="plan_usage_reading">Gebruik lezen…</string>
     <string name="plan_usage_meter">%1$d% van abonnement</string>
     <string name="plan_usage_meter_tooltip">%1$s: %2$d% van het abonnement gebruikt. Klik om alle limieten te zien.</string>
+    <string name="plan_usage_all_models">Alle modellen</string>
+    <string name="plan_usage_resets_in">Reset %1$s · %2$s</string>
+    <string name="plan_usage_updated_ago">%1$s bijgewerkt</string>
+    <string name="plan_usage_updated_now">Zojuist bijgewerkt</string>
+    <string name="plan_usage_failed">Het gebruik van deze agent kon niet worden gelezen.</string>
+    <string name="plan_usage_meter_limited">Limiet bereikt · reset %1$s</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: limiet bereikt. Reset %2$s (%3$s). Klik om alle limieten te zien.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">over %1$d dag</item>
+        <item quantity="other">over %1$d dagen</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">over %1$d uur</item>
+        <item quantity="other">over %1$d uur</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">over %1$d minuut</item>
+        <item quantity="other">over %1$d minuten</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">%1$d dag geleden</item>
+        <item quantity="other">%1$d dagen geleden</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">%1$d uur geleden</item>
+        <item quantity="other">%1$d uur geleden</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">%1$d minuut geleden</item>
+        <item quantity="other">%1$d minuten geleden</item>
+    </plurals>
 </resources>

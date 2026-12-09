@@ -11137,7 +11137,49 @@
     <string name="plan_usage_limited">Osiągnięto limit</string>
     <string name="plan_usage_resets">Odnowienie %1$s</string>
     <string name="plan_usage_none">Nie zgłoszono limitów planu. Agent zalogowany kluczem API ich nie ma.</string>
-    <string name="plan_usage_reading">Odczytywanie wykorzystania…</string>
     <string name="plan_usage_meter">%1$d% planu</string>
     <string name="plan_usage_meter_tooltip">%1$s: wykorzystano %2$d% planu. Kliknij, aby zobaczyć wszystkie limity.</string>
+    <string name="plan_usage_all_models">Wszystkie modele</string>
+    <string name="plan_usage_resets_in">Odnowienie %1$s · %2$s</string>
+    <string name="plan_usage_updated_ago">Zaktualizowano %1$s</string>
+    <string name="plan_usage_updated_now">Zaktualizowano przed chwilą</string>
+    <string name="plan_usage_failed">Nie udało się odczytać wykorzystania tego agenta.</string>
+    <string name="plan_usage_meter_limited">Osiągnięto limit · odnowienie %1$s</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: osiągnięto limit. Odnowienie %2$s (%3$s). Kliknij, aby zobaczyć wszystkie limity.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">za %1$d dzień</item>
+        <item quantity="few">za %1$d dni</item>
+        <item quantity="many">za %1$d dni</item>
+        <item quantity="other">za %1$d dnia</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">za %1$d godzinę</item>
+        <item quantity="few">za %1$d godziny</item>
+        <item quantity="many">za %1$d godzin</item>
+        <item quantity="other">za %1$d godziny</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">za %1$d minutę</item>
+        <item quantity="few">za %1$d minuty</item>
+        <item quantity="many">za %1$d minut</item>
+        <item quantity="other">za %1$d minuty</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">%1$d dzień temu</item>
+        <item quantity="few">%1$d dni temu</item>
+        <item quantity="many">%1$d dni temu</item>
+        <item quantity="other">%1$d dnia temu</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">%1$d godzinę temu</item>
+        <item quantity="few">%1$d godziny temu</item>
+        <item quantity="many">%1$d godzin temu</item>
+        <item quantity="other">%1$d godziny temu</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">%1$d minutę temu</item>
+        <item quantity="few">%1$d minuty temu</item>
+        <item quantity="many">%1$d minut temu</item>
+        <item quantity="other">%1$d minuty temu</item>
+    </plurals>
 </resources>
