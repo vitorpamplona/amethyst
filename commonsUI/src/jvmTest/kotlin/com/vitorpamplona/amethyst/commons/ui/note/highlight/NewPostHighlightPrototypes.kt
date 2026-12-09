@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vitorpamplona.amethyst.commons.ui.theme.newItemBackgroundColor
 
 /**
  * Design prototypes for how a feed marks posts the user has not seen yet. Each [HighlightStyle]
@@ -59,7 +60,7 @@ enum class HighlightStyle(
     val caption: String,
 ) {
     CURRENT("Current", "accent @ 12% fills the card"),
-    DUSTY("A. Dusty tint", "accent pulled to gray, 7% light / 12% dark"),
+    DUSTY("A. Dusty tint (shipped)", "light: accent pulled to gray @ 7%; dark: unchanged"),
     NEUTRAL("B. Neutral tint", "onSurface @ 5%, no hue"),
     BAR("C. Accent bar", "3dp accent stripe on the leading edge"),
     BAR_TINT("C+. Bar + faint tint", "stripe plus onSurface @ 3%"),
@@ -86,12 +87,6 @@ val mockPosts =
         MockPost("Erin", "@erin", "2h", "Anyone else running their own relay at home? Looking for tips on backups.", Color(0xFF3DC8C0), false),
     )
 
-/** Same sRGB pull to mid gray as AmethystColorScheme's private dustyTint (chatBubbleMe). */
-private fun dusty(
-    accent: Color,
-    alpha: Float,
-): Color = Color((accent.red + 0.5f) / 2f, (accent.green + 0.5f) / 2f, (accent.blue + 0.5f) / 2f, alpha)
-
 @Composable
 private fun isLight() = MaterialTheme.colorScheme.background.red > 0.5f
 
@@ -106,9 +101,14 @@ fun cardBackground(
     val tint =
         when (style) {
             HighlightStyle.CURRENT -> scheme.primary.copy(alpha = 0.12f)
-            HighlightStyle.DUSTY -> dusty(scheme.primary, if (light) 0.07f else 0.12f)
+
+            // before the change
+            HighlightStyle.DUSTY -> scheme.newItemBackgroundColor
+
             HighlightStyle.NEUTRAL -> scheme.onSurface.copy(alpha = if (light) 0.05f else 0.07f)
+
             HighlightStyle.BAR_TINT -> scheme.onSurface.copy(alpha = if (light) 0.03f else 0.05f)
+
             else -> Color.Transparent
         }
     return tint.compositeOver(scheme.background)
