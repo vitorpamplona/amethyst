@@ -22,6 +22,7 @@ A release is one tag push that fans out to these distribution channels:
 | **Google Play** | **Manual** — download the signed AAB from the GH Release, upload in Play Console | Maintainer |
 | **F-Droid** | **Pull** — F-Droid's build server builds the `fdroid` flavor from source when it sees the new tag | F-Droid (we just maintain the recipe + metadata) |
 | **Accrescent** | **Manual** — upload the GH Release's signed `.apks` set in the Accrescent console | Maintainer |
+| **App Store (iOS)** | **Manual** — `scripts/ios-testflight.sh <tag>` builds the tag on a Mac and uploads it to TestFlight; App Review is submitted by hand | Maintainer, on a Mac with 32 GB or more |
 | **Zapstore** | `amy releases publish` signs the APK's NIP-82 events (as `zsp` did), reading `zapstore.yaml`, with Amethyst's nsec | Maintainer |
 | **Orchard** | The same `amy releases publish` run signs NIP-82 events naming the GitHub Release's `.flatpak` bundles | Maintainer |
 | **Desktop self-update** | The same `amy releases publish` run signs the NIP-82 events the desktop app updates from | Maintainer |
@@ -172,6 +173,56 @@ Accrescent has no publish API, so:
 
 1. Download `amethyst-fdroid-v<version>.apks` from the GH Release.
 2. Upload it in the [Accrescent console](https://console.accrescent.app).
+
+### App Store (iOS) — `scripts/ios-testflight.sh` on a Mac
+
+No CI job builds iOS releases. The release link of AmethystKit needs a 10 GB heap (its JVM peaks
+near 11.6 GB, then `clang` near 10 GB), and GitHub's macOS runners don't hold it: the 7 GB
+`macos-latest` thrashes in GC and the paid 14 GB `macos-15-xlarge` paged for an hour without
+reaching `clang`. A Mac with 32 GB or more does the whole run in about 45 minutes.
+
+**One-time setup on the Mac:**
+
+1. Xcode (the version in `tools/arti-build/IOS_XCODE_VERSION`, or newer) and
+   `brew install xcodegen`.
+2. The App Store Connect API key (Admin role, Users and Access > Integrations > Team Keys): put
+   the `.p8` at `~/.appstoreconnect/private_keys/AuthKey_<key id>.p8`.
+3. `~/.appstoreconnect/amethyst-ios.env`, which the script sources:
+
+   ```bash
+   APPLE_TEAM_ID=D77MCV9NZ7
+   ASC_KEY_ID=<key id>
+   ASC_ISSUER_ID=<issuer id>
+   ```
+
+**Each release**, once the tag is pushed:
+
+```bash
+git fetch upstream --tags
+scripts/ios-testflight.sh v<version>              # build, sign, upload (~45 min)
+scripts/ios-testflight.sh v<version> --no-upload  # dry run: stops at the signed .ipa
+```
+
+It checks the tag out into a temporary worktree (your checkout can hold anything), links
+AmethystKit with a 24 GB heap, archives unsigned, exports signed for App Store distribution and
+uploads with `altool`. The build number is `appCode.<MMDDHHMM>` (UTC), so rerunning the same tag
+uploads a newer build. The archive, the `.ipa` and the dSYMs stay in
+`build/ios-testflight/<tag>/`. App Store Connect emails once it has processed the build (10 to 30
+minutes); then follow `iosApp/store/README.md`, "Each release": try it on TestFlight, set What's
+New and submit for review.
+
+Traps the script already handles, in case one comes back:
+
+- **"Your team has no devices"**: automatic signing at archive time signs for development. The
+  archive runs with `CODE_SIGNING_ALLOWED=NO`; the export signs for distribution.
+- **"Copy failed" in the export**: Homebrew's `rsync` rejects Apple's `-E`. The export and the
+  upload run with only the system `PATH`.
+- **HTTP 500 from App Store Connect on upload**: its app list (`GET /v1/apps`) fails for this
+  account, and Xcode's own upload depends on it. The script exports an `.ipa` and uploads with
+  `altool --upload-package --apple-id 6843478709`.
+- **Error 90592, "Invalid Export Compliance Code"**: the build declared non-exempt encryption
+  without a code. `ITSAppUsesNonExemptEncryption` is `false` (`iosApp/store/README.md`, "Export
+  compliance").
 
 ### F-Droid — pull / build-from-source
 F-Droid does **not** accept an upload from us. Its build server polls the repo,
@@ -482,6 +533,7 @@ ownership:
 |---|---|---|
 | `SIGNING_KEY`, `KEY_ALIAS`, `KEY_STORE_PASSWORD`, `KEY_PASSWORD` | The **Android upload keystore** — losing/leaking it is the worst case; Play app signing identity | Keep the keystore backed up offline; never rotate casually (Play upload key reset is a support process) |
 | `SONATYPE_USERNAME`, `SONATYPE_PASSWORD`, `SIGNING_PRIVATE_KEY`, `SIGNING_PASSWORD` | Nothing here any more: they published `quartz` to Maven Central, which now releases from vitorpamplona/quartz. No workflow in this repo reads them | Delete from this repo's secrets |
+| *(App Store Connect API key, not a GitHub secret)* | Uploads to App Store Connect, and creates the distribution certificate and profile through Xcode's cloud-managed signing | Lives only on the uploading Mac, in `~/.appstoreconnect/private_keys/`. Revoke and reissue in App Store Connect (Users and Access > Integrations) if the Mac is lost; the GitHub secrets `APPLE_TEAM_ID`, `APP_STORE_CONNECT_*` are no longer read and can be deleted |
 | *(none for Homebrew/Winget)* | — | Homebrew is autobumped by BrewTestBot, and `scripts/bump-winget.sh` runs on a maintainer's machine with `gh` auth, so neither channel needs a CI secret. See BUILDING.md § Package-manager credentials |
 | ~~`CROWDIN_PERSONAL_TOKEN`~~, ~~`CROWDIN_PROJECT_ID`~~ | Nothing: translations no longer go through Crowdin | Delete from this repo's secrets |
 

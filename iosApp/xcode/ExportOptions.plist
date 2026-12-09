@@ -1,17 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  How .github/workflows/ios-testflight.yml exports the archive: signed for App Store Connect and
-  uploaded straight from xcodebuild (destination upload), with Xcode-managed signing. The workflow
-  sets teamID from the APPLE_TEAM_ID secret before the export; it is left out here so no team is
-  committed.
+  How scripts/ios-testflight.sh exports the archive: signed for App Store Connect with Xcode-managed
+  signing and written as an .ipa (destination export), which the script then uploads with altool.
+  Not xcodebuild's own upload: it looks the app up through App Store Connect's app list, which
+  answers this account with HTTP 500. The script sets teamID before the export; it is left out here
+  so no team is committed.
 -->
 <plist version="1.0">
 <dict>
     <key>method</key>
     <string>app-store-connect</string>
     <key>destination</key>
-    <string>upload</string>
+    <string>export</string>
     <key>signingStyle</key>
     <string>automatic</string>
     <key>uploadSymbols</key>
