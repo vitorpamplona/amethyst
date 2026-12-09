@@ -20,12 +20,16 @@
  */
 package com.vitorpamplona.amethyst.commons.relayClient.event.watchers
 
+import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.relayClient.event.EventFinderQueryState
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderAccount
+import com.vitorpamplona.quartz.experimental.decentralizedLists.header.AddressableListHeaderEvent
+import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.EmptyNostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.tags.ServiceProviderTag
 import kotlinx.coroutines.runBlocking
@@ -131,6 +135,157 @@ class EventWatcherNoteCursorsTest {
         assertTrue(byNote.getValue(old.idHex).all { it == old.childCursorsOrNull()?.since(relay) })
         assertTrue(byNote.getValue(other.idHex).all { it == null })
         assertEquals(setOf(old.idHex, other.idHex), byNote.keys.filterNotNull().toSet())
+    }
+
+    private fun other(i: Int) = NormalizedRelayUrl("wss://other$i.test/")
+
+    private fun idOf(i: Int) = i.toString(16).padStart(64, '0')
+
+    private fun note(
+        i: Int,
+        vararg relays: NormalizedRelayUrl,
+    ) = Note(idOf(i)).also { note -> relays.forEach { note.addRelaySync(it) } }
+
+    private fun EventWatcherSubAssembler.on(relay: NormalizedRelayUrl) = sub.filters()?.get(relay).orEmpty()
+
+    private fun EventWatcherSubAssembler.watch(notes: Collection<Note>) = updateSubscriptions(notes.mapTo(mutableSetOf()) { EventFinderQueryState(it, StubAccount()) })
+
+    /** [note] alone on screen, answered by every relay it is asked on at [time]: caught up there. */
+    private fun EventWatcherSubAssembler.catchUp(
+        note: Note,
+        time: Long,
+    ) {
+        watch(listOf(note))
+        sub.filters()?.forEach { (relay, filters) -> newEose(relay, time, filters) }
+    }
+
+    private fun watcher() = EventWatcherSubAssembler(EmptyNostrClient()) { emptySet() }
+
+    /** The ids a filter names, by the tag the reply filters use for notes. */
+    private fun Filter.ids() = tags?.get("e") ?: tags?.get("E") ?: tags?.get("q")
+
+    @Test
+    fun aRelayIsAskedOneSetFromScratchAndOneCaughtUpHoweverTheNotesSpreadElsewhere() {
+        val watcher = watcher()
+        // Twelve notes caught up on this relay and on one other each, a different one per note.
+        val caughtUp = (0 until 12).map { i -> note(i + 1, relay, other(i)).also { watcher.catchUp(it, 1000L + i) } }
+        // And one never asked anywhere.
+        val fresh = note(100, relay)
+
+        watcher.watch(caughtUp + fresh)
+
+        // By relay presence that was 13 groups, 4 filters each here: 52.
+        val here = watcher.on(relay)
+        assertEquals(8, here.size)
+        assertEquals(List(4) { null } + List(4) { 1000L }, here.map { it.since }, "from scratch first, then from the oldest cursor here")
+        assertTrue(here.take(4).all { it.ids() == listOf(fresh.idHex) })
+        assertTrue(here.drop(4).all { it.ids() == caughtUp.map { it.idHex }.sorted() })
+
+        caughtUp.forEachIndexed { i, note ->
+            val there = watcher.on(other(i))
+            assertEquals(4, there.size, "one caught up set on ${other(i)}")
+            assertTrue(there.all { it.since == 1000L + i && it.ids() == listOf(note.idHex) })
+        }
+    }
+
+    @Test
+    fun theCountOnARelayDoesNotGrowWithTheNotesCaughtUpThere() {
+        fun countFor(n: Int): Int {
+            val watcher = watcher()
+            val notes = (0 until n).map { i -> note(i + 1, relay, other(i)).also { watcher.catchUp(it, 1000L + i) } }
+            watcher.watch(notes + note(1000, relay))
+            return watcher.on(relay).size
+        }
+
+        assertEquals(8, countFor(2))
+        assertEquals(8, countFor(40))
+    }
+
+    @Test
+    fun aNoteCaughtUpOnOneRelayIsAskedFromScratchOnAnotherItNowReaches() {
+        val a = other(1)
+        val b = other(2)
+        val watcher = watcher()
+        val note = note(1, a).also { watcher.catchUp(it, 1000L) }
+        // Seen on a second relay since.
+        note.addRelaySync(b)
+        val newcomer = note(2, a)
+
+        watcher.watch(listOf(note, newcomer))
+
+        assertEquals(List(4) { null } + List(4) { 1000L }, watcher.on(a).map { it.since })
+        assertTrue(watcher.on(a).drop(4).all { it.ids() == listOf(note.idHex) }, "in a's caught up set")
+        assertEquals(List(4) { null }, watcher.on(b).map { it.since })
+        assertTrue(watcher.on(b).all { it.ids() == listOf(note.idHex) }, "in b's from scratch set")
+    }
+
+    @Test
+    fun onceTheRelayAnswersTheNewNoteJoinsTheCaughtUpSet() {
+        val watcher = watcher()
+        val old = note(1, relay).also { watcher.catchUp(it, 1000L) }
+        val fresh = note(2, relay)
+        watcher.watch(listOf(old, fresh))
+        assertEquals(8, watcher.on(relay).size)
+
+        watcher.answer()
+        assertNotNull(fresh.childCursorsOrNull()?.since(relay), "its from-scratch answer catches it up")
+
+        watcher.watch(listOf(old, fresh))
+        val here = watcher.on(relay)
+        assertEquals(4, here.size)
+        assertTrue(here.all { it.since != null && it.ids() == listOf(old.idHex, fresh.idHex).sorted() })
+    }
+
+    @Test
+    fun aNoteCaughtUpLaterThanTheSetsWindowIsStillMovedByTheAnswer() {
+        val watcher = watcher()
+        val older = note(1, relay).also { watcher.catchUp(it, 1000L) }
+        val newer = note(2, relay).also { watcher.catchUp(it, 2000L) }
+        watcher.watch(listOf(older, newer))
+        assertTrue(watcher.on(relay).all { it.since == 1000L }, "the set asks from the oldest of its cursors")
+
+        watcher.newEose(relay, 3000L, watcher.on(relay))
+
+        assertEquals(3000L, older.childCursorsOrNull()?.since(relay))
+        assertEquals(3000L, newer.childCursorsOrNull()?.since(relay), "asked from before its own cursor: it misses nothing")
+    }
+
+    @Test
+    fun newVersionsOfAddressablesAreAskedOncePerRelayNotOncePerSet() {
+        val author = "c".repeat(64)
+
+        fun header(d: String) =
+            AddressableNote(Address(AddressableListHeaderEvent.KIND, author, d)).apply {
+                addRelaySync(relay)
+                event = AddressableListHeaderEvent("d".repeat(64), author, 100, arrayOf(arrayOf("d", d)), "", "e".repeat(128))
+            }
+
+        val watcher = watcher()
+        val caughtUp = header("books").also { watcher.catchUp(it, 1000L) }
+        val fresh = header("films")
+        watcher.watch(listOf(caughtUp, fresh))
+
+        val here = watcher.on(relay)
+        val newVersions = here.filter { it.tags?.containsKey("d") == true }
+        assertEquals(1, newVersions.size, "one author and kind: one filter, whatever the sets")
+        assertEquals(listOf("books", "films"), newVersions.single().tags?.get("d"))
+        assertEquals(5 + 5 + 1, here.size)
+        assertEquals(newVersions.single(), here.last(), "after both sets")
+        assertEquals(List(5) { null } + List(5) { 1000L }, here.dropLast(1).map { it.since })
+    }
+
+    @Test
+    fun anUnchangedScreenBuildsTheSameFiltersInTheSameOrder() {
+        val watcher = watcher()
+        val notes = (0 until 5).map { i -> note(i + 1, relay, other(i)).also { if (i % 2 == 0) watcher.catchUp(it, 1000L + i) } }
+        val keys = notes.map { EventFinderQueryState(it, StubAccount()) }
+
+        fun build(keys: List<EventFinderQueryState>) = watcher.updateFilter(keys, null).orEmpty().map { it.relay to it.filter.toJson() }
+
+        val first = build(keys)
+        assertEquals(first, build(keys))
+        // A REQ is per relay: what one relay is sent does not depend on the order the notes come in.
+        assertEquals(first.groupBy({ it.first }, { it.second }), build(keys.reversed()).groupBy({ it.first }, { it.second }))
     }
 
     private class StubAccount : UserFinderAccount {

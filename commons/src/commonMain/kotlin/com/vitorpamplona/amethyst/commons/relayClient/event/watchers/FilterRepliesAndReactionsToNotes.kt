@@ -26,7 +26,6 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.rooms.isInRoom
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
-import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.quartz.experimental.attestations.attestation.AttestationEvent
 import com.vitorpamplona.quartz.experimental.edits.TextNoteModificationEvent
 import com.vitorpamplona.quartz.experimental.zapPolls.ZapPollEvent
@@ -64,7 +63,6 @@ import com.vitorpamplona.quartz.nip90Dvms.contentDiscoveryResponse.DvmContentDis
 import com.vitorpamplona.quartz.nip90Dvms.status.DvmStatusEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.zap.Bolt12ZapEvent
 import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
-import com.vitorpamplona.quartz.utils.mapOfSet
 
 val RepliesAndReactionsKinds =
     listOf(
@@ -146,127 +144,119 @@ val RepliesAndReactionsKinds2 =
         BidConfirmationEvent.KIND,
     )
 
+/**
+ * The reply, reaction and zap filters for [events], per relay: one set for the notes asked from
+ * scratch there and one for those [cursors] has caught up there (see [WatchedPerRelay]). A set is 4
+ * filters, 5 when it names a git item.
+ */
 fun filterRepliesAndReactionsToNotes(
     events: List<Note>,
-    since: SincePerRelayMap?,
+    cursors: NoteCursors = NoCursors,
     accountPubKey: HexKey? = null,
 ): List<RelayBasedFilter>? {
     if (events.isEmpty()) return null
 
-    val perRelayGitItemIds =
-        mapOfSet {
-            events.forEach { note ->
-                val event = note.event
-                if (event !is GitIssueEvent && event !is GitPatchEvent && event !is GitPullRequestEvent) return@forEach
-                if (note.isPrivateRumor() || note.isInRoom()) return@forEach
-                note.relayUrlsForReactions().forEach { relay -> add(relay, note.idHex) }
+    val gitItemIds = HashSet<String>()
+    val perRelayEventIds = WatchedPerRelay()
+
+    events.forEach { note ->
+        // A private message (a room's, or a NIP-17 rumor) gets its reactions and replies
+        // inside its own conversation, never from relays; asking for them would hand the
+        // relays the private message's id.
+        if (note.isPrivateRumor() || note.isInRoom()) return@forEach
+
+        val event = note.event
+        if (event is GitIssueEvent || event is GitPatchEvent || event is GitPullRequestEvent) gitItemIds.add(note.idHex)
+
+        val caughtUp = cursors(note)
+        note.relayUrlsForReactions().forEach { relay ->
+            perRelayEventIds.add(relay, note.idHex, caughtUp[relay])
+        }
+
+        // NIP-88 tells respondents to publish their kind-1018 votes to the relays the poll
+        // itself declares, and EventBroadcaster obeys that on the way out. Those relays are
+        // usually not the author's inbox nor where we saw the poll, so without this the
+        // tally silently under-counts — often down to just our own vote.
+        (event as? PollEvent)?.relays()?.forEach { relay ->
+            perRelayEventIds.add(relay, note.idHex, caughtUp[relay])
+        }
+    }
+
+    return perRelayEventIds.flatMap { relay, sortedList, since ->
+        listOf(
+            RelayBasedFilter(
+                relay = relay,
+                filter =
+                    ExplainedFilter(
+                        purpose = SubPurpose.ENGAGEMENT,
+                        accountPubKeys = listOfNotNull(accountPubKey),
+                        kinds = RepliesAndReactionsKinds,
+                        tags = mapOf("e" to sortedList),
+                        since = since,
+                        // Max amount of "replies" to download on a specific event.
+                        limit = 1000,
+                    ),
+            ),
+            RelayBasedFilter(
+                relay = relay,
+                filter =
+                    ExplainedFilter(
+                        purpose = SubPurpose.ENGAGEMENT,
+                        accountPubKeys = listOfNotNull(accountPubKey),
+                        kinds = RepliesAndReactionsKinds2,
+                        tags = mapOf("e" to sortedList),
+                        since = since,
+                        limit = 100,
+                    ),
+            ),
+            // Its own filter on purpose: tag names inside one filter are ANDed, so folding
+            // "E" into the "e" filter above would only match comments carrying both.
+            RelayBasedFilter(
+                relay = relay,
+                filter =
+                    ExplainedFilter(
+                        purpose = SubPurpose.ENGAGEMENT,
+                        accountPubKeys = listOfNotNull(accountPubKey),
+                        kinds = RootScopedRepliesKinds,
+                        tags = mapOf("E" to sortedList),
+                        since = since,
+                        // Matches the ceiling of the direct-reply filter above: this is the
+                        // rest of the same thread, not a second conversation.
+                        limit = 1000,
+                    ),
+            ),
+            RelayBasedFilter(
+                relay = relay,
+                filter =
+                    ExplainedFilter(
+                        purpose = SubPurpose.ENGAGEMENT,
+                        accountPubKeys = listOfNotNull(accountPubKey),
+                        kinds = listOf(TextNoteEvent.KIND, CommentEvent.KIND),
+                        tags = mapOf("q" to sortedList),
+                        since = since,
+                        limit = 1000,
+                    ),
+            ),
+        ) +
+            sortedList.filter { it in gitItemIds }.let { gitIds ->
+                if (gitIds.isEmpty()) {
+                    emptyList()
+                } else {
+                    listOf(
+                        RelayBasedFilter(
+                            relay = relay,
+                            filter =
+                                ExplainedFilter(
+                                    purpose = SubPurpose.ENGAGEMENT,
+                                    accountPubKeys = listOfNotNull(accountPubKey),
+                                    kinds = GitItemThreadKinds,
+                                    tags = mapOf("e" to gitIds),
+                                    since = since,
+                                    limit = 500,
+                                ),
+                        ),
+                    )
+                }
             }
-        }
-
-    val perRelayEventIds =
-        mapOfSet {
-            events.forEach { note ->
-                // A private message (a room's, or a NIP-17 rumor) gets its reactions and replies
-                // inside its own conversation, never from relays; asking for them would hand the
-                // relays the private message's id.
-                if (note.isPrivateRumor() || note.isInRoom()) return@forEach
-
-                note.relayUrlsForReactions().forEach { relay ->
-                    add(relay, note.idHex)
-                }
-
-                // NIP-88 tells respondents to publish their kind-1018 votes to the relays the poll
-                // itself declares, and EventBroadcaster obeys that on the way out. Those relays are
-                // usually not the author's inbox nor where we saw the poll, so without this the
-                // tally silently under-counts — often down to just our own vote.
-                (note.event as? PollEvent)?.relays()?.forEach { relay ->
-                    add(relay, note.idHex)
-                }
-            }
-        }
-
-    return perRelayEventIds.flatMap {
-        val since = since?.get(it.key)?.time
-        val sortedList = it.value.sorted()
-        val relay = it.key
-        if (sortedList.isNotEmpty()) {
-            listOf(
-                RelayBasedFilter(
-                    relay = relay,
-                    filter =
-                        ExplainedFilter(
-                            purpose = SubPurpose.ENGAGEMENT,
-                            accountPubKeys = listOfNotNull(accountPubKey),
-                            kinds = RepliesAndReactionsKinds,
-                            tags = mapOf("e" to sortedList),
-                            since = since,
-                            // Max amount of "replies" to download on a specific event.
-                            limit = 1000,
-                        ),
-                ),
-                RelayBasedFilter(
-                    relay = relay,
-                    filter =
-                        ExplainedFilter(
-                            purpose = SubPurpose.ENGAGEMENT,
-                            accountPubKeys = listOfNotNull(accountPubKey),
-                            kinds = RepliesAndReactionsKinds2,
-                            tags = mapOf("e" to sortedList),
-                            since = since,
-                            limit = 100,
-                        ),
-                ),
-                // Its own filter on purpose: tag names inside one filter are ANDed, so folding
-                // "E" into the "e" filter above would only match comments carrying both.
-                RelayBasedFilter(
-                    relay = relay,
-                    filter =
-                        ExplainedFilter(
-                            purpose = SubPurpose.ENGAGEMENT,
-                            accountPubKeys = listOfNotNull(accountPubKey),
-                            kinds = RootScopedRepliesKinds,
-                            tags = mapOf("E" to sortedList),
-                            since = since,
-                            // Matches the ceiling of the direct-reply filter above: this is the
-                            // rest of the same thread, not a second conversation.
-                            limit = 1000,
-                        ),
-                ),
-                RelayBasedFilter(
-                    relay = relay,
-                    filter =
-                        ExplainedFilter(
-                            purpose = SubPurpose.ENGAGEMENT,
-                            accountPubKeys = listOfNotNull(accountPubKey),
-                            kinds = listOf(TextNoteEvent.KIND, CommentEvent.KIND),
-                            tags = mapOf("q" to sortedList),
-                            since = since,
-                            limit = 1000,
-                        ),
-                ),
-            ) +
-                perRelayGitItemIds[relay].orEmpty().sorted().let { gitItemIds ->
-                    if (gitItemIds.isEmpty()) {
-                        emptyList()
-                    } else {
-                        listOf(
-                            RelayBasedFilter(
-                                relay = relay,
-                                filter =
-                                    ExplainedFilter(
-                                        purpose = SubPurpose.ENGAGEMENT,
-                                        accountPubKeys = listOfNotNull(accountPubKey),
-                                        kinds = GitItemThreadKinds,
-                                        tags = mapOf("e" to gitItemIds),
-                                        since = since,
-                                        limit = 500,
-                                    ),
-                            ),
-                        )
-                    }
-                }
-        } else {
-            emptyList()
-        }
     }
 }

@@ -119,9 +119,9 @@ class MessageRoomTest {
         val roomMessage = message(cache, "room", signed = true).also { it.addGatherer(FakeRoom()) }
         val rumor = message(cache, "rumor", signed = false)
 
-        assertNull(filterRepliesAndReactionsToNotes(listOf(roomMessage, rumor), null)?.takeIf { it.isNotEmpty() })
+        assertNull(filterRepliesAndReactionsToNotes(listOf(roomMessage, rumor))?.takeIf { it.isNotEmpty() })
 
-        val askedIds = filterRepliesAndReactionsToNotes(listOf(public, roomMessage, rumor), null)!!.flatMap { it.filter.tags?.get("e") ?: emptyList() }.toSet()
+        val askedIds = filterRepliesAndReactionsToNotes(listOf(public, roomMessage, rumor))!!.flatMap { it.filter.tags?.get("e") ?: emptyList() }.toSet()
         assertEquals(setOf(public.idHex), askedIds)
     }
 }
