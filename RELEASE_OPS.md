@@ -365,6 +365,10 @@ bundles, which were built on `master`, can't be installed from it. Someone who i
 those keeps `master` beside the new `stable` branch after updating;
 `flatpak uninstall com.vitorpamplona.amethyst.Amethyst//master` removes the old one.
 
+The listing's screenshots are the metainfo's (`FlatpakRelease.SCREENSHOTS`, kept equal to them by
+`FlatpakReleaseTest`); Orchard shows them as a strip on the app page. After changing one, republish
+the listing: `--only flatpak --listing`.
+
 **One-time setup.** `orchard.txt` at the repo root names Amethyst's npub. Orchard reads it from the
 default branch to show the repository link as verified. Update it if the signing key ever changes.
 

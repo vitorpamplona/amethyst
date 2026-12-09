@@ -90,7 +90,9 @@
   <!-- Screenshots of the Linux desktop app, as Flathub requires. Each URL is
        pinned to the commit that added the image, so the listing never changes
        under a published release. To replace one, commit the new image under
-       docs/screenshots/ first, then point the URL at that commit. -->
+       docs/screenshots/ first, then point the URL at that commit. Orchard's
+       listing carries the same URLs (FlatpakRelease.SCREENSHOTS, which a test
+       keeps equal to these): republish that listing after a change (RELEASE_OPS.md). -->
   <screenshots>
     <screenshot type="default">
       <image width="1281" height="800">https://raw.githubusercontent.com/vitorpamplona/amethyst/32af66f498c8270d835e7b92f1d7514224f1203a/docs/screenshots/desktop-home.png</image>

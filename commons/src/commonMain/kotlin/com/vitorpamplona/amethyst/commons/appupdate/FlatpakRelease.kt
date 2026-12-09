@@ -56,6 +56,16 @@ object FlatpakRelease {
     /** AppStream categories, the same as the metainfo's. */
     val CATEGORIES = listOf("Network", "InstantMessaging")
 
+    /**
+     * The listing's screenshots, best first: the metainfo's `<screenshot>` images, each pinned to
+     * the commit that added it so a published listing never changes under its readers. Orchard reads
+     * them from `screenshot` tags (not NIP-82's `image`) and shows them as a strip on the app page.
+     */
+    val SCREENSHOTS =
+        listOf(
+            "https://raw.githubusercontent.com/vitorpamplona/amethyst/32af66f498c8270d835e7b92f1d7514224f1203a/docs/screenshots/desktop-home.png",
+        )
+
     val DESCRIPTION =
         """
         Amethyst is a client for Nostr, an open protocol for a censorship-resistant social network. There is no central server and no company account: your identity is a cryptographic key, and your posts are signed and sent to the relays you choose.

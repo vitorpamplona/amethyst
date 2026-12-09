@@ -132,9 +132,12 @@ class FlatpakReleaseTest {
             assertEquals("beta", signed.release.tags.first { it[0] == "c" }[1])
         }
 
-    /** Tag for tag, in order, the listing orchard-publish signed for 1.19.0 on relay.orchard.rocks. */
+    /**
+     * Tag for tag, in order, the listing orchard-publish signed for 1.19.0 on relay.orchard.rocks,
+     * plus the screenshots where orchard-publish puts them (after the platforms).
+     */
     @Test
-    fun theListingIsTheLiveOne() {
+    fun theListingIsTheLiveOnePlusScreenshots() {
         val listing = FlatpakReleaseEvents.listing()
         assertTrue(listing.content.startsWith("Amethyst is a client for Nostr, an open protocol"))
         assertTrue(listing.content.endsWith("or with a public key in read-only mode."))
@@ -151,8 +154,23 @@ class FlatpakReleaseTest {
                 listOf("t", "InstantMessaging"),
                 listOf("f", "linux-x86_64"),
                 listOf("f", "linux-aarch64"),
+                listOf("screenshot", "https://raw.githubusercontent.com/vitorpamplona/amethyst/32af66f498c8270d835e7b92f1d7514224f1203a/docs/screenshots/desktop-home.png"),
             ),
             listing.tags.map { it.toList() },
         )
+    }
+
+    /** Orchard shows the same screenshots as Flathub and GNOME Software: the metainfo's, in its order. */
+    @Test
+    fun theScreenshotsAreTheMetainfos() {
+        val path = "desktopApp/packaging/flatpak/com.vitorpamplona.amethyst.Amethyst.metainfo.xml"
+        val metainfo = listOf(File("../$path"), File(path)).first { it.isFile }.readText()
+        val images =
+            Regex("<screenshot\\b.*?</screenshot>", RegexOption.DOT_MATCHES_ALL)
+                .findAll(metainfo)
+                .map { shot -> Regex("<image\\b[^>]*>([^<]+)</image>").find(shot.value)!!.groupValues[1].trim() }
+                .toList()
+        assertTrue(images.isNotEmpty())
+        assertEquals(images, FlatpakRelease.SCREENSHOTS)
     }
 }
