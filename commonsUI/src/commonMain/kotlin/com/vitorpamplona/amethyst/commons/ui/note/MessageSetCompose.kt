@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.commons.ui.note
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.model.navigation.routeFor
@@ -77,10 +77,10 @@ fun MessageSetCompose(
         )
 
     val columnModifier =
-        remember(backgroundColor.value) {
+        remember(backgroundColor) {
             Modifier
                 .fillMaxWidth()
-                .background(backgroundColor.value)
+                .drawBehind { drawRect(backgroundColor.value) }
                 .combinedClickable(
                     onClick = {
                         scope.launch {

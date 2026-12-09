@@ -69,7 +69,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.components.RemoveButton
 import com.vitorpamplona.amethyst.commons.ui.components.ShowMoreButton
-import com.vitorpamplona.amethyst.commons.ui.note.getGradient
+import com.vitorpamplona.amethyst.commons.ui.note.fadeIntoNoteBackground
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.hidesPrivateMembers
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.listTitle
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.loadPrivateItems
@@ -303,7 +303,7 @@ private fun EmojiPackGrid(
                     Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .background(getGradient(backgroundColor)),
+                        .fadeIntoNoteBackground(backgroundColor, MaterialTheme.colorScheme.background),
             ) {
                 ShowMoreButton { expanded = true }
             }

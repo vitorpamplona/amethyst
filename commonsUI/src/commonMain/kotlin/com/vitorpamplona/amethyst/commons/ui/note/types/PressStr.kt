@@ -894,7 +894,7 @@ private fun cardTint() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
  */
 @Composable
 private fun rememberCardBackground(noteBackground: MutableState<Color>): MutableState<Color> {
-    // Resolved the way getGradient() does: a transparent note background means the theme's.
+    // Resolved the way fadeIntoNoteBackground() does: a transparent note background means the theme's.
     val base = noteBackground.value.let { if (it.alpha == 0f) MaterialTheme.colorScheme.background else it.copy(alpha = 1f) }
     val color = cardTint().compositeOver(base)
     return remember(color) { mutableStateOf(color) }
