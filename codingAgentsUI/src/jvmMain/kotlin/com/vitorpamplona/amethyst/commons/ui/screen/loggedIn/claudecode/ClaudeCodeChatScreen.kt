@@ -104,6 +104,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
@@ -303,6 +304,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.feeds.rememberForeverLazyListState
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.layouts.PaneSplitter
+import com.vitorpamplona.amethyst.commons.ui.markdown.codeColors
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.LocalDockController
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ShorterTopAppBar
@@ -326,8 +328,10 @@ import com.vitorpamplona.quartz.nip34Git.status.GitStatusAppliedEvent
 import com.vitorpamplona.quartz.nip34Git.status.GitStatusClosedEvent
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /** The widest a chat column gets: past this, lines are too long to read. */
@@ -1529,16 +1533,32 @@ private fun ToolGroupRow(
     }
 }
 
+/**
+ * A tool's input or output in monospace. With a [language], the text is highlighted as that
+ * language once the highlighter is done (off the main thread; plain until then); with [numbered],
+ * leading line numbers stay gray and only the code after them is colored.
+ */
 @Composable
 internal fun CodeBlock(
     text: String,
     color: Color = Color.Unspecified,
     maxHeight: Int = 320,
+    language: String? = null,
+    numbered: Boolean = false,
 ) {
+    val colors = MaterialTheme.colorScheme.codeColors
+    val gutterColor = MaterialTheme.colorScheme.grayText
+    // Keyed, so text that grows (a command still running) never shows an older copy.
+    val shown = remember(text) { mutableStateOf(AnnotatedString(text)) }
+    if (language != null) {
+        LaunchedEffect(text, language, numbered, colors, gutterColor) {
+            shown.value = withContext(Dispatchers.Default) { highlightToolOutput(text, language, colors, gutterColor, numbered) }
+        }
+    }
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(6.dp), modifier = Modifier.fillMaxWidth()) {
         SelectionContainer {
             Text(
-                text,
+                shown.value,
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = FontFamily.Monospace,
                 color = color,
@@ -1765,7 +1785,7 @@ private fun PermissionCard(
 
                 view is ToolView.Command -> {
                     view.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText) }
-                    CodeBlock("$ " + view.command, maxHeight = 200)
+                    CodeBlock("$ " + view.command, maxHeight = 200, language = "bash")
                 }
 
                 else -> {
