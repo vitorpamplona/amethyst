@@ -565,7 +565,7 @@ class AppModules(
     // developers. See amethyst/plans/2026-07-12-resource-usage-ledger.md.
 
     /** The Amethyst assistant: one conversation, run on the user's own AI key (a phone has no agent program). */
-    val assistant by lazy { AssistantRuntime(File(appContext.filesDir, ASSISTANT_FOLDER), File(appContext.filesDir, ASSISTANT_SESSIONS_FOLDER)) }
+    val assistant by lazy { AssistantRuntime(File(appContext.filesDir, ASSISTANT_FOLDER), File(appContext.filesDir, ASSISTANT_SESSIONS_FOLDER).toOkioPath()) }
 
     val resourceUsageStore = ResourceUsageStore(File(appContext.filesDir, ResourceUsageStore.FILE_NAME))
 

@@ -18,12 +18,15 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
+@file:OptIn(ExperimentalUuidApi::class, ExperimentalAtomicApi::class)
+
 package com.vitorpamplona.amethyst.commons.claudecode
 
 import com.vitorpamplona.agents.AgentBackend
 import com.vitorpamplona.agents.AgentCapabilities
 import com.vitorpamplona.agents.AgentConnection
 import com.vitorpamplona.agents.AgentEvent
+import com.vitorpamplona.agents.AgentFile
 import com.vitorpamplona.agents.AgentInfo
 import com.vitorpamplona.agents.AgentNotInstalledException
 import com.vitorpamplona.agents.AgentSessionInfo
@@ -37,19 +40,26 @@ import com.vitorpamplona.agents.PermissionDecision
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.PermissionRequest
 import com.vitorpamplona.agents.TranscriptEntry
+import com.vitorpamplona.agents.filePath
 import com.vitorpamplona.amethyst.commons.agents.AgentProviderPresets
 import com.vitorpamplona.amethyst.commons.frontpage.isAnthropic
 import com.vitorpamplona.amethyst.commons.frontpage.isOpenAI
 import com.vitorpamplona.amethyst.commons.frontpage.listChatModelIds
 import com.vitorpamplona.amethyst.commons.frontpage.postChatCompletion
 import com.vitorpamplona.amethyst.commons.frontpage.rankModels
+import com.vitorpamplona.amethyst.commons.util.ConcurrentSet
+import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.platformFileSystem
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.nipFAAgentKeys.tags.AgentKeyTag
 import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -68,12 +78,14 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
-import java.io.File
-import java.io.IOException
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicReference
+import okio.FileSystem
+import okio.IOException
+import okio.Path
+import kotlin.concurrent.Volatile
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 /**
  * An OpenAI-compatible chat-completions endpoint: what the user's AI key (NIP-FA) reaches.
@@ -148,7 +160,7 @@ class OnlineAgentBackend(
         )
 
     /** Not a program: listed with the agents for its sessions, never offered as a coding agent. */
-    override fun executable(): File? = null
+    override fun executable(): AgentFile? = null
 
     override suspend fun start(
         options: AgentStartOptions,
@@ -166,10 +178,10 @@ class OnlineAgentBackend(
         val saved = options.resumeSessionId?.let { store.load(it) }
         val session =
             saved ?: OnlineSession(
-                id = UUID.randomUUID().toString(),
+                id = Uuid.random().toString(),
                 title = null,
-                cwd = options.cwd.path,
-                createdAt = System.currentTimeMillis(),
+                cwd = options.cwd.filePath,
+                createdAt = TimeUtils.nowMillis(),
                 model = options.model ?: models.firstOrNull(),
                 messages = emptyList(),
             )
@@ -231,7 +243,7 @@ data class OnlineSession(
     val createdAt: Long,
     val model: String?,
     val messages: List<JsonObject>,
-    val modifiedAt: Long = System.currentTimeMillis(),
+    val modifiedAt: Long = TimeUtils.nowMillis(),
 ) {
     fun info(): AgentSessionInfo {
         val prompts = messages.filter { it.str("role") == "user" }.mapNotNull { it.str("content") }
@@ -268,45 +280,56 @@ data class OnlineSession(
 
 /** The sessions of [OnlineAgentBackend]: one JSON file each in [dir]. */
 class OnlineSessionStore(
-    val dir: File,
+    val dir: Path,
+    private val fs: FileSystem = platformFileSystem,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
     private class Listed(
-        val length: Long,
-        val modified: Long,
+        val length: Long?,
+        val modified: Long?,
         val info: AgentSessionInfo?,
     )
 
+    /** Guards [listed] and [save]. */
+    private val lock = KmpLock()
+
     /** What [list] read of each file, kept while the file stays the same: the list polls every few seconds. */
-    private val listed = ConcurrentHashMap<String, Listed>()
+    private val listed = HashMap<String, Listed>()
+
+    private fun modifiedOf(path: Path): Long? = fs.metadataOrNull(path)?.lastModifiedAtMillis
 
     fun list(): List<AgentSessionInfo> {
-        val files = dir.listFiles { f -> f.isFile && f.name.endsWith(SUFFIX) }.orEmpty()
-        listed.keys.retainAll(files.mapTo(HashSet()) { it.name })
+        val files =
+            (fs.listOrNull(dir) ?: emptyList()).filter { it.name.endsWith(SUFFIX) && fs.metadataOrNull(it)?.isRegularFile == true }
+        lock.withLock { listed.keys.retainAll(files.mapTo(HashSet()) { it.name }) }
         return files
             .mapNotNull { file ->
-                val length = file.length()
-                val modified = file.lastModified()
-                val cached = listed[file.name]?.takeIf { it.length == length && it.modified == modified }
-                cached?.info ?: load(file.name.removeSuffix(SUFFIX))?.info().also { listed[file.name] = Listed(length, modified, it) }
+                val metadata = fs.metadataOrNull(file)
+                val length = metadata?.size
+                val modified = metadata?.lastModifiedAtMillis
+                val cached = lock.withLock { listed[file.name] }?.takeIf { it.length == length && it.modified == modified }
+                cached?.info ?: load(file.name.removeSuffix(SUFFIX))?.info().also { info ->
+                    lock.withLock { listed[file.name] = Listed(length, modified, info) }
+                }
             }.sortedByDescending { it.lastModified }
     }
 
     fun load(id: String): OnlineSession? {
         if (!SAFE_ID.matches(id)) return null
-        val file = File(dir, id + SUFFIX)
-        if (!file.isFile) return null
+        val file = dir / (id + SUFFIX)
+        if (fs.metadataOrNull(file)?.isRegularFile != true) return null
         return try {
-            val obj = json.parseToJsonElement(file.readText()).jsonObject
+            val obj = json.parseToJsonElement(fs.read(file) { readUtf8() }).jsonObject
+            val modified = modifiedOf(file) ?: 0L
             OnlineSession(
                 id = id,
                 title = obj.str("title"),
                 cwd = obj.str("cwd").orEmpty(),
-                createdAt = (obj["createdAt"] as? JsonPrimitive)?.longOrNull ?: file.lastModified(),
+                createdAt = (obj["createdAt"] as? JsonPrimitive)?.longOrNull ?: modified,
                 model = obj.str("model"),
                 messages = (obj["messages"] as? JsonArray)?.mapNotNull { it as? JsonObject } ?: emptyList(),
-                modifiedAt = file.lastModified(),
+                modifiedAt = modified,
             )
         } catch (e: Exception) {
             if (e is CancellationException) throw e
@@ -314,27 +337,31 @@ class OnlineSessionStore(
         }
     }
 
-    @Synchronized
-    fun save(session: OnlineSession) {
-        if (!dir.isDirectory && !dir.mkdirs()) throw IOException("Could not create $dir")
-        val body =
-            buildJsonObject {
-                session.title?.let { put("title", it) }
-                put("cwd", session.cwd)
-                put("createdAt", session.createdAt)
-                session.model?.let { put("model", it) }
-                put("messages", JsonArray(session.messages))
-            }
-        val file = File(dir, session.id + SUFFIX)
-        val temp = File(dir, session.id + SUFFIX + ".tmp")
-        temp.writeText(body.toString())
-        if (!temp.renameTo(file)) {
-            file.writeText(body.toString())
-            if (!temp.delete()) Log.w("OnlineSessionStore") { "Could not delete $temp" }
+    fun save(session: OnlineSession) =
+        lock.withLock {
+            fs.createDirectories(dir)
+            val body =
+                buildJsonObject {
+                    session.title?.let { put("title", it) }
+                    put("cwd", session.cwd)
+                    put("createdAt", session.createdAt)
+                    session.model?.let { put("model", it) }
+                    put("messages", JsonArray(session.messages))
+                }
+            val file = dir / (session.id + SUFFIX)
+            val temp = dir / (session.id + SUFFIX + ".tmp")
+            fs.write(temp) { writeUtf8(body.toString()) }
+            // Replaces the old file in one step, so a crash never leaves half a session.
+            fs.atomicMove(temp, file)
         }
-    }
 
-    fun delete(id: String): Boolean = SAFE_ID.matches(id) && File(dir, id + SUFFIX).delete()
+    fun delete(id: String): Boolean {
+        if (!SAFE_ID.matches(id)) return false
+        val file = dir / (id + SUFFIX)
+        if (!fs.exists(file)) return false
+        fs.delete(file)
+        return true
+    }
 
     companion object {
         private const val SUFFIX = ".json"
@@ -363,8 +390,9 @@ class OnlineAgentConnection(
      * the session or switches its model from another thread, and a plain read-copy-write there
      * would put back the history it read, dropping a message the turn had just added.
      */
-    private val current = AtomicReference(session)
-    private val session: OnlineSession get() = current.get()
+    private var current = session
+    private val currentLock = KmpLock()
+    private val session: OnlineSession get() = currentLock.withLock { current }
 
     /** Saves one at a time, each the history as it is then: a slower save never writes an older one over a newer. */
     private val saves = Mutex()
@@ -386,8 +414,9 @@ class OnlineAgentConnection(
     private val turns = Mutex()
 
     /** The turn running and the ones queued behind it: Stop ends them all. */
-    private val jobs: MutableSet<Job> = ConcurrentHashMap.newKeySet()
-    private val answers = ConcurrentHashMap<String, CompletableDeferred<PermissionDecision>>()
+    private val jobs = ConcurrentSet<Job>()
+    private val answers = HashMap<String, CompletableDeferred<PermissionDecision>>()
+    private val answersLock = KmpLock()
 
     /** Set once the running turn has said it ended: a stop that races its own end says so once. */
     private val ended = AtomicBoolean(false)
@@ -403,8 +432,8 @@ class OnlineAgentConnection(
             scope.launch(Dispatchers.IO) {
                 turns.withLock { runTurn(text, images) }
             }
-        jobs += job
-        job.invokeOnCompletion { jobs -= job }
+        jobs.add(job)
+        job.invokeOnCompletion { jobs.remove(job) }
     }
 
     private suspend fun endTurn(event: AgentEvent.TurnEnded) {
@@ -415,7 +444,7 @@ class OnlineAgentConnection(
         text: String,
         images: List<ImageInput>,
     ) {
-        ended.set(false)
+        ended.store(false)
         out.send(AgentEvent.SessionStarted(session.id, session.model, PermissionMode.DEFAULT))
         append(
             if (images.isEmpty()) {
@@ -533,7 +562,7 @@ class OnlineAgentConnection(
 
     /** Runs one call, asking first when it must; null when the user stopped the turn. */
     private suspend fun runCall(call: JsonObject): HostToolResult? {
-        val id = call.str("id") ?: UUID.randomUUID().toString()
+        val id = call.str("id") ?: Uuid.random().toString()
         val function = call["function"] as? JsonObject
         val name = function?.str("name").orEmpty()
         val input =
@@ -552,7 +581,7 @@ class OnlineAgentConnection(
         if (name !in preApproved || server.alwaysAsks(tool)) {
             val strict = server.alwaysAsks(tool)
             val answer = CompletableDeferred<PermissionDecision>()
-            answers[id] = answer
+            answersLock.withLock { answers[id] = answer }
             out.send(
                 AgentEvent.ApprovalRequested(
                     PermissionRequest(
@@ -591,10 +620,10 @@ class OnlineAgentConnection(
         return server.call(tool, arguments)
     }
 
-    private fun update(change: (OnlineSession) -> OnlineSession): OnlineSession = current.updateAndGet(change)
+    private fun update(change: (OnlineSession) -> OnlineSession): OnlineSession = currentLock.withLock { change(current).also { current = it } }
 
     private suspend fun append(message: JsonObject) {
-        update { it.copy(messages = it.messages + message, modifiedAt = System.currentTimeMillis()) }
+        update { it.copy(messages = it.messages + message, modifiedAt = TimeUtils.nowMillis()) }
         save()
     }
 
@@ -618,13 +647,13 @@ class OnlineAgentConnection(
         request: PermissionRequest,
         decision: PermissionDecision,
     ) {
-        answers.remove(request.requestId)?.complete(decision)
+        answersLock.withLock { answers.remove(request.requestId) }?.complete(decision)
     }
 
     override suspend fun interrupt() {
-        answers.values.forEach { it.complete(PermissionDecision.Deny("Stopped by the user.", interrupt = true)) }
-        answers.clear()
-        jobs.forEach { it.cancel() }
+        val pending = answersLock.withLock { answers.values.toList().also { answers.clear() } }
+        pending.forEach { it.complete(PermissionDecision.Deny("Stopped by the user.", interrupt = true)) }
+        jobs.snapshot().forEach { it.cancel() }
     }
 
     override suspend fun setPermissionMode(mode: PermissionMode) {}
@@ -640,14 +669,14 @@ class OnlineAgentConnection(
     }
 
     override suspend fun close(): Int? {
-        jobs.toList().forEach { it.join() }
+        jobs.snapshot().forEach { it.join() }
         kill()
         return 0
     }
 
     override fun kill() {
         running = false
-        jobs.forEach { it.cancel() }
+        jobs.snapshot().forEach { it.cancel() }
         out.close()
     }
 

@@ -32,6 +32,7 @@ import com.vitorpamplona.amethyst.commons.settings.registry.SettingsRegistry
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import kotlin.concurrent.Volatile
 
 /**
  * Amethyst's settings as tools Claude can use: find a setting, explain it, change it (with the

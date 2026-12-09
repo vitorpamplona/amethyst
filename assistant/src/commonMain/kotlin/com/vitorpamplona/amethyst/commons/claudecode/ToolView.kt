@@ -21,6 +21,12 @@
 package com.vitorpamplona.amethyst.commons.claudecode
 
 import androidx.compose.runtime.Immutable
+import com.vitorpamplona.agents.AgentFile
+import com.vitorpamplona.agents.absoluteFilePath
+import com.vitorpamplona.agents.filePath
+import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.platformFileSystem
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip34Git.patch.ParsedPatch
 import com.vitorpamplona.quartz.nip34Git.patch.UnifiedDiffParser
 import kotlinx.serialization.json.Json
@@ -28,8 +34,9 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
-import java.io.File
-import java.io.IOException
+import okio.IOException
+import okio.Path
+import okio.Path.Companion.toPath
 
 /** A tool call made readable: what it changes, runs or looks at, instead of its JSON input. */
 @Immutable
@@ -80,10 +87,11 @@ object ToolViews {
 
     /**
      * Views already worked out, by call: a chat row that scrolls back into view would otherwise
-     * read its file, diff it and parse the diff again. Least recently used first; bounded by
-     * count and by the size of the diffs it holds ([cachedChars]).
+     * read its file, diff it and parse the diff again. Least recently used first (a hit moves to
+     * the end, [hit]); bounded by count and by the size of the diffs it holds ([cachedChars]).
      */
-    private val cache = LinkedHashMap<String, ToolView>(64, 0.75f, true)
+    private val cache = LinkedHashMap<String, ToolView>(64)
+    private val cacheLock = KmpLock()
     private var cachedChars = 0L
 
     private fun weight(view: ToolView) = (view as? ToolView.FileChange)?.diff?.length?.toLong() ?: 0L
@@ -95,14 +103,15 @@ object ToolViews {
     fun cached(
         name: String,
         input: String,
-        cwd: File?,
+        cwd: AgentFile?,
         pending: Boolean,
     ): ToolView {
         val key = cacheKey(name, input, cwd, pending)
-        synchronized(cache) { cache[key] }?.let { return it }
+        cacheLock.withLock { hit(key) }?.let { return it }
         val view = of(name, input, cwd, pending)
         (view as? ToolView.FileChange)?.patch
-        synchronized(cache) {
+        cacheLock.withLock {
+            cache.remove(key)?.let { cachedChars -= weight(it) }
             cache.put(key, view)?.let { cachedChars -= weight(it) }
             cachedChars += weight(view)
             val oldest = cache.entries.iterator()
@@ -118,9 +127,12 @@ object ToolViews {
     fun peek(
         name: String,
         input: String,
-        cwd: File?,
+        cwd: AgentFile?,
         pending: Boolean,
-    ): ToolView? = synchronized(cache) { cache[cacheKey(name, input, cwd, pending)] }
+    ): ToolView? = cacheLock.withLock { hit(cacheKey(name, input, cwd, pending)) }
+
+    /** The cached view for [key], moved to the newest end. Under [cacheLock]. */
+    private fun hit(key: String): ToolView? = cache.remove(key)?.also { cache[key] = it }
 
     /**
      * A key that doesn't hold the input itself (a write's input is the whole file): its length,
@@ -129,14 +141,14 @@ object ToolViews {
     private fun cacheKey(
         name: String,
         input: String,
-        cwd: File?,
+        cwd: AgentFile?,
         pending: Boolean,
-    ) = "$pending\u0000$name\u0000${cwd?.path}\u0000${input.length}\u0000${input.hashCode()}\u0000${input.take(KEY_ENDS)}\u0000${input.takeLast(KEY_ENDS)}"
+    ) = "$pending\u0000$name\u0000${cwd?.filePath}\u0000${input.length}\u0000${input.hashCode()}\u0000${input.take(KEY_ENDS)}\u0000${input.takeLast(KEY_ENDS)}"
 
     fun cached(
         name: String,
         input: JsonObject,
-        cwd: File?,
+        cwd: AgentFile?,
         pending: Boolean,
     ): ToolView = cached(name, input.toString(), cwd, pending)
 
@@ -144,7 +156,7 @@ object ToolViews {
     fun of(
         name: String,
         input: String,
-        cwd: File?,
+        cwd: AgentFile?,
         pending: Boolean = false,
     ): ToolView {
         val obj =
@@ -164,7 +176,7 @@ object ToolViews {
     fun of(
         name: String,
         input: JsonObject,
-        cwd: File?,
+        cwd: AgentFile?,
         pending: Boolean = false,
     ): ToolView =
         when (name) {
@@ -222,7 +234,7 @@ object ToolViews {
      */
     private fun applyPatch(
         input: JsonObject,
-        cwd: File?,
+        cwd: AgentFile?,
     ): ToolView.FileChange? {
         val changes = (input["changes"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
         if (changes.isEmpty()) return null
@@ -265,24 +277,24 @@ object ToolViews {
     /** [path] from the session's folder when it is inside it, as the user thinks of the file. */
     fun relative(
         path: String,
-        cwd: File?,
+        cwd: AgentFile?,
     ): String {
         if (cwd == null) return path
         // On Windows an agent may write either separator, or both in one path.
-        val base = cwd.absolutePath.replace('\\', '/').trimEnd('/') + "/"
+        val base = cwd.absoluteFilePath.replace('\\', '/').trimEnd('/') + "/"
         val normalized = path.replace('\\', '/')
         return if (normalized.startsWith(base)) normalized.removePrefix(base) else path
     }
 
     private fun edit(
         input: JsonObject,
-        cwd: File?,
+        cwd: AgentFile?,
         pending: Boolean,
         edits: List<JsonObject>,
     ): ToolView? {
         val path = input.str("file_path") ?: return null
         val shown = relative(path, cwd)
-        val current = readSmall(File(path))
+        val current = readSmall(path.toPath())
         val hunks = StringBuilder()
         var added = 0
         var removed = 0
@@ -303,14 +315,14 @@ object ToolViews {
 
     private fun write(
         input: JsonObject,
-        cwd: File?,
+        cwd: AgentFile?,
         pending: Boolean,
     ): ToolView? {
         val path = input.str("file_path") ?: return null
         val content = input.str("content") ?: return null
         val shown = relative(path, cwd)
         // Before it runs, a write over a file is compared with that file; after, the old text is gone.
-        val before = if (pending) readSmall(File(path)) else null
+        val before = if (pending) readSmall(path.toPath()) else null
         val diff = LineDiff.unified(before?.let(::lines).orEmpty(), lines(content), 1, 1)
         if (diff.hunks.isEmpty()) return null
         val newFile = before == null
@@ -333,9 +345,10 @@ object ToolViews {
 
     fun lines(text: String): List<String> = if (text.isEmpty()) emptyList() else text.removeSuffix("\n").split('\n')
 
-    private fun readSmall(file: File): String? =
+    private fun readSmall(file: Path): String? =
         try {
-            if (file.isFile && file.length() <= MAX_READ) file.readText() else null
+            val metadata = platformFileSystem.metadataOrNull(file)
+            if (metadata?.isRegularFile == true && (metadata.size ?: 0) <= MAX_READ) platformFileSystem.read(file) { readUtf8() } else null
         } catch (e: IOException) {
             null
         }

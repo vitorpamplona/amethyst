@@ -21,6 +21,8 @@
 package com.vitorpamplona.amethyst.commons.claudecode
 
 import com.vitorpamplona.amethyst.commons.devtools.RelayConsoleViewModel
+import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.WebSocket
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.WebSocketListener
@@ -32,8 +34,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicLong
+import kotlin.concurrent.Volatile
 
 /** One frame of a [RelaySession], either way, or a line about the connection itself. */
 class SessionFrame(
@@ -67,7 +68,7 @@ class RelaySession(
 
     // Frames arrive on the socket's thread while tools read them: one lock over the buffer, and
     // [latest] (the newest sequence number) for waiters, so neither side copies or rescans it.
-    private val lock = Any()
+    private val lock = KmpLock()
     private val buffer = ArrayDeque<SessionFrame>()
     private var nextSeq = 1L
     private val latest = MutableStateFlow(0L)
@@ -134,7 +135,7 @@ class RelaySession(
     }
 
     /** Every frame still kept, oldest first. */
-    fun frames(): List<SessionFrame> = synchronized(lock) { buffer.toList() }
+    fun frames(): List<SessionFrame> = lock.withLock { buffer.toList() }
 
     /** Waits up to [timeoutMs] for the socket to open or fail; the state it ended in. */
     suspend fun awaitConnected(timeoutMs: Long): State = withTimeoutOrNull(timeoutMs) { _state.first { it != State.CONNECTING } } ?: _state.value
@@ -164,7 +165,7 @@ class RelaySession(
 
     /** The frames after [seq], oldest first. */
     private fun after(seq: Long): List<SessionFrame> =
-        synchronized(lock) {
+        lock.withLock {
             // Sequence numbers rise by one, so the first frame after [seq] sits at a known offset.
             val first = buffer.firstOrNull()?.seq ?: return emptyList()
             val from = (seq + 1 - first).coerceAtLeast(0).toInt()
@@ -213,7 +214,7 @@ class RelaySession(
         text: String,
     ) {
         val seq =
-            synchronized(lock) {
+            lock.withLock {
                 val frame = SessionFrame(nextSeq++, direction, text, TimeUtils.nowMillis())
                 buffer.addLast(frame)
                 if (buffer.size > maxFrames) buffer.removeFirst()
@@ -231,15 +232,16 @@ class RelaySession(
 class RelaySessions(
     private val max: Int = MAX_SESSIONS,
 ) {
-    private val sessions = ConcurrentHashMap<String, RelaySession>()
-    private val counter = AtomicLong(0)
+    /** Guards [sessions] and [counter]. */
+    private val opening = KmpLock()
+    private val sessions = HashMap<String, RelaySession>()
+    private var counter = 0L
 
     // Tool calls may run in parallel: the limit holds across them.
-    private val opening = Any()
 
-    fun all(): List<RelaySession> = sessions.values.sortedBy { it.id.drop(1).toLongOrNull() ?: 0 }
+    fun all(): List<RelaySession> = opening.withLock { sessions.values.toList() }.sortedBy { it.id.drop(1).toLongOrNull() ?: 0 }
 
-    operator fun get(id: String?): RelaySession? = id?.trim()?.let { sessions[it] }
+    operator fun get(id: String?): RelaySession? = id?.trim()?.let { opening.withLock { sessions[it] } }
 
     /** Opens a new session to [relay], or null when [max] are open already. */
     fun open(
@@ -247,24 +249,24 @@ class RelaySessions(
         builder: WebsocketBuilder,
     ): RelaySession? {
         val session =
-            synchronized(opening) {
+            opening.withLock {
                 // At the limit, sessions that already closed make room (their last frames are lost then).
                 if (sessions.size >= max) sessions.values.filter { it.state.value == RelaySession.State.CLOSED }.forEach { sessions.remove(it.id) }
                 if (sessions.size >= max) return null
-                RelaySession("s" + counter.incrementAndGet(), relay, builder).also { sessions[it.id] = it }
+                RelaySession("s" + (++counter), relay, builder).also { sessions[it.id] = it }
             }
         session.open()
         return session
     }
 
     fun close(id: String): Boolean {
-        val session = sessions.remove(id) ?: return false
+        val session = opening.withLock { sessions.remove(id) } ?: return false
         session.close()
         return true
     }
 
     fun closeAll() {
-        sessions.keys.toList().forEach(::close)
+        opening.withLock { sessions.keys.toList() }.forEach(::close)
     }
 
     companion object {

@@ -18,6 +18,8 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
+@file:OptIn(ExperimentalUuidApi::class)
+
 package com.vitorpamplona.amethyst.commons.claudecode
 
 import com.vitorpamplona.agents.HostTool
@@ -39,6 +41,7 @@ import com.vitorpamplona.amethyst.commons.polls.isZapPollClosed
 import com.vitorpamplona.amethyst.commons.richtext.RichTextParser
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPost
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStatus
+import com.vitorpamplona.amethyst.commons.search.calendar.LocalClock
 import com.vitorpamplona.amethyst.commons.service.pow.PoWReplay
 import com.vitorpamplona.amethyst.commons.service.upload.FileHeader
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
@@ -107,14 +110,8 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.OffsetDateTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
-import java.util.UUID
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 /**
  * Everything the app's composers publish, as tools: a note with the composer's options, a quote,
@@ -888,7 +885,7 @@ class PostingToolServer(
         val relays = account.privateStorageRelayList.flow.value + account.localRelayList.flow.value
         if (relays.isEmpty()) return HostToolResult("Not saved: the user has no private or local relays to keep drafts on. They can add some in Settings › Relays.", isError = true)
         val (template, _) = noteTemplate(options, null)
-        val id = UUID.randomUUID().toString()
+        val id = Uuid.random().toString()
         account.createAndSendDraftInner(id, template)
         return HostToolResult("Saved the draft $id. It shows in the Drafts screen, where the user can open, finish and post it.")
     }
@@ -925,7 +922,7 @@ class PostingToolServer(
             val (event, relays, _) = account.createPostEvent(ready)
             store.add(
                 ScheduledPost(
-                    id = UUID.randomUUID().toString(),
+                    id = Uuid.random().toString(),
                     accountPubkey = event.pubKey,
                     signedEventJson = event.toJson(),
                     relayUrls = relays.map { it.url },
@@ -1265,7 +1262,7 @@ class PostingToolServer(
         fun scheduleTimeOf(
             arguments: JsonObject,
             now: Long = TimeUtils.now(),
-            zone: ZoneId = ZoneId.systemDefault(),
+            zone: String = LocalClock.zoneId(),
         ): Long? {
             arguments.long("in_minutes")?.let { return now + it * 60 }
             return arguments.string("at")?.let { parseTime(it, zone) } ?: (arguments["at"] as? JsonPrimitive)?.content?.toLongOrNull()
@@ -1274,41 +1271,22 @@ class PostingToolServer(
         /**
          * A moment as epoch seconds from what a model writes: epoch seconds, an ISO-8601 instant or
          * date-time with an offset, or a local date-time (`2026-12-24T09:00`, `2026-12-24 09:00`) or
-         * date in [zone].
+         * date in [zone] (an IANA zone id).
          */
         fun parseTime(
             text: String,
-            zone: ZoneId,
+            zone: String,
         ): Long? {
             val value = text.trim()
             if (value.isEmpty()) return null
             value.toLongOrNull()?.let { return if (it > 100_000_000_000L) it / 1000 else it }
-            val iso = value.replace(' ', 'T')
-            return try {
-                OffsetDateTime.parse(iso).toEpochSecond()
-            } catch (_: DateTimeParseException) {
-                try {
-                    Instant.parse(iso).epochSecond
-                } catch (_: DateTimeParseException) {
-                    try {
-                        LocalDateTime.parse(iso).atZone(zone).toEpochSecond()
-                    } catch (_: DateTimeParseException) {
-                        try {
-                            LocalDate.parse(iso).atStartOfDay(zone).toEpochSecond()
-                        } catch (_: DateTimeParseException) {
-                            null
-                        }
-                    }
-                }
-            }
+            return AssistantTime.parseIso(value.replace(' ', 'T'), zone)
         }
-
-        private val TIME_FORMAT = DateTimeFormatter.ofPattern("EEE yyyy-MM-dd HH:mm z")
 
         fun formatTime(
             epochSeconds: Long,
-            zone: ZoneId = ZoneId.systemDefault(),
-        ): String = TIME_FORMAT.format(Instant.ofEpochSecond(epochSeconds).atZone(zone))
+            zone: String = LocalClock.zoneId(),
+        ): String = AssistantTime.format(epochSeconds, zone)
 
         private fun schema(json: String) = Json.parseToJsonElement(json).jsonObject
 

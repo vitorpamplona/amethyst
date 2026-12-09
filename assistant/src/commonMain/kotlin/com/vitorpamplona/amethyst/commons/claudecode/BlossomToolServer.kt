@@ -27,6 +27,7 @@ import com.vitorpamplona.agents.ImageInput
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuilder
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomBlobClient
+import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -37,23 +38,15 @@ import com.vitorpamplona.quartz.utils.Hex
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import okhttp3.coroutines.executeAsync
-import java.io.File
+import okio.Path.Companion.toPath
 import kotlin.io.encoding.Base64
 
 /**
@@ -184,7 +177,7 @@ class BlossomToolServer(
                     holder.trimEnd('/') + "/" + hash
                 }
         if (!url.startsWith("https://") && !url.startsWith("http://")) return HostToolResult("$url isn't an http(s) link.", isError = true)
-        val response = execute(httpClients().okHttpClientForImage(url), Request.Builder().url(url).build(), MAX_DOWNLOAD_BYTES)
+        val response = httpClients().sendRaw(RawRequest("GET", url), upload = false, maxBytes = MAX_DOWNLOAD_BYTES)
         val expected = hashOf(url) ?: hashOf(arguments.string("hash"))
         val actual = response.body?.let { Hex.encode(sha256(it)) }
         val text = StringBuilder("GET $url → ${response.code}\n")
@@ -283,11 +276,12 @@ class BlossomToolServer(
         if (readOnly && method !in READ_METHODS) return HostToolResult("$GET only sends GET or HEAD; use $HTTP for $method.", isError = true)
         if (method !in METHODS) return HostToolResult("Method must be one of ${METHODS.joinToString()}.", isError = true)
 
-        val builder = Request.Builder().url(url)
+        val headers = ArrayList<Pair<String, String>>()
         (arguments["headers"] as? JsonObject)?.forEach { (name, value) ->
             val v = (value as? JsonPrimitive)?.content ?: return@forEach
             if (name.equals("Authorization", ignoreCase = true)) return HostToolResult("Set the authorization with `auth`, which signs it with the user's key.", isError = true)
-            builder.header(name, v)
+            headers.removeAll { it.first.equals(name, ignoreCase = true) }
+            headers += name to v
         }
 
         val body =
@@ -322,13 +316,15 @@ class BlossomToolServer(
                     expiration = TimeUtils.now() + expiresIn,
                 )
             val signed = account.signer.sign(template)
-            builder.header("Authorization", signed.toAuthorizationHeader())
+            headers += "Authorization" to signed.toAuthorizationHeader()
         }
 
-        val requestBody = body?.let { it.bytes.toRequestBody(it.contentType.toMediaTypeOrNull()) } ?: if (method in BODY_METHODS) ByteArray(0).toRequestBody(null) else null
-        builder.method(method, requestBody)
-        val client = if (readOnly) httpClients().okHttpClientForImage(url) else httpClients().okHttpClientForUploads(url)
-        val response = execute(client, builder.build(), MAX_RAW_BYTES)
+        val response =
+            httpClients().sendRaw(
+                RawRequest(method, url, headers, body?.bytes, body?.contentType),
+                upload = !readOnly,
+                maxBytes = MAX_RAW_BYTES,
+            )
         val text = StringBuilder("$method $url → ${response.code} ${response.message}\n")
         response.headers.forEach { (name, value) -> text.append("$name: $value\n") }
         val bytes = response.body
@@ -344,38 +340,6 @@ class BlossomToolServer(
     }
 
     // ---- helpers ----
-
-    private class Fetched(
-        val code: Int,
-        val message: String,
-        val contentType: String?,
-        val headers: List<Pair<String, String>>,
-        val body: ByteArray?,
-        val truncated: Boolean,
-    )
-
-    private suspend fun execute(
-        client: OkHttpClient,
-        request: Request,
-        maxBytes: Int,
-    ): Fetched =
-        // executeAsync cancels the call, body read included, when the tool call is stopped.
-        client.newCall(request).executeAsync().use { response ->
-            withContext(Dispatchers.IO) {
-                val source = response.body.source()
-                source.request(maxBytes.toLong() + 1)
-                val available = source.buffer.size
-                val body = if (request.method == "HEAD") null else source.readByteArray(minOf(available, maxBytes.toLong()))
-                Fetched(
-                    code = response.code,
-                    message = response.message,
-                    contentType = response.header("Content-Type"),
-                    headers = response.headers.map { it.first to it.second },
-                    body = body,
-                    truncated = available > maxBytes,
-                )
-            }
-        }
 
     /** The first of [servers] that holds [hash], asking them all at once; null when none does. */
     private suspend fun firstHolding(
@@ -405,10 +369,12 @@ class BlossomToolServer(
         val given = arguments.string("content_type")?.trim()?.takeIf { it.isNotEmpty() }
         return when {
             path != null -> {
-                val file = File(path)
-                if (!file.isFile) return Parsed.Problem("There is no file at $path.")
-                if (file.length() > MAX_UPLOAD_BYTES) return Parsed.Problem("$path is ${sizeOf(file.length())}; at most ${sizeOf(MAX_UPLOAD_BYTES.toLong())} here. The app's upload screen takes larger files.")
-                Parsed.Ok(Blob(file.name, file.readBytes(), given ?: typeOfName(file.name)))
+                val file = path.toPath()
+                val metadata = platformFileSystem.metadataOrNull(file)
+                if (metadata?.isRegularFile != true) return Parsed.Problem("There is no file at $path.")
+                val length = metadata.size ?: 0L
+                if (length > MAX_UPLOAD_BYTES) return Parsed.Problem("$path is ${sizeOf(length)}; at most ${sizeOf(MAX_UPLOAD_BYTES.toLong())} here. The app's upload screen takes larger files.")
+                Parsed.Ok(Blob(file.name, platformFileSystem.read(file) { readByteArray() }, given ?: typeOfName(file.name)))
             }
 
             text != null -> {
@@ -450,9 +416,9 @@ class BlossomToolServer(
         val servers = (serversOf(arguments) as? Parsed.Ok)?.value?.let(::itemsOf)
         return when (tool) {
             UPLOAD -> {
-                val name = arguments.string("path")?.let { File(it).name } ?: arguments.string("text")?.let { snippetOf(it) }
+                val name = arguments.string("path")?.let { it.toPath().name } ?: arguments.string("text")?.let { snippetOf(it) }
                 val bytes =
-                    arguments.string("path")?.let { File(it).takeIf { f -> f.isFile }?.length() } ?: arguments
+                    arguments.string("path")?.let { platformFileSystem.metadataOrNull(it.toPath())?.takeIf { m -> m.isRegularFile }?.size } ?: arguments
                         .string("text")
                         ?.encodeToByteArray()
                         ?.size
@@ -546,7 +512,7 @@ class BlossomToolServer(
                 bytes == null -> "unknown size"
                 bytes < 1024 -> "$bytes B"
                 bytes < 1024 * 1024 -> "${bytes / 1024} KB"
-                else -> "${"%.1f".format(bytes / (1024.0 * 1024.0))} MB"
+                else -> "${AssistantTime.oneDecimal(bytes / (1024.0 * 1024.0))} MB"
             }
 
         /** The start of [bytes] as text, decoding only what is shown: a 20 MB log isn't decoded whole. */

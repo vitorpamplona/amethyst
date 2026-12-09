@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.assistant
 
 import com.vitorpamplona.agents.AgentBackend
+import com.vitorpamplona.agents.AgentFile
 import com.vitorpamplona.agents.HostToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.AccountToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.AssistantTools
@@ -32,7 +33,7 @@ import com.vitorpamplona.amethyst.commons.claudecode.SettingsToolServer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import java.io.File
+import okio.Path
 
 /**
  * The assistant of one app process: its tools, bound to whichever screen shows it now ([bind]); the
@@ -43,9 +44,9 @@ import java.io.File
  */
 class AssistantRuntime(
     /** Where the conversation runs and is saved: a folder of its own, so a session saved there is the assistant's. */
-    val folder: File,
+    val folder: AgentFile,
     /** Where the key backend saves its conversations. */
-    sessionsDir: File,
+    sessionsDir: Path,
     private val agents: List<AgentBackend> = emptyList(),
     /** Whether this platform binds the screen tools ([ScreenToolServer]). */
     private val hasScreenTools: Boolean = false,

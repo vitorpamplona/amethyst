@@ -144,7 +144,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
-import java.time.Instant
+import kotlin.time.Instant
 
 /**
  * Reads the parts of Amethyst that [AccountToolServer] doesn't: bookmarks, pins, lists, follows,
@@ -846,7 +846,7 @@ class ReadingToolServer(
                     it.zapAmountReceived()?.let { sats -> appendLine("Zaps received: $sats sats") }
                     it.zapAmountSent()?.let { sats -> appendLine("Zaps sent: $sats sats") }
                     it.reportsCountReceived()?.let { reports -> appendLine("Reports against them: $reports") }
-                    it.firstCreatedAt()?.let { first -> appendLine("First seen: ${Instant.ofEpochSecond(first)}") }
+                    it.firstCreatedAt()?.let { first -> appendLine("First seen: ${Instant.fromEpochSeconds(first)}") }
                     it.topics().takeIf { topics -> topics.isNotEmpty() }?.let { topics -> appendLine("Topics: " + topics.joinToString(", ")) }
                 }
             }.trimEnd(),
@@ -893,7 +893,7 @@ class ReadingToolServer(
             event.tags
                 .firstOrNull { it.size > 1 && it[0] == "start" }
                 ?.get(1)
-                ?.let { start -> start.toLongOrNull()?.let { Instant.ofEpochSecond(it).toString() } ?: start }
+                ?.let { start -> start.toLongOrNull()?.let { Instant.fromEpochSeconds(it).toString() } ?: start }
         val details =
             (starts?.let { " · starts $it" } ?: "") +
                 (event as? LiveActivitiesEvent)?.let { live -> " · " + (live.status()?.code ?: "unknown status") + (live.currentParticipants()?.let { " · $it watching" } ?: "") }.orEmpty()

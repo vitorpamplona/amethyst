@@ -15,6 +15,9 @@ plugins {
 }
 
 kotlin {
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
     jvm {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_21)
@@ -39,6 +42,9 @@ kotlin {
         }
     }
 
+    iosArm64()
+    iosSimulatorArm64()
+
     sourceSets {
         commonMain {
             dependencies {
@@ -57,15 +63,33 @@ kotlin {
                 implementation(libs.jetbrains.compose.runtime)
                 implementation(libs.androidx.lifecycle.viewmodel)
                 implementation(libs.okio)
-                // Lists the headlines of the agent's front page (ObserverToolServer.sectionsOf);
-                // already `:commons`'s jvmAndroid dependency (MIT).
-                implementation(libs.jsoup)
-                // Raw HTTP to Blossom servers (BlossomToolServer), on the app's own OkHttp clients
-                // (IRoleBasedHttpClientBuilder); already `:commons`'s jvmAndroid dependency (Apache-2.0).
-                implementation(libs.okhttp)
-                implementation(libs.okhttpCoroutines)
             }
         }
+        val jvmAndroid =
+            create("jvmAndroid") {
+                dependsOn(commonMain.get())
+                dependencies {
+                    // Lists the headlines of the agent's front page (ObserverToolServer.sectionsOf);
+                    // already `:commons`'s jvmAndroid dependency (MIT).
+                    implementation(libs.jsoup)
+                    // Raw HTTP to Blossom servers (BlossomToolServer), on the app's own OkHttp clients
+                    // (IRoleBasedHttpClientBuilder); already `:commons`'s jvmAndroid dependency (Apache-2.0).
+                    implementation(libs.okhttp)
+                    implementation(libs.okhttpCoroutines)
+                }
+            }
+        jvmMain.get().dependsOn(jvmAndroid)
+        androidMain.get().dependsOn(jvmAndroid)
+        val iosMain =
+            create("iosMain") {
+                dependsOn(commonMain.get())
+                dependencies {
+                    // The same HTTP as the rest of the iOS app (commons' RoleBasedKtorClients).
+                    implementation(libs.ktor.client.core)
+                }
+            }
+        getByName("iosArm64Main").dependsOn(iosMain)
+        getByName("iosSimulatorArm64Main").dependsOn(iosMain)
         jvmTest {
             dependencies {
                 implementation(libs.kotlin.test)

@@ -24,6 +24,7 @@ import androidx.compose.runtime.Immutable
 import com.vitorpamplona.agents.AgentBackend
 import com.vitorpamplona.agents.AgentConnection
 import com.vitorpamplona.agents.AgentEvent
+import com.vitorpamplona.agents.AgentFile
 import com.vitorpamplona.agents.AgentStartOptions
 import com.vitorpamplona.agents.ContentBlock
 import com.vitorpamplona.agents.HostToolServer
@@ -31,12 +32,15 @@ import com.vitorpamplona.agents.ImageInput
 import com.vitorpamplona.agents.PermissionDecision
 import com.vitorpamplona.agents.PermissionRequest
 import com.vitorpamplona.agents.TranscriptEntry
+import com.vitorpamplona.agents.filePath
 import com.vitorpamplona.amethyst.commons.claudecode.ApprovalCard
 import com.vitorpamplona.amethyst.commons.claudecode.ApprovalCards
+import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -47,8 +51,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
-import java.io.File
-import java.io.IOException
+import okio.IOException
+import okio.Path.Companion.toPath
 
 /** One row of the assistant's conversation. */
 @Immutable
@@ -131,7 +135,7 @@ data class AssistantChatState(
  * nothing else, and every call outside [preApproved] waiting for the user's answer.
  */
 class AssistantChat(
-    private val folder: File,
+    private val folder: AgentFile,
     private val agent: () -> AgentBackend?,
     private val tools: List<HostToolServer>,
     private val preApproved: List<String>,
@@ -240,7 +244,11 @@ class AssistantChat(
                 preApprovedTools = preApproved,
                 instructions = instructions,
             )
-        if (!folder.isDirectory && !folder.mkdirs()) Log.w(TAG) { "Could not create $folder" }
+        try {
+            platformFileSystem.createDirectories(folder.filePath.toPath())
+        } catch (e: IOException) {
+            Log.w(TAG, "Could not create $folder", e)
+        }
         val started = withContext(Dispatchers.IO) { chosen.start(options, scope) }
         connection = started
         running = chosen

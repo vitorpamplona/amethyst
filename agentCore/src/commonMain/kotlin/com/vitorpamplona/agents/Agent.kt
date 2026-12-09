@@ -22,8 +22,7 @@ package com.vitorpamplona.agents
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
-import java.io.File
-import java.io.IOException
+import okio.IOException
 
 /** What happens in an agent's session, as the chat shows it. Each agent's client reads its own protocol into these. */
 sealed interface AgentEvent {
@@ -161,12 +160,12 @@ interface AgentConnection {
 }
 
 /** Puts [dirs] first on this environment's PATH, keeping the rest in order without repeats. */
-fun MutableMap<String, String>.putPathFirst(dirs: List<File>) {
+fun MutableMap<String, String>.putPathFirst(dirs: List<AgentFile>) {
     if (dirs.isEmpty()) return
     val key = keys.firstOrNull { it.equals("PATH", ignoreCase = true) } ?: "PATH"
-    val first = dirs.map { it.path }
-    val rest = this[key].orEmpty().split(File.pathSeparator).filter { it.isNotBlank() && it !in first }
-    this[key] = (first.distinct() + rest).joinToString(File.pathSeparator)
+    val first = dirs.map { it.filePath }
+    val rest = this[key].orEmpty().split(pathListSeparator).filter { it.isNotBlank() && it !in first }
+    this[key] = (first.distinct() + rest).joinToString(pathListSeparator)
 }
 
 /**
@@ -180,7 +179,7 @@ fun interface CommandGuard {
 
 /** How to start an agent for a chat. Each backend maps these to its own flags or requests. */
 data class AgentStartOptions(
-    val cwd: File,
+    val cwd: AgentFile,
     val resumeSessionId: String? = null,
     /** With [resumeSessionId]: go on in a new session that starts as a copy of that one. */
     val forkSession: Boolean = false,
@@ -191,7 +190,7 @@ data class AgentStartOptions(
     /** Extra environment for the process and the commands it runs. */
     val environment: Map<String, String> = emptyMap(),
     /** Folders put first on the PATH of the process and the commands it runs, ahead of [environment]'s. */
-    val pathFirst: List<File> = emptyList(),
+    val pathFirst: List<AgentFile> = emptyList(),
     /**
      * Run inside this container instead of on this machine: [cwd] and the other folders are the
      * container's paths, the agent is the one installed in its image, and [pathFirst] is ignored.
@@ -201,7 +200,7 @@ data class AgentStartOptions(
      * More folders the agent works in besides [cwd], whose own instructions and skills it should
      * load (a workstream's clones). Agents with no such notion ignore it.
      */
-    val additionalDirectories: List<File> = emptyList(),
+    val additionalDirectories: List<AgentFile> = emptyList(),
     /** Tools the host app runs itself. */
     val hostTools: List<HostToolServer> = emptyList(),
     /** Only [hostTools]: no files, shell or web, and none of the user's own tool servers. */
@@ -281,9 +280,9 @@ interface AgentBackend {
     val capabilities: AgentCapabilities
 
     /** The agent's program, or null when it isn't installed. */
-    fun executable(): File?
+    fun executable(): AgentFile?
 
-    /** Starts the agent; throws [java.io.IOException] when it can't. */
+    /** Starts the agent; throws [IOException] when it can't. */
     suspend fun start(
         options: AgentStartOptions,
         scope: CoroutineScope,
