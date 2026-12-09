@@ -790,6 +790,9 @@ class ClaudeCodeService(
                             emptyList()
                         }
                     }.sortedByDescending { it.lastModified }
+                    // One entry per session: an agent can list one twice (Codex lists live and
+                    // archived threads apart, and each workstream container's home besides its own).
+                    .distinctBy { it.sessionId }
             goneFolders =
                 saved.value
                     .mapNotNull { it.cwd }
@@ -1815,8 +1818,14 @@ class ClaudeCodeService(
                     chat.state.value.sessionId
                         ?.let { it to chat }
                 }.toMap()
-        // Sessions an open chat left with `/clear`: each a conversation of its own now.
+        // Sessions an open chat left with `/clear`: each a conversation of its own now. So is one
+        // the chat moved off for any other reason (its agent came back as another session): the
+        // chat keeps its key, the old session's id, and the old session needs a key of its own.
         val clearedAway = open.values.flatMapTo(HashSet()) { it.clearedSessions }
+        open.forEach { (key, chat) ->
+            val now = chat.state.value.sessionId
+            if (now != null && now != key) clearedAway += key
+        }
         val live = elsewhere.value
         val gone = goneFolders
         val appArchived = preferences.value.archivedSessions
@@ -1923,7 +1932,11 @@ class ClaudeCodeService(
                         agentName = agent.displayName,
                     )
                 }
-        _rows.value = (unsaved + fromDisk + idle).sortedByDescending { it.lastModified }
+        val rows = (unsaved + fromDisk + idle).sortedByDescending { it.lastModified }
+        // The list keys its items by the row's key, and a repeated one takes the window down.
+        val unique = rows.distinctBy { it.key }
+        if (unique.size < rows.size) Log.w(TAG) { "Dropped ${rows.size - unique.size} session rows with a repeated key" }
+        _rows.value = unique
     }
 
     companion object {
