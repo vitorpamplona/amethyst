@@ -3202,4 +3202,27 @@
     <string name="event_sync_events_sent">Перерозподілені події · Нові: %1$d · Надіслані: %2$d · Отримані: %3$d</string>
     <string name="nest_mute">Вимкнути звук</string>
     <string name="nest_unmute">Увімкнути звук</string>
+    <string name="assistant_card_blossom_delete">Видалити файл %1$s з %2$s.</string>
+    <string name="assistant_card_blossom_mirror">Скопіювати файл %1$s на %2$s.</string>
+    <string name="assistant_card_blossom_request">Надіслати %1$s %2$s на медіасервер.</string>
+    <string name="assistant_card_blossom_request_signed">Підписано від вашого імені, дозволяє «%1$s».</string>
+    <string name="assistant_card_event_content">Вміст: %1$s</string>
+    <string name="assistant_card_event_publish">Підписати від вашого імені подію kind %1$s і опублікувати її на %2$s.</string>
+    <string name="assistant_card_event_replaces">Вона замінює вашу поточну подію kind %1$s: усе, чого в ній немає, буде втрачено.</string>
+    <string name="assistant_card_event_send_signed">Опублікувати подію, підписану %1$s (kind %2$s), на %3$s.</string>
+    <string name="assistant_card_event_sign_only">Підписати від вашого імені подію kind %1$s, не публікуючи її. Будь-хто, хто її отримає, зможе опублікувати її пізніше.</string>
+    <string name="assistant_card_event_tags">Теги: %1$s</string>
+    <string name="assistant_card_relay_auth">Увійти на %1$s від вашого імені (NIP-42): relay дізнається, хто ви.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">Прочитати ваші особисті повідомлення за останню %1$d годину в усіх розмовах. Їхній текст, зокрема те, що інші написали вам особисто, буде надіслано ШІ.</item>
+        <item quantity="few">Прочитати ваші особисті повідомлення за останні %1$d години в усіх розмовах. Їхній текст, зокрема те, що інші написали вам особисто, буде надіслано ШІ.</item>
+        <item quantity="many">Прочитати ваші особисті повідомлення за останні %1$d годин в усіх розмовах. Їхній текст, зокрема те, що інші написали вам особисто, буде надіслано ШІ.</item>
+        <item quantity="other">Прочитати ваші особисті повідомлення за останні %1$d години в усіх розмовах. Їхній текст, зокрема те, що інші написали вам особисто, буде надіслано ШІ.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">Прочитати ваші особисті повідомлення з %2$s за останню %1$d годину. Їхній текст, зокрема те, що ця людина написала вам особисто, буде надіслано ШІ.</item>
+        <item quantity="few">Прочитати ваші особисті повідомлення з %2$s за останні %1$d години. Їхній текст, зокрема те, що ця людина написала вам особисто, буде надіслано ШІ.</item>
+        <item quantity="many">Прочитати ваші особисті повідомлення з %2$s за останні %1$d годин. Їхній текст, зокрема те, що ця людина написала вам особисто, буде надіслано ШІ.</item>
+        <item quantity="other">Прочитати ваші особисті повідомлення з %2$s за останні %1$d години. Їхній текст, зокрема те, що ця людина написала вам особисто, буде надіслано ШІ.</item>
+    </plurals>
 </resources>

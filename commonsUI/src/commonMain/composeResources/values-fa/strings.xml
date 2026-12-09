@@ -3078,4 +3078,23 @@
     <string name="event_sync_events_sent">رویدادهای توزیع‌مجدد · جدید: %1$d · ارسال‌شده: %2$d · دریافت‌شده: %3$d</string>
     <string name="nest_mute">بی‌صدا</string>
     <string name="nest_unmute">باصدا</string>
+    <string name="assistant_card_blossom_delete">حذف فایل %1$s از %2$s.</string>
+    <string name="assistant_card_blossom_mirror">کپی فایل %1$s به %2$s.</string>
+    <string name="assistant_card_blossom_request">ارسال %1$s %2$s به یک سرور رسانه.</string>
+    <string name="assistant_card_blossom_request_signed">امضاشده به نام شما، با اجازهٔ «%1$s».</string>
+    <string name="assistant_card_event_content">محتوا: %1$s</string>
+    <string name="assistant_card_event_publish">امضای یک رویداد از نوع %1$s به نام شما و انتشار آن در %2$s.</string>
+    <string name="assistant_card_event_replaces">جایگزین رویداد فعلی شما از نوع %1$s می‌شود: هر چه در آن نیاید از بین می‌رود.</string>
+    <string name="assistant_card_event_send_signed">انتشار رویدادی امضاشده توسط %1$s (نوع %2$s) در %3$s.</string>
+    <string name="assistant_card_event_sign_only">امضای یک رویداد از نوع %1$s به نام شما، بدون انتشار آن. هر کس آن را دریافت کند می‌تواند بعداً منتشرش کند.</string>
+    <string name="assistant_card_event_tags">برچسب‌ها: %1$s</string>
+    <string name="assistant_card_relay_auth">ورود به %1$s به نام شما (NIP-42): رله می‌فهمد شما چه کسی هستید.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">خواندن پیام‌های خصوصی شما در %1$d ساعت گذشته، در همه گفتگوها. متن آن‌ها، از جمله آنچه دیگران به‌طور خصوصی برای شما نوشته‌اند، برای هوش مصنوعی فرستاده می‌شود.</item>
+        <item quantity="other">خواندن پیام‌های خصوصی شما در %1$d ساعت گذشته، در همه گفتگوها. متن آن‌ها، از جمله آنچه دیگران به‌طور خصوصی برای شما نوشته‌اند، برای هوش مصنوعی فرستاده می‌شود.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">خواندن پیام‌های خصوصی شما با %2$s در %1$d ساعت گذشته. متن آن‌ها، از جمله آنچه او به‌طور خصوصی برای شما نوشته است، برای هوش مصنوعی فرستاده می‌شود.</item>
+        <item quantity="other">خواندن پیام‌های خصوصی شما با %2$s در %1$d ساعت گذشته. متن آن‌ها، از جمله آنچه او به‌طور خصوصی برای شما نوشته است، برای هوش مصنوعی فرستاده می‌شود.</item>
+    </plurals>
 </resources>

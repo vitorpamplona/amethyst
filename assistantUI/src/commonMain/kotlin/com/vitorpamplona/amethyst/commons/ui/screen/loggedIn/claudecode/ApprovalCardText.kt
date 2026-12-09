@@ -42,6 +42,10 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_any_amount
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_audience_private
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_audience_public
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_before
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_blossom_delete
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_blossom_mirror
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_blossom_request
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_blossom_request_signed
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_bookmark_private
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_bookmark_public
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_cancel_scheduled
@@ -69,6 +73,12 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_edit_note
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_edit_note_quoted
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_effort_deep
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_effort_standard
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_event_content
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_event_publish
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_event_replaces
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_event_send_signed
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_event_sign_only
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_event_tags
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_expires_after_hours
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_feed_hashtag
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_feed_place
@@ -115,6 +125,8 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_members_remov
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read_any
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read_private
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read_recent
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read_recent_with
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_send
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_send_nowhere
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_send_reply
@@ -205,6 +217,7 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_react_default
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_react_with
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_reason
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_relay_add
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_relay_auth
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_relay_list_blocked
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_relay_list_broadcast
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_relay_list_dm
@@ -360,6 +373,10 @@ fun CardKey.resource(): StringResource =
         CardKey.AUDIENCE_PRIVATE -> Res.string.assistant_card_audience_private
         CardKey.AUDIENCE_PUBLIC -> Res.string.assistant_card_audience_public
         CardKey.BEFORE -> Res.string.assistant_card_before
+        CardKey.BLOSSOM_DELETE -> Res.string.assistant_card_blossom_delete
+        CardKey.BLOSSOM_MIRROR -> Res.string.assistant_card_blossom_mirror
+        CardKey.BLOSSOM_REQUEST -> Res.string.assistant_card_blossom_request
+        CardKey.BLOSSOM_REQUEST_SIGNED -> Res.string.assistant_card_blossom_request_signed
         CardKey.BOOKMARK_PRIVATE -> Res.string.assistant_card_bookmark_private
         CardKey.BOOKMARK_PUBLIC -> Res.string.assistant_card_bookmark_public
         CardKey.CANCEL_SCHEDULED -> Res.string.assistant_card_cancel_scheduled
@@ -386,6 +403,12 @@ fun CardKey.resource(): StringResource =
         CardKey.EDIT_NOTE_QUOTED -> Res.string.assistant_card_edit_note_quoted
         CardKey.EFFORT_DEEP -> Res.string.assistant_card_effort_deep
         CardKey.EFFORT_STANDARD -> Res.string.assistant_card_effort_standard
+        CardKey.EVENT_CONTENT -> Res.string.assistant_card_event_content
+        CardKey.EVENT_PUBLISH -> Res.string.assistant_card_event_publish
+        CardKey.EVENT_REPLACES -> Res.string.assistant_card_event_replaces
+        CardKey.EVENT_SEND_SIGNED -> Res.string.assistant_card_event_send_signed
+        CardKey.EVENT_SIGN_ONLY -> Res.string.assistant_card_event_sign_only
+        CardKey.EVENT_TAGS -> Res.string.assistant_card_event_tags
         CardKey.FEED_HASHTAG -> Res.string.assistant_card_feed_hashtag
         CardKey.FEED_PLACE -> Res.string.assistant_card_feed_place
         CardKey.FEED_RELAY -> Res.string.assistant_card_feed_relay
@@ -517,6 +540,7 @@ fun CardKey.resource(): StringResource =
         CardKey.REACT_WITH -> Res.string.assistant_card_react_with
         CardKey.REASON -> Res.string.assistant_card_reason
         CardKey.RELAY_ADD -> Res.string.assistant_card_relay_add
+        CardKey.RELAY_AUTH -> Res.string.assistant_card_relay_auth
         CardKey.RELAY_LIST_BLOCKED -> Res.string.assistant_card_relay_list_blocked
         CardKey.RELAY_LIST_BROADCAST -> Res.string.assistant_card_relay_list_broadcast
         CardKey.RELAY_LIST_DM -> Res.string.assistant_card_relay_list_dm
@@ -616,6 +640,8 @@ fun CardCountKey.resource(): PluralStringResource =
         CardCountKey.LIST_DRAFTS -> Res.plurals.assistant_card_list_drafts
         CardCountKey.MESSAGES_READ -> Res.plurals.assistant_card_messages_read
         CardCountKey.MESSAGES_READ_PRIVATE -> Res.plurals.assistant_card_messages_read_private
+        CardCountKey.MESSAGES_READ_RECENT -> Res.plurals.assistant_card_messages_read_recent
+        CardCountKey.MESSAGES_READ_RECENT_WITH -> Res.plurals.assistant_card_messages_read_recent_with
         CardCountKey.OBSERVER_PUBLISH -> Res.plurals.assistant_card_observer_publish
         CardCountKey.SATS -> Res.plurals.assistant_card_sats
         CardCountKey.START_ONE_RELAY_ONLY -> Res.plurals.assistant_card_start_one_relay_only

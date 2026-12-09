@@ -3226,4 +3226,31 @@
     <string name="event_sync_events_sent">الأحداث المعاد توزيعها · جديد: %1$d · مُرسَل: %2$d · مُستَقبَل: %3$d</string>
     <string name="nest_mute">كتم الصوت</string>
     <string name="nest_unmute">إلغاء كتم الصوت</string>
+    <string name="assistant_card_blossom_delete">حذف الملف %1$s من %2$s.</string>
+    <string name="assistant_card_blossom_mirror">نسخ الملف %1$s إلى %2$s.</string>
+    <string name="assistant_card_blossom_request">إرسال %1$s %2$s إلى خادم وسائط.</string>
+    <string name="assistant_card_blossom_request_signed">موقّع باسمك، مع السماح بـ «%1$s».</string>
+    <string name="assistant_card_event_content">المحتوى: %1$s</string>
+    <string name="assistant_card_event_publish">توقيع حدث من النوع %1$s باسمك ونشره على %2$s.</string>
+    <string name="assistant_card_event_replaces">يحل محل حدثك الحالي من النوع %1$s: كل ما لا يتضمنه سيُفقد.</string>
+    <string name="assistant_card_event_send_signed">نشر حدث موقّع من %1$s (النوع %2$s) على %3$s.</string>
+    <string name="assistant_card_event_sign_only">توقيع حدث من النوع %1$s باسمك دون نشره. يمكن لمن يحصل عليه نشره لاحقًا.</string>
+    <string name="assistant_card_event_tags">الوسوم: %1$s</string>
+    <string name="assistant_card_relay_auth">تسجيل الدخول إلى %1$s باسمك (NIP-42): يعرف المرحل هويتك.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="zero">قراءة رسائلك الخاصة في آخر %1$d ساعة، في كل المحادثات. سيتم إرسال نصها، بما في ذلك ما كتبه لك الآخرون بشكل خاص، إلى الذكاء الاصطناعي.</item>
+        <item quantity="one">قراءة رسائلك الخاصة في آخر ساعة، في كل المحادثات. سيتم إرسال نصها، بما في ذلك ما كتبه لك الآخرون بشكل خاص، إلى الذكاء الاصطناعي.</item>
+        <item quantity="two">قراءة رسائلك الخاصة في آخر ساعتين، في كل المحادثات. سيتم إرسال نصها، بما في ذلك ما كتبه لك الآخرون بشكل خاص، إلى الذكاء الاصطناعي.</item>
+        <item quantity="few">قراءة رسائلك الخاصة في آخر %1$d ساعات، في كل المحادثات. سيتم إرسال نصها، بما في ذلك ما كتبه لك الآخرون بشكل خاص، إلى الذكاء الاصطناعي.</item>
+        <item quantity="many">قراءة رسائلك الخاصة في آخر %1$d ساعة، في كل المحادثات. سيتم إرسال نصها، بما في ذلك ما كتبه لك الآخرون بشكل خاص، إلى الذكاء الاصطناعي.</item>
+        <item quantity="other">قراءة رسائلك الخاصة في آخر %1$d ساعة، في كل المحادثات. سيتم إرسال نصها، بما في ذلك ما كتبه لك الآخرون بشكل خاص، إلى الذكاء الاصطناعي.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="zero">قراءة رسائلك الخاصة مع %2$s في آخر %1$d ساعة. سيتم إرسال نصها، بما في ذلك ما كتبه لك بشكل خاص، إلى الذكاء الاصطناعي.</item>
+        <item quantity="one">قراءة رسائلك الخاصة مع %2$s في آخر ساعة. سيتم إرسال نصها، بما في ذلك ما كتبه لك بشكل خاص، إلى الذكاء الاصطناعي.</item>
+        <item quantity="two">قراءة رسائلك الخاصة مع %2$s في آخر ساعتين. سيتم إرسال نصها، بما في ذلك ما كتبه لك بشكل خاص، إلى الذكاء الاصطناعي.</item>
+        <item quantity="few">قراءة رسائلك الخاصة مع %2$s في آخر %1$d ساعات. سيتم إرسال نصها، بما في ذلك ما كتبه لك بشكل خاص، إلى الذكاء الاصطناعي.</item>
+        <item quantity="many">قراءة رسائلك الخاصة مع %2$s في آخر %1$d ساعة. سيتم إرسال نصها، بما في ذلك ما كتبه لك بشكل خاص، إلى الذكاء الاصطناعي.</item>
+        <item quantity="other">قراءة رسائلك الخاصة مع %2$s في آخر %1$d ساعة. سيتم إرسال نصها، بما في ذلك ما كتبه لك بشكل خاص، إلى الذكاء الاصطناعي.</item>
+    </plurals>
 </resources>

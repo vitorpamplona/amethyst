@@ -3078,4 +3078,23 @@
     <string name="event_sync_events_sent">Eventoj redistribuitaj · Novaj: %1$d · Senditaj: %2$d · Ricevitaj: %3$d</string>
     <string name="nest_mute">Silentigi</string>
     <string name="nest_unmute">Malsilentigi</string>
+    <string name="assistant_card_blossom_delete">Forigi la dosieron %1$s el %2$s.</string>
+    <string name="assistant_card_blossom_mirror">Kopii la dosieron %1$s al %2$s.</string>
+    <string name="assistant_card_blossom_request">Sendi %1$s %2$s al amaskomunikila servilo.</string>
+    <string name="assistant_card_blossom_request_signed">Subskribita kiel vi, permesante „%1$s“.</string>
+    <string name="assistant_card_event_content">Enhavo: %1$s</string>
+    <string name="assistant_card_event_publish">Subskribi eventon de speco %1$s kiel vi kaj publikigi ĝin al %2$s.</string>
+    <string name="assistant_card_event_replaces">Ĝi anstataŭas vian nunan eventon de speco %1$s: kion ĝi ellasas, tio perdiĝas.</string>
+    <string name="assistant_card_event_send_signed">Publikigi eventon subskribitan de %1$s (speco %2$s) al %3$s.</string>
+    <string name="assistant_card_event_sign_only">Subskribi eventon de speco %1$s kiel vi, sen publikigi ĝin. Kiu ajn ricevas ĝin povas publikigi ĝin poste.</string>
+    <string name="assistant_card_event_tags">Etikedoj: %1$s</string>
+    <string name="assistant_card_relay_auth">Ensaluti al %1$s kiel vi (NIP-42): la plusendilo ekscias, kiu vi estas.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">Legi viajn privatajn mesaĝojn de la lasta horo, en ĉiuj konversacioj. Ilia teksto, inkluzive de tio, kion aliaj private skribis al vi, estos sendita al la AI.</item>
+        <item quantity="other">Legi viajn privatajn mesaĝojn de la lastaj %1$d horoj, en ĉiuj konversacioj. Ilia teksto, inkluzive de tio, kion aliaj private skribis al vi, estos sendita al la AI.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">Legi viajn privatajn mesaĝojn kun %2$s de la lasta horo. Ilia teksto, inkluzive de tio, kion tiu persono private skribis al vi, estos sendita al la AI.</item>
+        <item quantity="other">Legi viajn privatajn mesaĝojn kun %2$s de la lastaj %1$d horoj. Ilia teksto, inkluzive de tio, kion tiu persono private skribis al vi, estos sendita al la AI.</item>
+    </plurals>
 </resources>

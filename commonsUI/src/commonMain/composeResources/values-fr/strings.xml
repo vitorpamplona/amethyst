@@ -10324,4 +10324,23 @@
     </plurals>
     <string name="nest_mute">Couper le son</string>
     <string name="nest_unmute">Activer le son</string>
+    <string name="assistant_card_blossom_delete">Supprimer le fichier %1$s de %2$s.</string>
+    <string name="assistant_card_blossom_mirror">Copier le fichier %1$s vers %2$s.</string>
+    <string name="assistant_card_blossom_request">Envoyer %1$s %2$s à un serveur média.</string>
+    <string name="assistant_card_blossom_request_signed">Signé en votre nom, autorisant « %1$s ».</string>
+    <string name="assistant_card_event_content">Contenu : %1$s</string>
+    <string name="assistant_card_event_publish">Signer en votre nom un événement de type %1$s et le publier sur %2$s.</string>
+    <string name="assistant_card_event_replaces">Il remplace votre événement actuel de type %1$s : tout ce qu'il omet est perdu.</string>
+    <string name="assistant_card_event_send_signed">Publier un événement signé par %1$s (type %2$s) sur %3$s.</string>
+    <string name="assistant_card_event_sign_only">Signer en votre nom un événement de type %1$s, sans le publier. Quiconque le reçoit pourra le publier plus tard.</string>
+    <string name="assistant_card_event_tags">Tags : %1$s</string>
+    <string name="assistant_card_relay_auth">Se connecter à %1$s en votre nom (NIP-42) : le relais apprend qui vous êtes.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">Lire vos messages privés depuis %1$d heure, dans toutes les conversations. Leur texte, y compris ce que d'autres vous ont écrit en privé, sera envoyé à l'IA.</item>
+        <item quantity="other">Lire vos messages privés des %1$d dernières heures, dans toutes les conversations. Leur texte, y compris ce que d'autres vous ont écrit en privé, sera envoyé à l'IA.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">Lire vos messages privés avec %2$s depuis %1$d heure. Leur texte, y compris ce que cette personne vous a écrit en privé, sera envoyé à l'IA.</item>
+        <item quantity="other">Lire vos messages privés avec %2$s des %1$d dernières heures. Leur texte, y compris ce que cette personne vous a écrit en privé, sera envoyé à l'IA.</item>
+    </plurals>
 </resources>

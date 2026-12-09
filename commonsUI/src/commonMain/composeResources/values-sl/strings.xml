@@ -11104,4 +11104,27 @@
     </plurals>
     <string name="nest_mute">Utišaj</string>
     <string name="nest_unmute">Vklopi zvok</string>
+    <string name="assistant_card_blossom_delete">Izbriši datoteko %1$s s %2$s.</string>
+    <string name="assistant_card_blossom_mirror">Kopiraj datoteko %1$s na %2$s.</string>
+    <string name="assistant_card_blossom_request">Pošlji %1$s %2$s na medijski strežnik.</string>
+    <string name="assistant_card_blossom_request_signed">Podpisano v vašem imenu, dovoljuje »%1$s«.</string>
+    <string name="assistant_card_event_content">Vsebina: %1$s</string>
+    <string name="assistant_card_event_publish">V vašem imenu podpiši dogodek tipa %1$s in ga objavi na %2$s.</string>
+    <string name="assistant_card_event_replaces">Nadomesti vaš trenutni dogodek tipa %1$s: kar v njem manjka, se izgubi.</string>
+    <string name="assistant_card_event_send_signed">Objavi dogodek, ki ga je podpisal %1$s (tip %2$s), na %3$s.</string>
+    <string name="assistant_card_event_sign_only">V vašem imenu podpiši dogodek tipa %1$s, ne da bi ga objavil. Kdorkoli ga dobi, ga lahko pozneje objavi.</string>
+    <string name="assistant_card_event_tags">Oznake: %1$s</string>
+    <string name="assistant_card_relay_auth">Prijava v %1$s v vašem imenu (NIP-42): rele izve, kdo ste.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">Preberi vaša zasebna sporočila za zadnjo %1$d uro v vseh pogovorih. Njihovo besedilo, vključno s tem, kar so vam drugi pisali zasebno, bo poslano umetni inteligenci.</item>
+        <item quantity="two">Preberi vaša zasebna sporočila za zadnji %1$d uri v vseh pogovorih. Njihovo besedilo, vključno s tem, kar so vam drugi pisali zasebno, bo poslano umetni inteligenci.</item>
+        <item quantity="few">Preberi vaša zasebna sporočila za zadnje %1$d ure v vseh pogovorih. Njihovo besedilo, vključno s tem, kar so vam drugi pisali zasebno, bo poslano umetni inteligenci.</item>
+        <item quantity="other">Preberi vaša zasebna sporočila za zadnjih %1$d ur v vseh pogovorih. Njihovo besedilo, vključno s tem, kar so vam drugi pisali zasebno, bo poslano umetni inteligenci.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">Preberi vaša zasebna sporočila z %2$s za zadnjo %1$d uro. Njihovo besedilo, vključno s tem, kar vam je ta oseba pisala zasebno, bo poslano umetni inteligenci.</item>
+        <item quantity="two">Preberi vaša zasebna sporočila z %2$s za zadnji %1$d uri. Njihovo besedilo, vključno s tem, kar vam je ta oseba pisala zasebno, bo poslano umetni inteligenci.</item>
+        <item quantity="few">Preberi vaša zasebna sporočila z %2$s za zadnje %1$d ure. Njihovo besedilo, vključno s tem, kar vam je ta oseba pisala zasebno, bo poslano umetni inteligenci.</item>
+        <item quantity="other">Preberi vaša zasebna sporočila z %2$s za zadnjih %1$d ur. Njihovo besedilo, vključno s tem, kar vam je ta oseba pisala zasebno, bo poslano umetni inteligenci.</item>
+    </plurals>
 </resources>

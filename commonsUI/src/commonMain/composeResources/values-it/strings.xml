@@ -2950,4 +2950,23 @@
     <string name="event_sync_events_sent">Eventi ridistribuiti · Nuovi: %1$d · Inviati: %2$d · Ricevuti: %3$d</string>
     <string name="nest_mute">Silenzia</string>
     <string name="nest_unmute">Attiva audio</string>
+    <string name="assistant_card_blossom_delete">Elimina il file %1$s da %2$s.</string>
+    <string name="assistant_card_blossom_mirror">Copia il file %1$s su %2$s.</string>
+    <string name="assistant_card_blossom_request">Invia %1$s %2$s a un server media.</string>
+    <string name="assistant_card_blossom_request_signed">Firmato a tuo nome, consentendo “%1$s”.</string>
+    <string name="assistant_card_event_content">Contenuto: %1$s</string>
+    <string name="assistant_card_event_publish">Firma a tuo nome un evento di tipo %1$s e pubblicalo su %2$s.</string>
+    <string name="assistant_card_event_replaces">Sostituisce il tuo attuale evento di tipo %1$s: tutto ciò che omette va perso.</string>
+    <string name="assistant_card_event_send_signed">Pubblica un evento firmato da %1$s (tipo %2$s) su %3$s.</string>
+    <string name="assistant_card_event_sign_only">Firma a tuo nome un evento di tipo %1$s, senza pubblicarlo. Chiunque lo riceva potrà pubblicarlo in seguito.</string>
+    <string name="assistant_card_event_tags">Tag: %1$s</string>
+    <string name="assistant_card_relay_auth">Accedi a %1$s a tuo nome (NIP-42): il relè scopre chi sei.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">Leggi i tuoi messaggi privati dell'ultima ora, in tutte le conversazioni. Il loro testo, compreso ciò che gli altri ti hanno scritto in privato, verrà inviato all'IA.</item>
+        <item quantity="other">Leggi i tuoi messaggi privati delle ultime %1$d ore, in tutte le conversazioni. Il loro testo, compreso ciò che gli altri ti hanno scritto in privato, verrà inviato all'IA.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">Leggi i tuoi messaggi privati con %2$s dell'ultima ora. Il loro testo, compreso ciò che questa persona ti ha scritto in privato, verrà inviato all'IA.</item>
+        <item quantity="other">Leggi i tuoi messaggi privati con %2$s delle ultime %1$d ore. Il loro testo, compreso ciò che questa persona ti ha scritto in privato, verrà inviato all'IA.</item>
+    </plurals>
 </resources>

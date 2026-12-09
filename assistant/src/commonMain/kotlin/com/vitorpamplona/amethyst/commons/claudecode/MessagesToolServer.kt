@@ -114,6 +114,7 @@ import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.concurrent.ConcurrentSet
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -163,6 +164,7 @@ class MessagesToolServer(
             when (tool) {
                 LIST -> listConversations(arguments)
                 READ -> readConversation(arguments)
+                READ_RECENT -> readRecentDms(arguments)
                 SEND -> send(arguments)
                 MARK_READ -> markRead(arguments)
                 JOIN -> join(arguments)
@@ -194,6 +196,16 @@ class MessagesToolServer(
                 if (id == null) return cardOf(phrase(CardKey.MESSAGES_READ_ANY))
                 val key = if (isPrivate(id)) CardCountKey.MESSAGES_READ_PRIVATE else CardCountKey.MESSAGES_READ
                 cardOf(counted(key, limitOf(arguments, DEFAULT_READ), titleCard(id), protocolCard(id)))
+            }
+
+            READ_RECENT -> {
+                val hours = recentHoursOf(arguments)
+                val peer = pubkeyOf(arguments.string("peer"))
+                if (peer == null) {
+                    cardOf(counted(CardCountKey.MESSAGES_READ_RECENT, hours))
+                } else {
+                    cardOf(counted(CardCountKey.MESSAGES_READ_RECENT_WITH, hours, verbatim(account.cache.getOrCreateUser(peer).toBestDisplayName())))
+                }
             }
 
             SEND -> {
@@ -542,6 +554,36 @@ class MessagesToolServer(
         }
         return HostToolResult("${titleOf(id)} (${protocolOf(id)}), ${plural(lines.size, "message")}, oldest first:\n\n" + lines.joinToString("\n\n"))
     }
+
+    /**
+     * The private messages (NIP-17 and NIP-04 DMs) of the last hours across every conversation, or
+     * only those with `peer`, newest first, decrypted as the app shows them.
+     */
+    private suspend fun readRecentDms(arguments: JsonObject): HostToolResult {
+        val hours = recentHoursOf(arguments)
+        val limit = limitOf(arguments, DEFAULT_READ)
+        val peerText = arguments.string("peer")?.takeIf { it.isNotBlank() }
+        val peer = peerText?.let { pubkeyOf(it) ?: return HostToolResult("Give the person as an npub, nprofile or hex key.", isError = true) }
+        val since = TimeUtils.now() - hours * HOUR
+        val recent =
+            withContext(Dispatchers.Default) {
+                val found = ArrayList<Note>()
+                account.chatroomList.rooms.forEach { key, room ->
+                    if (peer == null || peer in key.users) {
+                        room.messages.forEach { note -> if ((note.createdAt() ?: 0) >= since) found.add(note) }
+                    }
+                }
+                found
+                    .filter { note -> note.author?.let { account.isHidden(it) } != true }
+                    .sortedByDescending { it.createdAt() ?: 0 }
+                    .take(limit)
+            }
+        val who = peer?.let { " with " + account.cache.getOrCreateUser(it).toBestDisplayName() } ?: ""
+        if (recent.isEmpty()) return HostToolResult("No private messages$who in the last $hours hours that the app has loaded.")
+        return HostToolResult("${plural(recent.size, "private message")}$who in the last $hours hours, newest first:\n\n" + recent.map { noteLine(it, private = true) }.joinToString("\n\n"))
+    }
+
+    private fun recentHoursOf(arguments: JsonObject): Long = (arguments.long("hours")?.takeIf { it > 0 } ?: DEFAULT_RECENT_HOURS).coerceAtMost(MAX_RECENT_HOURS)
 
     private suspend fun noteLine(
         note: Note,
@@ -1931,6 +1973,7 @@ class MessagesToolServer(
         const val NAME = "amethyst-messages"
         const val LIST = "list_conversations"
         const val READ = "read_conversation"
+        const val READ_RECENT = "read_recent_messages"
         const val SEND = "send_message"
         const val MARK_READ = "mark_conversation_read"
         const val JOIN = "join_conversation"
@@ -1946,7 +1989,7 @@ class MessagesToolServer(
         private val WRITES = setOf(SEND, JOIN, LEAVE, START, ADD_MEMBERS, REMOVE_MEMBERS, INVITE_LINK)
 
         /** Reading sends private messages to the AI, so it asks too; the rest act as the user. */
-        val ALWAYS_ASK = setOf(READ) + WRITES
+        val ALWAYS_ASK = setOf(READ, READ_RECENT) + WRITES
 
         /** The lists run without asking: they show no message text. */
         val READ_ONLY_TOOLS = listOf(LIST, LIST_INVITES)
@@ -1961,6 +2004,9 @@ class MessagesToolServer(
 
         private const val DEFAULT_LIST = 30
         private const val DEFAULT_READ = 20
+        private const val DEFAULT_RECENT_HOURS = 24L
+        private const val MAX_RECENT_HOURS = 24L * 7
+        private const val HOUR = 3_600L
         private const val MAX_LIMIT = 50
         private const val MESSAGE_CHARS = 1_000
         private const val MAX_CHAT_RELAYS = 10
@@ -2422,6 +2468,14 @@ class MessagesToolServer(
                     "Reads the last messages of one conversation, oldest first, decrypted as the app shows them, with each message's id for reply_to. " +
                         "The user approves each read, because the messages' text goes to the AI.",
                     schema("""{"type":"object","properties":{$CONVERSATION_ARG,"limit":{"type":"integer","minimum":1,"maximum":50,"description":"At most this many (20 by default)"}},"required":["conversation"]}"""),
+                ),
+                HostTool(
+                    READ_RECENT,
+                    "Reads the user's private messages (NIP-17 and NIP-04 DMs) of the last `hours` (24 by default, 168 at most) across every conversation, or only those with `peer`, newest first, decrypted as the app shows them. " +
+                        "The user approves each read, because the messages' text goes to the AI.",
+                    schema(
+                        """{"type":"object","properties":{"peer":{"type":"string","description":"Only messages with this person: npub, nprofile or hex key"},"hours":{"type":"integer","minimum":1,"maximum":168},"limit":{"type":"integer","minimum":1,"maximum":50,"description":"At most this many (20 by default)"}}}""",
+                    ),
                 ),
                 HostTool(
                     SEND,

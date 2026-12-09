@@ -2982,4 +2982,23 @@
     <string name="event_sync_events_sent">Uudelleen jaetut tapahtumat · Uudet: %1$d · Lähetetyt: %2$d · Vastaanotetut: %3$d</string>
     <string name="nest_mute">Mykistä</string>
     <string name="nest_unmute">Poista mykistys</string>
+    <string name="assistant_card_blossom_delete">Poista tiedosto %1$s palvelimilta %2$s.</string>
+    <string name="assistant_card_blossom_mirror">Kopioi tiedosto %1$s palvelimille %2$s.</string>
+    <string name="assistant_card_blossom_request">Lähetä %1$s %2$s mediapalvelimelle.</string>
+    <string name="assistant_card_blossom_request_signed">Allekirjoitettu puolestasi, sallii toiminnon ”%1$s”.</string>
+    <string name="assistant_card_event_content">Sisältö: %1$s</string>
+    <string name="assistant_card_event_publish">Allekirjoita puolestasi kind %1$s -tapahtuma ja julkaise se releisiin %2$s.</string>
+    <string name="assistant_card_event_replaces">Se korvaa nykyisen kind %1$s -tapahtumasi: mitä siitä puuttuu, katoaa.</string>
+    <string name="assistant_card_event_send_signed">Julkaise käyttäjän %1$s allekirjoittama tapahtuma (kind %2$s) releisiin %3$s.</string>
+    <string name="assistant_card_event_sign_only">Allekirjoita puolestasi kind %1$s -tapahtuma julkaisematta sitä. Kuka tahansa sen saava voi julkaista sen myöhemmin.</string>
+    <string name="assistant_card_event_tags">Tunnisteet: %1$s</string>
+    <string name="assistant_card_relay_auth">Kirjaudu puolestasi releeseen %1$s (NIP-42): rele saa tietää, kuka olet.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">Lue yksityisviestisi viimeisen tunnin ajalta kaikista keskusteluista. Niiden teksti, myös se, mitä muut ovat kirjoittaneet sinulle yksityisesti, lähetetään tekoälylle.</item>
+        <item quantity="other">Lue yksityisviestisi viimeisten %1$d tunnin ajalta kaikista keskusteluista. Niiden teksti, myös se, mitä muut ovat kirjoittaneet sinulle yksityisesti, lähetetään tekoälylle.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">Lue yksityisviestisi käyttäjän %2$s kanssa viimeisen tunnin ajalta. Niiden teksti, myös se, mitä hän on kirjoittanut sinulle yksityisesti, lähetetään tekoälylle.</item>
+        <item quantity="other">Lue yksityisviestisi käyttäjän %2$s kanssa viimeisten %1$d tunnin ajalta. Niiden teksti, myös se, mitä hän on kirjoittanut sinulle yksityisesti, lähetetään tekoälylle.</item>
+    </plurals>
 </resources>

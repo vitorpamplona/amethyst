@@ -221,7 +221,11 @@ class ReadingToolServer(
             }
 
             READ_LIVE -> {
-                readScreenFeed(screenFeed("live"), arguments) { (it.event as? LiveActivitiesEvent)?.status() == StatusTag.STATUS.LIVE }
+                if (arguments.bool("everyone") == true) {
+                    readEveryLiveStream(arguments)
+                } else {
+                    readScreenFeed(screenFeed("live"), arguments) { (it.event as? LiveActivitiesEvent)?.status() == StatusTag.STATUS.LIVE }
+                }
             }
 
             READ_COMMUNITIES -> {
@@ -382,6 +386,25 @@ class ReadingToolServer(
         val header = "${feed.title} (showing: ${selectionLabel(feed.selection(account))})"
         if (notes.isEmpty()) return HostToolResult("$header: nothing found" + (hours?.let { " in the last $it hours" } ?: "") + ".")
         return HostToolResult("$header:\n\n" + notes.joinToString("\n\n") { line(it) })
+    }
+
+    /** Every stream live now on the relays the app reads, whatever the Live screen's selection. */
+    private suspend fun readEveryLiveStream(arguments: JsonObject): HostToolResult {
+        val limit = limitOf(arguments)
+        // NIP-53 streams can be old events still marked live: ask for more and keep the live ones.
+        val since = arguments.long("hours")?.takeIf { it > 0 }?.let { TimeUtils.now() - it * HOUR }
+        val filter = Filter(kinds = listOf(LiveActivitiesEvent.KIND), since = since, limit = limit * 4)
+        account.fetchIntoCache(account.lookupRelays(), filter)
+        val notes =
+            withContext(Dispatchers.Default) {
+                account.cache
+                    .findNotesMatching(listOf(filter), account.hiddenUsers.flow.value)
+                    .filter { (it.event as? LiveActivitiesEvent)?.isLive() == true }
+                    .sortedByDescending { it.event?.createdAt ?: 0 }
+                    .take(limit)
+            }
+        if (notes.isEmpty()) return HostToolResult("No stream is live now on the relays the app reads.")
+        return HostToolResult("Live now, from everyone:\n\n" + notes.joinToString("\n\n") { line(it) })
     }
 
     // ---- bookmarks, pins, lists ----
@@ -1147,7 +1170,11 @@ class ReadingToolServer(
                     schema("""{"type":"object","properties":{$USER_ARG,$MEMBERS_ARG}}"""),
                 ),
                 HostTool(READ_ARTICLES, "Reads the Articles screen (long-form posts) under its selection, newest first.", schema(NOTES_SCHEMA)),
-                HostTool(READ_LIVE, "Reads the live streams that are live now, from the Live screen under its selection.", schema(NOTES_SCHEMA)),
+                HostTool(
+                    READ_LIVE,
+                    "Reads the live streams that are live now, from the Live screen under its selection, or with everyone=true every stream live on the relays the app reads.",
+                    schema("""{"type":"object","properties":{"everyone":{"type":"boolean","description":"Every live stream, not only the Live screen's selection"},$HOURS_ARG,$LIMIT_ARG}}"""),
+                ),
                 HostTool(READ_COMMUNITIES, "Lists the communities the user follows, with their naddr for read_feed.", schema("""{"type":"object","properties":{}}""")),
                 HostTool(READ_CALENDAR, "Reads the Calendar screen's events (appointments) under its selection, with their start times.", schema(NOTES_SCHEMA)),
                 HostTool(

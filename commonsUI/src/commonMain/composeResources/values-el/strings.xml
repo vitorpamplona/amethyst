@@ -2943,4 +2943,23 @@
     <string name="event_sync_events_sent">Συμβάντα αναδιανεμημένα · Νέα: %1$d · Απεσταλμένα: %2$d · Ληφθέντα: %3$d</string>
     <string name="nest_mute">Σίγαση</string>
     <string name="nest_unmute">Άρση σίγασης</string>
+    <string name="assistant_card_blossom_delete">Διαγραφή του αρχείου %1$s από %2$s.</string>
+    <string name="assistant_card_blossom_mirror">Αντιγραφή του αρχείου %1$s σε %2$s.</string>
+    <string name="assistant_card_blossom_request">Αποστολή %1$s %2$s σε διακομιστή μέσων.</string>
+    <string name="assistant_card_blossom_request_signed">Υπογεγραμμένο εκ μέρους σας, επιτρέπει «%1$s».</string>
+    <string name="assistant_card_event_content">Περιεχόμενο: %1$s</string>
+    <string name="assistant_card_event_publish">Υπογραφή ενός συμβάντος kind %1$s εκ μέρους σας και δημοσίευσή του σε %2$s.</string>
+    <string name="assistant_card_event_replaces">Αντικαθιστά το τρέχον συμβάν σας kind %1$s: ό,τι παραλείπει χάνεται.</string>
+    <string name="assistant_card_event_send_signed">Δημοσίευση συμβάντος υπογεγραμμένου από %1$s (kind %2$s) σε %3$s.</string>
+    <string name="assistant_card_event_sign_only">Υπογραφή ενός συμβάντος kind %1$s εκ μέρους σας, χωρίς δημοσίευση. Όποιος το λάβει μπορεί να το δημοσιεύσει αργότερα.</string>
+    <string name="assistant_card_event_tags">Ετικέτες: %1$s</string>
+    <string name="assistant_card_relay_auth">Σύνδεση στο %1$s εκ μέρους σας (NIP-42): ο διαμοιραστής μαθαίνει ποιος είστε.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">Ανάγνωση των ιδιωτικών μηνυμάτων σας της τελευταίας ώρας, σε όλες τις συνομιλίες. Το κείμενό τους, μαζί με όσα σας έγραψαν ιδιωτικά οι άλλοι, θα σταλεί στην AI.</item>
+        <item quantity="other">Ανάγνωση των ιδιωτικών μηνυμάτων σας των τελευταίων %1$d ωρών, σε όλες τις συνομιλίες. Το κείμενό τους, μαζί με όσα σας έγραψαν ιδιωτικά οι άλλοι, θα σταλεί στην AI.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">Ανάγνωση των ιδιωτικών μηνυμάτων σας με %2$s της τελευταίας ώρας. Το κείμενό τους, μαζί με όσα σας έγραψε ιδιωτικά, θα σταλεί στην AI.</item>
+        <item quantity="other">Ανάγνωση των ιδιωτικών μηνυμάτων σας με %2$s των τελευταίων %1$d ωρών. Το κείμενό τους, μαζί με όσα σας έγραψε ιδιωτικά, θα σταλεί στην AI.</item>
+    </plurals>
 </resources>

@@ -11104,4 +11104,27 @@
     </plurals>
     <string name="nest_mute">Выключить микрофон</string>
     <string name="nest_unmute">Включить микрофон</string>
+    <string name="assistant_card_blossom_delete">Удалить файл %1$s с %2$s.</string>
+    <string name="assistant_card_blossom_mirror">Скопировать файл %1$s на %2$s.</string>
+    <string name="assistant_card_blossom_request">Отправить %1$s %2$s на медиасервер.</string>
+    <string name="assistant_card_blossom_request_signed">Подписано от вашего имени, разрешает «%1$s».</string>
+    <string name="assistant_card_event_content">Содержимое: %1$s</string>
+    <string name="assistant_card_event_publish">Подписать от вашего имени событие kind %1$s и опубликовать его на %2$s.</string>
+    <string name="assistant_card_event_replaces">Оно заменяет ваше текущее событие kind %1$s: всё, чего в нём нет, будет потеряно.</string>
+    <string name="assistant_card_event_send_signed">Опубликовать событие, подписанное %1$s (kind %2$s), на %3$s.</string>
+    <string name="assistant_card_event_sign_only">Подписать от вашего имени событие kind %1$s, не публикуя его. Любой, кто его получит, сможет опубликовать его позже.</string>
+    <string name="assistant_card_event_tags">Теги: %1$s</string>
+    <string name="assistant_card_relay_auth">Войти на %1$s от вашего имени (NIP-42): relay узнает, кто вы.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">Прочитать ваши личные сообщения за последний %1$d час во всех беседах. Их текст, включая то, что другие написали вам лично, будет отправлен ИИ.</item>
+        <item quantity="few">Прочитать ваши личные сообщения за последние %1$d часа во всех беседах. Их текст, включая то, что другие написали вам лично, будет отправлен ИИ.</item>
+        <item quantity="many">Прочитать ваши личные сообщения за последние %1$d часов во всех беседах. Их текст, включая то, что другие написали вам лично, будет отправлен ИИ.</item>
+        <item quantity="other">Прочитать ваши личные сообщения за последние %1$d часа во всех беседах. Их текст, включая то, что другие написали вам лично, будет отправлен ИИ.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">Прочитать ваши личные сообщения с %2$s за последний %1$d час. Их текст, включая то, что этот человек написал вам лично, будет отправлен ИИ.</item>
+        <item quantity="few">Прочитать ваши личные сообщения с %2$s за последние %1$d часа. Их текст, включая то, что этот человек написал вам лично, будет отправлен ИИ.</item>
+        <item quantity="many">Прочитать ваши личные сообщения с %2$s за последние %1$d часов. Их текст, включая то, что этот человек написал вам лично, будет отправлен ИИ.</item>
+        <item quantity="other">Прочитать ваши личные сообщения с %2$s за последние %1$d часа. Их текст, включая то, что этот человек написал вам лично, будет отправлен ИИ.</item>
+    </plurals>
 </resources>

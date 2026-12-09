@@ -2910,4 +2910,21 @@
     <string name="event_sync_events_sent">Sự kiện đã phân phối lại · Mới: %1$d · Đã gửi: %2$d · Đã nhận: %3$d</string>
     <string name="nest_mute">Tắt tiếng</string>
     <string name="nest_unmute">Bật tiếng</string>
+    <string name="assistant_card_blossom_delete">Xóa tệp %1$s khỏi %2$s.</string>
+    <string name="assistant_card_blossom_mirror">Sao chép tệp %1$s sang %2$s.</string>
+    <string name="assistant_card_blossom_request">Gửi %1$s %2$s đến một máy chủ phương tiện.</string>
+    <string name="assistant_card_blossom_request_signed">Được ký với tư cách là bạn, cho phép “%1$s”.</string>
+    <string name="assistant_card_event_content">Nội dung: %1$s</string>
+    <string name="assistant_card_event_publish">Ký một sự kiện kind %1$s với tư cách là bạn và xuất bản nó lên %2$s.</string>
+    <string name="assistant_card_event_replaces">Nó thay thế sự kiện kind %1$s hiện tại của bạn: những gì bị bỏ sót sẽ mất.</string>
+    <string name="assistant_card_event_send_signed">Xuất bản một sự kiện được ký bởi %1$s (kind %2$s) lên %3$s.</string>
+    <string name="assistant_card_event_sign_only">Ký một sự kiện kind %1$s với tư cách là bạn, không xuất bản. Bất kỳ ai nhận được có thể xuất bản nó sau.</string>
+    <string name="assistant_card_event_tags">Thẻ: %1$s</string>
+    <string name="assistant_card_relay_auth">Đăng nhập vào %1$s với tư cách là bạn (NIP-42): relay biết bạn là ai.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="other">Đọc tin nhắn riêng tư của bạn trong %1$d giờ qua, trong mọi cuộc trò chuyện. Nội dung của chúng, kể cả những gì người khác viết riêng cho bạn, sẽ được gửi đến AI.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="other">Đọc tin nhắn riêng tư của bạn với %2$s trong %1$d giờ qua. Nội dung của chúng, kể cả những gì người đó viết riêng cho bạn, sẽ được gửi đến AI.</item>
+    </plurals>
 </resources>

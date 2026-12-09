@@ -20,6 +20,7 @@ _Audited 2026-06-30. 21 plans: 19 shipped (archived), 1 in-progress, 1 queued, 0
 ## Archived (shipped)
 | Plan | Summary |
 | ---- | ------- |
+| [archive/2026-12-08-appfunctions-assistant-parity.md](archive/2026-12-08-appfunctions-assistant-parity.md) | App Functions generated from the assistant's tool specs and run through `AssistantToolBridge` on the same tool servers; `AppFunctionParity` maps the hand-written ones and `AppFunctionParityTest` fails when either side gains a tool without its twin or a reason. |
 | [archive/2026-05-14-onchain-zaps.md](archive/2026-05-14-onchain-zaps.md) | NIP-BC (kind 8333) onchain Bitcoin zaps — hand-rolled `quartz/nipBCOnchainZaps/` consensus layer plus Android send/receive/display. |
 | [archive/2026-05-25-appfunctions-signer-prompts.md](archive/2026-05-25-appfunctions-signer-prompts.md) | How AppFunctions write verbs acquire signatures across the three signer types; write verbs now ship. |
 | [archive/2026-05-26-appfunctions-gemini-discovery.md](archive/2026-05-26-appfunctions-gemini-discovery.md) | Verifying Gemini-side discovery of Amethyst's AppFunctions; description-based (`isDescribedByKDoc`) discovery shipped. |

@@ -11001,4 +11001,23 @@
     <string name="wiki_body_placeholder">Schreibe in Djot: _Betonung_, *fett*, `Code` und [Ein anderes Thema][], um darauf zu verlinken.</string>
     <string name="wiki_preview_empty">Noch nichts für die Vorschau.</string>
     <string name="nest_open_room">Den Raum öffnen</string>
+    <string name="assistant_card_blossom_delete">Die Datei %1$s von %2$s löschen.</string>
+    <string name="assistant_card_blossom_mirror">Die Datei %1$s nach %2$s kopieren.</string>
+    <string name="assistant_card_blossom_request">%1$s %2$s an einen Medienserver senden.</string>
+    <string name="assistant_card_blossom_request_signed">In deinem Namen signiert, erlaubt „%1$s“.</string>
+    <string name="assistant_card_event_content">Inhalt: %1$s</string>
+    <string name="assistant_card_event_publish">Ein Ereignis vom Typ %1$s in deinem Namen signieren und auf %2$s veröffentlichen.</string>
+    <string name="assistant_card_event_replaces">Es ersetzt dein aktuelles Ereignis vom Typ %1$s: Was darin fehlt, ist weg.</string>
+    <string name="assistant_card_event_send_signed">Ein von %1$s signiertes Ereignis (Typ %2$s) auf %3$s veröffentlichen.</string>
+    <string name="assistant_card_event_sign_only">Ein Ereignis vom Typ %1$s in deinem Namen signieren, ohne es zu veröffentlichen. Wer es erhält, kann es später veröffentlichen.</string>
+    <string name="assistant_card_event_tags">Tags: %1$s</string>
+    <string name="assistant_card_relay_auth">In deinem Namen bei %1$s anmelden (NIP-42): Das Relay erfährt, wer du bist.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="one">Deine privaten Nachrichten der letzten Stunde lesen, in allen Unterhaltungen. Ihr Text, auch was andere dir privat geschrieben haben, wird an die KI gesendet.</item>
+        <item quantity="other">Deine privaten Nachrichten der letzten %1$d Stunden lesen, in allen Unterhaltungen. Ihr Text, auch was andere dir privat geschrieben haben, wird an die KI gesendet.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="one">Deine privaten Nachrichten mit %2$s der letzten Stunde lesen. Ihr Text, auch was diese Person dir privat geschrieben hat, wird an die KI gesendet.</item>
+        <item quantity="other">Deine privaten Nachrichten mit %2$s der letzten %1$d Stunden lesen. Ihr Text, auch was diese Person dir privat geschrieben hat, wird an die KI gesendet.</item>
+    </plurals>
 </resources>

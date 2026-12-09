@@ -40,7 +40,8 @@ class AssistantToolSpec(
 
 /**
  * The assistant's tool servers beyond settings, the account basics and the screen: navigation,
- * social actions, messages, publishing, reading and the account's configuration. Each is bound to
+ * social actions, messages, publishing, reading, the account's configuration, and raw relays and
+ * Blossom servers. Each is bound to
  * the screen that shows the assistant, like the others ([ClaudeCodeService.bindAssistant]).
  */
 object AssistantTools {
@@ -54,7 +55,23 @@ object AssistantTools {
             ObserverToolServer.SPEC,
             MessagesToolServer.SPEC,
             ReadingToolServer.SPEC,
+            RelayToolServer.SPEC,
+            BlossomToolServer.SPEC,
         )
+
+    /**
+     * The tool servers every assistant session has besides [SPECS]: settings, the account basics
+     * and the screen. Their briefs are in [SettingsToolServer.SYSTEM_PROMPT].
+     */
+    val CORE: List<AssistantToolSpec> =
+        listOf(
+            AssistantToolSpec(SettingsToolServer.NAME, SettingsToolServer.TOOLS, readOnly = listOf(SettingsToolServer.SEARCH, SettingsToolServer.GET, SettingsToolServer.OPEN), brief = ""),
+            AssistantToolSpec(AccountToolServer.NAME, AccountToolServer.TOOLS, AccountToolServer.READ_ONLY_TOOLS, AccountToolServer.ALWAYS_ASK, brief = ""),
+            AssistantToolSpec(ScreenToolServer.NAME, ScreenToolServer.TOOLS, ScreenToolServer.READ_ONLY_TOOLS, brief = ""),
+        )
+
+    /** Every tool the assistant has, server by server: what Android's App Functions mirror. */
+    val ALL: List<AssistantToolSpec> get() = CORE + SPECS
 
     /** Whether [toolName] (`mcp__server__tool`) belongs to one of [SPECS]. */
     fun isAssistantTool(toolName: String): Boolean = SPECS.any { toolName.startsWith("mcp__${it.name}__") }

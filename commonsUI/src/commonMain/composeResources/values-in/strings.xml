@@ -3016,4 +3016,21 @@
     <string name="event_sync_events_sent">Acara didistribusikan ulang · Baru: %1$d · Dikirim: %2$d · Diterima: %3$d</string>
     <string name="nest_mute">Bisukan</string>
     <string name="nest_unmute">Aktifkan suara</string>
+    <string name="assistant_card_blossom_delete">Hapus file %1$s dari %2$s.</string>
+    <string name="assistant_card_blossom_mirror">Salin file %1$s ke %2$s.</string>
+    <string name="assistant_card_blossom_request">Kirim %1$s %2$s ke server media.</string>
+    <string name="assistant_card_blossom_request_signed">Ditandatangani atas nama Anda, mengizinkan “%1$s”.</string>
+    <string name="assistant_card_event_content">Konten: %1$s</string>
+    <string name="assistant_card_event_publish">Tandatangani event kind %1$s atas nama Anda dan terbitkan ke %2$s.</string>
+    <string name="assistant_card_event_replaces">Ini menggantikan event kind %1$s Anda saat ini: apa pun yang tidak disertakan akan hilang.</string>
+    <string name="assistant_card_event_send_signed">Terbitkan event yang ditandatangani oleh %1$s (kind %2$s) ke %3$s.</string>
+    <string name="assistant_card_event_sign_only">Tandatangani event kind %1$s atas nama Anda, tanpa menerbitkannya. Siapa pun yang mendapatkannya dapat menerbitkannya nanti.</string>
+    <string name="assistant_card_event_tags">Tag: %1$s</string>
+    <string name="assistant_card_relay_auth">Masuk ke %1$s atas nama Anda (NIP-42): relay mengetahui siapa Anda.</string>
+    <plurals name="assistant_card_messages_read_recent">
+        <item quantity="other">Baca pesan pribadi Anda dari %1$d jam terakhir, di semua percakapan. Teksnya, termasuk apa yang ditulis orang lain kepada Anda secara pribadi, akan dikirim ke AI.</item>
+    </plurals>
+    <plurals name="assistant_card_messages_read_recent_with">
+        <item quantity="other">Baca pesan pribadi Anda dengan %2$s dari %1$d jam terakhir. Teksnya, termasuk apa yang dia tulis kepada Anda secara pribadi, akan dikirim ke AI.</item>
+    </plurals>
 </resources>
