@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model.nip90DVMs
 
+import com.vitorpamplona.amethyst.commons.model.DVM_REPLY_MAX_AGE_SECONDS
 import com.vitorpamplona.amethyst.commons.model.isWithinDvmLivenessWindow
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -68,7 +69,7 @@ object DvmReplyRegistry {
     ): Boolean {
         val at = minOf(createdAt, now)
         val before = flowFor(pubKey).getAndUpdate { current -> maxOf(current, at) }
-        val revived = !isWithinDvmLivenessWindow(before, now) && isWithinDvmLivenessWindow(at, now)
+        val revived = !isWithinDvmLivenessWindow(before, now, DVM_REPLY_MAX_AGE_SECONDS) && isWithinDvmLivenessWindow(at, now, DVM_REPLY_MAX_AGE_SECONDS)
         if (revived) revivalEvents.tryEmit(pubKey)
         return revived
     }

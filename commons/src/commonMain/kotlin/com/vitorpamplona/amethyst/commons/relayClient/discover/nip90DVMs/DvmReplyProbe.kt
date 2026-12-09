@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.relayClient.discover.nip90DVMs
 
+import com.vitorpamplona.amethyst.commons.model.DVM_REPLY_MAX_AGE_SECONDS
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.hasFreshDvmHeartbeat
 import com.vitorpamplona.amethyst.commons.model.nip90DVMs.DvmReplyRegistry
@@ -32,7 +33,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip89AppHandlers.definition.AppDefinitionEvent
 import com.vitorpamplona.quartz.nip90Dvms.contentDiscoveryResponse.DvmContentDiscoveryResponseEvent
-import com.vitorpamplona.quartz.nip90Dvms.dvmHeartbeat.DvmHeartbeatEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
@@ -69,7 +69,7 @@ class DvmReplyProbePlan(
 
 /**
  * Plans one pass of the reply probe: for each content-discovery DVM with no fresh heartbeat, ask
- * its relays for its newest result (kind 6300) of the last 900s, one filter per DVM key with
+ * its relays for its newest result (kind 6300) within [DVM_REPLY_MAX_AGE_SECONDS], one filter per DVM key with
  * `limit 1`. A shared filter with a summed limit would not do: a result is not replaceable, and
  * a busy DVM (Primal answers several requests a second) would fill it and starve the others. A key
  * whose reply is already known is asked only for a newer one ([latestReplyAt]).
@@ -91,7 +91,7 @@ fun dvmReplyProbePlan(
     // key while any of its announcements lacks a fresh beat.
     val keys = announcements.filterNot(hasFreshBeat).map { it.pubKey }.distinct()
 
-    val windowStart = now - DvmHeartbeatEvent.MAX_AGE_SECONDS
+    val windowStart = now - DVM_REPLY_MAX_AGE_SECONDS
     val chunksByRelay =
         rankedDvmRelays(keys, outboxRelaysFor).map { (relay, relayKeys) ->
             relay to relayKeys.chunked(maxFiltersFor(relay).coerceIn(1, MAX_FILTERS_PER_REQ))

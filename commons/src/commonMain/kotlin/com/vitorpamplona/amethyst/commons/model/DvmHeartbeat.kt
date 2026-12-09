@@ -45,26 +45,34 @@ fun LocalCache.hasFreshDvmHeartbeat(
     isWithinDvmLivenessWindow(
         DvmHeartbeatRegistry.latestAt(Address(DvmHeartbeatEvent.KIND, appDef.pubKey, appDef.dTag())),
         now,
+        DvmHeartbeatEvent.MAX_AGE_SECONDS,
     )
 
 /**
- * True when a sign of life seen at [createdAt] (a heartbeat or a reply; null or `0` = never seen)
- * is at most [DvmHeartbeatEvent.MAX_AGE_SECONDS] old. Both signs share the one window so they
- * cannot drift.
+ * How old a DVM's last reply may be for it to count as alive. A reply is driven by use and a
+ * heartbeat by a timer, so the two windows are separate and may differ; 900 s for now.
+ */
+const val DVM_REPLY_MAX_AGE_SECONDS = 900
+
+/**
+ * True when a sign of life seen at [createdAt] (null or `0` = never seen) is at most [maxAgeSeconds]
+ * old: [DvmHeartbeatEvent.MAX_AGE_SECONDS] for a heartbeat, [DVM_REPLY_MAX_AGE_SECONDS] for a reply.
  */
 fun isWithinDvmLivenessWindow(
     createdAt: Long?,
     now: Long,
-): Boolean = createdAt != null && createdAt > 0L && createdAt >= now - DvmHeartbeatEvent.MAX_AGE_SECONDS
+    maxAgeSeconds: Int,
+): Boolean = createdAt != null && createdAt > 0L && createdAt >= now - maxAgeSeconds
 
 /**
- * True when the DVM's key signed a content-discovery result (kind 6300) at most 900s ago. A result
+ * True when the DVM's key signed a content-discovery result (kind 6300) at most
+ * [DVM_REPLY_MAX_AGE_SECONDS] ago. A result
  * names the DVM only by its key, so it vouches for every content-discovery announcement of that key.
  */
 private fun hasRecentDvmReply(
     appDef: AppDefinitionEvent,
     now: Long,
-): Boolean = isWithinDvmLivenessWindow(DvmReplyRegistry.latestAt(appDef.pubKey), now)
+): Boolean = isWithinDvmLivenessWindow(DvmReplyRegistry.latestAt(appDef.pubKey), now, DVM_REPLY_MAX_AGE_SECONDS)
 
 /**
  * The Discover gate: a DVM is alive when its heartbeat is fresh or it answered someone recently.
@@ -86,7 +94,7 @@ fun LocalCache.isDvmAlive(
 fun isDvmMayBeDown(
     latestBeatAt: Long,
     now: Long,
-): Boolean = latestBeatAt > 0L && !isWithinDvmLivenessWindow(latestBeatAt, now)
+): Boolean = latestBeatAt > 0L && !isWithinDvmLivenessWindow(latestBeatAt, now, DvmHeartbeatEvent.MAX_AGE_SECONDS)
 
 /**
  * Every cached content-discovery announcement, WITHOUT the freshness gate — this is the source the
