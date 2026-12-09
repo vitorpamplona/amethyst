@@ -36,7 +36,7 @@ import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.flow.Flow
 
 /** How many DVM outbox relays the fetcher may open at once; coverage-ranked, so the top relays carry most authors. */
-private const val MAX_OUTBOX_RELAYS = 12
+internal const val MAX_OUTBOX_RELAYS = 12
 
 /**
  * Batches the announcement authors per DVM outbox relay so the freshness gate sees the beats the

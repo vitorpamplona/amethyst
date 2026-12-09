@@ -85,7 +85,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackBu
 import com.vitorpamplona.amethyst.commons.ui.note.elements.BannerImage
 import com.vitorpamplona.amethyst.commons.ui.platform.AppBottomBar
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.dvms.observeAppDefinition
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.dvms.rememberDvmHeartbeatFresh
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.dvms.rememberDvmMayBeDown
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DoubleHorzSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.FeedPadding
@@ -285,20 +285,20 @@ private fun FavoriteAlgoFeedRow(
         Column(
             modifier = Modifier.weight(1f),
         ) {
-            val heartbeatFresh by rememberDvmHeartbeatFresh(feedNote.address, accountViewModel)
+            val mayBeDown by rememberDvmMayBeDown(feedNote.address, accountViewModel)
             val displayName = card.name.ifBlank { feedNote.dTag() }
             val offlineLabel = stringRes(Res.string.dvm_offline)
             Text(
-                text = if (heartbeatFresh) displayName else "$displayName \u2022",
+                text = if (mayBeDown) "$displayName \u2022" else displayName,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyLarge,
                 modifier =
-                    if (heartbeatFresh) {
-                        Modifier
-                    } else {
+                    if (mayBeDown) {
                         Modifier.semantics { contentDescription = "$displayName, $offlineLabel" }
+                    } else {
+                        Modifier
                     },
             )
             card.description?.takeIf { it.isNotBlank() }?.let {

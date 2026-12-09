@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.isDvmMayBeDown
 import com.vitorpamplona.amethyst.commons.model.nip90DVMs.DvmHeartbeatRegistry
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteAndMap
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -56,20 +57,23 @@ import kotlinx.coroutines.isActive
 private const val HEARTBEAT_RECHECK_MILLIS = 30_000L
 
 /**
- * True while the DVM announced at [appDefinitionAddress] has a heartbeat (kind 11998) at most
- * 420s old. Resolves the beat's cache note by its mirror address, opens a composable-scoped
- * relay subscription (the event-finder assembler fetches the beat by kind/author/d while it is
- * missing), and re-checks staleness on a timer — an expired beat produces no cache event.
+ * True while the DVM announced at [appDefinitionAddress] should be badged "may be down": a
+ * heartbeat (kind 11998) was seen from it and the newest one is more than 900s old (see
+ * [isDvmMayBeDown]). A DVM that never sent a beat is not badged. Resolves the beat's cache note
+ * by its mirror address, opens a composable-scoped relay subscription (the event-finder assembler
+ * fetches the beat by kind/author/d while it is missing), and re-checks staleness on a timer: an
+ * expired beat produces no cache event.
  */
 @Composable
-fun rememberDvmHeartbeatFresh(
+fun rememberDvmMayBeDown(
     appDefinitionAddress: Address,
     accountViewModel: AccountViewModel,
 ): State<Boolean> {
-    val heartbeatAddressTag =
+    val heartbeatAddress =
         remember(appDefinitionAddress) {
-            Address.assemble(DvmHeartbeatEvent.KIND, appDefinitionAddress.pubKeyHex, appDefinitionAddress.dTag)
+            Address(DvmHeartbeatEvent.KIND, appDefinitionAddress.pubKeyHex, appDefinitionAddress.dTag)
         }
+    val heartbeatAddressTag = remember(heartbeatAddress) { heartbeatAddress.toValue() }
 
     var heartbeatNote by
         remember(heartbeatAddressTag) {
@@ -85,9 +89,10 @@ fun rememberDvmHeartbeatFresh(
         heartbeatNote?.let { observeNoteAndMap(it, accountViewModel) { it.event as? DvmHeartbeatEvent } }
 
     // The registry is the eviction-proof freshness source (beat notes are WeakReference-held);
-    // the observed note is the secondary source and also drives the outbox fetch.
+    // the observed note is the secondary source and also drives the outbox fetch. The registry is
+    // keyed by the beat's address (kind 11998), not the announcement's.
     val registryBeat by
-        DvmHeartbeatRegistry.flowForPublic(appDefinitionAddress).collectAsStateWithLifecycle()
+        DvmHeartbeatRegistry.flowForPublic(heartbeatAddress).collectAsStateWithLifecycle()
 
     var now by remember(heartbeatNote) { mutableLongStateOf(TimeUtils.now()) }
     LaunchedEffect(heartbeatNote) {
@@ -99,7 +104,7 @@ fun rememberDvmHeartbeatFresh(
 
     val beat = observed?.value
     val bestBeat = maxOf(beat?.createdAt ?: 0L, registryBeat)
-    return rememberUpdatedState(bestBeat > 0L && bestBeat >= now - DvmHeartbeatEvent.MAX_AGE_SECONDS)
+    return rememberUpdatedState(isDvmMayBeDown(bestBeat, now))
 }
 
 /** Floating "DVM is offline" banner, mirroring the Home status banner's card style. */

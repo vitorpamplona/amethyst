@@ -47,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
 import com.vitorpamplona.amethyst.commons.feeds.FeedState
@@ -97,7 +98,12 @@ import com.vitorpamplona.quartz.nip89AppHandlers.definition.AppDefinitionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.minutes
 
 @Composable
 fun DiscoverScreen(
@@ -218,7 +224,33 @@ fun DiscoverScreen(
 
     DiscoveryFilterAssemblerSubscription(accountViewModel.dataSources().discovery, accountViewModel)
 
+    if (feedTabs.getOrNull(pagerState.currentPage)?.feedState == discoveryContentNIP89FeedContentState) {
+        ProbeDvmRepliesWhileShown(accountViewModel)
+    }
+
     DiscoverPages(pagerState, feedTabs, accountViewModel, nav)
+}
+
+private val DVM_REPLY_PROBE_INTERVAL = 5.minutes
+
+/**
+ * While the DVM tab is on screen and the app is in the foreground: one reply-probe pass at once,
+ * then one every five minutes, so a DVM that sends no heartbeat but answered recently is listed.
+ * Each pass is a one-shot fetch that closes; nothing stays subscribed between passes.
+ */
+@Composable
+private fun ProbeDvmRepliesWhileShown(accountViewModel: AccountViewModel) {
+    val scope = rememberCoroutineScope()
+    LifecycleStartEffect(accountViewModel) {
+        val job =
+            scope.launch(Dispatchers.IO) {
+                while (isActive) {
+                    accountViewModel.dataSources().dvmReplyProbe.runPass()
+                    delay(DVM_REPLY_PROBE_INTERVAL)
+                }
+            }
+        onStopOrDispose { job.cancel() }
+    }
 }
 
 @Composable

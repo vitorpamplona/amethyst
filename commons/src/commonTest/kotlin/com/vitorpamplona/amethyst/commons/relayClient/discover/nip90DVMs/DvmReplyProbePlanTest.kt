@@ -1,0 +1,204 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.relayClient.discover.nip90DVMs
+
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip89AppHandlers.definition.AppDefinitionEvent
+import com.vitorpamplona.quartz.nip90Dvms.contentDiscoveryResponse.DvmContentDiscoveryResponseEvent
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * The reply probe asks each DVM with no fresh heartbeat for its newest result: one filter per DVM
+ * key (a result is not replaceable, so a shared limit would let a busy DVM starve the others), at
+ * most 10 filters per REQ, on the heartbeat fetcher's relays and relay cap.
+ */
+class DvmReplyProbePlanTest {
+    private val now = 1_760_000_000L
+
+    private fun relay(n: Int): NormalizedRelayUrl = RelayUrlNormalizer.normalizeOrNull("wss://r$n.example/")!!
+
+    private fun key(n: Int): HexKey = n.toString(16).padStart(64, '0')
+
+    private fun announcement(
+        pubKey: HexKey,
+        dTag: String = "dvm",
+    ) = AppDefinitionEvent(
+        id = pubKey.take(16) + "a".repeat(48),
+        pubKey = pubKey,
+        createdAt = now - 86_400,
+        tags = arrayOf(arrayOf("d", dTag), arrayOf("k", "5300")),
+        content = """{"name":"DVM"}""",
+        sig = "b".repeat(128),
+    )
+
+    private val noBeats: (AppDefinitionEvent) -> Boolean = { false }
+
+    @Test
+    fun oneFilterPerDvmForItsNewestRecentReply() {
+        val plan =
+            dvmReplyProbePlan(
+                announcements = listOf(announcement(key(1)), announcement(key(2))),
+                hasFreshBeat = noBeats,
+                outboxRelaysFor = { setOf(relay(1)) },
+                now = now,
+            )
+
+        assertEquals(1, plan.rounds.size)
+        val filters = plan.rounds.single().getValue(relay(1))
+        assertEquals(2, filters.size)
+        filters.forEach { filter ->
+            assertEquals(listOf(DvmContentDiscoveryResponseEvent.KIND), filter.kinds)
+            assertEquals(1, filter.authors?.size)
+            assertEquals(1, filter.limit)
+            assertEquals(now - 900, filter.since)
+        }
+        assertEquals(listOf(key(1), key(2)), filters.map { it.authors!!.single() })
+    }
+
+    @Test
+    fun dvmsWithAFreshBeatAreLeftOut() {
+        val beating = announcement(key(1))
+        val silent = announcement(key(2))
+        val plan =
+            dvmReplyProbePlan(
+                announcements = listOf(beating, silent),
+                hasFreshBeat = { it === beating },
+                outboxRelaysFor = { setOf(relay(1)) },
+                now = now,
+            )
+
+        assertEquals(setOf(key(2)), plan.asked)
+    }
+
+    @Test
+    fun everyDvmWithAFreshBeatSendsNothing() {
+        val plan =
+            dvmReplyProbePlan(
+                announcements = listOf(announcement(key(1)), announcement(key(2))),
+                hasFreshBeat = { true },
+                outboxRelaysFor = { setOf(relay(1)) },
+                now = now,
+            )
+
+        assertTrue(plan.rounds.isEmpty())
+    }
+
+    @Test
+    fun aKeyWithSeveralAnnouncementsIsAskedOnce() {
+        val plan =
+            dvmReplyProbePlan(
+                announcements = listOf(announcement(key(1), "trending"), announcement(key(1), "latest")),
+                hasFreshBeat = noBeats,
+                outboxRelaysFor = { setOf(relay(1)) },
+                now = now,
+            )
+
+        assertEquals(
+            1,
+            plan.rounds
+                .single()
+                .getValue(relay(1))
+                .size,
+        )
+    }
+
+    @Test
+    fun twentyThreeDvmsOnOneRelayGoInChunksOfTenTenAndThree() {
+        val plan =
+            dvmReplyProbePlan(
+                announcements = (1..23).map { announcement(key(it)) },
+                hasFreshBeat = noBeats,
+                outboxRelaysFor = { setOf(relay(1)) },
+                now = now,
+            )
+
+        assertEquals(listOf(10, 10, 3), plan.rounds.map { it.getValue(relay(1)).size })
+        assertEquals((1..23).map { key(it) }, plan.rounds.flatMap { round -> round.getValue(relay(1)).map { it.authors!!.single() } })
+    }
+
+    @Test
+    fun noReqEverCarriesMoreThanTenFilters() {
+        // 30 keys spread over 3 relays, every key on two of them.
+        val plan =
+            dvmReplyProbePlan(
+                announcements = (1..30).map { announcement(key(it)) },
+                hasFreshBeat = noBeats,
+                outboxRelaysFor = { k -> setOf(relay(k.toInt(16) % 3), relay((k.toInt(16) + 1) % 3)) },
+                now = now,
+            )
+
+        plan.rounds.forEach { round -> round.values.forEach { assertTrue(it.size <= 10) } }
+        assertEquals((1..30).map { key(it) }.toSet(), plan.asked)
+    }
+
+    @Test
+    fun aDvmWithNoKnownRelayIsInNoChunk() {
+        val plan =
+            dvmReplyProbePlan(
+                announcements = listOf(announcement(key(1)), announcement(key(2))),
+                hasFreshBeat = noBeats,
+                outboxRelaysFor = { if (it == key(1)) setOf(relay(1)) else emptySet() },
+                now = now,
+            )
+
+        assertEquals(setOf(key(1)), plan.asked)
+        assertEquals(setOf(key(2)), plan.withoutRelay)
+        assertTrue(plan.rounds.none { round -> round.values.flatten().any { it.authors!!.contains(key(2)) } })
+    }
+
+    @Test
+    fun atMostTwelveRelaysRankedByCoverage() {
+        // Each key on a relay of its own, and keys 1 to 5 also on relay 99, which covers the most.
+        val plan =
+            dvmReplyProbePlan(
+                announcements = (1..20).map { announcement(key(it)) },
+                hasFreshBeat = noBeats,
+                outboxRelaysFor = { k -> if (k.toInt(16) <= 5) setOf(relay(k.toInt(16)), relay(99)) else setOf(relay(k.toInt(16))) },
+                now = now,
+            )
+
+        val relays =
+            plan.rounds
+                .single()
+                .keys
+                .toList()
+        assertEquals(12, relays.size)
+        assertEquals(relay(99), relays.first(), "the relay that covers the most keys comes first")
+        assertEquals(20, plan.asked.size + plan.beyondRelayCap.size)
+        assertTrue(plan.beyondRelayCap.isNotEmpty())
+    }
+
+    @Test
+    fun equalInputGivesEqualRounds() {
+        val announcements = (1..23).map { announcement(key(it)) }
+        val outboxes: (HexKey) -> Set<NormalizedRelayUrl> = { k -> setOf(relay(k.toInt(16) % 4), relay(9)) }
+
+        val first = dvmReplyProbePlan(announcements, noBeats, outboxes, now)
+        val second = dvmReplyProbePlan(announcements.reversed(), noBeats, outboxes, now)
+
+        assertEquals(first.rounds.map { it.mapValues { (_, fs) -> fs.map { it.toJson() } } }, second.rounds.map { it.mapValues { (_, fs) -> fs.map { it.toJson() } } })
+        assertEquals(first.rounds.map { it.keys.toList() }, second.rounds.map { it.keys.toList() })
+    }
+}
