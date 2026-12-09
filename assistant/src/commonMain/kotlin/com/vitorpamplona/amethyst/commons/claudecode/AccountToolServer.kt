@@ -46,6 +46,8 @@ import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05Id
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
+import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
+import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -358,15 +360,18 @@ class AccountToolServer(
                 Nip05Id.parse(claim)?.let { user.pubkeyHex to it }
             }
         if (claims.isEmpty()) return emptySet()
-        return withTimeoutOrNull(NIP05_TIMEOUT_MS) {
-            coroutineScope {
-                claims
-                    .map { (pubkey, id) -> async { pubkey.takeIf { runCatchingCancellable { !client.verify(id, pubkey) }.getOrDefault(false) } } }
-                    .awaitAll()
-                    .filterNotNull()
-                    .toSet()
-            }
-        } ?: emptySet()
+        // Each domain gets its own deadline: a slow one proves nothing about the others.
+        return coroutineScope {
+            claims
+                .map { (pubkey, id) ->
+                    async {
+                        val refused = withTimeoutOrNull(NIP05_TIMEOUT_MS) { runCatchingCancellable { !client.verify(id, pubkey) }.getOrDefault(false) }
+                        pubkey.takeIf { refused == true }
+                    }
+                }.awaitAll()
+                .filterNotNull()
+                .toSet()
+        }
     }
 
     /** Who the user is signed in as: npub, name, NIP-05, follows, relays, and whether the app can sign. */
@@ -454,14 +459,20 @@ class AccountToolServer(
         val limit = limitOf(arguments, DEFAULT_LIMIT, MAX_LIMIT)
         val hours = arguments.long("hours")?.takeIf { it > 0 } ?: DEFAULT_HOURS
         val since = TimeUtils.now() - hours * HOUR
-        if (!notifications && arguments.bool("refresh") == true) refreshHome(since)
+        val refreshed = !notifications && arguments.bool("refresh") == true
+        if (refreshed) refreshHome(since)
         val window =
             withContext(Dispatchers.Default) {
                 val feed = if (notifications) NotificationFeedFilter(account).feed() else HomeNewThreadFeedFilter(account).feed()
                 feed.filter { (it.event?.createdAt ?: 0) >= since }
             }
         if (window.isEmpty()) {
-            val more = if (notifications) "The app loads more while its feeds are open." else "Try refresh=true to ask the relays."
+            val more =
+                when {
+                    notifications -> "The app loads more while its feeds are open."
+                    refreshed -> "The relays had nothing newer either."
+                    else -> "Try refresh=true to ask the relays."
+                }
             return HostToolResult("Nothing in the last $hours hours that the app has loaded. $more")
         }
         val notes = window.take(limit)
@@ -469,12 +480,21 @@ class AccountToolServer(
         return HostToolResult(digest + notes.joinToString("\n\n") { noteLine(it, NOTE_CHARS) })
     }
 
-    /** Asks the home relays for what the people the user follows posted since [since], into the cache. */
+    /**
+     * Asks where the people the user follows post (their outbox relays, the busiest first) for what
+     * they posted since [since], into the cache, a bounded number of authors per filter.
+     */
     private suspend fun refreshHome(since: Long) {
-        val authors = account.kind3FollowList.flow.value.authors
-        if (authors.isEmpty()) return
-        val filter = Filter(kinds = HOME_KINDS, authors = authors.toList(), since = since, limit = REFRESH_LIMIT)
-        account.fetchIntoCache(account.homeRelays.flow.value, filter)
+        val perRelay =
+            account.followsPerRelay.value.entries
+                .sortedByDescending { it.value.size }
+                .take(REFRESH_RELAYS)
+        if (perRelay.isEmpty()) return
+        account.loadIntoCache(
+            perRelay.associate { (relay, authors) ->
+                relay to authors.chunked(AUTHORS_PER_FILTER).map { Filter(kinds = HOME_KINDS, authors = it, since = since, limit = REFRESH_LIMIT) }
+            },
+        )
     }
 
     /** The window at a glance: how many notes from how many people, the top hashtags and the most-mentioned people. */
@@ -501,7 +521,8 @@ class AccountToolServer(
                         }
 
                         "p" -> {
-                            if (tag[1].length == 64 && tag[1] != event.pubKey) mentions.merge(tag[1], 1, Int::plus)
+                            // A repost's p tag names the reposted author, not a mention.
+                            if (event.kind !in REPOST_KINDS && tag[1].length == 64 && tag[1] != event.pubKey) mentions.merge(tag[1], 1, Int::plus)
                         }
                     }
                 }
@@ -606,6 +627,9 @@ class AccountToolServer(
         private val ARTICLE_KINDS = listOf(LongFormContentEvent.KIND)
         private val HOME_KINDS = listOf(TextNoteEvent.KIND, LongFormContentEvent.KIND)
         private const val REFRESH_LIMIT = 300
+        private const val REFRESH_RELAYS = 20
+        private const val AUTHORS_PER_FILTER = 250
+        private val REPOST_KINDS = setOf(RepostEvent.KIND, GenericRepostEvent.KIND)
         private const val TOP_DIGEST = 5
         private const val NIP05_TIMEOUT_MS = 5_000L
 

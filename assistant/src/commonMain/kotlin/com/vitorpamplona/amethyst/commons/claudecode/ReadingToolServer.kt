@@ -392,7 +392,8 @@ class ReadingToolServer(
     private suspend fun readEveryLiveStream(arguments: JsonObject): HostToolResult {
         val limit = limitOf(arguments)
         // NIP-53 streams can be old events still marked live: ask for more and keep the live ones.
-        val filter = Filter(kinds = listOf(LiveActivitiesEvent.KIND), limit = limit * 4)
+        val since = arguments.long("hours")?.takeIf { it > 0 }?.let { TimeUtils.now() - it * HOUR }
+        val filter = Filter(kinds = listOf(LiveActivitiesEvent.KIND), since = since, limit = limit * 4)
         account.fetchIntoCache(account.lookupRelays(), filter)
         val notes =
             withContext(Dispatchers.Default) {

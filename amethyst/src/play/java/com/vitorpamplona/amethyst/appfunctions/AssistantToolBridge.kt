@@ -41,13 +41,20 @@ import com.vitorpamplona.amethyst.commons.claudecode.SettingsToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.SocialToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.WalletToolServer
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.notices.ui.ResUserNoticeResolver
 import com.vitorpamplona.amethyst.commons.settings.registry.AmethystSettings
-import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import com.vitorpamplona.amethyst.ui.AndroidAppRoot
+import com.vitorpamplona.amethyst.commons.ui.components.toasts.ToastManager
+import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
+import com.vitorpamplona.amethyst.ui.screen.loggedIn.AndroidAccountViewModelHost
 import com.vitorpamplona.quartz.nip55AndroidSigner.client.NostrSignerExternal
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -69,8 +76,10 @@ class AssistantToolResult(
 /**
  * Runs the Amethyst assistant's own tools for the App Functions generated from them
  * (`AmethystAppFunctions`, the generated region), so Gemini and the in-app assistant do the same
- * thing with the same code. The tool servers are built for the signed-in account on an
- * [AccountViewModel] of their own, without any screen, and rebuilt when the account changes.
+ * thing with the same code. The tool servers are built for the signed-in account on a
+ * [BaseAccountViewModel] of their own, without any screen, and rebuilt when the account changes.
+ * Not the app's [com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel]: building one
+ * registers it with the call and nest bridges, which belong to the screen's own.
  *
  * The assistant asks the user on a card before a tool that signs, pays or sends; an App Function
  * has no card, so it runs straight away, as the hand-written ones do. An external NIP-55 signer
@@ -81,6 +90,11 @@ object AssistantToolBridge {
 
     private val lock = Mutex()
     private var bound: Bound? = null
+
+    /** Closes what Gemini left open (raw relay sockets) once it stops calling for a while. */
+    private val idleScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var idle: Job? = null
+    private const val IDLE_CLOSE_MS = 10 * 60 * 1000L
 
     private class Bound(
         val account: Account,
@@ -97,7 +111,11 @@ object AssistantToolBridge {
         tool: String,
         build: JsonObjectBuilder.() -> Unit = {},
     ): AssistantToolResult {
-        val account = Amethyst.instance.sessionManager.loggedInAccount() ?: return AssistantToolResult("No account is signed in to Amethyst.", isError = true)
+        val account = Amethyst.instance.sessionManager.loggedInAccount()
+        if (account == null) {
+            release()
+            return AssistantToolResult("No account is signed in to Amethyst.", isError = true)
+        }
         if (tool !in readOnly && account.signer is NostrSignerExternal) {
             return AssistantToolResult(
                 "Amethyst signs with an external NIP-55 signer (Amber), whose approval can't open from Gemini. Open Amethyst to do this.",
@@ -105,6 +123,12 @@ object AssistantToolBridge {
             )
         }
         val server = serversFor(account)[tool] ?: return AssistantToolResult("Amethyst has no tool named $tool.", isError = true)
+        idle?.cancel()
+        idle =
+            idleScope.launch {
+                delay(IDLE_CLOSE_MS)
+                lock.withLock { bound?.sessions?.closeAll() }
+            }
         return try {
             val result = server.call(tool, buildJsonObject(build))
             val images = if (result.images.isNotEmpty()) "\n(${result.images.size} image(s) left out: App Functions return text only.)" else ""
@@ -120,20 +144,50 @@ object AssistantToolBridge {
     private suspend fun serversFor(account: Account): Map<String, HostToolServer> =
         lock.withLock {
             bound?.takeIf { it.account === account }?.let { return it.servers }
-            bound?.let { old ->
-                old.sessions.closeAll()
-                old.store.clear()
-            }
             // A ViewModel is made and cleared on the main thread.
-            val fresh = withContext(Dispatchers.Main) { bind(account) }
+            val fresh =
+                withContext(Dispatchers.Main) {
+                    bound?.let(::unbind)
+                    bind(account)
+                }
             bound = fresh
             fresh.servers
         }
 
+    /** Drops the tool servers of an account that signed out. */
+    private suspend fun release() {
+        lock.withLock {
+            val old = bound ?: return
+            bound = null
+            withContext(Dispatchers.Main) { unbind(old) }
+        }
+    }
+
+    private fun unbind(old: Bound) {
+        old.sessions.closeAll()
+        old.store.clear()
+    }
+
     private fun bind(account: Account): Bound {
         val store = ViewModelStore()
-        val factory = viewModelFactory { initializer { AndroidAppRoot.createAccountViewModel(account) } }
-        val accountViewModel = ViewModelProvider.create(store, factory)[AccountViewModel::class]
+        val factory =
+            viewModelFactory {
+                initializer {
+                    BaseAccountViewModel(
+                        account = account,
+                        settings = Amethyst.instance.uiState,
+                        torSettings = Amethyst.instance.torPrefs.value,
+                        dataSources = Amethyst.instance.sources,
+                        httpClientBuilder = Amethyst.instance.roleBasedHttpClientBuilder,
+                        nip05ClientBuilder = { Amethyst.instance.nip05Client },
+                        host = AndroidAccountViewModelHost(Amethyst.instance),
+                        // Nothing shows these: the tools' answers say what happened.
+                        notices = ToastManager(),
+                        noticeResolver = ResUserNoticeResolver,
+                    )
+                }
+            }
+        val accountViewModel = ViewModelProvider.create(store, factory)[BaseAccountViewModel::class]
         val sessions = RelaySessions()
         val servers =
             listOf(
