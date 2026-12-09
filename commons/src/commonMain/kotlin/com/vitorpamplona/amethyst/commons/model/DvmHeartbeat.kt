@@ -89,7 +89,10 @@ fun LocalCache.isDvmAlive(
  * not, since its liveness cannot be judged by beats and a recent reply would age out of the window
  * while its feed sits on screen. The request's own banners tell the truth about one that does not answer.
  * Replies do not lift the badge: a DVM whose beats stopped is badged even while a recent reply
- * keeps it listed on Discover.
+ * keeps it listed on Discover. The cost of the rule: a beat expires about 300 s after it is made
+ * (NIP-40), so relays drop it, and after a cold start a beating DVM that has gone down has no beat
+ * left to fetch. It counts as never seen and is not badged; the request's timeout banner is then
+ * the only sign.
  */
 fun isDvmMayBeDown(
     latestBeatAt: Long,
