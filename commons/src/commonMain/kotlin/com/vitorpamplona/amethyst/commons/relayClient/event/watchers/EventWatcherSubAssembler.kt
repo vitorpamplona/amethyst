@@ -100,7 +100,7 @@ class EventWatcherSubAssembler(
      * those caught up there, from the oldest of their cursors on that relay ([WatchedPerRelay]). A
      * set is at most 5 filters for event notes (4, and 1 for git items) plus 6 for addressables (5,
      * and 1 for magazines), so a feed of plain notes asks a relay for 4 or 8 however many are on
-     * screen. The new versions of the addressables add the loader's filters there, one per kind and
+     * screen, and a screen of every kind at most 22 before new versions. The new versions of the addressables add the loader's filters there, one per kind and
      * author, more for a long `#d` list ([filterNewVersionsOfAddresses]): built once, not per set.
      *
      * From scratch first, then caught up, then new versions: a relay that keeps only the first

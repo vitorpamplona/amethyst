@@ -31,7 +31,9 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.EmptyNostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.tags.ServiceProviderTag
+import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -139,6 +141,9 @@ class EventWatcherNoteCursorsTest {
 
     private fun other(i: Int) = NormalizedRelayUrl("wss://other$i.test/")
 
+    // An empty signature is a private rumor's, which the watcher never asks relays about.
+    private val sig = "f".repeat(128)
+
     private fun idOf(i: Int) = i.toString(16).padStart(64, '0')
 
     private fun note(
@@ -242,12 +247,50 @@ class EventWatcherNoteCursorsTest {
         val older = note(1, relay).also { watcher.catchUp(it, 1000L) }
         val newer = note(2, relay).also { watcher.catchUp(it, 2000L) }
         watcher.watch(listOf(older, newer))
-        assertTrue(watcher.on(relay).all { it.since == 1000L }, "the set asks from the oldest of its cursors")
+        assertEquals(List(4) { 1000L }, watcher.on(relay).map { it.since }, "the set asks from the oldest of its cursors")
 
         watcher.newEose(relay, 3000L, watcher.on(relay))
 
         assertEquals(3000L, older.childCursorsOrNull()?.since(relay))
         assertEquals(3000L, newer.childCursorsOrNull()?.since(relay), "asked from before its own cursor: it misses nothing")
+    }
+
+    @Test
+    fun aGitItemsFilterGoesWithTheSetItsNoteIsIn() {
+        val watcher = watcher()
+        val issue =
+            note(1, relay).also {
+                it.event = GitIssueEvent(it.idHex, "c".repeat(64), 10, arrayOf(arrayOf("a", "30617:${"c".repeat(64)}:repo")), "bug", sig)
+                watcher.catchUp(it, 1000L)
+            }
+        val plain = note(2, relay)
+        watcher.watch(listOf(issue, plain))
+
+        val here = watcher.on(relay)
+        assertEquals(List(4) { null } + List(5) { 1000L }, here.map { it.since }, "the plain note from scratch; the issue caught up, with its git filter")
+        val git = here.single { it.kinds == GitItemThreadKinds }
+        assertEquals(listOf(issue.idHex), git.ids())
+        assertEquals(1000L, git.since)
+    }
+
+    @Test
+    fun aPollIsAskedOnTheRelaysItDeclaresWithItsCursorThere() {
+        val declared = other(1)
+        val watcher = watcher()
+        val poll =
+            note(1, relay).also {
+                it.event = PollEvent(it.idHex, "c".repeat(64), 10, arrayOf(arrayOf("relay", declared.url)), "Tea?", sig)
+                watcher.catchUp(it, 1000L)
+            }
+        assertNotNull(poll.childCursorsOrNull()?.since(declared), "asked on the relay it declares, not only where it was seen")
+
+        val newcomer = note(2, declared)
+        watcher.watch(listOf(poll, newcomer))
+
+        val there = watcher.on(declared)
+        assertEquals(List(4) { null } + List(4) { 1000L }, there.map { it.since })
+        assertTrue(there.take(4).all { it.ids() == listOf(newcomer.idHex) })
+        assertTrue(there.drop(4).all { it.ids() == listOf(poll.idHex) })
     }
 
     @Test
