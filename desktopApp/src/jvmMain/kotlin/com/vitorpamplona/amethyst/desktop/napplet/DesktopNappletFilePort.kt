@@ -28,13 +28,13 @@ import com.vitorpamplona.amethyst.commons.napplet.fs.NappletFsPaths
 import com.vitorpamplona.amethyst.commons.napplet.fs.NappletFsPickOptions
 import com.vitorpamplona.amethyst.commons.napplet.fs.NappletFsWriteMode
 import com.vitorpamplona.amethyst.commons.napplet.fs.NappletPickedFile
+import com.vitorpamplona.amethyst.commons.service.portal.FileFilter
+import com.vitorpamplona.amethyst.commons.ui.platform.DesktopFileChooser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
 import java.io.FileNotFoundException
-import java.io.FilenameFilter
 import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.file.AtomicMoveNotSupportedException
@@ -58,31 +58,14 @@ class DesktopNappletFilePort(
         options: NappletFsPickOptions,
         multiple: Boolean,
     ): List<NappletPickedFile>? {
-        val files =
-            withContext(Dispatchers.Main) {
-                val dialog =
-                    FileDialog(owner(), options.description.orEmpty(), FileDialog.LOAD).apply {
-                        isMultipleMode = multiple
-                        extensionFilter(options)?.let { filenameFilter = it }
-                    }
-                dialog.isVisible = true
-                dialog.files?.toList().orEmpty()
-            }
+        val files = DesktopFileChooser.openFiles(options.description.orEmpty(), multiple, fileFilter(options), owner)
         if (files.isEmpty()) return null
         return files.map { NappletPickedFile(it.absolutePath, it.name, it.length(), it.canWrite()) }
     }
 
     override suspend fun pickSave(options: NappletFsPickOptions): NappletPickedFile? {
-        val file =
-            withContext(Dispatchers.Main) {
-                val dialog =
-                    FileDialog(owner(), options.description.orEmpty(), FileDialog.SAVE).apply {
-                        options.suggestedName?.let { file = NappletFsPaths.sanitizeName(it) }
-                    }
-                dialog.isVisible = true
-                val name = dialog.file ?: return@withContext null
-                File(dialog.directory ?: return@withContext null, name)
-            } ?: return null
+        val suggested = options.suggestedName?.let { NappletFsPaths.sanitizeName(it) }
+        val file = DesktopFileChooser.saveFile(options.description.orEmpty(), suggested, owner = owner) ?: return null
         return NappletPickedFile(file.absolutePath, file.name, writable = true)
     }
 
@@ -197,11 +180,15 @@ class DesktopNappletFilePort(
         }
     }
 
-    /** The napplet's extension rules as a dialog filter; null (show everything) when any rule is a MIME type. */
-    private fun extensionFilter(options: NappletFsPickOptions): FilenameFilter? {
-        if (options.accept.isEmpty() || options.accept.any { it.extension.isNullOrBlank() }) return null
-        val extensions = options.accept.mapNotNull { it.extension?.removePrefix(".")?.lowercase() }.toSet()
-        return FilenameFilter { _, name -> name.substringAfterLast('.', "").lowercase() in extensions }
+    /**
+     * The napplet's accept rules as one dialog filter, named after them; null (show everything) when
+     * it has none. AWT's dialog honours only extensions, so a rule with a MIME type shows everything there.
+     */
+    private fun fileFilter(options: NappletFsPickOptions): FileFilter? {
+        val extensions = options.accept.mapNotNull { it.extension?.takeIf(String::isNotBlank)?.removePrefix(".") }
+        val mimeTypes = options.accept.mapNotNull { it.mime?.takeIf(String::isNotBlank) }.filter { it != "*/*" }
+        if (extensions.isEmpty() && mimeTypes.isEmpty()) return null
+        return FileFilter(options.accept.mapNotNull { it.token() }.joinToString(", "), extensions, mimeTypes)
     }
 
     private inline fun <T> guard(block: () -> T): T =

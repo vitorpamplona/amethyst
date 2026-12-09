@@ -28,17 +28,13 @@ import com.vitorpamplona.amethyst.commons.resources.upload_image
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.service.uploads.StringMediaUri
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
-import com.vitorpamplona.amethyst.commons.ui.platform.showModalDialog
+import com.vitorpamplona.amethyst.commons.ui.platform.DesktopFileChooser
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
-import java.awt.FileDialog
-import java.awt.Frame
 import java.io.File
-import java.io.FilenameFilter
 import java.nio.file.Files
 
-// The system's file dialog. It is modal, so it opens through showModalDialog: blocking inside the
-// composition's dispatcher crashes the event thread when the window paints in its nested loop.
+// The system's file dialog (the XDG portal's in a Flatpak): DesktopFileChooser.
 
 internal val IMAGE_EXTENSIONS = setOf("png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "heic", "bmp")
 private val MEDIA_EXTENSIONS = IMAGE_EXTENSIONS + setOf("mp4", "webm", "mov", "mkv", "m4v", "mp3", "m4a", "ogg", "opus", "wav", "flac", "aac")
@@ -67,16 +63,7 @@ suspend fun pickFiles(
     title: String,
     multiple: Boolean,
     extensions: Set<String>,
-): List<File> =
-    showModalDialog {
-        val dialog =
-            FileDialog(null as Frame?, title, FileDialog.LOAD).apply {
-                isMultipleMode = multiple
-                filenameFilter = FilenameFilter { _, name -> name.substringAfterLast('.', "").lowercase() in extensions }
-            }
-        dialog.isVisible = true
-        dialog.files?.toList().orEmpty()
-    }
+): List<File> = DesktopFileChooser.openFiles(title, multiple, DesktopFileChooser.extensions(extensions))
 
 internal fun File.toSelectedMedia() = SelectedMedia(StringMediaUri(absolutePath), mimeTypeOf(this))
 

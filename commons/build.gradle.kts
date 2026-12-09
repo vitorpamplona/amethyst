@@ -181,6 +181,12 @@ kotlin {
                 // Secure key storage via OS keychain (macOS/Windows/Linux)
                 implementation(libs.java.keyring)
 
+                // D-Bus, for the XDG file chooser portal the Flatpak opens files through
+                // (service/portal). MIT. The same version java-keyring's secret-service pulls in:
+                // keep `dbusJava` in step with it.
+                implementation(libs.dbus.java.core)
+                implementation(libs.dbus.java.transport.native.unixsocket)
+
                 // EXIF stripping for image uploads (used by service/upload/MediaCompressor).
                 implementation(libs.commons.imaging)
 

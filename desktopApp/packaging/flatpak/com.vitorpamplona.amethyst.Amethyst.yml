@@ -27,10 +27,9 @@ finish-args:
   - --socket=fallback-x11
   - --socket=pulseaudio
   - --device=dri
-  # AWT's FileDialog uses the GTK file chooser directly, not the file chooser
-  # portal, so it only sees what the sandbox can see.
-  - --filesystem=xdg-download
-  - --filesystem=xdg-pictures
+  # No --filesystem: every file dialog, and the in-app browser's downloads, go
+  # through the file chooser portal (commons/.../service/portal/), which runs
+  # outside the sandbox and hands back only the files the user picks.
   # Desktop notifications: NucleusNotificationDispatcher calls
   # org.freedesktop.Notifications over D-Bus (nucleus.notification-linux).
   - --talk-name=org.freedesktop.Notifications

@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.desktop.ui.media
 
+import com.vitorpamplona.amethyst.commons.ui.platform.DesktopFileChooser
 import com.vitorpamplona.amethyst.desktop.service.media.MediaHttp
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
@@ -28,8 +29,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import okhttp3.coroutines.executeAsync
-import java.awt.FileDialog
-import java.awt.Frame
 import java.io.File
 import java.io.IOException
 import java.net.URI
@@ -37,6 +36,8 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
 object SaveMediaAction {
+    private const val TAG = "SaveMediaAction"
+
     /**
      * Opens a save dialog and downloads the media URL to the chosen file.
      * Returns the saved file path or null if cancelled/failed.
@@ -48,29 +49,24 @@ object SaveMediaAction {
     ): File? {
         val filename = suggestedFilename ?: url.substringAfterLast('/').substringBefore('?').ifBlank { "media" }
 
-        // FileDialog must be shown on EDT
-        val file =
-            withContext(Dispatchers.Main) {
-                val dialog =
-                    FileDialog(null as Frame?, "Save Media", FileDialog.SAVE).apply {
-                        this.file = filename
-                    }
-                dialog.isVisible = true
-
-                val dir = dialog.directory ?: return@withContext null
-                File(dir, dialog.file ?: return@withContext null)
-            } ?: return null
+        // Through the XDG portal inside a Flatpak, where the target is all the sandbox may write.
+        val file = DesktopFileChooser.saveFile("Save Media", filename) ?: return null
 
         // A file on this computer (an image sent to a coding agent): copied, not downloaded.
         if (url.startsWith("file:")) {
             return withContext(Dispatchers.IO) {
                 try {
-                    File(URI(url)).copyTo(file, overwrite = true)
+                    val source = File(URI(url))
+                    // Written in place, which would empty a source the user picked as its own target.
+                    if (source.canonicalFile != file.canonicalFile) {
+                        source.inputStream().use { input -> file.outputStream().use { input.copyTo(it) } }
+                    }
+                    file
                 } catch (e: IOException) {
-                    Log.w("SaveMediaAction", "Could not save $url", e)
+                    Log.w(TAG, "Could not save $url", e)
                     null
                 } catch (e: IllegalArgumentException) {
-                    Log.w("SaveMediaAction", "Not a file URL: $url", e)
+                    Log.w(TAG, "Not a file URL: $url", e)
                     null
                 }
             }
@@ -79,7 +75,7 @@ object SaveMediaAction {
         // Download on IO, beside the target: an existing file there is only replaced once the
         // download is complete, never truncated by one that fails halfway.
         return withContext(Dispatchers.IO) {
-            val partial = File(file.parentFile, ".${file.name}.part")
+            val partial = stagingFile(file)
             try {
                 val request = Request.Builder().url(url).build()
                 // The app's media client: follows the Tor choice and decrypts an encrypted blob.
@@ -106,16 +102,41 @@ object SaveMediaAction {
                         }
                     }
                 }
-                Files.move(partial.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                if (partial.parentFile == file.parentFile) {
+                    Files.move(partial.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                } else {
+                    // Staged elsewhere: written over the target in place, the one file we may touch.
+                    partial.inputStream().use { input -> file.outputStream().use { input.copyTo(it) } }
+                    deleteStaging(partial)
+                }
                 file
             } catch (e: CancellationException) {
-                partial.delete()
+                deleteStaging(partial)
                 throw e
             } catch (e: Exception) {
-                Log.w("SaveMediaAction", "Could not save $url", e)
-                partial.delete()
+                Log.w(TAG, "Could not save $url", e)
+                deleteStaging(partial)
                 null
             }
         }
+    }
+
+    /**
+     * A hidden `.part` file beside [target], or a temp file when its folder takes no other file: a
+     * folder the file chooser portal granted holds only the file the user chose.
+     */
+    private fun stagingFile(target: File): File {
+        val sibling = File(target.parentFile, ".${target.name}.part")
+        return try {
+            sibling.outputStream().close()
+            sibling
+        } catch (e: IOException) {
+            Log.d(TAG) { "Staging ${target.name} in the temp folder: ${e.message}" }
+            File.createTempFile("amethyst-", ".part")
+        }
+    }
+
+    private fun deleteStaging(file: File) {
+        if (!file.delete() && file.exists()) Log.w(TAG) { "Could not delete $file" }
     }
 }
