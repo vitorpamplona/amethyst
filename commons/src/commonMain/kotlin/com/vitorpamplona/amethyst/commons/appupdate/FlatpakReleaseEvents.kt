@@ -35,9 +35,8 @@ import com.vitorpamplona.quartz.utils.TimeUtils
  *   and the arch as `f` (Orchard picks the asset whose `f` is the machine's);
  * - one release `<id>@<version>` naming both ([Nip82ReleaseEvents.release]), on `main` (Orchard
  *   reads `main` as its `stable`);
- * - the listing, whose `h` tag is the homepage in Orchard's reading (Zapstore reads `h` as its
- *   community, which is why the two listings can never share an app id), and whose `screenshot`
- *   tags fill the app page's screenshot strip.
+ * - the listing, with the homepage as `url` (NIP-82's tag, the one Orchard reads first) and
+ *   `screenshot` tags that fill the app page's screenshot strip.
  */
 object FlatpakReleaseEvents {
     fun asset(
@@ -58,9 +57,8 @@ object FlatpakReleaseEvents {
     }
 
     /**
-     * The listing orchard-publish signed for 1.19.0, tag for tag, so a republish changes only what
-     * it adds: the [FlatpakRelease.SCREENSHOTS] as `screenshot` tags, in orchard-publish's place for
-     * them (after the platforms).
+     * The listing, in the tag order orchard-publish signs: the homepage as `url`, and the
+     * [FlatpakRelease.SCREENSHOTS] as `screenshot` tags after the platforms.
      */
     fun listing(createdAt: Long = TimeUtils.now()) =
         eventTemplate<SoftwareApplicationEvent>(SoftwareApplicationEvent.KIND, FlatpakRelease.DESCRIPTION, createdAt) {
@@ -70,7 +68,7 @@ object FlatpakReleaseEvents {
             add(arrayOf("icon", FlatpakRelease.ICON))
             add(arrayOf("license", FlatpakRelease.LICENSE))
             add(arrayOf("repository", FlatpakRelease.REPOSITORY))
-            add(arrayOf("h", FlatpakRelease.HOMEPAGE))
+            add(arrayOf("url", FlatpakRelease.HOMEPAGE))
             FlatpakRelease.CATEGORIES.forEach { add(arrayOf("t", it)) }
             FlatpakRelease.PLATFORMS.forEach { add(arrayOf("f", it)) }
             FlatpakRelease.SCREENSHOTS.forEach { add(arrayOf("screenshot", it)) }

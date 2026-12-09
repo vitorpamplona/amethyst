@@ -133,11 +133,11 @@ class FlatpakReleaseTest {
         }
 
     /**
-     * Tag for tag, in order, the listing orchard-publish signed for 1.19.0 on relay.orchard.rocks,
-     * plus the screenshots where orchard-publish puts them (after the platforms).
+     * Tag for tag, in orchard-publish's order. Against the listing it signed for 1.19.0, the icon is
+     * pinned to a commit, the homepage is `url` instead of `h`, and the screenshots are new.
      */
     @Test
-    fun theListingIsTheLiveOnePlusScreenshots() {
+    fun theListingIsWhatOrchardReads() {
         val listing = FlatpakReleaseEvents.listing()
         assertTrue(listing.content.startsWith("Amethyst is a client for Nostr, an open protocol"))
         assertTrue(listing.content.endsWith("or with a public key in read-only mode."))
@@ -146,10 +146,10 @@ class FlatpakReleaseTest {
                 listOf("d", "com.vitorpamplona.amethyst.Amethyst"),
                 listOf("name", "Amethyst"),
                 listOf("summary", "Join the social network you control"),
-                listOf("icon", "https://raw.githubusercontent.com/vitorpamplona/amethyst/main/desktopApp/packaging/flatpak/icons/512/com.vitorpamplona.amethyst.Amethyst.png"),
+                listOf("icon", "https://raw.githubusercontent.com/vitorpamplona/amethyst/3270c3203c930bd51c89f8c66fba7c241feb6cd6/desktopApp/packaging/flatpak/icons/512/com.vitorpamplona.amethyst.Amethyst.png"),
                 listOf("license", "MIT AND LGPL-2.1-or-later AND BSD-2-Clause AND Apache-2.0 AND GPL-2.0-only WITH Classpath-exception-2.0"),
                 listOf("repository", "https://github.com/vitorpamplona/amethyst"),
-                listOf("h", "https://amethyst.social"),
+                listOf("url", "https://amethyst.social"),
                 listOf("t", "Network"),
                 listOf("t", "InstantMessaging"),
                 listOf("f", "linux-x86_64"),

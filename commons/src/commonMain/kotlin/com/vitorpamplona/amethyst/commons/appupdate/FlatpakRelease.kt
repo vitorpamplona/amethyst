@@ -43,10 +43,16 @@ object FlatpakRelease {
     /** The Flatpak architectures, as NIP-82 platforms. */
     val PLATFORMS = listOf("linux-x86_64", "linux-aarch64")
 
-    // The listing, as Orchard shows it. Its `h` tag is the homepage in Orchard's reading.
+    // The listing, as Orchard shows it.
     const val NAME = "Amethyst"
     const val SUMMARY = "Join the social network you control"
-    const val ICON = "https://raw.githubusercontent.com/vitorpamplona/amethyst/main/desktopApp/packaging/flatpak/icons/512/com.vitorpamplona.amethyst.Amethyst.png"
+
+    /**
+     * The 512x512 launcher icon, pinned like [SCREENSHOTS] to the commit that added it, so moving
+     * or changing the file on `main` never changes a published listing. To replace it, commit the
+     * new icon first, then point this URL at that commit and republish the listing.
+     */
+    const val ICON = "https://raw.githubusercontent.com/vitorpamplona/amethyst/3270c3203c930bd51c89f8c66fba7c241feb6cd6/desktopApp/packaging/flatpak/icons/512/com.vitorpamplona.amethyst.Amethyst.png"
 
     /** The same expression as the metainfo's project_license: the app plus the bundled JRE. */
     const val LICENSE = "MIT AND LGPL-2.1-or-later AND BSD-2-Clause AND Apache-2.0 AND GPL-2.0-only WITH Classpath-exception-2.0"
