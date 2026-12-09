@@ -2,7 +2,8 @@
 
 Everything App Store Connect asks for when Amethyst goes to App Review, and where the app meets
 each review guideline that tends to reject a Nostr client. The build itself comes from
-[`.github/workflows/ios-testflight.yml`](../../.github/workflows/ios-testflight.yml).
+[`scripts/ios-testflight.sh`](../../scripts/ios-testflight.sh), run on a Mac (RELEASE_OPS.md,
+"App Store (iOS)").
 
 | Path | What it is |
 |---|---|
@@ -12,7 +13,7 @@ each review guideline that tends to reject a Nostr client. The build itself come
 | `screenshots.sh` | Takes the iPhone and iPad screenshots on the simulators and writes one folder per App Store Connect slot (macOS) |
 | `screenshots/` | The screenshots and creative assets as uploaded: `iPhone_6.9/`, `iPhone_6.3/`, `iPhone_6.5/`, `iPad_13/`, `creative/` |
 | `creative.py` | Renders the product page header and search results images from Apple's iPhone bezel and a screenshot |
-| `../xcode/ExportOptions.plist` | How the workflow signs and uploads the archive |
+| `../xcode/ExportOptions.plist` | How `scripts/ios-testflight.sh` signs and exports the archive |
 | `../xcode/Amethyst/PrivacyInfo.xcprivacy` | The privacy manifest |
 
 Limits App Store Connect enforces: name and subtitle 30 characters, keywords 100, promotional text
@@ -26,9 +27,9 @@ audio rooms, git repositories and the in-app wallets are not in it.
    individual account shows a person's name as the seller. The Cashu and on-chain wallets, which
    hold the user's funds, are allowed only from an organization (guideline 3.1.5(i)). The app
    ships from an individual account for now, so builds leave them out by default. Once the account
-   is an organization, run the workflow with its `in_app_wallets` input on
-   (`-Pamethyst.ios.inAppWallets=true`, `IosBuildInfo.IN_APP_WALLETS`) and make that the tag
-   push's default in `ios-testflight.yml`.
+   is an organization, run `scripts/ios-testflight.sh` with `AMETHYST_IOS_IN_APP_WALLETS=true`
+   (`-Pamethyst.ios.inAppWallets=true`, `IosBuildInfo.IN_APP_WALLETS`) and make that the script's
+   default.
 2. **App ID.** In Certificates, Identifiers & Profiles, register the explicit App ID
    `com.vitorpamplona.amethyst.ios`. It needs no capability: background audio is an Info.plist
    key, and the app has no push, iCloud, app groups or associated domains.
@@ -41,17 +42,17 @@ audio rooms, git repositories and the in-app wallets are not in it.
    distributing in the EU whether it is a trader. A trader's address, phone and email are shown on
    the EU listing; a non-trader's are not. This is the account holder's decision.
 6. **Signing and upload.** Create an App Store Connect API key with the Admin role (Users and
-   Access > Integrations > Team Keys) and add the four secrets the workflow lists: `APPLE_TEAM_ID`,
-   `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` and `APP_STORE_CONNECT_KEY` (the
-   `.p8` file's contents). Xcode's cloud-managed signing then creates the distribution
-   certificate and the profile on the first run; none is kept in the repository.
+   Access > Integrations > Team Keys) and set up the Mac that uploads as RELEASE_OPS.md, "App Store
+   (iOS)", describes: the `.p8` in `~/.appstoreconnect/private_keys/` and the team, key and issuer
+   IDs in `~/.appstoreconnect/amethyst-ios.env`. Xcode's cloud-managed signing then creates the
+   distribution certificate and the profile on the first run; none is kept in the repository.
 
 ## Each release
 
-1. Push the release tag (`v*`), or run **iOS TestFlight** from the Actions tab. The workflow
-   archives the release build (the version is `app` from `gradle/libs.versions.toml`, the build
-   number `appCode.<run number>`) and uploads it. App Store Connect processes it for 10 to 30
-   minutes, then emails.
+1. After the release tag is pushed, run `scripts/ios-testflight.sh v<version>` on a Mac. It builds
+   the tag (the version is `app` from `gradle/libs.versions.toml`, the build number
+   `appCode.<MMDDHHMM>`) and uploads it. App Store Connect processes it for 10 to 30 minutes, then
+   emails.
 2. Answer the export question on the build if App Store Connect asks (see Export compliance).
 3. Try the build from TestFlight on an iPhone and an iPad before submitting: App Review uses both,
    on an IPv6-only network.

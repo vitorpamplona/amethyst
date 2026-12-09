@@ -171,7 +171,8 @@ app implements standard end-to-end encryption and Tor, declared exempt under an 
 whose filing has to stay current (`store/README.md`, "Export compliance"). The
 first login accepts the terms of use, as on the Play build.
 
-Release builds go to TestFlight through `.github/workflows/ios-testflight.yml` (a release tag, or
-by hand): it archives, signs with Xcode's cloud-managed signing and an App Store Connect API key,
-and uploads. The listing, the review notes, the answers App Store Connect asks for and the
+Release builds go to TestFlight from a maintainer's Mac with `scripts/ios-testflight.sh <tag>`: it
+links, archives, signs with Xcode's cloud-managed signing and an App Store Connect API key, and
+uploads. Not from CI: the release link needs more memory than GitHub's macOS runners have
+(RELEASE_OPS.md, "App Store (iOS)"). The listing, the review notes, the answers App Store Connect asks for and the
 guideline-by-guideline checklist are in [`store/README.md`](store/README.md).
