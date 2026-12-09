@@ -49,10 +49,12 @@ fun LocalCache.hasFreshDvmHeartbeat(
     )
 
 /**
- * How old a DVM's last reply may be for it to count as alive. A reply is driven by use and a
- * heartbeat by a timer, so the two windows are separate and may differ; 900 s for now.
+ * How old a DVM's last reply may be for it to count as alive: an hour, four times the heartbeat's
+ * window. A heartbeat comes on a timer, but a reply comes only when someone uses the DVM, so a
+ * working DVM that is used less often than every 15 minutes was hidden. The cost: a DVM that
+ * stopped answering stays listed until its last reply is an hour old.
  */
-const val DVM_REPLY_MAX_AGE_SECONDS = 900
+const val DVM_REPLY_MAX_AGE_SECONDS = 3600
 
 /**
  * True when a sign of life seen at [createdAt] (null or `0` = never seen) is at most [maxAgeSeconds]

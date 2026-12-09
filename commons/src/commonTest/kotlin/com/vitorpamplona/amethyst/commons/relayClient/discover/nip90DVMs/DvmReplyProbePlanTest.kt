@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.relayClient.discover.nip90DVMs
 
+import com.vitorpamplona.amethyst.commons.model.DVM_REPLY_MAX_AGE_SECONDS
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
@@ -74,7 +75,7 @@ class DvmReplyProbePlanTest {
             assertEquals(listOf(DvmContentDiscoveryResponseEvent.KIND), filter.kinds)
             assertEquals(1, filter.authors?.size)
             assertEquals(1, filter.limit)
-            assertEquals(now - 900, filter.since)
+            assertEquals(now - DVM_REPLY_MAX_AGE_SECONDS, filter.since)
         }
         assertEquals(listOf(key(1), key(2)), filters.map { it.authors!!.single() })
     }
@@ -134,7 +135,7 @@ class DvmReplyProbePlanTest {
                 hasFreshBeat = noBeats,
                 outboxRelaysFor = { setOf(relay(1)) },
                 now = now,
-                latestReplyAt = { if (it == key(1)) now - 120 else now - 5_000 },
+                latestReplyAt = { if (it == key(1)) now - 120 else now - DVM_REPLY_MAX_AGE_SECONDS - 1_000 },
             )
 
         val since =
@@ -143,7 +144,7 @@ class DvmReplyProbePlanTest {
                 .getValue(relay(1))
                 .associate { it.authors!!.single() to it.since }
         assertEquals(now - 119, since[key(1)], "a reply 120s old is known: only newer ones")
-        assertEquals(now - 900, since[key(2)], "a reply older than the window does not narrow it")
+        assertEquals(now - DVM_REPLY_MAX_AGE_SECONDS, since[key(2)], "a reply older than the window does not narrow it")
     }
 
     @Test

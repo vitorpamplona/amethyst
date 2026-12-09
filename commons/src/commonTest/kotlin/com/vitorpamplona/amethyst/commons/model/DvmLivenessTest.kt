@@ -34,11 +34,19 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * A DVM counts as alive on Discover when its heartbeat is fresh or its key answered a request in
- * the last 900s. Both registries are process-wide objects, so every test uses its own keys.
+ * A DVM counts as alive on Discover when its heartbeat is fresh or its key answered a request
+ * within [DVM_REPLY_MAX_AGE_SECONDS]. Both registries are process-wide objects, so every test uses
+ * its own keys. Boundaries are derived from the constant; [theReplyWindowIsAnHour] names its value.
  */
 class DvmLivenessTest {
     private val now = 1_760_000_000L
+
+    private val window = DVM_REPLY_MAX_AGE_SECONDS.toLong()
+
+    @Test
+    fun theReplyWindowIsAnHour() {
+        assertEquals(3600, DVM_REPLY_MAX_AGE_SECONDS, "the reply window was decided as one hour")
+    }
 
     private fun announcement(
         pubKey: HexKey,
@@ -64,10 +72,10 @@ class DvmLivenessTest {
     @Test
     fun aReplyOlderThanTheWindowDoesNotPassTheGate() {
         val app = announcement("a2".repeat(32), "feed")
-        DvmReplyRegistry.record(app.pubKey, now - 901, now)
+        DvmReplyRegistry.record(app.pubKey, now - window - 1, now)
 
-        assertFalse(LocalCache.isDvmAlive(app, now), "901s old is stale")
-        assertTrue(LocalCache.isDvmAlive(app, now - 1), "900s old is still fresh")
+        assertFalse(LocalCache.isDvmAlive(app, now), "one second past the window is stale")
+        assertTrue(LocalCache.isDvmAlive(app, now - 1), "exactly the window's age is still fresh")
     }
 
     @Test
@@ -114,7 +122,7 @@ class DvmLivenessTest {
 
         assertEquals(now, DvmReplyRegistry.latestAt(key))
         assertFalse(
-            LocalCache.isDvmAlive(announcement(key, "feed"), now + 901),
+            LocalCache.isDvmAlive(announcement(key, "feed"), now + window + 1),
             "a wrong clock cannot keep a DVM alive past the window",
         )
     }
@@ -122,14 +130,15 @@ class DvmLivenessTest {
     @Test
     fun aRecordRevivesOnlyWhenItMakesTheKeyFresh() {
         val key = "a9".repeat(32)
-        assertFalse(DvmReplyRegistry.record(key, now - 1_000, now), "a stale first reply revives nothing")
+        assertFalse(DvmReplyRegistry.record(key, now - window - 100, now), "a stale first reply revives nothing")
         assertTrue(DvmReplyRegistry.record(key, now - 10, now), "a fresh one after a stale one revives")
         assertFalse(DvmReplyRegistry.record(key, now - 5, now), "already fresh: no second rebuild")
-        assertTrue(DvmReplyRegistry.record(key, now + 2_000, now + 2_000), "stale again by then, and fresh again")
+        assertTrue(DvmReplyRegistry.record(key, now + window + 100, now + window + 100), "stale again by then, and fresh again")
     }
 
     @Test
     fun theBadgeRule() {
+        // The badge reads the heartbeat's window (DvmHeartbeatEvent.MAX_AGE_SECONDS, 900 s), not the reply's.
         assertFalse(isDvmMayBeDown(latestBeatAt = 0L, now = now), "never seen a beat: not badged")
         assertFalse(isDvmMayBeDown(latestBeatAt = now - 900, now = now), "seen and fresh: not badged")
         assertTrue(isDvmMayBeDown(latestBeatAt = now - 901, now = now), "seen and stale: badged")
