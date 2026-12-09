@@ -41,6 +41,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -221,7 +222,10 @@ fun DiscoverScreen(
 
     DiscoveryFilterAssemblerSubscription(accountViewModel.dataSources().discovery, accountViewModel)
 
-    if (feedTabs.getOrNull(pagerState.currentPage)?.feedState == discoveryContentNIP89FeedContentState) {
+    val dvmTabShown by remember(feedTabs, pagerState, discoveryContentNIP89FeedContentState) {
+        derivedStateOf { feedTabs.getOrNull(pagerState.currentPage)?.feedState == discoveryContentNIP89FeedContentState }
+    }
+    if (dvmTabShown) {
         ProbeDvmRepliesWhileShown(accountViewModel)
     }
 

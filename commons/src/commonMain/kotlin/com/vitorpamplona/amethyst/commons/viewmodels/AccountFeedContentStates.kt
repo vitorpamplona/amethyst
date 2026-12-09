@@ -325,8 +325,8 @@ class AccountFeedContentStates(
         }
         LocalCache.registerRelayObserver(seenOnRelay)
         scope.coroutineContext[Job]?.invokeOnCompletion { LocalCache.unregisterRelayObserver(seenOnRelay) }
-        // A reply that makes a hidden DVM alive is never a feed row (the probe does not even cache
-        // it), so the additive path cannot list the DVM: rebuild, as for a heartbeat below.
+        // A reply that makes a hidden DVM alive is never a feed row, so the additive path cannot
+        // list the DVM: rebuild once per revival, as for a heartbeat below.
         scope.launch(Dispatchers.IO) {
             DvmReplyRegistry.revivals.collect { discoverDVMs.invalidateData() }
         }

@@ -37,8 +37,9 @@ import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.concurrent.Volatile
 
 /** Several relays refuse a REQ with more filters than this (`max_filters: 10`, or 21 refused). */
 private const val MAX_FILTERS_PER_REQ = 10
@@ -138,22 +139,29 @@ class DvmReplyProbe(
 ) {
     private val taggedClient = client.taggedAs(SubPurpose.DISCOVER_FEED, "DVM replies")
 
-    @Volatile
+    // Guards lastPassAt and the pass itself: one pass at a time per probe, and a pass that was
+    // cancelled half-way (the tab left) is not counted as done.
+    private val passLock = Mutex()
     private var lastPassAt = 0L
 
     /**
-     * Runs a pass now if the last one is at least five minutes old, then one every five minutes
-     * until cancelled. Leaving the tab and coming back within that time sends nothing new.
+     * Runs a pass now if the last completed one is at least five minutes old, then one every five
+     * minutes until cancelled. Leaving the tab and coming back within that time sends nothing new.
      */
     suspend fun runEveryFiveMinutes() {
         while (true) {
-            val wait = lastPassAt + PASS_INTERVAL_SECONDS - TimeUtils.now()
-            if (wait > 0) {
-                delay(wait * 1000)
-            } else {
-                lastPassAt = TimeUtils.now()
-                runPass()
-            }
+            val wait =
+                passLock.withLock {
+                    val due = lastPassAt + PASS_INTERVAL_SECONDS - TimeUtils.now()
+                    if (due > 0) {
+                        due
+                    } else {
+                        runPass()
+                        lastPassAt = TimeUtils.now()
+                        PASS_INTERVAL_SECONDS
+                    }
+                }
+            delay(wait * 1000)
         }
     }
 

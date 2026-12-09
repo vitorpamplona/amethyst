@@ -80,6 +80,8 @@ fun LocalCache.isDvmAlive(
  * Only a heartbeat that was seen and went stale badges it: a DVM that never sent one (Primal's) is
  * not, since its liveness cannot be judged by beats and a recent reply would age out of the window
  * while its feed sits on screen. The request's own banners tell the truth about one that does not answer.
+ * Replies do not lift the badge: a DVM whose beats stopped is badged even while a recent reply
+ * keeps it listed on Discover.
  */
 fun isDvmMayBeDown(
     latestBeatAt: Long,
