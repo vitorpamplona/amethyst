@@ -76,6 +76,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -120,6 +121,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 /**
  * [CefNappletSession] end to end: blobs from a local "Blossom" server, the shared shell and shim,
@@ -166,6 +168,14 @@ class CefNappletSessionTest {
 
     companion object {
         private const val BURST = 100
+
+        /**
+         * How long a launch that never reaches Chromium may take to show its failure. It takes about
+         * 0.3 s; the slack is for a stalled CI runner. On Windows CI the whole test JVM once ran up to
+         * 200 times slower for about a minute (unrelated tests, skipped ones included, took 2-7 s
+         * longer), and this launch's fetch went out 45 s after it started, past the 30 s it had.
+         */
+        private const val SETTLE_MS = 120_000L
 
         /** Chromium starts once per process, as in the app; every test shares it. */
         private val sharedEngine get() = SharedCefTestEngine.engine
@@ -252,9 +262,33 @@ class CefNappletSessionTest {
         runBlocking {
             val session = session("<p>signed</p>".encodeToByteArray(), RecordingStorage(), runtime(), servedBytes = "<p>swapped</p>".encodeToByteArray())
             session.start()
-            val state = withTimeout(30_000) { session.state.first { it is NappletSessionState.Showing || it is NappletSessionState.Failed } }
+            val state = settled(session)
             assertIs<NappletSessionState.Failed>(state)
             assertEquals(NappletFailure.UNREACHABLE, state.reason)
+        }
+
+    /**
+     * The state [session] settles on, Showing or Failed. A launch that hasn't settled within [SETTLE_MS]
+     * fails the test with every thread's stack in its output, so the report shows where it stopped.
+     */
+    private suspend fun settled(session: CefNappletSession): NappletSessionState =
+        withTimeoutOrNull(SETTLE_MS) { session.state.first { it is NappletSessionState.Showing || it is NappletSessionState.Failed } }
+            ?: run {
+                System.err.println(threadDump())
+                fail("The launch neither showed nor failed in $SETTLE_MS ms; it is ${session.state.value}. Thread dump in the test's output.")
+            }
+
+    private fun threadDump(): String =
+        buildString {
+            Thread.getAllStackTraces().forEach { (thread, frames) ->
+                append('"')
+                    .append(thread.name)
+                    .append("\" ")
+                    .append(thread.state)
+                    .append('\n')
+                frames.forEach { append("    at ").append(it).append('\n') }
+                append('\n')
+            }
         }
 
     private fun cefRuntime(): DesktopNappletRuntime {
@@ -865,7 +899,7 @@ class CefNappletSessionTest {
             val runtime = runtime()
             val session = site(mapOf("/index.html" to "<p>hi</p>".encodeToByteArray()), runtime, user, NostrSignerInternal(KeyPair()), useTor = true)
             session.start()
-            val state = withTimeout(30_000) { session.state.first { it is NappletSessionState.Showing || it is NappletSessionState.Failed } }
+            val state = settled(session)
             assertIs<NappletSessionState.Failed>(state)
             assertEquals(NappletFailure.ROUTE_BLOCKED, state.reason)
             assertTrue(requested.isEmpty(), "not even its files were fetched: $requested")
