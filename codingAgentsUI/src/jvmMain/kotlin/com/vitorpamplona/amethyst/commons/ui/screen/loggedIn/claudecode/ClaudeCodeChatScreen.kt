@@ -1548,11 +1548,14 @@ internal fun CodeBlock(
 ) {
     val colors = MaterialTheme.colorScheme.codeColors
     val gutterColor = MaterialTheme.colorScheme.grayText
-    // Keyed, so text that grows (a command still running) never shows an older copy.
-    val shown = remember(text) { mutableStateOf(AnnotatedString(text)) }
-    if (language != null) {
-        LaunchedEffect(text, language, numbered, colors, gutterColor) {
-            shown.value = withContext(Dispatchers.Default) { highlightToolOutput(text, language, colors, gutterColor, numbered) }
+    // Past the cap, coloring costs more layout than it helps reading: the text stays plain.
+    val request = language?.takeIf { text.length <= HIGHLIGHT_LIMIT }?.let { HighlightRequest(text, it, numbered, colors, gutterColor) }
+    // Keyed on all of it, so text that grows (a command still running) never shows an older copy;
+    // a block scrolled back into view starts from its colors already made, not plain.
+    val shown = remember(text, request) { mutableStateOf(request?.let { ToolHighlights.peek(it) } ?: AnnotatedString(text)) }
+    if (request != null) {
+        LaunchedEffect(request) {
+            shown.value = withContext(Dispatchers.Default) { ToolHighlights.get(request) }
         }
     }
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(6.dp), modifier = Modifier.fillMaxWidth()) {

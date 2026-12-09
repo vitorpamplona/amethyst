@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.ui.markdown.CodeColors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class ToolCodeHighlightTest {
@@ -83,5 +84,14 @@ class ToolCodeHighlightTest {
     fun unnumberedTextIsHighlightedWhole() {
         val out = highlightToolOutput("\$ git log --oneline # recent", "bash", colors, gutter, numbered = false)
         assertEquals(listOf("# recent"), runs(out, colors.comment))
+    }
+
+    @Test
+    fun aBlockSeenBeforeIsReadyAtOnce() {
+        val request = HighlightRequest("1\tval cached = 7", "kt", numbered = true, colors = colors, gutterColor = gutter)
+        assertNull(ToolHighlights.peek(request))
+        val made = ToolHighlights.get(request)
+        assertSame(made, ToolHighlights.peek(request.copy()))
+        assertNull(ToolHighlights.peek(request.copy(colors = CodeColors.Light)))
     }
 }

@@ -101,3 +101,36 @@ internal fun highlightToolOutput(
         }
     }
 }
+
+/** The longest text [highlightToolOutput] colors; a tool's result is cut to [RESULT_SHOWN] anyway. */
+internal const val HIGHLIGHT_LIMIT = RESULT_SHOWN
+
+/** Everything a highlighted copy depends on: a change to any of it makes a new one. */
+internal data class HighlightRequest(
+    val text: String,
+    val language: String,
+    val numbered: Boolean,
+    val colors: CodeColors,
+    val gutterColor: Color,
+)
+
+/**
+ * The highlighted copies of the code blocks seen lately, so a tool row scrolled back into view
+ * (its composable made again) shows its colors at once instead of plain text for a frame.
+ */
+internal object ToolHighlights {
+    private const val MAX = 64
+
+    private val cache =
+        object : LinkedHashMap<HighlightRequest, AnnotatedString>(MAX, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<HighlightRequest, AnnotatedString>) = size > MAX
+        }
+
+    fun peek(request: HighlightRequest): AnnotatedString? = synchronized(cache) { cache[request] }
+
+    /** The highlighted copy, made if no one has it. CPU work: call it off the main thread. */
+    fun get(request: HighlightRequest): AnnotatedString =
+        peek(request) ?: highlightToolOutput(request.text, request.language, request.colors, request.gutterColor, request.numbered).also {
+            synchronized(cache) { cache[request] = it }
+        }
+}
