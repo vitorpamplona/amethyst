@@ -34,6 +34,7 @@ import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.utils.LogLevel
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -119,7 +120,8 @@ class AccountMuteSetsLoggingTest {
             val (setA, setB) = listOf("a", "b").map { AddressBookmark(MuteSetEvent.createAddress(curator, it)) }
             val settings = AccountSettings(keyPair)
             val saved = SubscribedMuteSetsListEvent.create(publicMuteSets = listOf(setA, setB), signer = signer, createdAt = 1_000)
-            val dropsOne = SubscribedMuteSetsListEvent.create(publicMuteSets = listOf(setA), signer = signer, createdAt = 2_000)
+            // Made after this device took its copy: an older one would only mean that copy was stale.
+            val dropsOne = SubscribedMuteSetsListEvent.create(publicMuteSets = listOf(setA), signer = signer, createdAt = TimeUtils.now() + 60)
 
             log.capture {
                 settings.updateSubscribedMuteSetsListTo(saved)
