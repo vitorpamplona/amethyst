@@ -11129,4 +11129,5 @@
     </plurals>
     <string name="assistant_remove_picture">Odstrani sliko</string>
     <string name="assistant_picture_unreadable">Te datoteke ni bilo mogoče prebrati.</string>
+    <string name="assistant_picture_location">Lokacije s slike ni bilo mogoče odstraniti, zato ni bilo nič poslano.</string>
 </resources>

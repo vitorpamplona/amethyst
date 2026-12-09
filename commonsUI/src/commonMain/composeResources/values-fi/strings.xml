@@ -3003,4 +3003,5 @@
     </plurals>
     <string name="assistant_remove_picture">Poista kuva</string>
     <string name="assistant_picture_unreadable">Tiedostoa ei voitu lukea.</string>
+    <string name="assistant_picture_location">Kuvan sijaintia ei voitu poistaa, joten mitään ei lähetetty.</string>
 </resources>

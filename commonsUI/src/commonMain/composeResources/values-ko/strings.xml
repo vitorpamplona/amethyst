@@ -2943,4 +2943,5 @@
     </plurals>
     <string name="assistant_remove_picture">사진 삭제</string>
     <string name="assistant_picture_unreadable">파일을 읽을 수 없습니다.</string>
+    <string name="assistant_picture_location">사진의 위치 정보를 제거할 수 없어 아무것도 보내지 않았습니다.</string>
 </resources>

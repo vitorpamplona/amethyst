@@ -11809,4 +11809,5 @@
     </plurals>
     <string name="assistant_remove_picture">Odebrat obrázek</string>
     <string name="assistant_picture_unreadable">Tento soubor nelze přečíst.</string>
+    <string name="assistant_picture_location">Z obrázku se nepodařilo odstranit polohu, proto nebylo nic odesláno.</string>
 </resources>

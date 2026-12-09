@@ -39,10 +39,12 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -55,10 +57,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.vitorpamplona.agents.ImageInput
 import com.vitorpamplona.amethyst.commons.assistant.AssistantChatState
+import com.vitorpamplona.amethyst.commons.assistant.AssistantDraft
 import com.vitorpamplona.amethyst.commons.assistant.AssistantStatus
 import com.vitorpamplona.amethyst.commons.chats.ui.ThinSendButton
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -66,6 +70,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.assistant_message_hint
+import com.vitorpamplona.amethyst.commons.resources.assistant_picture_location
 import com.vitorpamplona.amethyst.commons.resources.assistant_picture_unreadable
 import com.vitorpamplona.amethyst.commons.resources.assistant_remove_picture
 import com.vitorpamplona.amethyst.commons.resources.claude_code_stop
@@ -86,6 +91,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.EditFieldTrailingIconModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.PostKeyboard
 import com.vitorpamplona.amethyst.commons.ui.theme.SuggestionListDefaultHeightChat
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
+import com.vitorpamplona.amethyst.commons.unicodeEmoji.ui.EmojiPickerButton
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlinx.coroutines.launch
 
@@ -105,8 +111,8 @@ class AssistantComposerState(
     /** True while the pictures are read and shrunk for sending. */
     var preparing by mutableStateOf(false)
 
-    /** Set when a picture could not be sent; cleared by the next pick or send. */
-    var unreadable by mutableStateOf(false)
+    /** Why the last pick or send left a picture out; cleared by the next pick or send. */
+    var problem by mutableStateOf<PictureProblem?>(null)
 
     fun canSend(idle: Boolean) = idle && !preparing && (message.text.isNotBlank() || pictures.isNotEmpty())
 
@@ -114,7 +120,7 @@ class AssistantComposerState(
         val images = media.filter { it.isImage() == true }
         pictures.addAll(images)
         // A video or other file picked with them isn't sent: say so rather than drop it quietly.
-        unreadable = images.size < media.size
+        problem = if (images.size < media.size) PictureProblem.UNREADABLE else null
     }
 
     fun onMessageChanged() {
@@ -134,7 +140,7 @@ class AssistantComposerState(
 
     /**
      * Reads the pictures and hands the draft to [onSend], then empties the composer. When a picture
-     * can't be read, nothing is sent and the draft stays as it is.
+     * can't be sent (unreadable, or it keeps its location), nothing is sent and the draft stays.
      */
     suspend fun send(
         uploader: MediaUploader,
@@ -142,15 +148,18 @@ class AssistantComposerState(
     ) {
         if (preparing) return
         preparing = true
-        unreadable = false
+        problem = null
         try {
             val picked = pictures.toList()
-            val images = picked.map { uploader.assistantPicture(it) }
-            if (images.any { it == null }) {
-                unreadable = true
-                return
-            }
-            onSend(message.text.toString(), images.filterNotNull(), picked.map { it.uri.toString() })
+            val prepared = picked.map { uploader.assistantPicture(it) }
+            problem =
+                when {
+                    prepared.any { it is AssistantPicture.KeepsLocation } -> PictureProblem.LOCATION
+                    prepared.any { it is AssistantPicture.Unreadable } -> PictureProblem.UNREADABLE
+                    else -> null
+                }
+            if (problem != null) return
+            onSend(message.text.toString(), prepared.map { (it as AssistantPicture.Ready).image }, picked.map { it.uri.toString() })
             message.clearText()
             pictures.clear()
             userSuggestions.reset()
@@ -160,12 +169,29 @@ class AssistantComposerState(
     }
 }
 
+/** Why a picture was left out of a message. */
+enum class PictureProblem { UNREADABLE, LOCATION }
+
+/** The composer, started from [draft] and written back to it when it leaves the screen. */
 @Composable
-fun rememberAssistantComposerState(accountViewModel: AccountViewModel): AssistantComposerState {
-    val message = rememberTextFieldState()
-    return remember(accountViewModel, message) {
-        AssistantComposerState(message, UserSuggestionState(accountViewModel.account, accountViewModel.nip05ClientBuilder()))
+fun rememberAssistantComposerState(
+    accountViewModel: AccountViewModel,
+    draft: AssistantDraft,
+): AssistantComposerState {
+    val message = rememberTextFieldState(draft.text)
+    val composer =
+        remember(accountViewModel, message) {
+            AssistantComposerState(message, UserSuggestionState(accountViewModel.account, accountViewModel.nip05ClientBuilder())).apply {
+                pictures.addAll(draft.pictures)
+            }
+        }
+    DisposableEffect(composer) {
+        onDispose {
+            draft.text = composer.message.text.toString()
+            draft.pictures = composer.pictures.toList()
+        }
     }
+    return composer
 }
 
 /** The chats' message field (as in DMs and channels), with Stop in place of Send while the agent works. */
@@ -187,9 +213,15 @@ fun AssistantComposer(
             SuggestionListDefaultHeightChat,
         )
         if (composer.pictures.isNotEmpty()) PictureStrip(composer)
-        if (composer.unreadable) {
+        composer.problem?.let { problem ->
             Text(
-                text = stringRes(Res.string.assistant_picture_unreadable),
+                text =
+                    stringRes(
+                        when (problem) {
+                            PictureProblem.UNREADABLE -> Res.string.assistant_picture_unreadable
+                            PictureProblem.LOCATION -> Res.string.assistant_picture_location
+                        },
+                    ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(start = 12.dp, bottom = 4.dp),
@@ -198,10 +230,16 @@ fun AssistantComposer(
         ThinPaddingTextField(
             state = composer.message,
             onTextChanged = { composer.onMessageChanged() },
+            // A picture pasted, or sent from the keyboard's sticker and GIF panel.
+            onContentReceived = { uri, mimeType ->
+                composer.pick(listOf(SelectedMedia(uri, mimeType ?: accountViewModel.mediaUploader.mimeType(uri))))
+            },
             inputTransformation = MentionPreservingInputTransformation,
             keyboardOptions = PostKeyboard,
             shape = EditFieldBorder,
             modifier = Modifier.fillMaxWidth(),
+            // Right-to-left prompts (Arabic, Persian, Hebrew) start from the right, as in the chats.
+            textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
             placeholder = {
                 Text(
                     text = stringRes(Res.string.assistant_message_hint),
@@ -230,6 +268,8 @@ fun AssistantComposer(
                         modifier = Modifier.height(32.dp).padding(start = 2.dp),
                         onImageChosen = composer::pick,
                     )
+                    // Unicode only: a custom emoji would reach the model as `:shortcode:` text it can't see.
+                    EmojiPickerButton(null, composer.message, tint = MaterialTheme.colorScheme.placeholderText)
                 }
             },
             colors =

@@ -3078,4 +3078,5 @@
     </plurals>
     <string name="assistant_remove_picture">Noņemt attēlu</string>
     <string name="assistant_picture_unreadable">Šo failu nevarēja nolasīt.</string>
+    <string name="assistant_picture_location">Neizdevās noņemt attēla atrašanās vietu, tāpēc nekas netika nosūtīts.</string>
 </resources>

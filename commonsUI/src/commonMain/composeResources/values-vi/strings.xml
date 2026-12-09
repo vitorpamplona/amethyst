@@ -2929,4 +2929,5 @@
     </plurals>
     <string name="assistant_remove_picture">Xóa ảnh</string>
     <string name="assistant_picture_unreadable">Không thể đọc tệp đó.</string>
+    <string name="assistant_picture_location">Không thể xóa vị trí khỏi một ảnh nên không có gì được gửi.</string>
 </resources>

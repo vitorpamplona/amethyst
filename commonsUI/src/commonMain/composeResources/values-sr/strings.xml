@@ -3058,4 +3058,5 @@
     </plurals>
     <string name="assistant_remove_picture">Уклони слику</string>
     <string name="assistant_picture_unreadable">Та датотека није могла да се прочита.</string>
+    <string name="assistant_picture_location">Локацију са слике није било могуће уклонити, па ништа није послато.</string>
 </resources>

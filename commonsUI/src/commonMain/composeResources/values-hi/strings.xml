@@ -10345,4 +10345,5 @@
     </plurals>
     <string name="assistant_remove_picture">चित्र हटाएँ</string>
     <string name="assistant_picture_unreadable">वह अभिलेख पठनशक्य नहीं।</string>
+    <string name="assistant_picture_location">एक तस्वीर का स्थान हटाया नहीं जा सका, इसलिए कुछ नहीं भेजा गया।</string>
 </resources>

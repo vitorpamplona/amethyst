@@ -3003,4 +3003,5 @@
     </plurals>
     <string name="assistant_remove_picture">Ondoa picha</string>
     <string name="assistant_picture_unreadable">Faili hiyo haikuweza kusomwa.</string>
+    <string name="assistant_picture_location">Mahali pa picha hapangeweza kuondolewa, kwa hivyo hakuna kilichotumwa.</string>
 </resources>

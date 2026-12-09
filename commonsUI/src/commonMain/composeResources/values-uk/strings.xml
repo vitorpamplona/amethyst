@@ -3227,4 +3227,5 @@
     </plurals>
     <string name="assistant_remove_picture">Вилучити зображення</string>
     <string name="assistant_picture_unreadable">Не вдалося прочитати цей файл.</string>
+    <string name="assistant_picture_location">Не вдалося видалити місцезнаходження із зображення, тому нічого не надіслано.</string>
 </resources>

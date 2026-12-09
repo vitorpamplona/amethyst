@@ -10345,4 +10345,5 @@
     </plurals>
     <string name="assistant_remove_picture">Afbeelding verwijderen</string>
     <string name="assistant_picture_unreadable">Dat bestand kon niet worden gelezen.</string>
+    <string name="assistant_picture_location">De locatie van een afbeelding kon niet worden verwijderd, dus er is niets verzonden.</string>
 </resources>

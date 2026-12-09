@@ -3099,4 +3099,5 @@
     </plurals>
     <string name="assistant_remove_picture">படத்தை அகற்று</string>
     <string name="assistant_picture_unreadable">அந்தக் கோப்பைப் படிக்க முடியவில்லை.</string>
+    <string name="assistant_picture_location">ஒரு படத்தின் இருப்பிடத்தை நீக்க முடியவில்லை, எனவே எதுவும் அனுப்பப்படவில்லை.</string>
 </resources>

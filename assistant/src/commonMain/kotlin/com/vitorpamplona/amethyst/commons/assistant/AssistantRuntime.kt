@@ -70,6 +70,9 @@ class AssistantRuntime(
         agents.firstOrNull { it.capabilities.hostTools && it.executable() != null }
             ?: online.takeIf { it.isAvailable() }
 
+    /** The message being written, kept while the composer is off screen. */
+    val draft = AssistantDraft()
+
     val chat =
         AssistantChat(
             folder = folder,

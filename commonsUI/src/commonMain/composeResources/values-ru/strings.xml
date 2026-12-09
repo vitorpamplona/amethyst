@@ -11129,4 +11129,5 @@
     </plurals>
     <string name="assistant_remove_picture">Удалить изображение</string>
     <string name="assistant_picture_unreadable">Не удалось прочитать файл.</string>
+    <string name="assistant_picture_location">Не удалось удалить местоположение из изображения, поэтому ничего не отправлено.</string>
 </resources>

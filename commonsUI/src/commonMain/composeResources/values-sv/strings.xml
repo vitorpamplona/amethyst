@@ -10983,4 +10983,5 @@
     </plurals>
     <string name="assistant_remove_picture">Ta bort bild</string>
     <string name="assistant_picture_unreadable">Filen kunde inte läsas.</string>
+    <string name="assistant_picture_location">Platsen i en bild kunde inte tas bort, så inget skickades.</string>
 </resources>

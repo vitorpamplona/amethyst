@@ -2971,4 +2971,5 @@
     </plurals>
     <string name="assistant_remove_picture">Rimuovi immagine</string>
     <string name="assistant_picture_unreadable">Impossibile leggere quel file.</string>
+    <string name="assistant_picture_location">Non è stato possibile rimuovere la posizione di un'immagine, quindi non è stato inviato nulla.</string>
 </resources>

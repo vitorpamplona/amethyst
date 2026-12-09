@@ -2964,4 +2964,5 @@
     </plurals>
     <string name="assistant_remove_picture">Αφαίρεση εικόνας</string>
     <string name="assistant_picture_unreadable">Δεν ήταν δυνατή η ανάγνωση αυτού του αρχείου.</string>
+    <string name="assistant_picture_location">Δεν ήταν δυνατή η αφαίρεση της τοποθεσίας μιας εικόνας, οπότε δεν στάλθηκε τίποτα.</string>
 </resources>

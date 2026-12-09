@@ -3035,4 +3035,5 @@
     </plurals>
     <string name="assistant_remove_picture">Hapus gambar</string>
     <string name="assistant_picture_unreadable">File itu tidak dapat dibaca.</string>
+    <string name="assistant_picture_location">Lokasi sebuah gambar tidak dapat dihapus, jadi tidak ada yang dikirim.</string>
 </resources>

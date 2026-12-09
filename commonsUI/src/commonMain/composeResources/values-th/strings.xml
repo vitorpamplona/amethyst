@@ -3035,4 +3035,5 @@
     </plurals>
     <string name="assistant_remove_picture">นำรูปภาพออก</string>
     <string name="assistant_picture_unreadable">ไม่สามารถอ่านไฟล์นั้นได้</string>
+    <string name="assistant_picture_location">ไม่สามารถลบตำแหน่งที่ตั้งออกจากรูปภาพได้ จึงไม่ได้ส่งอะไรเลย</string>
 </resources>

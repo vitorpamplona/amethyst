@@ -3099,4 +3099,5 @@
     </plurals>
     <string name="assistant_remove_picture">حذف تصویر</string>
     <string name="assistant_picture_unreadable">این فایل خوانده نشد.</string>
+    <string name="assistant_picture_location">موقعیت مکانی یک تصویر حذف نشد، پس چیزی فرستاده نشد.</string>
 </resources>

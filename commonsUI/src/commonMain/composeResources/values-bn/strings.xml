@@ -3021,4 +3021,5 @@
     </plurals>
     <string name="assistant_remove_picture">ছবি সরান</string>
     <string name="assistant_picture_unreadable">ফাইলটি পড়া যায়নি।</string>
+    <string name="assistant_picture_location">একটি ছবির অবস্থান মুছে ফেলা যায়নি, তাই কিছুই পাঠানো হয়নি।</string>
 </resources>

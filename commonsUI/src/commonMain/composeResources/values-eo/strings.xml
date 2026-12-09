@@ -3099,4 +3099,5 @@
     </plurals>
     <string name="assistant_remove_picture">Forigi bildon</string>
     <string name="assistant_picture_unreadable">Tiu dosiero ne legeblis.</string>
+    <string name="assistant_picture_location">Ne eblis forigi la lokon de bildo, do nenio estis sendita.</string>
 </resources>

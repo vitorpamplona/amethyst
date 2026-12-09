@@ -11022,4 +11022,5 @@
     </plurals>
     <string name="assistant_remove_picture">Bild entfernen</string>
     <string name="assistant_picture_unreadable">Diese Datei konnte nicht gelesen werden.</string>
+    <string name="assistant_picture_location">Der Standort eines Bildes konnte nicht entfernt werden, daher wurde nichts gesendet.</string>
 </resources>

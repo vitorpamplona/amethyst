@@ -3255,4 +3255,5 @@
     </plurals>
     <string name="assistant_remove_picture">إزالة الصورة</string>
     <string name="assistant_picture_unreadable">تعذّرت قراءة هذا الملف.</string>
+    <string name="assistant_picture_location">تعذّرت إزالة موقع إحدى الصور، لذلك لم يُرسَل شيء.</string>
 </resources>

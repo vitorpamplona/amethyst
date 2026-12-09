@@ -9954,4 +9954,5 @@
     </plurals>
     <string name="assistant_remove_picture">画像を削除</string>
     <string name="assistant_picture_unreadable">そのファイルを読み取れませんでした。</string>
+    <string name="assistant_picture_location">画像の位置情報を削除できなかったため、何も送信されませんでした。</string>
 </resources>

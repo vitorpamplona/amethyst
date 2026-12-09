@@ -3099,4 +3099,5 @@
     </plurals>
     <string name="assistant_remove_picture">Resmi kaldır</string>
     <string name="assistant_picture_unreadable">Bu dosya okunamadı.</string>
+    <string name="assistant_picture_location">Bir resmin konumu kaldırılamadı, bu yüzden hiçbir şey gönderilmedi.</string>
 </resources>

@@ -166,7 +166,7 @@ fun AssistantContent(
             }
         }
         if (state.status != AssistantStatus.NO_AGENT) {
-            val composer = rememberAssistantComposerState(accountViewModel)
+            val composer = rememberAssistantComposerState(accountViewModel, runtime.draft)
             AssistantComposer(composer, state, accountViewModel, onSend = { text, images, pictures -> runtime.chat.send(text, images, pictures) }, onStop = { runtime.chat.interrupt() })
         }
     }

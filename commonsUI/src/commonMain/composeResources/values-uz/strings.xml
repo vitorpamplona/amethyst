@@ -3010,4 +3010,5 @@
     </plurals>
     <string name="assistant_remove_picture">Rasmni olib tashlash</string>
     <string name="assistant_picture_unreadable">Bu faylni o‘qib bo‘lmadi.</string>
+    <string name="assistant_picture_location">Rasmning joylashuvini olib tashlab bo'lmadi, shuning uchun hech narsa yuborilmadi.</string>
 </resources>

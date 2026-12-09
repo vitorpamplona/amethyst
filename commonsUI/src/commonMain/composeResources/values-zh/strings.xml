@@ -9991,4 +9991,5 @@
     </plurals>
     <string name="assistant_remove_picture">移除图片</string>
     <string name="assistant_picture_unreadable">无法读取该文件。</string>
+    <string name="assistant_picture_location">无法移除图片中的位置信息，因此没有发送任何内容。</string>
 </resources>

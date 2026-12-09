@@ -2923,4 +2923,5 @@
     </plurals>
     <string name="assistant_remove_picture">移除圖片</string>
     <string name="assistant_picture_unreadable">無法讀取該檔案。</string>
+    <string name="assistant_picture_location">無法移除圖片中的位置資料，因此沒有傳送任何內容。</string>
 </resources>

@@ -10345,4 +10345,5 @@
     </plurals>
     <string name="assistant_remove_picture">Kép eltávolítása</string>
     <string name="assistant_picture_unreadable">Azt a fájlt nem sikerült beolvasni.</string>
+    <string name="assistant_picture_location">Egy kép helyadatait nem sikerült eltávolítani, ezért semmi sem lett elküldve.</string>
 </resources>
