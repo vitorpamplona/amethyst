@@ -206,8 +206,8 @@ import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.ui.theme.imageModifier
-import com.vitorpamplona.amethyst.commons.ui.theme.lessImportantLink
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
+import com.vitorpamplona.amethyst.commons.ui.theme.replyLevelColors
 import com.vitorpamplona.amethyst.commons.ui.theme.selectedNote
 import com.vitorpamplona.amethyst.commons.ui.thread.drawReplyLevel
 import com.vitorpamplona.amethyst.commons.util.showAmount
@@ -442,13 +442,8 @@ fun RenderThreadFeed(
                 Modifier
                     .drawReplyLevel(
                         level = level,
-                        color = MaterialTheme.colorScheme.placeholderText,
-                        selected =
-                            if (item.idHex == noteId) {
-                                MaterialTheme.colorScheme.lessImportantLink
-                            } else {
-                                MaterialTheme.colorScheme.placeholderText
-                            },
+                        colors = MaterialTheme.colorScheme.replyLevelColors,
+                        isFocused = item.idHex == noteId,
                     )
 
             if (index == 0) {
