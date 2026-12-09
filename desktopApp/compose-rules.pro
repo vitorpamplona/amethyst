@@ -20,7 +20,7 @@
 #
 # Plus per-library `-keep` rules for JNA, libsodium, libscrypt, and the
 # first-party (`com.vitorpamplona.**`) JSON-mapped types. We replicate that
-# verbatim here, then add desktop-only rules for Jackson, VLCj, OkHttp,
+# verbatim here, then add desktop-only rules for Jackson, OkHttp,
 # and SLF4J that the mobile build does not need (those code paths are
 # Android-stripped on mobile but compiled on desktop).
 
@@ -173,7 +173,7 @@
 # ============================================================================
 # Desktop-only: full JNA — mobile narrows JNA because Android has no AWT
 # ============================================================================
-# On desktop we run a real JVM with AWT, so VLCj / kmp-tor / etc. can use
+# On desktop we run a real JVM with AWT, so kmp-tor / java-keyring / etc. can use
 # the full JNA surface. Keep it wholesale rather than the narrowed mobile
 # allowlist.
 -keep class com.sun.jna.** { *; }
@@ -199,20 +199,6 @@
 # checking never reaches; shrinking drops them, so their MethodHandle use
 # needs no keep.
 -dontwarn org.tartarus.snowball.**
-
-# ============================================================================
-# Desktop-only: VLCj — discovery providers loaded via ServiceLoader
-# ============================================================================
-# VLCj enumerates implementations of
-# `uk.co.caprica.vlcj.factory.discovery.provider.DiscoveryDirectoryProvider`
-# via META-INF/services and resolves them with `Class.forName(...).newInstance()`.
--keep class uk.co.caprica.vlcj.** { *; }
--keepclassmembers class * implements uk.co.caprica.vlcj.factory.discovery.provider.DiscoveryDirectoryProvider {
-    public <init>(...);
-}
--keepclassmembers class * implements uk.co.caprica.vlcj.factory.discovery.provider.DiscoveryProvider {
-    public <init>(...);
-}
 
 # ============================================================================
 # Desktop-only: kdroidfilter ComposeMediaPlayer — JNI natives registered
