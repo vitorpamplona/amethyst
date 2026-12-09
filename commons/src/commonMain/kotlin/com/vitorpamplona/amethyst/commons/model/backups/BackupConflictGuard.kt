@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -40,12 +41,14 @@ import kotlinx.coroutines.flow.update
  * defaults to [LocallySignedEvents]. [onChange] runs whenever the set of open conflicts
  * changes, so the owner can persist it ([open] / [restore]). [reapply] hands an event back to
  * the update that owns its slot: a conflict restored from storage has no retry closure until
- * its version arrives again, and keeping it must work regardless.
+ * its version arrives again, and keeping it must work regardless. [now] is the clock, in
+ * seconds, that dates when this device first held a backup of a slot.
  */
 class BackupConflictGuard(
     private val isLocallySigned: (HexKey) -> Boolean = LocallySignedEvents::contains,
     private val onChange: () -> Unit = {},
     private val reapply: (Event) -> Unit = {},
+    private val now: () -> Long = TimeUtils::now,
 ) {
     private val _conflicts = MutableStateFlow<Map<String, ReplaceableBackupConflict>>(emptyMap())
 
@@ -72,6 +75,13 @@ class BackupConflictGuard(
     // Externally signed versions the user explicitly chose to keep over the backup.
     private val accepted = HashSet<HexKey>()
 
+    // When this process first stored a backup in a slot that had none, e.g. on a fresh login.
+    // Relays answer in any order, so that first copy can be a stale version some relay still
+    // serves; a newer one created before this moment existed all along and took nothing from
+    // this device. Backups restored from storage are not in here: their slot was never empty
+    // in this process, so everything newer is still questioned.
+    private val firstHeldAt = HashMap<String, Long>()
+
     // Slots with a restore in flight, and those whose backup moved on meanwhile: a failed
     // restore must not reopen a conflict about a version that is no longer the newest.
     private val restoringSlots = HashSet<String>()
@@ -82,6 +92,10 @@ class BackupConflictGuard(
      * always may. A newer version signed elsewhere that removed items from the saved one is
      * held back and raised as a [ReplaceableBackupConflict]; [retry] re-runs the caller's
      * update once the user keeps it.
+     *
+     * A newer version created before this process first stored a backup in an empty slot
+     * replaces that backup unquestioned: it already existed when the first copy came in, so
+     * that copy was a stale one from a lagging relay, not something it took away.
      *
      * An [isEmpty] version (a wiped list) always reaches the diff, so wiping everything is
      * questioned like any other loss; it only becomes the backup when this app signed it or
@@ -119,9 +133,13 @@ class BackupConflictGuard(
             val isLocal = isLocallySigned(incoming.id)
             val wasAccepted = incoming.id in accepted
 
+            // A version made before this device held any copy of the slot can't have dropped
+            // anything this device kept: the copy it held was just a stale one.
+            val predatesFirstBackup = pending == null && firstHeldAt[slot]?.let { incoming.createdAt <= it } == true
+
             // While a conflict is open, even edits made here are built on top of the external
             // version, so they are still compared with the version the user may want to restore.
-            val reference = pending?.saved ?: saved?.takeUnless { isLocal }
+            val reference = pending?.saved ?: saved?.takeUnless { isLocal || predatesFirstBackup }
 
             if (reference != null && !wasAccepted) {
                 val diff = ReplaceableBackupDiff.detectLoss(reference, incoming)
@@ -137,9 +155,11 @@ class BackupConflictGuard(
 
             dropLocked(slot)
             // A wipe from elsewhere that lost nothing (e.g. the backup was empty too) doesn't
-            // become the backup; one signed here or explicitly kept does.
-            val stored = !isEmpty || isLocal || wasAccepted
+            // become the backup; one signed here, explicitly kept, or older than the first
+            // backup (the list was already empty when this device took a stale copy) does.
+            val stored = !isEmpty || isLocal || wasAccepted || predatesFirstBackup
             if (stored) {
+                if (saved == null && slot !in firstHeldAt) firstHeldAt[slot] = now()
                 accepted.remove(incoming.id)
                 if (slot in restoringSlots) movedOnWhileRestoring.add(slot)
             }
