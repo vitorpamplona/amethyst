@@ -2,6 +2,7 @@
 
 Release notes for Amethyst, one file per version. Files are named with zero-padded version numbers so they sort correctly in any file browser. Use [`TEMPLATE.md`](TEMPLATE.md) as the starting point for the next release.
 
+- [v1.22.2 — Linux Portable Crash Fix, Hidden Replies Out of the Count, and Tor in the Background](v1.22.02.md)
 - [v1.22.1 — Desktop Startup Fix, Local Relays on Android 17, and the Assistant on Android](v1.22.01.md)
 - [v1.22.0 — Media Studio, Agentic Coding, The Observer, and iOS](v1.22.00.md)
 - [v1.21.0 — Apps in Notes, drss.io Listening, Post Layouts, and Pico 8](v1.21.00.md)
