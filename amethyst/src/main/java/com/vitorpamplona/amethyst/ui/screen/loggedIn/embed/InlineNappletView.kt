@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.ui.screen.loggedIn.embed
 
 import android.os.Build
 import android.os.Bundle
+import android.view.ViewGroup
 import androidx.annotation.RequiresApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -52,6 +53,7 @@ import com.vitorpamplona.quartz.nip5dNapplets.NappletManifest
  *
  * Unlike a tab, the surface doesn't claim scroll gestures: the feed keeps vertical drags and the
  * page gets taps. It is z-ordered below the window, so the note draws its bar and overlays over it.
+ * A surface that fills its screen (the front page) claims them instead: see [claimsGestures].
  */
 @RequiresApi(Build.VERSION_CODES.R)
 @Composable
@@ -68,6 +70,11 @@ fun InlineNappletView(
 /**
  * [InlineNappletView] for any app a note runs: [launchParams] builds its sandbox launch (null when
  * refused), once per [key].
+ *
+ * [claimsGestures]: the surface fills its screen, with nothing around it to scroll, so every drag
+ * that starts on it goes to the page, as a tab's does ([EmbeddedSurfaceTouchHolder]). Without it the
+ * navigation drawer takes any scroll that drifts sideways past touch slop, and the page gets a
+ * cancel instead of the scroll.
  */
 @RequiresApi(Build.VERSION_CODES.R)
 @Composable
@@ -76,6 +83,7 @@ fun InlineNappletView(
     instanceId: String,
     onStatus: (InlineNappletStatus) -> Unit,
     modifier: Modifier,
+    claimsGestures: Boolean = false,
     launchParams: () -> Bundle?,
 ) {
     val context = LocalContext.current
@@ -137,12 +145,24 @@ fun InlineNappletView(
             // androidx.privacysandbox.ui is deprecated with no successor; the napplet sandbox
             // still renders through it until it is replaced.
             @Suppress("DEPRECATION")
-            SandboxedSdkView(ctx).also {
-                controller.attachView(it)
-                controller.onShown()
-            }
+            val surface = SandboxedSdkView(ctx)
+            val view =
+                if (claimsGestures) {
+                    EmbeddedSurfaceTouchHolder(ctx).apply {
+                        addView(surface, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                    }
+                } else {
+                    surface
+                }
+            controller.attachView(surface)
+            controller.onShown()
+            view
         },
-        onRelease = { controller.detachView(it) },
+        onRelease = { view ->
+            @Suppress("DEPRECATION")
+            val surface = view as? SandboxedSdkView ?: (view as? EmbeddedSurfaceTouchHolder)?.getChildAt(0) as? SandboxedSdkView
+            surface?.let(controller::detachView)
+        },
         modifier = modifier,
     )
 }
