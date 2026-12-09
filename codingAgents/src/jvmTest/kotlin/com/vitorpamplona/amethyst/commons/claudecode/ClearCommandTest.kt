@@ -74,6 +74,14 @@ class ClearCommandTest {
         @Volatile
         var sessions = listOf("s1")
 
+        /** A resume that comes back as another session, as an agent may do without `/clear`. */
+        @Volatile
+        var resumeAs: String? = null
+
+        /** Lists every session twice, as a listing of two sources that overlap does. */
+        @Volatile
+        var listTwice = false
+
         override val id = "fake"
         override val displayName = "Fake"
         override val capabilities =
@@ -94,6 +102,10 @@ class ClearCommandTest {
         ): AgentConnection {
             val events = Channel<AgentEvent>(Channel.UNLIMITED)
             var current = options.resumeSessionId ?: "s1"
+            resumeAs?.takeIf { options.resumeSessionId != null }?.let { moved ->
+                current = moved
+                sessions = sessions + moved
+            }
             return object : AgentConnection {
                 override val events: Flow<AgentEvent> = events.receiveAsFlow()
                 override val isRunning get() = true
@@ -133,7 +145,7 @@ class ClearCommandTest {
             }
         }
 
-        override fun listSessions(cwd: String?) = sessions.map(::saved)
+        override fun listSessions(cwd: String?) = sessions.map(::saved).let { if (listTwice) it + it else it }
 
         override fun session(sessionId: String) = if (sessionId in sessions) saved(sessionId) else null
 
@@ -217,5 +229,35 @@ class ClearCommandTest {
                 chat.state.value.items
                     .count { it is ChatItem.UserText },
             )
+        }
+
+    @Test
+    fun aSessionTheChatMovedOffWithoutClearKeepsARowOfItsOwn() =
+        runBlocking {
+            val agent = FakeAgent().apply { resumeAs = "s2" }
+            val service = ClaudeCodeService(agent, scope, AgentWorkspaces(File(tmp, "agents")))
+            service.refresh()
+            val chat = service.chat("s1")!!
+            chat.send("hello")
+            chat.awaitUntil { it.sessionId == "s2" && it.status != ChatStatus.WORKING }
+
+            service.refresh()
+            val rows = service.rows.value
+            // Every row its own key: the list's LazyColumn throws on a repeated one.
+            assertEquals(rows.size, rows.map { it.key }.toSet().size, rows.joinToString { "${it.sessionId}=${it.key}" })
+            val bySession = rows.associateBy { it.sessionId }
+            assertEquals(chat.key, bySession.getValue("s2").key)
+            val old = service.chat(bySession.getValue("s1").key)!!
+            assertNotSame(chat, old)
+            assertEquals("s1", old.state.value.sessionId)
+        }
+
+    @Test
+    fun aSessionListedTwiceIsOneRow() =
+        runBlocking {
+            val agent = FakeAgent().apply { listTwice = true }
+            val service = ClaudeCodeService(agent, scope, AgentWorkspaces(File(tmp, "agents")))
+            service.refresh()
+            assertEquals(listOf("s1"), service.rows.value.map { it.key })
         }
 }
