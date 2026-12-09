@@ -44,7 +44,7 @@ class WatchedPerRelay {
         val caughtUp = HashSet<String>()
 
         // The oldest cursor among [caughtUp].
-        var since = Long.MAX_VALUE
+        var since: Long? = null
     }
 
     private val byRelay = LinkedHashMap<NormalizedRelayUrl, Split>()
@@ -60,19 +60,19 @@ class WatchedPerRelay {
             split.fromScratch.add(value)
         } else {
             split.caughtUp.add(value)
-            if (cursor < split.since) split.since = cursor
+            split.since = split.since?.let { minOf(it, cursor) } ?: cursor
         }
     }
 
     /**
-     * [build] once per relay and set: from scratch first ([since] null), then caught up, so a relay
-     * that keeps only the first filters of a REQ serves the notes that have nothing yet. Values are
+     * [build] once per relay and set, from scratch ([since] null) before caught up. Values are
      * sorted, so an unchanged screen builds equal filters and no REQ is sent again.
      */
     fun <T> flatMap(build: (relay: NormalizedRelayUrl, values: List<String>, since: Long?) -> List<T>): List<T> =
-        byRelay.flatMap { (relay, split) ->
-            val fromScratch = if (split.fromScratch.isEmpty()) emptyList() else build(relay, split.fromScratch.sorted(), null)
-            val caughtUp = if (split.caughtUp.isEmpty()) emptyList() else build(relay, split.caughtUp.sorted(), split.since)
-            fromScratch + caughtUp
+        buildList {
+            byRelay.forEach { (relay, split) ->
+                if (split.fromScratch.isNotEmpty()) addAll(build(relay, split.fromScratch.sorted(), null))
+                if (split.caughtUp.isNotEmpty()) addAll(build(relay, split.caughtUp.sorted(), split.since))
+            }
         }
 }

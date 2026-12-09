@@ -31,6 +31,7 @@ import com.vitorpamplona.quartz.experimental.edits.TextNoteModificationEvent
 import com.vitorpamplona.quartz.experimental.zapPolls.ZapPollEvent
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip03Timestamp.OtsEvent
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
@@ -168,17 +169,15 @@ fun filterRepliesAndReactionsToNotes(
         val event = note.event
         if (event is GitIssueEvent || event is GitPatchEvent || event is GitPullRequestEvent) gitItemIds.add(note.idHex)
 
-        val caughtUp = cursors(note)
-        note.relayUrlsForReactions().forEach { relay ->
-            perRelayEventIds.add(relay, note.idHex, caughtUp[relay])
-        }
-
         // NIP-88 tells respondents to publish their kind-1018 votes to the relays the poll
         // itself declares, and EventBroadcaster obeys that on the way out. Those relays are
         // usually not the author's inbox nor where we saw the poll, so without this the
         // tally silently under-counts — often down to just our own vote.
-        (event as? PollEvent)?.relays()?.forEach { relay ->
-            perRelayEventIds.add(relay, note.idHex, caughtUp[relay])
+        val pollRelays = (event as? PollEvent)?.relays().orEmpty()
+
+        val noteCursors = cursors(note)
+        (note.relayUrlsForReactions() + pollRelays).forEach { relay ->
+            perRelayEventIds.add(relay, note.idHex, noteCursors[relay])
         }
     }
 
@@ -238,25 +237,34 @@ fun filterRepliesAndReactionsToNotes(
                     ),
             ),
         ) +
-            sortedList.filter { it in gitItemIds }.let { gitIds ->
-                if (gitIds.isEmpty()) {
-                    emptyList()
-                } else {
-                    listOf(
-                        RelayBasedFilter(
-                            relay = relay,
-                            filter =
-                                ExplainedFilter(
-                                    purpose = SubPurpose.ENGAGEMENT,
-                                    accountPubKeys = listOfNotNull(accountPubKey),
-                                    kinds = GitItemThreadKinds,
-                                    tags = mapOf("e" to gitIds),
-                                    since = since,
-                                    limit = 500,
-                                ),
-                        ),
-                    )
-                }
-            }
+            gitItemThreadFilter(relay, sortedList, gitItemIds, since, accountPubKey)
     }
+}
+
+/** The [GitItemThreadKinds] filter for the git items among [sortedIds], if there are any. */
+private fun gitItemThreadFilter(
+    relay: NormalizedRelayUrl,
+    sortedIds: List<String>,
+    gitItemIds: Set<String>,
+    since: Long?,
+    accountPubKey: HexKey?,
+): List<RelayBasedFilter> {
+    if (gitItemIds.isEmpty()) return emptyList()
+    val gitIds = sortedIds.filter { it in gitItemIds }
+    if (gitIds.isEmpty()) return emptyList()
+
+    return listOf(
+        RelayBasedFilter(
+            relay = relay,
+            filter =
+                ExplainedFilter(
+                    purpose = SubPurpose.ENGAGEMENT,
+                    accountPubKeys = listOfNotNull(accountPubKey),
+                    kinds = GitItemThreadKinds,
+                    tags = mapOf("e" to gitIds),
+                    since = since,
+                    limit = 500,
+                ),
+        ),
+    )
 }

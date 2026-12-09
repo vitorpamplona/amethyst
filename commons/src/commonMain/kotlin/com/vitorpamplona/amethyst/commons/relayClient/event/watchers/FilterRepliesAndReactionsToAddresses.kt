@@ -118,10 +118,10 @@ fun filterRepliesAndReactionsToAddresses(
 
     val notesPerRelay = WatchedPerRelay()
     keys.forEach { note ->
-        val caughtUp = cursors(note)
+        val noteCursors = cursors(note)
         val address = note.address().toValue()
         note.relayUrlsForReactions().forEach { relay ->
-            notesPerRelay.add(relay, address, caughtUp[relay])
+            notesPerRelay.add(relay, address, noteCursors[relay])
         }
     }
 
