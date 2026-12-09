@@ -20,8 +20,21 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.assistant
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -31,9 +44,20 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.vitorpamplona.agents.ImageInput
 import com.vitorpamplona.amethyst.commons.assistant.AssistantChatState
 import com.vitorpamplona.amethyst.commons.assistant.AssistantStatus
 import com.vitorpamplona.amethyst.commons.chats.ui.ThinSendButton
@@ -42,8 +66,14 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.assistant_message_hint
+import com.vitorpamplona.amethyst.commons.resources.assistant_picture_unreadable
+import com.vitorpamplona.amethyst.commons.resources.assistant_remove_picture
 import com.vitorpamplona.amethyst.commons.resources.claude_code_stop
+import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
+import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.rememberUrlUserTagOutputTransformation
+import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectFromGallery
+import com.vitorpamplona.amethyst.commons.ui.components.EditFieldLeadingIcons
 import com.vitorpamplona.amethyst.commons.ui.components.ThinPaddingTextField
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.UserSuggestionState
@@ -57,9 +87,10 @@ import com.vitorpamplona.amethyst.commons.ui.theme.PostKeyboard
 import com.vitorpamplona.amethyst.commons.ui.theme.SuggestionListDefaultHeightChat
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import kotlinx.coroutines.launch
 
 /**
- * The assistant's draft and its `@` mentions. Picking a person writes a `nostr:` URI into the text,
+ * The assistant's draft: its text, its `@` mentions and the pictures picked to go with it. Picking a person writes a `nostr:` URI into the text,
  * never the `@npub1…` short form: the prompt goes to the model verbatim, with no send-time tagger
  * to resolve a short form, and the agent's tools take the URI as it is.
  */
@@ -68,6 +99,22 @@ class AssistantComposerState(
     val message: TextFieldState,
     val userSuggestions: UserSuggestionState,
 ) {
+    /** Pictures to send with the text, as picked. */
+    val pictures = mutableStateListOf<SelectedMedia>()
+
+    /** True while the pictures are read and shrunk for sending. */
+    var preparing by mutableStateOf(false)
+
+    /** Set when a picture could not be sent; cleared by the next pick or send. */
+    var unreadable by mutableStateOf(false)
+
+    fun canSend(idle: Boolean) = idle && !preparing && (message.text.isNotBlank() || pictures.isNotEmpty())
+
+    fun pick(media: List<SelectedMedia>) {
+        pictures.addAll(media.filter { it.isImage() == true })
+        unreadable = false
+    }
+
     fun onMessageChanged() {
         if (!message.selection.collapsed) return
         val word = message.currentWord()
@@ -83,12 +130,31 @@ class AssistantComposerState(
         userSuggestions.reset()
     }
 
-    /** The draft to send, leaving the field empty. */
-    fun take(): String {
-        val text = message.text.toString()
-        message.clearText()
-        userSuggestions.reset()
-        return text
+    /**
+     * Reads the pictures and hands the draft to [onSend], then empties the composer. When a picture
+     * can't be read, nothing is sent and the draft stays as it is.
+     */
+    suspend fun send(
+        uploader: MediaUploader,
+        onSend: (text: String, images: List<ImageInput>, pictures: List<String>) -> Unit,
+    ) {
+        if (preparing) return
+        preparing = true
+        unreadable = false
+        try {
+            val picked = pictures.toList()
+            val images = picked.map { uploader.assistantPicture(it) }
+            if (images.any { it == null }) {
+                unreadable = true
+                return
+            }
+            onSend(message.text.toString(), images.filterNotNull(), picked.map { it.uri.toString() })
+            message.clearText()
+            pictures.clear()
+            userSuggestions.reset()
+        } finally {
+            preparing = false
+        }
     }
 }
 
@@ -106,10 +172,11 @@ fun AssistantComposer(
     composer: AssistantComposerState,
     state: AssistantChatState,
     accountViewModel: AccountViewModel,
-    onSend: (String) -> Unit,
+    onSend: (text: String, images: List<ImageInput>, pictures: List<String>) -> Unit,
     onStop: () -> Unit,
 ) {
     val busy = state.status == AssistantStatus.WORKING || state.status == AssistantStatus.NEEDS_APPROVAL
+    val scope = rememberCoroutineScope()
     Column(modifier = EditFieldModifier) {
         ShowUserSuggestionList(
             composer.userSuggestions,
@@ -117,6 +184,15 @@ fun AssistantComposer(
             accountViewModel,
             SuggestionListDefaultHeightChat,
         )
+        if (composer.pictures.isNotEmpty()) PictureStrip(composer)
+        if (composer.unreadable) {
+            Text(
+                text = stringRes(Res.string.assistant_picture_unreadable),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(start = 12.dp, bottom = 4.dp),
+            )
+        }
         ThinPaddingTextField(
             state = composer.message,
             onTextChanged = { composer.onMessageChanged() },
@@ -137,11 +213,21 @@ fun AssistantComposer(
                     }
                 } else {
                     ThinSendButton(
-                        isActive = composer.message.text.isNotBlank() && state.status == AssistantStatus.IDLE,
+                        isActive = composer.canSend(state.status == AssistantStatus.IDLE),
                         modifier = EditFieldTrailingIconModifier,
                     ) {
-                        onSend(composer.take())
+                        scope.launch { composer.send(accountViewModel.mediaUploader, onSend) }
                     }
+                }
+            },
+            leadingIcon = {
+                EditFieldLeadingIcons {
+                    SelectFromGallery(
+                        isUploading = composer.preparing,
+                        tint = MaterialTheme.colorScheme.placeholderText,
+                        modifier = Modifier.height(32.dp).padding(start = 2.dp),
+                        onImageChosen = composer::pick,
+                    )
                 }
             },
             colors =
@@ -152,5 +238,38 @@ fun AssistantComposer(
             spellCheck = true,
             outputTransformation = rememberUrlUserTagOutputTransformation(),
         )
+    }
+}
+
+/** The picked pictures above the field, each with an X to take it out. */
+@Composable
+private fun PictureStrip(composer: AssistantComposerState) {
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        composer.pictures.forEach { media ->
+            Box(Modifier.size(64.dp)) {
+                AsyncImage(
+                    model = media.uri.toString(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)),
+                )
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(3.dp)
+                            .size(20.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
+                            .clickable(enabled = !composer.preparing) { composer.pictures.remove(media) },
+                ) {
+                    Icon(MaterialSymbols.Close, contentDescription = stringRes(Res.string.assistant_remove_picture), modifier = Modifier.size(14.dp))
+                }
+            }
+        }
     }
 }

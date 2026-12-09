@@ -3019,4 +3019,6 @@
         <item quantity="one">%2$s-এর সাথে গত %1$d ঘণ্টার আপনার ব্যক্তিগত বার্তাগুলো পড়ুন। তিনি আপনাকে ব্যক্তিগতভাবে যা লিখেছেন তা সহ এগুলোর লেখা AI-তে পাঠানো হবে।</item>
         <item quantity="other">%2$s-এর সাথে গত %1$d ঘণ্টার আপনার ব্যক্তিগত বার্তাগুলো পড়ুন। তিনি আপনাকে ব্যক্তিগতভাবে যা লিখেছেন তা সহ এগুলোর লেখা AI-তে পাঠানো হবে।</item>
     </plurals>
+    <string name="assistant_remove_picture">ছবি সরান</string>
+    <string name="assistant_picture_unreadable">ফাইলটি পড়া যায়নি।</string>
 </resources>

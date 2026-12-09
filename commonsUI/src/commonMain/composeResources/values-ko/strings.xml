@@ -2941,4 +2941,6 @@
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="other">%2$s 님과 주고받은 지난 %1$d시간 동안의 비공개 메시지를 읽습니다. 상대방이 나에게 비공개로 쓴 내용을 포함한 메시지 텍스트가 AI로 전송됩니다.</item>
     </plurals>
+    <string name="assistant_remove_picture">사진 삭제</string>
+    <string name="assistant_picture_unreadable">파일을 읽을 수 없습니다.</string>
 </resources>

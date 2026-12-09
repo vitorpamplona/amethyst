@@ -11127,4 +11127,6 @@
         <item quantity="many">Odczytanie Twoich prywatnych wiadomości z %2$s z ostatnich %1$d godzin. Ich treść, w tym to, co ta osoba napisała do Ciebie prywatnie, zostanie wysłana do AI.</item>
         <item quantity="other">Odczytanie Twoich prywatnych wiadomości z %2$s z ostatnich %1$d godziny. Ich treść, w tym to, co ta osoba napisała do Ciebie prywatnie, zostanie wysłana do AI.</item>
     </plurals>
+    <string name="assistant_remove_picture">Usuń obraz</string>
+    <string name="assistant_picture_unreadable">Nie można odczytać tego pliku.</string>
 </resources>

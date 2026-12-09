@@ -3033,4 +3033,6 @@
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="other">อ่านข้อความส่วนตัวของคุณกับ %2$s ใน %1$d ชั่วโมงที่ผ่านมา ข้อความเหล่านั้น รวมถึงสิ่งที่เขาเขียนถึงคุณแบบส่วนตัว จะถูกส่งไปยัง AI</item>
     </plurals>
+    <string name="assistant_remove_picture">นำรูปภาพออก</string>
+    <string name="assistant_picture_unreadable">ไม่สามารถอ่านไฟล์นั้นได้</string>
 </resources>

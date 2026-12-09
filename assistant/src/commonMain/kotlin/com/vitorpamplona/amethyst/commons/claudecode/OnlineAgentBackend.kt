@@ -64,6 +64,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
@@ -400,7 +401,7 @@ class OnlineAgentConnection(
     ) {
         val job =
             scope.launch(Dispatchers.IO) {
-                turns.withLock { runTurn(text) }
+                turns.withLock { runTurn(text, images) }
             }
         jobs += job
         job.invokeOnCompletion { jobs -= job }
@@ -410,13 +411,20 @@ class OnlineAgentConnection(
         if (ended.compareAndSet(false, true)) out.send(event)
     }
 
-    private suspend fun runTurn(text: String) {
+    private suspend fun runTurn(
+        text: String,
+        images: List<ImageInput>,
+    ) {
         ended.set(false)
         out.send(AgentEvent.SessionStarted(session.id, session.model, PermissionMode.DEFAULT))
         append(
-            buildJsonObject {
-                put("role", "user")
-                put("content", text)
+            if (images.isEmpty()) {
+                buildJsonObject {
+                    put("role", "user")
+                    put("content", text)
+                }
+            } else {
+                promptMessage(text, images)
             },
         )
         try {
@@ -701,11 +709,55 @@ internal fun answered(messages: List<JsonObject>): List<JsonObject> {
 private const val STOPPED_CALL = "The user stopped this call before it ran."
 
 /** A saved message as the endpoint takes it: the app's own marks stay home. */
-private fun wireMessage(message: JsonObject): JsonObject = if ("is_error" in message || PICTURES in message) JsonObject(message - "is_error" - PICTURES) else message
+internal fun wireMessage(message: JsonObject): JsonObject = if ("is_error" in message || PICTURES in message) JsonObject(message - "is_error" - PICTURES - PROMPT_TEXT) else message
 
 /** Marks the user message that carries a tool's pictures: saved without them, shown as a note. */
 private const val PICTURES = "app_pictures"
 private const val PICTURES_SAVED = "[A picture from a tool was shown here; it isn't kept.]"
+
+/** On a prompt that carries the user's pictures: its text, which is what is saved of it. */
+private const val PROMPT_TEXT = "app_prompt_text"
+
+/** The user's prompt with the pictures they attached, as the OpenAI-compatible endpoints take images. */
+internal fun promptMessage(
+    text: String,
+    images: List<ImageInput>,
+): JsonObject =
+    buildJsonObject {
+        put("role", "user")
+        put(PICTURES, true)
+        put(PROMPT_TEXT, text)
+        put(
+            "content",
+            buildJsonArray {
+                if (text.isNotBlank()) {
+                    add(
+                        buildJsonObject {
+                            put("type", "text")
+                            put("text", text)
+                        },
+                    )
+                }
+                images.forEach { image ->
+                    add(
+                        buildJsonObject {
+                            put("type", "image_url")
+                            put("image_url", buildJsonObject { put("url", "data:${image.mediaType};base64,${image.base64}") })
+                        },
+                    )
+                }
+            },
+        )
+    }
+
+/** What is saved of a prompt with [count] pictures: its text, and a line where the pictures were. */
+private fun promptSaved(
+    text: String,
+    count: Int,
+): String {
+    val note = if (count == 1) "[The user attached a picture here; it isn't kept.]" else "[The user attached $count pictures here; they aren't kept.]"
+    return if (text.isBlank()) note else "$text\n\n$note"
+}
 
 /** The pictures of a tool's result, as the OpenAI-compatible endpoints take images. */
 private fun imagesMessage(images: List<ImageInput>): JsonObject =
@@ -734,11 +786,17 @@ private fun imagesMessage(images: List<ImageInput>): JsonObject =
     }
 
 /** What is saved of [message]: a picture's bytes stay in memory, a line says where it was. */
-private fun withoutPictures(message: JsonObject): JsonObject =
+internal fun withoutPictures(message: JsonObject): JsonObject =
     if (PICTURES in message) {
+        val prompt = (message[PROMPT_TEXT] as? JsonPrimitive)?.contentOrNull
         buildJsonObject {
             put("role", "user")
-            put("content", PICTURES_SAVED)
+            if (prompt != null) {
+                val count = (message["content"] as? JsonArray)?.count { (it as? JsonObject)?.get("type")?.let { t -> (t as? JsonPrimitive)?.contentOrNull } == "image_url" } ?: 0
+                put("content", promptSaved(prompt, count))
+            } else {
+                put("content", PICTURES_SAVED)
+            }
         }
     } else {
         message

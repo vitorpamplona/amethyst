@@ -44,6 +44,7 @@ kotlin {
                 implementation(libs.quartz)
                 implementation(libs.kotlinx.coroutines.core)
                 implementation(libs.kotlinx.serialization.json)
+                implementation(libs.coil.compose)
                 implementation(libs.jetbrains.compose.ui)
                 implementation(libs.jetbrains.compose.foundation)
                 implementation(libs.jetbrains.compose.runtime)

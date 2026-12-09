@@ -2921,4 +2921,6 @@
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="other">讀取您與 %2$s 在過去 %1$d 小時的私訊。其內容，包括對方私下寫給您的內容，都會傳送給 AI。</item>
     </plurals>
+    <string name="assistant_remove_picture">移除圖片</string>
+    <string name="assistant_picture_unreadable">無法讀取該檔案。</string>
 </resources>

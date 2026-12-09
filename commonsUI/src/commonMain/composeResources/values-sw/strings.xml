@@ -3001,4 +3001,6 @@
         <item quantity="one">Soma ujumbe wako wa faragha na %2$s wa saa iliyopita. Maandishi yake, pamoja na yale aliyokuandikia kwa faragha, yatatumwa kwa AI.</item>
         <item quantity="other">Soma ujumbe wako wa faragha na %2$s wa saa %1$d zilizopita. Maandishi yake, pamoja na yale aliyokuandikia kwa faragha, yatatumwa kwa AI.</item>
     </plurals>
+    <string name="assistant_remove_picture">Ondoa picha</string>
+    <string name="assistant_picture_unreadable">Faili hiyo haikuweza kusomwa.</string>
 </resources>

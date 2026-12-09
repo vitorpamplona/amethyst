@@ -58,11 +58,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import com.vitorpamplona.agents.PermissionRequest
 import com.vitorpamplona.amethyst.commons.assistant.AssistantChatState
 import com.vitorpamplona.amethyst.commons.assistant.AssistantItem
@@ -165,7 +167,7 @@ fun AssistantContent(
         }
         if (state.status != AssistantStatus.NO_AGENT) {
             val composer = rememberAssistantComposerState(accountViewModel)
-            AssistantComposer(composer, state, accountViewModel, onSend = { runtime.chat.send(it) }, onStop = { runtime.chat.interrupt() })
+            AssistantComposer(composer, state, accountViewModel, onSend = { text, images, pictures -> runtime.chat.send(text, images, pictures) }, onStop = { runtime.chat.interrupt() })
         }
     }
 }
@@ -206,7 +208,7 @@ private fun Messages(
     ) {
         items(state.items, key = { it.id }) { item ->
             when (item) {
-                is AssistantItem.Prompt -> PromptBubble(item.text, accountViewModel, nav)
+                is AssistantItem.Prompt -> PromptBubble(item.text, item.pictures, accountViewModel, nav)
                 is AssistantItem.Reply -> RenderPlainMarkdown(item.text, onLink, Modifier.fillMaxWidth())
                 is AssistantItem.ToolCall -> ToolCallRow(item)
                 is AssistantItem.Notice -> NoticeRow(item)
@@ -227,9 +229,23 @@ private fun Messages(
 @Composable
 private fun PromptBubble(
     text: String,
+    pictures: List<String>,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
+    if (pictures.isNotEmpty()) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End)) {
+            pictures.forEach { picture ->
+                AsyncImage(
+                    model = picture,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(96.dp).clip(RoundedCornerShape(12.dp)),
+                )
+            }
+        }
+    }
+    if (text.isBlank()) return
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
         val bubble = MaterialTheme.colorScheme.surfaceContainerHigh
         Surface(

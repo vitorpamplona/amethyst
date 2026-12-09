@@ -3008,4 +3008,6 @@
         <item quantity="one">%2$s bilan oxirgi bir soatlik shaxsiy xabarlaringizni o'qish. Ularning matni, u sizga shaxsan yozganlari ham, AI ga yuboriladi.</item>
         <item quantity="other">%2$s bilan oxirgi %1$d soatlik shaxsiy xabarlaringizni o'qish. Ularning matni, u sizga shaxsan yozganlari ham, AI ga yuboriladi.</item>
     </plurals>
+    <string name="assistant_remove_picture">Rasmni olib tashlash</string>
+    <string name="assistant_picture_unreadable">Bu faylni o‘qib bo‘lmadi.</string>
 </resources>

@@ -3056,4 +3056,6 @@
         <item quantity="few">Pročitaj vaše privatne poruke sa %2$s za poslednja %1$d sata. Njihov tekst, uključujući ono što vam je ta osoba privatno pisala, biće poslat veštačkoj inteligenciji.</item>
         <item quantity="other">Pročitaj vaše privatne poruke sa %2$s za poslednjih %1$d sati. Njihov tekst, uključujući ono što vam je ta osoba privatno pisala, biće poslat veštačkoj inteligenciji.</item>
     </plurals>
+    <string name="assistant_remove_picture">Уклони слику</string>
+    <string name="assistant_picture_unreadable">Та датотека није могла да се прочита.</string>
 </resources>

@@ -3033,4 +3033,6 @@
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="other">Baca pesan pribadi Anda dengan %2$s dari %1$d jam terakhir. Teksnya, termasuk apa yang dia tulis kepada Anda secara pribadi, akan dikirim ke AI.</item>
     </plurals>
+    <string name="assistant_remove_picture">Hapus gambar</string>
+    <string name="assistant_picture_unreadable">File itu tidak dapat dibaca.</string>
 </resources>

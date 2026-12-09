@@ -3097,4 +3097,6 @@
         <item quantity="one">Legi viajn privatajn mesaĝojn kun %2$s de la lasta horo. Ilia teksto, inkluzive de tio, kion tiu persono private skribis al vi, estos sendita al la AI.</item>
         <item quantity="other">Legi viajn privatajn mesaĝojn kun %2$s de la lastaj %1$d horoj. Ilia teksto, inkluzive de tio, kion tiu persono private skribis al vi, estos sendita al la AI.</item>
     </plurals>
+    <string name="assistant_remove_picture">Forigi bildon</string>
+    <string name="assistant_picture_unreadable">Tiu dosiero ne legeblis.</string>
 </resources>

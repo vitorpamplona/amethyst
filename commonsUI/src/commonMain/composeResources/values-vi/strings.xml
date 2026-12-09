@@ -2927,4 +2927,6 @@
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="other">Đọc tin nhắn riêng tư của bạn với %2$s trong %1$d giờ qua. Nội dung của chúng, kể cả những gì người đó viết riêng cho bạn, sẽ được gửi đến AI.</item>
     </plurals>
+    <string name="assistant_remove_picture">Xóa ảnh</string>
+    <string name="assistant_picture_unreadable">Không thể đọc tệp đó.</string>
 </resources>

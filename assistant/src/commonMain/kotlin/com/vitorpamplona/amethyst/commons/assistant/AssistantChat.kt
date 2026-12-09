@@ -27,6 +27,7 @@ import com.vitorpamplona.agents.AgentEvent
 import com.vitorpamplona.agents.AgentStartOptions
 import com.vitorpamplona.agents.ContentBlock
 import com.vitorpamplona.agents.HostToolServer
+import com.vitorpamplona.agents.ImageInput
 import com.vitorpamplona.agents.PermissionDecision
 import com.vitorpamplona.agents.PermissionRequest
 import com.vitorpamplona.agents.TranscriptEntry
@@ -58,6 +59,8 @@ sealed interface AssistantItem {
     data class Prompt(
         override val id: String,
         val text: String,
+        /** The local addresses of the pictures sent with it, to show them; not kept across restarts. */
+        val pictures: List<String> = emptyList(),
     ) : AssistantItem
 
     /** What the assistant answered, in Markdown. */
@@ -196,10 +199,15 @@ class AssistantChat(
         }
     }
 
-    fun send(text: String) {
+    /** Sends [text] with [images]; [pictures] are their local addresses, for the prompt to show. */
+    fun send(
+        text: String,
+        images: List<ImageInput> = emptyList(),
+        pictures: List<String> = emptyList(),
+    ) {
         val prompt = text.trim()
-        if (prompt.isEmpty()) return
-        _state.update { it.copy(items = it.items + AssistantItem.Prompt(nextId(), prompt), status = AssistantStatus.WORKING) }
+        if (prompt.isEmpty() && images.isEmpty()) return
+        _state.update { it.copy(items = it.items + AssistantItem.Prompt(nextId(), prompt, pictures), status = AssistantStatus.WORKING) }
         scope.launch {
             try {
                 val open = lock.withLock { connected() }
@@ -207,7 +215,7 @@ class AssistantChat(
                     _state.update { it.copy(status = AssistantStatus.NO_AGENT, agentName = null) }
                     return@launch
                 }
-                open.send(prompt)
+                open.send(prompt, images)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IOException) {

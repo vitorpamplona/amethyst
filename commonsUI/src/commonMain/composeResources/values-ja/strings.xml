@@ -9952,4 +9952,6 @@
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="other">%2$s との過去 %1$d 時間のプライベートメッセージを読みます。その本文は、相手があなたに非公開で書いた内容も含めて AI に送信されます。</item>
     </plurals>
+    <string name="assistant_remove_picture">画像を削除</string>
+    <string name="assistant_picture_unreadable">そのファイルを読み取れませんでした。</string>
 </resources>

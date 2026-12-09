@@ -11807,4 +11807,6 @@
         <item quantity="many">Přečíst vaše soukromé zprávy s %2$s za posledních %1$d hodiny. Jejich text, včetně toho, co vám tato osoba napsala soukromě, bude odeslán do AI.</item>
         <item quantity="other">Přečíst vaše soukromé zprávy s %2$s za posledních %1$d hodin. Jejich text, včetně toho, co vám tato osoba napsala soukromě, bude odeslán do AI.</item>
     </plurals>
+    <string name="assistant_remove_picture">Odebrat obrázek</string>
+    <string name="assistant_picture_unreadable">Tento soubor nelze přečíst.</string>
 </resources>

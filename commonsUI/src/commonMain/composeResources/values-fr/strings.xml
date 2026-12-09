@@ -10343,4 +10343,6 @@
         <item quantity="one">Lire vos messages privés avec %2$s depuis %1$d heure. Leur texte, y compris ce que cette personne vous a écrit en privé, sera envoyé à l'IA.</item>
         <item quantity="other">Lire vos messages privés avec %2$s des %1$d dernières heures. Leur texte, y compris ce que cette personne vous a écrit en privé, sera envoyé à l'IA.</item>
     </plurals>
+    <string name="assistant_remove_picture">Retirer l'image</string>
+    <string name="assistant_picture_unreadable">Ce fichier n'a pas pu être lu.</string>
 </resources>

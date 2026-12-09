@@ -3076,4 +3076,6 @@
         <item quantity="one">Lasīt jūsu privātās ziņas ar %2$s pēdējā %1$d stundā. To teksts, ieskaitot to, ko šī persona jums rakstīja privāti, tiks nosūtīts AI.</item>
         <item quantity="other">Lasīt jūsu privātās ziņas ar %2$s pēdējās %1$d stundās. To teksts, ieskaitot to, ko šī persona jums rakstīja privāti, tiks nosūtīts AI.</item>
     </plurals>
+    <string name="assistant_remove_picture">Noņemt attēlu</string>
+    <string name="assistant_picture_unreadable">Šo failu nevarēja nolasīt.</string>
 </resources>

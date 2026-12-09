@@ -3253,4 +3253,6 @@
         <item quantity="many">قراءة رسائلك الخاصة مع %2$s في آخر %1$d ساعة. سيتم إرسال نصها، بما في ذلك ما كتبه لك بشكل خاص، إلى الذكاء الاصطناعي.</item>
         <item quantity="other">قراءة رسائلك الخاصة مع %2$s في آخر %1$d ساعة. سيتم إرسال نصها، بما في ذلك ما كتبه لك بشكل خاص، إلى الذكاء الاصطناعي.</item>
     </plurals>
+    <string name="assistant_remove_picture">إزالة الصورة</string>
+    <string name="assistant_picture_unreadable">تعذّرت قراءة هذا الملف.</string>
 </resources>
