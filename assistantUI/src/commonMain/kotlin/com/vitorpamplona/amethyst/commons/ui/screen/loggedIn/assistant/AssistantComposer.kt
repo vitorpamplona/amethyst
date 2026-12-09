@@ -111,8 +111,10 @@ class AssistantComposerState(
     fun canSend(idle: Boolean) = idle && !preparing && (message.text.isNotBlank() || pictures.isNotEmpty())
 
     fun pick(media: List<SelectedMedia>) {
-        pictures.addAll(media.filter { it.isImage() == true })
-        unreadable = false
+        val images = media.filter { it.isImage() == true }
+        pictures.addAll(images)
+        // A video or other file picked with them isn't sent: say so rather than drop it quietly.
+        unreadable = images.size < media.size
     }
 
     fun onMessageChanged() {

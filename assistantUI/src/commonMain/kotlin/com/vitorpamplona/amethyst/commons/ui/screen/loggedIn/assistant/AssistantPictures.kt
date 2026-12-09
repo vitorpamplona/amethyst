@@ -24,6 +24,7 @@ import com.vitorpamplona.agents.ImageInput
 import com.vitorpamplona.amethyst.commons.service.uploads.CompressorQuality
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
+import com.vitorpamplona.amethyst.commons.service.uploads.UploadOrchestrator
 import com.vitorpamplona.amethyst.commons.service.uploads.lastPathSegmentOrNull
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
@@ -33,26 +34,35 @@ private const val TAG = "AssistantPictures"
 
 /**
  * [media] as the model takes a picture, or null when it can't be read, isn't a picture the
- * endpoints take, or is too large. Shrunk first where the platform can ([MediaUploader.previewImageCompression]):
- * the endpoints scale a large picture down anyway, so the full-size bytes would only cost upload time.
+ * endpoints take, or is too large. Shrunk first (HIGH: 1920 px) on every platform: the endpoints
+ * scale a large picture down anyway, and a phone's full-size photo is past [ImageInput.MAX_BYTES].
+ * The quiet preview compressor where the platform has one (Android, desktop), else the upload
+ * compressor (iOS), which on Android would toast. A GIF goes as it is, so it keeps its frames.
  */
 suspend fun MediaUploader.assistantPicture(media: SelectedMedia): ImageInput? {
     val shrunk =
-        try {
-            previewImageCompression(media.uri, media.mimeType, CompressorQuality.HIGH)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "Could not shrink a picture for the assistant", e)
+        if (media.isAnimated()) {
             null
+        } else {
+            try {
+                previewImageCompression(media.uri, media.mimeType, CompressorQuality.HIGH)?.compressedUri
+                    ?: compressIfNeeded(UploadOrchestrator(), media.uri, media.mimeType, CompressorQuality.HIGH, useH265 = false, convertGifToMp4 = false)
+                        .uri
+                        .takeIf { it != media.uri }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not shrink a picture for the assistant", e)
+                null
+            }
         }
     try {
-        val bytes = readRange(shrunk?.compressedUri ?: media.uri, 0, ImageInput.MAX_BYTES + 1) ?: return null
+        val bytes = readRange(shrunk ?: media.uri, 0, ImageInput.MAX_BYTES + 1) ?: return null
         if (bytes.size > ImageInput.MAX_BYTES) return null
         val type = pictureType(bytes) ?: return null
         return ImageInput(media.uri.lastPathSegmentOrNull() ?: "picture", type, Base64.Default.encode(bytes))
     } finally {
-        shrunk?.let { discardTempFile(it.compressedUri) }
+        shrunk?.let { discardTempFile(it) }
     }
 }
 
