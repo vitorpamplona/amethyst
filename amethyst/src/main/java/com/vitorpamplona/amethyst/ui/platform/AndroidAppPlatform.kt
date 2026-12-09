@@ -296,7 +296,8 @@ object AndroidAppPlatform : AppPlatform {
         instanceId: String,
         onStatus: (InlineNappletStatus) -> Unit,
         modifier: Modifier,
-        // Touch scrolls the WebView directly; there is no wheel to route.
+        // No wheel to route here: the same flag says the paper fills the screen, so its drags are the
+        // page's, never the navigation drawer's.
         takesWheel: Boolean,
     ) {
         // The :napplet sandbox renders it, as it does an nSite: no WebView ever boots in this process.
@@ -309,7 +310,7 @@ object AndroidAppPlatform : AppPlatform {
                 return
             }
             val context = LocalContext.current
-            InlineNappletView(html to instanceId, instanceId, onStatus, modifier) {
+            InlineNappletView(html to instanceId, instanceId, onStatus, modifier, claimsGestures = takesWheel) {
                 NappletLauncher.buildInlinePaperParams(context, html, title, instanceId)
             }
         }

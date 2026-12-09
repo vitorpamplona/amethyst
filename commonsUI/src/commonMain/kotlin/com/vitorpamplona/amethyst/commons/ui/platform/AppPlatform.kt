@@ -418,7 +418,8 @@ interface AppPlatform {
      * nSite, under [com.vitorpamplona.amethyst.commons.napplet.HostProfile.PAPER]: no script runs,
      * its art loads from where it was published, and its links open in the system browser.
      *
-     * [takesWheel]: the paper fills the screen, so the mouse wheel scrolls it straight away. Inline,
+     * [takesWheel]: the paper fills the screen, so the mouse wheel scrolls it straight away, and on a
+     * touch screen every drag that starts on it is the page's, not the navigation drawer's. Inline,
      * among other content, it takes the wheel only once clicked, and the screen scrolls otherwise.
      */
     @Composable
