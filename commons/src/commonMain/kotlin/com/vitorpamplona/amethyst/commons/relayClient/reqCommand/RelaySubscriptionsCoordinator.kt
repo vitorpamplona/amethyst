@@ -37,7 +37,6 @@ import com.vitorpamplona.amethyst.commons.followPacks.feed.datasource.FollowPack
 import com.vitorpamplona.amethyst.commons.hashtag.datasource.HashtagFilterAssembler
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cachedDvmAnnouncements
-import com.vitorpamplona.amethyst.commons.model.hasFreshDvmHeartbeat
 import com.vitorpamplona.amethyst.commons.nests.datasource.NestRoomFilterAssembler
 import com.vitorpamplona.amethyst.commons.nests.datasource.NestRoomLivenessAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.apps.recommendations.ProfileAppRecommendationsFilterAssembler
@@ -55,7 +54,6 @@ import com.vitorpamplona.amethyst.commons.relayClient.communities.CommunityFilte
 import com.vitorpamplona.amethyst.commons.relayClient.communities.list.CommunitiesListFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.discover.DiscoveryFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.discover.nip90DVMs.DvmHeartbeatSources
-import com.vitorpamplona.amethyst.commons.relayClient.discover.nip90DVMs.DvmReplyProbe
 import com.vitorpamplona.amethyst.commons.relayClient.dlists.DListItemsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.drss.DrssShowEpisodesFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.dvms.DvmReplyFilterAssembler
@@ -131,25 +129,25 @@ class RelaySubscriptionsCoordinator(
     val home = HomeFilterAssembler(client)
     val chatroomList = ChatroomListFilterAssembler(client)
     val video = VideoFilterAssembler(client)
-    private val dvmSources =
-        DvmHeartbeatSources(
-            announcements = cache::cachedDvmAnnouncements,
-            outboxRelaysFor = { pubkey ->
-                buildSet {
-                    cache.getUserIfExists(pubkey)?.outboxRelays()?.let { addAll(it) }
-                    addAll(cache.relayHints.hintsForKey(pubkey))
-                }
-            },
-            changes =
-                listOf(
-                    cache.observeNotes(Filter(kinds = listOf(AppDefinitionEvent.KIND))),
-                    cache.observeNotes(Filter(kinds = listOf(AdvertisedRelayListEvent.KIND))),
+    val discovery =
+        DiscoveryFilterAssembler(
+            client,
+            dvmHeartbeat =
+                DvmHeartbeatSources(
+                    announcements = cache::cachedDvmAnnouncements,
+                    outboxRelaysFor = { pubkey ->
+                        buildSet {
+                            cache.getUserIfExists(pubkey)?.outboxRelays()?.let { addAll(it) }
+                            addAll(cache.relayHints.hintsForKey(pubkey))
+                        }
+                    },
+                    changes =
+                        listOf(
+                            cache.observeNotes(Filter(kinds = listOf(AppDefinitionEvent.KIND))),
+                            cache.observeNotes(Filter(kinds = listOf(AdvertisedRelayListEvent.KIND))),
+                        ),
                 ),
         )
-    val discovery = DiscoveryFilterAssembler(client, dvmHeartbeat = dvmSources)
-
-    // Not an assembler: one-shot passes, run by the Discover screen while its DVM tab is shown.
-    val dvmReplyProbe = DvmReplyProbe(client, dvmSources, hasFreshBeat = { cache.hasFreshDvmHeartbeat(it) })
 
     // loaders of content that is not yet in the device.
     // they are active when looking at events, users, channels.

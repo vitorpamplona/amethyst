@@ -100,10 +100,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.minutes
 
 @Composable
 fun DiscoverScreen(
@@ -231,12 +228,10 @@ fun DiscoverScreen(
     DiscoverPages(pagerState, feedTabs, accountViewModel, nav)
 }
 
-private val DVM_REPLY_PROBE_INTERVAL = 5.minutes
-
 /**
- * While the DVM tab is on screen and the app is in the foreground: one reply-probe pass at once,
- * then one every five minutes, so a DVM that sends no heartbeat but answered recently is listed.
- * Each pass is a one-shot fetch that closes; nothing stays subscribed between passes.
+ * While the DVM tab is on screen and the app is in the foreground, runs the reply probe (a pass
+ * at once unless one ran in the last five minutes, then one every five minutes), so a DVM that
+ * sends no heartbeat but answered recently is listed. Each pass is a one-shot fetch that closes.
  */
 @Composable
 private fun ProbeDvmRepliesWhileShown(accountViewModel: AccountViewModel) {
@@ -244,10 +239,10 @@ private fun ProbeDvmRepliesWhileShown(accountViewModel: AccountViewModel) {
     LifecycleStartEffect(accountViewModel) {
         val job =
             scope.launch(Dispatchers.IO) {
-                while (isActive) {
-                    accountViewModel.dataSources().dvmReplyProbe.runPass()
-                    delay(DVM_REPLY_PROBE_INTERVAL)
-                }
+                accountViewModel
+                    .dataSources()
+                    .discovery.dvmReplyProbe
+                    .runEveryFiveMinutes()
             }
         onStopOrDispose { job.cancel() }
     }

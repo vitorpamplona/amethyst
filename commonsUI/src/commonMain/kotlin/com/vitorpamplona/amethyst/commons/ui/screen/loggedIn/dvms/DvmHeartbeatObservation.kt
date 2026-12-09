@@ -69,11 +69,11 @@ fun rememberDvmMayBeDown(
     appDefinitionAddress: Address,
     accountViewModel: AccountViewModel,
 ): State<Boolean> {
-    val heartbeatAddress =
+    val (heartbeatAddress, heartbeatAddressTag) =
         remember(appDefinitionAddress) {
-            Address(DvmHeartbeatEvent.KIND, appDefinitionAddress.pubKeyHex, appDefinitionAddress.dTag)
+            val address = Address(DvmHeartbeatEvent.KIND, appDefinitionAddress.pubKeyHex, appDefinitionAddress.dTag)
+            address to address.toValue()
         }
-    val heartbeatAddressTag = remember(heartbeatAddress) { heartbeatAddress.toValue() }
 
     var heartbeatNote by
         remember(heartbeatAddressTag) {

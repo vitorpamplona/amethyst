@@ -28,7 +28,6 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.getAndUpdate
 
@@ -41,7 +40,7 @@ import kotlinx.coroutines.flow.getAndUpdate
  * content-discovery announcement of that key.
  *
  * Fed by results the cache consumes anyway and by the reply probe on the Discover screen, which
- * records and drops what it fetches. Timestamps only, so it stays tiny. `0` means "no reply".
+ * records and drops what it fetches. Timestamps only, one entry per key that ever answered, so it stays tiny.
  */
 object DvmReplyRegistry {
     private val latestReplyCreatedAt = ConcurrentMap<HexKey, MutableStateFlow<Long>>()
@@ -56,9 +55,6 @@ object DvmReplyRegistry {
     val revivals: SharedFlow<HexKey> = revivalEvents.asSharedFlow()
 
     private fun flowFor(pubKey: HexKey): MutableStateFlow<Long> = latestReplyCreatedAt.getOrPut(pubKey) { MutableStateFlow(0L) }
-
-    /** Observable latest-reply timestamp for this key; `0` means "no reply seen yet". */
-    fun flowForPublic(pubKey: HexKey): StateFlow<Long> = flowFor(pubKey)
 
     /**
      * Records a reply's [createdAt], clamped to [now] so a DVM with a fast clock cannot keep itself
@@ -78,5 +74,5 @@ object DvmReplyRegistry {
     }
 
     /** The latest recorded reply's createdAt for this key, or null when no reply was ever seen. */
-    fun latestAt(pubKey: HexKey): Long? = flowFor(pubKey).value.takeIf { it > 0L }
+    fun latestAt(pubKey: HexKey): Long? = latestReplyCreatedAt[pubKey]?.value?.takeIf { it > 0L }
 }

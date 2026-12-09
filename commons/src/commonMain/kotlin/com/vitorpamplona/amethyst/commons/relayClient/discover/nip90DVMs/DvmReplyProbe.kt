@@ -20,11 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.relayClient.discover.nip90DVMs
 
+import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.hasFreshDvmHeartbeat
 import com.vitorpamplona.amethyst.commons.model.nip90DVMs.DvmReplyRegistry
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -35,10 +36,12 @@ import com.vitorpamplona.quartz.nip90Dvms.dvmHeartbeat.DvmHeartbeatEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.concurrent.Volatile
 
 /** Several relays refuse a REQ with more filters than this (`max_filters: 10`, or 21 refused). */
-internal const val MAX_FILTERS_PER_REQ = 10
+private const val MAX_FILTERS_PER_REQ = 10
 
 /** The wall-clock bound of one round: a relay that never answers costs this, not the whole pass. */
 private const val ROUND_TIMEOUT_MS = 8_000L
@@ -46,9 +49,12 @@ private const val ROUND_TIMEOUT_MS = 8_000L
 /** How long a round waits on silence before it gives up on the relays that have not answered. */
 private const val ROUND_IDLE_TIMEOUT_MS = 3_000L
 
+/** How often the probe runs while the DVM tab is shown. */
+private const val PASS_INTERVAL_SECONDS = 300L
+
 /**
- * What one probe pass asks: [rounds] are sent one after the other, each holding at most
- * [MAX_FILTERS_PER_REQ] filters per relay, so no relay ever sees more than one probe REQ at a time.
+ * What one probe pass asks: [rounds] are sent one after the other, each holding at most one
+ * chunk per relay, so no relay ever sees more than one probe REQ at a time.
  */
 class DvmReplyProbePlan(
     val rounds: List<Map<NormalizedRelayUrl, List<Filter>>>,
@@ -64,50 +70,45 @@ class DvmReplyProbePlan(
  * Plans one pass of the reply probe: for each content-discovery DVM with no fresh heartbeat, ask
  * its relays for its newest result (kind 6300) of the last 900s, one filter per DVM key with
  * `limit 1`. A shared filter with a summed limit would not do: a result is not replaceable, and
- * a busy DVM (Primal answers several requests a second) would fill it and starve the others.
+ * a busy DVM (Primal answers several requests a second) would fill it and starve the others. A key
+ * whose reply is already known is asked only for a newer one ([latestReplyAt]).
  *
- * Relays come from [outboxRelaysFor] and are ranked by coverage and capped at [maxRelays], as the
- * heartbeat fetcher's are. Each relay's keys, sorted, go in chunks of [maxFiltersPerReq]; round
- * `i` holds every relay's chunk `i`. Equal input gives equal rounds, so two passes over an
- * unchanged list send equal REQs. Sends nothing when every DVM has a fresh beat.
+ * Relays and their cap are the heartbeat fetcher's ([rankedDvmRelays]). Each relay's keys go in
+ * chunks of [maxFiltersFor] that relay; round `i` holds every relay's chunk `i`. Equal input gives
+ * equal rounds, so two passes over an unchanged list send equal REQs. Sends nothing when every DVM
+ * has a fresh beat.
  */
 fun dvmReplyProbePlan(
     announcements: List<AppDefinitionEvent>,
     hasFreshBeat: (AppDefinitionEvent) -> Boolean,
     outboxRelaysFor: (HexKey) -> Collection<NormalizedRelayUrl>,
     now: Long,
-    maxRelays: Int = MAX_OUTBOX_RELAYS,
-    maxFiltersPerReq: Int = MAX_FILTERS_PER_REQ,
+    latestReplyAt: (HexKey) -> Long? = { null },
+    maxFiltersFor: (NormalizedRelayUrl) -> Int = { MAX_FILTERS_PER_REQ },
 ): DvmReplyProbePlan {
     // One key may announce several DVMs; a beat is per announcement, a reply per key. Ask for a
     // key while any of its announcements lacks a fresh beat.
-    val keys = announcements.filterNot(hasFreshBeat).mapTo(sortedSetOf()) { it.pubKey }
+    val keys = announcements.filterNot(hasFreshBeat).map { it.pubKey }.distinct()
 
-    val keysByRelay = mutableMapOf<NormalizedRelayUrl, MutableSet<HexKey>>()
-    val withoutRelay = mutableSetOf<HexKey>()
-    keys.forEach { key ->
-        val relays = outboxRelaysFor(key)
-        if (relays.isEmpty()) withoutRelay.add(key)
-        relays.forEach { keysByRelay.getOrPut(it) { sortedSetOf() }.add(key) }
-    }
-
-    val since = now - DvmHeartbeatEvent.MAX_AGE_SECONDS
+    val windowStart = now - DvmHeartbeatEvent.MAX_AGE_SECONDS
     val chunksByRelay =
-        keysByRelay.entries
-            .sortedWith(compareByDescending<Map.Entry<NormalizedRelayUrl, Set<HexKey>>> { it.value.size }.thenBy { it.key.url })
-            .take(maxRelays)
-            .map { (relay, relayKeys) -> relay to relayKeys.chunked(maxFiltersPerReq) }
+        rankedDvmRelays(keys, outboxRelaysFor).map { (relay, relayKeys) ->
+            relay to relayKeys.chunked(maxFiltersFor(relay).coerceIn(1, MAX_FILTERS_PER_REQ))
+        }
 
-    val roundCount = chunksByRelay.maxOfOrNull { it.second.size } ?: 0
     val rounds =
-        (0 until roundCount).map { round ->
+        (0 until (chunksByRelay.maxOfOrNull { it.second.size } ?: 0)).map { round ->
             chunksByRelay
-                .mapNotNull { (relay, chunks) -> chunks.getOrNull(round)?.let { relay to it } }
-                .associate { (relay, chunk) -> relay to chunk.map { newestReplyFilter(it, since) } }
+                .mapNotNull { (relay, chunks) ->
+                    chunks.getOrNull(round)?.let { chunk ->
+                        relay to chunk.map { newestReplyFilter(it, maxOf(windowStart, (latestReplyAt(it) ?: 0L) + 1)) }
+                    }
+                }.toMap()
         }
 
     val asked = chunksByRelay.flatMapTo(mutableSetOf()) { (_, chunks) -> chunks.flatten() }
-    return DvmReplyProbePlan(rounds, asked, withoutRelay, keys - asked - withoutRelay)
+    val withoutRelay = keys.filterTo(mutableSetOf()) { outboxRelaysFor(it).isEmpty() }
+    return DvmReplyProbePlan(rounds, asked, withoutRelay, keys.toSet() - asked - withoutRelay)
 }
 
 private fun newestReplyFilter(
@@ -121,37 +122,60 @@ private fun newestReplyFilter(
 )
 
 /**
- * The reply probe that runs while Discover › Feed Algorithms is on screen: one pass of
+ * The reply probe that runs while Discover › Feed Algorithms is on screen: passes of
  * [dvmReplyProbePlan], each round a one-shot fetch that closes once its relays answered.
  *
  * Never a standing subscription: a live REQ on a busy DVM's key would stream every feed it sends.
- * The fetched results are verified and recorded in [DvmReplyRegistry], then dropped: each one
- * carries a whole feed nobody asked to see, so none goes into the cache.
+ * What it fetches goes through the client's cache connector like any event: verified, stored as a
+ * note and recorded in [DvmReplyRegistry] by EventCache. Storing replies to other people's requests
+ * is harmless: every reader of a cached result ties it to a request of ours (the request's `e` tag,
+ * or our key in its `p` tag), so a stranger's feed is never shown as ours.
  */
 class DvmReplyProbe(
-    client: INostrClient,
+    private val client: INostrClient,
     private val sources: DvmHeartbeatSources,
-    private val hasFreshBeat: (AppDefinitionEvent) -> Boolean,
+    private val hasFreshBeat: (AppDefinitionEvent) -> Boolean = { LocalCache.hasFreshDvmHeartbeat(it) },
 ) {
-    private val client = client.taggedAs(SubPurpose.DISCOVER_FEED, "DVM replies")
+    private val taggedClient = client.taggedAs(SubPurpose.DISCOVER_FEED, "DVM replies")
 
-    /** Runs one pass and returns how many DVM keys it found a recent reply for. */
+    @Volatile
+    private var lastPassAt = 0L
+
+    /**
+     * Runs a pass now if the last one is at least five minutes old, then one every five minutes
+     * until cancelled. Leaving the tab and coming back within that time sends nothing new.
+     */
+    suspend fun runEveryFiveMinutes() {
+        while (true) {
+            val wait = lastPassAt + PASS_INTERVAL_SECONDS - TimeUtils.now()
+            if (wait > 0) {
+                delay(wait * 1000)
+            } else {
+                lastPassAt = TimeUtils.now()
+                runPass()
+            }
+        }
+    }
+
+    /** Runs one pass and returns how many of the asked DVM keys a reply arrived from. */
     suspend fun runPass(now: Long = TimeUtils.now()): Int {
-        val plan = dvmReplyProbePlan(sources.announcements(), hasFreshBeat, sources.outboxRelaysFor, now)
-        val found = mutableSetOf<HexKey>()
+        val plan =
+            dvmReplyProbePlan(
+                announcements = sources.announcements(),
+                hasFreshBeat = hasFreshBeat,
+                outboxRelaysFor = sources.outboxRelaysFor,
+                now = now,
+                latestReplyAt = DvmReplyRegistry::latestAt,
+                maxFiltersFor = { client.maxFilters(it) ?: MAX_FILTERS_PER_REQ },
+            )
+        // The client's cache connector consumes every event the fetch receives: it verifies each
+        // result, and EventCache records it in DvmReplyRegistry. The hook only counts what came.
+        val received = mutableSetOf<HexKey>()
         plan.rounds.forEach { round ->
             runCatchingCancellable {
                 withTimeoutOrNull(ROUND_TIMEOUT_MS) {
-                    client.fetchAllWithHooks(round, idleTimeoutMs = ROUND_IDLE_TIMEOUT_MS) { _, event ->
-                        if (event.kind == DvmContentDiscoveryResponseEvent.KIND &&
-                            event.pubKey in plan.asked &&
-                            event.createdAt > (DvmReplyRegistry.latestAt(event.pubKey) ?: 0L) &&
-                            event.verify()
-                        ) {
-                            DvmReplyRegistry.record(event.pubKey, event.createdAt)
-                            found.add(event.pubKey)
-                        }
-                        // Recorded here and dropped: not kept in the fetch's result either.
+                    taggedClient.fetchAllWithHooks(round, idleTimeoutMs = ROUND_IDLE_TIMEOUT_MS) { _, event ->
+                        if (event.kind == DvmContentDiscoveryResponseEvent.KIND && event.pubKey in plan.asked) received.add(event.pubKey)
                         false
                     }
                 }
@@ -159,9 +183,9 @@ class DvmReplyProbe(
         }
         Log.d(TAG) {
             "DVM reply probe: asked ${plan.asked.size} DVMs on ${plan.rounds.firstOrNull()?.size ?: 0} relays in ${plan.rounds.size} rounds, " +
-                "found ${found.size} recent replies; ${plan.withoutRelay.size} DVMs with no known relay, ${plan.beyondRelayCap.size} beyond the relay cap"
+                "received replies from ${received.size}; ${plan.withoutRelay.size} DVMs with no known relay, ${plan.beyondRelayCap.size} beyond the relay cap"
         }
-        return found.size
+        return received.size
     }
 
     companion object {

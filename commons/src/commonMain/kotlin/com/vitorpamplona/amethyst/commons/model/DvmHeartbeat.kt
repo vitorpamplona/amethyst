@@ -41,25 +41,30 @@ fun LocalCache.dvmHeartbeatOf(appDef: AppDefinitionEvent): DvmHeartbeatEvent? = 
 fun LocalCache.hasFreshDvmHeartbeat(
     appDef: AppDefinitionEvent,
     now: Long = TimeUtils.now(),
-): Boolean = isWithinDvmLivenessWindow(DvmHeartbeatRegistry.latestAt(Address(DvmHeartbeatEvent.KIND, appDef.pubKey, appDef.dTag())) ?: 0L, now)
+): Boolean =
+    isWithinDvmLivenessWindow(
+        DvmHeartbeatRegistry.latestAt(Address(DvmHeartbeatEvent.KIND, appDef.pubKey, appDef.dTag())),
+        now,
+    )
 
 /**
- * True when a sign of life seen at [createdAt] (a heartbeat or a reply; `0` = never seen) is at
- * most [DvmHeartbeatEvent.MAX_AGE_SECONDS] old. Both signs share the one window so they cannot drift.
+ * True when a sign of life seen at [createdAt] (a heartbeat or a reply; null or `0` = never seen)
+ * is at most [DvmHeartbeatEvent.MAX_AGE_SECONDS] old. Both signs share the one window so they
+ * cannot drift.
  */
 fun isWithinDvmLivenessWindow(
-    createdAt: Long,
+    createdAt: Long?,
     now: Long,
-): Boolean = createdAt > 0L && createdAt >= now - DvmHeartbeatEvent.MAX_AGE_SECONDS
+): Boolean = createdAt != null && createdAt > 0L && createdAt >= now - DvmHeartbeatEvent.MAX_AGE_SECONDS
 
 /**
  * True when the DVM's key signed a content-discovery result (kind 6300) at most 900s ago. A result
  * names the DVM only by its key, so it vouches for every content-discovery announcement of that key.
  */
-fun hasRecentDvmReply(
+private fun hasRecentDvmReply(
     appDef: AppDefinitionEvent,
-    now: Long = TimeUtils.now(),
-): Boolean = isWithinDvmLivenessWindow(DvmReplyRegistry.latestAt(appDef.pubKey) ?: 0L, now)
+    now: Long,
+): Boolean = isWithinDvmLivenessWindow(DvmReplyRegistry.latestAt(appDef.pubKey), now)
 
 /**
  * The Discover gate: a DVM is alive when its heartbeat is fresh or it answered someone recently.

@@ -55,6 +55,8 @@ class DvmReplyProbePlanTest {
 
     private val noBeats: (AppDefinitionEvent) -> Boolean = { false }
 
+    private fun DvmReplyProbePlan.json() = rounds.map { round -> round.mapValues { (_, filters) -> filters.map { it.toJson() } } }
+
     @Test
     fun oneFilterPerDvmForItsNewestRecentReply() {
         val plan =
@@ -122,6 +124,41 @@ class DvmReplyProbePlanTest {
                 .getValue(relay(1))
                 .size,
         )
+    }
+
+    @Test
+    fun aKeyWithAKnownReplyIsAskedOnlyForANewerOne() {
+        val plan =
+            dvmReplyProbePlan(
+                announcements = listOf(announcement(key(1)), announcement(key(2))),
+                hasFreshBeat = noBeats,
+                outboxRelaysFor = { setOf(relay(1)) },
+                now = now,
+                latestReplyAt = { if (it == key(1)) now - 120 else now - 5_000 },
+            )
+
+        val since =
+            plan.rounds
+                .single()
+                .getValue(relay(1))
+                .associate { it.authors!!.single() to it.since }
+        assertEquals(now - 119, since[key(1)], "a reply 120s old is known: only newer ones")
+        assertEquals(now - 900, since[key(2)], "a reply older than the window does not narrow it")
+    }
+
+    @Test
+    fun aRelayThatSaidItTakesFewerFiltersGetsSmallerChunks() {
+        val plan =
+            dvmReplyProbePlan(
+                announcements = (1..12).map { announcement(key(it)) },
+                hasFreshBeat = noBeats,
+                outboxRelaysFor = { setOf(relay(1), relay(2)) },
+                now = now,
+                maxFiltersFor = { if (it == relay(1)) 3 else 50 },
+            )
+
+        assertEquals(listOf(3, 3, 3, 3), plan.rounds.map { it.getValue(relay(1)).size }, "the relay's own cap of 3")
+        assertEquals(listOf(10, 2), plan.rounds.mapNotNull { it[relay(2)]?.size }, "never above 10, even when a relay allows more")
     }
 
     @Test
@@ -198,7 +235,7 @@ class DvmReplyProbePlanTest {
         val first = dvmReplyProbePlan(announcements, noBeats, outboxes, now)
         val second = dvmReplyProbePlan(announcements.reversed(), noBeats, outboxes, now)
 
-        assertEquals(first.rounds.map { it.mapValues { (_, fs) -> fs.map { it.toJson() } } }, second.rounds.map { it.mapValues { (_, fs) -> fs.map { it.toJson() } } })
+        assertEquals(first.json(), second.json())
         assertEquals(first.rounds.map { it.keys.toList() }, second.rounds.map { it.keys.toList() })
     }
 }

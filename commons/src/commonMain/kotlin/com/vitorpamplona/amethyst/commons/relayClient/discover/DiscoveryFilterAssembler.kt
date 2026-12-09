@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedTopNavPerRelayF
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.relayClient.discover.nip90DVMs.DiscoveryDvmHeartbeatSubAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.discover.nip90DVMs.DvmHeartbeatSources
+import com.vitorpamplona.amethyst.commons.relayClient.discover.nip90DVMs.DvmReplyProbe
 import com.vitorpamplona.amethyst.commons.relayClient.topNavFeeds.TopNavFeedFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.topNavFeeds.TopNavFeedQueryState
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
@@ -66,4 +67,7 @@ class DiscoveryFilterAssembler(
             DiscoveryPublicChatsAndCommunitiesSubAssembler3(client, keys),
             DiscoveryDvmHeartbeatSubAssembler(client, keys, dvmHeartbeat),
         )
-    })
+    }) {
+    // Not a sub-assembler: one-shot passes the DVM tab runs while it is shown.
+    val dvmReplyProbe = DvmReplyProbe(client, dvmHeartbeat)
+}
