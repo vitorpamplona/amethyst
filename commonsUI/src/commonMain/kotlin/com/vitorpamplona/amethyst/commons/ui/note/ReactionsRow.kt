@@ -1322,8 +1322,7 @@ fun ZapReaction(
                         )
                     }
                 },
-                onLongClick = { nav.nav(Route.UpdateZapAmount()) },
-                onDoubleClick = { wantsToSetCustomZap = true },
+                onLongClick = { wantsToSetCustomZap = true },
             ),
     ) {
         if (wantsToZap) {
