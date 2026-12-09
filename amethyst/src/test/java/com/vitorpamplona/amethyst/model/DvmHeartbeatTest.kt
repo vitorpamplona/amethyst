@@ -106,10 +106,10 @@ class DvmHeartbeatTest {
         // the registry, which keeps every entry for good, must stay out of it.
         val follows =
             ContactListEvent(
-                id = "e1".repeat(32),
-                pubKey = "e2".repeat(32),
+                id = "d7".repeat(32),
+                pubKey = "d8".repeat(32),
                 createdAt = 1_760_000_000L,
-                tags = arrayOf(arrayOf("p", "e3".repeat(32))),
+                tags = arrayOf(arrayOf("p", "d9".repeat(32))),
                 content = "",
                 sig = "cc".repeat(64),
             )
