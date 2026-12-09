@@ -122,9 +122,11 @@ lists the codecs-extra plugin directory, and overriding it hides those plugins.
   through the document portal (`/run/user/<uid>/doc/...`). The in-app browser's
   downloads ask where to go in the portal's save dialog, opened in Downloads,
   and "Show in folder" is hidden since the file manager can't open a document
-  portal folder. With no portal running, the dialogs fall back to AWT's, which
-  then sees nothing outside the sandbox. `AMETHYST_FILE_CHOOSER=portal` (or
-  `awt`) forces either one, also outside a Flatpak.
+  portal folder. The portal is required: with none running, open dialogs fall
+  back to AWT's, which sees only the sandbox, and saves (browser downloads
+  included) are refused rather than written into the sandbox's private home,
+  where they would vanish when the app exits. `AMETHYST_FILE_CHOOSER=portal`
+  (or `awt`) forces either dialog, also outside a Flatpak.
 - `--talk-name=org.freedesktop.secrets`: `java-keyring` stores the account keys
   through the Secret Service API.
 - `--talk-name=org.freedesktop.Notifications`: `NucleusNotificationDispatcher`

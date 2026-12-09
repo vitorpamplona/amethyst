@@ -26,6 +26,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -39,14 +40,47 @@ class FileChooserPortalTest {
     }
 
     @Test
-    fun aFilterOffersEachExtensionInBothCasesAndItsMimeTypes() {
-        val filter = FileChooserPortal.toStruct(FileFilter("Images", listOf("png", ".JPG", " "), listOf("image/webp")))
+    fun aFilterOffersEachExtensionInAnyCaseAndItsMimeTypes() {
+        val filter = FileChooserPortal.toStruct(FileFilter("Images", listOf("png", ".JPG", "jpg", " "), listOf("image/webp")))
         assertEquals("Images", filter.name)
         assertEquals(
-            listOf(0 to "*.png", 0 to "*.PNG", 0 to "*.jpg", 0 to "*.JPG", 1 to "image/webp"),
+            listOf(0 to "*.[pP][nN][gG]", 0 to "*.[jJ][pP][gG]", 1 to "image/webp"),
             filter.patterns.map { it.kind.toInt() to it.pattern },
         )
     }
+
+    /** GTK's globs are case-sensitive: `photo.Jpg` must match a `jpg` filter, as AWT's filter did. */
+    @Test
+    fun anExtensionGlobMatchesEveryMixOfCases() {
+        val glob = FileChooserPortal.anyCaseGlob("jpg")
+        val regex = Regex(glob.replace(".", "\\.").replace("*", ".*"))
+        listOf("a.jpg", "a.JPG", "a.Jpg", "a.jPg").forEach { assertTrue(regex.matches(it), it) }
+        assertFalse(regex.matches("a.png"))
+        // Digits stay as they are; glob metacharacters are taken literally.
+        assertEquals("*.[mM]4[aA]", FileChooserPortal.anyCaseGlob("m4a"))
+        assertEquals("*.[*]", FileChooserPortal.anyCaseGlob("*"))
+    }
+
+    @Test
+    fun anAnswerOnTheTokensPathCompletesTheRequest() {
+        val request = FileChooserPortal.PendingRequest(TOKEN_PATH)
+        request.handle(response(OTHER_PATH))
+        assertFalse(request.answer.isCompleted, "another request's answer")
+        request.handle(response(TOKEN_PATH))
+        assertTrue(request.answer.isCompleted)
+    }
+
+    /** A portal before 0.9 names the request itself; its answer can come before the call returns that name. */
+    @Test
+    fun anAnswerBeforeThePathIsKnownCompletesItOnceItIs() {
+        val request = FileChooserPortal.PendingRequest(TOKEN_PATH)
+        request.handle(response(OTHER_PATH))
+        assertFalse(request.answer.isCompleted)
+        request.expect(OTHER_PATH)
+        assertTrue(request.answer.isCompleted)
+    }
+
+    private fun response(path: String) = RequestInterface.Response(path, UInt32(1), emptyMap())
 
     /** dbus-java checks a Variant against its signature: the filters must marshal as `a(sa(us))`. */
     @Test
@@ -88,5 +122,10 @@ class FileChooserPortalTest {
                 .first()
                 .kind,
         )
+    }
+
+    private companion object {
+        const val TOKEN_PATH = "/org/freedesktop/portal/desktop/request/1_42/amethyst_ab12"
+        const val OTHER_PATH = "/org/freedesktop/portal/desktop/request/1_42/t7"
     }
 }

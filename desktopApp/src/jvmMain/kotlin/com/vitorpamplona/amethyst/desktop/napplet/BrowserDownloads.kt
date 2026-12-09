@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.service.portal.FileChooserPortal
 import com.vitorpamplona.amethyst.commons.service.portal.FlatpakSandbox
 import com.vitorpamplona.amethyst.commons.service.portal.PortalUnavailableException
 import com.vitorpamplona.quartz.utils.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -282,11 +283,33 @@ class PageDownloads(
             val target =
                 try {
                     choose(name)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // No dialog to ask, or it broke: nowhere to put the file, so it is not downloaded.
+                    Log.w(TAG, "Could not ask where to save a download", e)
+                    giveUp(id)
+                    null
                 } finally {
                     synchronized(lock) { choosing -= id }
                 }
             if (target != null && !proceed(id, target)) BrowserDownloads.release(target)
         }
+    }
+
+    // Download [id] was waiting for an answer and has nowhere to go: it stops, and its row says so.
+    private fun giveUp(id: Int) {
+        val wasAsking =
+            synchronized(lock) {
+                val wasAsking = asking.remove(id)
+                if (wasAsking) refused += id
+                completeWhileAsking.remove(id)
+                wasAsking
+            }
+        if (!wasAsking) return
+        setState(id, BrowserDownload.State.STOPPED)
+        val control = controls.remove(id)
+        if (control != null) control.cancel() else discard(id)
     }
 
     // Carries on with download [id], into [target] when the user chose one. False when it is no
@@ -519,8 +542,9 @@ object BrowserDownloads {
     /**
      * The save dialog that asks where each download goes: the file chooser portal's, inside a Flatpak
      * ([FileChooserPortal.preferred]), whose sandbox has no access to the Downloads folder; null
-     * elsewhere, where downloads go to the Downloads folder unasked. Opens in Downloads; with no portal
-     * to answer, the download goes there unasked.
+     * elsewhere, where downloads go to the Downloads folder unasked. Opens in Downloads. With no portal
+     * to answer, a download goes there unasked, except inside a Flatpak, where that folder is the
+     * sandbox's own and gone once the app exits: there it throws, and the download stops.
      */
     fun systemChooser(): (suspend (name: String) -> File?)? {
         if (!FileChooserPortal.preferred) return null
@@ -531,6 +555,7 @@ object BrowserDownloads {
             try {
                 FileChooserPortal.saveFile(name, suggestedName = name, currentFolder = downloads)
             } catch (e: PortalUnavailableException) {
+                if (FlatpakSandbox.isActive) throw e
                 Log.w(TAG, "No file chooser portal; saving to the Downloads folder", e)
                 reserve(folder(), name)
             }

@@ -180,17 +180,6 @@ class DesktopNappletFilePort(
         }
     }
 
-    /**
-     * The napplet's accept rules as one dialog filter, named after them; null (show everything) when
-     * it has none. AWT's dialog honours only extensions, so a rule with a MIME type shows everything there.
-     */
-    private fun fileFilter(options: NappletFsPickOptions): FileFilter? {
-        val extensions = options.accept.mapNotNull { it.extension?.takeIf(String::isNotBlank)?.removePrefix(".") }
-        val mimeTypes = options.accept.mapNotNull { it.mime?.takeIf(String::isNotBlank) }.filter { it != "*/*" }
-        if (extensions.isEmpty() && mimeTypes.isEmpty()) return null
-        return FileFilter(options.accept.mapNotNull { it.token() }.joinToString(", "), extensions, mimeTypes)
-    }
-
     private inline fun <T> guard(block: () -> T): T =
         try {
             block()
@@ -199,4 +188,25 @@ class DesktopNappletFilePort(
         } catch (e: SecurityException) {
             throw NappletFsException(NappletFsError.PERMISSION_DENIED)
         }
+
+    companion object {
+        /**
+         * The napplet's accept rules as one dialog filter, named after them; null (show everything) when
+         * there are none, or when any rule takes anything (the any-type wildcard, or neither a type nor an
+         * extension). AWT's dialog honours only extensions, so a rule with a MIME type shows everything there.
+         */
+        internal fun fileFilter(options: NappletFsPickOptions): FileFilter? {
+            val tokens = options.accept.map { it.token() }
+            if (tokens.isEmpty() || tokens.any { it == null || it == DesktopFileChooser.ANY_TYPE }) return null
+            val extensions =
+                options.accept.mapNotNull {
+                    it.extension
+                        ?.trim()
+                        ?.takeIf(String::isNotEmpty)
+                        ?.removePrefix(".")
+                }
+            val mimeTypes = options.accept.mapNotNull { it.mime?.trim()?.takeIf(String::isNotEmpty) }
+            return FileFilter(tokens.filterNotNull().joinToString(", "), extensions, mimeTypes)
+        }
+    }
 }

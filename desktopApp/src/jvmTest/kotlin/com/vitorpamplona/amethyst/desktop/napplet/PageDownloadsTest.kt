@@ -260,6 +260,21 @@ class PageDownloadsTest {
             )
         }
 
+    /** No dialog to ask (a Flatpak with no portal): the download stops, and nothing goes to Downloads. */
+    @Test
+    fun aChooserThatFailsStopsTheDownload() =
+        runBlocking {
+            val page = PageDownloads(holding, scope) { throw IllegalStateException("no portal") }
+            val item = Item(1)
+            val control = Control()
+            placed(start(page, item, control))
+            page.save(1)
+            stateOf(page, 1, BrowserDownload.State.STOPPED)
+            assertEquals(1, control.canceled)
+            assertEquals(0, control.resumed)
+            assertFalse(File(downloads, "file1.bin").exists())
+        }
+
     @Test
     fun aSmallFileCompleteBeforeTheAnswerMovesOnSave() =
         runBlocking {

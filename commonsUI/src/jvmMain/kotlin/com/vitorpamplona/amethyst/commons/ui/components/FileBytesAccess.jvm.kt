@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.commons.ui.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import com.vitorpamplona.amethyst.commons.service.portal.FileFilter
 import com.vitorpamplona.amethyst.commons.ui.platform.DesktopFileChooser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -42,8 +41,7 @@ private object DesktopFileBytesAccess : FileBytesAccess {
     }
 
     override suspend fun open(mimeTypes: List<String>): ByteArray? {
-        val filter = mimeTypes.filter { it.isNotBlank() && it != "*/*" }.takeIf { it.isNotEmpty() }?.let { FileFilter(it.joinToString(", "), mimeTypes = it) }
-        val source = DesktopFileChooser.openFiles("", filter = filter).firstOrNull() ?: return null
+        val source = DesktopFileChooser.openFiles("", filter = DesktopFileChooser.mimeTypes(mimeTypes)).firstOrNull() ?: return null
         return withContext(Dispatchers.IO) { source.readBytes() }
     }
 }

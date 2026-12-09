@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.desktop.ui.media
 
 import com.vitorpamplona.amethyst.commons.ui.platform.DesktopFileChooser
+import com.vitorpamplona.amethyst.desktop.service.images.DesktopImageLoaderSetup
 import com.vitorpamplona.amethyst.desktop.service.media.MediaHttp
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
@@ -122,8 +123,9 @@ object SaveMediaAction {
     }
 
     /**
-     * A hidden `.part` file beside [target], or a temp file when its folder takes no other file: a
-     * folder the file chooser portal granted holds only the file the user chose.
+     * A hidden `.part` file beside [target], or one in the app's cache when its folder takes no other
+     * file: a folder the file chooser portal granted holds only the file the user chose. The cache,
+     * not the temp folder, which is often in memory (tmpfs) and too small for a video.
      */
     private fun stagingFile(target: File): File {
         val sibling = File(target.parentFile, ".${target.name}.part")
@@ -131,8 +133,14 @@ object SaveMediaAction {
             sibling.outputStream().close()
             sibling
         } catch (e: IOException) {
-            Log.d(TAG) { "Staging ${target.name} in the temp folder: ${e.message}" }
-            File.createTempFile("amethyst-", ".part")
+            Log.d(TAG) { "Staging ${target.name} in the cache: ${e.message}" }
+            val folder = DesktopImageLoaderSetup.cacheDir().resolve("AmethystDesktop/saving")
+            if (folder.isDirectory || folder.mkdirs()) {
+                File.createTempFile("save-", ".part", folder)
+            } else {
+                Log.w(TAG) { "Cannot create $folder; staging in the temp folder" }
+                File.createTempFile("amethyst-save-", ".part")
+            }
         }
     }
 

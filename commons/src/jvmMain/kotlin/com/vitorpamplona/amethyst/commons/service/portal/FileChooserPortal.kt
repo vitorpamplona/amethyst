@@ -22,16 +22,19 @@ package com.vitorpamplona.amethyst.commons.service.portal
 
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.freedesktop.dbus.DBusPath
 import org.freedesktop.dbus.connections.impl.DBusConnection
 import org.freedesktop.dbus.connections.impl.DBusConnectionBuilder
 import org.freedesktop.dbus.exceptions.DBusException
 import org.freedesktop.dbus.exceptions.DBusExecutionException
+import org.freedesktop.dbus.interfaces.DBus
 import org.freedesktop.dbus.interfaces.DBusSigHandler
 import org.freedesktop.dbus.types.UInt32
 import org.freedesktop.dbus.types.Variant
@@ -76,6 +79,15 @@ object FileChooserPortal {
 
     /** MIME type patterns, `(us)` kind 1. */
     private val MIME = UInt32(1)
+
+    private const val DBUS_NAME = "org.freedesktop.DBus"
+    private const val DBUS_PATH = "/org/freedesktop/DBus"
+    private const val REQUEST_PREFIX = "$OBJECT_PATH/request/"
+    private const val MAX_EARLY = 16
+    private const val GLOB_SPECIAL = "*?[]"
+
+    /** How often a wait checks that the portal it asked is still on the bus. */
+    private const val LIVENESS_CHECK_MS = 2_000L
 
     /**
      * Whether the app's pickers go through the portal: inside a Flatpak (where nothing else can see
@@ -139,14 +151,15 @@ object FileChooserPortal {
         withContext(Dispatchers.IO) {
             val conn = connection()
             val token = "amethyst_" + Random.nextLong().toULong().toString(16)
-            val expected = requestPath(conn.uniqueName, token)
-            val answer = CompletableDeferred<RequestInterface.Response>()
-            val handler = DBusSigHandler<RequestInterface.Response> { answer.complete(it) }
-            val subscriptions = ArrayList<AutoCloseable>()
+            val request = PendingRequest(requestPath(conn.uniqueName, token))
+            var subscription: AutoCloseable? = null
             var handle: String? = null
             try {
-                // Subscribed before the call: the answer can come before the call returns.
-                subscriptions += subscribe(conn, expected, handler)
+                // Every Response sent to this connection, subscribed before the call: the answer can
+                // come before the call returns, and portals before 0.9 (which ignore handle_token)
+                // only tell its path once it does.
+                subscription = conn.addSigHandler(RequestInterface.Response::class.java, request)
+                val owner = portalOwner(conn) ?: throw PortalUnavailableException("No file chooser portal on the session bus")
                 val chooser = conn.getRemoteObject(BUS_NAME, OBJECT_PATH, FileChooserInterface::class.java)
                 val path =
                     try {
@@ -155,33 +168,84 @@ object FileChooserPortal {
                         throw PortalUnavailableException("The file chooser portal refused the call", e)
                     }
                 handle = path
-                // Portals before 0.9 ignore handle_token and name the request themselves.
-                if (path != expected) subscriptions += subscribe(conn, path, handler)
-                val response = answer.await()
+                request.expect(path)
+                val response = awaitWhileServed(conn, owner, request.answer)
                 handle = null
-                filesOf(response.response.toInt(), response.results)
+                if (response == null) {
+                    // The portal left the bus with its dialog open: nothing will answer it.
+                    Log.w(TAG) { "The file chooser portal went away without an answer" }
+                    emptyList()
+                } else {
+                    filesOf(response.response.toInt(), response.results)
+                }
             } catch (e: DBusException) {
                 throw PortalUnavailableException("Could not ask the file chooser portal", e)
             } finally {
                 // Cancelled while the dialog is open: close it, so it doesn't outlive its caller.
                 handle?.let { path -> withContext(NonCancellable) { closeRequest(conn, path) } }
-                subscriptions.forEach { subscription ->
-                    try {
-                        subscription.close()
-                    } catch (e: Exception) {
-                        Log.d(TAG) { "Could not drop a portal subscription: ${e.message}" }
-                    }
+                try {
+                    subscription?.close()
+                } catch (e: Exception) {
+                    Log.d(TAG) { "Could not drop a portal subscription: ${e.message}" }
                 }
             }
         }
 
-    private fun subscribe(
+    /**
+     * The answer, or null once the portal that took the request is gone (the connection dropped, or
+     * another process, or none, owns its name now): a dialog whose portal died never answers.
+     */
+    private suspend fun awaitWhileServed(
         conn: DBusConnection,
-        path: String,
-        handler: DBusSigHandler<RequestInterface.Response>,
-    ): AutoCloseable {
-        val request = conn.getRemoteObject(BUS_NAME, path, RequestInterface::class.java)
-        return conn.addSigHandler(RequestInterface.Response::class.java, request, handler)
+        owner: String,
+        answer: Deferred<RequestInterface.Response>,
+    ): RequestInterface.Response? {
+        while (true) {
+            withTimeoutOrNull(LIVENESS_CHECK_MS) { answer.await() }?.let { return it }
+            if (!conn.isConnected || portalOwner(conn) != owner) return if (answer.isCompleted) answer.await() else null
+        }
+    }
+
+    /** The unique name that serves [BUS_NAME] now; null when nobody does. */
+    private fun portalOwner(conn: DBusConnection): String? =
+        try {
+            conn.getRemoteObject(DBUS_NAME, DBUS_PATH, DBus::class.java).GetNameOwner(BUS_NAME)
+        } catch (e: DBusExecutionException) {
+            null
+        } catch (e: DBusException) {
+            null
+        }
+
+    /**
+     * The answer to one request, out of every `Response` signal sent to this connection: the one on
+     * its path, which is the token's path up front and the path the call returned once it has. An
+     * answer on a path not known yet is kept until [expect] names it.
+     */
+    internal class PendingRequest(
+        expected: String,
+    ) : DBusSigHandler<RequestInterface.Response> {
+        private val paths = hashSetOf(expected)
+        private val early = HashMap<String, RequestInterface.Response>()
+        val answer = CompletableDeferred<RequestInterface.Response>()
+
+        override fun handle(signal: RequestInterface.Response) {
+            synchronized(this) {
+                val path = signal.path
+                when {
+                    path in paths -> answer.complete(signal)
+
+                    // Only this process's requests answer here, and only while one waits: a few at most.
+                    path.startsWith(REQUEST_PREFIX) && early.size < MAX_EARLY -> early[path] = signal
+                }
+            }
+        }
+
+        fun expect(path: String) {
+            synchronized(this) {
+                paths += path
+                early.remove(path)?.let { answer.complete(it) }
+            }
+        }
     }
 
     private fun closeRequest(
@@ -223,13 +287,13 @@ object FileChooserPortal {
         options["current_filter"] = Variant(structs.first(), "(sa(us))")
     }
 
-    /** [filter] as the portal's `(sa(us))`, each extension in both cases: GTK's globs tell them apart. */
+    /** [filter] as the portal's `(sa(us))`, each extension in any case: GTK's globs tell cases apart. */
     internal fun toStruct(filter: FileFilter): Filter {
         val globs =
             filter.extensions
                 .map { it.removePrefix(".").trim() }
                 .filter { it.isNotEmpty() }
-                .flatMap { listOf("*.${it.lowercase()}", "*.${it.uppercase()}") }
+                .map(::anyCaseGlob)
                 .distinct()
                 .map { FilterPattern(GLOB, it) }
         val mimes =
@@ -239,6 +303,23 @@ object FileChooserPortal {
                 .map { FilterPattern(MIME, it) }
         return Filter(filter.name, globs + mimes)
     }
+
+    /**
+     * `*.<extension>` matching the extension in any mix of cases (`jpg` gives `*.[jJ][pP][gG]`, so
+     * `photo.Jpg` shows too), with each glob metacharacter in it taken literally.
+     */
+    internal fun anyCaseGlob(extension: String): String =
+        "*." +
+            extension
+                .lowercase()
+                .map { c ->
+                    val upper = c.uppercaseChar()
+                    when {
+                        upper != c -> "[$c$upper]"
+                        c in GLOB_SPECIAL -> "[$c]"
+                        else -> c.toString()
+                    }
+                }.joinToString("")
 
     /** Where the portal signals the answer to the request named [token] (portal 0.9 and later). */
     internal fun requestPath(
