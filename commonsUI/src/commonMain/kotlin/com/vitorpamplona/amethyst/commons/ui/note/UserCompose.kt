@@ -41,7 +41,6 @@ import com.vitorpamplona.amethyst.commons.profile.ui.ListButton
 import com.vitorpamplona.amethyst.commons.profile.ui.UnfollowButton
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.observeAccountIsHiddenUser
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserAboutMe
-import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserIsFollowing
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.follow
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_follow
@@ -107,9 +106,9 @@ fun ShowFollowingOrUnfollowingButton(
     baseAuthor: User,
     accountViewModel: AccountViewModel,
 ) {
-    val isFollowing = observeUserIsFollowing(accountViewModel.account.userProfile(), baseAuthor, accountViewModel)
+    val isFollowing = observeShownFollowOf(baseAuthor, accountViewModel)
 
-    if (isFollowing.value) {
+    if (isFollowing) {
         UnfollowButton(true) {
             if (!accountViewModel.isWriteable()) {
                 accountViewModel.toastManager.toast(

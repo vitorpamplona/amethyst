@@ -43,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.model.LatestKeyPackageOwner
 import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.model.NOTIFICATION_LAST_READ_KEY
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.PendingActions
 import com.vitorpamplona.amethyst.commons.model.ReactionRowItem
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.VideoPlayerButtonItem
@@ -574,15 +575,16 @@ open class BaseAccountViewModel(
         // A room's message is reacted to inside the room, and tapping again retracts the reaction
         // there; anything else would name the message outside it.
         note.roomFor(account)?.let { room ->
-            launchSigner {
-                val mine = note.reactionsOfAuthorLike(userProfile(), reaction)
+            val mine = note.reactionsOfAuthorLike(userProfile(), reaction)
+            launchPending(PendingActions.Key.React(note.idHex), if (mine.isNotEmpty()) null else reaction) {
                 if (mine.isNotEmpty()) room.delete(account, mine) else room.react(account, note, reaction, notices)
             }
             return
         }
 
-        launchSigner {
-            val currentReactions = note.allReactionsOfContentByAuthor(userProfile(), reaction)
+        // Decided on the tap, so the heart shows the outcome before the signer answers.
+        val currentReactions = note.allReactionsOfContentByAuthor(userProfile(), reaction)
+        launchPending(PendingActions.Key.React(note.idHex), if (currentReactions.isNotEmpty()) null else reaction) {
             if (currentReactions.isNotEmpty()) {
                 // Gift-wrapped reactions are retracted with a gift-wrapped
                 // deletion to the same participants — a public NIP-09 would
@@ -1593,16 +1595,18 @@ open class BaseAccountViewModel(
     }
 
     fun boost(note: Note) =
-        if (account.powDifficultyFor(RepostEvent.KIND) != null) {
-            // Reposts are mined: route through the queue (which has its own
-            // progress banner) instead of the inline tracked path.
-            launchSigner { account.boost(note) }
-        } else {
-            launchTrackedOrDirect(
-                createTracked = { account.createBoostEvent(note) },
-                consumeTracked = account::consumeBoostEvent,
-                direct = { account.boost(note) },
-            )
+        launchPending(PendingActions.Key.Boost(note.idHex), true) {
+            if (account.powDifficultyFor(RepostEvent.KIND) != null) {
+                // Reposts are mined: route through the queue (which has its own
+                // progress banner) instead of the inline tracked path.
+                account.boost(note)
+            } else {
+                trackedOrDirect(
+                    createTracked = { account.createBoostEvent(note) },
+                    consumeTracked = account::consumeBoostEvent,
+                    direct = { account.boost(note) },
+                )
+            }
         }
 
     fun removeEmojiPack(emojiPack: Note) = launchSigner { account.removeEmojiPack(emojiPack) }
@@ -1655,32 +1659,40 @@ open class BaseAccountViewModel(
     }
 
     fun addPrivateBookmark(note: Note) =
-        launchTrackedOrDirect(
-            createTracked = { account.createAddBookmarkEvent(note, true) },
-            consumeTracked = account::consumeBookmarkEvent,
-            direct = { account.addBookmark(note, true) },
-        )
+        launchPending(PendingActions.Key.Bookmark(note.idHex, private = true), true) {
+            trackedOrDirect(
+                createTracked = { account.createAddBookmarkEvent(note, true) },
+                consumeTracked = account::consumeBookmarkEvent,
+                direct = { account.addBookmark(note, true) },
+            )
+        }
 
     fun addPublicBookmark(note: Note) =
-        launchTrackedOrDirect(
-            createTracked = { account.createAddBookmarkEvent(note, false) },
-            consumeTracked = account::consumeBookmarkEvent,
-            direct = { account.addBookmark(note, false) },
-        )
+        launchPending(PendingActions.Key.Bookmark(note.idHex, private = false), true) {
+            trackedOrDirect(
+                createTracked = { account.createAddBookmarkEvent(note, false) },
+                consumeTracked = account::consumeBookmarkEvent,
+                direct = { account.addBookmark(note, false) },
+            )
+        }
 
     fun removePrivateBookmark(note: Note) =
-        launchTrackedOrDirect(
-            createTracked = { account.createRemoveBookmarkEvent(note, true) },
-            consumeTracked = account::consumeBookmarkEvent,
-            direct = { account.removeBookmark(note, true) },
-        )
+        launchPending(PendingActions.Key.Bookmark(note.idHex, private = true), false) {
+            trackedOrDirect(
+                createTracked = { account.createRemoveBookmarkEvent(note, true) },
+                consumeTracked = account::consumeBookmarkEvent,
+                direct = { account.removeBookmark(note, true) },
+            )
+        }
 
     fun removePublicBookmark(note: Note) =
-        launchTrackedOrDirect(
-            createTracked = { account.createRemoveBookmarkEvent(note, false) },
-            consumeTracked = account::consumeBookmarkEvent,
-            direct = { account.removeBookmark(note, false) },
-        )
+        launchPending(PendingActions.Key.Bookmark(note.idHex, private = false), false) {
+            trackedOrDirect(
+                createTracked = { account.createRemoveBookmarkEvent(note, false) },
+                consumeTracked = account::consumeBookmarkEvent,
+                direct = { account.removeBookmark(note, false) },
+            )
+        }
 
     /** Stars/unstars a git repository in the user's NIP-51 kind 10018 list. */
     fun toggleRepositoryBookmark(
@@ -1828,7 +1840,14 @@ open class BaseAccountViewModel(
         crossinline createTracked: suspend () -> Pair<Event, Set<NormalizedRelayUrl>>?,
         crossinline consumeTracked: (Event) -> Unit,
         crossinline direct: suspend () -> Unit,
-    ) = launchSigner {
+    ) = launchSigner { trackedOrDirect(createTracked, consumeTracked, direct) }
+
+    /** The body of [launchTrackedOrDirect], for callers that launch it themselves. */
+    suspend inline fun trackedOrDirect(
+        crossinline createTracked: suspend () -> Pair<Event, Set<NormalizedRelayUrl>>?,
+        crossinline consumeTracked: (Event) -> Unit,
+        crossinline direct: suspend () -> Unit,
+    ) {
         if (settings.useTrackedBroadcasts()) {
             createTracked()?.let { (event, relays) ->
                 consumeTracked(event)
@@ -1866,6 +1885,37 @@ open class BaseAccountViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             reportSignerErrors { action() }
         }
+
+    /** What the user's like, boost, bookmark and follow taps asked for, shown before the signer answers. */
+    val pendingActions = PendingActions()
+
+    /**
+     * Runs [action] with [target] shown on [key] from the tap on (see [PendingActions]). On the
+     * account's scope: the action must finish, and its entry settle, after the screen is gone.
+     * Returns false, doing nothing, while an earlier action on [key] is still running.
+     */
+    fun launchPending(
+        key: PendingActions.Key,
+        target: Any?,
+        action: suspend () -> Unit,
+    ): Boolean {
+        val entry = pendingActions.begin(key, target) ?: return false
+        account.scope.launch(Dispatchers.IO) {
+            var ok = false
+            try {
+                reportSignerErrors {
+                    action()
+                    ok = true
+                }
+            } finally {
+                if (!ok) pendingActions.failed(key, entry)
+            }
+            val finished = pendingActions.succeeded(key, entry) ?: return@launch
+            delay(PendingActions.AGREEMENT_TIMEOUT_MS)
+            pendingActions.forget(key, finished)
+        }
+        return true
+    }
 
     /**
      * The signer-failure reporting of [launchSigner], separated from its scope so work that must
@@ -2074,9 +2124,9 @@ open class BaseAccountViewModel(
 
     fun follow(users: List<User>) = launchSigner { account.follow(users) }
 
-    fun follow(user: User) = launchSigner { account.follow(user) }
+    fun follow(user: User) = launchPending(PendingActions.Key.Follow(user.pubkeyHex), true) { account.follow(user) }
 
-    fun unfollow(user: User) = launchSigner { account.unfollow(user) }
+    fun unfollow(user: User) = launchPending(PendingActions.Key.Follow(user.pubkeyHex), false) { account.unfollow(user) }
 
     fun followGeohash(tag: String) = launchSigner { account.followGeohash(tag) }
 
@@ -3111,7 +3161,7 @@ open class BaseAccountViewModel(
         if (isWriteable()) {
             val boosts = baseNote.boostedBy(userProfile())
             if (boosts.isNotEmpty()) {
-                launchSigner {
+                launchPending(PendingActions.Key.Boost(baseNote.idHex), false) {
                     account.delete(boosts)
                 }
             } else {

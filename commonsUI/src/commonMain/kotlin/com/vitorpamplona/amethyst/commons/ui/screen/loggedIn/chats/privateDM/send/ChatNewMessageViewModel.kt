@@ -767,7 +767,13 @@ class ChatNewMessageViewModel :
         if (draftTag != null) {
             accountViewModel.account.createAndSendDraftIgnoreErrors(draftTag, template)
         } else {
-            accountViewModel.account.sendNip17PrivateMessage(template, onSent)
+            // The bubble shows at once (see Account.sendNip17PrivateMessage); the signatures, seals
+            // and wraps run on the account's scope so the composer clears without waiting on them,
+            // and a failure stays on the bubble with its retry.
+            val account = accountViewModel.account
+            account.scope.launch(Dispatchers.IO) {
+                accountViewModel.reportSignerErrors { account.sendNip17PrivateMessage(template, onSent) }
+            }
         }
 
         if (draftTag == null) {

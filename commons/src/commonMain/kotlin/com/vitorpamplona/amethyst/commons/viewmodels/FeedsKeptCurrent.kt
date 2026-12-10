@@ -44,7 +44,10 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlin.time.ComparableTimeMark
+import kotlin.time.TimeSource
 
 /**
  * Account feeds that do not rebuild each time their screen comes back (built with
@@ -80,11 +83,13 @@ class FeedsKeptCurrent(
 
     init {
         scope.launch(Dispatchers.IO) {
+            var changedAt = TimeSource.Monotonic.markNow()
             @OptIn(FlowPreview::class)
             combine(listOfNotNull(list) + inputs) { }
                 .drop(1)
+                .onEach { changedAt = TimeSource.Monotonic.markNow() }
                 .debounce(2_000)
-                .collect { rebuild() }
+                .collect { rebuildBuiltBefore(changedAt) }
         }
         scope.launch(Dispatchers.IO) {
             var applied = hidden.value
@@ -108,6 +113,14 @@ class FeedsKeptCurrent(
     }
 
     fun rebuild() = feeds.forEach { it.invalidateData() }
+
+    // A list switch is built by its screen at once; walking the cache again 2 s later only
+    // repeated that build. Feeds whose last build started after the change already have it.
+    private fun rebuildBuiltBefore(changedAt: ComparableTimeMark) =
+        feeds.forEach { feed ->
+            val builtAt = feed.lastBuildStartedAt
+            if (builtAt == null || builtAt < changedAt) feed.invalidateData()
+        }
 
     private fun refilter() = feeds.forEach { it.refilterShown() }
 

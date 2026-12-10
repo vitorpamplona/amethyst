@@ -32,6 +32,7 @@ import com.vitorpamplona.amethyst.commons.resources.follow_back
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_follow
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_unfollow
 import com.vitorpamplona.amethyst.commons.resources.read_only_user
+import com.vitorpamplona.amethyst.commons.ui.note.observeShownFollowOf
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
 @Composable
@@ -39,7 +40,7 @@ fun DisplayFollowUnfollowButton(
     baseUser: User,
     accountViewModel: AccountViewModel,
 ) {
-    val isLoggedInFollowingUser by observeUserIsFollowing(accountViewModel.account.userProfile(), baseUser, accountViewModel)
+    val isLoggedInFollowingUser = observeShownFollowOf(baseUser, accountViewModel)
     val isUserFollowingLoggedIn by observeUserIsFollowing(baseUser, accountViewModel.account.userProfile(), accountViewModel)
 
     if (isLoggedInFollowingUser) {

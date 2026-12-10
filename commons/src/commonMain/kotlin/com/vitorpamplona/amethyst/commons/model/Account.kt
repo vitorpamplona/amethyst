@@ -3584,21 +3584,63 @@ class Account(
             Log.w("Account") { "Not sending a NIP-17 message: NIP-17 is turned off in Messages settings" }
             return
         }
-        val powDifficulty = powDifficultyFor(GiftWrapEvent.KIND)
-        if (powDifficulty != null) {
-            // See sendNip17EncryptedFile: sign inline, queue only wrap mining.
-            val senderMessage = signer.sign(template)
-            val seals = NIP17Factory().createSeals(senderMessage, senderMessage.groupMembers(), signer)
-            if (mineWrapsInBackground(seals.seals, seals.expirationDelta, powDifficulty, displayedNoteId = senderMessage.id, onPublished = onSent)) {
-                // The wraps publish only after mining, but the user has already
-                // replied — advance the read marker now.
-                markDmRoomAsRead(senderMessage)
-                return
+        val echo = showOwnNip17Locally(template) { sendNip17PrivateMessage(template) {} }
+        try {
+            val powDifficulty = powDifficultyFor(GiftWrapEvent.KIND)
+            if (powDifficulty != null) {
+                // See sendNip17EncryptedFile: sign inline, queue only wrap mining.
+                val senderMessage = signer.sign(template)
+                dropEchoIfReplaced(echo, senderMessage)
+                val seals = NIP17Factory().createSeals(senderMessage, senderMessage.groupMembers(), signer)
+                if (mineWrapsInBackground(seals.seals, seals.expirationDelta, powDifficulty, displayedNoteId = senderMessage.id, onPublished = onSent)) {
+                    // The wraps publish only after mining, but the user has already
+                    // replied — advance the read marker now.
+                    markDmRoomAsRead(senderMessage)
+                    return
+                }
             }
-        }
 
-        broadcastPrivately(NIP17Factory().createMessageNIP17(template, signer))
+            val result = NIP17Factory().createMessageNIP17(template, signer)
+            dropEchoIfReplaced(echo, result.msg)
+            broadcastPrivately(result)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            // The bubble stays, marked failed, with the retry registered above.
+            chatDeliveryTracker.markFailed(echo.id)
+            throw e
+        }
         onSent()
+    }
+
+    /**
+     * Puts the user's own NIP-17 message in its room now, in its sending state, before anything is
+     * signed. A rumor's id does not depend on a signature, so the copy the self-wrap delivers later
+     * lands on this same note; with a remote signer, the seals and wraps take seconds. [retry]
+     * re-runs the whole send from the failed bubble.
+     */
+    private fun showOwnNip17Locally(
+        template: EventTemplate<ChatMessageEvent>,
+        retry: suspend () -> Unit,
+    ): ChatMessageEvent {
+        // The tags the signer will stamp (a client tag) are in the id, so they go in the echo too.
+        val rumor = RumorAssembler.assembleRumor<ChatMessageEvent>(signer.pubKey, withFinalSignerTags(template))
+        // Before the note is indexed, so the bubble never renders a frame without its state.
+        chatDeliveryTracker.markSending(rumor.id, retry)
+        cache.justConsume(rumor, null, true)
+        val note = cache.getOrCreateNote(rumor.id)
+        chatFeedToggles.admit(rumor) { chatroomList.add(rumor, note) }
+        return rumor
+    }
+
+    /** A signed message whose id is not the echo's would show twice: the echo goes. */
+    private fun dropEchoIfReplaced(
+        echo: ChatMessageEvent,
+        signed: Event,
+    ) {
+        if (signed.id == echo.id) return
+        Log.w("Account") { "NIP-17 echo ${echo.id} does not match the signed message ${signed.id}" }
+        chatroomList.delete(echo, cache.getOrCreateNote(echo.id))
+        chatDeliveryTracker.markSent(echo.id)
     }
 
     /**

@@ -33,6 +33,11 @@ class ThreadFeedViewModel(
     account: Account,
     noteId: String,
 ) : LevelFeedViewModel(ThreadFeedFilter(account, noteId, LocalCache), LocalCache) {
+    init {
+        // The tapped note is in the cache: open on it while the rest of the thread is assembled.
+        LocalCache.getNoteIfExists(noteId)?.takeIf { it.event != null }?.let { feedState.seed(listOf(it)) }
+    }
+
     class Factory(
         val account: Account,
         val noteId: String,

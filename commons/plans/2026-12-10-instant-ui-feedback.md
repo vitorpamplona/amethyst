@@ -23,6 +23,21 @@ traced them._
   - **S7:** consume runs before publish.
   - **Mute:** a pending hide is visible on tap.
   - **Drafts:** `deleteDraftInBackground` takes draft deletion off the critical path.
+- **UI round done** (what the user sees on tap, not how the action runs), in three parts:
+  - **Navigation:** `Nav` starts on `Dispatchers.Main.immediate`, so a push lands in the tap's own
+    frame. The keyboard wait stays only on Android (`imeInsetCanStrand`), where the inset can
+    strand; iOS and desktop skip it. A thread opens on the cached note
+    (`FeedContentState.seed`) instead of a spinner. Switching the home list shows `Loading` at
+    once, and `FeedsKeptCurrent` skips the rebuild a list switch already made.
+  - **Buttons flip on tap:** `PendingActions` (S1) backs like, boost, bookmark and follow. The
+    entry is written on the tap and wins until the cache agrees (at most 3 s); a failure removes
+    it and the signer notice shows. A second tap while one is signing is refused. The zap button
+    spins from the tap until signing ends.
+  - **Messages appear on send:** a NIP-17 DM shows its rumor in the room before the signer runs
+    (the rumor id does not depend on the signature), marked sending, and turns failed with retry
+    if signing or sending throws. Public chats and Concord are not echoed: the cache keeps the
+    first copy of an id, so an unsigned public event would stay, and Concord signs inside quartz's
+    `ConcordActions`. Both already clear the composer on send.
 
 ## The problem
 

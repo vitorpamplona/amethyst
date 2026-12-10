@@ -35,6 +35,8 @@ import com.vitorpamplona.amethyst.commons.model.navigation.NavStackEntry
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.reflect.KClass
 
 /**
@@ -65,6 +67,12 @@ class Nav(
      * or back handler needs to think about the keyboard on its way out.
      */
     private val ime: ImeSettler = ImeSettler.None,
+    /**
+     * Where a transition starts. The window passes `Dispatchers.Main.immediate`, so a tap navigates
+     * in its own event instead of a frame later, while a call from a background thread still hops
+     * to the main thread. Tests leave it empty and run on their own scope.
+     */
+    private val startOn: CoroutineContext = EmptyCoroutineContext,
 ) : INav {
     override val drawerState = DrawerState(DrawerValue.Closed)
 
@@ -95,7 +103,7 @@ class Nav(
     fun open(request: NavRequest) {
         val asked = if (openNextInBackground) request.copy(background = true) else request
         openNextInBackground = false
-        navigationScope.launch {
+        navigationScope.launch(startOn) {
             ime.settle()
             stacks.open(asked)
         }
@@ -109,7 +117,7 @@ class Nav(
     ) {
         val background = openNextInBackground
         openNextInBackground = false
-        navigationScope.launch {
+        navigationScope.launch(startOn) {
             ime.settle()
             computeRoute()?.let { stacks.open(NavRequest(it, kind, origin, background)) }
         }
@@ -153,7 +161,7 @@ class Nav(
 
     /** Back from [from] (the screen on top when null), once the keyboard settles. */
     fun back(from: NavStackEntry?) {
-        navigationScope.launch {
+        navigationScope.launch(startOn) {
             ime.settle()
             stacks.back(from)
         }

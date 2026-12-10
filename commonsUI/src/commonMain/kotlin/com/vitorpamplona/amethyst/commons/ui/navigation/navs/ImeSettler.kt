@@ -26,6 +26,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import com.vitorpamplona.amethyst.commons.ui.insets.imeInsetCanStrand
 import com.vitorpamplona.amethyst.commons.ui.insets.rememberSafeImeInsets
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -83,6 +84,8 @@ fun rememberImeSettler(): ImeSettler {
             if (imeInsets.getBottom(density) > 0) {
                 focusManager.clearFocus(true)
                 keyboard?.hide()
+                // Elsewhere the keyboard closes beside the transition: waiting would only delay it.
+                if (!imeInsetCanStrand) return@ImeSettler
                 withTimeoutOrNull(IME_SETTLE_TIMEOUT_MS) {
                     snapshotFlow { imeInsets.getBottom(density) }.first { it <= 0 }
                 }
