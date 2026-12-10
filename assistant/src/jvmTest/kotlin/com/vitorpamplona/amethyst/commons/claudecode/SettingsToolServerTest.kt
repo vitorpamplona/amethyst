@@ -130,6 +130,13 @@ class SettingsToolServerTest {
         }
 
     @Test
+    fun openingTheModelDownloadPolicyOpensTheTranslationsScreen() =
+        runBlocking {
+            server.call(SettingsToolServer.OPEN, args("""{"id":"app.translation_models"}"""))
+            assertEquals(Route.UserSettings, assertNotNull(opened.single()))
+        }
+
+    @Test
     fun everyValueASettingCanHoldIsExplained() {
         // A value added to one of the settings' enums must be described for the assistant too.
         val gaps =

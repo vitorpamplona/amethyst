@@ -64,8 +64,8 @@ interface TranslationPlatform {
     ): String? = null
 
     /**
-     * Whether this translator downloads a model per language, which the app settings then let the
-     * user hold to Wi-Fi. False for [None].
+     * Whether this translator downloads a model per language, which the Translations settings
+     * then let the user hold to Wi-Fi. False for [None].
      */
     val downloadsModels: Boolean get() = false
 

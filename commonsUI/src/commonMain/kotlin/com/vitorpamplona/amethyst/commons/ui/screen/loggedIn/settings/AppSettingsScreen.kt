@@ -55,7 +55,6 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.BooleanType
 import com.vitorpamplona.amethyst.commons.model.ChatLayoutType
-import com.vitorpamplona.amethyst.commons.model.ConnectivityType
 import com.vitorpamplona.amethyst.commons.model.FeatureSetType
 import com.vitorpamplona.amethyst.commons.model.FontFamilyType
 import com.vitorpamplona.amethyst.commons.model.FontSizeType
@@ -66,8 +65,6 @@ import com.vitorpamplona.amethyst.commons.model.UiSettingsFlow
 import com.vitorpamplona.amethyst.commons.model.resourceId
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.application_preferences
-import com.vitorpamplona.amethyst.commons.resources.automatically_download_translation_models
-import com.vitorpamplona.amethyst.commons.resources.automatically_download_translation_models_description
 import com.vitorpamplona.amethyst.commons.resources.automatically_hide_nav_bars
 import com.vitorpamplona.amethyst.commons.resources.automatically_hide_nav_bars_description
 import com.vitorpamplona.amethyst.commons.resources.automatically_load_images_gifs
@@ -82,9 +79,6 @@ import com.vitorpamplona.amethyst.commons.resources.autoplay_videos
 import com.vitorpamplona.amethyst.commons.resources.autoplay_videos_description
 import com.vitorpamplona.amethyst.commons.resources.chat_layout
 import com.vitorpamplona.amethyst.commons.resources.chat_layout_description
-import com.vitorpamplona.amethyst.commons.resources.connectivity_type_always
-import com.vitorpamplona.amethyst.commons.resources.connectivity_type_never
-import com.vitorpamplona.amethyst.commons.resources.connectivity_type_unmetered_wifi_only_short
 import com.vitorpamplona.amethyst.commons.resources.font_family
 import com.vitorpamplona.amethyst.commons.resources.font_family_description
 import com.vitorpamplona.amethyst.commons.resources.font_family_monospace_short
@@ -117,7 +111,6 @@ import com.vitorpamplona.amethyst.commons.resources.ui_style_description
 import com.vitorpamplona.amethyst.commons.resources.xwayland_rendering
 import com.vitorpamplona.amethyst.commons.resources.xwayland_rendering_description
 import com.vitorpamplona.amethyst.commons.resources.xwayland_rendering_restart
-import com.vitorpamplona.amethyst.commons.ui.components.LocalTranslationPlatform
 import com.vitorpamplona.amethyst.commons.ui.components.SpinnerSelectionDialog
 import com.vitorpamplona.amethyst.commons.ui.components.TitleExplainer
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
@@ -202,10 +195,6 @@ fun SettingsScreen(
             UrlPreviewTile(sharedPrefs)
             SettingsDivider()
             ProfilePictureTile(sharedPrefs)
-            if (LocalTranslationPlatform.current.downloadsModels) {
-                SettingsDivider()
-                TranslationModelsTile(sharedPrefs)
-            }
         }
 
         SettingsSection(Res.string.settings_section_general) {
@@ -275,28 +264,7 @@ private fun ThemeTile(sharedPrefs: UiSettingsFlow) {
     )
 }
 
-/**
- * The connectivity choices this platform can honour. "Wi-Fi" only differs from "Always" where the
- * platform detects metered connections; elsewhere it is left out, unless it is the saved choice,
- * which the row must still show as selected.
- */
-@Composable
-private fun connectivityOptions(selected: ConnectivityType): List<ConnectivityType> =
-    if (LocalAppPlatform.current.detectsMeteredConnections || selected == ConnectivityType.WIFI_ONLY) {
-        ConnectivityType.entries
-    } else {
-        ConnectivityType.entries.filter { it != ConnectivityType.WIFI_ONLY }
-    }
-
-// Compact labels for the connectivity segmented rows — "Unmetered WiFi" does not fit a 3-up
-// segment, so it collapses to "Wi-Fi"; the others are already short.
-private fun ConnectivityType.shortLabelRes(): StringResource =
-    when (this) {
-        ConnectivityType.ALWAYS -> Res.string.connectivity_type_always
-        ConnectivityType.WIFI_ONLY -> Res.string.connectivity_type_unmetered_wifi_only_short
-        ConnectivityType.NEVER -> Res.string.connectivity_type_never
-    }
-
+// Shorter labels for the 3–4-up segmented rows.
 private fun FontFamilyType.shortLabelRes(): StringResource =
     when (this) {
         FontFamilyType.SYSTEM -> Res.string.font_family_system_short
@@ -426,20 +394,6 @@ private fun UrlPreviewTile(sharedPrefs: UiSettingsFlow) {
         labelRes = { it.shortLabelRes() },
         selected = value,
         onSelect = { sharedPrefs.automaticallyShowUrlPreview.tryEmit(it) },
-    )
-}
-
-@Composable
-private fun TranslationModelsTile(sharedPrefs: UiSettingsFlow) {
-    val value by sharedPrefs.automaticallyDownloadTranslationModels.collectAsState()
-    SegmentedChoiceTile(
-        icon = MaterialSymbols.Translate,
-        title = Res.string.automatically_download_translation_models,
-        description = Res.string.automatically_download_translation_models_description,
-        options = connectivityOptions(value),
-        labelRes = { it.shortLabelRes() },
-        selected = value,
-        onSelect = { sharedPrefs.automaticallyDownloadTranslationModels.tryEmit(it) },
     )
 }
 

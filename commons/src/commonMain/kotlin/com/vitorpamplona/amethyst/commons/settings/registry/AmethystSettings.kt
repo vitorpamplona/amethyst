@@ -201,7 +201,7 @@ object AmethystSettings {
                 "When the on-device translator may download a language model (about 30 MB each) to translate posts.",
                 ui.automaticallyDownloadTranslationModels,
                 CONNECTIVITY,
-                Route.Settings,
+                Route.UserSettings,
                 listOf("translate", "translation", "language", "data"),
             ),
             onOffType(
