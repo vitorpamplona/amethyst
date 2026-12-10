@@ -7,7 +7,7 @@ description: Desktop JVM shim in desktopApp/: AmethystDesktop window, DesktopMen
 
 `desktopApp` is a **shim**: it opens a window and renders the same `AmethystApp` Android renders.
 Screens, the navigation shell (bottom bar / rail / drawer, chosen by `ScreenLayoutSpec`) and the
-deck are shared UI in `commonsUI` — see `compose-expert` ("The shell and window tiers") and
+dock are shared UI in `commonsUI` — see `compose-expert` ("The shell and window tiers") and
 AGENTS.md "Where code goes". Never add a desktop-only screen or a desktop-specific navigation layout.
 Background: `commons/plans/2026-09-27-one-ui-android-desktop.md`,
 `commons/plans/2026-10-09-legacy-desktop-retirement.md` (the legacy desktop app is gone).
@@ -40,7 +40,8 @@ A new shared feature that needs a desktop behaviour = a member on one of the por
   Ctrl+key elsewhere (`isMac = PlatformInfo.host == Platform.MACOS`).
 - macOS: the system `MenuBar` carries the shortcuts. Linux/Windows get **no** menu bar (Swing draws
   it inside the window); shortcuts go through `handleShortcut` from the window's `onPreviewKeyEvent`.
-- Deck commands are ignored unless `DeckCommandBus.active`; held chords are de-duplicated
+- The dock's column commands (Cmd/Ctrl+T, +W, Alt+digit) are ignored unless the dock shows and,
+  for close and move, a panel has the focus (`dockCan`); held chords are de-duplicated
   (`AUTO_REPEAT_WINDOW_MS`).
 - Menu labels are `Res.string.*` (commonsUI strings, per AGENTS.md "Strings").
 

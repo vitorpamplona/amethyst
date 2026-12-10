@@ -1215,6 +1215,6 @@ private fun openAnotherDeviceView(
     chatKey: String?,
 ) {
     val anchor = dock.layout().locate(PanelId.DEVICES)
-    val id = dock.pinScreen(Route.Devices(chatKey, view = UUID.randomUUID().toString()))
+    val id = dock.addColumn(Route.Devices(chatKey, view = UUID.randomUUID().toString()))
     anchor?.let { dock.move(id, DropTarget.Split(it.column, it.slot, below = true)) }
 }

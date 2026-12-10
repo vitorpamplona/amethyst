@@ -139,16 +139,17 @@ object AmethystSettings {
             choice(
                 "app.navigation_layout",
                 "Navigation layout",
-                "How screens open on wide windows: one stack, deck columns beside it, each in its own tab, or each in its own window. Tabs and windows have no back button: they are closed instead.",
+                "How screens open on wide windows: one stack, each in its own tab, or each in its own window. Tabs and windows have no back button: they are closed instead. Columns of screens beside the main screen are panels, added from the panel strip.",
                 ui.navigationLayout,
                 mapOf(
                     NavigationLayoutType.STACK to "one stack, with a back button",
-                    NavigationLayoutType.DECK to "deck columns beside the main screen on wide windows",
                     NavigationLayoutType.TABS to "each screen in its own tab",
                     NavigationLayoutType.WINDOWS to "each screen in its own window",
                 ),
                 Route.Settings,
-                listOf("deck", "tabs", "windows", "columns"),
+                listOf("tabs", "windows", "stack"),
+                // The deck is the dock's screen columns now; a device still on it moves them there.
+                retired = setOf(NavigationLayoutType.DECK),
             ),
             choice(
                 "app.profile_gallery",
@@ -493,6 +494,8 @@ object AmethystSettings {
         meanings: Map<E, String>,
         route: Route?,
         keywords: List<String>,
+        /** Values only read from older builds, never set: neither offered nor counted as unexplained. */
+        retired: Set<E> = emptySet(),
     ): SettingDefinition {
         val values = meanings.keys.toList()
         return SettingDefinition(
@@ -506,7 +509,7 @@ object AmethystSettings {
             read = { flow.value.name },
             write = { name -> values.firstOrNull { it.name == name }?.let { flow.value = it } },
             // A value added to the enum later, with no meaning here: a test fails until it has one.
-            unexplained = enumValues<E>().filter { it !in meanings }.map { it.name },
+            unexplained = enumValues<E>().filter { it !in meanings && it !in retired }.map { it.name },
         )
     }
 

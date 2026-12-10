@@ -73,8 +73,8 @@ data class NostrConnectApp(
 interface AppPlatform {
     /**
      * The navigation layouts this front end offers in Settings › App; the stack is always first.
-     * The deck needs a wide window and tabs and windows a desktop-size front end; with only the
-     * stack on offer the setting is not shown.
+     * Tabs and windows need a desktop-size front end; with only the stack on offer the setting is
+     * not shown. Columns beside the main screen are the dock's in every layout.
      */
     val navigationLayouts: List<NavigationLayoutType> get() = listOf(NavigationLayoutType.STACK)
 

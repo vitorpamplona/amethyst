@@ -18,16 +18,16 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.commons.ui.navigation.deck
+package com.vitorpamplona.amethyst.commons.ui.navigation.dock
 
 import androidx.compose.material3.DrawerState
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 
 /**
- * A deck column screen's navigation: its column's back stack ([column]), while the drawer stays the
- * app's ([main]), so a screen in a column that opens the drawer opens the real one.
+ * A pinned screen's navigation (a column of the dock): its own back stack ([column]), while the
+ * drawer stays the app's ([main]), so a screen in a column that opens the drawer opens the real one.
  */
-class DeckColumnNav(
+internal class ScreenPanelNav(
     private val column: INav,
     private val main: INav,
 ) : INav by column {

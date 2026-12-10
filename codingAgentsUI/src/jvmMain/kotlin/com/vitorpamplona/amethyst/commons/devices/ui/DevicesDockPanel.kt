@@ -56,6 +56,7 @@ val DevicesDockPanel =
         badge = { scope -> if (crashedSince(scope.foldedAt)) PanelBadge.Attention else PanelBadge.None },
         // Docked beside the coding chat it serves, though that screen takes the whole width.
         besideFullWidth = true,
+        ownColumn = true,
         available = { devicesAvailable() },
         content = { scope ->
             val focus = DeviceChatFocus.current

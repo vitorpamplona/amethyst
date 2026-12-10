@@ -31,14 +31,11 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.assistant.AssistantRuntime
 import com.vitorpamplona.amethyst.commons.assistant.AssistantStatus
-import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.dock.PanelId
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
-import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.dock_panel_assistant
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.DockPanelScope
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.DockPanelSpec
-import com.vitorpamplona.amethyst.commons.ui.navigation.dock.PanelBadge
+import com.vitorpamplona.amethyst.commons.ui.navigation.dock.assistantPanelSpec
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.NavDestinations
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.composableFromEndArgs
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -53,13 +50,8 @@ fun NavDestinations.assistantDestinations(
 
 /** The assistant beside the screen, on a window wide enough for the dock (a tablet, a laptop). */
 fun assistantDockPanel(runtime: AssistantRuntime): DockPanelSpec =
-    DockPanelSpec(
-        id = PanelId.ASSISTANT,
-        icon = MaterialSymbols.AutoAwesome,
-        title = Res.string.dock_panel_assistant,
-        defaultWidth = 420f,
-        hidesOn = setOf(Route.ClaudeCodeSettingsAssistant::class),
-        badge = { if (waiting(runtime)) PanelBadge.Attention else PanelBadge.None },
+    assistantPanelSpec(
+        waiting = { waiting(runtime) },
         actions = { NewConversationButton(runtime) },
         content = { scope -> AssistantPanel(runtime, scope) },
     )

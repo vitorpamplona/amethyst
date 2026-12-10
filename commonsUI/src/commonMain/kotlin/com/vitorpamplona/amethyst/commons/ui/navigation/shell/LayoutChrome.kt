@@ -23,13 +23,8 @@ package com.vitorpamplona.amethyst.commons.ui.navigation.shell
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import com.vitorpamplona.amethyst.commons.model.NavigationLayoutType
 import com.vitorpamplona.amethyst.commons.model.navigation.NavArrangement
-import com.vitorpamplona.amethyst.commons.model.navigation.showsDeck
 import com.vitorpamplona.amethyst.commons.ui.app.AppRoot
-import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
-import com.vitorpamplona.amethyst.commons.ui.navigation.deck.DeckArea
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.Nav
 import com.vitorpamplona.amethyst.commons.ui.navigation.tabs.ScreenTabStrip
 import com.vitorpamplona.amethyst.commons.ui.navigation.windows.ScreenWindows
@@ -37,14 +32,13 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
 /**
  * What a navigation layout adds around the main screen, so the shell asks once instead of testing
- * the layout at each slot: a [topStrip] over everything right of the docked drawer (the tabs), the
- * [deck]'s columns beside the main screen, and the [windows] the main window declares (screens in
- * windows of their own). Each is null where the layout has none.
+ * the layout at each slot: a [topStrip] over the main screen (the tabs), and the [windows] the main
+ * window declares (screens in windows of their own). Each is null where the layout has none. What
+ * sits beside the main screen is the dock's, the same in every layout.
  */
 @Immutable
 class LayoutChrome(
     val topStrip: (@Composable () -> Unit)? = null,
-    val deck: (@Composable (Modifier) -> Unit)? = null,
     val windows: (@Composable () -> Unit)? = null,
 ) {
     companion object {
@@ -53,22 +47,19 @@ class LayoutChrome(
 }
 
 /**
- * The chrome of [layout] for [nav]. The tab strip and the windows follow what [nav] holds, which
- * catches up with a new layout one frame later; the deck shows only where the window has room for
- * the notification panel it replaces (about 1,200 dp), and a narrower one keeps the plain stack.
+ * The chrome of [nav]'s layout. The tab strip and the windows follow what [nav] holds, which
+ * catches up with a new layout one frame later.
  */
 @Composable
 fun rememberLayoutChrome(
-    layout: NavigationLayoutType,
     nav: Nav,
     accountViewModel: AccountViewModel,
     root: AppRoot,
 ): LayoutChrome {
     val arrangement = nav.stacks.arrangement
-    val deck = layout.showsDeck && LocalScreenLayout.current.hasRoomForNotificationPanel
-    return remember(arrangement, deck, nav, accountViewModel, root) {
-        when {
-            arrangement == NavArrangement.TABS -> {
+    return remember(arrangement, nav, accountViewModel, root) {
+        when (arrangement) {
+            NavArrangement.TABS -> {
                 LayoutChrome(
                     topStrip = { ScreenTabStrip(nav, accountViewModel) },
                     // A tab can be moved out to a window of its own.
@@ -76,19 +67,8 @@ fun rememberLayoutChrome(
                 )
             }
 
-            arrangement == NavArrangement.WINDOWS -> {
-                LayoutChrome(windows = { ScreenWindows(nav, accountViewModel, root) })
-            }
-
             // The stack has windows only for the composers moved out of it.
-            deck -> {
-                LayoutChrome(
-                    deck = { modifier -> DeckArea(accountViewModel = accountViewModel, mainNav = nav, modifier = modifier) },
-                    windows = { ScreenWindows(nav, accountViewModel, root) },
-                )
-            }
-
-            else -> {
+            NavArrangement.WINDOWS, NavArrangement.STACK -> {
                 LayoutChrome(windows = { ScreenWindows(nav, accountViewModel, root) })
             }
         }

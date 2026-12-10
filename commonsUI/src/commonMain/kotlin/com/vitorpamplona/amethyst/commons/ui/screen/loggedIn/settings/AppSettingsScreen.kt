@@ -97,7 +97,6 @@ import com.vitorpamplona.amethyst.commons.resources.language
 import com.vitorpamplona.amethyst.commons.resources.language_description
 import com.vitorpamplona.amethyst.commons.resources.language_system_default
 import com.vitorpamplona.amethyst.commons.resources.navigation_layout
-import com.vitorpamplona.amethyst.commons.resources.navigation_layout_deck
 import com.vitorpamplona.amethyst.commons.resources.navigation_layout_description
 import com.vitorpamplona.amethyst.commons.resources.navigation_layout_stack
 import com.vitorpamplona.amethyst.commons.resources.navigation_layout_tabs
@@ -490,9 +489,11 @@ private fun NavigationLayoutTile(
         options = layouts,
         labelRes = {
             when (it) {
-                NavigationLayoutType.STACK -> Res.string.navigation_layout_stack
-                NavigationLayoutType.DECK -> Res.string.navigation_layout_deck
+                // The deck is never offered: older builds' deck runs as the stack, its columns in the dock.
+                NavigationLayoutType.STACK, NavigationLayoutType.DECK -> Res.string.navigation_layout_stack
+
                 NavigationLayoutType.TABS -> Res.string.navigation_layout_tabs
+
                 NavigationLayoutType.WINDOWS -> Res.string.navigation_layout_windows
             }
         },

@@ -46,7 +46,7 @@ value class PanelId(
         val NOTIFICATIONS = PanelId("notifications")
         val ASSISTANT = PanelId("assistant")
 
-        /** Kept for a devices panel a platform may add: a column of its own by default. */
+        /** The devices panel a platform may add. */
         val DEVICES = PanelId("devices")
 
         private const val SCREEN_PREFIX = "screen:"
@@ -185,12 +185,13 @@ data class DockLayout(
     /**
      * Gives each of [ids] a place if it has none: [open] ones start open, the rest folded. A panel in
      * [ownColumn] starts in a column of its own, beside the others (a phone-shaped screen wants the
-     * height); the others stack under the first column's panels, then become tabs of its last slot.
+     * height: `DockPanelSpec.ownColumn`); the others stack under the first column's panels, then
+     * become tabs of its last slot.
      */
     fun ensure(
         ids: List<PanelId>,
         open: Set<PanelId> = DEFAULT_OPEN,
-        ownColumn: Set<PanelId> = DEFAULT_OWN_COLUMN,
+        ownColumn: Set<PanelId> = emptySet(),
     ): DockLayout {
         var layout = this
         ids.forEach { id ->
@@ -202,7 +203,7 @@ data class DockLayout(
                     cols.add(DockColumn(listOf(slot)))
                 }
 
-                id in ownColumn && cols.size < MAX_COLUMNS -> {
+                id in ownColumn -> {
                     cols.add(DockColumn(listOf(slot)))
                 }
 
@@ -222,36 +223,41 @@ data class DockLayout(
     }
 
     /**
-     * Pins a screen as panel [id], open: under the first column's panels while it has room for
-     * another slot, else in a column of its own, else as a tab of the first column's last slot.
+     * Pins a screen as panel [id] in a column of its own, open: inserted at [index] (the dock's outer
+     * edge when null), [width] dp wide. Every screen pinned to the dock starts this way (the deck's
+     * columns of older builds too); the dock's moves stack or tab it with others afterwards.
      */
-    fun pinScreen(
+    fun addScreenColumn(
         id: PanelId,
         route: String,
+        index: Int? = null,
+        width: Float? = null,
     ): DockLayout {
         if (contains(id)) return copy(screens = screens + (id to route)).open(id)
         val cols = columns.toMutableList()
-        val slot = DockSlot(listOf(id), id)
-        when {
-            cols.isEmpty() -> {
-                cols.add(DockColumn(listOf(slot)))
-            }
-
-            cols[0].slots.size < MAX_SLOTS -> {
-                cols[0] = cols[0].copy(slots = cols[0].slots + slot)
-            }
-
-            cols.size < MAX_COLUMNS -> {
-                cols.add(DockColumn(listOf(slot)))
-            }
-
-            else -> {
-                val last = cols[0].slots.last()
-                cols[0] = cols[0].copy(slots = cols[0].slots.dropLast(1) + last.copy(panels = last.panels + id, active = id))
-            }
-        }
+        val at = (index ?: cols.size).coerceIn(0, cols.size)
+        cols.add(at, DockColumn(listOf(DockSlot(listOf(id), id)), width?.coerceIn(COLUMN_WIDTH_RANGE)))
         return copy(columns = cols, states = states + (id to PanelState.OPEN), screens = screens + (id to route))
     }
+
+    /** Moves column [index] by [delta] places, stopping at either end. */
+    fun moveColumn(
+        index: Int,
+        delta: Int,
+    ): DockLayout {
+        if (index !in columns.indices) return this
+        val to = (index + delta).coerceIn(0, columns.lastIndex)
+        if (to == index) return this
+        return copy(columns = columns.toMutableList().apply { add(to, removeAt(index)) })
+    }
+
+    /** Every panel of column [index]: what closing that column takes away (pinned screens) or folds (the rest). */
+    fun panelsOfColumn(index: Int): List<PanelId> =
+        columns
+            .getOrNull(index)
+            ?.slots
+            ?.flatMap { it.panels }
+            .orEmpty()
 
     /** The pinned screen showing [route], if one does. */
     fun screenShowing(route: String): PanelId? = screens.entries.firstOrNull { it.value == route }?.key
@@ -328,15 +334,15 @@ data class DockLayout(
         return copy(columns = columns.mapIndexed { i, c -> if (i == column) c.copy(slots = slots) else c })
     }
 
-    /** Whether [id] can go to [target]: false when it would pass the dock's limits or the target is gone. */
+    /** Whether [id] can go to [target]: false when it would pass the dock's slot limit or the target is gone. */
     fun canMove(
         id: PanelId,
         target: DropTarget,
     ): Boolean = move(id, target) != null
 
     /**
-     * [id] moved to [target], and shown there; null when the move would pass [MAX_COLUMNS] or
-     * [MAX_SLOTS], or names a column or slot that is not there. Slots and columns left empty go.
+     * [id] moved to [target], and shown there; null when the move would pass [MAX_SLOTS], or names a
+     * column or slot that is not there. Slots and columns left empty go.
      */
     fun move(
         id: PanelId,
@@ -387,7 +393,7 @@ data class DockLayout(
         cols.forEach { column -> column.slots.removeAll { it.panels.isEmpty() } }
         cols.removeAll { it.slots.isEmpty() }
 
-        if (cols.size > MAX_COLUMNS || cols.any { it.slots.size > MAX_SLOTS }) return null
+        if (cols.any { it.slots.size > MAX_SLOTS }) return null
 
         return copy(columns = cols.map { it.freeze() }, states = states + (id to PanelState.OPEN))
     }
@@ -461,18 +467,19 @@ data class DockLayout(
     }
 
     companion object {
-        /** Columns the dock may have, and slots each column may stack. */
-        const val MAX_COLUMNS = 3
+        /**
+         * Slots each column may stack. Columns have no limit: past the window's width the dock
+         * scrolls sideways, as the deck's columns did.
+         */
         const val MAX_SLOTS = 3
 
         /** How far the user can drag a dock column, in dp. */
-        val COLUMN_WIDTH_RANGE = 260f..720f
+        val COLUMN_WIDTH_RANGE = 260f..800f
 
         /** No slot shrinks past this share of what its neighbour gives up. */
         const val MIN_SLOT_WEIGHT = 0.15f
 
         val DEFAULT_OPEN = setOf(PanelId.NOTIFICATIONS)
-        val DEFAULT_OWN_COLUMN = setOf(PanelId.DEVICES)
 
         private val json =
             Json {

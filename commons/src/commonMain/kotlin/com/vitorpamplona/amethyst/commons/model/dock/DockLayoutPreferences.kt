@@ -75,10 +75,18 @@ class DockLayoutPreferences(
     /** Layouts the user saved by name, to go back to (as an IDE's Window › Layouts). */
     val saved: StateFlow<Map<String, DockLayout>> = named.asStateFlow()
 
-    /** Keeps the layout on screen now as [name], replacing one saved under the same name. */
-    fun saveAs(name: String) {
+    private val ready = MutableStateFlow(false)
+
+    /** True once what the device kept has been read: a change made before then would be overwritten by it. */
+    val loaded: StateFlow<Boolean> = ready.asStateFlow()
+
+    /** Keeps [value] (the layout on screen now by default) as [name], replacing one saved under the same name. */
+    fun saveAs(
+        name: String,
+        value: DockLayout = layout.value,
+    ) {
         val key = name.trim().ifEmpty { return }
-        named.update { it + (key to layout.value) }
+        named.update { it + (key to value) }
     }
 
     /** Puts the layout saved as [name] back on screen. */
@@ -96,6 +104,7 @@ class DockLayoutPreferences(
             // Saved layouts are written only once the ones on disk were read, so a failed read (or a
             // save made before it finished) never replaces them with what this run alone saved.
             val onDisk = restoreFromDisk()
+            ready.value = true
             if (onDisk != null) launch { named.dropWhile { it == onDisk }.collect { persistNamed(it) } }
             @OptIn(FlowPreview::class)
             layout.drop(1).debounce(SAVE_DELAY_MS).collect { persist(it) }

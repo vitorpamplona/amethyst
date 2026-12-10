@@ -29,9 +29,9 @@ import java.util.prefs.Preferences
 
 /**
  * Brings the legacy desktop app's deck over, once: its workspaces (or, from builds before
- * workspaces, its one list of columns) become the deck of the first account that loads. The
- * layout is not carried over: desktop starts on tabs, and the deck is a pick in Settings away.
- * The legacy app kept one deck for every login.
+ * workspaces, its one list of columns) become the deck of the first account that loads, which the
+ * shell then moves into the dock (`MoveDeckIntoDock`): each workspace a saved panel layout, its
+ * columns pinned screens. The legacy app kept one deck for every login.
  *
  * The columns without a shared screen are listed in [DeckLayout.importNotice] ([LegacyDeckParser])
  * so the user is told once. A custom feed is still in the Home picker.

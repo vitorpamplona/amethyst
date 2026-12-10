@@ -24,7 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 
 /**
- * The navigations that show screens now: the window's, and each deck column's. The assistant's
+ * The navigations that show screens now: the window's, and each dock column's. The assistant's
  * `what_is_on_screen` reads them to say what the user has open. Touched on the main thread only.
  */
 object OnScreenNavs {

@@ -1,5 +1,7 @@
 # Tabs and windows: two new navigation layouts
 
+> **Superseded in part (2026-12-09):** the deck is no longer a layout; its columns are dock columns. See `commonsUI/plans/2026-12-09-one-dock.md`.
+
 Status: **First lean cut built (desktop).** Date: 2026-11-04.
 
 ## What the lean cut builds

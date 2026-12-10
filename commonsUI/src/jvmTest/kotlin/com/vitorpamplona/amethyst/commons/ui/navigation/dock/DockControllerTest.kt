@@ -74,9 +74,9 @@ class DockControllerTest {
     @Test
     fun pinningAScreenInAWindowAgainRaisesItsWindow() {
         val dock = controller().apply { supportsWindows = true }
-        val id = dock.pinScreen(profile)
+        val id = dock.addColumn(profile)
         dock.popOut(id)
-        assertEquals(id, dock.pinScreen(profile))
+        assertEquals(id, dock.addColumn(profile))
         assertTrue(dock.layout().isInWindow(id), "it stays in its window")
         assertEquals(1, dock.windowRaise[id])
     }
@@ -84,27 +84,27 @@ class DockControllerTest {
     @Test
     fun pinningAgainShowsAPanelThatCannotDockOverTheScreen() {
         val dock = controller().apply { canDock = true }
-        val id = dock.pinScreen(profile)
+        val id = dock.addColumn(profile)
         assertNull(dock.overlay, "the dock has room: it docks")
 
         dock.setOverlayMode(id, true)
         dock.dismissOverlay()
-        dock.pinScreen(profile)
+        dock.addColumn(profile)
         assertEquals(id, dock.overlay, "an overlay-mode panel opens over the screen")
 
         dock.dismissOverlay()
         dock.setOverlayMode(id, false)
         dock.fold(id)
         dock.foldedByWidth = setOf(id)
-        dock.pinScreen(profile)
+        dock.addColumn(profile)
         assertEquals(id, dock.overlay, "a column the window is too narrow for opens over the screen")
     }
 
     @Test
     fun onAFullWidthScreenOnlyThePanelsMadeForItDock() {
         val dock = controller().apply { canDock = true }
-        val beside = dock.pinScreen(profile)
-        val other = dock.pinScreen(Route.Profile("def"))
+        val beside = dock.addColumn(profile)
+        val other = dock.addColumn(Route.Profile("def"))
         // What the shell sets on a screen in FullWidthRoutes: only the panels marked besideFullWidth.
         dock.dockOnly = setOf(beside)
 
@@ -126,7 +126,7 @@ class DockControllerTest {
     @Test
     fun aPinnedScreenKeepsItsHistoryUntilUnpinned() {
         val dock = controller()
-        val id = dock.pinScreen(profile)
+        val id = dock.addColumn(profile)
         val stacks = dock.screenStacks(id, profile)
         stacks.push(Route.Home)
         dock.fold(id)
@@ -141,7 +141,7 @@ class DockControllerTest {
     @Test
     fun unpinnedWhileDrawnItLetsGoWhenThePanelDoes() {
         val dock = controller()
-        val id = dock.pinScreen(profile)
+        val id = dock.addColumn(profile)
         val site = Any()
         dock.claim(id, site)
         val probe = Probe()
@@ -160,7 +160,7 @@ class DockControllerTest {
     @Test
     fun unpinnedOffScreenItsViewModelsGoAtOnce() {
         val dock = controller()
-        val id = dock.pinScreen(profile)
+        val id = dock.addColumn(profile)
         val probe = Probe()
         dock.storeFor(id).put("probe", probe)
         dock.unpin(id)

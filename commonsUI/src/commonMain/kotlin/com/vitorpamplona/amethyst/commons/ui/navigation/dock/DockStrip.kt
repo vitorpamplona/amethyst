@@ -98,9 +98,9 @@ import com.vitorpamplona.amethyst.commons.resources.dock_drop_below
 import com.vitorpamplona.amethyst.commons.resources.dock_drop_fold
 import com.vitorpamplona.amethyst.commons.resources.dock_drop_new_column
 import com.vitorpamplona.amethyst.commons.resources.dock_drop_tab
-import com.vitorpamplona.amethyst.commons.resources.dock_drop_window
 import com.vitorpamplona.amethyst.commons.resources.dock_panel_waiting
 import com.vitorpamplona.amethyst.commons.resources.dock_toggle_panel
+import com.vitorpamplona.amethyst.commons.resources.open_in_window
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.layouts.DockStripWidth
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -113,8 +113,8 @@ import kotlin.math.roundToInt
  * The strip at the window's right edge, as an IDE's tool window bar: one icon per panel, lit while
  * the panel shows, badged while it is folded (cards that arrived, an approval waiting). Clicking an
  * icon shows or folds its panel, a right click opens the panel's menu, and dragging an icon drags
- * its panel into the dock. Dropping a panel on the strip folds it. At its foot, [onPinScreen] pins
- * the current screen as a panel and a menu keeps named layouts.
+ * its panel into the dock. Dropping a panel on the strip folds it. At its foot, a button adds a
+ * column (any screen: this one, a section, a hashtag) and a menu keeps named layouts.
  */
 @Composable
 internal fun DockStrip(
@@ -123,7 +123,6 @@ internal fun DockStrip(
     view: DockView,
     accountViewModel: AccountViewModel,
     modifier: Modifier = Modifier,
-    onPinScreen: (() -> Unit)? = null,
 ) {
     val drag = controller.drag
     DisposableEffect(Unit) { onDispose { drag.strip = null } }
@@ -147,7 +146,7 @@ internal fun DockStrip(
             StripIcon(controller, spec, showing = showing, foldedAt = folds[id], view, accountViewModel)
         }
         Spacer(Modifier.weight(1f))
-        DockStripFooter(controller, onPinScreen)
+        DockStripFooter(controller)
         Spacer(Modifier.height(6.dp))
     }
 }
@@ -407,7 +406,7 @@ internal fun DockDragOverlay(controller: DockController) {
                 is DropTarget.Split -> if (target.below) Res.string.dock_drop_below else Res.string.dock_drop_above
                 is DropTarget.NewColumn -> Res.string.dock_drop_new_column
                 DropTarget.Strip -> Res.string.dock_drop_fold
-                DropTarget.Window -> Res.string.dock_drop_window
+                DropTarget.Window -> Res.string.open_in_window
             }
         Surface(
             modifier = Modifier.offset { IntOffset((drag.pointer.x - origin.x + 14).roundToInt(), (drag.pointer.y - origin.y + 14).roundToInt()) },

@@ -82,6 +82,7 @@ import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.LocalTabReselectCoordinator
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.TabReselectCoordinator
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.LocalDockController
+import com.vitorpamplona.amethyst.commons.ui.navigation.dock.MoveDeckIntoDock
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.PanelWindows
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.rememberDockController
 import com.vitorpamplona.amethyst.commons.ui.navigation.drawer.AccountSwitchBottomSheet
@@ -281,7 +282,7 @@ private fun LoggedInPage(
     root.LoggedInEffects(accountViewModel)
 
     // One emoji panel per window. It docks in the view that owns the composer: the main content,
-    // a deck column, or a two-pane screen's conversation pane (each an EmojiPanelHost).
+    // a dock panel, or a two-pane screen's conversation pane (each an EmojiPanelHost).
     EmojiPanelScope {
         AppNavigation(accountViewModel, route, sessionManager, root)
     }
@@ -370,8 +371,11 @@ private fun AppNavigation(
     // The dock beside the main screen: the notification feed, then the panels only this platform
     // has. Built once per account, so every panel keeps its state wherever the dock draws it.
     val dockPanels = remember(accountViewModel) { listOf(NotificationsDockPanel) + root.dockPanels(accountViewModel) }
-    val dock = rememberDockController(LocalAppServices.current.dockLayoutPrefs, dockPanels, root.supportsPanelWindows, accountViewModel)
+    val dockPrefs = LocalAppServices.current.dockLayoutPrefs
+    val dock = rememberDockController(dockPrefs, dockPanels, root.supportsPanelWindows, accountViewModel)
     dock.windowOrigin = root::mainWindowScreenOrigin
+    // The deck of older builds becomes columns of this dock, once.
+    MoveDeckIntoDock(accountViewModel, dockPrefs)
 
     CompositionLocalProvider(
         LocalScreenLayout provides screenLayout,
@@ -386,7 +390,7 @@ private fun AppNavigation(
         LocalEventFinder provides accountViewModel.dataSources().eventFinder,
         LocalHiddenWordsFlow provides accountViewModel.account.hiddenUsers.flow,
     ) {
-        val chrome = rememberLayoutChrome(layout, nav, accountViewModel, root)
+        val chrome = rememberLayoutChrome(nav, accountViewModel, root)
 
         val savedAccounts by sessionManager.localPreferences
             .accountsFlow()

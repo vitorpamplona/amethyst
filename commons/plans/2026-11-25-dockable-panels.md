@@ -1,5 +1,7 @@
 # Dockable panels: tool windows for the shared shell
 
+> **Superseded in part (2026-12-09):** the dock has no column limit (it scrolls), absorbed the deck, and hides panels by one rule. See `commonsUI/plans/2026-12-09-one-dock.md`.
+
 Status: **Built (desktop and shared UI), 2026-11-25, phases 0 to 3 and 5.** Android gets the same
 dock from the shared shell, with the notification feed as its only panel and no windows. The
 emulator panel (phase 4) moved to a separate effort and is not on this branch; the dock keeps
