@@ -41,8 +41,14 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.model.ConnectivityType
+import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.connectivity_type_always
+import com.vitorpamplona.amethyst.commons.resources.connectivity_type_never
+import com.vitorpamplona.amethyst.commons.resources.connectivity_type_unmetered_wifi_only_short
 import com.vitorpamplona.amethyst.commons.ui.components.TextSpinner
 import com.vitorpamplona.amethyst.commons.ui.components.TitleExplainer
+import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.StringResource
@@ -72,27 +78,65 @@ fun <T> SegmentedChoiceTile(
         title = stringRes(title),
         description = stringRes(description),
     ) {
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            options.forEachIndexed { index, option ->
-                SegmentedButton(
-                    selected = option == selected,
-                    onClick = { onSelect(option) },
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                    // Drop the default check icon: the fill already signals selection, and the icon
-                    // steals ~24dp that the label needs in a 3–4-up row.
-                    icon = {},
-                ) {
-                    Text(
-                        text = stringRes(labelRes(option)),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = optionTextStyle?.invoke(option) ?: LocalTextStyle.current,
-                    )
-                }
+        SegmentedChoiceRow(options, labelRes, selected, onSelect, optionTextStyle)
+    }
+}
+
+/**
+ * The control of a [SegmentedChoiceTile] on its own: a full-width [SingleChoiceSegmentedButtonRow]
+ * under whatever title and description the caller draws. For a screen whose rows put their control
+ * below the text instead of beside a leading icon.
+ */
+@Composable
+fun <T> SegmentedChoiceRow(
+    options: List<T>,
+    labelRes: (T) -> StringResource,
+    selected: T,
+    onSelect: (T) -> Unit,
+    optionTextStyle: (@Composable (T) -> TextStyle)? = null,
+) {
+    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+        options.forEachIndexed { index, option ->
+            SegmentedButton(
+                selected = option == selected,
+                onClick = { onSelect(option) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                // Drop the default check icon: the fill already signals selection, and the icon
+                // steals ~24dp that the label needs in a 3–4-up row.
+                icon = {},
+            ) {
+                Text(
+                    text = stringRes(labelRes(option)),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = optionTextStyle?.invoke(option) ?: LocalTextStyle.current,
+                )
             }
         }
     }
 }
+
+/**
+ * The connectivity choices a row can offer on this platform. "Wi-Fi" only differs from "Always"
+ * where the platform detects metered connections; elsewhere it is left out, unless it is the saved
+ * choice, which the row must still show as selected.
+ */
+@Composable
+internal fun connectivityOptions(selected: ConnectivityType): List<ConnectivityType> =
+    if (LocalAppPlatform.current.detectsMeteredConnections || selected == ConnectivityType.WIFI_ONLY) {
+        ConnectivityType.entries
+    } else {
+        ConnectivityType.entries.filter { it != ConnectivityType.WIFI_ONLY }
+    }
+
+// Compact labels for the connectivity segmented rows — "Unmetered WiFi" does not fit a 3-up
+// segment, so it collapses to "Wi-Fi"; the others are already short.
+internal fun ConnectivityType.shortLabelRes(): StringResource =
+    when (this) {
+        ConnectivityType.ALWAYS -> Res.string.connectivity_type_always
+        ConnectivityType.WIFI_ONLY -> Res.string.connectivity_type_unmetered_wifi_only_short
+        ConnectivityType.NEVER -> Res.string.connectivity_type_never
+    }
 
 @Composable
 fun SettingsRow(

@@ -49,6 +49,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,9 +62,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.UiSettingsFlow
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.add_language
 import com.vitorpamplona.amethyst.commons.resources.add_language_pair
+import com.vitorpamplona.amethyst.commons.resources.automatically_download_translation_models
+import com.vitorpamplona.amethyst.commons.resources.automatically_download_translation_models_description
 import com.vitorpamplona.amethyst.commons.resources.delete_preference
 import com.vitorpamplona.amethyst.commons.resources.dont_translate_from
 import com.vitorpamplona.amethyst.commons.resources.dont_translate_from_description
@@ -82,9 +86,11 @@ import com.vitorpamplona.amethyst.commons.resources.translate_to_description
 import com.vitorpamplona.amethyst.commons.resources.user_preferences
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.LocalTranslationPlatform
+import com.vitorpamplona.amethyst.commons.ui.components.TranslationPlatform
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SegmentedChoiceRow
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsRow
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
@@ -98,13 +104,20 @@ import com.vitorpamplona.amethyst.commons.util.languageDisplayName
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
 
+/** The preview's stand-in for a translator that downloads models, so the preview shows that row. */
+private object PreviewDownloadingPlatform : TranslationPlatform by TranslationPlatform.None {
+    override val downloadsModels: Boolean = true
+}
+
 @Preview(device = "spec:width=2160px,height=2340px,dpi=440")
 @Composable
 fun UserSettingsScreenPreview() {
     val accountViewModel = mockAccountViewModel()
     val nav = EmptyNav()
     ThemeComparisonRow {
-        UserSettingsScreen(accountViewModel, nav)
+        CompositionLocalProvider(LocalTranslationPlatform provides PreviewDownloadingPlatform) {
+            UserSettingsScreen(accountViewModel, nav)
+        }
     }
 }
 
@@ -129,6 +142,12 @@ fun UserSettingsScreen(
             ) {
                 TranslateToSetting(accountViewModel)
                 HorizontalDivider(thickness = DividerThickness)
+                // Only where the translator downloads its models: the row decides when that may
+                // happen, so it sits next to the language they translate into.
+                if (LocalTranslationPlatform.current.downloadsModels) {
+                    TranslationModelsSetting(accountViewModel.settings.uiSettingsFlow)
+                    HorizontalDivider(thickness = DividerThickness)
+                }
                 DontTranslateFromSetting(accountViewModel)
                 HorizontalDivider(thickness = DividerThickness)
                 LanguagePreferencesSetting(accountViewModel)
@@ -241,6 +260,29 @@ fun TranslateToSetting(accountViewModel: AccountViewModel) {
                 },
             )
         }
+    }
+}
+
+/**
+ * When the on-device translator may download a language model: Always, on unmetered connections
+ * (Wi-Fi) or Never. The setting belongs to this device rather than to the account, so it writes
+ * [uiSettings].
+ */
+@Composable
+fun TranslationModelsSetting(uiSettings: UiSettingsFlow) {
+    val value by uiSettings.automaticallyDownloadTranslationModels.collectAsStateWithLifecycle()
+
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingsRow(
+            name = Res.string.automatically_download_translation_models,
+            description = Res.string.automatically_download_translation_models_description,
+        )
+        SegmentedChoiceRow(
+            options = connectivityOptions(value),
+            labelRes = { it.shortLabelRes() },
+            selected = value,
+            onSelect = { uiSettings.automaticallyDownloadTranslationModels.tryEmit(it) },
+        )
     }
 }
 

@@ -6522,7 +6522,7 @@
     <string name="translate_to">Translate To</string>
     <string name="translate_to_description">Choose the language to translate content into.</string>
     <string name="translations">Translations</string>
-    <string name="translations_search_keywords" translatable="false">language, translate, locale</string>
+    <string name="translations_search_keywords" translatable="false">language, translate, locale, translation models, download, offline, wi-fi, mobile data</string>
     <string name="trusted_section">Trusted Relays</string>
     <string name="trusted_section_explainer">Relays you trust to not need a Tor connection for</string>
     <string name="twitter" translatable="false">X Status w/ Proof</string>
