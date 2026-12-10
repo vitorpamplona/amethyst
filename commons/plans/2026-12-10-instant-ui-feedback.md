@@ -53,10 +53,10 @@ traced them._
   - **Profile:** it is published as soon as it is signed, before the identities are signed.
   - **Blossom servers:** the list already edits on screen first; a failed publish now puts the
     saved list back.
-  - **Broadcast:** the note menu's Broadcast goes through the tracked path, so it shows the
-    progress banner when tracked broadcasts are on. Those are off by default: the Simplified
-    feature set (the default) saves `NEVER`, so there a Broadcast still shows nothing. Open:
-    whether a broadcast the user asks for should show the banner whatever the setting.
+  - **Broadcast:** the note menu's Broadcast always goes through the tracker, and its entry is
+    marked `alwaysShown`, so the progress banner shows it even with tracked broadcasts off (the
+    Simplified default). With them off, the banner shows only those (`shownInBanner`); posts and
+    reactions stay as the setting says. Decided by the user on 2026-12-10.
   - **Account switch and logout:** the screen moves to "Loading account" on tap. Logging out no
     longer waits on the signer logouts and the device-group sign-out (up to 15 s) with the old
     account on screen. Android's always-on notification service ignores that Loading.

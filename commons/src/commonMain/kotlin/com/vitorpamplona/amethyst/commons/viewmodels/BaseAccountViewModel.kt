@@ -1728,13 +1728,21 @@ open class BaseAccountViewModel(
         launchSigner { account.removeDeletedOldBookmarks(deletedEventIds, deletedAddresses) }
     }
 
-    /** Rebroadcasts [note], with the progress banner when tracked broadcasts are on, so the tap shows something. */
+    /**
+     * Rebroadcasts [note] with the progress banner, even when tracked broadcasts are off: the
+     * user asked for it, and nothing else on screen shows the tap did anything.
+     */
     fun broadcast(note: Note) =
-        launchTrackedOrDirect(
-            createTracked = { account.broadcastTarget(note) },
-            consumeTracked = { },
-            direct = { account.broadcast(note) },
-        )
+        launchSigner {
+            account.broadcastTarget(note)?.let { (event, relays) ->
+                broadcastTracker.trackBroadcast(
+                    event = event,
+                    relays = relays,
+                    client = account.client,
+                    alwaysShown = true,
+                )
+            }
+        }
 
     /**
      * Call when the user hands out [note]'s web link (Share, QR): copies it to the relay the link's

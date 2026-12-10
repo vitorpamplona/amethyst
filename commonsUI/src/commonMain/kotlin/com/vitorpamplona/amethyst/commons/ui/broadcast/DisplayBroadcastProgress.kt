@@ -43,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.model.BooleanType
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.service.broadcast.BroadcastEvent
 import com.vitorpamplona.amethyst.commons.service.broadcast.canAutoDismiss
+import com.vitorpamplona.amethyst.commons.service.broadcast.shownInBanner
 import com.vitorpamplona.amethyst.commons.service.pow.PoWJobState
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
@@ -54,8 +55,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.frontpage.rememberB
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 
 /**
@@ -64,7 +63,7 @@ import kotlinx.coroutines.delay
  * - BroadcastDetailsSheet: Shows detailed relay status on tap
  *
  * The relay-progress part is hidden when the "Tracked broadcasts" UI setting
- * is off, but the NIP-13 mining phase always shows — the user needs to see
+ * is off, except for what the user rebroadcast by hand (Broadcast in a note's menu), but the NIP-13 mining phase always shows — the user needs to see
  * (and be able to cancel) posts still burning CPU in the queue. So does a front
  * page printing while the reader is elsewhere: its step, how long it has run,
  * then, briefly, how it ended; tapping it opens the front page.
@@ -84,8 +83,7 @@ fun DisplayBroadcastProgress(
     val miningJobs by powQueue.jobs
         .collectAsStateWithLifecycle()
     val trackedBroadcasts by accountViewModel.broadcastTracker.activeBroadcasts.collectAsStateWithLifecycle()
-    val visibleBroadcasts = remember(trackedBroadcasts) { trackedBroadcasts.filterNot { it.hidden }.toImmutableList() }
-    val activeBroadcasts = if (trackingEnabled) visibleBroadcasts else persistentListOf()
+    val activeBroadcasts = remember(trackedBroadcasts, trackingEnabled) { trackedBroadcasts.shownInBanner(trackingEnabled) }
 
     val print = rememberBackgroundPrint(accountViewModel)
 
