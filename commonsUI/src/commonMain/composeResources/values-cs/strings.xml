@@ -2214,20 +2214,20 @@
     <plurals name="cashu_sats">
         <item quantity="one">%1$s sat</item>
         <item quantity="few">%1$s saty</item>
-        <item quantity="many">%1$s satů</item>
-        <item quantity="other">%1$s satu</item>
+        <item quantity="many">%1$s satu</item>
+        <item quantity="other">%1$s satů</item>
     </plurals>
     <plurals name="cashu_sats_returned">
         <item quantity="one">%1$s sat je zpět v peněžence.</item>
         <item quantity="few">%1$s saty jsou zpět v peněžence.</item>
-        <item quantity="many">%1$s satů je zpět v peněžence.</item>
-        <item quantity="other">%1$s satu je zpět v peněžence.</item>
+        <item quantity="many">%1$s satu je zpět v peněžence.</item>
+        <item quantity="other">%1$s satů je zpět v peněžence.</item>
     </plurals>
     <plurals name="cashu_sats_lost">
         <item quantity="one">%1$s sat byl utracen u mintu a nepodařilo se ho obnovit.</item>
         <item quantity="few">%1$s saty byly utraceny u mintu a nepodařilo se je obnovit.</item>
-        <item quantity="many">%1$s satů bylo utraceno u mintu a nepodařilo se je obnovit.</item>
-        <item quantity="other">%1$s satu byl utracen u mintu a nepodařilo se ho obnovit.</item>
+        <item quantity="many">%1$s satu bylo utraceno u mintu a nepodařilo se je obnovit.</item>
+        <item quantity="other">%1$s satů bylo utraceno u mintu a nepodařilo se je obnovit.</item>
     </plurals>
     <string name="cashu_settings_no_recommendations">Zatím jste nedoporučili žádný mint. Klepnutím na palec nahoru vedle mintu jej veřejně doporučíte.</string>
     <string name="cashu_settings_delete_recommendation">Smazat doporučení</string>
