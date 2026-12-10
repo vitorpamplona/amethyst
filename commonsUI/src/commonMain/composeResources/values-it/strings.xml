@@ -1874,6 +1874,8 @@
     <string name="audio_visualizer_settings">Visualizzatore audio</string>
     <string name="auto_create_drafts_setting_description">Salva automaticamente una bozza dell'evento quando scrivi o esci da un compositore con testo non inviato, e la invia ai tuoi relay di outbox privati.</string>
     <string name="auto_create_drafts_setting_title">Crea bozze automaticamente</string>
+    <string name="automatically_download_translation_models">Modelli di traduzione</string>
+    <string name="automatically_download_translation_models_description">Scarica i modelli linguistici che traducono le note</string>
     <string name="automatically_hide_nav_bars">Scorrimento immersivo</string>
     <string name="automatically_hide_nav_bars_description">Nascondi le barre di navigazione durante lo scorrimento</string>
     <string name="automatically_load_images_gifs">Anteprima dell'immagine</string>
