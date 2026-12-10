@@ -819,7 +819,12 @@ fun NoteMaster(
                 FullBleedNoteCompose(
                     baseNote,
                     modifier
+                        // Only the long press does something here, so no hover or press highlight:
+                        // the note often fills the screen, and on desktop its hover state turned the
+                        // whole background grey and back as scrolling moved its edge under the pointer.
                         .combinedClickable(
+                            interactionSource = null,
+                            indication = null,
                             onClick = {},
                             onLongClick = showPopup,
                         ),
