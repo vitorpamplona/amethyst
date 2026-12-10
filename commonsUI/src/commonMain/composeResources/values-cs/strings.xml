@@ -11810,4 +11810,59 @@
     <string name="assistant_remove_picture">Odebrat obrázek</string>
     <string name="assistant_picture_unreadable">Tento soubor nelze přečíst.</string>
     <string name="assistant_picture_location">Z obrázku se nepodařilo odstranit polohu, proto nebylo nic odesláno.</string>
+    <string name="plan_usage_title">Využití předplatného</string>
+    <string name="plan_usage_desc">Kolik z předplatného každého agenta je využito. Po dosažení limitu se agent zastaví, dokud se limit neobnoví.</string>
+    <string name="plan_usage_session">Aktuální relace</string>
+    <string name="plan_usage_week">Aktuální týden</string>
+    <string name="plan_usage_month">Aktuální měsíc</string>
+    <string name="plan_usage_limit">Limit využití</string>
+    <string name="plan_usage_used">využito %1$d %</string>
+    <string name="plan_usage_limited">Limit dosažen</string>
+    <string name="plan_usage_resets">Obnoví se %1$s</string>
+    <string name="plan_usage_none">Žádné limity předplatného nebyly nahlášeny. Agent přihlášený klíčem API žádné nemá.</string>
+    <string name="plan_usage_meter">%1$d % předplatného</string>
+    <string name="plan_usage_meter_tooltip">%1$s: využito %2$d % předplatného. Klikněte pro zobrazení všech limitů.</string>
+    <string name="plan_usage_all_models">Všechny modely</string>
+    <string name="plan_usage_resets_in">Obnoví se %1$s · %2$s</string>
+    <string name="plan_usage_updated_ago">Aktualizováno %1$s</string>
+    <string name="plan_usage_updated_now">Aktualizováno právě teď</string>
+    <string name="plan_usage_failed">Využití tohoto agenta se nepodařilo načíst.</string>
+    <string name="plan_usage_meter_limited">Limit dosažen · obnoví se %1$s</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: limit dosažen. Obnoví se %2$s (%3$s). Klikněte pro zobrazení všech limitů.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">za %1$d den</item>
+        <item quantity="few">za %1$d dny</item>
+        <item quantity="many">za %1$d dne</item>
+        <item quantity="other">za %1$d dní</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">za %1$d hodinu</item>
+        <item quantity="few">za %1$d hodiny</item>
+        <item quantity="many">za %1$d hodiny</item>
+        <item quantity="other">za %1$d hodin</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">za %1$d minutu</item>
+        <item quantity="few">za %1$d minuty</item>
+        <item quantity="many">za %1$d minuty</item>
+        <item quantity="other">za %1$d minut</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">před %1$d dnem</item>
+        <item quantity="few">před %1$d dny</item>
+        <item quantity="many">před %1$d dne</item>
+        <item quantity="other">před %1$d dny</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">před %1$d hodinou</item>
+        <item quantity="few">před %1$d hodinami</item>
+        <item quantity="many">před %1$d hodiny</item>
+        <item quantity="other">před %1$d hodinami</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">před %1$d minutou</item>
+        <item quantity="few">před %1$d minutami</item>
+        <item quantity="many">před %1$d minuty</item>
+        <item quantity="other">před %1$d minutami</item>
+    </plurals>
 </resources>

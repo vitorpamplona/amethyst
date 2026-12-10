@@ -58,7 +58,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.creators.invoice.InvoicePaymentDispatcher
 import com.vitorpamplona.amethyst.commons.ui.note.types.feedbackMessage
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.dvms.DvmPaymentActions
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.dvms.rememberDvmHeartbeatFresh
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.dvms.rememberDvmMayBeDown
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.StdHorzSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
@@ -92,7 +92,7 @@ private fun SingleAlgoFeedBanner(
         .observe(favFeed.address)
         .collectAsStateWithLifecycle()
 
-    val heartbeatFresh by rememberDvmHeartbeatFresh(favFeed.address, accountViewModel)
+    val mayBeDown by rememberDvmMayBeDown(favFeed.address, accountViewModel)
 
     // Above the early returns: the DVM's next status (or the feed it sends once paid) replaces the
     // pay button, and must not take the confirm dialog, or the wallet's answer, with it.
@@ -107,9 +107,9 @@ private fun SingleAlgoFeedBanner(
         onSuccess = { statusOverride = thankYou },
     )
 
-    // The DVM is down (or its beats never reach us): the offline banner supersedes the
+    // The DVM sent heartbeats and they stopped: the offline banner supersedes the
     // requesting/error/payment banner, and shows even when last-known content is on screen.
-    if (!heartbeatFresh) {
+    if (mayBeDown) {
         BannerCard(modifier) {
             BannerMessageRow(
                 message = stringRes(Res.string.dvm_offline_banner),
@@ -209,14 +209,14 @@ private fun AllFavoriteAlgoFeedsBanner(
 
     if (addresses.isEmpty()) return
 
-    // Map every address to its freshness first (non-short-circuiting) so per-address
-    // composable call sites stay stable instead of appearing/disappearing with freshness.
-    val anyHeartbeatFresh =
+    // Map every address to its badge first (non-short-circuiting) so per-address
+    // composable call sites stay stable instead of appearing/disappearing with it.
+    val allMayBeDown =
         addresses
             .map { address ->
-                rememberDvmHeartbeatFresh(address, accountViewModel).value
-            }.any { it }
-    if (!anyHeartbeatFresh) {
+                rememberDvmMayBeDown(address, accountViewModel).value
+            }.all { it }
+    if (allMayBeDown) {
         BannerCard(modifier) {
             BannerMessageRow(
                 message = stringRes(Res.string.dvm_offline_banner),

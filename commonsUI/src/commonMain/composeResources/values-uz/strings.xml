@@ -3011,4 +3011,47 @@
     <string name="assistant_remove_picture">Rasmni olib tashlash</string>
     <string name="assistant_picture_unreadable">Bu faylni o‘qib bo‘lmadi.</string>
     <string name="assistant_picture_location">Rasmning joylashuvini olib tashlab bo'lmadi, shuning uchun hech narsa yuborilmadi.</string>
+    <string name="plan_usage_title">Tarif sarfi</string>
+    <string name="plan_usage_desc">Har bir agent obunasining qancha qismi sarflangan. Limitga yetilganda agent u qayta tiklanguncha to‘xtaydi.</string>
+    <string name="plan_usage_session">Joriy seans</string>
+    <string name="plan_usage_week">Joriy hafta</string>
+    <string name="plan_usage_month">Joriy oy</string>
+    <string name="plan_usage_limit">Foydalanish limiti</string>
+    <string name="plan_usage_used">%1$d% sarflandi</string>
+    <string name="plan_usage_limited">Limitga yetildi</string>
+    <string name="plan_usage_resets">Qayta tiklanadi: %1$s</string>
+    <string name="plan_usage_none">Tarif limitlari bildirilmagan. API kaliti bilan kirgan agentda ular yo‘q.</string>
+    <string name="plan_usage_meter">Tarifning %1$d%</string>
+    <string name="plan_usage_meter_tooltip">%1$s: tarifning %2$d% sarflandi. Barcha limitlarni ko‘rish uchun bosing.</string>
+    <string name="plan_usage_all_models">Barcha modellar</string>
+    <string name="plan_usage_resets_in">%1$s qayta tiklanadi · %2$s</string>
+    <string name="plan_usage_updated_ago">%1$s yangilandi</string>
+    <string name="plan_usage_updated_now">Hozirgina yangilandi</string>
+    <string name="plan_usage_failed">Bu agent sarfini o‘qib bo‘lmadi.</string>
+    <string name="plan_usage_meter_limited">Limitga yetildi · %1$s qayta tiklanadi</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: limitga yetildi. %2$s qayta tiklanadi (%3$s). Barcha limitlarni ko‘rish uchun bosing.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">%1$d kundan keyin</item>
+        <item quantity="other">%1$d kundan keyin</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">%1$d soatdan keyin</item>
+        <item quantity="other">%1$d soatdan keyin</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">%1$d daqiqadan keyin</item>
+        <item quantity="other">%1$d daqiqadan keyin</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">%1$d kun oldin</item>
+        <item quantity="other">%1$d kun oldin</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">%1$d soat oldin</item>
+        <item quantity="other">%1$d soat oldin</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">%1$d daqiqa oldin</item>
+        <item quantity="other">%1$d daqiqa oldin</item>
+    </plurals>
 </resources>

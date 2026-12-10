@@ -2972,4 +2972,47 @@
     <string name="assistant_remove_picture">Rimuovi immagine</string>
     <string name="assistant_picture_unreadable">Impossibile leggere quel file.</string>
     <string name="assistant_picture_location">Non è stato possibile rimuovere la posizione di un'immagine, quindi non è stato inviato nulla.</string>
+    <string name="plan_usage_title">Utilizzo del piano</string>
+    <string name="plan_usage_desc">Quanto dell'abbonamento di ogni agente è stato usato. Raggiunto un limite, l'agente si ferma finché non si azzera.</string>
+    <string name="plan_usage_session">Sessione attuale</string>
+    <string name="plan_usage_week">Settimana attuale</string>
+    <string name="plan_usage_month">Mese attuale</string>
+    <string name="plan_usage_limit">Limite di utilizzo</string>
+    <string name="plan_usage_used">%1$d% usato</string>
+    <string name="plan_usage_limited">Limite raggiunto</string>
+    <string name="plan_usage_resets">Si azzera %1$s</string>
+    <string name="plan_usage_none">Nessun limite del piano segnalato. Un agente con accesso tramite chiave API non ne ha.</string>
+    <string name="plan_usage_meter">%1$d% del piano</string>
+    <string name="plan_usage_meter_tooltip">%1$s: %2$d% del piano usato. Fai clic per vedere tutti i limiti.</string>
+    <string name="plan_usage_all_models">Tutti i modelli</string>
+    <string name="plan_usage_resets_in">Si azzera %1$s · %2$s</string>
+    <string name="plan_usage_updated_ago">Aggiornato %1$s</string>
+    <string name="plan_usage_updated_now">Aggiornato ora</string>
+    <string name="plan_usage_failed">Impossibile leggere l'utilizzo di questo agente.</string>
+    <string name="plan_usage_meter_limited">Limite raggiunto · si azzera %1$s</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: limite raggiunto. Si azzera %2$s (%3$s). Fai clic per vedere tutti i limiti.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">tra %1$d giorno</item>
+        <item quantity="other">tra %1$d giorni</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">tra %1$d ora</item>
+        <item quantity="other">tra %1$d ore</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">tra %1$d minuto</item>
+        <item quantity="other">tra %1$d minuti</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">%1$d giorno fa</item>
+        <item quantity="other">%1$d giorni fa</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">%1$d ora fa</item>
+        <item quantity="other">%1$d ore fa</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">%1$d minuto fa</item>
+        <item quantity="other">%1$d minuti fa</item>
+    </plurals>
 </resources>

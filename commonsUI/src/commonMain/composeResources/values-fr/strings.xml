@@ -10346,4 +10346,47 @@
     <string name="assistant_remove_picture">Retirer l'image</string>
     <string name="assistant_picture_unreadable">Ce fichier n'a pas pu être lu.</string>
     <string name="assistant_picture_location">Impossible de retirer la localisation d'une image, rien n'a donc été envoyé.</string>
+    <string name="plan_usage_title">Utilisation du forfait</string>
+    <string name="plan_usage_desc">La part de l'abonnement de chaque agent déjà utilisée. Une fois une limite atteinte, l'agent s'arrête jusqu'à sa réinitialisation.</string>
+    <string name="plan_usage_session">Session en cours</string>
+    <string name="plan_usage_week">Semaine en cours</string>
+    <string name="plan_usage_month">Mois en cours</string>
+    <string name="plan_usage_limit">Limite d'utilisation</string>
+    <string name="plan_usage_used">%1$d% utilisés</string>
+    <string name="plan_usage_limited">Limite atteinte</string>
+    <string name="plan_usage_resets">Réinitialisation %1$s</string>
+    <string name="plan_usage_none">Aucune limite de forfait signalée. Un agent connecté avec une clé API n'en a pas.</string>
+    <string name="plan_usage_meter">%1$d% du forfait</string>
+    <string name="plan_usage_meter_tooltip">%1$s : %2$d% du forfait utilisés. Cliquez pour voir toutes les limites.</string>
+    <string name="plan_usage_all_models">Tous les modèles</string>
+    <string name="plan_usage_resets_in">Réinitialisation %1$s · %2$s</string>
+    <string name="plan_usage_updated_ago">Mis à jour %1$s</string>
+    <string name="plan_usage_updated_now">Mis à jour à l'instant</string>
+    <string name="plan_usage_failed">Impossible de lire l'utilisation de cet agent.</string>
+    <string name="plan_usage_meter_limited">Limite atteinte · réinitialisation %1$s</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s : limite atteinte. Réinitialisation %2$s (%3$s). Cliquez pour voir toutes les limites.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">dans %1$d jour</item>
+        <item quantity="other">dans %1$d jours</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">dans %1$d heure</item>
+        <item quantity="other">dans %1$d heures</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">dans %1$d minute</item>
+        <item quantity="other">dans %1$d minutes</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">il y a %1$d jour</item>
+        <item quantity="other">il y a %1$d jours</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">il y a %1$d heure</item>
+        <item quantity="other">il y a %1$d heures</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">il y a %1$d minute</item>
+        <item quantity="other">il y a %1$d minutes</item>
+    </plurals>
 </resources>

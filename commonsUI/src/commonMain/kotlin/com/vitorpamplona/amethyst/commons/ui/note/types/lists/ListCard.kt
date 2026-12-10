@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note.types.lists
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,7 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.nip51_list_has_private_members
 import com.vitorpamplona.amethyst.commons.ui.components.ShowMoreButton
-import com.vitorpamplona.amethyst.commons.ui.note.getGradient
+import com.vitorpamplona.amethyst.commons.ui.note.fadeIntoNoteBackground
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -162,7 +161,7 @@ fun <T> PagedMemberColumn(
                     Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .background(getGradient(backgroundColor)),
+                        .fadeIntoNoteBackground(backgroundColor, MaterialTheme.colorScheme.background),
             ) {
                 ShowMoreButton { shownCount = MEMBERS_PAGE }
             }

@@ -202,6 +202,12 @@ class ClaudeCodeService(
 
     fun backend(id: String): AgentBackend? = allAgents.firstOrNull { it.id == id }
 
+    /** How much of each agent's plan is used, fed by every chat and read anew on demand. */
+    val planUsage: PlanUsageStore = PlanUsageStore(scope)
+
+    /** Reads the plan usage of the installed coding agents, unless it was read within the last minute. */
+    fun refreshPlanUsage(force: Boolean = false) = planUsage.refresh(installed.value, force)
+
     private val _installed = MutableStateFlow<List<AgentBackend>>(emptyList())
 
     /** The agents installed on this computer, as of the last [refresh]. */
@@ -1173,6 +1179,7 @@ class ClaudeCodeService(
                 pushScopes = pushScopeStore,
                 restoreFolder = ::restoreBeforeStart,
                 containerFor = ::containerFor,
+                onPlanUsage = { planUsage.report(agent.id, it) },
                 folderBrief = { dir ->
                     val workspace =
                         agentWorkspaces.of(dir)?.let { ws ->

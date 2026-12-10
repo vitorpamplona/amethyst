@@ -80,6 +80,14 @@ sealed interface AgentEvent {
     ) : AgentEvent
 
     /**
+     * How much of the account's plan is used, as the agent reported it with this turn. Often only
+     * the windows the request counted against: merge it into what was known ([PlanUsage.mergedWith]).
+     */
+    data class PlanUsageUpdated(
+        val usage: PlanUsage,
+    ) : AgentEvent
+
+    /**
      * Everything the agent runs in the background now, whole each time: subagents, shells, and what
      * those started in turn. It outlives the turn: the agent can end its turn and wait on these, and
      * an empty list says the last one is done.
@@ -318,6 +326,14 @@ interface AgentBackend {
 
     /** Sessions other processes have open now, by id. */
     fun liveSessions(): Map<String, AgentLiveSession> = emptyMap()
+
+    /**
+     * The account's plan usage, read now without spending any of it; null when there is none to
+     * read (not installed, an API key instead of a plan, or the agent doesn't report one). Throws
+     * [IOException] when it couldn't be read (the program failed or timed out), which is not the
+     * same as having no plan. Starts the agent's program, so it takes a few seconds.
+     */
+    suspend fun planUsage(): PlanUsage? = null
 }
 
 /** One step of an agent's plan for its work. */

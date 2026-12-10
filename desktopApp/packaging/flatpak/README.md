@@ -115,9 +115,18 @@ lists the codecs-extra plugin directory, and overriding it hides those plugins.
   com.vitorpamplona.amethyst.Amethyst` puts it back on XWayland. The in-app
   "Draw through XWayland" setting stays hidden without `--socket=x11`, since
   `fallback-x11` gives a Wayland session no X display.
-- File access is limited to Downloads and Pictures. AWT's `FileDialog` calls
-  the GTK file chooser directly rather than the file chooser portal, so it can
-  only browse what the sandbox can see.
+- No `--filesystem` access. Inside the sandbox (`FLATPAK_ID` or
+  `/.flatpak-info`), every open and save dialog is the file chooser portal's
+  (`org.freedesktop.portal.FileChooser`, `commons/.../service/portal/`), which
+  runs outside the sandbox and lends the app only the files the user picks,
+  through the document portal (`/run/user/<uid>/doc/...`). The in-app browser's
+  downloads ask where to go in the portal's save dialog, opened in Downloads,
+  and "Show in folder" is hidden since the file manager can't open a document
+  portal folder. The portal is required: with none running, open dialogs fall
+  back to AWT's, which sees only the sandbox, and saves (browser downloads
+  included) are refused rather than written into the sandbox's private home,
+  where they would vanish when the app exits. `AMETHYST_FILE_CHOOSER=portal`
+  (or `awt`) forces either dialog, also outside a Flatpak.
 - `--talk-name=org.freedesktop.secrets`: `java-keyring` stores the account keys
   through the Secret Service API.
 - `--talk-name=org.freedesktop.Notifications`: `NucleusNotificationDispatcher`

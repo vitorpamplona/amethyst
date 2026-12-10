@@ -23,20 +23,30 @@ package com.vitorpamplona.claudecode
 import com.vitorpamplona.agents.AgentBackend
 import com.vitorpamplona.agents.AgentCapabilities
 import com.vitorpamplona.agents.AgentConnection
+import com.vitorpamplona.agents.AgentEvent
 import com.vitorpamplona.agents.AgentLiveSession
 import com.vitorpamplona.agents.AgentSessionInfo
 import com.vitorpamplona.agents.AgentStartOptions
+import com.vitorpamplona.agents.ContentBlock
 import com.vitorpamplona.agents.PermissionMode
+import com.vitorpamplona.agents.PlanUsage
 import com.vitorpamplona.agents.TranscriptEntry
 import com.vitorpamplona.claudecode.process.ClaudeCodeLauncher
 import com.vitorpamplona.claudecode.process.ClaudeCodeOptions
 import com.vitorpamplona.claudecode.process.ClaudeCodeStarter
 import com.vitorpamplona.claudecode.process.ClaudeExecutable
+import com.vitorpamplona.claudecode.protocol.ClaudePlanUsage
 import com.vitorpamplona.claudecode.protocol.ClaudeQuestions
 import com.vitorpamplona.claudecode.session.ClaudeSessionInfo
 import com.vitorpamplona.claudecode.session.ClaudeSessionStore
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
+import java.io.IOException
 
 /** Claude Code as an [AgentBackend]: the user's `claude`, its saved sessions, and how to start it. */
 class ClaudeBackend(
@@ -86,8 +96,42 @@ class ClaudeBackend(
             AgentLiveSession(live.sessionId, live.pid, live.cwd, live.status, live.kind, live.name)
         }
 
+    /**
+     * Runs `/usage` in a session that is never saved: a local command, answered without asking the
+     * model, so it spends nothing. Its text is for people; [ClaudePlanUsage.fromUsageText] reads it.
+     */
+    override suspend fun planUsage(): PlanUsage? {
+        if (executable() == null) return null
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            val text =
+                withTimeoutOrNull(USAGE_TIMEOUT_MS) {
+                    val connection = start(AgentStartOptions(cwd = File(System.getProperty("user.home")), persist = false), scope)
+                    try {
+                        connection.send(USAGE_COMMAND)
+                        when (val answer = connection.events.first { it is AgentEvent.Reply || it is AgentEvent.TurnEnded }) {
+                            is AgentEvent.Reply -> answer.content.filterIsInstance<ContentBlock.Text>().joinToString("\n") { it.text }
+                            is AgentEvent.TurnEnded -> answer.failure?.let { throw IOException("/usage failed: $it") }.orEmpty()
+                            else -> ""
+                        }
+                    } finally {
+                        connection.kill()
+                    }
+                } ?: throw IOException("Claude Code didn't answer /usage in ${USAGE_TIMEOUT_MS / 1000} s")
+            // Answered, with no plan in it: an API key.
+            return ClaudePlanUsage.fromUsageText(text)
+        } catch (e: NoSuchElementException) {
+            throw IOException("Claude Code ended before it answered /usage", e)
+        } finally {
+            scope.cancel()
+        }
+    }
+
     companion object {
         const val ID = "claude"
+
+        private const val USAGE_COMMAND = "/usage"
+        private const val USAGE_TIMEOUT_MS = 30_000L
 
         /** Makes Claude Code load the CLAUDE.md files of `--add-dir` folders, which it otherwise skips. */
         const val ADDED_DIRS_INSTRUCTIONS = "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD"

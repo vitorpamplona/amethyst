@@ -3100,4 +3100,47 @@
     <string name="assistant_remove_picture">حذف تصویر</string>
     <string name="assistant_picture_unreadable">این فایل خوانده نشد.</string>
     <string name="assistant_picture_location">موقعیت مکانی یک تصویر حذف نشد، پس چیزی فرستاده نشد.</string>
+    <string name="plan_usage_title">مصرف طرح</string>
+    <string name="plan_usage_desc">چه مقدار از اشتراک هر عامل مصرف شده است. وقتی به سقف برسد، عامل تا بازنشانی متوقف می‌شود.</string>
+    <string name="plan_usage_session">جلسهٔ کنونی</string>
+    <string name="plan_usage_week">هفتهٔ کنونی</string>
+    <string name="plan_usage_month">ماه کنونی</string>
+    <string name="plan_usage_limit">سقف مصرف</string>
+    <string name="plan_usage_used">%1$d% مصرف‌شده</string>
+    <string name="plan_usage_limited">به سقف رسید</string>
+    <string name="plan_usage_resets">بازنشانی %1$s</string>
+    <string name="plan_usage_none">هیچ سقفی برای طرح گزارش نشده است. عاملی که با کلید API وارد شده سقفی ندارد.</string>
+    <string name="plan_usage_meter">%1$d% از طرح</string>
+    <string name="plan_usage_meter_tooltip">%1$s: %2$d% از طرح مصرف شده. برای دیدن همهٔ سقف‌ها کلیک کنید.</string>
+    <string name="plan_usage_all_models">همهٔ مدل‌ها</string>
+    <string name="plan_usage_resets_in">بازنشانی %1$s · %2$s</string>
+    <string name="plan_usage_updated_ago">به‌روز شده %1$s</string>
+    <string name="plan_usage_updated_now">همین حالا به‌روز شد</string>
+    <string name="plan_usage_failed">خواندن مصرف این عامل ممکن نشد.</string>
+    <string name="plan_usage_meter_limited">به سقف رسید · بازنشانی %1$s</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: به سقف رسید. بازنشانی %2$s (%3$s). برای دیدن همهٔ سقف‌ها کلیک کنید.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">%1$d روز دیگر</item>
+        <item quantity="other">%1$d روز دیگر</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">%1$d ساعت دیگر</item>
+        <item quantity="other">%1$d ساعت دیگر</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">%1$d دقیقه دیگر</item>
+        <item quantity="other">%1$d دقیقه دیگر</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">%1$d روز پیش</item>
+        <item quantity="other">%1$d روز پیش</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">%1$d ساعت پیش</item>
+        <item quantity="other">%1$d ساعت پیش</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">%1$d دقیقه پیش</item>
+        <item quantity="other">%1$d دقیقه پیش</item>
+    </plurals>
 </resources>

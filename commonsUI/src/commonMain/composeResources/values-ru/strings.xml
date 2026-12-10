@@ -11130,4 +11130,59 @@
     <string name="assistant_remove_picture">Удалить изображение</string>
     <string name="assistant_picture_unreadable">Не удалось прочитать файл.</string>
     <string name="assistant_picture_location">Не удалось удалить местоположение из изображения, поэтому ничего не отправлено.</string>
+    <string name="plan_usage_title">Использование тарифа</string>
+    <string name="plan_usage_desc">Сколько подписки каждого агента израсходовано. Когда лимит исчерпан, агент останавливается до его сброса.</string>
+    <string name="plan_usage_session">Текущий сеанс</string>
+    <string name="plan_usage_week">Текущая неделя</string>
+    <string name="plan_usage_month">Текущий месяц</string>
+    <string name="plan_usage_limit">Лимит использования</string>
+    <string name="plan_usage_used">Использовано %1$d%</string>
+    <string name="plan_usage_limited">Лимит исчерпан</string>
+    <string name="plan_usage_resets">Сброс %1$s</string>
+    <string name="plan_usage_none">Лимиты тарифа не сообщены. У агента, вошедшего с ключом API, их нет.</string>
+    <string name="plan_usage_meter">%1$d% тарифа</string>
+    <string name="plan_usage_meter_tooltip">%1$s: использовано %2$d% тарифа. Нажмите, чтобы увидеть все лимиты.</string>
+    <string name="plan_usage_all_models">Все модели</string>
+    <string name="plan_usage_resets_in">Сброс %1$s · %2$s</string>
+    <string name="plan_usage_updated_ago">Обновлено %1$s</string>
+    <string name="plan_usage_updated_now">Обновлено только что</string>
+    <string name="plan_usage_failed">Не удалось прочитать использование этого агента.</string>
+    <string name="plan_usage_meter_limited">Лимит исчерпан · сброс %1$s</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: лимит исчерпан. Сброс %2$s (%3$s). Нажмите, чтобы увидеть все лимиты.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">через %1$d день</item>
+        <item quantity="few">через %1$d дня</item>
+        <item quantity="many">через %1$d дней</item>
+        <item quantity="other">через %1$d дня</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">через %1$d час</item>
+        <item quantity="few">через %1$d часа</item>
+        <item quantity="many">через %1$d часов</item>
+        <item quantity="other">через %1$d часа</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">через %1$d минуту</item>
+        <item quantity="few">через %1$d минуты</item>
+        <item quantity="many">через %1$d минут</item>
+        <item quantity="other">через %1$d минуты</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">%1$d день назад</item>
+        <item quantity="few">%1$d дня назад</item>
+        <item quantity="many">%1$d дней назад</item>
+        <item quantity="other">%1$d дня назад</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">%1$d час назад</item>
+        <item quantity="few">%1$d часа назад</item>
+        <item quantity="many">%1$d часов назад</item>
+        <item quantity="other">%1$d часа назад</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">%1$d минуту назад</item>
+        <item quantity="few">%1$d минуты назад</item>
+        <item quantity="many">%1$d минут назад</item>
+        <item quantity="other">%1$d минуты назад</item>
+    </plurals>
 </resources>

@@ -82,6 +82,10 @@ object ClaudeEvents {
                 }
             }
 
+            is ClaudeMessage.RateLimit -> {
+                message.usage?.let { AgentEvent.PlanUsageUpdated(it) }
+            }
+
             is ClaudeMessage.Result -> {
                 val interrupted = message.isError && (message.subtype == "error_during_execution" || message.terminalReason?.startsWith("aborted") == true)
                 AgentEvent.TurnEnded(

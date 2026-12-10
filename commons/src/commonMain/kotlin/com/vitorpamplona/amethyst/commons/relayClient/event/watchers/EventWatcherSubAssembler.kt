@@ -25,7 +25,6 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.FilterShape
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.SingleSubEoseManager
 import com.vitorpamplona.amethyst.commons.relayClient.event.EventFinderQueryState
-import com.vitorpamplona.amethyst.commons.relays.MutableTime
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
@@ -96,6 +95,18 @@ class EventWatcherSubAssembler(
 
     private fun sinceByRelay(note: Note) = note.childCursorsOrNull()?.sinceByRelay(cursorSource).orEmpty()
 
+    /**
+     * Per relay, at most two sets of filters: one for the notes asked from scratch there, one for
+     * those caught up there, from the oldest of their cursors on that relay ([WatchedPerRelay]). A
+     * set is at most 5 filters for event notes (4, and 1 for git items) plus 6 for addressables (5,
+     * and 1 for magazines), so a feed of plain notes asks a relay for 4 or 8 however many are on
+     * screen, and a screen of every kind at most 22 before new versions. The new versions of the
+     * addressables add the loader's filters there, one per kind and author, more for a long `#d`
+     * list ([filterNewVersionsOfAddresses]): built once, not per set.
+     *
+     * From scratch first, then caught up, then new versions: a relay that keeps only the first
+     * filters of a REQ serves the notes that have nothing yet.
+     */
     override fun updateFilter(
         keys: List<EventFinderQueryState>,
         since: SincePerRelayMap?,
@@ -118,52 +129,18 @@ class EventWatcherSubAssembler(
                 .mapTo(mutableSetOf()) { it.account.userFinderPubkeyHex }
                 .singleOrNull()
 
-        return groupByRelayPresence(lastNotesOnFilter)
-            .map { group ->
-                if (group.isNotEmpty()) {
-                    val addressables = group.filterIsInstance<AddressableNote>()
-                    val events = group.mapNotNull { if (it !is AddressableNote) it else null }
+        val addressables = lastNotesOnFilter.filterIsInstance<AddressableNote>()
+        val events = lastNotesOnFilter.filter { it !is AddressableNote }
 
-                    listOfNotNull(
-                        filterRepliesAndReactionsToNotes(events, findMinimumEOSEs(events), soleAccountPubKey),
-                        filterRepliesAndReactionsToAddresses(addressables, findMinimumEOSEs(addressables), soleAccountPubKey),
-                        filterNewVersionsOfAddresses(addressables),
-                    ).flatten()
-                } else {
-                    emptyList()
-                }
-            }.flatten()
+        val engagement =
+            filterRepliesAndReactionsToNotes(events, ::sinceByRelay, soleAccountPubKey).orEmpty() +
+                filterRepliesAndReactionsToAddresses(addressables, ::sinceByRelay, soleAccountPubKey).orEmpty()
+
+        // Stable: each builder's order holds inside a set.
+        return engagement.sortedBy { it.filter.since != null } + filterNewVersionsOfAddresses(addressables).orEmpty()
     }
 
     override fun distinct(key: EventFinderQueryState) = key.note
-
-    /** Notes caught up on the same relays share filters; the rest are asked apart. */
-    fun groupByRelayPresence(notes: Iterable<Note>): Collection<List<Note>> =
-        notes
-            .groupBy { sinceByRelay(it).keys }
-            .values
-            .map {
-                // important to keep in order otherwise the Relay thinks the filter has changed and we REQ again
-                it.sortedBy { it.idHex }
-            }
-
-    /** Per relay, the oldest cursor among [notes]: the window that misses nothing for any of them. */
-    fun findMinimumEOSEs(notes: List<Note>): SincePerRelayMap {
-        val minLatestEOSEs = mutableMapOf<NormalizedRelayUrl, MutableTime>()
-
-        notes.forEach { note ->
-            sinceByRelay(note).forEach { (relay, time) ->
-                val minEose = minLatestEOSEs[relay]
-                if (minEose == null) {
-                    minLatestEOSEs[relay] = MutableTime(time)
-                } else {
-                    minEose.updateIfOlder(time)
-                }
-            }
-        }
-
-        return minLatestEOSEs
-    }
 
     companion object {
         // The tags the reply, reaction and zap filters name a watched note by: its id or address.

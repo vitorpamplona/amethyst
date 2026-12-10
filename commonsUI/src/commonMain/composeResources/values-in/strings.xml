@@ -3036,4 +3036,41 @@
     <string name="assistant_remove_picture">Hapus gambar</string>
     <string name="assistant_picture_unreadable">File itu tidak dapat dibaca.</string>
     <string name="assistant_picture_location">Lokasi sebuah gambar tidak dapat dihapus, jadi tidak ada yang dikirim.</string>
+    <string name="plan_usage_title">Penggunaan paket</string>
+    <string name="plan_usage_desc">Seberapa banyak langganan setiap agen yang telah digunakan. Saat batas tercapai, agen berhenti hingga batas diatur ulang.</string>
+    <string name="plan_usage_session">Sesi saat ini</string>
+    <string name="plan_usage_week">Minggu ini</string>
+    <string name="plan_usage_month">Bulan ini</string>
+    <string name="plan_usage_limit">Batas penggunaan</string>
+    <string name="plan_usage_used">%1$d% terpakai</string>
+    <string name="plan_usage_limited">Batas tercapai</string>
+    <string name="plan_usage_resets">Diatur ulang %1$s</string>
+    <string name="plan_usage_none">Tidak ada batas paket yang dilaporkan. Agen yang masuk dengan kunci API tidak memiliki batas.</string>
+    <string name="plan_usage_meter">%1$d% dari paket</string>
+    <string name="plan_usage_meter_tooltip">%1$s: %2$d% paket terpakai. Klik untuk melihat semua batas.</string>
+    <string name="plan_usage_all_models">Semua model</string>
+    <string name="plan_usage_resets_in">Diatur ulang %1$s · %2$s</string>
+    <string name="plan_usage_updated_ago">Diperbarui %1$s</string>
+    <string name="plan_usage_updated_now">Baru saja diperbarui</string>
+    <string name="plan_usage_failed">Tidak dapat membaca penggunaan agen ini.</string>
+    <string name="plan_usage_meter_limited">Batas tercapai · diatur ulang %1$s</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: batas tercapai. Diatur ulang %2$s (%3$s). Klik untuk melihat semua batas.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="other">dalam %1$d hari</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="other">dalam %1$d jam</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="other">dalam %1$d menit</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="other">%1$d hari yang lalu</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="other">%1$d jam yang lalu</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="other">%1$d menit yang lalu</item>
+    </plurals>
 </resources>

@@ -104,17 +104,22 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.vitorpamplona.agents.ImageInput
 import com.vitorpamplona.agents.PermissionDecision
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.PermissionRequest
 import com.vitorpamplona.agents.PermissionSuggestion
+import com.vitorpamplona.agents.PlanUsage
 import com.vitorpamplona.agents.SlashCommand
 import com.vitorpamplona.amethyst.commons.chats.ui.ThinSendButton
 import com.vitorpamplona.amethyst.commons.claudecode.AccountToolServer
@@ -303,6 +308,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.feeds.rememberForeverLazyListState
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.layouts.PaneSplitter
+import com.vitorpamplona.amethyst.commons.ui.markdown.codeColors
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.LocalDockController
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ShorterTopAppBar
@@ -326,8 +332,10 @@ import com.vitorpamplona.quartz.nip34Git.status.GitStatusAppliedEvent
 import com.vitorpamplona.quartz.nip34Git.status.GitStatusClosedEvent
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /** The widest a chat column gets: past this, lines are too long to read. */
@@ -367,6 +375,22 @@ fun ClaudeCodeChatScreen(
     val runningApp by viewModel.runningApp.collectAsStateWithLifecycle()
     val runError by viewModel.runError.collectAsStateWithLifecycle()
     val cleanupError by viewModel.cleanupError.collectAsStateWithLifecycle()
+    val planUsage by viewModel.planUsage.collectAsStateWithLifecycle()
+    var showPlanUsage by remember { mutableStateOf(false) }
+    if (showPlanUsage) PlanUsageDialog(onDismiss = { showPlanUsage = false })
+    // Read again now and then while the window shows (not minimized or in the tray): the chat's own turns keep it fresh,
+    // so this starts the agent's program only for a chat left idle, or after a limit reset. The
+    // first look waits a little, for what the chat's own agent reports as it opens (Codex reads it).
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            delay(PLAN_USAGE_FIRST_CHECK_MS)
+            while (true) {
+                viewModel.refreshPlanUsageIfStale()
+                delay(PLAN_USAGE_CHECK_MS)
+            }
+        }
+    }
     val rows by ClaudeCodeService.shared.rows.collectAsStateWithLifecycle()
     // A fork still carries its source's id until it starts, but it is not that session.
     // The terminal that has the session open, if one does: what it is doing shows at the chat's end.
@@ -735,6 +759,8 @@ fun ClaudeCodeChatScreen(
                                     modes = chat.backend.capabilities.modes,
                                     environment = viewModel.environment,
                                     onEditEnvironment = viewModel::saveEnvironment,
+                                    planUsage = planUsage,
+                                    onPlanUsage = { showPlanUsage = true },
                                 )
                             }
                         }
@@ -749,6 +775,10 @@ fun ClaudeCodeChatScreen(
         }
     }
 }
+
+/** How often an open chat checks whether its plan usage needs reading again ([PlanUsageStore.STALE_MS] decides). */
+private const val PLAN_USAGE_CHECK_MS = 60_000L
+private const val PLAN_USAGE_FIRST_CHECK_MS = 10_000L
 
 /** How a hashtag link reaches the chat from the Markdown renderer. */
 private const val HASHTAG_LINK = "nostr:hashtag?id="
@@ -1529,16 +1559,35 @@ private fun ToolGroupRow(
     }
 }
 
+/**
+ * A tool's input or output in monospace. With a [language], the text is highlighted as that
+ * language once the highlighter is done (off the main thread; plain until then); with [numbered],
+ * leading line numbers stay gray and only the code after them is colored.
+ */
 @Composable
 internal fun CodeBlock(
     text: String,
     color: Color = Color.Unspecified,
     maxHeight: Int = 320,
+    language: String? = null,
+    numbered: Boolean = false,
 ) {
+    val colors = MaterialTheme.colorScheme.codeColors
+    val gutterColor = MaterialTheme.colorScheme.grayText
+    // Past the cap, coloring costs more layout than it helps reading: the text stays plain.
+    val request = language?.takeIf { text.length <= HIGHLIGHT_LIMIT }?.let { HighlightRequest(text, it, numbered, colors, gutterColor) }
+    // Keyed on all of it, so text that grows (a command still running) never shows an older copy;
+    // a block scrolled back into view starts from its colors already made, not plain.
+    val shown = remember(text, request) { mutableStateOf(request?.let { ToolHighlights.peek(it) } ?: AnnotatedString(text)) }
+    if (request != null) {
+        LaunchedEffect(request) {
+            shown.value = withContext(Dispatchers.Default) { ToolHighlights.get(request) }
+        }
+    }
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(6.dp), modifier = Modifier.fillMaxWidth()) {
         SelectionContainer {
             Text(
-                text,
+                shown.value,
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = FontFamily.Monospace,
                 color = color,
@@ -1765,7 +1814,7 @@ private fun PermissionCard(
 
                 view is ToolView.Command -> {
                     view.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText) }
-                    CodeBlock("$ " + view.command, maxHeight = 200)
+                    CodeBlock("$ " + view.command, maxHeight = 200, language = "bash")
                 }
 
                 else -> {
@@ -1956,6 +2005,9 @@ private fun ComposerFooter(
     /** The container's environment, for a chat that runs in one. */
     environment: AgentEnvironment? = null,
     onEditEnvironment: (AgentEnvironment) -> Unit = {},
+    /** How much of the agent's plan is used, when it said. */
+    planUsage: PlanUsage? = null,
+    onPlanUsage: () -> Unit = {},
 ) {
     Row(
         Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 8.dp, bottom = 12.dp),
@@ -1968,6 +2020,8 @@ private fun ComposerFooter(
         Spacer(Modifier.weight(1f))
         val used = state.contextTokens
         val window = state.contextWindow
+        // A chip with its own padding: the gap to the context meter comes with it.
+        planUsage?.let { PlanMeter(it, onPlanUsage) }
         if (used != null && window != null && window > 0) ContextMeter(used, window)
     }
 }

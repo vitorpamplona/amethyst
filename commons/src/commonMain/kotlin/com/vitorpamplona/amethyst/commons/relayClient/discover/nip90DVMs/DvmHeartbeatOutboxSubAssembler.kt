@@ -55,25 +55,9 @@ fun dvmHeartbeatOutboxFilters(
     now: Long,
     maxRelays: Int = MAX_OUTBOX_RELAYS,
 ): List<RelayBasedFilter> {
-    if (announcements.isEmpty()) return emptyList()
-
-    val authorsByRelay = mutableMapOf<NormalizedRelayUrl, MutableList<HexKey>>()
-    announcements.forEach { app ->
-        outboxRelaysFor(app.pubKey).forEach { relay ->
-            authorsByRelay.getOrPut(relay) { mutableListOf() }.add(app.pubKey)
-        }
-    }
-    if (authorsByRelay.isEmpty()) return emptyList()
-
     val since = now - DvmHeartbeatEvent.MAX_AGE_SECONDS
-    return authorsByRelay
-        .entries
-        .sortedWith(
-            compareByDescending<MutableMap.MutableEntry<NormalizedRelayUrl, MutableList<HexKey>>> { it.value.size }
-                .thenBy { it.key.url },
-        ).take(maxRelays)
-        .map { (relay, authors) ->
-            val covered = authors.distinct().sorted()
+    return rankedDvmRelays(announcements.map { it.pubKey }, outboxRelaysFor, maxRelays)
+        .map { (relay, covered) ->
             RelayBasedFilter(
                 relay = relay,
                 filter =
@@ -86,6 +70,28 @@ fun dvmHeartbeatOutboxFilters(
                     ),
             )
         }
+}
+
+/**
+ * The relays to ask about the DVM [keys], from [outboxRelaysFor]: ranked by how many of [keys] each
+ * covers (a key listed twice counts twice), ties by URL, capped at [maxRelays]. Each comes with its
+ * keys, de-duplicated and sorted, so equal input asks the same relays the same things. Keys with
+ * no known relay are in no entry. Shared by the heartbeat fetcher and the reply probe so the two
+ * ask the same relays.
+ */
+fun rankedDvmRelays(
+    keys: List<HexKey>,
+    outboxRelaysFor: (HexKey) -> Collection<NormalizedRelayUrl>,
+    maxRelays: Int = MAX_OUTBOX_RELAYS,
+): List<Pair<NormalizedRelayUrl, List<HexKey>>> {
+    val keysByRelay = mutableMapOf<NormalizedRelayUrl, MutableList<HexKey>>()
+    keys.forEach { key ->
+        outboxRelaysFor(key).forEach { relay -> keysByRelay.getOrPut(relay) { mutableListOf() }.add(key) }
+    }
+    return keysByRelay.entries
+        .sortedWith(compareByDescending<Map.Entry<NormalizedRelayUrl, List<HexKey>>> { it.value.size }.thenBy { it.key.url })
+        .take(maxRelays)
+        .map { (relay, relayKeys) -> relay to relayKeys.distinct().sorted() }
 }
 
 /**

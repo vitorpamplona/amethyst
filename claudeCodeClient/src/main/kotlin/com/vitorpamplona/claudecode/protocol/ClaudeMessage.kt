@@ -24,6 +24,7 @@ import com.vitorpamplona.agents.BackgroundTask
 import com.vitorpamplona.agents.ContentBlock
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.PermissionRequest
+import com.vitorpamplona.agents.PlanUsage
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
@@ -182,7 +183,16 @@ sealed interface ClaudeMessage {
         override val raw: JsonObject,
     ) : ClaudeMessage
 
-    /** A type this client doesn't model (rate limits, goals, task updates...). */
+    /** `rate_limit_event`: where the account stands against its plan's limits, after a request. */
+    data class RateLimit(
+        val sessionId: String?,
+        override val raw: JsonObject,
+    ) : ClaudeMessage {
+        /** The plan windows it reports; null when it says only whether the request was allowed. */
+        val usage: PlanUsage? get() = raw.obj("rate_limit_info")?.let { ClaudePlanUsage.fromEvent(it) }
+    }
+
+    /** A type this client doesn't model (goals, task updates...). */
     data class Other(
         val type: String?,
         override val raw: JsonObject,
@@ -289,6 +299,10 @@ sealed interface ClaudeMessage {
                         error = response.string("error"),
                         raw = obj,
                     )
+                }
+
+                "rate_limit_event" -> {
+                    RateLimit(sessionId, obj)
                 }
 
                 "control_cancel_request" -> {

@@ -45,7 +45,7 @@ class FilterRepliesAndReactionsToNotesTest {
 
     @Test
     fun asksForNip22RootScopeSoNestedCommentsLoadOutsideTheThreadScreen() {
-        val filters = filterRepliesAndReactionsToNotes(listOf(note(rootId)), null)!!
+        val filters = filterRepliesAndReactionsToNotes(listOf(note(rootId)))!!
 
         val rootScope = filters.filter { it.filter.tags?.containsKey("E") == true }
 
@@ -71,7 +71,7 @@ class FilterRepliesAndReactionsToNotesTest {
     @Test
     fun asksForNip22RootAddressScopeOnAddressables() {
         val address = Address(30023, author, "article")
-        val filters = filterRepliesAndReactionsToAddresses(listOf(addressable(address)), null)!!
+        val filters = filterRepliesAndReactionsToAddresses(listOf(addressable(address)))!!
 
         val rootScope = filters.filter { it.filter.tags?.containsKey("A") == true }
 
@@ -93,7 +93,7 @@ class FilterRepliesAndReactionsToNotesTest {
 
     @Test
     fun ciRunsRideTheRootScopeAndCoverNotesTheLowercaseRoot() {
-        val filters = filterRepliesAndReactionsToNotes(listOf(note(rootId)), null)!!
+        val filters = filterRepliesAndReactionsToNotes(listOf(note(rootId)))!!
 
         val rootScope = filters.single { it.filter.tags?.containsKey("E") == true }.filter.kinds!!
         assertTrue(rootScope.contains(CiWorkflowResultEvent.KIND))

@@ -24,10 +24,19 @@ import com.vitorpamplona.agents.ContainerExec
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.claudecode.process.ClaudeCodeLauncher
 import com.vitorpamplona.claudecode.process.ClaudeCodeOptions
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
+import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ClaudeCodeLauncherTest {
@@ -113,4 +122,27 @@ class ClaudeCodeLauncherTest {
         val addDir = command.indexOf("--add-dir")
         assertEquals("/workspace/quartz", command[addDir + 1])
     }
+
+    @Test
+    fun aStartCancelledBeforeTheHandshakeEndsTheProcess() =
+        runBlocking {
+            // A `claude` that never answers `initialize`, and says its pid.
+            val dir = createTempDirectory("silent-claude").toFile()
+            val pidFile = File(dir, "pid")
+            val script = File(dir, "claude")
+            script.writeText("#!/bin/sh\necho $$ > '${pidFile.absolutePath}'\nexec sleep 600\n")
+            assertTrue(script.setExecutable(true))
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            try {
+                val started = withTimeoutOrNull(2_000) { ClaudeCodeLauncher(executable = { script }).start(ClaudeCodeOptions(cwd = dir), scope) }
+                assertNull(started)
+                val process = ProcessHandle.of(pidFile.readText().trim().toLong())
+                val deadline = System.currentTimeMillis() + 5_000
+                while (process.map { it.isAlive }.orElse(false) && System.currentTimeMillis() < deadline) delay(50)
+                assertFalse(process.map { it.isAlive }.orElse(false), "the silent claude is still running")
+            } finally {
+                scope.cancel()
+                dir.deleteRecursively()
+            }
+        }
 }

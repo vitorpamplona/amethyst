@@ -20,8 +20,10 @@
  */
 package com.vitorpamplona.amethyst.desktop.napplet
 
+import com.vitorpamplona.amethyst.commons.napplet.fs.NappletFsAccept
 import com.vitorpamplona.amethyst.commons.napplet.fs.NappletFsError
 import com.vitorpamplona.amethyst.commons.napplet.fs.NappletFsException
+import com.vitorpamplona.amethyst.commons.napplet.fs.NappletFsPickOptions
 import com.vitorpamplona.amethyst.commons.napplet.fs.NappletFsWriteMode
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
@@ -113,4 +115,17 @@ class DesktopNappletFilePortTest {
             assertEquals(2L, port.write(file.absolutePath, "hi".encodeToByteArray(), NappletFsWriteMode.Replace))
             assertEquals("hi", file.readText())
         }
+
+    @Test
+    fun pickFilterNarrowsOnlyWhenNoRuleTakesEverything() {
+        assertEquals(null, DesktopNappletFilePort.fileFilter(NappletFsPickOptions()))
+        // The any-type wildcard, or a rule with nothing in it, takes any file: no filter.
+        assertEquals(null, DesktopNappletFilePort.fileFilter(NappletFsPickOptions(accept = listOf(NappletFsAccept(mime = "*/*"), NappletFsAccept(extension = ".txt")))))
+        assertEquals(null, DesktopNappletFilePort.fileFilter(NappletFsPickOptions(accept = listOf(NappletFsAccept(), NappletFsAccept(extension = "txt")))))
+
+        val filter = DesktopNappletFilePort.fileFilter(NappletFsPickOptions(accept = listOf(NappletFsAccept(extension = ".txt"), NappletFsAccept(mime = "text/markdown"))))!!
+        assertEquals(listOf("txt"), filter.extensions)
+        assertEquals(listOf("text/markdown"), filter.mimeTypes)
+        assertEquals(".txt, text/markdown", filter.name)
+    }
 }

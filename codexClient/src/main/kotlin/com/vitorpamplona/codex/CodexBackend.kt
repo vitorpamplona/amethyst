@@ -28,6 +28,7 @@ import com.vitorpamplona.agents.AgentSessionInfo
 import com.vitorpamplona.agents.AgentStartOptions
 import com.vitorpamplona.agents.ContainerExec
 import com.vitorpamplona.agents.PermissionMode
+import com.vitorpamplona.agents.PlanUsage
 import com.vitorpamplona.agents.ProcessTransport
 import com.vitorpamplona.agents.TranscriptEntry
 import com.vitorpamplona.agents.putPathFirst
@@ -231,6 +232,23 @@ class CodexBackend(
         }
         // After the change: a listing made meanwhile would hold the old state.
         forgetListings()
+    }
+
+    /** Asks a short-lived `codex app-server`: reading the limits starts no thread and spends nothing. */
+    override suspend fun planUsage(): PlanUsage? {
+        if (executable() == null) return null
+        // The read's own failure, kept apart from the server's: [withServer] gives null for both.
+        val read =
+            withContext(Dispatchers.IO) {
+                withServer { codex ->
+                    try {
+                        Result.success(codex.readPlanUsage())
+                    } catch (e: IOException) {
+                        Result.failure(e)
+                    }
+                }
+            }
+        return (read ?: throw IOException("codex app-server didn't start")).getOrThrow()
     }
 
     override fun delete(sessionId: String): Boolean {

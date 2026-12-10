@@ -47,6 +47,7 @@ jcefmaven = "152.0.6"
 # Hunspell spell checking for the desktop composers (pure Java, Apache-2.0).
 lucene = "10.6.1"
 javaKeyring = "1.0.4"
+dbusJava = "4.2.1"
 kmpTorRuntime = "2.6.0"
 kmpTorResource = "409.5.0"
 junit = "4.13.2"
@@ -256,6 +257,8 @@ jna = { group = "net.java.dev.jna", name = "jna", version.ref = "jna" }
 jcefmaven = { group = "me.friwi", name = "jcefmaven", version.ref = "jcefmaven" }
 lucene-analysis-common = { group = "org.apache.lucene", name = "lucene-analysis-common", version.ref = "lucene" }
 java-keyring = { group = "com.github.javakeyring", name = "java-keyring", version.ref = "javaKeyring" }
+dbus-java-core = { group = "com.github.hypfvieh", name = "dbus-java-core", version.ref = "dbusJava" }
+dbus-java-transport-native-unixsocket = { group = "com.github.hypfvieh", name = "dbus-java-transport-native-unixsocket", version.ref = "dbusJava" }
 kmp-tor-runtime = { group = "io.matthewnelson.kmp-tor", name = "runtime", version.ref = "kmpTorRuntime" }
 kmp-tor-resource-exec-tor = { group = "io.matthewnelson.kmp-tor", name = "resource-exec-tor", version.ref = "kmpTorResource" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }

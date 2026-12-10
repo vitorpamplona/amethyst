@@ -3100,4 +3100,47 @@
     <string name="assistant_remove_picture">Resmi kaldır</string>
     <string name="assistant_picture_unreadable">Bu dosya okunamadı.</string>
     <string name="assistant_picture_location">Bir resmin konumu kaldırılamadı, bu yüzden hiçbir şey gönderilmedi.</string>
+    <string name="plan_usage_title">Plan kullanımı</string>
+    <string name="plan_usage_desc">Her ajanın aboneliğinin ne kadarının kullanıldığı. Bir sınıra ulaşıldığında ajan, sıfırlanana kadar durur.</string>
+    <string name="plan_usage_session">Geçerli oturum</string>
+    <string name="plan_usage_week">Bu hafta</string>
+    <string name="plan_usage_month">Bu ay</string>
+    <string name="plan_usage_limit">Kullanım sınırı</string>
+    <string name="plan_usage_used">%1$d% kullanıldı</string>
+    <string name="plan_usage_limited">Sınıra ulaşıldı</string>
+    <string name="plan_usage_resets">Sıfırlanma: %1$s</string>
+    <string name="plan_usage_none">Plan sınırı bildirilmedi. API anahtarıyla oturum açmış bir ajanın sınırı yoktur.</string>
+    <string name="plan_usage_meter">Planın %1$d% kadarı</string>
+    <string name="plan_usage_meter_tooltip">%1$s: planın %2$d% kadarı kullanıldı. Tüm sınırları görmek için tıklayın.</string>
+    <string name="plan_usage_all_models">Tüm modeller</string>
+    <string name="plan_usage_resets_in">%1$s sıfırlanır · %2$s</string>
+    <string name="plan_usage_updated_ago">%1$s güncellendi</string>
+    <string name="plan_usage_updated_now">Az önce güncellendi</string>
+    <string name="plan_usage_failed">Bu ajanın kullanımı okunamadı.</string>
+    <string name="plan_usage_meter_limited">Sınıra ulaşıldı · %1$s sıfırlanır</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: sınıra ulaşıldı. %2$s sıfırlanır (%3$s). Tüm sınırları görmek için tıklayın.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">%1$d gün sonra</item>
+        <item quantity="other">%1$d gün sonra</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">%1$d saat sonra</item>
+        <item quantity="other">%1$d saat sonra</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">%1$d dakika sonra</item>
+        <item quantity="other">%1$d dakika sonra</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">%1$d gün önce</item>
+        <item quantity="other">%1$d gün önce</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">%1$d saat önce</item>
+        <item quantity="other">%1$d saat önce</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">%1$d dakika önce</item>
+        <item quantity="other">%1$d dakika önce</item>
+    </plurals>
 </resources>

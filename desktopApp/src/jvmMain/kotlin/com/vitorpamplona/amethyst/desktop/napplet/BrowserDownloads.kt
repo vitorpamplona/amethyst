@@ -21,7 +21,11 @@
 package com.vitorpamplona.amethyst.desktop.napplet
 
 import com.vitorpamplona.amethyst.commons.browser.BrowserChrome
+import com.vitorpamplona.amethyst.commons.service.portal.FileChooserPortal
+import com.vitorpamplona.amethyst.commons.service.portal.FlatpakSandbox
+import com.vitorpamplona.amethyst.commons.service.portal.PortalUnavailableException
 import com.vitorpamplona.quartz.utils.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -87,6 +91,10 @@ data class BrowserDownload(
  * ([BrowserDownloads.reserve]), so nothing partial ever shows up there. Cancel stops it, and
  * Chromium deletes what it wrote.
  *
+ * With a [chooseTarget] (the Flatpak, whose sandbox can't write the Downloads folder), Save first asks
+ * the system's save dialog where it goes, and the complete download is written over the file chosen
+ * there. Closing that dialog leaves the question open.
+ *
  * A page with [MAX_QUESTIONS] questions waiting has its next downloads refused unasked (Chromium's
  * own limit on automatic downloads usually comes first). When the page closes ([close]) its downloads
  * stop: CEF doesn't stop them with the browser, and they'd run on, unseen, in the account's jar.
@@ -95,6 +103,9 @@ class PageDownloads(
     holding: File,
     // Runs the moves and deletes; its owner can cancel and join them.
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    // Where a download the user said yes to goes, given its name; null when they closed the dialog.
+    // Null: straight to the Downloads folder, unasked.
+    private val chooseTarget: (suspend (name: String) -> File?)? = BrowserDownloads.systemChooser(),
 ) : CefDownloadHandler {
     // This page's own folder in [holding]: Chromium's download ids are per jar, not per app.
     private val pageFolder = File(holding, UUID.randomUUID().toString())
@@ -118,6 +129,12 @@ class PageDownloads(
 
     // Complete before the user answered (a small file): it moves out when they say yes.
     private val completeWhileAsking = HashSet<Int>()
+
+    // Its save dialog is open.
+    private val choosing = HashSet<Int>()
+
+    // The file the user chose in the save dialog, written once complete.
+    private val chosen = ConcurrentHashMap<Int, File>()
 
     private val deliveries = ArrayList<Job>()
 
@@ -249,16 +266,68 @@ class PageDownloads(
         }
     }
 
-    /** The user said yes to download [id]: it carries on, and goes to the Downloads folder when done. */
+    /**
+     * The user said yes to download [id]: it carries on, and goes to the Downloads folder when done,
+     * or, with a [chooseTarget], where the user says once asked.
+     */
     fun save(id: Int) {
+        val choose = chooseTarget
+        if (choose == null) {
+            proceed(id, null)
+            return
+        }
+        val name = mutableList.value.firstOrNull { it.id == id }?.name ?: return
+        // One dialog per download: a second click while it is open does nothing.
+        synchronized(lock) { if (id !in asking || !choosing.add(id)) return }
+        scope.launch {
+            val target =
+                try {
+                    choose(name)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // No dialog to ask, or it broke: nowhere to put the file, so it is not downloaded.
+                    Log.w(TAG, "Could not ask where to save a download", e)
+                    giveUp(id)
+                    null
+                } finally {
+                    synchronized(lock) { choosing -= id }
+                }
+            if (target != null && !proceed(id, target)) BrowserDownloads.release(target)
+        }
+    }
+
+    // Download [id] was waiting for an answer and has nowhere to go: it stops, and its row says so.
+    private fun giveUp(id: Int) {
+        val wasAsking =
+            synchronized(lock) {
+                val wasAsking = asking.remove(id)
+                if (wasAsking) refused += id
+                completeWhileAsking.remove(id)
+                wasAsking
+            }
+        if (!wasAsking) return
+        setState(id, BrowserDownload.State.STOPPED)
+        val control = controls.remove(id)
+        if (control != null) control.cancel() else discard(id)
+    }
+
+    // Carries on with download [id], into [target] when the user chose one. False when it is no
+    // longer waiting for an answer (canceled, or the page closed, while the dialog was open).
+    private fun proceed(
+        id: Int,
+        target: File?,
+    ): Boolean {
         val completed =
             synchronized(lock) {
-                if (!asking.remove(id)) return
+                if (!asking.remove(id)) return false
                 saved += id
+                if (target != null) chosen[id] = target
                 completeWhileAsking.remove(id)
             }
         setState(id, BrowserDownload.State.DOWNLOADING)
         if (completed) deliver(id) else controls[id]?.resume()
+        return true
     }
 
     /** The user said no to download [id], or stopped it: nothing of it stays. */
@@ -309,12 +378,16 @@ class PageDownloads(
         // Taken, so a second report of it complete delivers nothing.
         val source = targets.remove(id) ?: return
         val name = source.name
+        val chosenTarget = chosen.remove(id)
         val job =
             scope.launch {
-                val target = BrowserDownloads.reserve(BrowserDownloads.folder(), name)
+                val target = chosenTarget ?: BrowserDownloads.reserve(BrowserDownloads.folder(), name)
                 try {
-                    move(source, target)
-                    mutableList.update { list -> list.map { if (it.id == id) it.copy(state = BrowserDownload.State.DONE, percent = 100, file = target) else it } }
+                    // The chosen file may be all the sandbox can write in its folder: written over, in place.
+                    if (chosenTarget != null) writeOver(source, target) else move(source, target)
+                    mutableList.update { list ->
+                        list.map { if (it.id == id) it.copy(name = target.name, state = BrowserDownload.State.DONE, percent = 100, file = target) else it }
+                    }
                 } catch (e: IOException) {
                     Log.w(TAG, "Could not move a download to $target", e)
                     setState(id, BrowserDownload.State.STOPPED)
@@ -329,6 +402,7 @@ class PageDownloads(
 
     // Deletes what is left of download [id] in [holding].
     private fun discard(id: Int) {
+        chosen.remove(id)?.let(BrowserDownloads::release)
         targets.remove(id)?.parentFile?.let(::deleteLater)
     }
 
@@ -384,6 +458,13 @@ class PageDownloads(
             } catch (e: AtomicMoveNotSupportedException) {
                 Files.move(source.toPath(), target.toPath())
             }
+        }
+
+        private fun writeOver(
+            source: File,
+            target: File,
+        ) {
+            source.inputStream().use { input -> target.outputStream().use { input.copyTo(it) } }
         }
     }
 }
@@ -457,6 +538,36 @@ object BrowserDownloads {
     fun release(file: File) {
         synchronized(reserved) { reserved -= keyOf(file) }
     }
+
+    /**
+     * The save dialog that asks where each download goes: the file chooser portal's, inside a Flatpak
+     * ([FileChooserPortal.preferred]), whose sandbox has no access to the Downloads folder; null
+     * elsewhere, where downloads go to the Downloads folder unasked. Opens in Downloads. With no portal
+     * to answer, a download goes there unasked, except inside a Flatpak, where that folder is the
+     * sandbox's own and gone once the app exits: there it throws, and the download stops.
+     */
+    fun systemChooser(): (suspend (name: String) -> File?)? {
+        if (!FileChooserPortal.preferred) return null
+        return { name ->
+            // The sandbox can't see it, but the dialog runs outside and opens there (or, if the
+            // folder doesn't exist, where it usually does).
+            val downloads = File(System.getProperty("user.home"), "Downloads")
+            try {
+                FileChooserPortal.saveFile(name, suggestedName = name, currentFolder = downloads)
+            } catch (e: PortalUnavailableException) {
+                if (FlatpakSandbox.isActive) throw e
+                Log.w(TAG, "No file chooser portal; saving to the Downloads folder", e)
+                reserve(folder(), name)
+            }
+        }
+    }
+
+    /**
+     * Whether "Show in folder" can open a saved download's folder: not in a Flatpak, where a file
+     * chosen in the portal's dialog sits in a folder of the document portal's, which the file manager
+     * outside the sandbox doesn't have.
+     */
+    val canShowFolder: Boolean get() = !FlatpakSandbox.isActive
 
     /** Opens [folder] in the system's file manager. Blocks: call it off the UI thread. */
     fun showFolder(folder: File) {

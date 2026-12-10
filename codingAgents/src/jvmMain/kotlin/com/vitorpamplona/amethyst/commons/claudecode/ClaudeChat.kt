@@ -34,6 +34,7 @@ import com.vitorpamplona.agents.ModelChoice
 import com.vitorpamplona.agents.PermissionDecision
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.PermissionRequest
+import com.vitorpamplona.agents.PlanUsage
 import com.vitorpamplona.agents.SlashCommand
 import com.vitorpamplona.agents.TranscriptEntry
 import com.vitorpamplona.agents.fromFile
@@ -292,6 +293,8 @@ class ClaudeChat internal constructor(
      * this computer. Throws [IOException] when the container can't run.
      */
     private val containerFor: suspend (File) -> ContainerLaunch? = { null },
+    /** The agent said how much of the account's plan is used: for the service, which keeps it per agent. */
+    private val onPlanUsage: (PlanUsage) -> Unit = {},
 ) {
     private val workDir = cwd
 
@@ -350,6 +353,13 @@ class ClaudeChat internal constructor(
     /** Sends on their way but not yet running as a turn: a second Try again meanwhile would send twice. */
     private val sendsInFlight = AtomicInteger(0)
     private var connection: AgentConnection? = null
+
+    /**
+     * Whether [connection] runs as the user's own account on this computer. A container's agent,
+     * or one given a home of its own, may be signed in to another, so its plan usage isn't theirs.
+     */
+    @Volatile
+    private var ownAccount = true
 
     /** Until the CLI names the copy's own session, the process starts with `--fork-session`. */
     private var forkOnStart = fork && resumeSessionId != null
@@ -843,6 +853,7 @@ class ClaudeChat internal constructor(
                 return@withLock null
             }
             connection = started
+            ownAccount = options.container == null && options.environment.keys.none { it in ACCOUNT_HOMES }
             val info = started.info
             if (info != null) remember(info)
             publish { it.copy(status = ChatStatus.WORKING, commands = info?.commands ?: it.commands, models = info?.models ?: it.models) }
@@ -1054,6 +1065,10 @@ class ClaudeChat internal constructor(
                 publish { it.copy(activity = event.text) }
             }
 
+            is AgentEvent.PlanUsageUpdated -> {
+                if (ownAccount) onPlanUsage(event.usage)
+            }
+
             is AgentEvent.ContextUsage -> {
                 publish { it.copy(contextTokens = event.tokens ?: it.contextTokens, contextWindow = event.window ?: it.contextWindow) }
             }
@@ -1135,6 +1150,9 @@ class ClaudeChat internal constructor(
     companion object {
         /** The CLI command that empties the conversation and starts a new session. */
         const val CLEAR_COMMAND = "/clear"
+
+        /** The variables that point an agent at another account's sign-in: Claude Code's and Codex's. */
+        val ACCOUNT_HOMES = setOf("CLAUDE_CONFIG_DIR", "CODEX_HOME")
 
         /** The X display and desktop-run folder of chat [key] inside its container. */
         fun displayOf(key: String): Map<String, String> {

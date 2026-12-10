@@ -3004,4 +3004,47 @@
     <string name="assistant_remove_picture">Ondoa picha</string>
     <string name="assistant_picture_unreadable">Faili hiyo haikuweza kusomwa.</string>
     <string name="assistant_picture_location">Mahali pa picha hapangeweza kuondolewa, kwa hivyo hakuna kilichotumwa.</string>
+    <string name="plan_usage_title">Matumizi ya mpango</string>
+    <string name="plan_usage_desc">Kiasi kilichotumika cha usajili wa kila wakala. Kikomo kikifikiwa, wakala husimama hadi kiwekwe upya.</string>
+    <string name="plan_usage_session">Kipindi cha sasa</string>
+    <string name="plan_usage_week">Wiki hii</string>
+    <string name="plan_usage_month">Mwezi huu</string>
+    <string name="plan_usage_limit">Kikomo cha matumizi</string>
+    <string name="plan_usage_used">%1$d% imetumika</string>
+    <string name="plan_usage_limited">Kikomo kimefikiwa</string>
+    <string name="plan_usage_resets">Inawekwa upya %1$s</string>
+    <string name="plan_usage_none">Hakuna vikomo vya mpango vilivyoripotiwa. Wakala aliyeingia kwa ufunguo wa API hana vikomo.</string>
+    <string name="plan_usage_meter">%1$d% ya mpango</string>
+    <string name="plan_usage_meter_tooltip">%1$s: %2$d% ya mpango imetumika. Bofya kuona vikomo vyote.</string>
+    <string name="plan_usage_all_models">Miundo yote</string>
+    <string name="plan_usage_resets_in">Inawekwa upya %1$s · %2$s</string>
+    <string name="plan_usage_updated_ago">Imesasishwa %1$s</string>
+    <string name="plan_usage_updated_now">Imesasishwa sasa hivi</string>
+    <string name="plan_usage_failed">Haikuweza kusoma matumizi ya wakala huyu.</string>
+    <string name="plan_usage_meter_limited">Kikomo kimefikiwa · kinawekwa upya %1$s</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: kikomo kimefikiwa. Kinawekwa upya %2$s (%3$s). Bofya kuona vikomo vyote.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">baada ya siku %1$d</item>
+        <item quantity="other">baada ya siku %1$d</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">baada ya saa %1$d</item>
+        <item quantity="other">baada ya saa %1$d</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">baada ya dakika %1$d</item>
+        <item quantity="other">baada ya dakika %1$d</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">siku %1$d iliyopita</item>
+        <item quantity="other">siku %1$d zilizopita</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">saa %1$d iliyopita</item>
+        <item quantity="other">saa %1$d zilizopita</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">dakika %1$d iliyopita</item>
+        <item quantity="other">dakika %1$d zilizopita</item>
+    </plurals>
 </resources>

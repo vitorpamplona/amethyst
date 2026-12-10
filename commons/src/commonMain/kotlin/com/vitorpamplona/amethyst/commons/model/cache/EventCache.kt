@@ -52,6 +52,7 @@ import com.vitorpamplona.amethyst.commons.model.nip34Git.GitRepository
 import com.vitorpamplona.amethyst.commons.model.nip53LiveActivities.LiveActivitiesChannel
 import com.vitorpamplona.amethyst.commons.model.nip88Polls.PollTallyPolicy
 import com.vitorpamplona.amethyst.commons.model.nip90DVMs.DvmHeartbeatRegistry
+import com.vitorpamplona.amethyst.commons.model.nip90DVMs.DvmReplyRegistry
 import com.vitorpamplona.amethyst.commons.model.nipBCOnchainZaps.OnchainZapResolver
 import com.vitorpamplona.amethyst.commons.model.observables.AuthorSetMatchingFilter
 import com.vitorpamplona.amethyst.commons.model.observables.CreatedAtIdHexComparator
@@ -4589,12 +4590,15 @@ open class EventCache :
                 is CommunityDefinitionEvent,
                 is CommunityListEvent,
                 is ContactListEvent,
+                -> {
+                    consumeBaseReplaceable(event, relay, wasVerified)
+                }
+
                 // DVM heartbeat (11998): stored per Address(11998, author, d) so liveness checks find the
                 // beat at the announcement's mirror address (amethyst/plans/2026-09-10-dvm-heartbeat-liveness.md),
                 // AND recorded into the strong registry — beat notes are WeakReference-held with no strong
                 // holder on the Discover screen, so the gate must not depend on them surviving GC.
-                is DvmHeartbeatEvent,
-                -> {
+                is DvmHeartbeatEvent -> {
                     consumeBaseReplaceable(event, relay, wasVerified).also {
                         DvmHeartbeatRegistry.record(event.address(), event.createdAt)
                     }
@@ -4842,6 +4846,14 @@ open class EventCache :
                     if (event.declaresList() || event.parentListPointers().isNotEmpty()) consumeRegularEvent(event, relay, wasVerified) else false
                 }
 
+                // A content-discovery result (6300) is a sign that its DVM is alive: recorded by key, once
+                // the event is verified and new, so a DVM that sends no heartbeat can still be listed.
+                is DvmContentDiscoveryResponseEvent -> {
+                    consumeRegularEvent(event, relay, wasVerified).also { isNew ->
+                        if (isNew) DvmReplyRegistry.record(event.pubKey, event.createdAt)
+                    }
+                }
+
                 // ============================================================
                 // Regular kinds with no per-kind logic: stored as plain notes.
                 // ============================================================
@@ -4893,7 +4905,6 @@ open class EventCache :
                 is HighlightEvent,
                 is PodcastEpisodeEvent,
                 is DvmStatusEvent,
-                is DvmContentDiscoveryResponseEvent,
                 is DvmContentDiscoveryRequestEvent,
                 is DvmUserDiscoveryResponseEvent,
                 is DvmUserDiscoveryRequestEvent,

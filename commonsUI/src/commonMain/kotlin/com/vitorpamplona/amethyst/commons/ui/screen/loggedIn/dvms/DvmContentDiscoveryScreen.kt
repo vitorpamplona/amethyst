@@ -80,7 +80,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.RenderFeedState
 import com.vitorpamplona.amethyst.commons.ui.screen.SaveableFeedState
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.nip90DVMs.DVMCard
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.dvms.DvmOfflineBanner
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.dvms.rememberDvmHeartbeatFresh
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.dvms.rememberDvmMayBeDown
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.SimpleImage75Modifier
@@ -134,7 +134,7 @@ fun DvmContentDiscoveryScreen(
     val noteAuthor = appDefinition.author ?: return
 
     val appDef = appDefinition.event as? AppDefinitionEvent
-    val heartbeatFresh = if (appDef != null) rememberDvmHeartbeatFresh(appDef.address(), accountViewModel) else null
+    val mayBeDown = if (appDef != null) rememberDvmMayBeDown(appDef.address(), accountViewModel) else null
 
     var sentRequest by
         remember(appDefinition) {
@@ -165,7 +165,7 @@ fun DvmContentDiscoveryScreen(
                 // TODO: Make a good splash screen with loading animation for this DVM.
                 FeedEmptyWithStatus(appDefinition, stringRes(Res.string.dvm_requesting_job), accountViewModel, nav)
             }
-            if (heartbeatFresh?.value == false) {
+            if (mayBeDown?.value == true) {
                 DvmOfflineBanner(modifier = Modifier.align(Alignment.TopCenter))
             }
         }
