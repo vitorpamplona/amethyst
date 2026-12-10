@@ -5,6 +5,25 @@ was profiled or run on a device, so every timing below is an estimate from the c
 marked **(verified)** were re-read at the cited lines after the review; the rest are as the reviewers
 traced them._
 
+## Status
+
+- **Phase 0 done** for bugs 1, 2, 3, 8 and 9. Bug 3 follows the optimistic rule: a pending
+  Cashu-melt zap counts at once and drops out if the melt fails.
+- **Dropped:** bugs 5 and 6, because drafts cover them. A draft is deleted only after the post is
+  signed, so a signer failure leaves the text in the draft. Two limits remain: the last second of
+  typing (the autosave debounce) is not in the draft, and drafts can be turned off.
+- **Bug 4 is not a reload problem.** The lists should already be loaded. Open question: how to
+  guarantee the account's own list is loaded before an edit is built on it.
+- **Bug 7 is dropped.** A NIP-29 relay is the group's authority: it signs 39000-39002 and enforces
+  who may pin, because a pin is group-wide state.
+- **Phase 1 done**, in six parts:
+  - **S4:** observers emit leading-edge through `throttleLatest`.
+  - **S5:** own events skip `LocalCacheFlow`'s batch and `FeedContentState`'s bundlers.
+  - **S6:** a mute refilters at once.
+  - **S7:** consume runs before publish.
+  - **Mute:** a pending hide is visible on tap.
+  - **Drafts:** `deleteDraftInBackground` takes draft deletion off the critical path.
+
 ## The problem
 
 Almost every action does the work first and lets the screen follow:

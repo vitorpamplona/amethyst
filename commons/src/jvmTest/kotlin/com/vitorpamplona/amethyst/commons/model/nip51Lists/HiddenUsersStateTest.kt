@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMu
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.subscribedSet
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.MuteTag
+import com.vitorpamplona.quartz.nip51Lists.muteList.tags.UserTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.WordTag
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,7 +40,9 @@ import kotlinx.coroutines.withTimeout
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /**
  * The words of the subscribed mute sets that apply join the account's own in what the matcher
@@ -133,5 +136,42 @@ class HiddenUsersStateTest {
         val after = awaitHidden { it.spammers.isNotEmpty() }
 
         assertSame(before.hiddenWordsMatcher, after.hiddenWordsMatcher, "the matcher is not built again for a spammer")
+    }
+
+    @Test
+    fun aPendingHideHidesTheUserBeforeTheMuteListNamesThem() {
+        val pk = "e".repeat(64)
+        awaitHidden { true }
+
+        state.beginHide(pk)
+        val hidden = awaitHidden { pk in it.hiddenUsers }
+
+        assertTrue(pk !in hidden.spammers, "a mute in flight is not spam on the settings screen")
+    }
+
+    @Test
+    fun aFailedMuteShowsTheUserAgain() {
+        val pk = "e".repeat(64)
+        state.beginHide(pk)
+        awaitHidden { pk in it.hiddenUsers }
+
+        state.endHide(pk)
+        val after = awaitHidden { pk !in it.hiddenUsers }
+
+        assertFalse(pk in after.hiddenUsers)
+    }
+
+    @Test
+    fun theUserStaysHiddenOnceTheSignedListNamesThem() {
+        val pk = "e".repeat(64)
+        state.beginHide(pk)
+        awaitHidden { pk in it.hiddenUsers }
+
+        muteList.value = muteList.value + UserTag(pk)
+        runBlocking { withTimeout(30_000) { state.awaitMuted(pk) } }
+        state.endHide(pk)
+        runBlocking { delay(300) }
+
+        assertTrue(pk in state.flow.value.hiddenUsers)
     }
 }

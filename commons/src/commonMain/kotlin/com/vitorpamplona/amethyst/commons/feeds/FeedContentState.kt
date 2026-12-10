@@ -45,6 +45,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -365,10 +367,21 @@ class FeedContentState(
         }
     }
 
+    // Inserts compute from the shown list and commit it whole, so two at once would drop one
+    // another's notes: the batched path and the fast path below take turns.
+    private val insertMutex = Mutex()
+
     fun invalidateInsertData(newItems: Set<Note>) {
         if (!isActive()) return
+        if (newItems.any { cacheProvider.isRecentlyOwn(it) }) {
+            // The user's own post or boost: show it now, not after the batch window.
+            viewModelScope.launch(Dispatchers.IO) {
+                insertMutex.withLock { refreshFromOldState(newItems) }
+            }
+            return
+        }
         bundlerInsert.invalidateList(newItems) {
-            refreshFromOldState(it.flattenToSet())
+            insertMutex.withLock { refreshFromOldState(it.flattenToSet()) }
         }
     }
 
@@ -379,6 +392,12 @@ class FeedContentState(
             (_feedContent.value is FeedState.Loaded || _feedContent.value is FeedState.Empty)
         ) {
             invalidateInsertData(newNotes)
+        } else if (newNotes.any { cacheProvider.isRecentlyOwn(it) }) {
+            // The user's own reply on a thread: rebuild now instead of after the batch window.
+            // A full rebuild recomputes from the cache, so one running beside the batched one
+            // commits a complete list either way.
+            if (!isActive()) return
+            viewModelScope.launch(Dispatchers.IO) { refreshSuspended() }
         } else {
             // Refresh Everything
             invalidateData()

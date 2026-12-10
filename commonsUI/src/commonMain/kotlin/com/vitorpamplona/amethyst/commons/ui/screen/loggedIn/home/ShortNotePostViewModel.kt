@@ -1362,7 +1362,7 @@ open class ShortNotePostViewModel :
             // outbox — bypass the private/scheduled/anonymous paths entirely.
             accountViewModel.account.sendMined(template, PoWReplay.ToRelays(threadTarget.relays), chosenPow) { readyTemplate ->
                 accountViewModel.account.signAndSendPrivatelyOrBroadcast(readyTemplate) { threadTarget.relays }
-                accountViewModel.account.deleteDraftIgnoreErrors(draftToDelete)
+                accountViewModel.account.deleteDraftInBackground(draftToDelete)
             }
             return
         }
@@ -1377,7 +1377,7 @@ open class ShortNotePostViewModel :
             // goes only once the wraps are sent, like the public paths.
             @Suppress("UNCHECKED_CAST")
             accountViewModel.account.sendPrivateNote(template as EventTemplate<TextNoteEvent>, chosenPow) {
-                accountViewModel.account.deleteDraftIgnoreErrors(draftToDelete)
+                accountViewModel.account.deleteDraftInBackground(draftToDelete)
             }
             return
         }
@@ -1404,7 +1404,7 @@ open class ShortNotePostViewModel :
             ) { readyTemplate ->
                 // Without a store the post would be lost, so the draft stays.
                 if (storeScheduledPost(readyTemplate, scheduledFor)) {
-                    accountViewModel.account.deleteDraftIgnoreErrors(draftToDelete)
+                    accountViewModel.account.deleteDraftInBackground(draftToDelete)
                 }
             }
             return
@@ -1424,18 +1424,18 @@ open class ShortNotePostViewModel :
                         // picks the job up rather than when it was queued.
                         val mined = PoWMiner.mine(template, anonSigner.pubKey, powDifficulty, accountViewModel.account.powMinerWorkers(), isActive, TimeUtils::now)
                         accountViewModel.account.signAnonymouslyAndBroadcast(mined, anonymousSigner = anonSigner)
-                        accountViewModel.account.deleteDraftIgnoreErrors(draftToDelete)
+                        accountViewModel.account.deleteDraftInBackground(draftToDelete)
                     }
             if (!enqueued) {
                 accountViewModel.account.signAnonymouslyAndBroadcast(template, anonymousSigner = anonSigner)
-                accountViewModel.account.deleteDraftIgnoreErrors(draftToDelete)
+                accountViewModel.account.deleteDraftInBackground(draftToDelete)
             }
             return
         }
 
         accountViewModel.account.sendMined(template, PoWReplay.Broadcast(), chosenPow) { readyTemplate ->
             broadcastPublicPost(readyTemplate)
-            accountViewModel.account.deleteDraftIgnoreErrors(draftToDelete)
+            accountViewModel.account.deleteDraftInBackground(draftToDelete)
         }
     }
 

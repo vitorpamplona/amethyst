@@ -458,7 +458,7 @@ class ChatNewMessageViewModel :
         val account = accountViewModel.account
         innerSendPost(null) {
             // off the caller: signing the deletion must not hold up clearing the composer.
-            account.scope.launch(Dispatchers.IO) { account.deleteDraftIgnoreErrors(draftToDelete) }
+            account.deleteDraftInBackground(draftToDelete)
         }
         onUiThread { cancel() }
     }

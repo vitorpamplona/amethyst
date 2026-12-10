@@ -63,7 +63,9 @@ fun ObserveZapAmountText(
 ) {
     val zapsState by observeNoteZaps(baseNote, accountViewModel)
 
-    if (zapsState?.note?.zapPayments?.isNotEmpty() == true) {
+    // Cashu melts count too: they have no NWC entry, and leaving them out kept a melted zap off
+    // the counter until its receipt arrived.
+    if (zapsState?.note?.hasLocalZapPayments() == true) {
         zapsState?.note?.zapPayments?.forEach {
             if (it.value == null) {
                 NWCFinderFilterAssemblerSubscription(it.key, accountViewModel)

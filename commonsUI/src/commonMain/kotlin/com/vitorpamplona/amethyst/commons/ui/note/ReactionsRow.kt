@@ -1308,10 +1308,10 @@ fun ZapReaction(
                                 }
                             },
                             onError = { _, message, user ->
-                                scope.launch {
-                                    zappingProgress = 0f
-                                    accountViewModel.toastManager.toast(Res.string.error_dialog_zap_error, message, user)
-                                }
+                                // The toast must not ride the row's scope: a wallet answers seconds to a minute later,
+                                // often after the row scrolled away and that scope was cancelled.
+                                accountViewModel.toastManager.toast(Res.string.error_dialog_zap_error, message, user)
+                                scope.launch { zappingProgress = 0f }
                             },
                             onPayViaIntent = {
                                 payViaIntentOrManualSplit(it, walletLauncher, noWalletFoundStr, accountViewModel, nav, onPaymentError = { zappingProgress = 0f })
@@ -1352,10 +1352,10 @@ fun ZapReaction(
                         }
                     },
                 onError = { _, message, user ->
-                    scope.launch {
-                        zappingProgress = 0f
-                        accountViewModel.toastManager.toast(Res.string.error_dialog_zap_error, message, user)
-                    }
+                    // The toast must not ride the row's scope: a wallet answers seconds to a minute later,
+                    // often after the row scrolled away and that scope was cancelled.
+                    accountViewModel.toastManager.toast(Res.string.error_dialog_zap_error, message, user)
+                    scope.launch { zappingProgress = 0f }
                 },
                 onProgress = { scope.launch(Dispatchers.Main) { zappingProgress = it } },
                 onPayViaIntent = {
@@ -1384,10 +1384,10 @@ fun ZapReaction(
                 onZapStarts = { zapStartingTime = TimeUtils.now() },
                 onClose = { wantsToSetCustomZap = false },
                 onError = { _, message, user ->
-                    scope.launch {
-                        zappingProgress = 0f
-                        accountViewModel.toastManager.toast(Res.string.error_dialog_zap_error, message, user)
-                    }
+                    // The toast must not ride the row's scope: a wallet answers seconds to a minute later,
+                    // often after the row scrolled away and that scope was cancelled.
+                    accountViewModel.toastManager.toast(Res.string.error_dialog_zap_error, message, user)
+                    scope.launch { zappingProgress = 0f }
                 },
                 onProgress = { scope.launch(Dispatchers.Main) { zappingProgress = it } },
                 onPayViaIntent = {

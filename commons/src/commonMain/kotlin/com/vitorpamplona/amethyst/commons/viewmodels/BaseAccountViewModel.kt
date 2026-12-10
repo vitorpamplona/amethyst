@@ -108,6 +108,7 @@ import com.vitorpamplona.amethyst.commons.service.uploads.NoticingMediaUploader
 import com.vitorpamplona.amethyst.commons.state.UiSettingsState
 import com.vitorpamplona.amethyst.commons.tor.TorSettingsFlow
 import com.vitorpamplona.amethyst.commons.util.DebouncedPublisher
+import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.cache.GenericBaseCache
 import com.vitorpamplona.amethyst.commons.util.cache.GenericBaseCacheAsync
 import com.vitorpamplona.amethyst.commons.util.logSignerErrors
@@ -115,6 +116,7 @@ import com.vitorpamplona.amethyst.commons.util.logUnusableData
 import com.vitorpamplona.amethyst.commons.util.notifySignerErrors
 import com.vitorpamplona.amethyst.commons.util.showAmount
 import com.vitorpamplona.amethyst.commons.util.showAmountInteger
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountFeedContentStates
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModelHost
 import com.vitorpamplona.amethyst.commons.wallet.ReloadMintRequest
@@ -205,6 +207,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -227,6 +230,7 @@ import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -1018,7 +1022,7 @@ open class BaseAccountViewModel(
         // knows what they sent, so make the counter reflect reality
         // immediately instead of waiting for chain confirmation.
         val ownPendingOnchain = zappedNote.extraOwnPendingOnchainSats(account.userProfile().pubkeyHex)
-        return if (zappedNote.zapPayments.isNotEmpty()) {
+        return if (zappedNote.hasLocalZapPayments()) {
             withContext(Dispatchers.IO) {
                 val nwc = account.zaps.calculateZappedAmount(zappedNote)
                 showAmount(nwc + BigDecimal(ownPendingOnchain))
@@ -1030,7 +1034,7 @@ open class BaseAccountViewModel(
 
     suspend fun calculateZapraiser(zappedNote: Note): ZapraiserStatus {
         val zapraiserAmount = zappedNote.event?.zapraiserAmount() ?: 0
-        return if (zappedNote.zapPayments.isNotEmpty()) {
+        return if (zappedNote.hasLocalZapPayments()) {
             withContext(Dispatchers.IO) {
                 zapraiserStatus(account.zaps.calculateZappedAmount(zappedNote), zapraiserAmount)
             }
@@ -1285,21 +1289,32 @@ open class BaseAccountViewModel(
     // after the payment clears, so a surface (the chat bubble) can show an optimistic
     // "zapping" indicator in that gap. Cleared when the receipt's amount shows, on error,
     // when the payment hands off to an external wallet, or by a safety timeout.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val syncedSettingsDispatcher = Dispatchers.IO.limitedParallelism(1)
+
     private val zapsInFlight = MutableStateFlow<Set<HexKey>>(emptySet())
     val zapsInFlightFlow: StateFlow<Set<HexKey>> get() = zapsInFlight
 
+    // One safety timer per note: a second zap restarts it, so the first zap's timer can't clear
+    // the second one's indicator early.
+    private val zapInFlightTimers = mutableMapOf<HexKey, Job>()
+    private val zapInFlightLock = KmpLock()
+
     fun markZapInFlight(noteId: HexKey) {
-        zapsInFlight.value = zapsInFlight.value + noteId
-        viewModelScope.launch {
-            // Safety net: clear even if no receipt ever arrives (silent failure, or a
-            // receipt that never propagates back to us).
-            delay(45_000L)
-            endZapInFlight(noteId)
-        }
+        zapsInFlight.update { it + noteId }
+        val timer =
+            viewModelScope.launch {
+                // Safety net: clear even if no receipt ever arrives (silent failure, or a
+                // receipt that never propagates back to us).
+                delay(45_000L)
+                endZapInFlight(noteId)
+            }
+        zapInFlightLock.withLock { zapInFlightTimers.put(noteId, timer) }?.cancel()
     }
 
     fun endZapInFlight(noteId: HexKey) {
-        zapsInFlight.value = zapsInFlight.value - noteId
+        zapInFlightLock.withLock { zapInFlightTimers.remove(noteId) }?.cancel()
+        zapsInFlight.update { it - noteId }
     }
 
     fun zap(
@@ -1571,8 +1586,9 @@ open class BaseAccountViewModel(
         content: String = "",
     ) {
         launchSigner {
-            account.report(user, type, content)
+            // Hide first: it shows at once, while the report may be mined or wait on the signer.
             account.hideUser(user.pubkeyHex)
+            account.report(user, type, content)
         }
     }
 
@@ -1832,6 +1848,19 @@ open class BaseAccountViewModel(
      * backup guard's lock, which the backup collectors hold while diffing large lists.
      */
     fun acceptExternalBackupVersion(conflict: ReplaceableBackupConflict) = viewModelScope.launch(Dispatchers.IO) { account.acceptExternalVersion(conflict) }
+
+    /**
+     * Runs a synced-setting change (an `Account.updateX` that writes the in-memory setting, then signs
+     * and publishes the app-specific data event). One at a time, in tap order: [launchSigner]'s
+     * multi-threaded pool let two quick toggles write their local values out of order, reverting the
+     * newer one. Signing suspends, so a slow remote signer does not hold the next tap's local write.
+     * On the account's scope, like [pickerPublisher], because the published event is the setting's
+     * only durable copy and must outlive this ViewModel.
+     */
+    fun launchSyncedSetting(action: suspend () -> Unit) =
+        account.scope.launch(syncedSettingsDispatcher) {
+            reportSignerErrors { action() }
+        }
 
     inline fun launchSigner(crossinline action: suspend () -> Unit) =
         viewModelScope.launch(Dispatchers.IO) {
@@ -2119,13 +2148,13 @@ open class BaseAccountViewModel(
 
     fun filterSpamFromStrangers() = account.settings.syncedSettings.security.filterSpamFromStrangers
 
-    fun toggleSendKind0ToLocalRelay(enabled: Boolean) = launchSigner { account.updateSendKind0EventsToLocalRelay(enabled) }
+    fun toggleSendKind0ToLocalRelay(enabled: Boolean) = launchSyncedSetting { account.updateSendKind0EventsToLocalRelay(enabled) }
 
-    fun updateWarnReports(warnReports: Boolean) = launchSigner { account.updateWarnReports(warnReports) }
+    fun updateWarnReports(warnReports: Boolean) = launchSyncedSetting { account.updateWarnReports(warnReports) }
 
-    fun updateReportWarningThreshold(threshold: Int) = launchSigner { account.updateReportWarningThreshold(threshold) }
+    fun updateReportWarningThreshold(threshold: Int) = launchSyncedSetting { account.updateReportWarningThreshold(threshold) }
 
-    fun updateAddClientTag(add: Boolean) = launchSigner { account.updateAddClientTag(add) }
+    fun updateAddClientTag(add: Boolean) = launchSyncedSetting { account.updateAddClientTag(add) }
 
     /**
      * The signature this account's composer appends: its own, or the app-wide one when it never set
@@ -2135,27 +2164,27 @@ open class BaseAccountViewModel(
 
     fun updateComposeSignature(signature: String) = account.settings.changeComposeSignature(signature)
 
-    fun updatePowDifficulty(difficulty: Int) = launchSigner { account.updatePowDifficulty(difficulty) }
+    fun updatePowDifficulty(difficulty: Int) = launchSyncedSetting { account.updatePowDifficulty(difficulty) }
 
     fun updatePowCategory(
         category: PoWCategory,
         enabled: Boolean,
-    ) = launchSigner { account.updatePowCategory(category, enabled) }
+    ) = launchSyncedSetting { account.updatePowCategory(category, enabled) }
 
     fun updateFilterSpam(filterSpam: Boolean) =
-        launchSigner {
+        launchSyncedSetting {
             if (account.updateFilterSpam(filterSpam)) {
                 LocalCache.antiSpam.active = filterSpamFromStrangers().value
             }
         }
 
-    fun updateShowSensitiveContent(show: Boolean?) = launchSigner { account.updateShowSensitiveContent(show) }
+    fun updateShowSensitiveContent(show: Boolean?) = launchSyncedSetting { account.updateShowSensitiveContent(show) }
 
-    fun updateMaxHashtagLimit(limit: Int) = launchSigner { account.updateMaxHashtagLimit(limit) }
+    fun updateMaxHashtagLimit(limit: Int) = launchSyncedSetting { account.updateMaxHashtagLimit(limit) }
 
-    fun updateHideRepliesFasterThan(seconds: Int) = launchSigner { account.updateHideRepliesFasterThan(seconds) }
+    fun updateHideRepliesFasterThan(seconds: Int) = launchSyncedSetting { account.updateHideRepliesFasterThan(seconds) }
 
-    fun updateMinTrustScore(score: Int) = launchSigner { account.updateMinTrustScore(score) }
+    fun updateMinTrustScore(score: Int) = launchSyncedSetting { account.updateMinTrustScore(score) }
 
     /** Points the account's Web of Trust at [providerKey] on [relay] and starts its download. */
     fun setTrustScoreProvider(
@@ -2179,7 +2208,7 @@ open class BaseAccountViewModel(
     fun reactionRowItemsFlow() = account.settings.syncedSettings.reactions.reactionRowItems
 
     fun changeReactionRowItems(items: List<ReactionRowItem>) =
-        launchSigner {
+        launchSyncedSetting {
             account.changeReactionRowItems(items)
         }
 
@@ -2188,18 +2217,18 @@ open class BaseAccountViewModel(
     fun captionsEnabledFlow() = account.settings.syncedSettings.videoPlayer.captionsEnabled
 
     fun setCaptionsEnabled(enabled: Boolean) {
-        launchSigner { account.changeCaptionsEnabled(enabled) }
+        launchSyncedSetting { account.changeCaptionsEnabled(enabled) }
     }
 
     fun changeVideoPlayerButtonItems(items: List<VideoPlayerButtonItem>) =
-        launchSigner {
+        launchSyncedSetting {
             account.changeVideoPlayerButtonItems(items)
         }
 
     fun audioVisualizerFlow(): StateFlow<VisualizerStyle> = account.settings.syncedSettings.media.audioVisualizer
 
     fun changeAudioVisualizer(style: VisualizerStyle) =
-        launchSigner {
+        launchSyncedSetting {
             account.changeAudioVisualizer(style)
         }
 
@@ -2264,7 +2293,7 @@ open class BaseAccountViewModel(
     fun pinnedChatroomsFlow(): StateFlow<Set<ChatroomKey>> = account.settings.syncedSettings.chats.pinnedChatrooms
 
     fun toggleChatroomPin(room: ChatroomKey) =
-        launchSigner {
+        launchSyncedSetting {
             account.toggleChatroomPin(room)
         }
 
@@ -2282,7 +2311,7 @@ open class BaseAccountViewModel(
     }
 
     fun toggleMutedPublicChat(channelId: String) =
-        launchSigner {
+        launchSyncedSetting {
             account.toggleMutedPublicChat(channelId)
         }
 
@@ -2290,21 +2319,21 @@ open class BaseAccountViewModel(
         amountSet: List<Long>,
         selectedZapType: ZapReceiptEvent.ZapType,
         nip47Update: Nip47WalletConnect.Nip47URINorm?,
-    ) = launchSigner { account.updateZapAmounts(amountSet, selectedZapType, nip47Update) }
+    ) = launchSyncedSetting { account.updateZapAmounts(amountSet, selectedZapType, nip47Update) }
 
-    fun toggleDontTranslateFrom(languageCode: String) = launchSigner { account.toggleDontTranslateFrom(languageCode) }
+    fun toggleDontTranslateFrom(languageCode: String) = launchSyncedSetting { account.toggleDontTranslateFrom(languageCode) }
 
-    fun addDontTranslateFrom(languageCode: String) = launchSigner { account.addDontTranslateFrom(languageCode) }
+    fun addDontTranslateFrom(languageCode: String) = launchSyncedSetting { account.addDontTranslateFrom(languageCode) }
 
-    fun removeDontTranslateFrom(languageCode: String) = launchSigner { account.removeDontTranslateFrom(languageCode) }
+    fun removeDontTranslateFrom(languageCode: String) = launchSyncedSetting { account.removeDontTranslateFrom(languageCode) }
 
-    fun updateTranslateTo(languageCode: String) = launchSigner { account.updateTranslateTo(languageCode) }
+    fun updateTranslateTo(languageCode: String) = launchSyncedSetting { account.updateTranslateTo(languageCode) }
 
     fun prefer(
         source: String,
         target: String,
         preference: String,
-    ) = launchSigner { account.prefer(source, target, preference) }
+    ) = launchSyncedSetting { account.prefer(source, target, preference) }
 
     fun show(user: User) = launchSigner { account.showUser(user.pubkeyHex) }
 

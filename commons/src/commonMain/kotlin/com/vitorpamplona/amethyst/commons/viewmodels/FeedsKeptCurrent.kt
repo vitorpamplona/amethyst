@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedTopNavFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.relay.RelayTopNavFilter
 import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.throttleLatest
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -39,6 +40,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
@@ -86,12 +88,20 @@ class FeedsKeptCurrent(
         }
         scope.launch(Dispatchers.IO) {
             var applied = hidden.value
-            @OptIn(FlowPreview::class)
+            // A mute the user just made checks the shown notes at once (it only removes, and it
+            // is cheap); spam waves still pass at most one check per 300 ms. An unmute needs a
+            // rebuild, which waits until the changes settle for 2 s, as before: a newer change
+            // cancels the wait.
             hidden
                 .drop(1)
-                .debounce(2_000)
-                .collect { now ->
-                    if (now.onlyHidesMoreThan(applied)) refilter() else rebuild()
+                .throttleLatest(300)
+                .collectLatest { now ->
+                    if (now.onlyHidesMoreThan(applied)) {
+                        refilter()
+                    } else {
+                        delay(2_000)
+                        rebuild()
+                    }
                     applied = now
                 }
         }

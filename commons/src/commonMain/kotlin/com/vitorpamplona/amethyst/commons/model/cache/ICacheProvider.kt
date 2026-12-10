@@ -75,6 +75,13 @@ interface ICacheProvider {
     val relayHints: HintIndexer
 
     /**
+     * True when [note] reached the cache moments ago through the user's own action on this device
+     * (a post, reply, boost, delete). The cache delivers those without batching, and feeds skip
+     * their own batching for them too. False for a cache that does not track it.
+     */
+    fun isRecentlyOwn(note: Note): Boolean = false
+
+    /**
      * Gets a channel by Note reference.
      * Used for resolving relay hints for channel messages.
      *

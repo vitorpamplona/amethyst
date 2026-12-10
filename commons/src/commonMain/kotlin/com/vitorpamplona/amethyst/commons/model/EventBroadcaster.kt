@@ -173,9 +173,10 @@ class EventBroadcaster(
     }
 
     fun sendMyPublicAndPrivateOutbox(events: List<Event>) {
+        // The cache first: the screen follows it, and publishing waits on nothing the screen needs.
         events.forEach {
-            account.client.publish(it, account.outboxRelays.flow.value)
             account.cache.justConsumeMyOwnEvent(it)
+            account.client.publish(it, account.outboxRelays.flow.value)
         }
     }
 
@@ -210,13 +211,13 @@ class EventBroadcaster(
         event: Event,
         extraRelays: Set<NormalizedRelayUrl>,
     ) {
-        account.client.publish(event, account.followPlusAllMineWithIndex.flow.value + account.client.availableRelaysFlow().value + extraRelays)
         account.cache.justConsumeMyOwnEvent(event)
+        account.client.publish(event, account.followPlusAllMineWithIndex.flow.value + account.client.availableRelaysFlow().value + extraRelays)
     }
 
     fun sendLiterallyEverywhere(event: Event) {
-        account.client.publish(event, account.followPlusAllMineWithIndex.flow.value + account.client.availableRelaysFlow().value)
         account.cache.justConsumeMyOwnEvent(event)
+        account.client.publish(event, account.followPlusAllMineWithIndex.flow.value + account.client.availableRelaysFlow().value)
     }
 
     /**

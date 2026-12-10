@@ -453,6 +453,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import okio.Path
 import kotlin.coroutines.cancellation.CancellationException
 import com.vitorpamplona.quartz.experimental.profileGallery.thumbhash as galleryThumbhash
@@ -2346,8 +2347,11 @@ class Account(
             myNotes.chunked(DeletionActions.MAX_TARGETS_PER_EVENT).forEach { chunkedList ->
                 val template = DeletionRequestEvent.build(chunkedList.mapNotNull { it.event })
                 val deletionEvent = signer.sign(template)
-                client.publish(deletionEvent, broadcaster.planner.computeDeletionRelays(chunkedList))
+                // Relays before the consume: it removes the deleted notes, and with them the relays
+                // they were seen on. Then the cache, so they leave the screen without waiting on the publish.
+                val relays = broadcaster.planner.computeDeletionRelays(chunkedList)
                 cache.justConsumeMyOwnEvent(deletionEvent)
+                client.publish(deletionEvent, relays)
             }
         }
     }
@@ -2384,8 +2388,8 @@ class Account(
         if (event.pubKey != signer.pubKey) return
 
         val deletionEvent = signer.sign(DeletionRequestEvent.build(listOf(event)))
-        client.publish(deletionEvent, outboxRelays.flow.value + additionalRelays)
         cache.justConsumeMyOwnEvent(deletionEvent)
+        client.publish(deletionEvent, outboxRelays.flow.value + additionalRelays)
     }
 
     suspend fun createHTTPAuthorization(
@@ -2437,8 +2441,9 @@ class Account(
         repostSigner: NostrSigner,
     ) {
         RepostAction.repost(note, repostSigner)?.let { event ->
-            client.publish(event, computeMyReactionToNote(note, event))
+            val relays = computeMyReactionToNote(note, event)
             cache.justConsumeMyOwnEvent(event)
+            client.publish(event, relays)
         }
     }
 
@@ -2459,8 +2464,8 @@ class Account(
         event: Event,
         relays: Set<NormalizedRelayUrl>,
     ) {
-        client.publish(event, relays)
         cache.justConsumeMyOwnEvent(event)
+        client.publish(event, relays)
     }
 
     /**
@@ -3258,6 +3263,17 @@ class Account(
         } catch (e: Exception) {
             if (e is CancellationException) throw e
         }
+    }
+
+    /**
+     * Deletes the draft of a post that was just sent, on the account's scope. Deleting means signing
+     * and publishing a deletion request and an emptied draft: with a remote signer that is two
+     * more round trips the composer must not wait for, and it must outlive the composer's scope.
+     * Call it only once the post is signed and sent, so the draft still holds the text until then.
+     */
+    fun deleteDraftInBackground(draftNote: AddressableNote?) {
+        if (draftNote == null) return
+        scope.launch(Dispatchers.IO) { deleteDraftIgnoreErrors(draftNote) }
     }
 
     suspend fun deleteDraftInner(draftNote: AddressableNote?) {
@@ -4314,7 +4330,20 @@ class Account(
     }
 
     suspend fun hideUser(pubkeyHex: HexKey) {
-        sendMyPublicAndPrivateOutbox(muteList.hideUser(pubkeyHex))
+        // Optimistic: hidden now, not after the private mute list is decrypted, edited, encrypted
+        // and signed. Back if that fails; otherwise hidden until the decrypted list names them,
+        // so the feeds don't show them again for the moment in between.
+        hiddenUsers.beginHide(pubkeyHex)
+        try {
+            sendMyPublicAndPrivateOutbox(muteList.hideUser(pubkeyHex))
+        } catch (e: Throwable) {
+            hiddenUsers.endHide(pubkeyHex)
+            throw e
+        }
+        scope.launch {
+            withTimeoutOrNull(PENDING_HIDE_TIMEOUT_MS) { hiddenUsers.awaitMuted(pubkeyHex) }
+            hiddenUsers.endHide(pubkeyHex)
+        }
     }
 
     /**
@@ -4330,6 +4359,7 @@ class Account(
     ) = sendMyPublicAndPrivateOutbox(userAssertions.updatePetNameAndSummary(pubkeyHex, petName, summary))
 
     suspend fun showUser(pubkeyHex: HexKey) {
+        hiddenUsers.endHide(pubkeyHex)
         sendMyPublicAndPrivateOutbox(blockPeopleList.showUser(pubkeyHex))
         sendMyPublicAndPrivateOutbox(muteList.showUser(pubkeyHex))
         hiddenUsers.showUser(pubkeyHex)
@@ -5300,3 +5330,6 @@ class Account(
         }
     }
 }
+
+/** How long a user muted on this device stays hidden while waiting for the signed mute list to name them. */
+private const val PENDING_HIDE_TIMEOUT_MS = 60_000L

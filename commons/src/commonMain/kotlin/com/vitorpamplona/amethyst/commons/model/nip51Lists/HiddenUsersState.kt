@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -53,15 +54,26 @@ class HiddenUsersState(
 ) {
     var transientHiddenUsers: MutableStateFlow<Set<String>> = MutableStateFlow(setOf())
 
+    /**
+     * Users this device is muting right now. They are hidden from the tap on, while the mute list
+     * is decrypted, edited, encrypted and signed (seconds with a remote signer), and stay hidden
+     * until the signed list names them, or come back if the mute fails. Kept apart from
+     * [transientHiddenUsers], which counts as spam on the settings screen.
+     */
+    val pendingHiddenUsers: MutableStateFlow<Set<String>> = MutableStateFlow(setOf())
+
+    private val transientAndPending = combine(transientHiddenUsers, pendingHiddenUsers, ::Pair)
+
     private fun assembleLiveHiddenUsers(
         blockList: List<MuteTag>,
         muteList: List<MuteTag>,
         transientHiddenUsers: Set<String>,
+        pendingHiddenUsers: Set<String>,
         listWords: Set<String>,
         showSensitiveContent: Boolean?,
         maxHashtagLimit: Int,
     ): LiveHiddenUsers {
-        val hiddenUsers = blockList.mapNotNullTo(mutableSetOf()) { if (it is UserTag) it.pubKey else null } + muteList.mapNotNull { if (it is UserTag) it.pubKey else null }
+        val hiddenUsers = blockList.mapNotNullTo(mutableSetOf()) { if (it is UserTag) it.pubKey else null } + muteList.mapNotNull { if (it is UserTag) it.pubKey else null } + pendingHiddenUsers
         val hiddenWords = blockList.mapNotNullTo(mutableSetOf()) { if (it is WordTag) it.word else null } + muteList.mapNotNull { if (it is WordTag) it.word else null }
         val hiddenHashtags = blockList.mapNotNullTo(mutableSetOf()) { if (it is HashtagTag) it.hashtag.lowercase() else null } + muteList.mapNotNull { if (it is HashtagTag) it.hashtag.lowercase() else null }
         val mutedThreads = muteList.mapNotNullTo(mutableSetOf()) { if (it is EventTag) it.eventId else null }
@@ -116,17 +128,18 @@ class HiddenUsersState(
         combine(
             blockList,
             muteList,
-            transientHiddenUsers,
+            transientAndPending,
             appliedListWordsFlow,
             securitySettingsFlow,
-        ) { blockList, muteList, transientHiddenUsers, listWords, (showSensitiveContent, maxHashtagLimit) ->
-            assembleLiveHiddenUsers(blockList, muteList, transientHiddenUsers, listWords, showSensitiveContent, maxHashtagLimit)
+        ) { blockList, muteList, (transientHiddenUsers, pendingHiddenUsers), listWords, (showSensitiveContent, maxHashtagLimit) ->
+            assembleLiveHiddenUsers(blockList, muteList, transientHiddenUsers, pendingHiddenUsers, listWords, showSensitiveContent, maxHashtagLimit)
         }.onStart {
             emit(
                 assembleLiveHiddenUsers(
                     blockList.value,
                     muteList.value,
                     transientHiddenUsers.value,
+                    pendingHiddenUsers.value,
                     appliedListWords(subscribedMuteSets.value),
                     settings.syncedSettings.security.showSensitiveContent.value,
                     settings.syncedSettings.security.maxHashtagLimit.value,
@@ -162,6 +175,21 @@ class HiddenUsersState(
     }
 
     fun isHidden(pubkeyHex: HexKey) = pubkeyHex in transientHiddenUsers.value
+
+    /** Hides [pubkeyHex] at once, while a mute of them is being signed. */
+    fun beginHide(pubkeyHex: HexKey) {
+        pendingHiddenUsers.update { it + pubkeyHex }
+    }
+
+    /** Ends what [beginHide] started: the mute list names them now, or the mute failed. */
+    fun endHide(pubkeyHex: HexKey) {
+        pendingHiddenUsers.update { it - pubkeyHex }
+    }
+
+    /** Suspends until the decrypted mute list names [pubkeyHex]. */
+    suspend fun awaitMuted(pubkeyHex: HexKey) {
+        muteList.first { list -> list.any { it is UserTag && it.pubKey == pubkeyHex } }
+    }
 
     companion object {
         /** The words of the [sets] whose state applies, in their order. */

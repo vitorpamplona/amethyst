@@ -319,9 +319,7 @@ open class NestNewMessageViewModel :
         // this matches what the original slim composer was doing via
         // `account.signAndComputeBroadcast(...)`.
         accountViewModel.account.signAndComputeBroadcast(template)
-        accountViewModel.viewModelScope.launch(Dispatchers.IO) {
-            accountViewModel.account.deleteDraftIgnoreErrors(draftToDelete)
-        }
+        accountViewModel.account.deleteDraftInBackground(draftToDelete)
     }
 
     suspend fun sendDraftSync() {

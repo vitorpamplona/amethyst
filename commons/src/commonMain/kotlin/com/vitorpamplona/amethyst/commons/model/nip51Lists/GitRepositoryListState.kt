@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
+import com.vitorpamplona.amethyst.commons.util.throttleLatest
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
@@ -39,7 +40,6 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
@@ -73,7 +73,7 @@ class GitRepositoryListState(
         getListFlow()
             .map { publicAddresses(it.note) }
             .onStart { emit(publicAddresses(repositoryList)) }
-            .debounce(100)
+            .throttleLatest(100)
             .flowOn(Dispatchers.IO)
             .stateIn(scope, SharingStarted.Eagerly, emptySet())
 
@@ -81,7 +81,7 @@ class GitRepositoryListState(
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     val privateRepositoryAddressSet: StateFlow<Set<Address>> =
         getListFlow()
-            .debounce(100)
+            .throttleLatest(100)
             .mapLatest { state -> privateAddresses(state.note) }
             .flowOn(Dispatchers.IO)
             .stateIn(scope, SharingStarted.Eagerly, emptySet())
