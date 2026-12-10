@@ -30,7 +30,7 @@ import androidx.compose.ui.Modifier
  * Two panes side by side, [first] taking [splitFraction] of the width. On Android the split
  * follows a vertical fold or hinge when the device has one (Accompanist's fold-aware TwoPane);
  * elsewhere it is a plain proportional split. With [onDividerDrag], the line between them is a
- * [PaneSplitter] the user drags (in dp, positive to the right), except along a fold.
+ * [PaneSplitter] the user drags, except along a fold: [PaneSplitter] says what its dp mean.
  */
 @Composable
 expect fun HorizontalTwoPane(

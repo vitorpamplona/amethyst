@@ -43,61 +43,58 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * A pane held at its widest stops the line while the pointer runs on; dragging back, the line
- * stays put until the pointer is over it again, then follows it.
+ * A pane held at its widest stops the line while the pointer runs on; dragging back leaves it
+ * there until the pointer is over it again, then the line follows.
  */
 class PaneSplitterDragTest {
     @get:Rule
     val compose = createComposeRule()
 
-    @Test
-    fun lineWaitsForThePointerAfterHittingALimit() {
-        var width by mutableFloatStateOf(150f)
+    private var width by mutableFloatStateOf(150f)
+
+    /** A pane between 100 and 200 dp, resized the way the app's panes are: from the width it last composed. */
+    private fun setPane() {
         // A Retina screen's density: at 1x the hairline rounds to no width, and the strip is not hit.
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(2f)) {
                 Row(Modifier.size(400.dp)) {
-                    Box(Modifier.width(width.dp).fillMaxHeight())
+                    val composed = width
+                    Box(Modifier.width(composed.dp).fillMaxHeight())
                     PaneSplitter(
-                        onDrag = { width = (width + it).coerceIn(100f, 200f) },
+                        onDrag = { width = (composed + it).coerceIn(100f, 200f) },
                         modifier = Modifier.testTag("splitter"),
                     )
                 }
             }
         }
+    }
 
-        val splitter = compose.onNodeWithTag("splitter")
-        splitter.performTouchInput { down(center) }
-        // Each move is 10 dp. 100 dp right: the line follows to the limit at 200, the pointer ends 50 dp past it.
-        repeat(10) {
-            splitter.performTouchInput { moveBy(Offset(20f, 0f)) }
-            compose.waitForIdle()
-        }
-        assertEquals(200f, width, 1f)
-
-        // 30 dp back: still right of the line, which stays at the limit.
-        repeat(3) {
-            splitter.performTouchInput { moveBy(Offset(-20f, 0f)) }
-            compose.waitForIdle()
-        }
-        assertEquals(200f, width, 1f)
-
-        // 40 dp more: the pointer crosses the line at 200 and drags it 20 past, to 180.
-        repeat(4) {
-            splitter.performTouchInput { moveBy(Offset(-20f, 0f)) }
-            compose.waitForIdle()
-        }
-        assertEquals(180f, width, 1f)
-        splitter.performTouchInput { up() }
+    /** Moves the pointer [steps] times by [dp] (2 px each at this density), letting a frame pass after each. */
+    private fun move(
+        steps: Int,
+        dp: Float,
+    ) = repeat(steps) {
+        compose.onNodeWithTag("splitter").performTouchInput { moveBy(Offset(dp * 2f, 0f)) }
+        compose.waitForIdle()
     }
 
     @Test
-    fun followMovesOnlyPastTheGrabPoint() {
-        assertEquals(10f, splitterFollow(offset = 10f, moved = 10f))
-        assertEquals(0f, splitterFollow(offset = 40f, moved = -10f))
-        assertEquals(-5f, splitterFollow(offset = -5f, moved = -10f))
-        assertEquals(0f, splitterFollow(offset = -40f, moved = 10f))
-        assertEquals(3f, splitterFollow(offset = 3f, moved = 10f))
-        assertEquals(-10f, splitterFollow(offset = -12f, moved = -10f))
+    fun lineWaitsForThePointerAfterHittingALimit() {
+        setPane()
+        val splitter = compose.onNodeWithTag("splitter")
+        splitter.performTouchInput { down(center) }
+
+        // 100 dp right: the line follows to the limit at 200, the pointer ends 50 dp past it.
+        move(10, 10f)
+        assertEquals(200f, width, 1f)
+
+        // 30 dp back: still right of the line, which stays at the limit.
+        move(3, -10f)
+        assertEquals(200f, width, 1f)
+
+        // 40 dp more: the pointer crosses the line at 200 and takes it 20 past, to 180.
+        move(4, -10f)
+        assertEquals(180f, width, 1f)
+        splitter.performTouchInput { up() }
     }
 }

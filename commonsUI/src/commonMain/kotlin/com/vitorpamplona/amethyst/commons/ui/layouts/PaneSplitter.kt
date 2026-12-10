@@ -40,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -52,11 +51,14 @@ private val GrabWidth = 9.dp
 /**
  * The line between two side-by-side panes, which the user drags sideways to resize them. It takes
  * the layout width of a plain divider, so the panes sit where they did, but it can be grabbed a few
- * dp to either side, over the panes' edges. [onDrag] gets each move in dp, positive to the right.
- * The line thickens and takes the accent color while hovered or dragged.
+ * dp to either side, over the panes' edges. The line thickens and takes the accent color while
+ * hovered or dragged.
  *
- * When a pane stops the line at its limit, the pointer runs on past it; coming back, the line
- * waits until the pointer is over the spot it grabbed again (see [splitterFollow]).
+ * [onDrag] gets how far, in dp and positive to the right, the pointer is from the spot it grabbed
+ * on the line as last laid out: the caller adds it to the width it last composed. That holds the
+ * line under the pointer even when several moves arrive before the next frame (each one just aims
+ * at the latest pointer), and when a pane stops the line at its limit while the pointer runs on,
+ * coming back leaves the pane at the limit until the pointer is over the line again.
  */
 @Composable
 fun PaneSplitter(
@@ -92,12 +94,11 @@ fun PaneSplitter(
                             ?: return@awaitEachGesture
                     dragging = true
                     try {
-                        // The whole way since the press, so the line sits under the pointer from the start.
                         currentOnDrag((start.position.x - grabX).toDp().value)
                         horizontalDrag(start.id) { change ->
-                            val move = splitterFollow(change.position.x - grabX, change.positionChange().x)
                             change.consume()
-                            if (move != 0f) currentOnDrag(move.toDp().value)
+                            val offset = change.position.x - grabX
+                            if (offset != 0f) currentOnDrag(offset.toDp().value)
                         }
                     } finally {
                         dragging = false
@@ -111,24 +112,6 @@ fun PaneSplitter(
         } else {
             VerticalDivider(thickness = DividerThickness)
         }
-    }
-}
-
-/**
- * How far to move the line for a pointer move of [moved] px that leaves the pointer [offset] px
- * from the point it grabbed (positive: to the right of it). Moving away from that point, the line
- * takes the whole move; heading back toward it, after a pane held the line at a limit while the
- * pointer ran on, the line holds until the pointer reaches it and then moves only by the part past it.
- */
-internal fun splitterFollow(
-    offset: Float,
-    moved: Float,
-): Float {
-    val before = offset - moved
-    return when {
-        moved < 0f && before > 0f -> minOf(0f, offset)
-        moved > 0f && before < 0f -> maxOf(0f, offset)
-        else -> moved
     }
 }
 
