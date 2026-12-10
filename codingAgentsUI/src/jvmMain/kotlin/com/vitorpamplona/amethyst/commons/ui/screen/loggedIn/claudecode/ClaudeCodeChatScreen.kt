@@ -109,7 +109,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.vitorpamplona.agents.ImageInput
 import com.vitorpamplona.agents.PermissionDecision
 import com.vitorpamplona.agents.PermissionMode
@@ -371,12 +374,17 @@ fun ClaudeCodeChatScreen(
     val planUsage by viewModel.planUsage.collectAsStateWithLifecycle()
     var showPlanUsage by remember { mutableStateOf(false) }
     if (showPlanUsage) PlanUsageDialog(onDismiss = { showPlanUsage = false })
-    // Read again now and then while the chat is on screen: the chat's own turns keep it fresh, so
-    // this starts the agent's program only for a chat left idle, or after a limit reset.
-    LaunchedEffect(viewModel) {
-        while (true) {
-            viewModel.refreshPlanUsageIfStale()
-            delay(PLAN_USAGE_CHECK_MS)
+    // Read again now and then while the window shows (not minimized or in the tray): the chat's own turns keep it fresh,
+    // so this starts the agent's program only for a chat left idle, or after a limit reset. The
+    // first look waits a little, for what the chat's own agent reports as it opens (Codex reads it).
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            delay(PLAN_USAGE_FIRST_CHECK_MS)
+            while (true) {
+                viewModel.refreshPlanUsageIfStale()
+                delay(PLAN_USAGE_CHECK_MS)
+            }
         }
     }
     val rows by ClaudeCodeService.shared.rows.collectAsStateWithLifecycle()
@@ -766,6 +774,7 @@ fun ClaudeCodeChatScreen(
 
 /** How often an open chat checks whether its plan usage needs reading again ([PlanUsageStore.STALE_MS] decides). */
 private const val PLAN_USAGE_CHECK_MS = 60_000L
+private const val PLAN_USAGE_FIRST_CHECK_MS = 10_000L
 
 /** How a hashtag link reaches the chat from the Markdown renderer. */
 private const val HASHTAG_LINK = "nostr:hashtag?id="

@@ -104,4 +104,28 @@ class PlanUsageTest {
         val full = session.copy(usedPercent = 10, limited = true)
         assertEquals(full, PlanUsage(listOf(week.copy(usedPercent = 90), full), 0).tightest)
     }
+
+    @Test
+    fun aWindowWhoseResetPassedIsDroppedWhenAReadingLeavesItOut() {
+        // The session reset at 1_500 s; a reading at 1_600 s mentions only the week.
+        val known = PlanUsage(listOf(week, session), updatedAt = 1_000_000)
+        val merged = known.mergedWith(PlanUsage(listOf(week.copy(usedPercent = 25)), updatedAt = 1_600_000))
+        assertEquals(listOf("seven_day"), merged.windows.map { it.key })
+    }
+
+    @Test
+    fun aCompleteReadingReplacesEveryWindow() {
+        val known = PlanUsage(listOf(week, session), updatedAt = 1_000_000)
+        val merged = known.mergedWith(PlanUsage(listOf(week.copy(usedPercent = 25)), updatedAt = 1_100_000), complete = true)
+        assertEquals(listOf(week.copy(usedPercent = 25)), merged.windows)
+    }
+
+    @Test
+    fun aWindowNamedDifferentlyReplacesTheSameLimit() {
+        val opus = PlanUsageWindow("seven_day_opus", PlanUsageWindow.WEEK_MINUTES, "Opus", 40, 2_000)
+        val known = PlanUsage(listOf(week, opus), updatedAt = 1_000_000)
+        val fresh = opus.copy(key = "seven_day_opus_4", scope = "opus", usedPercent = 45)
+        val merged = known.mergedWith(PlanUsage(listOf(fresh), updatedAt = 1_100_000))
+        assertEquals(listOf("seven_day", "seven_day_opus_4"), merged.windows.map { it.key })
+    }
 }

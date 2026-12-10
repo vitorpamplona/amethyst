@@ -42,10 +42,13 @@ object CodexPlanUsage {
         answer: JsonObject,
         nowMillis: Long = System.currentTimeMillis(),
     ): PlanUsage? {
+        // Each snapshot under its id in the map, which names it when the snapshot itself doesn't.
         val snapshots =
-            (answer["rateLimitsByLimitId"] as? JsonObject)?.values?.mapNotNull { it as? JsonObject }?.takeIf { it.isNotEmpty() }
-                ?: listOfNotNull(answer["rateLimits"] as? JsonObject)
-        return usage(snapshots.flatMap(::windows), nowMillis, snapshots.firstNotNullOfOrNull { it.text("planType") })
+            (answer["rateLimitsByLimitId"] as? JsonObject)
+                ?.mapNotNull { (id, snapshot) -> (snapshot as? JsonObject)?.let { id to it } }
+                ?.takeIf { it.isNotEmpty() }
+                ?: listOfNotNull((answer["rateLimits"] as? JsonObject)?.let { null to it })
+        return usage(snapshots.flatMap { (id, snapshot) -> windows(snapshot, id) }, nowMillis, snapshots.firstNotNullOfOrNull { it.second.text("planType") })
     }
 
     /** The params of [UPDATED]: one snapshot, often only the limit a request counted against. */
@@ -54,7 +57,7 @@ object CodexPlanUsage {
         nowMillis: Long = System.currentTimeMillis(),
     ): PlanUsage? {
         val snapshot = params["rateLimits"] as? JsonObject
-        return usage(snapshot?.let(::windows).orEmpty(), nowMillis, snapshot?.text("planType"))
+        return usage(snapshot?.let { windows(it) }.orEmpty(), nowMillis, snapshot?.text("planType"))
     }
 
     private fun usage(
@@ -63,8 +66,11 @@ object CodexPlanUsage {
         plan: String?,
     ) = windows.takeIf { it.isNotEmpty() }?.let { PlanUsage(it.sortedWith(PlanUsageWindow.ORDER), nowMillis, plan) }
 
-    private fun windows(snapshot: JsonObject): List<PlanUsageWindow> {
-        val id = snapshot.text("limitId") ?: DEFAULT_LIMIT
+    private fun windows(
+        snapshot: JsonObject,
+        mapId: String? = null,
+    ): List<PlanUsageWindow> {
+        val id = snapshot.text("limitId") ?: mapId ?: DEFAULT_LIMIT
         // The default limit counts everything; another one is a product or model of its own.
         val scope = if (id == DEFAULT_LIMIT) null else snapshot.text("limitName") ?: id
         return listOf("primary", "secondary").mapNotNull { slot ->

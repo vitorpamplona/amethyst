@@ -354,6 +354,13 @@ class ClaudeChat internal constructor(
     private val sendsInFlight = AtomicInteger(0)
     private var connection: AgentConnection? = null
 
+    /**
+     * Whether [connection] runs as the user's own account on this computer. A container's agent,
+     * or one given a home of its own, may be signed in to another, so its plan usage isn't theirs.
+     */
+    @Volatile
+    private var ownAccount = true
+
     /** Until the CLI names the copy's own session, the process starts with `--fork-session`. */
     private var forkOnStart = fork && resumeSessionId != null
 
@@ -846,6 +853,7 @@ class ClaudeChat internal constructor(
                 return@withLock null
             }
             connection = started
+            ownAccount = options.container == null && options.environment.keys.none { it in ACCOUNT_HOMES }
             val info = started.info
             if (info != null) remember(info)
             publish { it.copy(status = ChatStatus.WORKING, commands = info?.commands ?: it.commands, models = info?.models ?: it.models) }
@@ -1058,7 +1066,7 @@ class ClaudeChat internal constructor(
             }
 
             is AgentEvent.PlanUsageUpdated -> {
-                onPlanUsage(event.usage)
+                if (ownAccount) onPlanUsage(event.usage)
             }
 
             is AgentEvent.ContextUsage -> {
@@ -1142,6 +1150,9 @@ class ClaudeChat internal constructor(
     companion object {
         /** The CLI command that empties the conversation and starts a new session. */
         const val CLEAR_COMMAND = "/clear"
+
+        /** The variables that point an agent at another account's sign-in: Claude Code's and Codex's. */
+        val ACCOUNT_HOMES = setOf("CLAUDE_CONFIG_DIR", "CODEX_HOME")
 
         /** The X display and desktop-run folder of chat [key] inside its container. */
         fun displayOf(key: String): Map<String, String> {

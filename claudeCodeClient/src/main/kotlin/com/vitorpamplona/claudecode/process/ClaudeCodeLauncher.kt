@@ -163,7 +163,13 @@ class ClaudeCodeLauncher(
     ): ClaudeCodeConnection {
         val process = options.container?.let { startIn(it, options) } ?: startHere(options)
         val connection = ClaudeCodeConnection(ProcessTransport(process), scope, options.sdkMcpServers, options.commandGuard)
-        connection.initialize()
+        try {
+            connection.initialize()
+        } catch (e: Throwable) {
+            // Cancelled or failed while it says hello: no one holds the connection to end it.
+            connection.kill()
+            throw e
+        }
         return connection
     }
 

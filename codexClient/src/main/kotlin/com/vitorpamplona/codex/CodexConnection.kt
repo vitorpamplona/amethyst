@@ -282,7 +282,8 @@ class CodexConnection(
         threadId = id
         output.send(AgentEvent.SessionStarted(id, answer.text("model") ?: thread.text("model"), mode))
         // Codex says how much of the plan is left only after a turn: read it now for the chat that opens.
-        scope.launch { planUsage()?.let { output.send(AgentEvent.PlanUsageUpdated(it)) } }
+        // trySend: the chat may have closed, and the output with it, before the answer came.
+        scope.launch { planUsage()?.let { output.trySend(AgentEvent.PlanUsageUpdated(it)) } }
     }
 
     /**

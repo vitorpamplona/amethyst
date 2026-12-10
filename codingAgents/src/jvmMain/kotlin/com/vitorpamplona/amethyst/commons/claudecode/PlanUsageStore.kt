@@ -60,6 +60,17 @@ class PlanUsageStore(
     /** When each agent was last asked, so screens opening together don't start a program each. */
     private val askedAt = ConcurrentHashMap<String, Long>()
 
+    /** How each agent's last read ended, whatever it found, so [refreshIfStale] waits from there. */
+    private val lastRead = ConcurrentHashMap<String, Read>()
+
+    private class Read(
+        val at: Long,
+        /** Answered, but with no plan: an API key. */
+        val noPlan: Boolean = false,
+        /** How many reads in a row failed. */
+        val failures: Int = 0,
+    )
+
     /** A chat of [agentId] reported [usage]: merged over what was known, since it may hold only some windows. */
     fun report(
         agentId: String,
@@ -85,12 +96,18 @@ class PlanUsageStore(
             _refreshing.update { it + agent.id }
             scope.launch(Dispatchers.IO) {
                 try {
-                    agent.planUsage()?.let { report(agent.id, it) }
+                    val read = agent.planUsage()
+                    _usage.update { all ->
+                        // A read lists every window the plan has; none at all is no plan (any more).
+                        if (read == null) all - agent.id else all + (agent.id to (all[agent.id]?.mergedWith(read, complete = true) ?: read))
+                    }
+                    lastRead[agent.id] = Read(clock(), noPlan = read == null)
                     _failed.update { it - agent.id }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.w(TAG, "Could not read ${agent.id}'s plan usage", e)
+                    lastRead[agent.id] = Read(clock(), failures = (lastRead[agent.id]?.failures ?: 0) + 1)
                     _failed.update { it + agent.id }
                 } finally {
                     _refreshing.update { it - agent.id }
@@ -101,14 +118,26 @@ class PlanUsageStore(
 
     /**
      * Reads [agent]'s usage again when what is known is older than [STALE_MS], or a window's reset
-     * has passed since: a chat on screen calls it now and then. A chat's own turns keep it fresh,
-     * so a busy chat starts no program for it.
+     * has passed since it was read: a chat on screen calls it now and then. A chat's own turns keep
+     * it fresh, so a busy chat starts no program for it. An agent with no plan is asked again only
+     * after [NO_PLAN_MS], and one whose reads fail waits longer after each failure.
      */
     fun refreshIfStale(agent: AgentBackend) {
         val known = _usage.value[agent.id]
+        val read = lastRead[agent.id]
         val now = clock()
-        val stale = known == null || now - known.updatedAt > STALE_MS || known.windows.any { it.hasResetBy(now) }
-        if (stale) refresh(listOf(agent))
+        val since = maxOf(known?.updatedAt ?: 0, read?.at ?: 0)
+        val wait =
+            when {
+                read == null -> STALE_MS
+                read.failures > 0 -> minOf(STALE_MS shl minOf(read.failures - 1, 4), MAX_BACKOFF_MS)
+                read.noPlan && known == null -> NO_PLAN_MS
+                else -> STALE_MS
+            }
+        val nothingYet = known == null && read == null
+        // Only a reset after the last reading counts: one the agent still reports as passed won't move by asking again.
+        val resetSince = known != null && known.windows.any { it.hasResetBy(now) && !it.hasResetBy(since) }
+        if (nothingYet || now - since > wait || resetSince) refresh(listOf(agent))
     }
 
     companion object {
@@ -117,5 +146,11 @@ class PlanUsageStore(
 
         /** How old a reading may get on screen before it is read again. */
         const val STALE_MS = 5 * 60_000L
+
+        /** How long an agent that answered with no plan waits before it is asked again. */
+        const val NO_PLAN_MS = 60 * 60_000L
+
+        /** The longest wait after reads that keep failing. */
+        const val MAX_BACKOFF_MS = 60 * 60_000L
     }
 }

@@ -145,4 +145,90 @@ class PlanUsageStoreTest {
         assertEquals(2, agent.reads.get())
         scope.cancel()
     }
+
+    @Test
+    fun noPlanIsNotAskedEveryMinuteAndClearsAnOldReading() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        var now = 1_000_000L
+        val store = PlanUsageStore(scope, clock = { now })
+        store.report("fake", PlanUsage(listOf(week), now - PlanUsageStore.STALE_MS - 1))
+        val agent = FakeAgent { null }
+        store.refreshIfStale(agent)
+        store.awaitIdle()
+        assertEquals(1, agent.reads.get())
+        // Signed in with an API key now: the old plan's reading goes.
+        assertTrue(store.usage.value.isEmpty())
+        repeat(10) {
+            now += PlanUsageStore.REFRESH_INTERVAL_MS + 1
+            store.refreshIfStale(agent)
+            store.awaitIdle()
+        }
+        assertEquals(1, agent.reads.get())
+        now += PlanUsageStore.NO_PLAN_MS
+        store.refreshIfStale(agent)
+        store.awaitIdle()
+        assertEquals(2, agent.reads.get())
+        scope.cancel()
+    }
+
+    @Test
+    fun failingReadsWaitLongerEachTime() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        var now = 1_000_000L
+        val store = PlanUsageStore(scope, clock = { now })
+        val agent = FakeAgent { throw IOException("timed out") }
+        store.refreshIfStale(agent)
+        store.awaitIdle()
+        now += PlanUsageStore.REFRESH_INTERVAL_MS + 1
+        store.refreshIfStale(agent)
+        store.awaitIdle()
+        assertEquals(1, agent.reads.get())
+        // After one failure, it waits STALE_MS; after two, twice that.
+        now += PlanUsageStore.STALE_MS
+        store.refreshIfStale(agent)
+        store.awaitIdle()
+        assertEquals(2, agent.reads.get())
+        now += PlanUsageStore.STALE_MS + 1
+        store.refreshIfStale(agent)
+        store.awaitIdle()
+        assertEquals(2, agent.reads.get())
+        now += PlanUsageStore.STALE_MS
+        store.refreshIfStale(agent)
+        store.awaitIdle()
+        assertEquals(3, agent.reads.get())
+        scope.cancel()
+    }
+
+    @Test
+    fun aResetTheAgentStillReportsAsPassedIsNotReadEveryMinute() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        var now = 1_000_000L
+        val store = PlanUsageStore(scope, clock = { now })
+        val agent = FakeAgent { PlanUsage(listOf(week.copy(resetsAt = 1)), now) }
+        store.refreshIfStale(agent)
+        store.awaitIdle()
+        now += PlanUsageStore.REFRESH_INTERVAL_MS + 1
+        store.refreshIfStale(agent)
+        store.awaitIdle()
+        assertEquals(1, agent.reads.get())
+        scope.cancel()
+    }
+
+    @Test
+    fun aReadDropsWindowsItNoLongerLists() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val now = 1_000_000L
+        val store = PlanUsageStore(scope, clock = { now })
+        val opus = PlanUsageWindow("seven_day_opus", PlanUsageWindow.WEEK_MINUTES, "Opus", 50, resetsAt = 10_000)
+        store.report("fake", PlanUsage(listOf(week, opus), now - 1))
+        store.refresh(listOf(FakeAgent { PlanUsage(listOf(week.copy(usedPercent = 30)), now) }))
+        store.awaitIdle()
+        assertEquals(
+            listOf("seven_day" to 30),
+            store.usage.value["fake"]!!
+                .windows
+                .map { it.key to it.usedPercent },
+        )
+        scope.cancel()
+    }
 }

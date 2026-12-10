@@ -56,6 +56,19 @@ class CodexPlanUsageTest {
     }
 
     @Test
+    fun aSnapshotWithoutItsIdTakesTheMapsKey() {
+        val answer =
+            json(
+                """{"rateLimitsByLimitId":{"codex":$snapshot,""" +
+                    """"codex_other":{"limitId":null,"limitName":null,"primary":{"usedPercent":100,"windowDurationMins":300,"resetsAt":1797000000}}}}""",
+            )
+        val usage = CodexPlanUsage.fromRead(answer, nowMillis = 1L)!!
+        val other = usage.windows.single { it.key == "codex_other:primary" }
+        assertEquals("codex_other", other.scope)
+        assertEquals(12, usage.windows.single { it.key == "codex:primary" }.usedPercent)
+    }
+
+    @Test
     fun aFreePlanHasOneMonthlyWindow() {
         // codex-cli 2026-12 (the ChatGPT app's), signed in to a free ChatGPT account; the account id removed.
         val free =

@@ -46,13 +46,21 @@ data class PlanUsage(
 
     /**
      * This usage with [newer]'s windows over it: an agent often reports only the window a request
-     * counted against, and the others stay as last read.
+     * counted against, and the others stay as last read, unless their reset has passed by then.
+     * A [complete] reading lists every window the plan has, so the ones it leaves out are gone.
+     * A window matches an old one by key, or else by length and model: the two sources of one
+     * agent may name a window differently.
      */
-    fun mergedWith(newer: PlanUsage): PlanUsage {
+    fun mergedWith(
+        newer: PlanUsage,
+        complete: Boolean = false,
+    ): PlanUsage {
         val byKey = LinkedHashMap<String, PlanUsageWindow>()
-        windows.forEach { byKey[it.key] = it }
+        if (!complete) windows.forEach { if (!it.hasResetBy(newer.updatedAt)) byKey[it.key] = it }
         newer.windows.forEach { fresh ->
-            val old = byKey[fresh.key]?.takeUnless { it.hasResetBy(newer.updatedAt) }
+            val match = windows.firstOrNull { it.key == fresh.key } ?: windows.firstOrNull { it.sameLimitAs(fresh) }
+            match?.let { byKey.remove(it.key) }
+            val old = match?.takeUnless { it.hasResetBy(newer.updatedAt) }
             byKey[fresh.key] =
                 when {
                     old == null -> {
@@ -103,6 +111,9 @@ data class PlanUsageWindow(
 ) {
     /** Whether the window started over by [nowMillis]. */
     fun hasResetBy(nowMillis: Long): Boolean = resetsAt != null && resetsAt * 1000 <= nowMillis
+
+    /** Whether [other] counts the same limit: as long, over the same model. */
+    fun sameLimitAs(other: PlanUsageWindow): Boolean = minutes != null && minutes == other.minutes && scope.equals(other.scope, ignoreCase = true)
 
     /** The window just after its reset: empty, and when it resets next is unknown. */
     fun startedOver(): PlanUsageWindow = copy(usedPercent = 0, resetsAt = null, resetsText = null, limited = false, approximate = false)

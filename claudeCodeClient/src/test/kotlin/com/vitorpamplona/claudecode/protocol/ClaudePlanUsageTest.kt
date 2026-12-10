@@ -22,6 +22,8 @@ package com.vitorpamplona.claudecode.protocol
 
 import com.vitorpamplona.agents.AgentEvent
 import com.vitorpamplona.agents.PlanUsageWindow
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlin.test.Test
@@ -60,7 +62,7 @@ class ClaudePlanUsageTest {
         assertEquals(100, session.usedPercent)
         assertTrue(session.limited)
         assertEquals("Opus", opus.scope)
-        assertEquals(42, opus.usedPercent)
+        assertEquals(41, opus.usedPercent)
         assertEquals(session, usage.tightest)
     }
 
@@ -113,5 +115,19 @@ class ClaudePlanUsageTest {
         val usage = ClaudePlanUsage.fromUsageText("Current week (all models): 40% used · resets in 3 days", now)!!
         assertNull(usage.windows.single().resetsAt)
         assertEquals("in 3 days", usage.windows.single().resetsText)
+    }
+
+    @Test
+    fun aModelsWeekInTextHasTheEventsKey() {
+        val usage = ClaudePlanUsage.fromUsageText("Current week (Sonnet only): 30% used", now)!!
+        assertEquals("seven_day_sonnet", usage.windows.single().key)
+        assertEquals("Sonnet", usage.windows.single().scope)
+    }
+
+    @Test
+    fun theEventsFigureIsRoundedDown() {
+        val info = """{"unifiedWindows":{"seven_day":{"utilization":0.29},"five_hour":{"utilization":0.999}}}"""
+        val usage = ClaudePlanUsage.fromEvent(Json.parseToJsonElement(info).jsonObject, 0)!!
+        assertEquals(listOf(99, 29), usage.windows.map { it.usedPercent })
     }
 }

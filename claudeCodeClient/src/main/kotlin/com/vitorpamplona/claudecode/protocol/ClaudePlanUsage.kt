@@ -31,7 +31,7 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.TextStyle
 import java.util.Locale
-import kotlin.math.roundToInt
+import kotlin.math.floor
 
 /**
  * Claude Code's plan limits, from the two places it gives them: the `rate_limit_event` it writes
@@ -67,7 +67,9 @@ object ClaudePlanUsage {
     ): PlanUsageWindow? {
         val limited = status == "rejected"
         // A window with no figure is only worth showing when it is full.
-        val percent = utilization?.let { (it * 100).roundToInt().coerceIn(0, 100) } ?: if (limited) 100 else return null
+        // Rounded down, as `/usage` does, so the two differ only by the event's coarser figure. The
+        // epsilon keeps 0.29 * 100 = 28.999… at 29.
+        val percent = utilization?.let { floor(it * 100 + 1e-6).toInt().coerceIn(0, 100) } ?: if (limited) 100 else return null
         val (minutes, scope) = shapeOf(key)
         // Two decimals, rounded down: `/usage` may read a point higher for the same usage.
         return PlanUsageWindow(key, minutes, scope, percent, resetsAt, limited = limited, approximate = utilization != null)
@@ -102,7 +104,8 @@ object ClaudePlanUsage {
                 .mapNotNull { line ->
                     val match = USAGE_LINE.matchEntire(line) ?: return@mapNotNull null
                     val (period, rawScope, percent, resets) = match.destructured
-                    val scope = rawScope.takeUnless { it.isBlank() || it.equals("all models", ignoreCase = true) }
+                    // "Sonnet only" is the event's `seven_day_sonnet`: the same key, so the two readings meet.
+                    val scope = rawScope.replace(ONLY, "").takeUnless { it.isBlank() || it.equals("all models", ignoreCase = true) }
                     val session = period.equals("session", ignoreCase = true)
                     val base = if (session) "five_hour" else "seven_day"
                     val key = scope?.let { base + "_" + it.lowercase(Locale.ROOT).replace(' ', '_') } ?: base
@@ -119,6 +122,8 @@ object ClaudePlanUsage {
                 }.toList()
         return windows.takeIf { it.isNotEmpty() }?.let { PlanUsage(it.sortedWith(PlanUsageWindow.ORDER), now.toInstant().toEpochMilli()) }
     }
+
+    private val ONLY = Regex("""\s+only$""", RegexOption.IGNORE_CASE)
 
     /** `Dec 13 at 4am (America/New_York)`, `3:30pm (Europe/Paris)` */
     private val RESET = Regex("""^(?:([A-Za-z]{3})[a-z]*\.? (\d{1,2}),?(?: at)? )?(\d{1,2})(?::(\d{2}))?\s*([ap]m)(?: \(([^)]+)\))?$""", RegexOption.IGNORE_CASE)
