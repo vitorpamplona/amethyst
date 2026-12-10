@@ -141,7 +141,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.toasts.ToastSeverity
 import com.vitorpamplona.amethyst.commons.ui.note.platform.LoadCityName
 import com.vitorpamplona.amethyst.commons.ui.platform.AroundMeLocationLabel
 import com.vitorpamplona.amethyst.commons.ui.platform.GeohashLocationPickerDialog
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.dvms.rememberDvmHeartbeatFresh
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.dvms.rememberDvmMayBeDown
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.Font14SP
 import com.vitorpamplona.amethyst.commons.ui.theme.Size16Modifier
@@ -227,18 +227,18 @@ fun FeedFilterSpinner(
                     } else {
                         val favoriteAlgoFeedAddress = (selected?.name as? FavoriteAlgoFeedName)?.note?.address
                         if (favoriteAlgoFeedAddress != null) {
-                            val heartbeatFresh by rememberDvmHeartbeatFresh(favoriteAlgoFeedAddress, accountViewModel)
+                            val mayBeDown by rememberDvmMayBeDown(favoriteAlgoFeedAddress, accountViewModel)
                             val offlineLabel = stringRes(Res.string.dvm_offline)
                             Text(
-                                text = if (heartbeatFresh) currentText else "$currentText \u2022",
-                                color = if (heartbeatFresh) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant,
+                                text = if (mayBeDown) "$currentText \u2022" else currentText,
+                                color = if (mayBeDown) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier =
-                                    if (heartbeatFresh) {
-                                        Modifier
-                                    } else {
+                                    if (mayBeDown) {
                                         Modifier.semantics { contentDescription = "$currentText, $offlineLabel" }
+                                    } else {
+                                        Modifier
                                     },
                             )
                         } else {
@@ -463,27 +463,27 @@ fun RenderOption(
             val noteState by observeNote(backed.note, accountViewModel)
             val name = displayName(option)
             val appDefAddress = (option as? FavoriteAlgoFeedName)?.note?.address
-            val heartbeatFresh =
+            val mayBeDown =
                 if (appDefAddress != null) {
-                    rememberDvmHeartbeatFresh(appDefAddress, accountViewModel).value
+                    rememberDvmMayBeDown(appDefAddress, accountViewModel).value
                 } else {
-                    true
+                    false
                 }
             val offlineLabel = stringRes(Res.string.dvm_offline)
             Text(
-                text = if (heartbeatFresh) name else "$name \u2022",
+                text = if (mayBeDown) "$name \u2022" else name,
                 fontSize = Font14SP,
                 color =
-                    if (heartbeatFresh) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
+                    if (mayBeDown) {
                         MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
                     },
                 modifier =
-                    if (heartbeatFresh) {
-                        Modifier
-                    } else {
+                    if (mayBeDown) {
                         Modifier.semantics { contentDescription = "$name, $offlineLabel" }
+                    } else {
+                        Modifier
                     },
             )
         }

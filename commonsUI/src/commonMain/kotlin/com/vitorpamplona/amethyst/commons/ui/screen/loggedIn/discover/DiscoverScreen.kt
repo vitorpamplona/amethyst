@@ -41,12 +41,14 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
 import com.vitorpamplona.amethyst.commons.feeds.FeedState
@@ -97,6 +99,8 @@ import com.vitorpamplona.quartz.nip89AppHandlers.definition.AppDefinitionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.launch
 
 @Composable
@@ -218,7 +222,34 @@ fun DiscoverScreen(
 
     DiscoveryFilterAssemblerSubscription(accountViewModel.dataSources().discovery, accountViewModel)
 
+    val dvmTabShown by remember(feedTabs, pagerState, discoveryContentNIP89FeedContentState) {
+        derivedStateOf { feedTabs.getOrNull(pagerState.currentPage)?.feedState == discoveryContentNIP89FeedContentState }
+    }
+    if (dvmTabShown) {
+        ProbeDvmRepliesWhileShown(accountViewModel)
+    }
+
     DiscoverPages(pagerState, feedTabs, accountViewModel, nav)
+}
+
+/**
+ * While the DVM tab is on screen and the app is in the foreground, runs the reply probe (a pass at
+ * once, one every five minutes, and one when announcements or relay lists arrive), so a DVM that
+ * sends no heartbeat but answered recently is listed. Each pass is a one-shot fetch that closes.
+ */
+@Composable
+private fun ProbeDvmRepliesWhileShown(accountViewModel: AccountViewModel) {
+    val scope = rememberCoroutineScope()
+    LifecycleStartEffect(accountViewModel) {
+        val job =
+            scope.launch(Dispatchers.IO) {
+                accountViewModel
+                    .dataSources()
+                    .discovery.dvmReplyProbe
+                    .runWhileShown()
+            }
+        onStopOrDispose { job.cancel() }
+    }
 }
 
 @Composable

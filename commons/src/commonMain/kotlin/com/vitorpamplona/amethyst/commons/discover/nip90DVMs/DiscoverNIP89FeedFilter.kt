@@ -28,7 +28,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.ParticipantListBuilder
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.filterIntoSet
-import com.vitorpamplona.amethyst.commons.model.hasFreshDvmHeartbeat
+import com.vitorpamplona.amethyst.commons.model.isDvmAlive
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.allFollows.AllFollowsByOutboxTopNavFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.allFollows.AllFollowsByProxyTopNavFilter
@@ -98,7 +98,7 @@ open class DiscoverNIP89FeedFilter(
             filterParams.match(noteEvent, relays) &&
             noteEvent.includeKind(targetKind) &&
             noteEvent.createdAt > lastAnnounced &&
-            LocalCache.hasFreshDvmHeartbeat(noteEvent)
+            LocalCache.isDvmAlive(noteEvent)
     }
 
     protected open fun innerApplyFilter(collection: Collection<Note>): Set<Note> =

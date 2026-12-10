@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.model
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.filterIntoSet
 import com.vitorpamplona.amethyst.commons.model.nip90DVMs.DvmHeartbeatRegistry
+import com.vitorpamplona.amethyst.commons.model.nip90DVMs.DvmReplyRegistry
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip89AppHandlers.definition.AppDefinitionEvent
 import com.vitorpamplona.quartz.nip90Dvms.contentDiscoveryRequest.DvmContentDiscoveryRequestEvent
@@ -41,9 +42,64 @@ fun LocalCache.hasFreshDvmHeartbeat(
     appDef: AppDefinitionEvent,
     now: Long = TimeUtils.now(),
 ): Boolean =
-    DvmHeartbeatRegistry
-        .latestAt(Address(DvmHeartbeatEvent.KIND, appDef.pubKey, appDef.dTag()))
-        ?.let { it >= now - DvmHeartbeatEvent.MAX_AGE_SECONDS } == true
+    isWithinDvmLivenessWindow(
+        DvmHeartbeatRegistry.latestAt(Address(DvmHeartbeatEvent.KIND, appDef.pubKey, appDef.dTag())),
+        now,
+        DvmHeartbeatEvent.MAX_AGE_SECONDS,
+    )
+
+/**
+ * How old a DVM's last reply may be for it to count as alive: an hour, four times the heartbeat's
+ * window. A heartbeat comes on a timer, but a reply comes only when someone uses the DVM, so a
+ * working DVM that is used less often than every 15 minutes was hidden. The cost: a DVM that
+ * stopped answering stays listed until its last reply is an hour old.
+ */
+const val DVM_REPLY_MAX_AGE_SECONDS = 3600
+
+/**
+ * True when a sign of life seen at [createdAt] (null or `0` = never seen) is at most [maxAgeSeconds]
+ * old: [DvmHeartbeatEvent.MAX_AGE_SECONDS] for a heartbeat, [DVM_REPLY_MAX_AGE_SECONDS] for a reply.
+ */
+fun isWithinDvmLivenessWindow(
+    createdAt: Long?,
+    now: Long,
+    maxAgeSeconds: Int,
+): Boolean = createdAt != null && createdAt > 0L && createdAt >= now - maxAgeSeconds
+
+/**
+ * True when the DVM's key signed a content-discovery result (kind 6300) at most
+ * [DVM_REPLY_MAX_AGE_SECONDS] ago. A result
+ * names the DVM only by its key, so it vouches for every content-discovery announcement of that key.
+ */
+private fun hasRecentDvmReply(
+    appDef: AppDefinitionEvent,
+    now: Long,
+): Boolean = isWithinDvmLivenessWindow(DvmReplyRegistry.latestAt(appDef.pubKey), now, DVM_REPLY_MAX_AGE_SECONDS)
+
+/**
+ * The Discover gate: a DVM is alive when its heartbeat is fresh or it answered someone recently.
+ * The second sign is for DVMs that send no heartbeat at all, such as Primal's feeds.
+ */
+fun LocalCache.isDvmAlive(
+    appDef: AppDefinitionEvent,
+    now: Long = TimeUtils.now(),
+): Boolean = hasFreshDvmHeartbeat(appDef, now) || hasRecentDvmReply(appDef, now)
+
+/**
+ * Whether a DVM is badged "may be down", from its newest heartbeat's createdAt (`0` = never seen).
+ * Only a heartbeat that was seen and went stale badges it: a DVM that never sent one (Primal's) is
+ * not, since its liveness cannot be judged by beats and a recent reply would age out of the window
+ * while its feed sits on screen. The request's own banners tell the truth about one that does not answer.
+ * Replies do not lift the badge: a DVM whose beats stopped is badged even while a recent reply
+ * keeps it listed on Discover. The cost of the rule: a beat expires about 300 s after it is made
+ * (NIP-40), so relays drop it, and after a cold start a beating DVM that has gone down has no beat
+ * left to fetch. It counts as never seen and is not badged; the request's timeout banner is then
+ * the only sign.
+ */
+fun isDvmMayBeDown(
+    latestBeatAt: Long,
+    now: Long,
+): Boolean = latestBeatAt > 0L && !isWithinDvmLivenessWindow(latestBeatAt, now, DvmHeartbeatEvent.MAX_AGE_SECONDS)
 
 /**
  * Every cached content-discovery announcement, WITHOUT the freshness gate — this is the source the
