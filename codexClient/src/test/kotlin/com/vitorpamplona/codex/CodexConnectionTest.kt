@@ -148,6 +148,41 @@ class CodexConnectionTest {
             scope.cancel()
         }
 
+    @Test
+    fun planUsageIsReadOnOpenAndFollowsItsNotification() =
+        runBlocking {
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            val window = """{"usedPercent":%d,"windowDurationMins":300,"resetsAt":1797000000}"""
+            val server =
+                ScriptedServer(
+                    mapOf(
+                        "thread/start" to thread,
+                        "account/rateLimits/read" to """{"rateLimits":{"limitId":"codex","primary":${window.format(10)},"secondary":null}}""",
+                    ),
+                )
+            val codex = CodexConnection(server, scope)
+            codex.open(AgentStartOptions(cwd = File("/w")))
+            server.push("""{"method":"account/rateLimits/updated","params":{"rateLimits":{"limitId":"codex","primary":${window.format(15)},"secondary":null}}}""")
+            val usages =
+                withTimeout(5_000) {
+                    codex.events
+                        .filterIsInstance<AgentEvent.PlanUsageUpdated>()
+                        .take(2)
+                        .toList()
+                }
+            // Read and pushed concurrently: either may come first.
+            assertEquals(
+                setOf(10, 15),
+                usages
+                    .map {
+                        it.usage.windows
+                            .single()
+                            .usedPercent
+                    }.toSet(),
+            )
+            scope.cancel()
+        }
+
     // The shape of codex-rs app-server-protocol v2 `TurnPlanUpdatedNotification`.
     @Test
     fun planUpdatesBecomeTheAgentsPlan() =

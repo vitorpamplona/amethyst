@@ -3097,4 +3097,47 @@
         <item quantity="one">%2$s உடனான கடந்த ஒரு மணிநேரத்தின் உங்கள் தனிப்பட்ட செய்திகளைப் படி. அவர் உங்களுக்குத் தனிப்பட்ட முறையில் எழுதியவை உட்பட, அவற்றின் உரை AI-க்கு அனுப்பப்படும்.</item>
         <item quantity="other">%2$s உடனான கடந்த %1$d மணிநேரத்தின் உங்கள் தனிப்பட்ட செய்திகளைப் படி. அவர் உங்களுக்குத் தனிப்பட்ட முறையில் எழுதியவை உட்பட, அவற்றின் உரை AI-க்கு அனுப்பப்படும்.</item>
     </plurals>
+    <string name="plan_usage_title">திட்டப் பயன்பாடு</string>
+    <string name="plan_usage_desc">ஒவ்வொரு முகவரின் சந்தாவில் எவ்வளவு பயன்படுத்தப்பட்டுள்ளது. வரம்பை அடைந்ததும், மீட்டமைக்கப்படும் வரை முகவர் நிற்கும்.</string>
+    <string name="plan_usage_session">தற்போதைய அமர்வு</string>
+    <string name="plan_usage_week">இந்த வாரம்</string>
+    <string name="plan_usage_month">இந்த மாதம்</string>
+    <string name="plan_usage_limit">பயன்பாட்டு வரம்பு</string>
+    <string name="plan_usage_used">%1$d% பயன்படுத்தப்பட்டது</string>
+    <string name="plan_usage_limited">வரம்பை அடைந்தது</string>
+    <string name="plan_usage_resets">%1$s மீட்டமைக்கப்படும்</string>
+    <string name="plan_usage_none">திட்ட வரம்புகள் எதுவும் தெரிவிக்கப்படவில்லை. API விசையுடன் உள்நுழைந்த முகவருக்கு வரம்புகள் இல்லை.</string>
+    <string name="plan_usage_meter">திட்டத்தின் %1$d%</string>
+    <string name="plan_usage_meter_tooltip">%1$s: திட்டத்தின் %2$d% பயன்படுத்தப்பட்டது. அனைத்து வரம்புகளையும் காண கிளிக் செய்யவும்.</string>
+    <string name="plan_usage_all_models">அனைத்து மாதிரிகளும்</string>
+    <string name="plan_usage_resets_in">%1$s மீட்டமைக்கப்படும் · %2$s</string>
+    <string name="plan_usage_updated_ago">%1$s புதுப்பிக்கப்பட்டது</string>
+    <string name="plan_usage_updated_now">இப்போதுதான் புதுப்பிக்கப்பட்டது</string>
+    <string name="plan_usage_failed">இந்த முகவரின் பயன்பாட்டைப் படிக்க முடியவில்லை.</string>
+    <string name="plan_usage_meter_limited">வரம்பை அடைந்தது · %1$s மீட்டமைக்கப்படும்</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: வரம்பை அடைந்தது. %2$s மீட்டமைக்கப்படும் (%3$s). அனைத்து வரம்புகளையும் காண கிளிக் செய்யவும்.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">%1$d நாளில்</item>
+        <item quantity="other">%1$d நாட்களில்</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">%1$d மணிநேரத்தில்</item>
+        <item quantity="other">%1$d மணிநேரத்தில்</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">%1$d நிமிடத்தில்</item>
+        <item quantity="other">%1$d நிமிடங்களில்</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">%1$d நாளுக்கு முன்</item>
+        <item quantity="other">%1$d நாட்களுக்கு முன்</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">%1$d மணிநேரத்திற்கு முன்</item>
+        <item quantity="other">%1$d மணிநேரத்திற்கு முன்</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">%1$d நிமிடத்திற்கு முன்</item>
+        <item quantity="other">%1$d நிமிடங்களுக்கு முன்</item>
+    </plurals>
 </resources>

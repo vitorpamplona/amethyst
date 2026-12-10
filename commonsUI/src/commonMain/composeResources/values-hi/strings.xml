@@ -10343,4 +10343,47 @@
         <item quantity="one">%2$s के साथ पिछले %1$d घण्टे के अपने निजी सन्देश पढ़ें। उनका पाठ, जिसमें उनके द्वारा आपको निजी रूप से लिखा गया भी सम्मिलित है, तर्कणयन्त्र को भेजा जाएगा।</item>
         <item quantity="other">%2$s के साथ पिछले %1$d घण्टों के अपने निजी सन्देश पढ़ें। उनका पाठ, जिसमें उनके द्वारा आपको निजी रूप से लिखा गया भी सम्मिलित है, तर्कणयन्त्र को भेजा जाएगा।</item>
     </plurals>
+    <string name="plan_usage_title">प्लान उपयोग</string>
+    <string name="plan_usage_desc">हर एजेंट की सदस्यता का कितना हिस्सा उपयोग हुआ है। सीमा पूरी होने पर एजेंट रीसेट होने तक रुक जाता है।</string>
+    <string name="plan_usage_session">मौजूदा सत्र</string>
+    <string name="plan_usage_week">मौजूदा सप्ताह</string>
+    <string name="plan_usage_month">मौजूदा महीना</string>
+    <string name="plan_usage_limit">उपयोग सीमा</string>
+    <string name="plan_usage_used">%1$d% उपयोग हुआ</string>
+    <string name="plan_usage_limited">सीमा पूरी हुई</string>
+    <string name="plan_usage_resets">%1$s को रीसेट होगा</string>
+    <string name="plan_usage_none">प्लान की कोई सीमा नहीं बताई गई। API कुंजी से साइन इन किए एजेंट की कोई सीमा नहीं होती।</string>
+    <string name="plan_usage_meter">प्लान का %1$d%</string>
+    <string name="plan_usage_meter_tooltip">%1$s: प्लान का %2$d% उपयोग हुआ। सभी सीमाएँ देखने के लिए क्लिक करें।</string>
+    <string name="plan_usage_all_models">सभी मॉडल</string>
+    <string name="plan_usage_resets_in">%1$s रीसेट होगा · %2$s</string>
+    <string name="plan_usage_updated_ago">%1$s अपडेट हुआ</string>
+    <string name="plan_usage_updated_now">अभी-अभी अपडेट हुआ</string>
+    <string name="plan_usage_failed">इस एजेंट का उपयोग नहीं पढ़ा जा सका।</string>
+    <string name="plan_usage_meter_limited">सीमा पूरी हुई · %1$s रीसेट होगी</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: सीमा पूरी हुई। यह %2$s रीसेट होगी (%3$s)। सभी सीमाएँ देखने के लिए क्लिक करें।</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">%1$d दिन में</item>
+        <item quantity="other">%1$d दिन में</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">%1$d घंटे में</item>
+        <item quantity="other">%1$d घंटे में</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">%1$d मिनट में</item>
+        <item quantity="other">%1$d मिनट में</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">%1$d दिन पहले</item>
+        <item quantity="other">%1$d दिन पहले</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">%1$d घंटे पहले</item>
+        <item quantity="other">%1$d घंटे पहले</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">%1$d मिनट पहले</item>
+        <item quantity="other">%1$d मिनट पहले</item>
+    </plurals>
 </resources>

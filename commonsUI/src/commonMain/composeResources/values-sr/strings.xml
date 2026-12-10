@@ -3056,4 +3056,53 @@
         <item quantity="few">Pročitaj vaše privatne poruke sa %2$s za poslednja %1$d sata. Njihov tekst, uključujući ono što vam je ta osoba privatno pisala, biće poslat veštačkoj inteligenciji.</item>
         <item quantity="other">Pročitaj vaše privatne poruke sa %2$s za poslednjih %1$d sati. Njihov tekst, uključujući ono što vam je ta osoba privatno pisala, biće poslat veštačkoj inteligenciji.</item>
     </plurals>
+    <string name="plan_usage_title">Potrošnja plana</string>
+    <string name="plan_usage_desc">Koliko je pretplate svakog agenta potrošeno. Kada se dostigne ograničenje, agent staje dok se ne resetuje.</string>
+    <string name="plan_usage_session">Trenutna sesija</string>
+    <string name="plan_usage_week">Trenutna nedelja</string>
+    <string name="plan_usage_month">Trenutni mesec</string>
+    <string name="plan_usage_limit">Ograničenje potrošnje</string>
+    <string name="plan_usage_used">Potrošeno %1$d%</string>
+    <string name="plan_usage_limited">Ograničenje dostignuto</string>
+    <string name="plan_usage_resets">Resetuje se %1$s</string>
+    <string name="plan_usage_none">Ograničenja plana nisu prijavljena. Agent prijavljen API ključem ih nema.</string>
+    <string name="plan_usage_meter">%1$d% plana</string>
+    <string name="plan_usage_meter_tooltip">%1$s: potrošeno %2$d% plana. Kliknite da vidite sva ograničenja.</string>
+    <string name="plan_usage_all_models">Svi modeli</string>
+    <string name="plan_usage_resets_in">Resetuje se %1$s · %2$s</string>
+    <string name="plan_usage_updated_ago">Ažurirano %1$s</string>
+    <string name="plan_usage_updated_now">Upravo ažurirano</string>
+    <string name="plan_usage_failed">Nije moguće pročitati potrošnju ovog agenta.</string>
+    <string name="plan_usage_meter_limited">Ograničenje dostignuto · resetuje se %1$s</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: ograničenje dostignuto. Resetuje se %2$s (%3$s). Kliknite da vidite sva ograničenja.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">za %1$d dan</item>
+        <item quantity="few">za %1$d dana</item>
+        <item quantity="other">za %1$d dana</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">za %1$d sat</item>
+        <item quantity="few">za %1$d sata</item>
+        <item quantity="other">za %1$d sati</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">za %1$d minut</item>
+        <item quantity="few">za %1$d minuta</item>
+        <item quantity="other">za %1$d minuta</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">pre %1$d dan</item>
+        <item quantity="few">pre %1$d dana</item>
+        <item quantity="other">pre %1$d dana</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">pre %1$d sat</item>
+        <item quantity="few">pre %1$d sata</item>
+        <item quantity="other">pre %1$d sati</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">pre %1$d minut</item>
+        <item quantity="few">pre %1$d minuta</item>
+        <item quantity="other">pre %1$d minuta</item>
+    </plurals>
 </resources>

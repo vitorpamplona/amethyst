@@ -9989,4 +9989,41 @@
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="other">读取您与 %2$s 在过去 %1$d 小时的私信。其内容，包括对方私下写给您的内容，都会发送给 AI。</item>
     </plurals>
+    <string name="plan_usage_title">套餐用量</string>
+    <string name="plan_usage_desc">每个智能体的订阅已用多少。达到限额后，智能体会停止，直到额度重置。</string>
+    <string name="plan_usage_session">当前会话</string>
+    <string name="plan_usage_week">本周</string>
+    <string name="plan_usage_month">本月</string>
+    <string name="plan_usage_limit">用量限额</string>
+    <string name="plan_usage_used">已用 %1$d%</string>
+    <string name="plan_usage_limited">已达限额</string>
+    <string name="plan_usage_resets">%1$s 重置</string>
+    <string name="plan_usage_none">未报告套餐限额。使用 API 密钥登录的智能体没有限额。</string>
+    <string name="plan_usage_meter">套餐的 %1$d%</string>
+    <string name="plan_usage_meter_tooltip">%1$s：已用套餐的 %2$d%。点击查看所有限额。</string>
+    <string name="plan_usage_all_models">所有模型</string>
+    <string name="plan_usage_resets_in">%1$s重置 · %2$s</string>
+    <string name="plan_usage_updated_ago">%1$s更新</string>
+    <string name="plan_usage_updated_now">刚刚更新</string>
+    <string name="plan_usage_failed">无法读取此智能体的用量。</string>
+    <string name="plan_usage_meter_limited">已达限额 · %1$s重置</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s：已达限额。将于%2$s重置（%3$s）。点击查看所有限额。</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="other">%1$d 天后</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="other">%1$d 小时后</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="other">%1$d 分钟后</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="other">%1$d 天前</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="other">%1$d 小时前</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="other">%1$d 分钟前</item>
+    </plurals>
 </resources>

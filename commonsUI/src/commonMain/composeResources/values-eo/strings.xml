@@ -3097,4 +3097,47 @@
         <item quantity="one">Legi viajn privatajn mesaĝojn kun %2$s de la lasta horo. Ilia teksto, inkluzive de tio, kion tiu persono private skribis al vi, estos sendita al la AI.</item>
         <item quantity="other">Legi viajn privatajn mesaĝojn kun %2$s de la lastaj %1$d horoj. Ilia teksto, inkluzive de tio, kion tiu persono private skribis al vi, estos sendita al la AI.</item>
     </plurals>
+    <string name="plan_usage_title">Uzo de abono</string>
+    <string name="plan_usage_desc">Kiom de la abono de ĉiu agento estas uzita. Kiam limo estas atingita, la agento haltas ĝis ĝi rekomenciĝas.</string>
+    <string name="plan_usage_session">Nuna seanco</string>
+    <string name="plan_usage_week">Nuna semajno</string>
+    <string name="plan_usage_month">Nuna monato</string>
+    <string name="plan_usage_limit">Uzlimo</string>
+    <string name="plan_usage_used">%1$d% uzita</string>
+    <string name="plan_usage_limited">Limo atingita</string>
+    <string name="plan_usage_resets">Rekomenciĝas %1$s</string>
+    <string name="plan_usage_none">Neniuj abonlimoj raportitaj. Agento ensalutinta per API-ŝlosilo havas neniujn.</string>
+    <string name="plan_usage_meter">%1$d% de abono</string>
+    <string name="plan_usage_meter_tooltip">%1$s: %2$d% de la abono uzita. Alklaku por vidi ĉiujn limojn.</string>
+    <string name="plan_usage_all_models">Ĉiuj modeloj</string>
+    <string name="plan_usage_resets_in">Rekomenciĝas %1$s · %2$s</string>
+    <string name="plan_usage_updated_ago">Ĝisdatigita %1$s</string>
+    <string name="plan_usage_updated_now">Ĝisdatigita ĵus</string>
+    <string name="plan_usage_failed">Ne eblis legi la uzon de ĉi tiu agento.</string>
+    <string name="plan_usage_meter_limited">Limo atingita · rekomenciĝas %1$s</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: limo atingita. Ĝi rekomenciĝas %2$s (%3$s). Alklaku por vidi ĉiujn limojn.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">post %1$d tago</item>
+        <item quantity="other">post %1$d tagoj</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">post %1$d horo</item>
+        <item quantity="other">post %1$d horoj</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">post %1$d minuto</item>
+        <item quantity="other">post %1$d minutoj</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">antaŭ %1$d tago</item>
+        <item quantity="other">antaŭ %1$d tagoj</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">antaŭ %1$d horo</item>
+        <item quantity="other">antaŭ %1$d horoj</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">antaŭ %1$d minuto</item>
+        <item quantity="other">antaŭ %1$d minutoj</item>
+    </plurals>
 </resources>

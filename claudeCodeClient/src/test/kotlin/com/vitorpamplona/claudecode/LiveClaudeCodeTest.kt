@@ -54,6 +54,17 @@ import kotlin.test.assertTrue
 class LiveClaudeCodeTest {
     private val enabled = System.getenv("CLAUDE_CODE_LIVE") == "1"
 
+    /** `/usage` answers without the model, so this spends nothing; it needs `claude` signed in to a plan. */
+    @Test
+    fun readThePlanUsage() {
+        if (!enabled) return
+        val usage = runBlocking { ClaudeBackend().planUsage() }
+        assertNotNull(usage, "no plan windows in /usage: signed in with an API key?")
+        assertTrue(usage.windows.isNotEmpty())
+        // Every window this CLI prints has its reset in a form read as an instant.
+        assertTrue(usage.windows.all { it.resetsAt != null }, usage.windows.toString())
+    }
+
     @Test
     fun approveAWriteThenFindTheSessionOnDisk() {
         if (!enabled) return

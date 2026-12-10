@@ -27,6 +27,7 @@ import com.vitorpamplona.agents.ImageInput
 import com.vitorpamplona.agents.PermissionDecision
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.PermissionRequest
+import com.vitorpamplona.agents.PlanUsage
 import com.vitorpamplona.amethyst.commons.claudecode.containers.AgentEnvironment
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
@@ -450,6 +451,20 @@ class ClaudeCodeChatViewModel(
     val chat: ClaudeChat? = service.chat(key)
 
     private val chatKey = key
+
+    /** How much of the plan of this chat's agent is used: the account's, shared by all its chats. */
+    val planUsage: StateFlow<PlanUsage?> =
+        service.planUsage.usage
+            .map { it[chat?.backend?.id] }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), service.planUsage.usage.value[chat?.backend?.id])
+
+    /**
+     * Reads the plan usage of this chat's agent again when it is old or a limit has reset since: free,
+     * but it starts the agent's program, so the screen calls it now and then, not on every frame.
+     */
+    fun refreshPlanUsageIfStale() {
+        chat?.backend?.let { service.planUsage.refreshIfStale(it) }
+    }
 
     /** The environment this chat's container started from; null for a chat on this computer. */
     val environment: AgentEnvironment? =

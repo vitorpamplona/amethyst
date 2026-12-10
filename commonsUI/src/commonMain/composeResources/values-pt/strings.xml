@@ -10981,4 +10981,47 @@
         <item quantity="one">Ler suas mensagens privadas com %2$s de %1$d hora para cá. O texto delas, incluindo o que essa pessoa escreveu para você no privado, será enviado para a IA.</item>
         <item quantity="other">Ler suas mensagens privadas com %2$s das últimas %1$d horas. O texto delas, incluindo o que essa pessoa escreveu para você no privado, será enviado para a IA.</item>
     </plurals>
+    <string name="plan_usage_title">Uso do plano</string>
+    <string name="plan_usage_desc">Quanto da assinatura de cada agente já foi usado. Ao atingir um limite, o agente para até que ele seja redefinido.</string>
+    <string name="plan_usage_session">Sessão atual</string>
+    <string name="plan_usage_week">Semana atual</string>
+    <string name="plan_usage_month">Mês atual</string>
+    <string name="plan_usage_limit">Limite de uso</string>
+    <string name="plan_usage_used">%1$d% usado</string>
+    <string name="plan_usage_limited">Limite atingido</string>
+    <string name="plan_usage_resets">Redefine %1$s</string>
+    <string name="plan_usage_none">Nenhum limite de plano informado. Um agente conectado com uma chave de API não tem limites.</string>
+    <string name="plan_usage_meter">%1$d% do plano</string>
+    <string name="plan_usage_meter_tooltip">%1$s: %2$d% do plano usado. Clique para ver todos os limites.</string>
+    <string name="plan_usage_all_models">Todos os modelos</string>
+    <string name="plan_usage_resets_in">Redefine %1$s · %2$s</string>
+    <string name="plan_usage_updated_ago">Atualizado %1$s</string>
+    <string name="plan_usage_updated_now">Atualizado agora mesmo</string>
+    <string name="plan_usage_failed">Não foi possível ler o uso deste agente.</string>
+    <string name="plan_usage_meter_limited">Limite atingido · redefine %1$s</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: limite atingido. Redefine %2$s (%3$s). Clique para ver todos os limites.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">em %1$d dia</item>
+        <item quantity="other">em %1$d dias</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">em %1$d hora</item>
+        <item quantity="other">em %1$d horas</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">em %1$d minuto</item>
+        <item quantity="other">em %1$d minutos</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">há %1$d dia</item>
+        <item quantity="other">há %1$d dias</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">há %1$d hora</item>
+        <item quantity="other">há %1$d horas</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">há %1$d minuto</item>
+        <item quantity="other">há %1$d minutos</item>
+    </plurals>
 </resources>

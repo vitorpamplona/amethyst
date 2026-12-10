@@ -3253,4 +3253,71 @@
         <item quantity="many">قراءة رسائلك الخاصة مع %2$s في آخر %1$d ساعة. سيتم إرسال نصها، بما في ذلك ما كتبه لك بشكل خاص، إلى الذكاء الاصطناعي.</item>
         <item quantity="other">قراءة رسائلك الخاصة مع %2$s في آخر %1$d ساعة. سيتم إرسال نصها، بما في ذلك ما كتبه لك بشكل خاص، إلى الذكاء الاصطناعي.</item>
     </plurals>
+    <string name="plan_usage_title">استخدام الخطة</string>
+    <string name="plan_usage_desc">مقدار ما تم استخدامه من اشتراك كل وكيل. عند بلوغ الحد، يتوقف الوكيل حتى تتم إعادة تعيينه.</string>
+    <string name="plan_usage_session">الجلسة الحالية</string>
+    <string name="plan_usage_week">الأسبوع الحالي</string>
+    <string name="plan_usage_month">الشهر الحالي</string>
+    <string name="plan_usage_limit">حد الاستخدام</string>
+    <string name="plan_usage_used">تم استخدام %1$d%</string>
+    <string name="plan_usage_limited">تم بلوغ الحد</string>
+    <string name="plan_usage_resets">يُعاد التعيين %1$s</string>
+    <string name="plan_usage_none">لم يتم الإبلاغ عن حدود للخطة. الوكيل الذي سجّل الدخول بمفتاح API ليس له حدود.</string>
+    <string name="plan_usage_meter">%1$d% من الخطة</string>
+    <string name="plan_usage_meter_tooltip">%1$s: تم استخدام %2$d% من الخطة. انقر لرؤية كل الحدود.</string>
+    <string name="plan_usage_all_models">كل النماذج</string>
+    <string name="plan_usage_resets_in">يُعاد التعيين %1$s · %2$s</string>
+    <string name="plan_usage_updated_ago">تم التحديث %1$s</string>
+    <string name="plan_usage_updated_now">تم التحديث للتو</string>
+    <string name="plan_usage_failed">تعذّرت قراءة استخدام هذا الوكيل.</string>
+    <string name="plan_usage_meter_limited">تم بلوغ الحد · يُعاد التعيين %1$s</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: تم بلوغ الحد. يُعاد التعيين %2$s (%3$s). انقر لرؤية كل الحدود.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="zero">خلال %1$d يوم</item>
+        <item quantity="one">خلال يوم واحد</item>
+        <item quantity="two">خلال يومين</item>
+        <item quantity="few">خلال %1$d أيام</item>
+        <item quantity="many">خلال %1$d يومًا</item>
+        <item quantity="other">خلال %1$d يوم</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="zero">خلال %1$d ساعة</item>
+        <item quantity="one">خلال ساعة واحدة</item>
+        <item quantity="two">خلال ساعتين</item>
+        <item quantity="few">خلال %1$d ساعات</item>
+        <item quantity="many">خلال %1$d ساعة</item>
+        <item quantity="other">خلال %1$d ساعة</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="zero">خلال %1$d دقيقة</item>
+        <item quantity="one">خلال دقيقة واحدة</item>
+        <item quantity="two">خلال دقيقتين</item>
+        <item quantity="few">خلال %1$d دقائق</item>
+        <item quantity="many">خلال %1$d دقيقة</item>
+        <item quantity="other">خلال %1$d دقيقة</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="zero">منذ %1$d يوم</item>
+        <item quantity="one">منذ يوم واحد</item>
+        <item quantity="two">منذ يومين</item>
+        <item quantity="few">منذ %1$d أيام</item>
+        <item quantity="many">منذ %1$d يومًا</item>
+        <item quantity="other">منذ %1$d يوم</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="zero">منذ %1$d ساعة</item>
+        <item quantity="one">منذ ساعة واحدة</item>
+        <item quantity="two">منذ ساعتين</item>
+        <item quantity="few">منذ %1$d ساعات</item>
+        <item quantity="many">منذ %1$d ساعة</item>
+        <item quantity="other">منذ %1$d ساعة</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="zero">منذ %1$d دقيقة</item>
+        <item quantity="one">منذ دقيقة واحدة</item>
+        <item quantity="two">منذ دقيقتين</item>
+        <item quantity="few">منذ %1$d دقائق</item>
+        <item quantity="many">منذ %1$d دقيقة</item>
+        <item quantity="other">منذ %1$d دقيقة</item>
+    </plurals>
 </resources>

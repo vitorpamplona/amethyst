@@ -11127,4 +11127,59 @@
         <item quantity="few">Preberi vaša zasebna sporočila z %2$s za zadnje %1$d ure. Njihovo besedilo, vključno s tem, kar vam je ta oseba pisala zasebno, bo poslano umetni inteligenci.</item>
         <item quantity="other">Preberi vaša zasebna sporočila z %2$s za zadnjih %1$d ur. Njihovo besedilo, vključno s tem, kar vam je ta oseba pisala zasebno, bo poslano umetni inteligenci.</item>
     </plurals>
+    <string name="plan_usage_title">Poraba paketa</string>
+    <string name="plan_usage_desc">Koliko naročnine vsakega agenta je porabljeno. Ko je omejitev dosežena, se agent ustavi, dokler se ne ponastavi.</string>
+    <string name="plan_usage_session">Trenutna seja</string>
+    <string name="plan_usage_week">Trenutni teden</string>
+    <string name="plan_usage_month">Trenutni mesec</string>
+    <string name="plan_usage_limit">Omejitev porabe</string>
+    <string name="plan_usage_used">Porabljeno %1$d %</string>
+    <string name="plan_usage_limited">Omejitev dosežena</string>
+    <string name="plan_usage_resets">Ponastavi se %1$s</string>
+    <string name="plan_usage_none">Omejitve paketa niso sporočene. Agent, prijavljen s ključem API, jih nima.</string>
+    <string name="plan_usage_meter">%1$d % paketa</string>
+    <string name="plan_usage_meter_tooltip">%1$s: porabljeno %2$d % paketa. Kliknite za vse omejitve.</string>
+    <string name="plan_usage_all_models">Vsi modeli</string>
+    <string name="plan_usage_resets_in">Ponastavi se %1$s · %2$s</string>
+    <string name="plan_usage_updated_ago">Posodobljeno %1$s</string>
+    <string name="plan_usage_updated_now">Pravkar posodobljeno</string>
+    <string name="plan_usage_failed">Porabe tega agenta ni bilo mogoče prebrati.</string>
+    <string name="plan_usage_meter_limited">Omejitev dosežena · ponastavi se %1$s</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: omejitev dosežena. Ponastavi se %2$s (%3$s). Kliknite za vse omejitve.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="one">čez %1$d dan</item>
+        <item quantity="two">čez %1$d dni</item>
+        <item quantity="few">čez %1$d dni</item>
+        <item quantity="other">čez %1$d dni</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="one">čez %1$d uro</item>
+        <item quantity="two">čez %1$d uri</item>
+        <item quantity="few">čez %1$d ure</item>
+        <item quantity="other">čez %1$d ur</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="one">čez %1$d minuto</item>
+        <item quantity="two">čez %1$d minuti</item>
+        <item quantity="few">čez %1$d minute</item>
+        <item quantity="other">čez %1$d minut</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="one">pred %1$d dnem</item>
+        <item quantity="two">pred %1$d dnevoma</item>
+        <item quantity="few">pred %1$d dnevi</item>
+        <item quantity="other">pred %1$d dnevi</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="one">pred %1$d uro</item>
+        <item quantity="two">pred %1$d urama</item>
+        <item quantity="few">pred %1$d urami</item>
+        <item quantity="other">pred %1$d urami</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="one">pred %1$d minuto</item>
+        <item quantity="two">pred %1$d minutama</item>
+        <item quantity="few">pred %1$d minutami</item>
+        <item quantity="other">pred %1$d minutami</item>
+    </plurals>
 </resources>

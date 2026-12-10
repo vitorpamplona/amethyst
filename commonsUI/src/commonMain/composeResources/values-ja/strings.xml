@@ -9952,4 +9952,41 @@
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="other">%2$s との過去 %1$d 時間のプライベートメッセージを読みます。その本文は、相手があなたに非公開で書いた内容も含めて AI に送信されます。</item>
     </plurals>
+    <string name="plan_usage_title">プランの使用量</string>
+    <string name="plan_usage_desc">各エージェントのサブスクリプションの使用量です。上限に達すると、リセットされるまでエージェントは停止します。</string>
+    <string name="plan_usage_session">現在のセッション</string>
+    <string name="plan_usage_week">今週</string>
+    <string name="plan_usage_month">今月</string>
+    <string name="plan_usage_limit">使用上限</string>
+    <string name="plan_usage_used">%1$d% 使用済み</string>
+    <string name="plan_usage_limited">上限に達しました</string>
+    <string name="plan_usage_resets">%1$s にリセット</string>
+    <string name="plan_usage_none">プランの上限は報告されていません。API キーでサインインしたエージェントには上限がありません。</string>
+    <string name="plan_usage_meter">プランの %1$d%</string>
+    <string name="plan_usage_meter_tooltip">%1$s: プランの %2$d% を使用。クリックしてすべての上限を表示。</string>
+    <string name="plan_usage_all_models">すべてのモデル</string>
+    <string name="plan_usage_resets_in">%1$sにリセット · %2$s</string>
+    <string name="plan_usage_updated_ago">%1$sに更新</string>
+    <string name="plan_usage_updated_now">たった今更新</string>
+    <string name="plan_usage_failed">このエージェントの使用量を読み込めませんでした。</string>
+    <string name="plan_usage_meter_limited">上限に到達 · %1$sにリセット</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: 上限に達しました。%2$sにリセットされます (%3$s)。クリックしてすべての上限を表示。</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="other">%1$d日後</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="other">%1$d時間後</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="other">%1$d分後</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="other">%1$d日前</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="other">%1$d時間前</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="other">%1$d分前</item>
+    </plurals>
 </resources>

@@ -2927,4 +2927,41 @@
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="other">Đọc tin nhắn riêng tư của bạn với %2$s trong %1$d giờ qua. Nội dung của chúng, kể cả những gì người đó viết riêng cho bạn, sẽ được gửi đến AI.</item>
     </plurals>
+    <string name="plan_usage_title">Mức dùng gói</string>
+    <string name="plan_usage_desc">Mức đã dùng trong gói đăng ký của mỗi tác tử. Khi chạm giới hạn, tác tử dừng cho đến khi được đặt lại.</string>
+    <string name="plan_usage_session">Phiên hiện tại</string>
+    <string name="plan_usage_week">Tuần này</string>
+    <string name="plan_usage_month">Tháng này</string>
+    <string name="plan_usage_limit">Giới hạn sử dụng</string>
+    <string name="plan_usage_used">Đã dùng %1$d%</string>
+    <string name="plan_usage_limited">Đã chạm giới hạn</string>
+    <string name="plan_usage_resets">Đặt lại %1$s</string>
+    <string name="plan_usage_none">Không có giới hạn gói nào được báo cáo. Tác tử đăng nhập bằng khóa API không có giới hạn.</string>
+    <string name="plan_usage_meter">%1$d% gói</string>
+    <string name="plan_usage_meter_tooltip">%1$s: đã dùng %2$d% gói. Nhấp để xem mọi giới hạn.</string>
+    <string name="plan_usage_all_models">Tất cả mô hình</string>
+    <string name="plan_usage_resets_in">Đặt lại %1$s · %2$s</string>
+    <string name="plan_usage_updated_ago">Đã cập nhật %1$s</string>
+    <string name="plan_usage_updated_now">Vừa cập nhật</string>
+    <string name="plan_usage_failed">Không đọc được mức dùng của tác tử này.</string>
+    <string name="plan_usage_meter_limited">Đã chạm giới hạn · đặt lại %1$s</string>
+    <string name="plan_usage_meter_tooltip_limited">%1$s: đã chạm giới hạn. Đặt lại %2$s (%3$s). Nhấp để xem mọi giới hạn.</string>
+    <plurals name="plan_usage_in_days">
+        <item quantity="other">sau %1$d ngày</item>
+    </plurals>
+    <plurals name="plan_usage_in_hours">
+        <item quantity="other">sau %1$d giờ</item>
+    </plurals>
+    <plurals name="plan_usage_in_minutes">
+        <item quantity="other">sau %1$d phút</item>
+    </plurals>
+    <plurals name="plan_usage_ago_days">
+        <item quantity="other">%1$d ngày trước</item>
+    </plurals>
+    <plurals name="plan_usage_ago_hours">
+        <item quantity="other">%1$d giờ trước</item>
+    </plurals>
+    <plurals name="plan_usage_ago_minutes">
+        <item quantity="other">%1$d phút trước</item>
+    </plurals>
 </resources>

@@ -110,12 +110,16 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.vitorpamplona.agents.ImageInput
 import com.vitorpamplona.agents.PermissionDecision
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.PermissionRequest
 import com.vitorpamplona.agents.PermissionSuggestion
+import com.vitorpamplona.agents.PlanUsage
 import com.vitorpamplona.agents.SlashCommand
 import com.vitorpamplona.amethyst.commons.chats.ui.ThinSendButton
 import com.vitorpamplona.amethyst.commons.claudecode.AccountToolServer
@@ -371,6 +375,22 @@ fun ClaudeCodeChatScreen(
     val runningApp by viewModel.runningApp.collectAsStateWithLifecycle()
     val runError by viewModel.runError.collectAsStateWithLifecycle()
     val cleanupError by viewModel.cleanupError.collectAsStateWithLifecycle()
+    val planUsage by viewModel.planUsage.collectAsStateWithLifecycle()
+    var showPlanUsage by remember { mutableStateOf(false) }
+    if (showPlanUsage) PlanUsageDialog(onDismiss = { showPlanUsage = false })
+    // Read again now and then while the window shows (not minimized or in the tray): the chat's own turns keep it fresh,
+    // so this starts the agent's program only for a chat left idle, or after a limit reset. The
+    // first look waits a little, for what the chat's own agent reports as it opens (Codex reads it).
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            delay(PLAN_USAGE_FIRST_CHECK_MS)
+            while (true) {
+                viewModel.refreshPlanUsageIfStale()
+                delay(PLAN_USAGE_CHECK_MS)
+            }
+        }
+    }
     val rows by ClaudeCodeService.shared.rows.collectAsStateWithLifecycle()
     // A fork still carries its source's id until it starts, but it is not that session.
     // The terminal that has the session open, if one does: what it is doing shows at the chat's end.
@@ -739,6 +759,8 @@ fun ClaudeCodeChatScreen(
                                     modes = chat.backend.capabilities.modes,
                                     environment = viewModel.environment,
                                     onEditEnvironment = viewModel::saveEnvironment,
+                                    planUsage = planUsage,
+                                    onPlanUsage = { showPlanUsage = true },
                                 )
                             }
                         }
@@ -753,6 +775,10 @@ fun ClaudeCodeChatScreen(
         }
     }
 }
+
+/** How often an open chat checks whether its plan usage needs reading again ([PlanUsageStore.STALE_MS] decides). */
+private const val PLAN_USAGE_CHECK_MS = 60_000L
+private const val PLAN_USAGE_FIRST_CHECK_MS = 10_000L
 
 /** How a hashtag link reaches the chat from the Markdown renderer. */
 private const val HASHTAG_LINK = "nostr:hashtag?id="
@@ -1979,6 +2005,9 @@ private fun ComposerFooter(
     /** The container's environment, for a chat that runs in one. */
     environment: AgentEnvironment? = null,
     onEditEnvironment: (AgentEnvironment) -> Unit = {},
+    /** How much of the agent's plan is used, when it said. */
+    planUsage: PlanUsage? = null,
+    onPlanUsage: () -> Unit = {},
 ) {
     Row(
         Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 8.dp, bottom = 12.dp),
@@ -1991,6 +2020,8 @@ private fun ComposerFooter(
         Spacer(Modifier.weight(1f))
         val used = state.contextTokens
         val window = state.contextWindow
+        // A chip with its own padding: the gap to the context meter comes with it.
+        planUsage?.let { PlanMeter(it, onPlanUsage) }
         if (used != null && window != null && window > 0) ContextMeter(used, window)
     }
 }
