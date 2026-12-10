@@ -101,6 +101,8 @@ import com.vitorpamplona.quartz.nipCCGeocaching.foundLog.GeocacheFoundLogEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.GeocacheListingEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.episode.PodcastEpisodeEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.metadata.PodcastMetadataEvent
+import com.vitorpamplona.quartz.openfumes.pledge.FuelPledgeEvent
+import com.vitorpamplona.quartz.openfumes.stationName.FuelStationNameEvent
 import com.vitorpamplona.quartz.routstr.node.RoutstrNodeEvent
 
 /**
@@ -271,6 +273,9 @@ object RenderableKinds {
             WorkoutRecordEvent.KIND,
             // Routstr nodes: a card with "Use for The Observer"; their name and about are indexed.
             RoutstrNodeEvent.KIND,
+            // OpenFumes bounties (their note) and station names: both have cards and are indexed.
+            FuelPledgeEvent.KIND,
+            FuelStationNameEvent.KIND,
         )
 
     /**

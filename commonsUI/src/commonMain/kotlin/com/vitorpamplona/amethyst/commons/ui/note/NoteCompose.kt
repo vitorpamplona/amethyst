@@ -263,6 +263,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.RenderChannelHideMessage
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderChannelInvite
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderChannelMessage
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderChannelMuteUser
+import com.vitorpamplona.amethyst.commons.ui.note.types.RenderChargingPriceReport
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderChat
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderChatMessage
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderChatMessageEncryptedFile
@@ -323,6 +324,13 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.RenderFeedDefinition
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderFhirResource
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderFileServers
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderFileStorage
+import com.vitorpamplona.amethyst.commons.ui.note.types.RenderFuelKeyMove
+import com.vitorpamplona.amethyst.commons.ui.note.types.RenderFuelPledge
+import com.vitorpamplona.amethyst.commons.ui.note.types.RenderFuelPledgeClaim
+import com.vitorpamplona.amethyst.commons.ui.note.types.RenderFuelPointsAward
+import com.vitorpamplona.amethyst.commons.ui.note.types.RenderFuelPriceReport
+import com.vitorpamplona.amethyst.commons.ui.note.types.RenderFuelStationName
+import com.vitorpamplona.amethyst.commons.ui.note.types.RenderFuelStationPrice
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderFundraiser
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGeocache
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGeocacheCurationList
@@ -998,6 +1006,14 @@ import com.vitorpamplona.quartz.nipXXPushNotifications.registration.PushRegistra
 import com.vitorpamplona.quartz.openagents.nipCapCapabilities.discovery.CapabilityDiscoveryEvent
 import com.vitorpamplona.quartz.openagents.nipExtExtensions.listing.ExtensionListingEvent
 import com.vitorpamplona.quartz.openagents.nipExtExtensions.release.ExtensionReleaseEvent
+import com.vitorpamplona.quartz.openfumes.chargeReport.ChargingPriceReportEvent
+import com.vitorpamplona.quartz.openfumes.claim.FuelPledgeClaimEvent
+import com.vitorpamplona.quartz.openfumes.move.FuelKeyMoveEvent
+import com.vitorpamplona.quartz.openfumes.pledge.FuelPledgeEvent
+import com.vitorpamplona.quartz.openfumes.points.FuelPointsAwardEvent
+import com.vitorpamplona.quartz.openfumes.priceReport.FuelPriceReportEvent
+import com.vitorpamplona.quartz.openfumes.stationName.FuelStationNameEvent
+import com.vitorpamplona.quartz.openfumes.stationPrice.FuelStationPriceEvent
 import com.vitorpamplona.quartz.routstr.node.RoutstrNodeEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.Dispatchers
@@ -2456,6 +2472,39 @@ internal fun RenderNoteRow(
 
             is RoadEventConfirmationEvent -> {
                 RenderRoadEventConfirmation(baseNote)
+            }
+
+            // OpenFumes' gas and charging prices, bounties, points and key moves (types/OpenFumes.kt)
+            is FuelPriceReportEvent -> {
+                RenderFuelPriceReport(baseNote, accountViewModel)
+            }
+
+            is FuelStationPriceEvent -> {
+                RenderFuelStationPrice(baseNote, accountViewModel)
+            }
+
+            is ChargingPriceReportEvent -> {
+                RenderChargingPriceReport(baseNote, accountViewModel)
+            }
+
+            is FuelPointsAwardEvent -> {
+                RenderFuelPointsAward(baseNote, accountViewModel, nav)
+            }
+
+            is FuelPledgeEvent -> {
+                RenderFuelPledge(baseNote, backgroundColor, accountViewModel, nav)
+            }
+
+            is FuelPledgeClaimEvent -> {
+                RenderFuelPledgeClaim(baseNote, accountViewModel, nav)
+            }
+
+            is FuelStationNameEvent -> {
+                RenderFuelStationName(baseNote)
+            }
+
+            is FuelKeyMoveEvent -> {
+                RenderFuelKeyMove(baseNote, accountViewModel, nav)
             }
 
             is HighlightEvent -> {
