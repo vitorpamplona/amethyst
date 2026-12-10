@@ -66,6 +66,36 @@ class PendingActions {
         data class Follow(
             val pubkey: HexKey,
         ) : Key
+
+        /**
+         * The user's answer to [subject]: an RSVP, a poll vote, a status. The target is the
+         * answer: an RSVP status, the chosen options, the status text.
+         */
+        data class Answer(
+            val subject: String,
+        ) : Key
+
+        /** Whether [item] is in one of the user's lists of things followed, joined or saved. */
+        data class InList(
+            val list: ListKind,
+            val item: String,
+        ) : Key
+    }
+
+    /** The user's lists that a follow, join or save button edits. */
+    enum class ListKind {
+        HASHTAG,
+        GEOHASH,
+        RELAY_FEED,
+        COMMUNITY,
+        PUBLIC_CHAT,
+        EPHEMERAL_CHAT,
+        ALGO_FEED,
+        FOLLOW_SET,
+        EMOJI_PACK,
+
+        /** A person in one of the user's people lists or follow packs: the item is the list's address, the side and the person. */
+        PEOPLE_LIST,
     }
 
     /** What a tap asked for: [target] is the state the button shows. */

@@ -24,8 +24,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.model.PendingActions
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.nip52Calendar.ui.CalendarRsvpButtons
+import com.vitorpamplona.amethyst.commons.ui.note.observeShown
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
@@ -60,7 +62,8 @@ fun CalendarRsvpRow(
         .metadata.stateFlow
         .collectAsStateWithLifecycle()
 
-    val currentStatus = (myRsvpState.note.event as? CalendarRSVPEvent)?.status()
+    // The tapped answer from the tap on, while the RSVP is signed.
+    val currentStatus = observeShown(rsvpKey(targetAddress), (myRsvpState.note.event as? CalendarRSVPEvent)?.status(), accountViewModel)
 
     val onTap: (RSVPStatusTag.STATUS) -> Unit = { newStatus ->
         sendRsvp(
@@ -79,6 +82,8 @@ fun CalendarRsvpRow(
  * Deterministic per-target d-tag so each user's RSVP for a given event is a single addressable.
  * The format mirrors the a-tag coordinate so it's debuggable (`rsvp:31923:<pubkey>:<dtag>`).
  */
+private fun rsvpKey(targetAddress: Address) = PendingActions.Key.Answer("rsvp:${targetAddress.toValue()}")
+
 fun rsvpDTagFor(targetAddress: Address): String = "rsvp:${targetAddress.kind}:${targetAddress.pubKeyHex}:${targetAddress.dTag}"
 
 fun rsvpAddressFor(
@@ -114,7 +119,7 @@ private fun sendRsvp(
     // (kind 31925 is in NOTIFICATION_KINDS and tagsAnEventByUser returns true for it), bloating
     // the signed event by a host-controlled number of tags, and muddying the spec's meaning of
     // this kind's p tag.
-    accountViewModel.launchSigner {
+    accountViewModel.launchPending(rsvpKey(targetAddress), status) {
         accountViewModel.account.signAndComputeBroadcast(
             CalendarRSVPEvent.build(
                 calendarEventAddress = aTag,

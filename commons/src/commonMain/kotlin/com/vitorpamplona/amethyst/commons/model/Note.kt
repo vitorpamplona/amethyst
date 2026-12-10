@@ -1660,6 +1660,7 @@ open class Note(
 
     fun isHiddenFor(accountChoices: LiveHiddenUsers): Boolean {
         val thisEvent = event ?: return false
+        if (accountChoices.pendingDeletedNotes.isNotEmpty() && idHex in accountChoices.pendingDeletedNotes) return true
         val hash = thisEvent.pubKey.hashCode()
 
         // if the author is hidden by spam or blocked

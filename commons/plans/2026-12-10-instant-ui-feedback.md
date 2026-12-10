@@ -12,8 +12,9 @@ traced them._
 - **Dropped:** bugs 5 and 6, because drafts cover them. A draft is deleted only after the post is
   signed, so a signer failure leaves the text in the draft. Two limits remain: the last second of
   typing (the autosave debounce) is not in the draft, and drafts can be turned off.
-- **Bug 4 is not a reload problem.** The lists should already be loaded. Open question: how to
-  guarantee the account's own list is loaded before an edit is built on it.
+- **Bug 4 is not a reload problem, and is left as is** by the user's decision. The lists come from
+  the saved copies in `AccountSettings` and the outbox relays; with no event, an edit builds a
+  fresh one-item list.
 - **Bug 7 is dropped.** A NIP-29 relay is the group's authority: it signs 39000-39002 and enforces
   who may pin, because a pin is group-wide state.
 - **Phase 1 done**, in six parts:
@@ -38,6 +39,33 @@ traced them._
     if signing or sending throws. Public chats and Concord are not echoed: the cache keeps the
     first copy of an id, so an unsigned public event would stay, and Concord signs inside quartz's
     `ConcordActions`. Both already clear the composer on send.
+- **Second UI round done:** more actions show on tap, and screens move before the work:
+  - **Delete:** the user's own notes leave every feed on tap (`HiddenUsersState.beginDelete`,
+    `LiveHiddenUsers.pendingDeletedNotes`) and come back if signing fails.
+  - **Unblock:** the user shows again on tap (`beginShow`), until the signed lists drop them or
+    3 s pass; a failure hides them again.
+  - **Other follow buttons:** hashtags, geohashes, communities, public and ephemeral chats, relay
+    feeds, algo feeds, follow sets, emoji packs and people-list or follow-pack members use
+    `PendingActions.Key.InList`. An emoji pack that can't be loaded rolls back
+    (`launchPendingChecked`).
+  - **Answers:** a poll vote, an RSVP and the drawer status show the choice on tap
+    (`PendingActions.Key.Answer`).
+  - **Profile:** it is published as soon as it is signed, before the identities are signed.
+  - **Blossom servers:** the list already edits on screen first; a failed publish now puts the
+    saved list back.
+  - **Broadcast:** the note menu's Broadcast goes through the tracked path, so it shows the
+    progress banner when tracked broadcasts are on. Those are off by default: the Simplified
+    feature set (the default) saves `NEVER`, so there a Broadcast still shows nothing. Open:
+    whether a broadcast the user asks for should show the banner whatever the setting.
+  - **Account switch and logout:** the screen moves to "Loading account" on tap. Logging out no
+    longer waits on the signer logouts and the device-group sign-out (up to 15 s) with the old
+    account on screen. Android's always-on notification service ignores that Loading.
+  - **Menus:** Copy (text, user, note id, raw JSON) closes the menu on tap and copies on the
+    account's scope.
+  - **Wallet:** every wallet screen opens on the last balance the wallet reported
+    (`Account.lastWalletBalances`), and a paid invoice comes off it as soon as the wallet confirms.
+  - **Draft open is left as is:** drafts are decrypted as they arrive, the list shows a draft only
+    once it is decrypted, and the editors read it from the cache, so opening one does not wait.
 
 ## The problem
 

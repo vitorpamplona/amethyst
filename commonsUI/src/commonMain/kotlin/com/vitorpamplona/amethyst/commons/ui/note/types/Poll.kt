@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.EmptyTagList
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.PendingActions
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -95,6 +96,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.ClickableUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.elements.DisplayUncitedHashtags
+import com.vitorpamplona.amethyst.commons.ui.note.observePendingAction
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.rememberMarmotRenderTags
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -337,9 +339,13 @@ fun RenderPollCard(
             )
         }
 
+    // A vote being signed shows the results from the tap; the vote counts once it lands.
+    val pendingVote by observePendingAction(PendingActions.Key.Answer(accountViewModel.pollAnswerSubject(event.id)), accountViewModel)
+
     RenderPollCard(
         card = card,
         noteId = event.id,
+        voteInFlight = pendingVote != null,
         // The poll's room, when it has one, carries the vote; otherwise it is a public response.
         onRespond = { responses -> accountViewModel.respondToPoll(pollNote, responses) },
         onViewResults = { accountViewModel.markPollResultsViewed(event.id, event.endsAt()) },
@@ -354,6 +360,7 @@ fun RenderPollCard(
 fun RenderPollCard(
     card: PollCard,
     noteId: String = "",
+    voteInFlight: Boolean = false,
     onRespond: (Set<String>) -> Unit,
     onViewResults: () -> Unit = {},
     hasViewedResults: () -> Boolean = { false },
@@ -385,7 +392,7 @@ fun RenderPollCard(
         } else if (!canVote) {
             RenderResults(card, resultContent, footerContent, labelContent)
         } else {
-            val haveIVoted = card.haveIVoted()
+            val haveIVoted = voteInFlight || card.haveIVoted()
             if (haveIVoted) {
                 RenderResults(card, resultContent, footerContent, labelContent, startVote, hasVoted = true)
             } else {

@@ -75,6 +75,8 @@ data class LiveHiddenUsers(
      * grouping by set, so a new version of a set that changes only its title changes nothing here.
      */
     val listWords: Set<String> = emptySet(),
+    /** The ids of the user's own notes whose deletion is being signed: gone from the screen on the tap. */
+    val pendingDeletedNotes: Set<String> = emptySet(),
 ) {
     fun isUserHidden(userHex: String) = hiddenUsers.contains(userHex) || spammers.contains(userHex)
 
@@ -96,6 +98,7 @@ data class LiveHiddenUsers(
             newer.mutedThreads != mutedThreads ||
             newer.showSensitiveContent != showSensitiveContent ||
             newer.maxHashtagLimit != maxHashtagLimit ||
+            newer.pendingDeletedNotes != pendingDeletedNotes ||
             !newer.spammers.containsAll(spammers)
         ) {
             return null

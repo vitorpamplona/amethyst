@@ -624,8 +624,11 @@ class AccountSessionManager(
         accountInfo: AccountInfo,
         routeBuilder: ((account: Account) -> Route?)? = null,
     ) {
+        val leaving = loggedInAccount()
+        // The screen leaves the old account on tap; reading and loading the new one takes a while.
+        if (accountInfo.npub != currentAccountNPub()) _accountContent.update { AccountState.Loading }
         scope.launch(Dispatchers.IO) {
-            switchUserSync(accountInfo, routeBuilder)
+            switchUserSync(accountInfo, routeBuilder, leaving)
         }
     }
 
@@ -646,12 +649,13 @@ class AccountSessionManager(
     private suspend fun switchUserSync(
         accountInfo: AccountInfo,
         routeBuilder: ((account: Account) -> Route?)? = null,
+        leaving: Account? = loggedInAccount(),
     ) {
         // Whatever the previous user had running (an audio room, a call) belongs to them, so it ends
         // before the swap. This is the real "account switch" hook; the Activity being destroyed is not.
         hooks.onSessionEnding()
         // The account being left keeps its Marmot receive state on disk, not only in memory.
-        loggedInAccount()?.flushMarmotReceivedState()
+        leaving?.flushMarmotReceivedState()
         localPreferences.switchToAccount(accountInfo)
         loginWithDefaultAccount(routeBuilder)
     }
@@ -754,10 +758,15 @@ class AccountSessionManager(
     }
 
     fun logOff(accountInfo: AccountInfo) {
+        val wasOnScreen = accountInfo.npub == currentAccountNPub()
+        // The account leaves the screen on tap: the signer logouts and the device-group sign-out
+        // below can take seconds.
+        if (wasOnScreen) _accountContent.update { AccountState.Loading }
         scope.launch(Dispatchers.IO) {
             val hex = decodePublicKeyAsHexOrNull(accountInfo.npub)
             if (hex == null) {
                 Log.e("Logoff", "Cannot decode npub for account being logged off; aborting cleanup")
+                if (wasOnScreen) loginWithDefaultAccount()
                 return@launch
             }
             // Runs before anything else, whether or not this is the account currently on screen: the
@@ -772,7 +781,7 @@ class AccountSessionManager(
             // A device linked to the account's other devices asks them to take it out, while it still can.
             signOutOfDeviceGroup(hex)
 
-            if (accountInfo.npub == currentAccountNPub()) {
+            if (wasOnScreen) {
                 // End what the account had running before its state is torn down.
                 hooks.onSessionEnding()
                 // log off and relogin with the 0 account

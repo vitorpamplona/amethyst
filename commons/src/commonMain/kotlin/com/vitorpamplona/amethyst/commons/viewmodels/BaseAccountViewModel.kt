@@ -44,6 +44,8 @@ import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.model.NOTIFICATION_LAST_READ_KEY
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.PendingActions
+import com.vitorpamplona.amethyst.commons.model.PendingActions.Key.InList
+import com.vitorpamplona.amethyst.commons.model.PendingActions.ListKind
 import com.vitorpamplona.amethyst.commons.model.ReactionRowItem
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.VideoPlayerButtonItem
@@ -639,15 +641,11 @@ open class BaseAccountViewModel(
      * gift-wrapped NIP-09 deletion to the same participants. A public deletion
      * would e-tag the private rumor id onto public relays.
      */
-    fun deletePrivately(note: Note) {
-        launchSigner {
-            note.roomFor(account)?.let { room ->
-                room.delete(account, listOf(note))
-                return@launchSigner
-            }
-            account.deletePrivately(listOf(note), note)
+    fun deletePrivately(note: Note) =
+        launchHidingDeleted(listOf(note)) {
+            val room = note.roomFor(account)
+            if (room != null) room.delete(account, listOf(note)) else account.deletePrivately(listOf(note), note)
         }
-    }
 
     /** Ban the author of a Concord channel message (no-op unless this account may ban them). */
     fun banConcordMember(note: Note) {
@@ -1609,11 +1607,11 @@ open class BaseAccountViewModel(
             }
         }
 
-    fun removeEmojiPack(emojiPack: Note) = launchSigner { account.removeEmojiPack(emojiPack) }
+    fun removeEmojiPack(emojiPack: Note) = launchPending(InList(ListKind.EMOJI_PACK, emojiPack.idHex), false) { account.removeEmojiPack(emojiPack) }
 
     fun addEmojiPack(emojiPack: Note) =
-        launchSigner {
-            if (!account.addEmojiPack(emojiPack)) notices.notify(EmojiListNotice.NotLoaded)
+        launchPendingChecked(InList(ListKind.EMOJI_PACK, emojiPack.idHex), true) {
+            account.addEmojiPack(emojiPack).also { added -> if (!added) notices.notify(EmojiListNotice.NotLoaded) }
         }
 
     fun addMediaToGallery(
@@ -1730,7 +1728,13 @@ open class BaseAccountViewModel(
         launchSigner { account.removeDeletedOldBookmarks(deletedEventIds, deletedAddresses) }
     }
 
-    fun broadcast(note: Note) = launchSigner { account.broadcast(note) }
+    /** Rebroadcasts [note], with the progress banner when tracked broadcasts are on, so the tap shows something. */
+    fun broadcast(note: Note) =
+        launchTrackedOrDirect(
+            createTracked = { account.broadcastTarget(note) },
+            consumeTracked = { },
+            direct = { account.broadcast(note) },
+        )
 
     /**
      * Call when the user hands out [note]'s web link (Share, QR): copies it to the relay the link's
@@ -1756,11 +1760,34 @@ open class BaseAccountViewModel(
 
     /** Deletes [notes], each inside its room when it has one and publicly otherwise. */
     fun delete(notes: List<Note>) =
-        launchSigner {
+        launchHidingDeleted(notes) {
             val byRoom = notes.groupBy { it.roomFor(account) }
             byRoom.forEach { (room, roomNotes) -> room?.delete(account, roomNotes) }
             byRoom[null]?.let { account.delete(it) }
         }
+
+    /**
+     * Runs [deletion] with the user's own notes among [notes] gone from the screen from the tap:
+     * with a remote signer, signing takes seconds. If it fails they come back, and the signer's
+     * notice says why; once signed, the deletion takes them out of the cache.
+     */
+    private fun launchHidingDeleted(
+        notes: List<Note>,
+        deletion: suspend () -> Unit,
+    ) {
+        val me = account.userProfile()
+        val ids = notes.mapNotNull { note -> note.idHex.takeIf { note.author == me && note.event != null } }
+        account.hiddenUsers.beginDelete(ids)
+        launchSigner {
+            var deleted = false
+            try {
+                deletion()
+                deleted = true
+            } finally {
+                if (!deleted) account.hiddenUsers.endDelete(ids)
+            }
+        }
+    }
 
     fun delete(note: Note) = delete(listOf(note))
 
@@ -1780,7 +1807,7 @@ open class BaseAccountViewModel(
     fun respondToPoll(
         poll: Note,
         optionCodes: Set<String>,
-    ) = launchSigner {
+    ) = launchPending(PendingActions.Key.Answer(pollAnswerSubject(poll.idHex)), optionCodes) {
         val room = poll.roomFor(account)
         if (room != null) {
             room.respondToPoll(account, poll, optionCodes)
@@ -1788,6 +1815,9 @@ open class BaseAccountViewModel(
             (poll.event as? PollEvent)?.let { account.pollRespond(it, optionCodes) }
         }
     }
+
+    /** The [PendingActions.Key.Answer] subject of the user's vote on the poll [pollId]. */
+    fun pollAnswerSubject(pollId: HexKey) = "poll:$pollId"
 
     fun requestToVanish(
         relays: List<NormalizedRelayUrl>,
@@ -1898,14 +1928,27 @@ open class BaseAccountViewModel(
         key: PendingActions.Key,
         target: Any?,
         action: suspend () -> Unit,
+    ): Boolean =
+        launchPendingChecked(key, target) {
+            action()
+            true
+        }
+
+    /**
+     * [launchPending] for an [action] that can decline without throwing: false means it did
+     * nothing (and told the user why), so the button goes back as it does on a failure.
+     */
+    fun launchPendingChecked(
+        key: PendingActions.Key,
+        target: Any?,
+        action: suspend () -> Boolean,
     ): Boolean {
         val entry = pendingActions.begin(key, target) ?: return false
         account.scope.launch(Dispatchers.IO) {
             var ok = false
             try {
                 reportSignerErrors {
-                    action()
-                    ok = true
+                    ok = action()
                 }
             } finally {
                 if (!ok) pendingActions.failed(key, entry)
@@ -1929,17 +1972,17 @@ open class BaseAccountViewModel(
         community: AddressableNote,
     ) = launchSigner { account.approveCommunityPost(post, community) }
 
-    fun follow(community: AddressableNote) = launchSigner { account.follow(community) }
+    fun follow(community: AddressableNote) = launchPending(InList(ListKind.COMMUNITY, community.idHex), true) { account.follow(community) }
 
-    fun follow(channel: PublicChatChannel) = launchSigner { account.follow(channel) }
+    fun follow(channel: PublicChatChannel) = launchPending(InList(ListKind.PUBLIC_CHAT, channel.idHex), true) { account.follow(channel) }
 
-    fun follow(channel: EphemeralChatChannel) = launchSigner { account.follow(channel) }
+    fun follow(channel: EphemeralChatChannel) = launchPending(InList(ListKind.EPHEMERAL_CHAT, channel.roomId.toString()), true) { account.follow(channel) }
 
-    fun unfollow(community: AddressableNote) = launchSigner { account.unfollow(community) }
+    fun unfollow(community: AddressableNote) = launchPending(InList(ListKind.COMMUNITY, community.idHex), false) { account.unfollow(community) }
 
-    fun unfollow(channel: PublicChatChannel) = launchSigner { account.unfollow(channel) }
+    fun unfollow(channel: PublicChatChannel) = launchPending(InList(ListKind.PUBLIC_CHAT, channel.idHex), false) { account.unfollow(channel) }
 
-    fun unfollow(channel: EphemeralChatChannel) = launchSigner { account.unfollow(channel) }
+    fun unfollow(channel: EphemeralChatChannel) = launchPending(InList(ListKind.EPHEMERAL_CHAT, channel.roomId.toString()), false) { account.unfollow(channel) }
 
     fun joinRelayGroup(
         channel: RelayGroupChannel,
@@ -2128,27 +2171,27 @@ open class BaseAccountViewModel(
 
     fun unfollow(user: User) = launchPending(PendingActions.Key.Follow(user.pubkeyHex), false) { account.unfollow(user) }
 
-    fun followGeohash(tag: String) = launchSigner { account.followGeohash(tag) }
+    fun followGeohash(tag: String) = launchPending(InList(ListKind.GEOHASH, tag), true) { account.followGeohash(tag) }
 
-    fun unfollowGeohash(tag: String) = launchSigner { account.unfollowGeohash(tag) }
+    fun unfollowGeohash(tag: String) = launchPending(InList(ListKind.GEOHASH, tag), false) { account.unfollowGeohash(tag) }
 
-    fun followHashtag(tag: String) = launchSigner { account.followHashtag(tag) }
+    fun followHashtag(tag: String) = launchPending(InList(ListKind.HASHTAG, tag), true) { account.followHashtag(tag) }
 
-    fun unfollowHashtag(tag: String) = launchSigner { account.unfollowHashtag(tag) }
+    fun unfollowHashtag(tag: String) = launchPending(InList(ListKind.HASHTAG, tag), false) { account.unfollowHashtag(tag) }
 
-    fun followFavoriteAlgoFeed(dvm: AddressBookmark) = launchSigner { account.followFavoriteAlgoFeed(dvm) }
+    fun followFavoriteAlgoFeed(dvm: AddressBookmark) = launchPending(InList(ListKind.ALGO_FEED, dvm.address.toValue()), true) { account.followFavoriteAlgoFeed(dvm) }
 
-    fun unfollowFavoriteAlgoFeed(dvm: Address) = launchSigner { account.unfollowFavoriteAlgoFeed(dvm) }
+    fun unfollowFavoriteAlgoFeed(dvm: Address) = launchPending(InList(ListKind.ALGO_FEED, dvm.toValue()), false) { account.unfollowFavoriteAlgoFeed(dvm) }
 
-    fun followFavoriteFollowSet(followSet: AddressBookmark) = launchSigner { account.followFavoriteFollowSet(followSet) }
+    fun followFavoriteFollowSet(followSet: AddressBookmark) = launchPending(InList(ListKind.FOLLOW_SET, followSet.address.toValue()), true) { account.followFavoriteFollowSet(followSet) }
 
-    fun unfollowFavoriteFollowSet(followSet: Address) = launchSigner { account.unfollowFavoriteFollowSet(followSet) }
+    fun unfollowFavoriteFollowSet(followSet: Address) = launchPending(InList(ListKind.FOLLOW_SET, followSet.toValue()), false) { account.unfollowFavoriteFollowSet(followSet) }
 
     fun refreshFavoriteAlgoFeed(dvm: Address) = account.favoriteAlgoFeedsOrchestrator.refresh(dvm)
 
-    fun followRelayFeed(url: NormalizedRelayUrl) = launchSigner { account.followRelayFeed(url) }
+    fun followRelayFeed(url: NormalizedRelayUrl) = launchPending(InList(ListKind.RELAY_FEED, url.url), true) { account.followRelayFeed(url) }
 
-    fun unfollowRelayFeed(url: NormalizedRelayUrl) = launchSigner { account.unfollowRelayFeed(url) }
+    fun unfollowRelayFeed(url: NormalizedRelayUrl) = launchPending(InList(ListKind.RELAY_FEED, url.url), false) { account.unfollowRelayFeed(url) }
 
     fun showWord(word: String) = launchSigner { account.showWord(word) }
 
@@ -2423,17 +2466,32 @@ open class BaseAccountViewModel(
 
     fun isThreadMutedFor(note: Note): Boolean = account.isThreadMuted(account.resolveThreadRoot(note))
 
-    fun createStatus(newStatus: String) = launchSigner { account.createStatus(newStatus) }
+    /**
+     * The key of the status the drawer shows at [address], or of the first one while it has none:
+     * the row shows the typed text from the tap on, and goes back if the publish fails.
+     */
+    fun statusKey(address: Address?) = PendingActions.Key.Answer("status:${address?.toValue() ?: "new"}")
+
+    /** [launchPending], or a plain [launchSigner] when an earlier edit of the same status is still publishing. */
+    private fun launchStatusEdit(
+        address: Address?,
+        newStatus: String,
+        action: suspend () -> Unit,
+    ) {
+        if (!launchPending(statusKey(address), newStatus, action)) launchSigner { action() }
+    }
+
+    fun createStatus(newStatus: String) = launchStatusEdit(null, newStatus) { account.createStatus(newStatus) }
 
     fun updateStatus(
         address: Address,
         newStatus: String,
-    ) = launchSigner {
+    ) = launchStatusEdit(address, newStatus) {
         account.updateStatus(LocalCache.getOrCreateAddressableNote(address), newStatus)
     }
 
     fun deleteStatus(address: Address) =
-        launchSigner {
+        launchStatusEdit(address, "") {
             account.deleteStatus(LocalCache.getOrCreateAddressableNote(address))
         }
 

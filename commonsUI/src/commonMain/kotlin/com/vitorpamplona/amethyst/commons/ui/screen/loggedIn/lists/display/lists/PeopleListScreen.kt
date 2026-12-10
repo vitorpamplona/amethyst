@@ -64,6 +64,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
+import com.vitorpamplona.amethyst.commons.model.PendingActions.Key.InList
+import com.vitorpamplona.amethyst.commons.model.PendingActions.ListKind
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -93,6 +95,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.ArrowBackIcon
 import com.vitorpamplona.amethyst.commons.ui.note.ClearTextIcon
 import com.vitorpamplona.amethyst.commons.ui.note.VerticalDotsIcon
 import com.vitorpamplona.amethyst.commons.ui.note.shareNoteLink
+import com.vitorpamplona.amethyst.commons.ui.note.shownWithPending
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.lists.display.DrawUser
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.lists.display.PeopleListView
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.lists.display.RenderAddUserFieldAndSuggestions
@@ -252,16 +255,19 @@ private fun RenderAddUserFieldAndSuggestions(
     RenderAddUserFieldAndSuggestions(
         viewModel.userSuggestions,
         hasUserFlow = { user ->
-            viewModel.hasUserFlow(user, pagerState.currentPage == 1)
+            val isPrivate = pagerState.currentPage == 1
+            viewModel.hasUserFlow(user, isPrivate).shownWithPending(accountViewModel, memberKey(viewModel, user, isPrivate))
         },
         addUserToSet = { user ->
-            accountViewModel.launchSigner {
-                viewModel.addUserToSet(user, pagerState.currentPage == 1)
+            val isPrivate = pagerState.currentPage == 1
+            accountViewModel.launchPending(memberKey(viewModel, user, isPrivate), true) {
+                viewModel.addUserToSet(user, isPrivate)
             }
         },
         removeUserFromSet = { user ->
-            accountViewModel.launchSigner {
-                viewModel.removeUserFromSet(user, pagerState.currentPage == 1)
+            val isPrivate = pagerState.currentPage == 1
+            accountViewModel.launchPending(memberKey(viewModel, user, isPrivate), false) {
+                viewModel.removeUserFromSet(user, isPrivate)
             }
         },
         accountViewModel = accountViewModel,
@@ -464,3 +470,10 @@ private fun ListActionsMenuButton(
         }
     }
 }
+
+/** The pending-state key of [user] on one side of the list [viewModel] shows. */
+private fun memberKey(
+    viewModel: PeopleListViewModel,
+    user: User,
+    isPrivate: Boolean,
+) = InList(ListKind.PEOPLE_LIST, "${viewModel.selectedAddress().toValue()}/${if (isPrivate) "private" else "public"}/${user.pubkeyHex}")

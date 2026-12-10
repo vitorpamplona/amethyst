@@ -24,9 +24,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
@@ -168,7 +168,6 @@ fun noteActionSections(
     nav: INav,
 ): List<List<NoteAction>> {
     val clipboardManager = LocalClipboard.current
-    val scope = rememberCoroutineScope()
 
     // Unsealed rumors (private replies/posts received in gift wraps) are
     // unsigned and must never be referenced by a public event: hide every
@@ -243,33 +242,31 @@ fun noteActionSections(
             )
             add(
                 NoteAction(MaterialSymbols.AlternateEmail, stringRes(Res.string.copy_user_pubkey), group = NoteActionGroup.COPY) {
+                    handlers.onDismiss()
+                    // The menu closes on tap; the copy outlives it on the account's scope.
                     note.author?.let {
-                        scope.launch(Dispatchers.IO) {
+                        accountViewModel.viewModelScope.launch(Dispatchers.IO) {
                             clipboardManager.setText("nostr:${it.pubkeyNpub()}")
-                            handlers.onDismiss()
                         }
                     }
                 },
             )
             add(
                 NoteAction(MaterialSymbols.FormatQuote, stringRes(Res.string.copy_note_id), group = NoteActionGroup.COPY) {
-                    scope.launch(Dispatchers.IO) {
+                    handlers.onDismiss()
+                    accountViewModel.viewModelScope.launch(Dispatchers.IO) {
                         clipboardManager.setText(note.toNostrUri())
-                        handlers.onDismiss()
                     }
                 },
             )
             add(
                 NoteAction(MaterialSymbols.ContentCopy, stringRes(Res.string.copy_raw_json), group = NoteActionGroup.COPY) {
-                    val event = note.event
-                    if (event != null) {
-                        scope.launch {
+                    handlers.onDismiss()
+                    note.event?.let { event ->
+                        accountViewModel.viewModelScope.launch {
                             val json = withContext(Dispatchers.Default) { event.toPrettyJson() }
                             clipboardManager.setText(json)
-                            handlers.onDismiss()
                         }
-                    } else {
-                        handlers.onDismiss()
                     }
                 },
             )

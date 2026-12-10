@@ -114,6 +114,7 @@ import com.vitorpamplona.amethyst.commons.model.nip38UserStatuses.nowPlaying.Now
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46SignerState
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.acceptsSignerTraffic
+import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.LastWalletBalances
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcBackupState
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcInfoCache
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcSignerState
@@ -1232,6 +1233,9 @@ class Account(
     val privateDMDecryptionCache = PrivateDMCache(signer)
     override val privateZapsDecryptionCache = PrivateZapCache(signer)
     val draftsDecryptionCache = DraftEventCache(signer)
+
+    /** What each NWC wallet last reported, so wallet screens open on a balance. */
+    val lastWalletBalances = LastWalletBalances()
 
     override val chatroomList = cache.getOrCreateChatroomList(signer.pubKey)
     override val marmotGroupList =
@@ -2490,6 +2494,8 @@ class Account(
     fun computeRelayListToBroadcast(note: Note): Set<NormalizedRelayUrl> = broadcaster.computeRelayListToBroadcast(note)
 
     suspend fun broadcast(note: Note) = broadcaster.broadcast(note)
+
+    suspend fun broadcastTarget(note: Note) = broadcaster.broadcastTarget(note)
 
     fun sendAutomatic(events: List<Event>) = broadcaster.sendAutomatic(events)
 
@@ -4401,10 +4407,29 @@ class Account(
     ) = sendMyPublicAndPrivateOutbox(userAssertions.updatePetNameAndSummary(pubkeyHex, petName, summary))
 
     suspend fun showUser(pubkeyHex: HexKey) {
+        // Optimistic: shown now, not after both lists are decrypted, edited, encrypted and signed.
+        // Hidden again if that fails; otherwise shown until neither decrypted list names them.
         hiddenUsers.endHide(pubkeyHex)
-        sendMyPublicAndPrivateOutbox(blockPeopleList.showUser(pubkeyHex))
-        sendMyPublicAndPrivateOutbox(muteList.showUser(pubkeyHex))
+        hiddenUsers.beginShow(pubkeyHex)
+        val wasFlaggedAsSpam = hiddenUsers.isHidden(pubkeyHex)
         hiddenUsers.showUser(pubkeyHex)
+        try {
+            val edits =
+                coroutineScope {
+                    val block = async { blockPeopleList.showUser(pubkeyHex) }
+                    val mute = async { muteList.showUser(pubkeyHex) }
+                    listOfNotNull(block.await(), mute.await())
+                }
+            sendMyPublicAndPrivateOutbox(edits)
+        } catch (e: Throwable) {
+            hiddenUsers.endShow(pubkeyHex)
+            if (wasFlaggedAsSpam) hiddenUsers.hideUser(pubkeyHex)
+            throw e
+        }
+        scope.launch {
+            withTimeoutOrNull(PENDING_HIDE_TIMEOUT_MS) { hiddenUsers.awaitShown(pubkeyHex) }
+            hiddenUsers.endShow(pubkeyHex)
+        }
     }
 
     suspend fun showUsers(pubkeys: List<HexKey>) {
@@ -4710,6 +4735,8 @@ class Account(
     override fun isAcceptable(note: Note): Boolean {
         if (isConcordBanned(note)) return false
         if (isConcordExpired(note) || isUnbelievedConcordTimerNotice(note)) return false
+        val pendingDeletes = hiddenUsers.flow.value.pendingDeletedNotes
+        if (pendingDeletes.isNotEmpty() && note.idHex in pendingDeletes) return false
         val mutedThreads = hiddenUsers.flow.value.mutedThreads
         if (mutedThreads.isNotEmpty() && mutedThreads.contains(resolveThreadRoot(note))) return false
         return note.author?.let { isAcceptable(it) } ?: true &&

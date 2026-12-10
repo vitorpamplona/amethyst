@@ -1607,7 +1607,8 @@ class AppModules(
         // The manager gates on the global master switch + each account's participation
         // (not the active account), so it only needs to run while someone is logged in.
         applicationIOScope.launch {
-            sessionManager.accountContent.collectLatest { state ->
+            // Loading is a switch or a logout on its way, not logged off: it does not stop the service.
+            sessionManager.accountContent.filter { it !is AccountState.Loading }.collectLatest { state ->
                 if (state is AccountState.LoggedIn) {
                     alwaysOnNotificationServiceManager.start()
                 } else {

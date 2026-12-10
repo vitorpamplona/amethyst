@@ -24,8 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -81,13 +81,13 @@ fun copyNoteTextAction(
 ): (note: Note, versionShown: Note) -> Unit {
     val clipboardManager = LocalClipboard.current
     val translator = LocalTranslationPlatform.current
-    val scope = rememberCoroutineScope()
     val choice = remember { mutableStateOf<CopyTextChoice?>(null) }
 
+    // The menu closes on tap; the copy outlives it, so it runs on the account's scope, not the menu's.
     val copy: (String) -> Unit = { text ->
-        scope.launch {
+        onCopied()
+        accountViewModel.viewModelScope.launch {
             clipboardManager.setText(text)
-            onCopied()
         }
     }
 

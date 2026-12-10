@@ -28,11 +28,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
+import com.vitorpamplona.amethyst.commons.model.PendingActions.Key.InList
+import com.vitorpamplona.amethyst.commons.model.PendingActions.ListKind
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteAndMap
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.add_dvm_to_favorites
 import com.vitorpamplona.amethyst.commons.resources.remove_dvm_from_favorites
 import com.vitorpamplona.amethyst.commons.ui.components.ClickableBox
+import com.vitorpamplona.amethyst.commons.ui.note.observeShown
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.Size20Modifier
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -68,7 +71,7 @@ fun FavoriteAlgoFeedToggle(
     val favorites by accountViewModel.account.favoriteAlgoFeedsList.flow
         .collectAsStateWithLifecycle()
 
-    val isFavorite = favorites.contains(appDefinitionNote.address)
+    val isFavorite = observeShown(InList(ListKind.ALGO_FEED, appDefinitionNote.address.toValue()), favorites.contains(appDefinitionNote.address), accountViewModel)
 
     ClickableBox(
         modifier = modifier,

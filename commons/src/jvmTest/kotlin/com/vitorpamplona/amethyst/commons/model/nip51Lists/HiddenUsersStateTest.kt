@@ -174,4 +174,45 @@ class HiddenUsersStateTest {
 
         assertTrue(pk in state.flow.value.hiddenUsers)
     }
+
+    @Test
+    fun anUnblockShowsTheUserBeforeTheListDropsThem() {
+        val pk = "f".repeat(64)
+        blockList.value = listOf(UserTag(pk))
+        awaitHidden { pk in it.hiddenUsers }
+
+        state.beginShow(pk)
+        awaitHidden { pk !in it.hiddenUsers }
+
+        // The signed list no longer names them: the tap's override can go.
+        blockList.value = emptyList()
+        runBlocking { withTimeout(30_000) { state.awaitShown(pk) } }
+        state.endShow(pk)
+        runBlocking { delay(300) }
+
+        assertFalse(pk in state.flow.value.hiddenUsers)
+    }
+
+    @Test
+    fun aFailedUnblockHidesTheUserAgain() {
+        val pk = "f".repeat(64)
+        blockList.value = listOf(UserTag(pk))
+        awaitHidden { pk in it.hiddenUsers }
+
+        state.beginShow(pk)
+        awaitHidden { pk !in it.hiddenUsers }
+        state.endShow(pk)
+
+        awaitHidden { pk in it.hiddenUsers }
+    }
+
+    @Test
+    fun aDeletionHidesTheNotesUntilItFails() {
+        val id = "1".repeat(64)
+        state.beginDelete(listOf(id))
+        awaitHidden { id in it.pendingDeletedNotes }
+
+        state.endDelete(listOf(id))
+        awaitHidden { id !in it.pendingDeletedNotes }
+    }
 }

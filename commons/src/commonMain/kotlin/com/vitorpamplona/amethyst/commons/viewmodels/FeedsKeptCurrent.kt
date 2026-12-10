@@ -231,7 +231,8 @@ class FeedsKeptCurrent(
                 hiddenWords.containsAll(before.hiddenWords) &&
                 (listWords === before.listWords || listWords.containsAll(before.listWords)) &&
                 mutedThreads.containsAll(before.mutedThreads) &&
-                hiddenHashtags.containsAll(before.hiddenHashtags)
+                hiddenHashtags.containsAll(before.hiddenHashtags) &&
+                pendingDeletedNotes.containsAll(before.pendingDeletedNotes)
 
         /**
          * The notes in [notes] that are hidden as being in the future, within a day (further ahead

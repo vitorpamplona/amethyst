@@ -29,6 +29,9 @@ import com.vitorpamplona.amethyst.commons.model.PendingActions
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserIsFollowing
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 /** What the user's last tap on [key] asked for, while it is pending (see [PendingActions]). */
 @Composable
@@ -49,4 +52,27 @@ fun observeShownFollowOf(
     val following by observeUserIsFollowing(accountViewModel.account.userProfile(), user, accountViewModel)
     val pending by observePendingAction(PendingActions.Key.Follow(user.pubkeyHex), accountViewModel)
     return PendingActions.shown(following, pending)
+}
+
+/** [this] (what the cache says) with the user's tap on [key] shown over it until the cache agrees. */
+fun <T> Flow<T>.shownWithPending(
+    accountViewModel: AccountViewModel,
+    key: PendingActions.Key,
+): Flow<T> = combine(this, accountViewModel.pendingActions.entryFlow(key)) { observed, entry -> PendingActions.shown(observed, entry) }.distinctUntilChanged()
+
+/** What a button shows for [key] right now when the cache says [observed]. */
+fun <T> AccountViewModel.shownNow(
+    key: PendingActions.Key,
+    observed: T,
+): T = PendingActions.shown(observed, pendingActions.entryNow(key))
+
+/** [observed] with the user's tap on [key] shown over it, for a state the screen already holds. */
+@Composable
+fun <T> observeShown(
+    key: PendingActions.Key,
+    observed: T,
+    accountViewModel: AccountViewModel,
+): T {
+    val pending by observePendingAction(key, accountViewModel)
+    return PendingActions.shown(observed, pending)
 }

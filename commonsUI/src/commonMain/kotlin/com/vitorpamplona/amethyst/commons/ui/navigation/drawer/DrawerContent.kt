@@ -150,6 +150,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.NavItemIcon
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.canOpen
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.observeShown
 import com.vitorpamplona.amethyst.commons.ui.note.platform.AnimatedImage
 import com.vitorpamplona.amethyst.commons.ui.painterRes
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
@@ -520,15 +521,17 @@ fun PreviewStatusEditBar(
     nav: INav,
 ) {
     var isEditing by remember { mutableStateOf(false) }
+    // The typed text shows from the tap on, not once the signed status comes back from the cache.
+    val shownStatus = observeShown(accountViewModel.statusKey(address), savedStatus, accountViewModel)
 
     if (isEditing) {
         // The resting row sits tight under the name as its subtitle; the field's floating label
         // needs the room back, or it touches the name.
         Box(Modifier.padding(start = Size25dp, end = 15.dp, top = 8.dp)) {
-            StatusEditBar(savedStatus, address, onDone = { isEditing = false }, accountViewModel, nav)
+            StatusEditBar(shownStatus, address, onDone = { isEditing = false }, accountViewModel, nav)
         }
     } else {
-        StatusDisplayRow(savedStatus) { isEditing = true }
+        StatusDisplayRow(shownStatus) { isEditing = true }
     }
 }
 
